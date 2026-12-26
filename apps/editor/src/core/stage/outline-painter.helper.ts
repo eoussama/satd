@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { TLayout } from "@satd/layout";
+import type { ITextLayout, TLayout } from "@satd/layout";
 import type { ITextDraw, TAlignment } from "@satd/model";
 import type { IRect } from "@satd/viewport";
 
@@ -8,7 +8,7 @@ import type { IOutlinePainter } from "../types/painter.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
 import { decodeText } from "@satd/fonts";
-import { ELayoutKind } from "@satd/layout";
+import { ELayoutKind, EPrintKind, TOKEN_BUTTONS } from "@satd/layout";
 import { EAlignment, isPreviewFont, isTextFont } from "@satd/model";
 import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
 import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_LABEL_TEXT, STAGE_SHADE_ALPHA, STAGE_SHADE_WIDTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
@@ -27,19 +27,19 @@ import { createTaken } from "./taken.helper.ts";
 
 /**
  * @description
- * A line of a text as the outline view draws it: where the game puts its glyphs, and what it says
+ * A stretch of a line of a text with no button in it, as the outline view draws it
  */
-interface ILineOutline {
+interface IPieceOutline {
 
   /**
    * @description
-   * The rectangle that holds the glyphs and the buttons the game draws for the line, in world units
+   * The rectangle that holds its glyphs, in world units
    */
   readonly rect: IRect;
 
   /**
    * @description
-   * What the line says, without its tokens, which take no room
+   * What it says, without its tokens, which take no room
    */
   readonly text: string;
 
@@ -115,9 +115,15 @@ interface IOutline {
 
   /**
    * @description
-   * The lines of a text that the game draws something of, from the top one down
+   * The rectangle around the glyphs and the buttons of each line of a text that the game draws something of, in world units, from the top one down
    */
-  readonly lines: ReadonlyArray<ILineOutline>;
+  readonly lines: ReadonlyArray<IRect>;
+
+  /**
+   * @description
+   * What those lines say, in one stretch for each, or in those its buttons part it in
+   */
+  readonly pieces: ReadonlyArray<IPieceOutline>;
 
   /**
    * @description
@@ -225,6 +231,36 @@ const ALIGNS: Record<TAlignment, CanvasTextAlign> = {
 
 /**
  * @description
+ * Part what a line says at the tokens the game draws a button for in the place of a glyph, and leave out the others.
+ * A tilde that closes a token opens no other.
+ *
+ * @param text - What the line says, with its tokens
+ * @returns What stands before, between and after its buttons: all of it where it has none
+ */
+function splitAtButtons(text: string): ReadonlyArray<string> {
+  const parts = [""];
+  let last = 0;
+
+  const add = (end: number): void => {
+    parts[parts.length - 1] += text.slice(last, end);
+  };
+
+  for (const { 0: token, index } of text.matchAll(TOKEN)) {
+    add(index);
+    last = index + token.length;
+
+    if (TOKEN_BUTTONS[token.charAt(1).toLowerCase()] !== undefined) {
+      parts.push("");
+    }
+  }
+
+  add(text.length);
+
+  return parts;
+}
+
+/**
+ * @description
  * Create the painter of the outlines: what draws TextDraws without the game's fonts or textures, as labeled wireframes.
  * It is the whole of the outline view, and in the game view it draws the TextDraws the game's own pixels are not there for.
  *
@@ -232,8 +268,8 @@ const ALIGNS: Record<TAlignment, CanvasTextAlign> = {
  *
  * - The box of a text, as a rectangle.
  * - Each line of a text the game draws something of, as a quiet rectangle around its glyphs with what the line says
- *   set inside it in the interface font, on the side the text is aligned to and no wider than the game makes the line.
- *   Tokens are left out, as they take no room.
+ *   set inside it in the interface font, as wide as the game makes the line: its letters are stretched or squeezed to that.
+ *   Tokens are left out, as they take no room, and the place of a button is left free.
  * - A sprite or a model preview, as its rectangle with its two diagonals and, where there is room, what it is a picture of.
  * - A TextDraw the game draws nothing of, as a dot where it is.
  * - Its name, over the corner of the rectangle it takes. One that would lie on the words of another TextDraw, or on another name,
@@ -299,30 +335,57 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
   /**
    * @description
+   * Tell what a line says and where: in one stretch from its first glyph to its last, or in those its buttons part it in
+   *
+   * @param context - The context to measure on
+   * @param layout - The layout of the text
+   * @param index - Which line of the text
+   * @param rect - The rectangle around what the game draws for the line, in world units
+   * @returns The stretches that say something, from the left
+   */
+  const readPieces = (context: CanvasRenderingContext2D, layout: ITextLayout, index: number, rect: IRect): Array<IPieceOutline> => {
+    const parts = splitAtButtons(decodeText(layout.lines[index]?.bytes ?? []));
+    const buttons = parts.length === 1 ? [] : layout.prints.find(print => print.line === index && print.kind === EPrintKind.LINE)?.buttons.map(button => toRect(button.rectangle)) ?? [];
+
+    // A line that has another number of buttons than its tokens say is one the game cut somewhere else.
+    const pieces = buttons.length === parts.length - 1 ? parts : [parts.join("")];
+
+    return pieces.flatMap((piece, place) => {
+      const [before, after] = [buttons[place - 1], buttons[place]];
+      const text = place === 0 ? place === pieces.length - 1 ? piece.trim() : piece.trimStart() : place === pieces.length - 1 ? piece.trimEnd() : piece;
+      const start = before === undefined || pieces.length === 1 ? rect.x : before.x + before.width;
+      const end = after === undefined || pieces.length === 1 ? rect.x + rect.width : after.x;
+
+      return text.trim() === "" ? [] : [{ rect: { ...rect, x: start, width: end - start }, text, width: measure(context, text, textFont, textAdvances) }];
+    });
+  };
+
+  /**
+   * @description
    * Tell the lines of a text the game draws something of: for each, the rectangle around what it draws for the line itself,
    * leaving its shadow and its outline out, and what the line says
    *
    * @param context - The context to measure on
    * @param layout - The layout of the TextDraw
-   * @returns The lines, from the top one down
+   * @returns The rectangle of each line, and what the lines say, both from the top one down
    */
-  const readLines = (context: CanvasRenderingContext2D, layout: TNullable<TLayout>): Array<ILineOutline> => {
-    if (layout?.kind !== ELayoutKind.TEXT) {
-      return [];
-    }
+  const readLines = (context: CanvasRenderingContext2D, layout: TNullable<TLayout>): Pick<IOutline, "lines" | "pieces"> => {
+    const lines: Array<IRect> = [];
+    const pieces: Array<IPieceOutline> = [];
 
-    const lines: Array<ILineOutline> = [];
+    if (layout?.kind !== ELayoutKind.TEXT) {
+      return { lines, pieces };
+    }
 
     for (const [index, rect] of getTextExtent(layout).lines.entries()) {
       // Letters with no width show nothing beside the box they come with.
       if (rect !== null && (rect.width > 0 || layout.box === null)) {
-        const text = decodeText(layout.lines[index]?.bytes ?? []).replace(TOKEN, "").trim();
-
-        lines.push({ rect, text, width: measure(context, text, textFont, textAdvances) });
+        lines.push(rect);
+        pieces.push(...readPieces(context, layout, index, rect));
       }
     }
 
-    return lines;
+    return { lines, pieces };
   };
 
   /**
@@ -345,7 +408,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
     const bounds = getLayoutBounds(textdraw, layout, frame.layout.screen);
     const isPicture = layout !== null && layout.kind !== ELayoutKind.TEXT;
-    const lines = readLines(context, layout);
+    const { lines, pieces } = readLines(context, layout);
     const box = layout?.kind === ELayoutKind.TEXT && layout.box !== null ? toRect(layout.box.rectangle) : null;
     const caption = !isPicture || isTextFont(textdraw.font) ? "" : isPreviewFont(textdraw.font) ? title : textdraw.text;
     const shortCaption = isPicture && isPreviewFont(textdraw.font) ? formatModel(textdraw.preview.model, null) : caption;
@@ -361,6 +424,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       shortCaption,
       shortCaptionWidth: measure(context, shortCaption, textFont, textAdvances),
       lines,
+      pieces,
       align: ALIGNS[textdraw.alignment],
       nameWidth: measure(context, textdraw.name, nameFont, nameAdvances),
       shortenedFor: -1,
@@ -503,8 +567,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         }
       }
 
-      for (const text of outline.lines) {
-        add(locate(text.rect));
+      for (const rect of outline.lines) {
+        add(locate(rect));
       }
     }
 
@@ -591,8 +655,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
             continue;
           }
 
-          for (const text of outline.lines) {
-            strokeRect(context, locate(text.rect), line);
+          for (const rect of outline.lines) {
+            strokeRect(context, locate(rect), line);
           }
 
           if (outline.isPicture && outline.frame !== null) {
@@ -615,7 +679,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         context.textBaseline = "middle";
 
         for (const [index, outline] of shown.entries()) {
-          for (const text of outline.lines) {
+          for (const text of outline.pieces) {
             const { x, y, width, height } = locate(text.rect);
             const size = height * OUTLINE_TEXT_FILL;
 
@@ -636,13 +700,14 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
               context.textAlign = side;
             }
 
-            // A line that is wider in the interface font than the game makes it is squeezed into the rectangle of the line.
+            // A line is as wide as the game makes it, whatever it is in the interface font: it is squeezed or stretched into its rectangle.
             const scale = size / MEASURE_SIZE;
-            const squeeze = Math.min(1, width / (text.width * size));
+            const squeeze = width / (text.width * size);
             const anchor = side === "left" ? x : side === "center" ? x + width / 2 : x + width;
 
             context.setTransform(scale * squeeze, 0, 0, scale, anchor, y + height / 2);
-            context.lineWidth = STAGE_SHADE_WIDTH * ratio / scale;
+            // The edge is drawn with the canvas scaled as well: it is kept to its width across letters that are stretched, and is a little thinner over them.
+            context.lineWidth = STAGE_SHADE_WIDTH * ratio / (scale * Math.max(1, Math.sqrt(squeeze)));
             write(context, text.text, 0, 0, isShaded);
           }
         }

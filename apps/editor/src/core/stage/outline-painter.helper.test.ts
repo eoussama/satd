@@ -365,15 +365,38 @@ describe("the outline painter", () => {
 
       // The letters take 0.72 of the height of the rectangle of the line.
       expect(numbers(transform)[3]).toBeCloseTo(Number(height) * 0.72 / 100, 9);
-      expect(numbers(transform)[0]).toBeLessThanOrEqual(numbers(transform)[3] ?? 0);
       expect(texts(calls, "text")[0]?.args).toEqual(["Hello", 0, 0]);
     });
 
-    it("should squeeze a line that is wider in the interface font than the game makes it into the rectangle of the line", () => {
-      const narrow = { ...TEXT, text: "A line that the game makes narrow", letterSize: { x: 0.05, y: 4 } };
-      const [transform] = paint(frame([narrow])).filter(call => call.method === "setTransform");
+    it("should make a line as wide as the game does, squeezed or stretched, whatever it is in the interface font", () => {
+      for (const letterSize of [{ x: 0.05, y: 4 }, { x: 0.48, y: 1.12 }, { x: 0.98, y: 2.76 }, { x: 3, y: 1 }]) {
+        const calls = paint(frame([{ ...TEXT, text: "A line of letters", letterSize }]));
+        const [transform] = calls.filter(call => call.method === "setTransform");
+        const [, , width] = numbers({ method: "", args: rects(calls, 0.5)[0] ?? [], state: {} });
 
-      expect(numbers(transform)[0]).toBeLessThan(numbers(transform)[3] ?? 0);
+        // Every letter is 60 wide at the size they are measured at.
+        expect(Number(numbers(transform)[0]) * 60 * "A line of letters".length).toBeCloseTo(Number(width), 6);
+      }
+    });
+
+    it("should leave the place of a button free, with what stands on each side of it where the game puts it", () => {
+      const calls = paint(frame([{ ...TEXT, text: "~r~Go ~u~ up", letterSize: { x: 1, y: 3 } }]));
+      const [before, after] = calls.filter(call => call.method === "setTransform").slice(0, 2).map(call => numbers(call));
+      const [left, , width, height] = numbers({ method: "", args: rects(calls, 0.5)[0] ?? [], state: {} });
+      const [, , , tall] = numbers({ method: "", args: rects(calls, 0.5)[2] ?? [], state: {} });
+
+      expect(texts(calls, "text").map(call => call.args[0])).toEqual(["Go ", " up"]);
+      expect([before?.[4], height]).toEqual([left, 1]);
+
+      // Three letters and a button that is a little wider than the line is high, and then three letters to the end of it.
+      const ends = Number(before?.[4]) + Number(before?.[0]) * 180;
+
+      expect(Number(after?.[4]) - ends).toBeGreaterThan(Number(tall) * 0.8);
+      expect(Number(after?.[4]) + Number(after?.[0]) * 180).toBeCloseTo(Number(left) + Number(width), 6);
+    });
+
+    it("should take no letter between two tokens for a token", () => {
+      expect(texts(paint(frame([{ ...TEXT, text: "~r~a~y~b" }])), "text").map(call => call.args[0])).toEqual(["ab"]);
     });
 
     it("should set a line on the side the text is aligned to", () => {
