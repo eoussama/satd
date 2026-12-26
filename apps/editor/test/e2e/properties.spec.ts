@@ -557,6 +557,23 @@ test.describe("the properties", () => {
     await expect(property(page, "Position X")).toBeFocused();
   });
 
+  test("say under the color of a see-through sprite that the game draws it solid after a box, until it hides what is behind it", async ({ page }) => {
+    const note = page.getByRole("complementary", { name: "Properties" }).getByText("The game draws it solid, though its color is see-through", { exact: false });
+
+    await setTextDraws(page, [
+      { name: "Panel", text: "_", useBox: true, textSize: { x: 200, y: 0 }, letterSize: { x: 0, y: 5 } },
+      { name: "Track", font: 4, text: "LD_SPAC:white", textSize: { x: 100, y: 5 }, color: 0xFFFFFFFF },
+    ]);
+    await layer(page, "Track").click();
+    await property(page, "Color").fill("#FFFFFF30");
+    await page.keyboard.press("Enter");
+    await expect(note).toContainText("the box of Panel is drawn before it");
+
+    await property(page, "Color").fill("#FFFFFFFF");
+    await page.keyboard.press("Enter");
+    await expect(note).toHaveCount(0);
+  });
+
   test("are those of the picture and those of the texts of a card, each compared and changed among the ones that have them", async ({ page }) => {
     await setTextDraws(page, [
       { name: "Car", font: 5, preview: { model: 411, rotation: { x: -15, y: 0, z: -35 }, zoom: 1, vehicleColors: [3, 1] } },
