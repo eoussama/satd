@@ -30,7 +30,7 @@ const setLit = StateEffect.define<TNullable<ILineRange>>();
  * @description
  * The look of a line that is lit
  */
-const LIT_LINE = Decoration.line({ class: "bg-primary/20", attributes: { "data-slot": "code-range" } });
+const LIT_LINE = Decoration.line({ class: "bg-tint/20", attributes: { "data-slot": "code-range" } });
 
 /**
  * @description

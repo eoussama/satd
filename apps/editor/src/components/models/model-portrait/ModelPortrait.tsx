@@ -21,9 +21,9 @@ function ModelPortrait(props: IModelPortraitProps): JSX.Element {
   const [ref, state] = usePortrait(model);
 
   return (
-    <span data-slot="model-portrait" className={cn("relative flex shrink-0 items-center justify-center overflow-hidden rounded-sm bg-stage p-0.5", className)}>
+    <span data-slot="model-portrait" className={cn("relative flex shrink-0 items-center justify-center overflow-hidden rounded-sm bg-clear p-0.5", className)}>
       <canvas ref={ref} aria-hidden width={1} height={1} className={cn("aspect-square h-full object-contain", state !== "drawn" && "invisible")} />
-      {state !== "drawn" && <Box aria-hidden className={cn("absolute size-4 text-muted-foreground", state === "waiting" && "opacity-40")} />}
+      {state !== "drawn" && <Box aria-hidden className={cn("absolute size-4 text-wire", state === "waiting" && "opacity-40")} />}
     </span>
   );
 }

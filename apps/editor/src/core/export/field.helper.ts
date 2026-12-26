@@ -310,8 +310,8 @@ const LOOK = EditorView.theme({
   ".cm-placeholder": { textIndent: "0" },
   ".cm-lit": { animation: `satd-lit ${SCRIPT_LIGHT}ms linear` },
   ".cm-lit-again": { animation: `satd-lit-again ${SCRIPT_LIGHT}ms linear` },
-  "@keyframes satd-lit": { "from, 50%": { backgroundColor: "color-mix(in srgb, var(--primary) 26%, transparent)" } },
-  "@keyframes satd-lit-again": { "from, 50%": { backgroundColor: "color-mix(in srgb, var(--primary) 26%, transparent)" } },
+  "@keyframes satd-lit": { "from, 50%": { backgroundColor: "color-mix(in srgb, var(--tint) 26%, transparent)" } },
+  "@keyframes satd-lit-again": { "from, 50%": { backgroundColor: "color-mix(in srgb, var(--tint) 26%, transparent)" } },
   ".cm-refusal": { maxWidth: "260px", padding: "6px 10px", fontFamily: "var(--font-sans)", fontSize: "12px", lineHeight: "16px", textWrap: "pretty" },
 });
 

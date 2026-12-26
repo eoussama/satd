@@ -42,12 +42,13 @@ import { CODE_LINE_HEIGHT, CODE_PADDING } from "../consts/code.const.ts";
  * @returns The color, as CSS
  */
 function tint(share: number): string {
-  return `color-mix(in srgb, var(--primary) ${share}%, transparent)`;
+  return `color-mix(in srgb, var(--tint) ${share}%, transparent)`;
 }
 
 /**
  * @description
- * What a field of code looks like
+ * What a field of code looks like. Every color CodeMirror has of its own for a dark or a light field is replaced by a token here,
+ * so what it is told of the two shows nowhere, and a field takes another look with the page, without being told.
  */
 const LOOK: Extension = EditorView.theme({
   "&.cm-editor": { height: "100%", backgroundColor: "var(--stage)", color: "var(--foreground)", fontSize: "12px" },
@@ -72,14 +73,14 @@ const LOOK: Extension = EditorView.theme({
   ".cm-tooltip.cm-tooltip-autocomplete > ul": { maxHeight: "15em", padding: "4px", fontFamily: "var(--font-mono)", fontSize: "12px" },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li": { display: "flex", alignItems: "center", gap: "8px", minHeight: "24px", padding: "0 8px", borderRadius: "calc(var(--radius) - 2px)", lineHeight: "24px" },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--accent)", color: "var(--accent-foreground)", outline: "2px solid var(--ring)", outlineOffset: "-2px" },
-  ".cm-completionMatchedText": { textDecoration: "none", color: "color-mix(in srgb, var(--primary) 60%, white)", fontWeight: "600" },
+  ".cm-completionMatchedText": { textDecoration: "none", color: "var(--typed)", fontWeight: "600" },
   ".cm-completionDetail": { marginLeft: "auto", paddingLeft: "12px", color: "var(--muted-foreground)", fontStyle: "normal" },
   ".cm-tooltip.cm-completionInfo": { width: "max-content", maxWidth: "260px", padding: "6px 10px", fontFamily: "var(--font-sans)", fontSize: "12px", lineHeight: "16px" },
 
   ".cm-panels": { backgroundColor: "var(--panel)", color: "var(--foreground)" },
   ".cm-panels.cm-panels-top": { borderBottom: "1px solid var(--border)" },
-  ".cm-searchMatch": { backgroundColor: "color-mix(in srgb, var(--warning) 25%, transparent)" },
-  ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "color-mix(in srgb, var(--warning) 50%, transparent)" },
+  ".cm-searchMatch": { backgroundColor: "var(--found)" },
+  ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "var(--found-current)" },
   ".cm-panel.cm-search": { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px", padding: "6px 34px 6px 8px", fontFamily: "var(--font-sans)" },
   // What replaces stands on a line of its own, however wide the field is. A line break does not end a line here, so something with no height does.
   ".cm-panel.cm-search br": { display: "none" },
