@@ -49,6 +49,7 @@ describe("what is said of the characters the game does not have", () => {
 describe("a message that quotes something", () => {
   it("should be itself where all of it shows", () => {
     expect(showHidden("There is no property \"\u00E9t\u00E9\".")).toBe("There is no property \"\u00E9t\u00E9\".");
+    expect(showHidden("It is given as GetX(\r\n\tplayerid).")).toBe("It is given as GetX(\r\n\tplayerid).");
   });
 
   it("should show the number of what does not show, with what to do about it", () => {

@@ -20,13 +20,13 @@ const MOST_TOLD = 4;
 
 /**
  * @description
- * What does not show, or shows as a space and is none
+ * What does not show, or shows as a space and is none. A tab and the end of a line are none of it: code that is quoted has them.
  */
-const HIDDEN = /[\p{Cc}\p{Cf}\p{Cn}\p{Cs}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/u;
+const HIDDEN = /(?![\t\n\r])[\p{Cc}\p{Cf}\p{Cn}\p{Cs}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/u;
 
 /**
  * @description
- * Each character of a text that does not show, but for the ends of lines
+ * Each character of a text that does not show
  */
 const EACH_HIDDEN = new RegExp(HIDDEN, "gu");
 
