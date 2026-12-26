@@ -155,6 +155,7 @@ function LayerList(): JSX.Element {
   const anchor = useLayersStore(state => state.anchor);
   const active = useLayersStore(state => state.active);
   const roamed = useLayersStore(state => state.roamed);
+  const project = useProjectStore(state => state.id);
   const { search, found } = useLayerSearch(textdraws);
   const shown = useMemo(() => found === null || renaming === null || found.has(renaming) ? found : new Set([...found, renaming]), [found, renaming]);
   const rows = useMemo(() => toLayerRows(textdraws, shown), [textdraws, shown]);
@@ -168,7 +169,7 @@ function LayerList(): JSX.Element {
   const pointerRef = useRef<TNullable<number>>(null);
   const revealedRef = useRef<TNullable<string>>(null);
   const keptRef = useRef<TNullable<number>>(null);
-  const searchedRef = useRef(search);
+  const searchedRef = useRef({ project, search });
   const settled = settleSelection(order, { selection, anchor, active, roamed });
   const current = settled.active;
   const currentIndex = current === null ? -1 : rows.findIndex(row => row.type === "textdraw" && row.textdraw.id === current);
@@ -219,12 +220,15 @@ function LayerList(): JSX.Element {
   }, [current, currentIndex, reveal]);
 
   // What is found is looked at from the first of it. Once all of the list shows again, so does what is selected.
+  // Another project comes with a search of its own, which nobody typed just now.
   useLayoutEffect(() => {
-    if (search === searchedRef.current) {
+    const searched = searchedRef.current;
+
+    searchedRef.current = { project, search };
+
+    if (search === searched.search || project !== searched.project) {
       return;
     }
-
-    searchedRef.current = search;
 
     if (search !== "") {
       ref.current?.scrollTo(0, 0);
@@ -232,7 +236,7 @@ function LayerList(): JSX.Element {
     else if (currentIndex !== -1) {
       reveal(currentIndex);
     }
-  }, [search, currentIndex, reveal, ref]);
+  }, [project, search, currentIndex, reveal, ref]);
 
   // A TextDraw is renamed where its row is, which can be out of view.
   useLayoutEffect(() => {
@@ -260,7 +264,7 @@ function LayerList(): JSX.Element {
    * @param text - What is searched for, or nothing to show all of the list
    */
   const onSearch = (text: string): void => {
-    useLayersStore.getState().search(useProjectStore.getState().id, text);
+    useLayersStore.getState().search(project, text);
   };
 
   /**

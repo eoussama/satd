@@ -28,6 +28,6 @@ export const FLIP_IDS = [ECommand.FLIP_HORIZONTALLY, ECommand.FLIP_VERTICALLY] a
 
 /**
  * @description
- * Every command that arranges what is selected, which the menus and the bar of the properties list by the groups above
+ * Every command that arranges what is selected, which the menus and the properties list by the groups above
  */
 export type TArrangeCommand = typeof ORDER_IDS[number] | typeof ALIGN_IDS[number] | typeof DISTRIBUTE_IDS[number] | typeof FLIP_IDS[number];
