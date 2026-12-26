@@ -171,6 +171,17 @@ describe("layoutTextDrawFrom", () => {
     expect(layoutTextDrawFrom(laid, text, MADE_UP_FONT_DATA, SCREEN, undefined, { ...EMPTY_FONT_BUFFER })).toBe(laid);
   });
 
+  it("should work out what a text leaves in the font buffer for whatever tells the buffer it finds from the last one", () => {
+    const text = make();
+    const laid = layoutTextDrawFrom(null, text, MADE_UP_FONT_DATA, SCREEN, undefined, FILLED);
+
+    for (const other of [{ used: 108 }, { sheet: EFontSheet.FONT2 }, { endsOnCopy: true }, { emptiedOnCopy: true }]) {
+      const buffer = { ...FILLED, ...other };
+
+      expect(layoutTextDrawFrom(laid, text, MADE_UP_FONT_DATA, SCREEN, undefined, buffer).layout).toEqual(layoutTextDraw(text, MADE_UP_FONT_DATA, SCREEN, {}, buffer));
+    }
+  });
+
   it("should keep the layout of a TextDraw that is only called something else", () => {
     const text = make();
     const laid = layoutTextDrawFrom(null, text, MADE_UP_FONT_DATA, SCREEN);

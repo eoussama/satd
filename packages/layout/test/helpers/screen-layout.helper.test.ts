@@ -244,12 +244,13 @@ describe("layoutScreenFrom", () => {
     });
 
     it("should find a TextDraw again by its id that has another place in the order", () => {
-      const textdraws = makeDocument(50, 8);
+      const textdraws = Array.from({ length: 50 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}`, text: `Text ${index}` }));
       const first = layoutScreenFrom(null, textdraws, MADE_UP_FONT_DATA, SCREEN);
       const second = layoutScreenFrom(first, textdraws.slice(1), MADE_UP_FONT_DATA, SCREEN);
-      const kept = new Set(first.textdraws.map(laid => laid.place));
 
-      expect(second.textdraws.filter(laid => laid.place !== null && !kept.has(laid.place)).length).toBeLessThan(25);
+      // Each finds another font buffer than before, and stands where it stood.
+      expect(second.textdraws).toHaveLength(49);
+      expect(second.textdraws.every((laid, index) => laid.place === first.textdraws[index + 1]?.place)).toBe(true);
     });
 
     it("should hold on to nothing of the layouts before it", async () => {

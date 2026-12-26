@@ -7,10 +7,10 @@ import { EFontSheet } from "@satd/fonts";
 import { ESkipReason, ETextureAddress } from "@satd/raster";
 import { describe, expect, it } from "vitest";
 
-import { QUAD_BYTES, TEXTURE_UNITS } from "../../src/consts/index.ts";
+import { QUAD_BYTES, SPAN_OFFSET, TEXTURE_UNITS } from "../../src/consts/index.ts";
 import { EPaintAttribute } from "../../src/enums/paint-attribute.enum.ts";
 import { ERendererErrorCode } from "../../src/enums/renderer-error-code.enum.ts";
-import { createRenderer, disposeRenderer } from "../../src/helpers/renderer.helper.ts";
+import { createRenderer, disposeRenderer, restoreRenderer } from "../../src/helpers/renderer.helper.ts";
 import { createScreen, disposeScreen, paintScreen, readScreen, resizeScreen } from "../../src/helpers/screen.helper.ts";
 import { uploadSheet, uploadSprite } from "../../src/helpers/texture.helper.ts";
 import { boxOf, glyphOf, listOf, rectangleOf, spriteOf, WHITE } from "../builders/command.builder.ts";
@@ -451,6 +451,35 @@ describe("paintScreen", () => {
         expect(callsOf(double, "scissor")).toEqual([]);
         expect(callsOf(double, "drawArraysInstanced")).toEqual([[double.gl.TRIANGLE_STRIP, 0, 4, 2]]);
       }
+    });
+
+    it("should work out again which pixels a list covers once the screen has another size, though the list is the same", () => {
+      const { renderer, screen } = setUp();
+      const list = listOf([boxOf(rectangleOf(0, 0, 1000, 10), WHITE)]);
+      const readRight = (): number | undefined => screen.painting.blocks[0]?.frame.floats[SPAN_OFFSET + 2];
+
+      paintScreen(renderer, screen, list);
+
+      expect(readRight()).toBe(640);
+
+      resizeScreen(renderer, screen, 800, 600);
+      paintScreen(renderer, screen, list);
+
+      expect(readRight()).toBe(800);
+    });
+
+    it("should hand every quad over again once a lost context is back, though the list is the same", () => {
+      const { double, renderer, screen } = setUp();
+      const { gl } = double;
+      const list = listOf([under, beside]);
+
+      paintScreen(renderer, screen, list);
+      restoreRenderer(renderer);
+      double.calls.length = 0;
+      paintScreen(renderer, screen, list);
+
+      expect(callsOf(double, "bufferSubData").map(call => call.slice(-2))).toEqual([[0, 2 * QUAD_BYTES]]);
+      expect(callsOf(double, "drawArraysInstanced")).toEqual([[gl.TRIANGLE_STRIP, 0, 4, 2]]);
     });
 
     it("should paint what reads a texture that was uploaded again, though the list is the same", () => {
