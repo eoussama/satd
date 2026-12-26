@@ -126,7 +126,7 @@ describe("the name a TextDraw would take", () => {
   it("should be refused when no Pawn variable can have it, as the model tells and in fewer words than it", () => {
     for (const name of ["My frame", "1st", "new", "_", "a".repeat(MAX_NAME_LENGTH + 1)]) {
       expect(checkName(DOCUMENT, "a", name)).toBe("A name has letters, digits, _ and @, starts with a letter or _, is 31 characters long at most, and is no word of Pawn, such as new.");
-      expect(renameTextDraw(DOCUMENT, "a", name)).toBe(DOCUMENT);
+      expect(renameTextDraw(DOCUMENT, "a", name)[0]).toBe(DOCUMENT);
     }
 
     expect(checkName(DOCUMENT, "a", "a".repeat(MAX_NAME_LENGTH))).toBeNull();

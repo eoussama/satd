@@ -79,6 +79,7 @@ describe("the menu of the recent projects", () => {
   });
 
   it("should list the projects the browser keeps, the one edited last first, with their TextDraws and their age", async () => {
+    localStorage.setItem(PROJECT_STORAGE_KEY, "\"new\"");
     await act(async () => restoreSession());
     mount();
 
