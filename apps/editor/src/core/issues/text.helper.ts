@@ -18,9 +18,6 @@ import { countSentBytes } from "../textdraw/sent.helper.ts";
  * - A text with nothing in it is a blank line. An empty one would show nothing at all.
  *
  * @param textdraw - The TextDraw, as the document has it
- * @param textdraw.font
- * @param textdraw.id
- * @param textdraw.text
  * @returns The notes
  */
 function findNotes(textdraw: ITextDraw): Array<IEditorIssue> {

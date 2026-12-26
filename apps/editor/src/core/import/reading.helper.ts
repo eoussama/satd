@@ -4,11 +4,19 @@ import type { IPawnImported, IPawnLocatedIssue } from "@satd/pawn";
 import type { IReadArgument, IReadTextDraw } from "../types/export.type.ts";
 import type { IReading, IReadNote } from "../types/reading.type.ts";
 
+import { ESeverity, isPreviewFont, isSpriteFont } from "@satd/model";
 import { EPawnArgument, getArgumentValue, importPawn } from "@satd/pawn";
 import { findLineStarts, toLineRange } from "../code/code.helper.ts";
 import { toSeverities } from "../issues/issue.helper.ts";
+import { countSentBytes, toSentText } from "../textdraw/sent.helper.ts";
 
 
+
+/**
+ * @description
+ * Something to say of a place in the code
+ */
+type TSaid = Omit<IPawnLocatedIssue, "code">;
 
 /**
  * @description
@@ -31,28 +39,53 @@ function toRead(imported: IPawnImported): IReadTextDraw {
 
 /**
  * @description
- * Read the TextDraws some Pawn code creates, and sort what the pawn package says of the code: what it could not read,
- * and what it read as something the code does not plainly say. Nothing of the document changes.
+ * Tell of a text the editor shows and writes otherwise than the code does: one that ends in a space, which the game loses
+ * a line for, and one with nothing in it. The TextDraw keeps the text as the code has it. A text the code computes is not told of,
+ * since that is written back as it is.
+ *
+ * @param imported - The TextDraw, as the pawn package read it
+ * @returns What there is to say, nothing when the text is written as it is
+ */
+function findUnsent(imported: IPawnImported): Array<TSaid> {
+  const { create, textdraw: { font, id, text } } = imported;
+  const written = create.arguments.find(({ argument }) => argument === EPawnArgument.TEXT);
+
+  if (written === undefined || written.isLocked || isPreviewFont(font) || toSentText(text) === text) {
+    return [];
+  }
+
+  const message = countSentBytes(text) === 0
+    ? "There is nothing in the text, and the game draws no line for it. It is shown and exported as _, a blank line."
+    : `The text ends in a space. ${isSpriteFont(font) ? "The game finds no texture" : "The game draws no last line"} for a text a SA-MP server sends like that. It is shown and exported without the space.`;
+
+  return [{ severity: ESeverity.WARNING, textdrawId: id, range: written.range, message, isGuess: true }];
+}
+
+/**
+ * @description
+ * Read the TextDraws some Pawn code creates, and sort what there is to say of the code: what the pawn package could not read,
+ * and what was read as something the code does not plainly say. Nothing of the document changes.
  *
  * @param source - The code
  * @returns What was read
  */
 export function readScript(source: string): IReading {
-  const { textdraws, issues } = importPawn(source);
+  const { textdraws, issues: found } = importPawn(source);
+  const issues: ReadonlyArray<TSaid> = [...found, ...textdraws.flatMap(findUnsent)];
   const starts = findLineStarts(source);
   const severities = toSeverities(issues);
   const names = new Map(textdraws.map(({ textdraw }) => [textdraw.id, textdraw.name]));
 
   /**
    * @description
-   * Say what the package says of the code, under the name of the TextDraw it is about.
+   * Say what there is to say of the code, under the name of the TextDraw it is about.
    * What is about none is under the code itself, the first line of it.
    *
-   * @param issue - What the package says
-   * @param index - Which of the things it says it is
+   * @param issue - What there is to say
+   * @param index - Which of the things there are to say it is
    * @returns The note
    */
-  const toNote = (issue: IPawnLocatedIssue, index: number): IReadNote => {
+  const toNote = (issue: TSaid, index: number): IReadNote => {
     const range = toLineRange(starts, issue.range);
     const [written = ""] = source.slice(issue.range.start, issue.range.end).split("\n", 1);
 

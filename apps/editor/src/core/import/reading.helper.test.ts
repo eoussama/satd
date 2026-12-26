@@ -86,6 +86,26 @@ describe("what is read of Pawn code", () => {
     expect(parseDocument(serializeDocument(document))).toEqual([null, document]);
   });
 
+  it("should keep a text that ends in a space as the code has it, and tell that it is shown and exported without", () => {
+    const { textdraws, unread, guessed } = readScript("a = TextDrawCreate(1.0, 2.0, \"Hello \");\nb = TextDrawCreate(1.0, 2.0,\n  \" \");\nc = TextDrawCreate(1.0, 2.0, \"\");\nd = TextDrawCreate(1.0, 2.0, \" Hi ~n~\");\ne = TextDrawCreate(1.0, 2.0, \"ld_spac:white \");\nTextDrawFont(e, 4);");
+
+    expect(textdraws.map(found => [found.textdraw.text, found.severity])).toEqual([["Hello ", ESeverity.WARNING], [" ", ESeverity.WARNING], ["", ESeverity.WARNING], [" Hi ~n~", null], ["ld_spac:white ", ESeverity.WARNING]]);
+    expect(unread).toEqual([]);
+    expect(guessed.map(note => [note.title, note.place, note.message])).toEqual([
+      ["a", "Line 1", "The text ends in a space. The game draws no last line for a text a SA-MP server sends like that. It is shown and exported without the space."],
+      ["b", "Line 3", "There is nothing in the text, and the game draws no line for it. It is shown and exported as _, a blank line."],
+      ["c", "Line 4", "There is nothing in the text, and the game draws no line for it. It is shown and exported as _, a blank line."],
+      ["e", "Line 6", "The text ends in a space. The game finds no texture for a text a SA-MP server sends like that. It is shown and exported without the space."],
+    ]);
+  });
+
+  it("should have nothing to say of a text the code computes, which is written back as it is", () => {
+    const { textdraws, guessed } = readScript("a = TextDrawCreate(1.0, 2.0, \"Score: %d \", score);");
+
+    expect(textdraws[0]?.textdraw.text).toBe("Score: %d ");
+    expect(guessed).toEqual([]);
+  });
+
   it("should give everything the package says a place among the two", () => {
     const { unread, guessed } = readScript(`${SCRIPT}/* open`);
 
