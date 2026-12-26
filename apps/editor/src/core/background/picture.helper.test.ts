@@ -342,6 +342,41 @@ describe("the picture a project is laid over", () => {
       expect(usePictureStore.getState().picture?.name).toBe("Desert");
     });
 
+    it("should not be fetched for a project that keeps its name while it shows something else, until it shows a picture again", async () => {
+      useViewStore.getState().setBackground({ kind: EBackground.CHECKERBOARD, color: 0xFF, scene: "desert" });
+      await loadPicture("one");
+
+      expect(fetch).not.toHaveBeenCalled();
+
+      showBackground(EBackground.PICTURE);
+
+      await vi.waitFor(() => expect(usePictureStore.getState().picture?.name).toBe("Desert"));
+    });
+
+    it("should not take the place of one that was picked while it was on its way as the project was opened", async () => {
+      let arrive: () => void = () => {};
+
+      answer = async url => new Promise((resolve) => {
+        const settle = (): void => resolve({ ok: true, blob: async () => new Blob([RECORD.bytes]) });
+
+        if (url.includes("desert")) {
+          arrive = settle;
+        }
+        else {
+          settle();
+        }
+      });
+      useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0xFF, scene: "desert" });
+
+      const opening = loadPicture("one");
+
+      await showScene(base);
+      arrive();
+      await opening;
+
+      expect(usePictureStore.getState().picture?.name).toBe("Desert base");
+    });
+
     it("should be black for a name this version has no picture of, which the project keeps", async () => {
       useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0xFF, scene: "liberty-city" });
       await loadPicture("one");
