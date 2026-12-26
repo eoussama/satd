@@ -1,0 +1,72 @@
+import type { IMenuItem, TMenuControl } from "../types/menu.type.ts";
+
+import { usePlayStore } from "../../state/play.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { copyText } from "../clipboard/text.helper.ts";
+import { EMenuControl } from "../enums/menu-control.enum.ts";
+import { EMenuGroup } from "../enums/menu-group.enum.ts";
+import { writeSelectCall } from "../play/select.helper.ts";
+import { beginViewTrial, readView } from "./trial.helper.ts";
+
+
+
+/**
+ * @description
+ * What is set in the preview, which has the screen as a player sees it. Each is set for the next time it opens as well.
+ */
+export const PLAY_CONTROLS: ReadonlyArray<TMenuControl> = [
+  {
+    id: "view:selecting",
+    group: EMenuGroup.VIEW,
+    title: "Selecting",
+    place: "Preview",
+    words: "SelectTextDraw, hover, click, cursor, mouse",
+    kind: EMenuControl.SWITCH,
+    read: () => usePlayStore.getState().isSelecting,
+    write: isOn => usePlayStore.getState().setSelecting(isOn),
+  },
+  {
+    id: "view:click-areas",
+    group: EMenuGroup.VIEW,
+    title: "Click areas",
+    place: "Preview",
+    words: "clickable, hit boxes, rectangles, selectable",
+    kind: EMenuControl.SWITCH,
+    read: () => usePlayStore.getState().showsAreas,
+    write: isOn => usePlayStore.getState().setAreas(isOn),
+  },
+  {
+    id: "view:hover-color",
+    group: EMenuGroup.VIEW,
+    title: "Hover color",
+    place: "Preview",
+    words: "highlight, SelectTextDraw, selection color, pointed at",
+    // Whoever types "color" alone has another in mind, which is set more often.
+    weight: -20,
+    kind: EMenuControl.COLOR,
+    read: () => readView().hoverColor,
+    write: color => useViewStore.getState().setHoverColor(color),
+    trial: beginViewTrial,
+  },
+];
+
+/**
+ * @description
+ * Make the row that copies the line of a script that starts the selection
+ *
+ * @returns The item, which says the line
+ */
+export function toSelectItem(): IMenuItem {
+  const line = writeSelectCall(useViewStore.getState().hoverColor);
+
+  return {
+    id: "view:copy-select",
+    group: EMenuGroup.VIEW,
+    title: "Copy the line that starts the selection",
+    place: "Preview",
+    words: "SelectTextDraw, hover color, pawn",
+    value: line,
+    returns: true,
+    run: () => void copyText(line, "Copied the line that starts the selection"),
+  };
+}

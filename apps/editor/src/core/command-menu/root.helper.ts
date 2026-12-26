@@ -18,6 +18,7 @@ import { useIssuesStore } from "../../state/issues.state.ts";
 import { useMenuStore } from "../../state/menu.state.ts";
 import { useModelStore } from "../../state/model.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
+import { usePlayStore } from "../../state/play.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -42,6 +43,7 @@ import { listCustomItems, listGameItems, listStorageItems } from "./game.helper.
 import { listHelpItems } from "./help.helper.ts";
 import { listModelItems, listSpriteItems, remember } from "./library.helper.ts";
 import { scoreNames, toSearch } from "./match.helper.ts";
+import { PLAY_CONTROLS, toSelectItem } from "./play.helper.ts";
 import { listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONTROL } from "./project.helper.ts";
 import { toPropertyControls } from "./property.helper.ts";
 import { describeNothing, filterSections, findItems, findNearest, groupBy, scoreItems, sortItems } from "./search.helper.ts";
@@ -111,6 +113,7 @@ const STORES = [
   useMenuStore,
   useModelStore,
   usePictureStore,
+  usePlayStore,
   useProjectStore,
   useScriptStore,
   useSettingsStore,
@@ -148,6 +151,7 @@ export function subscribeToMenu(listener: () => void): () => void {
 const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () => [
   ...Object.values(toPropertyControls()).flat(),
   ...LOOK_CONTROLS,
+  ...PLAY_CONTROLS,
   ...Object.values(VIEW_CONTROLS),
   ...Object.values(CANVAS_CONTROLS).flat(),
   ...Object.values(EDITOR_CONTROLS).flat(),
@@ -279,7 +283,7 @@ const LISTS: ReadonlyArray<IMenuList> = [
   { id: "list:projects", group: EMenuGroup.PROJECTS, title: "Projects", words: "open recent, open project, switch", placeholder: "Search the projects", read: whole(listProjectItems), count: () => listProjectItems().length, empty: "No other project" },
   { id: "list:models", group: EMenuGroup.MODELS, title: "Models", words: "vehicles, cars, skins, weapons, objects, add a model preview", placeholder: "Search by name or number", read: whole(listModelItems), count: () => listModelItems().length },
   { id: "list:sprites", group: EMenuGroup.SPRITES, title: "Sprites", words: "textures, images, icons, add a sprite", placeholder: "Search libraries and textures", read: whole(listSpriteItems), count: () => listSpriteItems().length },
-  { id: "list:view", group: EMenuGroup.VIEW, title: "View", words: "screen, zoom, background, panels", placeholder: "Search the options of the view", read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.VIEW), toPictureItem(), ...TAB_ITEMS])) },
+  { id: "list:view", group: EMenuGroup.VIEW, title: "View", words: "screen, zoom, background, panels", placeholder: "Search the options of the view", read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.VIEW), toPictureItem(), toSelectItem(), ...TAB_ITEMS])) },
   { id: "list:settings", group: EMenuGroup.SETTINGS, title: "All settings", words: "preferences, options, configuration", placeholder: "Search the settings", read: () => sectionByPlace([...listControlItems(EMenuGroup.SETTINGS), ...listSectionItems(), ...listSettingsActions()]) },
   { id: "list:shortcuts", group: EMenuGroup.SHORTCUTS, title: "Change a shortcut", words: "shortcuts, keys, hotkeys, bindings, keyboard", placeholder: "Search by command", read: () => sectionByPlace(listShortcutItems()) },
   { id: "list:export", group: EMenuGroup.EXPORT, title: "Export options", words: "pawn code options, picture options", placeholder: "Search the options", read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.EXPORT), toResetOptionsItem()])) },
@@ -334,6 +338,7 @@ export const listOwnItems: () => ReadonlyArray<IMenuItem> = remember(readStores,
   ...PROJECT_ITEMS,
   ...listControls().map(toControlItem),
   toPictureItem(),
+  toSelectItem(),
   ...TAB_ITEMS,
   ...listSectionItems(),
   ...listSettingsActions(),
