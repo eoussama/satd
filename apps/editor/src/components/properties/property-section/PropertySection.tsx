@@ -12,7 +12,8 @@ import IgnoredMark from "../ignored-mark/IgnoredMark.tsx";
 
 /**
  * @description
- * A section of the properties panel: properties that belong together, under a heading that names them.
+ * A section of the properties panel: properties that belong together, under a heading that names them,
+ * with what goes for all of them at the end of it.
  * A section the game ignores as a whole for what is selected is left out, unless the settings have it shown.
  * It is then marked beside its heading, with why, and what is in it is dimmed, its heading included,
  * until the pointer or the focus is in it. For somebody whose system asks for more contrast nothing is dimmed.
@@ -21,7 +22,7 @@ import IgnoredMark from "../ignored-mark/IgnoredMark.tsx";
  * @returns The rendered section, or null when it is left out
  */
 function PropertySection(props: IPropertySectionProps): TNullable<JSX.Element> {
-  const { title, ignored = null, children } = props;
+  const { title, ignored = null, action, children } = props;
   const id = useId();
   const shown = useSettingsStore(state => ignored === null || state.settings.editor.showIgnored);
 
@@ -34,6 +35,7 @@ function PropertySection(props: IPropertySectionProps): TNullable<JSX.Element> {
       <div className="flex h-5 items-center gap-1">
         <h3 id={id} className="text-xs font-semibold">{title}</h3>
         {ignored !== null && <IgnoredMark subject={title} reason={ignored} />}
+        {action !== undefined && <div className="ml-auto flex flex-row-reverse items-center gap-1.5">{action}</div>}
       </div>
 
       {children}
