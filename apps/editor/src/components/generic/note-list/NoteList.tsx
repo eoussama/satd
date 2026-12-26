@@ -41,7 +41,7 @@ function NoteList(props: INoteListProps): JSX.Element {
             title={note.message}
             aria-current={note.key === picked || undefined}
             data-severity={formatSeverity(note.severity).toLowerCase()}
-            className="group/note flex size-full items-start gap-2 border-b px-3 py-1.5 text-left text-xs transition-colors outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-primary/25 aria-[current]:hover:bg-primary/35"
+            className="group/note flex size-full items-start gap-2 border-b px-3 py-1.5 text-left text-xs transition-colors hover:bg-muted focus-frame [--frame-offset:-2px] aria-[current]:bg-primary/25 aria-[current]:shadow-[inset_2px_0_0_var(--primary)] aria-[current]:hover:bg-primary/35"
             onClick={() => onPick(note)}
           >
             <IssueMark severity={note.severity} className="mt-px" />

@@ -12,13 +12,13 @@ import SettingGroup from "../setting-group/SettingGroup.tsx";
  * @description
  * What a link of the section is styled with: the text of the interface, underlined, with a ring while it has the focus
  */
-const LINK_CLASS = "inline-flex w-fit items-center gap-1 rounded-sm underline decoration-muted-foreground/50 underline-offset-3 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring/60 [&_svg]:size-3 [&_svg]:text-muted-foreground";
+const LINK_CLASS = "inline-flex w-fit items-center gap-1 rounded-sm underline decoration-muted-foreground/50 underline-offset-3 hover:decoration-foreground focus-frame [&_svg]:size-3 [&_svg]:text-muted-foreground";
 
 /**
  * @description
  * What a way to support the author is styled with: a link that looks like a small outlined button
  */
-const SUPPORT_CLASS = "inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-md border border-input px-2 text-xs font-medium whitespace-nowrap transition-colors outline-none select-none hover:bg-muted active:bg-accent focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
+const SUPPORT_CLASS = "inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-md border border-input px-2 text-xs font-medium whitespace-nowrap transition-colors select-none hover:bg-muted active:bg-accent focus-frame [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
 
 /**
  * @description

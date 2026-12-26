@@ -335,7 +335,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
               aria-label={`${name}, turned ${formatNumber(rotation.x)}, ${formatNumber(rotation.y)}, ${formatNumber(rotation.z)}, at a zoom of ${formatNumber(zoom)}. Drag it, or use the arrow keys, to turn it.`}
               data-dragging={dragging ? "" : undefined}
               className={cn(
-                "relative aspect-square max-h-56 w-full touch-none overflow-hidden rounded-md border border-input bg-checker transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 data-dragging:border-ring",
+                "relative aspect-square max-h-56 w-full touch-none overflow-hidden rounded-md border border-input bg-checker transition-colors focus-frame data-dragging:border-ring",
                 shown && "cursor-grab hover:border-muted-foreground/60 data-dragging:cursor-grabbing",
               )}
               onPointerDown={onPointerDown}

@@ -487,7 +487,7 @@ function LayerList(): JSX.Element {
             tabIndex={0}
             data-shortcuts=""
             data-dragging={drag === null ? undefined : ""}
-            className="group/list relative h-full overflow-x-hidden overflow-y-auto outline-none not-[[aria-activedescendant]]:focus-visible:ring-1 not-[[aria-activedescendant]]:focus-visible:ring-ring not-[[aria-activedescendant]]:focus-visible:ring-inset data-dragging:cursor-grabbing"
+            className="group/list relative h-full overflow-x-hidden overflow-y-auto outline-none not-[[aria-activedescendant]]:focus-frame [--frame-offset:-2px] data-dragging:cursor-grabbing"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
@@ -532,7 +532,7 @@ function LayerList(): JSX.Element {
               style={{ top: drag.place.gap * LAYER_ROW_HEIGHT }}
             >
               {crossing && (
-                <span className="absolute -top-2 right-1 rounded-sm bg-primary px-1 text-[0.6875rem] leading-4 font-medium text-primary-foreground">
+                <span className="absolute -top-2 right-1 rounded-sm bg-primary-fill px-1 text-[0.6875rem] leading-4 font-medium text-primary-foreground">
                   {`Make ${SCOPE_TITLES[drag.place.target.scope].toLowerCase()}`}
                 </span>
               )}

@@ -31,8 +31,9 @@
   --popover: #1b2337;
   --popover-foreground: #e8ebf5;
 
-  /* The periwinkle of the logo: selection, focus and what is done first */
+  /* The periwinkle of the logo: selection and what is done first. Words lie on a shade of it that is a little deeper, which white is read on. */
   --primary: #736fee;
+  --primary-fill: #6863e6;
   --primary-foreground: #ffffff;
 
   /* What a drag on the canvas caught on: a line and a gap that are told from the frames of what is selected at a glance */
@@ -47,12 +48,13 @@
   --accent: #26314f;
   --accent-foreground: #ffffff;
 
-  /* What says something is wrong: an error, and a warning, which is less */
+  /* What says something is wrong: an error, with the words on a tint of it, and a warning, which is less */
   --destructive: #f2616b;
+  --destructive-foreground: #ffb3b8;
   --warning: #e5b454;
 
   /* Pawn code, on the stage: a comment steps back, and what a script is read by stands out, each kind in a color of its own */
-  --code-comment: #7c88a8;
+  --code-comment: #909cbc;
   --code-keyword: #b3a1ff;
   --code-function: #82b8ff;
   --code-constant: #f0a07c;
@@ -60,9 +62,14 @@
   --code-number: #ecc274;
   --code-string: #a3d49a;
 
+  /* Lines: what parts one part of the editor from another, the edge of what floats, and the edge of a control,
+     which is what a control is seen by and stands out from every surface by three to one */
   --border: #252f49;
-  --input: #303c5c;
-  --ring: #736fee;
+  --edge: #303c5c;
+  --input: #626f96;
+
+  /* The frame of what has the focus: a lighter periwinkle, seen on every surface and beside what is selected */
+  --ring: #8f8bff;
 }
 
 @theme inline {
@@ -90,6 +97,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-fill: var(--primary-fill);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -98,6 +106,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-warning: var(--warning);
   --color-code-comment: var(--code-comment);
   --color-code-keyword: var(--code-keyword);
@@ -107,6 +116,7 @@
   --color-code-number: var(--code-number);
   --color-code-string: var(--code-string);
   --color-border: var(--border);
+  --color-edge: var(--edge);
   --color-input: var(--input);
   --color-ring: var(--ring);
 }
@@ -116,9 +126,31 @@
    the editor gives the focus to by itself, so a nudge would frame the canvas. A field shows one whenever it is typed in. */
 @custom-variant focus-visible (&:focus-visible:is(:where(input, textarea), :where([data-keyboard] *)));
 
+/* The frame of what has the focus: two pixels, over the edge of the control and one pixel around it. It is an outline, which a system
+   that draws with colors of its own draws too. What fills its room to the edge has it inside, and what is filled itself has it further out,
+   with `--frame-offset`. */
+@utility focus-frame {
+  outline: none;
+
+  @variant focus-visible {
+    outline: 2px solid var(--frame-color, var(--ring));
+    outline-offset: var(--frame-offset, -1px);
+  }
+}
+
+/* The frame of the item of a menu or of a list that opens over the editor, once the keys go through it: under the pointer a shade is enough */
+@utility highlight-frame {
+  outline: none;
+
+  [data-keyboard] &[data-highlighted] {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+}
+
 /* What shows through a color that is not solid: the squares of two shades a transparent picture is laid on */
 @utility bg-checker {
-  background: repeating-conic-gradient(var(--input) 0 25%, var(--stage) 0 50%) 0 0 / 8px 8px;
+  background: repeating-conic-gradient(var(--edge) 0 25%, var(--stage) 0 50%) 0 0 / 8px 8px;
 }
 
 /* What says that something is on its way: it shows only once that takes long enough to wonder, so that it never flashes */
@@ -134,7 +166,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
 
   html,

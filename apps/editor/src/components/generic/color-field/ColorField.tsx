@@ -152,7 +152,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
               <PopoverTrigger
                 ref={triggerRef}
                 aria-label={`Pick the ${title.toLowerCase()}`}
-                className="relative size-6 shrink-0 overflow-hidden rounded-md border border-input bg-checker transition-colors outline-none hover:border-muted-foreground/60 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:border-ring"
+                className="relative size-6 shrink-0 overflow-hidden rounded-md border border-input bg-checker transition-colors hover:border-muted-foreground/60 focus-frame data-popup-open:border-ring"
               />
             )}
           >

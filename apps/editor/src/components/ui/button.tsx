@@ -7,20 +7,20 @@ import { cn } from "@/core/utils/cn";
 
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 data-disabled:cursor-default data-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-colors select-none focus-frame data-disabled:cursor-default data-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground not-data-disabled:hover:bg-primary/85 not-data-disabled:active:bg-primary/75",
+          "bg-primary-fill text-primary-foreground [--frame-offset:2px] not-data-disabled:hover:bg-primary-fill/85 not-data-disabled:active:bg-primary-fill/75",
         outline:
           "border-input bg-transparent text-foreground not-data-disabled:hover:bg-muted not-data-disabled:active:bg-accent aria-expanded:bg-muted",
         ghost:
-          "text-muted-foreground not-data-disabled:hover:bg-muted not-data-disabled:hover:text-foreground not-data-disabled:active:bg-accent aria-expanded:bg-muted aria-expanded:text-foreground aria-pressed:text-foreground",
+          "text-muted-foreground not-data-disabled:hover:bg-muted not-data-disabled:hover:text-foreground not-data-disabled:active:bg-accent aria-expanded:bg-muted aria-expanded:text-foreground aria-pressed:border-input aria-pressed:text-foreground",
         tool:
-          "text-muted-foreground not-data-disabled:hover:bg-muted not-data-disabled:hover:text-foreground not-data-disabled:active:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:not-data-disabled:hover:bg-primary/85 aria-pressed:not-data-disabled:active:bg-primary/75",
+          "text-muted-foreground not-data-disabled:hover:bg-muted not-data-disabled:hover:text-foreground not-data-disabled:active:bg-accent aria-pressed:bg-primary-fill aria-pressed:text-primary-foreground aria-pressed:[--frame-offset:2px] aria-pressed:not-data-disabled:hover:bg-primary-fill/85 aria-pressed:not-data-disabled:active:bg-primary-fill/75",
         destructive:
-          "bg-destructive/15 text-destructive not-data-disabled:hover:bg-destructive/25 not-data-disabled:active:bg-destructive/35 focus-visible:border-destructive/60 focus-visible:ring-destructive/30",
+          "border-destructive bg-destructive/15 text-destructive-foreground not-data-disabled:hover:bg-destructive/25 not-data-disabled:active:bg-destructive/35",
       },
       size: {
         "default": "h-7 gap-1.5 px-2.5",

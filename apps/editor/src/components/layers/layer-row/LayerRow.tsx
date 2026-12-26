@@ -79,8 +79,8 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
       data-locked={locked || undefined}
       className={cn(
         "group/row absolute inset-x-0 flex h-7 items-center gap-1.5 pr-1.5 pl-3 text-xs outline-none",
-        "group-focus-visible/list:data-active:ring-1 group-focus-visible/list:data-active:ring-ring group-focus-visible/list:data-active:ring-inset",
-        selected ? "bg-primary/25" : hovered && "bg-muted",
+        "group-focus-visible/list:data-active:[outline:2px_solid_var(--ring)] group-focus-visible/list:data-active:-outline-offset-2",
+        selected ? "bg-primary/25 shadow-[inset_2px_0_0_var(--primary)]" : hovered && "bg-muted",
         selected && hovered && "bg-primary/35",
         dragged && "opacity-50",
       )}
@@ -92,8 +92,8 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
         ? <LayerName id={id} name={name} onClose={onRenamed} />
         : (
             <>
-              <span data-layer-name title={name} className={cn("max-w-[60%] shrink-0 truncate font-medium", hidden && "text-muted-foreground")}>{name}</span>
-              <span title={preview} className={cn("min-w-0 flex-1 truncate text-muted-foreground", hidden && "opacity-60")}>{preview}</span>
+              <span data-layer-name title={name} className={cn("max-w-[60%] shrink-0 truncate font-medium", hidden && !selected && "text-muted-foreground")}>{name}</span>
+              <span title={preview} className={cn("min-w-0 flex-1 truncate", selected ? "text-foreground/80" : "text-muted-foreground")}>{preview}</span>
             </>
           )}
 

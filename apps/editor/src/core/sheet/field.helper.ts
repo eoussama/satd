@@ -49,7 +49,7 @@ const LOOK = EditorView.theme({
   ".cm-fold-mark-closed": { margin: "6px 6px 0 3px", transform: "rotate(-45deg)" },
   ".cm-gutters:hover .cm-fold-mark, .cm-fold-mark-closed": { opacity: "1" },
   ".cm-foldGutter .cm-gutterElement:hover": { color: "var(--foreground)" },
-  ".cm-sample": { marginTop: "18px", padding: "0 16px 0 6px", color: "color-mix(in srgb, var(--muted-foreground) 60%, transparent)", whiteSpace: "pre", pointerEvents: "none", userSelect: "none" },
+  ".cm-sample": { marginTop: "18px", padding: "0 16px 0 6px", color: "var(--code-comment)", whiteSpace: "pre", pointerEvents: "none", userSelect: "none" },
   ".cm-foldPlaceholder": { margin: "0 2px", padding: "0 6px", backgroundColor: "var(--accent)", color: "var(--muted-foreground)", border: "none", borderRadius: "3px" },
 });
 

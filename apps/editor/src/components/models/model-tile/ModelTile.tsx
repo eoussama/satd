@@ -28,7 +28,7 @@ function ModelTile(props: IModelTileProps): JSX.Element {
       aria-pressed={selected}
       aria-label={formatModel(model.id, model.name)}
       title={`${formatModel(model.id, model.name)}${model.modelName === model.name ? "" : `, ${model.modelName}`}`}
-      className="flex min-w-0 flex-col gap-0.5 rounded-md border border-transparent p-1.5 text-left transition-colors outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 aria-pressed:border-primary aria-pressed:bg-accent"
+      className="flex min-w-0 flex-col gap-0.5 rounded-md border border-transparent p-1.5 text-left transition-colors hover:bg-muted focus-frame aria-pressed:border-primary aria-pressed:bg-accent"
       onClick={onPick}
     >
       {isPictured && <ModelPortrait key={model.id} model={model.id} className="h-19 w-full" />}

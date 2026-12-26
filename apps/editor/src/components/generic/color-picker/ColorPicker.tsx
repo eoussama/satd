@@ -18,7 +18,7 @@ import { useTrackDrag } from "../../../hooks/track-drag.hook.ts";
  * @description
  * What a track of the picker is styled with when the keyboard is on it
  */
-const FOCUS_CLASS = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const FOCUS_CLASS = "focus-frame [--frame-offset:2px]";
 
 /**
  * @description
@@ -177,7 +177,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
               title={`${swatch.title}, ${formatHexColor(swatch.color)}`}
               aria-label={`${swatch.title}, ${formatHexColor(swatch.color)}`}
               aria-pressed={swatch.color === color}
-              className="relative size-5 overflow-hidden rounded-sm border border-input bg-checker outline-none hover:border-muted-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground"
+              className="relative size-5 overflow-hidden rounded-sm border border-input bg-checker hover:border-muted-foreground focus-frame aria-pressed:border-foreground"
               onClick={() => onPick(swatch.color)}
             >
               <span className="absolute inset-0" style={{ backgroundColor: toCssColor(swatch.color) }} />

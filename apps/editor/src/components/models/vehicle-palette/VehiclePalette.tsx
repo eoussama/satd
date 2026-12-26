@@ -86,7 +86,7 @@ function VehiclePalette(props: IVehiclePaletteProps): JSX.Element {
             aria-selected={number === marked}
             tabIndex={number === focused ? 0 : -1}
             className={cn(
-              "relative h-5 w-6 rounded-xs text-[0.5625rem] leading-5 tabular-nums outline-none hover:z-10 hover:ring-2 hover:ring-foreground/70 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-foreground",
+              "relative h-5 w-6 rounded-xs text-[0.5625rem] leading-5 tabular-nums outline-none hover:z-10 hover:ring-2 hover:ring-foreground/70 focus-frame focus-visible:z-10 [--frame-offset:1px] focus-visible:shadow-[0_0_0_1px_var(--stage)]",
               isLightColor(shown) ? "text-black/80" : "text-white/90",
               number === marked && "z-10 ring-2 ring-primary ring-offset-1 ring-offset-popover",
             )}

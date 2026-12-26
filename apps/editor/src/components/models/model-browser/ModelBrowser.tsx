@@ -199,7 +199,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
                 type="button"
                 aria-current={shelf.id === active?.id ? "true" : undefined}
                 className={cn(
-                  "flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 aria-[current]:bg-accent aria-[current]:text-accent-foreground",
+                  "flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors hover:bg-muted focus-frame aria-[current]:bg-accent aria-[current]:text-accent-foreground aria-[current]:shadow-[inset_2px_0_0_var(--primary)]",
                   shelf.isPart && "pl-5",
                 )}
                 onClick={() => (query === "" ? setChosen : setNarrowed)(shelf.id)}

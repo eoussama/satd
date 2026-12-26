@@ -41,7 +41,7 @@ function PropertiesPanel(): JSX.Element {
 
   return (
     <Panel panel={EPanel.PROPERTIES}>
-      <div ref={ref} tabIndex={-1} className="flex flex-col outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset">
+      <div ref={ref} tabIndex={-1} className="flex flex-col focus-frame [--frame-offset:-2px]">
         {empty
           ? <DocumentProperties />
           : <SelectionProperties textdraws={textdraws} />}

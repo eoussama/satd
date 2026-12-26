@@ -39,7 +39,7 @@ function FoundList(props: IFoundListProps): JSX.Element {
               type="button"
               title={`${KINDS[kind].title}, ${SCOPE_TITLES[textdraw.scope].toLowerCase()}`}
               aria-current={textdraw.id === picked || undefined}
-              className="group/found flex size-full items-center gap-2 px-3 text-left text-xs transition-colors outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-primary/25 aria-[current]:hover:bg-primary/35"
+              className="group/found flex size-full items-center gap-2 px-3 text-left text-xs transition-colors hover:bg-muted focus-frame [--frame-offset:-2px] aria-[current]:bg-primary/25 aria-[current]:shadow-[inset_2px_0_0_var(--primary)] aria-[current]:hover:bg-primary/35"
               onClick={() => onPick(found)}
             >
               <KindIcon kind={kind} className="size-3.5 shrink-0 text-muted-foreground group-aria-[current]/found:text-foreground/80" />

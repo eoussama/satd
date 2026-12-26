@@ -42,7 +42,7 @@ function StageNotice(): JSX.Element | null {
   }
 
   return (
-    <div data-slot="stage-notice" role="note" aria-label="Outline view" className="absolute top-8 left-1/2 z-10 grid w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-input bg-popover py-1.5 pr-1.5 pl-3 text-xs shadow-md @md:grid-cols-[minmax(0,1fr)_auto_auto]">
+    <div data-slot="stage-notice" role="note" aria-label="Outline view" className="absolute top-8 left-1/2 z-10 grid w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-edge bg-popover py-1.5 pr-1.5 pl-3 text-xs shadow-md @md:grid-cols-[minmax(0,1fr)_auto_auto]">
       <p className="max-w-104 text-pretty">{TEXTS[reason]}</p>
 
       {reason === EOutlineReason.NO_GAME && (

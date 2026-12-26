@@ -32,7 +32,7 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
     <ToastPrimitive.Root
       data-slot="toast"
       className={cn(
-        "pointer-events-auto flex min-h-9 max-w-full items-center gap-2 rounded-md border border-input bg-popover py-1 pr-1 pl-3 text-sm text-popover-foreground shadow-md transition-opacity duration-150 outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 data-ending-style:opacity-0 data-limited:hidden data-starting-style:opacity-0 data-[type=error]:border-destructive/60 [&>svg]:pointer-events-none [&>svg]:shrink-0 [&>svg:not([class*='size-'])]:size-4",
+        "pointer-events-auto flex min-h-9 max-w-full items-center gap-2 rounded-md border border-edge bg-popover py-1 pr-1 pl-3 text-sm text-popover-foreground shadow-md transition-opacity duration-150 select-none focus-frame data-ending-style:opacity-0 data-limited:hidden data-starting-style:opacity-0 data-[type=error]:border-destructive/60 [&>svg]:pointer-events-none [&>svg]:shrink-0 [&>svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}

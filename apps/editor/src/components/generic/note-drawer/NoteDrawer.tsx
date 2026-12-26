@@ -49,7 +49,7 @@ function NoteDrawer(props: INoteDrawerProps): JSX.Element {
         type="button"
         aria-expanded={open && !isEmpty}
         disabled={isEmpty}
-        className="flex h-7 items-center gap-2 px-3 text-xs font-medium outline-none not-disabled:hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default disabled:font-normal disabled:text-muted-foreground"
+        className="flex h-7 items-center gap-2 px-3 text-xs font-medium not-disabled:hover:bg-muted focus-frame [--frame-offset:-2px] disabled:cursor-default disabled:font-normal disabled:text-muted-foreground"
         onClick={() => setOpen(!open)}
       >
         <span className="mr-auto min-w-0 truncate">{said}</span>
