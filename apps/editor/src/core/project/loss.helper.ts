@@ -63,7 +63,7 @@ async function keepAgain(id: string): Promise<boolean> {
  * @description
  * Look whether the browser still has the projects it kept. A user can clear what a browser keeps while the editor is open,
  * which then would go on saying that everything is saved. What this window has is kept again: the projects it has read, which are open, the settings,
- * and the notices that were sent away. What is gone is said:
+ * and the notices that were sent away. One whose tab was closed can still be opened again from here. What is gone is said:
  * the other projects, the game's files, and what lies beside the projects. A single project that is missing was deleted
  * in another window, and is only taken out of the list.
  * A project another window has is that window's to keep again, and is not told of here: neither one it edits,
@@ -102,7 +102,9 @@ async function look(): Promise<void> {
     return;
   }
 
-  const names = gone.filter(project => !own.includes(project)).map(project => project.name);
+  const { arrange, closed, shelve } = useTabsStore.getState();
+  const shelved = gone.filter(project => closed.some(tab => tab.id === project.id && tab.work !== null));
+  const names = gone.filter(project => !own.includes(project) && !shelved.includes(project)).map(project => project.name);
   const lost = [
     ...(names.length === 0 ? [] : [`${names.length === 1 ? "the project" : "the projects"} ${joinNames(names)}`]),
     ...(useGameStore.getState().game === null ? [] : ["the game's files"]),
@@ -120,11 +122,11 @@ async function look(): Promise<void> {
   }
 
   // The tab of one that was not read before it was gone has nothing to show.
-  const { arrange, closed, shelve, tabs } = useTabsStore.getState();
   const isLost = (tab: Pick<ITab, "id" | "work">): boolean => tab.work === null && gone.some(project => project.id === tab.id) && findWork(tab.id) === null;
 
-  arrange(tabs.filter(tab => !isLost(tab)));
-  shelve(closed.filter(tab => !isLost(tab)));
+  arrange(useTabsStore.getState().tabs.filter(tab => !isLost(tab)));
+  // One that was closed is there as it was for as long as the window is, and is no longer held to what the browser kept of it.
+  shelve(useTabsStore.getState().closed.filter(tab => !isLost(tab)).map(tab => shelved.some(project => project.id === tab.id) ? { ...tab, keptAt: 0 } : tab));
   keepTabs();
   useSettingsStore.getState().keep();
   useNoticeStore.getState().keep();
@@ -133,6 +135,7 @@ async function look(): Promise<void> {
   const said = [
     "The storage of this browser was cleared while SATD was open.",
     ...(kept.length === 0 ? [] : [`${joinNames(kept)} ${kept.length === 1 ? "is kept again, as it is" : "are kept again, as they are"} in this window.`]),
+    ...(shelved.length === 0 ? [] : [`${joinNames(shelved.map(project => project.name))} can still be reopened in this window.`]),
     ...(lost.length === 0 ? [] : [`This is gone: ${lost.join("; ")}.`]),
   ];
 
