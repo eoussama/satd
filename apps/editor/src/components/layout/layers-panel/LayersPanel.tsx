@@ -33,10 +33,10 @@ function LayersPanel(): JSX.Element {
       panel={EPanel.LAYERS}
       header={(
         <Tabs value={tab} onValueChange={(value: TLayersTab) => useLayersStore.getState().showTab(value)}>
-          <TabsList>
-            <TabsTrigger id={`${id}-layers`} value={ELayersTab.LAYERS}>Layers</TabsTrigger>
+          <TabsList aria-label="Layers and issues">
+            <TabsTrigger id={`${id}-layers`} aria-controls={`${id}-layers-panel`} value={ELayersTab.LAYERS}>Layers</TabsTrigger>
 
-            <TabsTrigger id={`${id}-issues`} value={ELayersTab.ISSUES}>
+            <TabsTrigger id={`${id}-issues`} aria-controls={`${id}-issues-panel`} value={ELayersTab.ISSUES}>
               Issues
               {count > 0 && <span className="rounded-full bg-accent px-1.5 text-[0.6875rem] leading-4 tabular-nums">{count}</span>}
             </TabsTrigger>
@@ -44,11 +44,11 @@ function LayersPanel(): JSX.Element {
         </Tabs>
       )}
     >
-      <div role="tabpanel" aria-labelledby={`${id}-layers`} hidden={tab !== ELayersTab.LAYERS} className="min-h-0 flex-1">
+      <div id={`${id}-layers-panel`} role="tabpanel" aria-labelledby={`${id}-layers`} hidden={tab !== ELayersTab.LAYERS} className="min-h-0 flex-1">
         <LayerList />
       </div>
 
-      <div role="tabpanel" aria-labelledby={`${id}-issues`} hidden={tab !== ELayersTab.ISSUES} className="min-h-0 flex-1">
+      <div id={`${id}-issues-panel`} role="tabpanel" aria-labelledby={`${id}-issues`} hidden={tab !== ELayersTab.ISSUES} className="min-h-0 flex-1">
         <IssueList />
       </div>
     </Panel>

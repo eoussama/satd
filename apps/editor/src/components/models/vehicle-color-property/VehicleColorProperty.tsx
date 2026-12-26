@@ -57,7 +57,7 @@ function VehicleColorProperty(props: INumberPropertyProps): JSX.Element {
           <TooltipContent align="start">{label}</TooltipContent>
         </Tooltip>
 
-        <PopoverContent side="left" align="start" sideOffset={({ positioner }) => getPaletteOffset(ref.current?.getBoundingClientRect().left ?? 0, positioner.width)}>
+        <PopoverContent aria-label={field.title} side="left" align="start" sideOffset={({ positioner }) => getPaletteOffset(ref.current?.getBoundingClientRect().left ?? 0, positioner.width)}>
           <VehiclePalette title={field.title} value={value} onPick={number => changeSelection(field.action, toSetEdit(field, number))} />
         </PopoverContent>
       </Popover>

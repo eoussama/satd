@@ -220,7 +220,7 @@ describe("the text property", () => {
     field(["a"]);
 
     expect(screen.getByText("9 / 799")).toBeDefined();
-    expect(screen.getByLabelText("9 of 799 bytes")).toBeDefined();
+    expect(screen.getByText("9 of 799 bytes").className).toBe("sr-only");
   });
 
   it("should count the text of a sprite against the 63 a texture's name can be", () => {
@@ -232,12 +232,12 @@ describe("the text property", () => {
   it("should show the count as an error once the text is longer than the game takes", () => {
     const input = field(["a"]);
 
-    expect(screen.getByText("9 / 799").classList.contains("text-destructive")).toBe(false);
+    expect(screen.getByText("9 / 799").parentElement?.classList.contains("text-destructive")).toBe(false);
 
     act(() => input.focus());
     fireEvent.change(input, { target: { value: "x".repeat(800) } });
 
-    expect(screen.getByText("800 / 799").classList.contains("text-destructive")).toBe(true);
+    expect(screen.getByText("800 / 799").parentElement?.classList.contains("text-destructive")).toBe(true);
   });
 
   it("should be empty and say Mixed for texts that differ, and give one text to all when it is typed in", () => {
@@ -245,7 +245,7 @@ describe("the text property", () => {
 
     expect(input.value).toBe("");
     expect(input.placeholder).toBe("Mixed");
-    expect(screen.getByLabelText("The texts differ").textContent).toBe("Mixed");
+    expect(screen.getByText("The texts differ").parentElement?.textContent).toBe("MixedThe texts differ");
 
     act(() => input.focus());
     fireEvent.change(input, { target: { value: "Same" } });

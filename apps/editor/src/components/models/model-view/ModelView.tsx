@@ -329,7 +329,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
           render={(
             <div
               ref={viewRef}
-              role="group"
+              role={shown ? "application" : "group"}
               tabIndex={shown ? 0 : -1}
               aria-roledescription="Model view"
               aria-label={`${name}, turned ${formatNumber(rotation.x)}, ${formatNumber(rotation.y)}, ${formatNumber(rotation.z)}, at a zoom of ${formatNumber(zoom)}. Drag it, or use the arrow keys, to turn it.`}
@@ -380,7 +380,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
                 <Button
                   variant="outline"
                   size="sm"
-                  aria-label={title}
+                  aria-label={`${label}, ${title.toLowerCase()}`}
                   aria-pressed={isView(rotation, view)}
                   className="w-full px-1 aria-pressed:border-primary aria-pressed:bg-accent"
                   onClick={() => changeSelection(action, toViewEdit(view))}

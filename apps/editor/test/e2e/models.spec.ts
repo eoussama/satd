@@ -169,7 +169,7 @@ test.describe("the models of the game", () => {
     await expectDocument(page, clip);
 
     await layer(page, "Car").click();
-    await page.getByRole("button", { name: "Turn it to its side" }).click();
+    await page.getByRole("button", { name: "Side, turn it to its side" }).click();
     expect((await readTextDraws(page))[0]?.preview.rotation).not.toEqual(CAR.preview.rotation);
     await expectDocument(page, clip);
 
@@ -193,7 +193,7 @@ test.describe("the models of the game", () => {
 
     await layer(page, "Car").click();
 
-    const view = page.getByRole("group", { name: /^Infernus \(411\), turned -15, 0, -35/ });
+    const view = page.getByRole("application", { name: /^Infernus \(411\), turned -15, 0, -35/ });
     const box = await view.boundingBox() ?? { x: 0, y: 0, width: 0, height: 0 };
     const steps = await readSteps(page);
 

@@ -138,11 +138,9 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
           ? <SpritePicker text={text} onPick={picked => changeSelection(TEXT_FIELD.action, toSetEdit(TEXT_FIELD, picked))} />
           : <span>Enter types ~n~, a new line</span>}
 
-        <span
-          aria-label={length === null ? "The texts differ" : `${length} of ${limit} bytes`}
-          className={cn("shrink-0 tabular-nums", length !== null && length > limit && "text-destructive")}
-        >
-          {length === null ? "Mixed" : `${length} / ${limit}`}
+        <span data-slot="text-length" className={cn("shrink-0 tabular-nums", length !== null && length > limit && "text-destructive")}>
+          <span aria-hidden="true">{length === null ? "Mixed" : `${length} / ${limit}`}</span>
+          <span className="sr-only">{length === null ? "The texts differ" : `${length} of ${limit} bytes`}</span>
         </span>
       </div>
     </div>

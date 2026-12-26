@@ -38,9 +38,9 @@ function SheetPanel(): JSX.Element {
       panel={EPanel.SHEET}
       header={(
         <Tabs value={tab} onValueChange={(value: TSheetTab) => showSheet(value)}>
-          <TabsList>
-            <TabsTrigger id={`${id}-text`} value={ESheetTab.TEXT}>Text</TabsTrigger>
-            <TabsTrigger id={`${id}-pawn`} value={ESheetTab.PAWN}>Pawn</TabsTrigger>
+          <TabsList aria-label="Text and Pawn code">
+            <TabsTrigger id={`${id}-text`} aria-controls={tab === ESheetTab.TEXT ? `${id}-text-panel` : undefined} value={ESheetTab.TEXT}>Text</TabsTrigger>
+            <TabsTrigger id={`${id}-pawn`} aria-controls={tab === ESheetTab.PAWN ? `${id}-pawn-panel` : undefined} value={ESheetTab.PAWN}>Pawn</TabsTrigger>
           </TabsList>
         </Tabs>
       )}

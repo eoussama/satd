@@ -2,6 +2,8 @@ import type { JSX } from "react";
 
 import type { ISettingRowProps } from "../../../core/types/props/setting-row.props.type.ts";
 
+import { useId } from "react";
+
 
 
 /**
@@ -14,12 +16,13 @@ import type { ISettingRowProps } from "../../../core/types/props/setting-row.pro
  */
 function SettingRow(props: ISettingRowProps): JSX.Element {
   const { label, hint, children } = props;
+  const id = useId();
 
   return (
-    <div data-slot="setting-row" className="grid min-h-8 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 py-1.5">
+    <div role="group" aria-labelledby={`${id}-label`} aria-describedby={hint === undefined ? undefined : `${id}-hint`} data-slot="setting-row" className="grid min-h-8 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 py-1.5">
       <div className="flex min-w-0 flex-col">
-        <span>{label}</span>
-        {hint !== undefined && <span className="text-xs text-pretty text-muted-foreground">{hint}</span>}
+        <span id={`${id}-label`}>{label}</span>
+        {hint !== undefined && <span id={`${id}-hint`} className="text-xs text-pretty text-muted-foreground">{hint}</span>}
       </div>
 
       <div className="flex items-center justify-end gap-1.5">{children}</div>

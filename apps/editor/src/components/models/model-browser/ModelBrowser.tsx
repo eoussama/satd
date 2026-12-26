@@ -231,7 +231,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
       </div>
 
       <p className="flex h-7 shrink-0 items-center justify-between gap-3 border-t px-3 text-[0.6875rem] text-muted-foreground">
-        <span>{active === undefined ? "" : `${active.title}: ${formatCount(active.models.length)}`}</span>
+        <span aria-live="polite">{active === undefined ? <span className="sr-only">No model matches</span> : `${active.title}: ${formatCount(active.models.length)}`}</span>
         <span>Any other number can be typed</span>
       </p>
     </div>

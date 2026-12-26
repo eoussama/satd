@@ -166,7 +166,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
           <TooltipContent align="start">{`Pick the ${title.toLowerCase()}`}</TooltipContent>
         </Tooltip>
 
-        <PopoverContent finalFocus={findFocus} side="left" align="start" sideOffset={12}>
+        <PopoverContent aria-label={title} finalFocus={findFocus} side="left" align="start" sideOffset={12}>
           <ColorPicker color={mixed ? PICKER_START : value} onStart={onDragStart} onChange={onDrag} onEnd={onDragEnd} onPick={onSet} />
         </PopoverContent>
       </Popover>

@@ -116,28 +116,30 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
         </div>
       </div>
 
-      {keys.map(key => key.conflict !== null && (
-        <p key={`conflict ${key.id}`} data-slot="shortcut-conflict" className="flex min-h-7 items-center gap-1.5 text-xs text-muted-foreground">
-          <TriangleAlert className="size-3.5 shrink-0 text-warning" />
-          <span className="min-w-0 flex-1">{`${key.label} is also a shortcut of ${NAMES.format(key.conflict.rivals)}. It runs ${key.conflict.runner}.`}</span>
+      <div aria-live="polite">
+        {keys.map(key => key.conflict !== null && (
+          <p key={`conflict ${key.id}`} data-slot="shortcut-conflict" className="flex min-h-7 items-center gap-1.5 text-xs text-muted-foreground">
+            <TriangleAlert className="size-3.5 shrink-0 text-warning" />
+            <span className="min-w-0 flex-1">{`${key.label} is also a shortcut of ${NAMES.format(key.conflict.rivals)}. It runs ${key.conflict.runner}.`}</span>
 
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={`Take ${key.label} over for ${title}`}
-            onClick={() => change(overrides => takeOverShortcut(COMMAND_DEFAULTS, overrides, command, key.shortcut))}
-          >
-            Take over
-          </Button>
-        </p>
-      ))}
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={`Take ${key.label} over for ${title}`}
+              onClick={() => change(overrides => takeOverShortcut(COMMAND_DEFAULTS, overrides, command, key.shortcut))}
+            >
+              Take over
+            </Button>
+          </p>
+        ))}
 
-      {keys.map(key => key.reserved !== null && (
-        <p key={`reserved ${key.id}`} data-slot="shortcut-reserved" className="flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground">
-          <TriangleAlert className="size-3.5 shrink-0 text-warning" />
-          <span className="min-w-0 flex-1">{`${key.label} may never reach the editor. ${key.reserved}`}</span>
-        </p>
-      ))}
+        {keys.map(key => key.reserved !== null && (
+          <p key={`reserved ${key.id}`} data-slot="shortcut-reserved" className="flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground">
+            <TriangleAlert className="size-3.5 shrink-0 text-warning" />
+            <span className="min-w-0 flex-1">{`${key.label} may never reach the editor. ${key.reserved}`}</span>
+          </p>
+        ))}
+      </div>
     </li>
   );
 }

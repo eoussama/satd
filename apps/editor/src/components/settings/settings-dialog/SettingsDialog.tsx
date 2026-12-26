@@ -66,7 +66,7 @@ function SettingsDialog(): JSX.Element {
             <DialogTitle className="flex h-7 items-center px-2">Settings</DialogTitle>
             <DialogDescription className="sr-only">Every change is in force at once, and kept in this browser.</DialogDescription>
 
-            <TabsList className="flex-col items-stretch gap-0.5">
+            <TabsList aria-label="Sections" className="flex-col items-stretch gap-0.5">
               {SETTINGS_SECTIONS.map(([id, title]) => {
                 const Icon = ICONS[id];
 

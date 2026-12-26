@@ -43,7 +43,7 @@ function SheetTabs(props: ISheetTabsProps): JSX.Element {
   return (
     <>
       {Object.values(ESheetTab).filter(part => part === tab || seen.includes(part)).map(part => (
-        <div key={part} role="tabpanel" aria-labelledby={`${id}-${part}`} hidden={part !== tab} className="flex min-h-0 flex-1 flex-col">
+        <div key={part} id={`${id}-${part}-panel`} role="tabpanel" aria-labelledby={`${id}-${part}`} hidden={part !== tab} className="flex min-h-0 flex-1 flex-col">
           {createElement(PARTS[part])}
         </div>
       ))}

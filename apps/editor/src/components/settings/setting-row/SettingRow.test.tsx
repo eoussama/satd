@@ -19,6 +19,14 @@ describe("a row of the settings", () => {
     expect(screen.getByText("How far an arrow key moves the selection.")).toBeDefined();
   });
 
+  it("should tell a screen reader what the setting does with what it is called", () => {
+    render(<SettingRow label="Nudge" hint="How far an arrow key moves the selection."><input aria-label="Nudge" /></SettingRow>);
+
+    const row = screen.getByRole("group", { name: "Nudge" });
+
+    expect(document.getElementById(row.getAttribute("aria-describedby") ?? "")?.textContent).toBe("How far an arrow key moves the selection.");
+  });
+
   it("should say nothing under the name otherwise", () => {
     render(<SettingRow label="Nudge"><input aria-label="Nudge" /></SettingRow>);
 

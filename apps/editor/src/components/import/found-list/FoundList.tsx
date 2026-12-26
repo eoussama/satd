@@ -5,6 +5,7 @@ import type { IFoundListProps } from "../../../core/types/props/found-list.props
 import { FOUND_ROW_HEIGHT } from "../../../core/consts/import.const.ts";
 import { KINDS } from "../../../core/consts/kind.const.ts";
 import { SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
+import { formatSeverity } from "../../../core/issues/issue.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
@@ -45,6 +46,7 @@ function FoundList(props: IFoundListProps): JSX.Element {
               <KindIcon kind={kind} className="size-3.5 shrink-0 text-muted-foreground group-aria-[current]/found:text-foreground/80" />
               <span className="min-w-0 shrink-0 max-w-[60%] truncate font-medium">{textdraw.name}</span>
               <span className="min-w-0 flex-1 truncate text-muted-foreground group-aria-[current]/found:text-foreground/80">{handle === textdraw.name ? "" : handle}</span>
+              <span className="sr-only">{`, ${KINDS[kind].title}, ${SCOPE_TITLES[textdraw.scope].toLowerCase()}${severity === null ? "" : `, ${formatSeverity(severity).toLowerCase()}`}, `}</span>
               {severity !== null && <IssueMark severity={severity} />}
               <span className="shrink-0 text-muted-foreground tabular-nums group-aria-[current]/found:text-foreground/80">{`Line ${range.start + 1}`}</span>
             </button>

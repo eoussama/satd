@@ -403,6 +403,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         ref={inputRef}
         id={id}
         aria-label={title}
+        aria-description={hint}
         inputMode="decimal"
         spellCheck={false}
         autoComplete="off"

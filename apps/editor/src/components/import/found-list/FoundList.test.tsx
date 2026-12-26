@@ -16,8 +16,8 @@ describe("the list of the TextDraws that were found", () => {
 
     const [first, second] = screen.getAllByRole("button");
 
-    expect([first?.title, first?.textContent]).toEqual(["Text, global", "LogoLine 1"]);
-    expect([second?.title, second?.textContent]).toEqual(["Sprite, per-player", "hud_3hud[playerid][3]Line 2"]);
+    expect([first?.title, first?.textContent]).toEqual(["Text, global", "Logo, Text, global, Line 1"]);
+    expect([second?.title, second?.textContent]).toEqual(["Sprite, per-player", "hud_3hud[playerid][3], Sprite, per-player, warning, Line 2"]);
     expect(first?.querySelector("[data-severity]")).toBeNull();
     expect(second?.querySelector("[data-severity=warning]")).not.toBeNull();
   });

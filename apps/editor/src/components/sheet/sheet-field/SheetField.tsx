@@ -45,7 +45,7 @@ function SheetField(): JSX.Element {
 
       <Popover open={picked !== null} onOpenChange={open => !open && endColor()}>
         {picked !== null && (
-          <PopoverContent side="bottom" align="start" sideOffset={6} anchor={{ getBoundingClientRect: picked.place }} finalFocus={false}>
+          <PopoverContent aria-label="Color" side="bottom" align="start" sideOffset={6} anchor={{ getBoundingClientRect: picked.place }} finalFocus={false}>
             <ColorPicker
               color={picked.color}
               onStart={() => {

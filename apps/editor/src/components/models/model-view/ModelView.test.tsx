@@ -42,7 +42,7 @@ function First(props: ITextDrawsProps): JSX.Element {
  * @returns The picture
  */
 function view(): HTMLElement {
-  return screen.getByRole("group", { name: /^Infernus/ });
+  return screen.getByLabelText(/^Infernus/);
 }
 
 /**
@@ -179,13 +179,13 @@ describe("the small view of a model", () => {
   it("should turn it to a ready view, which is marked", () => {
     renderSelected(First, { id: "a", preview: { model: 411 } });
 
-    expect(screen.getByRole("button", { name: "Turn it to its front" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Front, turn it to its front" }).getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(screen.getByRole("button", { name: "Turn it to its back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back, turn it to its back" }));
 
     expect(angles()).toEqual([[0, 0, 180]]);
-    expect(screen.getByRole("button", { name: "Turn it to its front" }).getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByRole("button", { name: "Turn it to its back" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Front, turn it to its front" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Back, turn it to its back" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("should lead to the game files while nothing is known of the game, with the name of the model", () => {
