@@ -338,9 +338,13 @@ function createArrays(kept: ReadonlyMap<string, IKept>): (near: IKept) => TNulla
     const used = findUsed(near);
     const size = near.home.array?.size ?? 0;
     const next = Math.max(-1, ...used) + 1;
-    const place = next < size ? next : Array.from({ length: size }, (_, at) => at).find(at => !used.has(at));
+    let place = next < size ? next : 0;
 
-    if (place === undefined) {
+    while (used.has(place)) {
+      place += 1;
+    }
+
+    if (place >= size) {
       return null;
     }
 
