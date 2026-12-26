@@ -179,9 +179,20 @@ describe("the first level of the command menu", () => {
       expect(titles("show the grid")).not.toContain("Grid");
     });
 
+    it("should say over a model that it is added, where one that is selected keeps its own", () => {
+      fillDocument({ id: "card", font: EFont.PREVIEW });
+      useDocumentStore.getState().select(["card"]);
+
+      const section = ROOT_PAGE.list("cheetah").sections.find(({ rows }) => rows[0]?.id === "model:415");
+
+      expect(section?.title).toBe("Add a model preview");
+      section?.rows[0]?.run?.();
+      expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
+    });
+
     it("should have a few of a group, with all of them one level down", () => {
       const listing = ROOT_PAGE.list("road");
-      const section = listing.sections.find(({ title }) => title === "Models");
+      const section = listing.sections.find(({ title }) => title === "Add a model preview");
       const more = section?.rows.at(-1);
 
       expect(section?.rows).toHaveLength((listing.sections[0] === section ? MENU_GROUP_LIMITS.first : MENU_GROUP_LIMITS.other) + 1);

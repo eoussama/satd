@@ -6,7 +6,8 @@ import { EMenuGroup } from "../enums/menu-group.enum.ts";
 
 /**
  * @description
- * What each group of the command menu is called over its rows
+ * What each group of the command menu is called over its rows. A model and a texture are called by their names alone,
+ * so over them stands what choosing one does: it is added, and what is selected keeps the one it shows.
  */
 export const MENU_GROUP_TITLES: Readonly<Record<TMenuGroup, string>> = {
   [EMenuGroup.RECENT]: "Used last",
@@ -18,8 +19,8 @@ export const MENU_GROUP_TITLES: Readonly<Record<TMenuGroup, string>> = {
   [EMenuGroup.TEXTDRAWS]: "TextDraws",
   [EMenuGroup.ISSUES]: "Issues",
   [EMenuGroup.PROJECTS]: "Projects",
-  [EMenuGroup.MODELS]: "Models",
-  [EMenuGroup.SPRITES]: "Sprites",
+  [EMenuGroup.MODELS]: "Add a model preview",
+  [EMenuGroup.SPRITES]: "Add a sprite",
   [EMenuGroup.GAME]: "Game files and storage",
   [EMenuGroup.SHORTCUTS]: "Shortcuts",
   [EMenuGroup.HELP]: "Help",
