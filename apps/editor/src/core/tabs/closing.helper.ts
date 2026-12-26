@@ -11,6 +11,7 @@ import { saveProjectFile, settleFile } from "../project/file.helper.ts";
 import { showKept, startProject } from "../project/session.helper.ts";
 import { isProjectKept } from "../project/snapshot.helper.ts";
 import { readProjectRecord } from "../storage/projects.helper.ts";
+import { keepFitted } from "../view/fitted.helper.ts";
 import { claimProject } from "../window/claim.helper.ts";
 import { releaseProject } from "../window/hold.helper.ts";
 import { goToTab, showWork } from "./going.helper.ts";
@@ -117,6 +118,7 @@ export async function takeTabOut(id: string, isKept: boolean): Promise<boolean> 
   withdrawFailure(id);
   releaseProject(id);
   keepTabs();
+  keepFitted();
 
   // The project that shows in the place of the one that was on is told by itself.
   if (!isOn) {

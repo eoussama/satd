@@ -56,6 +56,7 @@ function dropTab(id: string): void {
   arrange(tabs.filter(tab => tab.id !== id));
   releaseProject(id);
   keepTabs();
+  keepFitted();
 }
 
 /**
