@@ -58,6 +58,13 @@ describe("a row of the command menu", () => {
     expect(row({ title: "Grid", place: "View", shortcut: "Ctrl+'", active: false }).getAttribute("aria-label")).toBe("Grid, View, Ctrl+', Off");
   });
 
+  it("should be called by its value before its shortcut, as they stand", () => {
+    const option = row({ title: "Zoom", value: "43%", shortcut: "Ctrl+0" });
+
+    expect(words(option)).toBe("Zoom 43% Ctrl+0");
+    expect(option.getAttribute("aria-label")).toBe("Zoom, 43%, Ctrl+0");
+  });
+
   it("should say that it is on for some and off for others", () => {
     expect(words(row({ title: "Box", active: null }))).toBe("Box Mixed");
     expect(screen.getByRole("option").getAttribute("aria-label")).toBe("Box, Mixed");
