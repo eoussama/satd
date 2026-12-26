@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
-import { openText } from "./helpers/code.helper.ts";
+import { openPawn, openText } from "./helpers/code.helper.ts";
 import { addTextDraw } from "./helpers/document.helper.ts";
 import { closeSettings, openRecent, openSettings, pickFromDocumentMenu, recordShortcut, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { serveSite } from "./helpers/site.helper.ts";
@@ -247,6 +247,7 @@ test.describe("the editor as an app", () => {
 
     // What is loaded the first time it is asked for is kept as well.
     await openText(page);
+    await openPawn(page);
     await page.keyboard.press("ControlOrMeta+j");
 
     await reload(page);
