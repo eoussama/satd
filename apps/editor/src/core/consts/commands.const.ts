@@ -37,6 +37,7 @@ import { NUDGE_COMMANDS } from "../commands/nudge.command.ts";
 import { openFileCommand } from "../commands/open-file.command.ts";
 import { PAN_COMMANDS } from "../commands/pan.command.ts";
 import { pasteCommand } from "../commands/paste.command.ts";
+import { previewCommand } from "../commands/preview.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
 import { removeGuidesCommand } from "../commands/remove-guides.command.ts";
 import { renameCommand } from "../commands/rename.command.ts";
@@ -143,6 +144,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   zoomSelectionCommand,
   ...PAN_COMMANDS,
   ...GO_TO_AREA_COMMANDS,
+  previewCommand,
   toggleOutlineCommand,
   toggleGridCommand,
   toggleRulersCommand,
