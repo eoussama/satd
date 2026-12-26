@@ -3,19 +3,20 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { addTextDraw } from "./helpers/document.helper.ts";
+import { onTab } from "./helpers/project.helper.ts";
 
 
 
 /**
  * @description
- * Open the field the document is renamed in, from the document menu
+ * Open the field the document is renamed in, from the File menu
  *
  * @param page - The page the editor is on
  * @returns A promise that settles once the item of the menu is clicked
  */
 async function startRenaming(page: Page): Promise<void> {
-  await page.getByRole("button", { name: /^Document/ }).click();
-  await page.getByRole("menuitem", { name: "Rename" }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Rename project" }).click();
 }
 
 test.describe("the document", () => {
@@ -130,13 +131,13 @@ test.describe("the document", () => {
     await page.keyboard.press("Enter");
 
     await expect(field).toBeHidden();
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
     await expect(page.getByRole("menu")).toBeHidden();
 
     await page.getByRole("button", { name: "Undo" }).click();
 
-    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Untitled");
   });
 
   test("is renamed from its menu whatever had the focus before the menu, which the menu would give it back to", async ({ page }) => {
@@ -155,7 +156,7 @@ test.describe("the document", () => {
     await page.keyboard.type("Speedometer");
     await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
   });
 
   test("keeps its name when renaming is given up with Escape, or leaves nothing typed", async ({ page }) => {
@@ -163,57 +164,53 @@ test.describe("the document", () => {
     await page.keyboard.type("Speedometer");
     await page.keyboard.press("Escape");
 
-    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeFocused();
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+    await expect(onTab(page)).toHaveText("Untitled");
 
     await startRenaming(page);
     await page.keyboard.press("Backspace");
     await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Untitled");
     await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
   });
 
   test("is renamed when its field is left with a click elsewhere, where the focus stays", async ({ page }) => {
-    const toggle = page.getByRole("banner").getByRole("button", { name: "Toggle properties panel" });
+    const toggle = page.getByRole("button", { name: "Toggle properties panel" });
 
     await startRenaming(page);
     await page.keyboard.type("Fuel gauge");
     await page.getByRole("img", { name: "Game screen" }).click();
 
-    await expect(page.getByRole("button", { name: "Document Fuel gauge" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Document Fuel gauge" })).not.toBeFocused();
+    await expect(onTab(page)).toHaveText("Fuel gauge");
+    await expect(page.locator("[data-tab]")).not.toBeFocused();
 
     await startRenaming(page);
     await page.keyboard.type("Speedometer");
     await toggle.click();
 
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     await expect(page.getByRole("complementary", { name: "Properties" })).toBeHidden();
     await expect(toggle).toBeFocused();
   });
 
-  test("is renamed in a field as wide as its name, so what is beside it stays where it is", async ({ page }) => {
-    const undo = page.getByRole("button", { name: "Undo" });
-
-    // The name is measured in the interface font, which may still be on its way when the editor first shows.
-    await page.evaluate("document.fonts.ready");
-
-    const before = await undo.boundingBox();
+  test("is renamed in a field on its tab, which leaves what is beside it where it is", async ({ page }) => {
+    const add = page.getByRole("button", { name: "New project" });
+    const before = await add.boundingBox();
 
     await startRenaming(page);
 
-    expect(await undo.boundingBox()).toEqual(before);
+    const [field, name] = await Promise.all([page.getByRole("textbox", { name: "Document name" }), page.locator("[data-tab]")].map(async part => (await part.boundingBox())!));
 
-    await page.keyboard.type("Fuel gauge");
+    expect(field!.x).toBeGreaterThanOrEqual(name!.x);
+    expect(field!.x).toBeLessThan(name!.x + 12);
 
-    const typed = await undo.boundingBox();
-
-    expect(typed!.x).toBeGreaterThan(before!.x);
+    await page.keyboard.type("The fuel gauge of every car");
+    expect(await add.boundingBox()).toEqual(before);
 
     await page.keyboard.press("Enter");
-
-    await expect(page.getByRole("button", { name: "Document Fuel gauge" })).toBeVisible();
-    expect(await undo.boundingBox()).toEqual(typed);
+    await expect(onTab(page)).toHaveText("The fuel gauge of every car");
+    expect((await page.locator("[data-tab]").boundingBox())!.width).toBeGreaterThan(name!.width);
   });
 
   test("has a click land on what is beside its name while it is renamed", async ({ page }) => {
@@ -223,7 +220,7 @@ test.describe("the document", () => {
     await page.getByRole("button", { name: "Undo" }).click();
 
     // The click left the field, which kept the name, and then undid that.
-    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Untitled");
     await expect(page.getByRole("button", { name: "Redo" })).toBeEnabled();
     await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
   });
@@ -254,7 +251,7 @@ test.describe("the document", () => {
     await page.keyboard.type("Speedometer");
     await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     await expect(page.getByRole("status")).toHaveText("2 TextDraws, 1 selected");
   });
 
@@ -270,7 +267,7 @@ test.describe("the document", () => {
 
   test("keeps its selection when Escape closes its menu", async ({ page }) => {
     await addTextDraw(page);
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
 
     await expect(page.getByRole("menu")).toBeVisible();
     await expect(page.getByRole("menu")).toBeFocused();
@@ -285,7 +282,7 @@ test.describe("the document", () => {
     // Nothing of the web is asked for: the tabs are answered here.
     await context.route(/^https:/, route => route.fulfill({ contentType: "text/html", body: "<title>The web</title>" }));
 
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Support SATD" }).click();
 
     const [sponsor] = await Promise.all([context.waitForEvent("page"), page.getByRole("menuitem", { name: "Sponsor on GitHub" }).click()]);
@@ -294,7 +291,7 @@ test.describe("the document", () => {
     await sponsor.close();
     await expect(page.getByRole("menu")).toHaveCount(0);
 
-    await page.getByRole("button", { name: /^Document/ }).press("Enter");
+    await page.getByRole("button", { name: "File", exact: true }).press("Enter");
     await page.keyboard.press("End");
     await expect(page.getByRole("menuitem", { name: "Support SATD" })).toBeFocused();
     await page.keyboard.press("ArrowRight");
