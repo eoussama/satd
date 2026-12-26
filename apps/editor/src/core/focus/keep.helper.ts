@@ -8,7 +8,7 @@ import { isReachable, listStops } from "./stops.helper.ts";
 
 /**
  * @description
- * What had the focus, and where it was: its place among what can have the focus in each thing it is in, the smallest first
+ * What had the focus, and where it was: what can have the focus before it, in each thing it is in
  */
 interface IPlace {
 
@@ -20,9 +20,9 @@ interface IPlace {
 
   /**
    * @description
-   * What it is in, up to the part of the editor or the dialog, and how many stops of the Tab key come before it there
+   * What it is in, from the smallest up to the part of the editor or the dialog, with the stops of the Tab key that come before it there
    */
-  readonly path: ReadonlyArray<{ readonly root: Element; readonly index: number }>;
+  readonly path: ReadonlyArray<{ readonly root: Element; readonly before: ReadonlyArray<Element> }>;
 
   /**
    * @description
@@ -50,7 +50,9 @@ function toPlace(element: Element): IPlace {
   let root = bound === null ? null : element.parentElement;
 
   while (root !== null) {
-    path.push({ root, index: listStops(root).findIndex(stop => stop === element) });
+    const stops = listStops(root);
+
+    path.push({ root, before: stops.slice(0, Math.max(0, stops.findIndex(stop => stop === element))) });
     root = root === bound ? null : root.parentElement;
   }
 
@@ -59,16 +61,17 @@ function toPlace(element: Element): IPlace {
 
 /**
  * @description
- * Find what is in the place of something that had the focus and went away: what came in its stead, or else what was after it, or before it,
- * looked for in the smallest thing it was in that is still there
+ * Find what is in the place of something that had the focus and went away, which is what comes after the last of what was before it:
+ * what came in its stead, or else what was after it. Where nothing is it is what was before it.
+ * It is looked for in the smallest thing it was in that is still there.
  *
  * @param place - The place
  * @returns What can have the focus, or null when nothing around the place can
  */
 function findHeir(place: IPlace): TNullable<HTMLElement> {
-  for (const { root, index } of place.path) {
+  for (const { root, before } of place.path) {
     const stops = root.isConnected ? listStops(root) : [];
-    const from = Math.max(0, index);
+    const from = stops.findLastIndex(stop => before.includes(stop)) + 1;
     const heir = [...stops.slice(from), ...stops.slice(0, from).reverse()].find(isReachable);
 
     if (heir !== undefined) {
@@ -100,6 +103,11 @@ export function keepFocus(): () => void {
    * @param event - The focus going there
    */
   const onFocus = (event: FocusEvent): void => {
+    // What a dialog takes from something that just went away in it is not where the focus was.
+    if (place !== null && !isReachable(place.element) && place.path.some(({ root }) => root === event.target)) {
+      return;
+    }
+
     place = event.target instanceof Element && event.target !== document.body ? toPlace(event.target) : null;
   };
 
@@ -111,9 +119,12 @@ export function keepFocus(): () => void {
     const lost = place;
     const { activeElement } = document;
 
+    // A dialog takes the focus itself where something in it loses it, which is no better than the page: its keyboard starts over as well.
+    const isLost = activeElement === null || activeElement === document.body || activeElement === lost.element || lost.path.some(({ root }) => root === activeElement);
+
     place = null;
 
-    if ((activeElement === null || activeElement === document.body || activeElement === lost.element) && isKeyboardWorked()) {
+    if (isLost && isKeyboardWorked()) {
       (findHeir(lost) ?? (lost.isInArea ? findCanvas() : null))?.focus({ preventScroll: true });
     }
   });

@@ -72,6 +72,15 @@ describe("the focus of what goes away", () => {
     })).toBe("other");
   });
 
+  it("should go to what is in its place in a dialog too, where the dialog itself has taken it", async () => {
+    document.body.insertAdjacentHTML("beforeend", "<div id='dialog' data-slot='dialog-content' tabindex='-1'><button id='reset'></button><button id='close'></button></div>");
+
+    expect(await lose("reset", (element) => {
+      element.remove();
+      document.getElementById("dialog")?.focus();
+    })).toBe("close");
+  });
+
   it("should not be given to anything after a press of the pointer", async () => {
     window.dispatchEvent(new PointerEvent("pointerdown"));
 
