@@ -479,6 +479,29 @@ test.describe("the editor without a mouse", () => {
     await removeFolder(folder);
   });
 
+  test("lays the project over a picture, and turns on what the game shows, from the panel and from the View menu", async ({ page }) => {
+    const panel = page.getByRole("complementary", { name: "Properties" });
+
+    await panel.getByRole("combobox", { name: "Background" }).focus();
+    await press(page, "Enter", "End", "Enter");
+    await press(page, "Tab", "Tab", "Tab", "Tab", "Enter");
+    await expect(panel.getByRole("button", { name: "Desert", exact: true })).toBeFocused();
+    await expect(panel.getByRole("button", { name: "Desert", exact: true })).toHaveAttribute("aria-pressed", "true");
+
+    await panel.getByRole("switch", { name: "Money" }).focus();
+    await press(page, "Space");
+    await expect(panel.getByRole("switch", { name: "Money" })).toBeChecked();
+
+    await page.getByRole("button", { name: "View", exact: true }).focus();
+    await press(page, "Enter");
+    await page.getByRole("menuitem", { name: "HUD" }).press("ArrowRight");
+    await expect(page.getByRole("menuitemcheckbox", { name: "Map" })).toBeFocused();
+    await press(page, "Space");
+    await expect(page.getByRole("menuitemcheckbox", { name: "Map" })).toHaveAttribute("aria-checked", "true");
+    await press(page, "Escape", "Escape");
+    await expect(panel.getByRole("switch", { name: "Map", exact: true })).toBeChecked();
+  });
+
   test("turns a list of choices, a switch and a slider with the keys the pattern of each has", async ({ page }) => {
     await setTextDraws(page, [createTextDraw({ id: "Title", name: "Title", text: "Hi" })]);
     await press(page, "n");

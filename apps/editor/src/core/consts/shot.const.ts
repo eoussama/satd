@@ -16,7 +16,7 @@ export const BACKDROP_HINTS: Readonly<Record<TBackground, string>> = {
   [EBackground.WHITE]: "White lies behind the TextDraws, as on the canvas.",
   [EBackground.COLOR]: "The color of the project lies behind the TextDraws, as on the canvas.",
   [EBackground.CHECKERBOARD]: "The checkerboard lies behind the TextDraws, as on the canvas.",
-  [EBackground.PICTURE]: "Your picture lies behind the TextDraws, as on the canvas.",
+  [EBackground.PICTURE]: "The picture lies behind the TextDraws, as on the canvas.",
 };
 
 /**

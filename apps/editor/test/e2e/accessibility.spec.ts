@@ -129,6 +129,13 @@ test.describe("every screen, for everybody", () => {
     await expectAccessible(page, "a layer that is found and selected in a contrast theme");
   });
 
+  test("holds for the pictures to lay a project over, and for all of what the game shows", async ({ page }) => {
+    await page.evaluate("window.__SATD__.view.getState().setBackground({ kind: 'picture', color: 255 })");
+    await page.getByRole("region", { name: "What the game shows" }).getByRole("button", { name: "Show all" }).click();
+    await expectAccessible(page, "the pictures and what the game shows");
+    expect(await findSmall(page)).toEqual([]);
+  });
+
   test("calls every field of the properties by the words that stand beside it", async ({ page }) => {
     await setTextDraws(page, KINDS);
     await page.evaluate("window.__SATD__.settings.getState().setEditor({ showIgnored: true })");
@@ -208,6 +215,13 @@ test.describe("every screen, for everybody", () => {
       await page.keyboard.press("Escape");
       await expect(page.getByRole("menu")).toBeHidden();
     }
+
+    await banner.getByRole("button", { name: "View" }).click();
+    await page.getByRole("menuitem", { name: "HUD" }).press("ArrowRight");
+    await expect(page.getByRole("menuitemcheckbox", { name: "Wanted stars" })).toBeVisible();
+    await expectAccessible(page, "the menu of the HUD");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
 
     await page.getByRole("application", { name: "Canvas" }).focus();
     await page.keyboard.press("Shift+F10");

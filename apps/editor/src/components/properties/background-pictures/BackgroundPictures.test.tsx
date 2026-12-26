@@ -1,0 +1,63 @@
+import type { JSX } from "react";
+
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SCENES } from "../../../core/consts/scene.const.ts";
+import { EBackground } from "../../../core/enums/background.enum.ts";
+import { usePictureStore } from "../../../state/picture.state.ts";
+import { useViewStore } from "../../../state/view.state.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
+import BackgroundPictures from "./BackgroundPictures.tsx";
+
+
+
+/**
+ * @description
+ * The pictures, with what the tooltips need around them
+ *
+ * @returns The rendered pictures
+ */
+function Pictures(): JSX.Element {
+  return <TooltipProvider><BackgroundPictures /></TooltipProvider>;
+}
+
+/**
+ * @description
+ * List the pictures that are marked as the one that shows
+ *
+ * @returns What each is called
+ */
+function listPressed(): ReadonlyArray<string | null> {
+  return screen.getAllByRole("button").filter(button => button.getAttribute("aria-pressed") === "true").map(button => button.getAttribute("aria-label"));
+}
+
+describe("the pictures to lay a project over", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob(["picture"]) })));
+    vi.stubGlobal("createImageBitmap", async () => ({ width: 1920, height: 1080 }));
+    useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0xFF });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("should each be a button with a name, with the small picture alone loaded", () => {
+    render(<Pictures />);
+
+    expect(screen.getAllByRole("button").map(button => button.getAttribute("aria-label"))).toEqual([...SCENES.map(scene => scene.title), "Your own picture"]);
+    expect(Array.from(document.querySelectorAll("img"), image => image.getAttribute("src"))).toEqual(SCENES.map(scene => `./backgrounds/small/${scene.name}.webp`));
+    expect(fetch).not.toHaveBeenCalled();
+    expect(listPressed()).toEqual(["Your own picture"]);
+  });
+
+  it("should lay the project over the one that is picked, once it is there, and keep its name with the background", async () => {
+    render(<Pictures />);
+    fireEvent.click(screen.getByRole("button", { name: "San Fierro" }));
+
+    await waitFor(() => expect(listPressed()).toEqual(["San Fierro"]));
+    expect(useViewStore.getState().background).toEqual({ kind: EBackground.PICTURE, color: 0xFF, scene: "san-fierro" });
+    expect(usePictureStore.getState().picture).toMatchObject({ name: "San Fierro", isCover: true });
+  });
+});

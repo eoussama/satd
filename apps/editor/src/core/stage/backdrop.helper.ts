@@ -4,6 +4,7 @@ import type { IRect, ISize } from "@satd/viewport";
 import type { IBackdropPicture, IBackground } from "../types/background.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
+import { getCover } from "../background/scene.helper.ts";
 import { toCssColor } from "../color/color.helper.ts";
 import { CHECKER_SIZE } from "../consts/background.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
@@ -53,9 +54,9 @@ function paintCheckerboard(context: CanvasRenderingContext2D, board: IRect, show
 
 /**
  * @description
- * Paint what the game's screen shows behind the TextDraws: black, one color, a checkerboard, or a picture of the user's own.
+ * Paint what the game's screen shows behind the TextDraws: black, one color, a checkerboard, or a picture.
  * The picture is stretched over the whole screen whatever its shape, which is how the game shows its frame on a window
- * of another shape. A project that says a picture and has none in this browser is shown over black.
+ * of another shape. One of San Andreas covers it instead, cut where the screen has another shape. A project that says a picture and has none in this browser is shown over black.
  * Only the part of the screen the canvas shows is painted.
  *
  * @param context - The context to draw on
@@ -93,7 +94,16 @@ export function paintBackdrop(context: CanvasRenderingContext2D, board: IRect, p
     context.clip();
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = "high";
-    context.drawImage(picture.image, board.x, board.y, board.width, board.height);
+
+    if (picture.isCover === true) {
+      const part = getCover(picture, board);
+
+      context.drawImage(picture.image, part.x, part.y, part.width, part.height, board.x, board.y, board.width, board.height);
+    }
+    else {
+      context.drawImage(picture.image, board.x, board.y, board.width, board.height);
+    }
+
     context.restore();
   }
 }

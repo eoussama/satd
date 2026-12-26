@@ -1,7 +1,8 @@
 import type { JSX } from "react";
 
 import { Coffee, ExternalLink, Heart } from "lucide-react";
-import { LICENSE_NAME, LICENSE_URL, NOTICES_FILE, REFERENCE_LINKS, REPOSITORY_URL, SPONSOR_URL, TIP_URL } from "../../../core/consts/about.const.ts";
+import { BACKGROUNDS_URL, LICENSE_NAME, LICENSE_URL, NOTICES_FILE, REFERENCE_LINKS, REPOSITORY_URL, SPONSOR_URL, TIP_URL } from "../../../core/consts/about.const.ts";
+import { SCENES } from "../../../core/consts/scene.const.ts";
 import WebLink from "../../generic/web-link/WebLink.tsx";
 import AppStatus from "../app-status/AppStatus.tsx";
 import SettingGroup from "../setting-group/SettingGroup.tsx";
@@ -23,7 +24,7 @@ const SUPPORT_CLASS = "inline-flex h-6 shrink-0 items-center justify-center gap-
 /**
  * @description
  * The about section of the settings: what the editor is, its version and its license, how it stands as an app, where its code and the references
- * it is built from are read, how its author is supported, and what it does with the game's files. It ships none of them: nothing of the game is in it,
+ * it is built from are read, how its author is supported, and what it does with the game's files. It ships none of them: no file of the game is in it,
  * and what it shows of the game it reads from the user's own copy, in the browser, where the files stay.
  * Every link opens in a tab of its own, and one to the web says so when there is no network to open it with.
  * What the editor is made with of others is a file of its own, which needs none.
@@ -58,8 +59,17 @@ function AboutSettings(): JSX.Element {
 
       <SettingGroup title="The game's files">
         <p className="py-1 text-pretty">
-          SATD ships nothing of the game's. No font, texture or other file made by Rockstar Games is in it or is fetched by it.
+          SATD ships no file of the game. No font, texture or other file made by Rockstar Games is in it or is fetched by it.
         </p>
+
+        {SCENES.length > 0 && (
+          <p className="py-1 text-pretty">
+            The backgrounds it comes with are pictures of the game that others took and gave away. What they show belongs to Rockstar Games and Take-Two Interactive,
+            which have nothing to do with SATD. They are for non-commercial use, and not under its license.
+            {" "}
+            <WebLink className={LINK_CLASS} href={BACKGROUNDS_URL}>Who made them</WebLink>
+          </p>
+        )}
 
         <p className="py-1 text-pretty text-muted-foreground">
           What it shows of the game it reads from your own copy of the game's files, in your browser. The files stay on your computer,
