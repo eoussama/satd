@@ -8,6 +8,7 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
+import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { layGuides, readPlaces } from "../../test/guides.ts";
@@ -15,6 +16,7 @@ import { countSteps } from "../../test/menu.ts";
 import { addSprite, key, mountStage } from "../../test/pointer.ts";
 import { GUIDE_REACH, GUIDE_TOUCH_REACH } from "../consts/guide.const.ts";
 import { SECOND_CLICK_TIME } from "../consts/stage.const.ts";
+import { EAsk } from "../enums/ask.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 
@@ -311,6 +313,14 @@ describe("a guide under the pointer", () => {
     key("keydown", "Escape");
 
     expect(selected()).toBe("y300");
+  });
+
+  it("should have its number typed after a double click", () => {
+    stage.click(200, 100, { time: 1000 });
+    stage.click(200, 100, { time: 1200, detail: 2 });
+
+    expect(usePropertiesStore.getState().asked).toBe(EAsk.GUIDE);
+    expect(selected()).toBe("x200");
   });
 
   it("should be taken from further away by a finger, and moved by it and by a pen", () => {

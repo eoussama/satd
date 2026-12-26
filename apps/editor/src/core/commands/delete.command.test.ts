@@ -1,8 +1,11 @@
 import { undoLabel } from "@satd/history";
 import { createTextDraw } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
+import { layGuides, readPlaces } from "../../test/guides.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { deleteCommand } from "./delete.command.ts";
 
@@ -70,6 +73,21 @@ describe("the delete command", () => {
     useDocumentStore.getState().undo();
 
     expect(ids()).toEqual(["a", "b"]);
+  });
+
+  it("should delete the guide that is selected, and no TextDraw", () => {
+    add("a");
+    layGuides([EAxis.X, 320], [EAxis.Y, 100]);
+    useGuideStore.getState().select("y100");
+
+    expect(deleteCommand.isAvailable()).toBe(true);
+
+    deleteCommand.run();
+
+    expect(readPlaces()).toEqual(["x 320"]);
+    expect(ids()).toEqual(["a"]);
+    expect(undoLabel(useDocumentStore.getState().history)).toBe("Delete guide");
+    expect(deleteCommand.isAvailable()).toBe(false);
   });
 
   it("should leave Delete and Backspace to a field, and not delete again while they are held", () => {

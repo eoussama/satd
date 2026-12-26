@@ -1,8 +1,11 @@
 import { createTextDraw } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { layGuides } from "../../test/guides.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { deselectCommand } from "./deselect.command.ts";
@@ -41,6 +44,18 @@ describe("the deselect command", () => {
     useToolStore.getState().take(ETextDrawKind.BOX);
 
     expect(deselectCommand.isAvailable()).toBe(true);
+  });
+
+  it("should let go of the guide that is selected", () => {
+    layGuides([EAxis.X, 320]);
+    useGuideStore.getState().select("x320");
+
+    expect(deselectCommand.isAvailable()).toBe(true);
+
+    deselectCommand.run();
+
+    expect(useGuideStore.getState().selected).toBeNull();
+    expect(deselectCommand.isAvailable()).toBe(false);
   });
 
   it("should leave the document as it is", () => {
