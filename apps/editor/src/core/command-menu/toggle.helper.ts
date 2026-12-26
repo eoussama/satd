@@ -1,4 +1,5 @@
 import { useDialogStore } from "../../state/dialog.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
 import { holdFocus } from "./field.helper.ts";
 
 
@@ -71,6 +72,8 @@ function takeOverList(): void {
  * @description
  * Open the command menu, or close it when it is open. The field that is typed in as it opens is held as it is until it closes.
  * A menu that is open closes first: it gives the focus back to its button, which has it again once the command menu closes.
+ * It does not open in the middle of a drag, such as that of a number over its field: what the drag changes would be put back
+ * with the values that are gone through.
  */
 export function toggleMenu(): void {
   if (useDialogStore.getState().menu) {
@@ -79,7 +82,7 @@ export function toggleMenu(): void {
   else if (isInList()) {
     takeOverList();
   }
-  else {
+  else if (useDocumentStore.getState().history.gesture === null) {
     openMenu();
   }
 }

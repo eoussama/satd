@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
 import { toggleMenu } from "./toggle.helper.ts";
 
 
@@ -19,6 +20,18 @@ describe("opening the command menu", () => {
     toggleMenu();
 
     expect(useDialogStore.getState().menu).toBe(false);
+  });
+
+  it("should not open it in the middle of a drag", () => {
+    useDocumentStore.getState().beginGesture("Move");
+    toggleMenu();
+
+    expect(useDialogStore.getState().menu).toBe(false);
+
+    useDocumentStore.getState().commitGesture();
+    toggleMenu();
+
+    expect(useDialogStore.getState().menu).toBe(true);
   });
 
   it("should close a menu that is open first, the way Escape does, and wait for the focus to be back at its button", () => {
