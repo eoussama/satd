@@ -129,7 +129,7 @@ async function bringBeside(record: IProjectRecord, project: IProject, picture: T
 
   useProjectStore.getState().keep(summary, null);
   await (picture === null ? copyPicture(record.id, id) : keepPicture(id, picture));
-  notify(`${record.name} was opened again or changed meanwhile, and stays as it is now. What you brought back is a project of its own, ${name}. It is under Open recent in the document menu.`, { tone: EToastTone.ERROR });
+  notify(`${record.name} was opened again or changed meanwhile, and stays as it is now. What you brought back is a project of its own, ${name}. It is under Open recent in the File menu.`, { tone: EToastTone.ERROR });
 }
 
 /**

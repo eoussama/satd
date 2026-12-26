@@ -359,7 +359,7 @@ export async function restoreSession(): Promise<void> {
   const id = readStorage(PROJECT_STORAGE_KEY, readId, EStorageArea.WINDOW) ?? readStorage(PROJECT_STORAGE_KEY, readId);
   const { closed, tabs: records } = readTabs();
   // A window of an editor that had no tabs yet had one project open.
-  const known: ReadonlyArray<ITabRecord> = id === null || records.some(record => record.id === id) ? records : [...records, { id, name: DEFAULT_DOCUMENT_NAME, isAway: false, isBehind: false, isNew: true }];
+  const known: ReadonlyArray<ITabRecord> = id === null || records.some(record => record.id === id) ? records : [...records, { id, name: DEFAULT_DOCUMENT_NAME, isAway: false, isBehind: false, isNew: true, isPinned: false }];
   const held = new Map(await Promise.all(known.map(async record => [record.id, await holdProject(record.id, { wait: HOLD_WAIT })] as const)));
   const isOurs = id === null || held.get(id) === true;
   const asides = await takeAsides();

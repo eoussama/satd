@@ -19,7 +19,7 @@ import ViewStatus from "../view-status/ViewStatus.tsx";
  * or while a tool is taken up what it draws,
  * and at its other end where the pointer is on the game's screen, which view the stage shows, and the version of the editor,
  * each as far from the next.
- * The zoom is not among them: the top bar shows it, where it is changed too.
+ * The zoom is not among them: the bar over the stage shows it, where it is changed too.
  * What it says is no paragraph, so that whoever has the browser put more room between those still has the words within the bar.
  * Nothing in it breaks onto a second line, however long a number gets. In a narrow window it scrolls sideways.
  *

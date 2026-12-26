@@ -3,24 +3,21 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 import type { IDocumentNameProps } from "../../../core/types/props/document-name.props.type.ts";
 
 import { useRef, useState } from "react";
-import { cn } from "../../../core/utils/cn.ts";
 import { Input } from "../../ui/input.tsx";
 
 
 
 /**
  * @description
- * The field the document is renamed in, where its name stands in the top bar, and on its tab.
+ * The field the document is renamed in, where its name stands on its tab, which it fills.
  * It opens with the whole name selected, so that typing replaces it. Enter and leaving the field keep what was typed,
  * and Escape gives up on it.
- * It is as wide as the button it stands in for would be with what is typed, between a least and a greatest width,
- * so nothing beside it moves when it opens or closes: a click on what is beside it lands where it was aimed.
  *
  * @param props - The document name props
  * @returns The rendered field
  */
 function DocumentName(props: IDocumentNameProps): JSX.Element {
-  const { name, fills = false, onCommit, onCancel } = props;
+  const { name, onCommit, onCancel } = props;
   const [value, setValue] = useState(name);
   const doneRef = useRef(false);
 
@@ -82,26 +79,19 @@ function DocumentName(props: IDocumentNameProps): JSX.Element {
   };
 
   return (
-    <div className={cn("inline-grid", fills ? "w-full" : "max-w-64 min-w-16")}>
-      {/* What is typed, set as the button sets the name, with the room its arrow takes: it gives the field its width. */}
-      <span aria-hidden="true" className="invisible col-start-1 row-start-1 h-0 overflow-hidden border-x pr-[1.625rem] pl-2 text-sm font-medium whitespace-pre">
-        {value}
-      </span>
-
-      <Input
-        autoFocus
-        aria-label="Document name"
-        spellCheck={false}
-        autoComplete="off"
-        data-free-name=""
-        value={value}
-        className={cn("col-start-1 row-start-1 w-0 min-w-full font-medium", fills && "h-6 px-1.5 text-xs")}
-        onChange={onChange}
-        onFocus={onFocus}
-        onKeyDown={onKeyDown}
-        onBlur={() => finish(() => onCommit(value, true))}
-      />
-    </div>
+    <Input
+      autoFocus
+      aria-label="Document name"
+      spellCheck={false}
+      autoComplete="off"
+      data-free-name=""
+      value={value}
+      className="h-6 px-1.5 text-xs font-medium"
+      onChange={onChange}
+      onFocus={onFocus}
+      onKeyDown={onKeyDown}
+      onBlur={() => finish(() => onCommit(value, true))}
+    />
   );
 }
 

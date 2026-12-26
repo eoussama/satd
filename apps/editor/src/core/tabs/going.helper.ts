@@ -11,7 +11,6 @@ import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { readKeptTime } from "../project/autosave.helper.ts";
 import { readKept, showProject, startProject } from "../project/session.helper.ts";
 import { isProjectKept } from "../project/snapshot.helper.ts";
-import { keepFitted } from "../view/fitted.helper.ts";
 import { holdProject, releaseProject } from "../window/hold.helper.ts";
 import { keepTabs } from "./record.helper.ts";
 import { showOnTab } from "./show.helper.ts";
@@ -57,7 +56,6 @@ function dropTab(id: string): void {
   arrange(tabs.filter(tab => tab.id !== id));
   releaseProject(id);
   keepTabs();
-  keepFitted();
 }
 
 /**
@@ -170,10 +168,9 @@ export function addTab(id: string, name: string): void {
     const shelved = closed.find(tab => tab.id === id);
     const work = shelved?.keptAt === readKeptTime(id) ? shelved.work : null;
 
-    arrange([...tabs, { id, name, work, isAway: false, isBehind: false, isNew: false }]);
+    arrange([...tabs, { id, name, work, isAway: false, isBehind: false, isNew: false, isPinned: false }]);
     shelve(closed.filter(tab => tab.id !== id));
     keepTabs();
-    keepFitted();
   }
 }
 
@@ -212,21 +209,4 @@ export async function stepTab(step: 1 | -1): Promise<boolean> {
   const from = going === null ? readPlace() : tabs.findIndex(tab => tab.id === going);
 
   return goToPlace((from + step + tabs.length) % tabs.length);
-}
-
-/**
- * @description
- * Put a tab at another place of the strip
- *
- * @param id - The id of its project
- * @param index - How many tabs stand before it from then on
- */
-export function moveTab(id: string, index: number): void {
-  const { arrange, tabs } = useTabsStore.getState();
-  const tab = tabs.find(candidate => candidate.id === id);
-
-  if (tab !== undefined && tabs[index] !== tab) {
-    arrange(tabs.filter(other => other !== tab).toSpliced(index, 0, tab));
-    keepTabs();
-  }
 }
