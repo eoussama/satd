@@ -73,9 +73,9 @@ describe("the toaster", () => {
     act(() => void notify("The file could not be read", { tone: EToastTone.ERROR }));
 
     const said = screen.getByRole("alert");
-    const toast = screen.getByRole("dialog", { name: "The file could not be read" });
+    const toast = screen.getByRole("group", { name: "The file could not be read" });
 
-    expect(screen.getByRole("dialog", { name: "Settings imported" })).toBeDefined();
+    expect(screen.getByRole("group", { name: "Settings imported" })).toBeDefined();
     expect(said.textContent).toBe("The file could not be read");
     expect(toast.getAttribute("aria-live")).toBe("off");
 

@@ -18,6 +18,7 @@ import { Toast, ToastAction, ToastClose, ToastDescription, ToastViewport } from 
  *
  * A screen reader is told each of them once: what was done when it has said what it is saying, and what could not be done at once.
  * The latter is told from words of its own, which stay as they are for as long as the toast does, and not by the toast.
+ * A toast is a group to it, and no dialog: it asks for nothing.
  *
  * @returns The rendered toasts
  */
@@ -34,6 +35,7 @@ function Toaster(): JSX.Element {
         <Toast
           key={toast.id}
           toast={toast}
+          role="group"
           aria-label={typeof toast.description === "string" ? toast.description : undefined}
           aria-describedby={undefined}
           aria-live={toast.type === EToastTone.ERROR ? "off" : undefined}
