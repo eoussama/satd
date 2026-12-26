@@ -227,6 +227,15 @@ describe("the clipboard", () => {
       expect(readTextDraws("nothing")).toEqual([null, []]);
     });
 
+    it("should take TextDraws that went through a chat, which changed their spaces and their quotes", async () => {
+      await copySelection();
+
+      const changed = clipboard.text.replace(/^ +/gm, spaces => "\u00A0".repeat(spaces.length)).replace(/"([^"]*)"/g, "\u201C$1\u201D");
+
+      expect(() => JSON.parse(changed) as unknown).toThrow();
+      expect(readTextDraws(changed)).toEqual(readTextDraws(clipboard.text));
+    });
+
     it("should show Pawn code that creates TextDraws in the dialog that imports, and change nothing", async () => {
       const { history } = useDocumentStore.getState();
 

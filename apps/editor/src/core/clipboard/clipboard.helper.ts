@@ -4,7 +4,7 @@ import type { IPoint } from "@satd/viewport";
 
 import type { IExportSettings } from "../types/export.type.ts";
 
-import { isObject, tryCatch, tryCatchSync } from "@eoussama/core";
+import { isObject, tryCatch } from "@eoussama/core";
 import { createDocument } from "@satd/model";
 import { getBounds, roundToStep } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
@@ -19,6 +19,7 @@ import { readUnlocked } from "../document/locked.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
 import { copyTraces } from "../document/trace.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { parseJson } from "../file/json.helper.ts";
 import { openScriptText } from "../import/source.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
@@ -79,7 +80,7 @@ let isWritten = true;
  * as a project of another version cannot
  */
 export function readTextDraws(text: string): TResult<Error, ReadonlyArray<ITextDraw>> {
-  const [, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
+  const [, value] = parseJson(text);
 
   if (isObject(value) && "document" in value) {
     const [error, project] = readProjectValue(value);

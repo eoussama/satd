@@ -6,7 +6,7 @@ import type { IBackground } from "../types/background.type.ts";
 import type { IExportSettings } from "../types/export.type.ts";
 import type { IEditorInit, IProject } from "../types/project.type.ts";
 
-import { isObject, tryCatchSync } from "@eoussama/core";
+import { isObject } from "@eoussama/core";
 import { DOCUMENT_VERSION, readDocument } from "@satd/model";
 import { createCamera } from "@satd/viewport";
 import { CAMERA_REACH, PROJECT_VERSION } from "../consts/project.const.ts";
@@ -14,6 +14,7 @@ import { MADE_NEWER } from "../consts/version.const.ts";
 import { readCustomEntries } from "../custom/entry.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { isDefaultExportSettings, readExportSettings } from "../export/settings.helper.ts";
+import { parseJson } from "../file/json.helper.ts";
 import { isNewer } from "../utils/version.ts";
 import { clampScreen } from "../view/screen.helper.ts";
 
@@ -247,7 +248,7 @@ export function readProjectValue(value: unknown): TResult<Error, IProject> {
  * @returns The project, or an error that says why the text is not one
  */
 export function parseProject(text: string): TResult<Error, IProject> {
-  const [, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
+  const [, value] = parseJson(text);
 
   return readProjectValue(value);
 }
