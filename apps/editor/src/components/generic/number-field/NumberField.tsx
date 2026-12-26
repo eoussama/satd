@@ -13,6 +13,7 @@ import { clampNumber, formatNumber, getStepScale, parseNumber } from "../../../c
 import { countNotches, toStepPixels } from "../../../core/stage/wheel.helper.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+import FieldProblem from "../field-problem/FieldProblem.tsx";
 
 
 
@@ -104,7 +105,7 @@ function toShown(value: TShared<number>): string {
  * A field for a number, which changes the number every way a design tool does.
  *
  * - Typing: a number typed in it is set on Enter and when the field is left, and Escape gives up on it.
- *   What is not a number changes nothing, and a number beyond the limits stops at them.
+ *   What is not a number changes nothing and is said to be wrong on Enter, and a number beyond the limits stops at them.
  *   What is typed is given up when the number changes under it, as it does when something else is selected.
  *   While nothing is typed in it the field says so, and undo and redo then act on the document from it.
  * - Arrow keys: up and down add and take away a step, ten steps with Shift and a tenth of one with Alt.
@@ -126,6 +127,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
   const limits = { min, max, integer };
   const [draft, setDraft] = useState<TNullable<IDraft>>(null);
   const [scrubbing, setScrubbing] = useState(false);
+  const [invalid, setInvalid] = useState(false);
   const draftRef = useRef<TNullable<IDraft>>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrubRef = useRef<TNullable<IScrub>>(null);
@@ -134,6 +136,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
   const id = useId();
   const shown = toShown(value);
   const typed = draft !== null && Object.is(draft.over, value) ? draft.text : null;
+  const isProblem = invalid && typed !== null;
 
   /**
    * @description
@@ -146,6 +149,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
 
     draftRef.current = next;
     setDraft(next);
+    setInvalid(false);
   };
 
   /**
@@ -186,7 +190,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
 
   /**
    * @description
-   * Set what was typed on Enter and keep the field, give up on it on Escape and leave the field,
+   * Set what was typed on Enter and keep the field, unless it is no number, which is then said. Give up on it on Escape and leave the field,
    * and step the number with the arrow keys. An Escape that gives up on something typed goes no further.
    *
    * @param event - The key press
@@ -198,8 +202,14 @@ function NumberField(props: INumberFieldProps): JSX.Element {
 
     if (event.key === "Enter") {
       event.preventDefault();
-      commit();
-      event.currentTarget.select();
+
+      if (typed !== null && typed.trim() !== "" && parseNumber(typed) === null) {
+        setInvalid(true);
+      }
+      else {
+        commit();
+        event.currentTarget.select();
+      }
     }
     else if (event.key === "Escape") {
       // Giving up on what was typed is all the key does then: a dialog the field is in stays open.
@@ -375,7 +385,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
     <div
       data-slot="number-field"
       data-scrubbing={scrubbing ? "" : undefined}
-      className="flex h-6 min-w-0 flex-1 items-baseline rounded-md border border-input bg-stage text-xs transition-colors hover:border-muted-foreground focus-within:[outline:2px_solid_var(--ring)] focus-within:-outline-offset-1 data-scrubbing:border-ring"
+      className="relative flex h-6 min-w-0 flex-1 items-baseline rounded-md border border-input bg-stage text-xs transition-colors hover:border-muted-foreground focus-within:[outline:2px_solid_var(--ring)] focus-within:-outline-offset-1 data-scrubbing:border-ring"
     >
       <Tooltip>
         <TooltipTrigger
@@ -403,7 +413,14 @@ function NumberField(props: INumberFieldProps): JSX.Element {
       <input
         ref={inputRef}
         id={id}
+        role="spinbutton"
         aria-label={title}
+        aria-valuenow={isMixed(value) ? undefined : value}
+        aria-valuetext={isMixed(value) ? "Mixed" : undefined}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-invalid={isProblem || undefined}
+        aria-describedby={isProblem ? `${id}-problem` : undefined}
         aria-description={hint}
         inputMode="decimal"
         spellCheck={false}
@@ -417,6 +434,8 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         onKeyDown={onKeyDown}
         onBlur={commit}
       />
+
+      {isProblem && <FieldProblem id={`${id}-problem`} message="That is not a number." />}
     </div>
   );
 }

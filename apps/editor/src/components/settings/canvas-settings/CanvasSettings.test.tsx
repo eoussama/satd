@@ -36,7 +36,7 @@ function mount(): void {
  * @param value - What to type
  */
 function type(name: string, value: string): void {
-  const field = screen.getByRole("textbox", { name });
+  const field = screen.getByRole("spinbutton", { name });
 
   fireEvent.change(field, { target: { value } });
   fireEvent.keyDown(field, { key: "Enter" });
@@ -67,10 +67,10 @@ describe("the canvas section of the settings", () => {
     mount();
 
     expect(screen.getByRole("switch", { name: "Show the grid" }).getAttribute("aria-checked")).toBe(String(DEFAULT_VIEW_OPTIONS.grid));
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Grid size" }).value).toBe("10");
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Snapping distance" }).value).toBe("6");
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Nudge" }).value).toBe("1");
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Big nudge" }).value).toBe("10");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Grid size" }).value).toBe("10");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Snapping distance" }).value).toBe("6");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Nudge" }).value).toBe("1");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Big nudge" }).value).toBe("10");
     expect(screen.getByRole("combobox", { name: "Ruler units" }).textContent).toBe("Canvas units");
     expect(screen.getByRole("combobox", { name: "The wheel" }).textContent).toBe("Pans");
   });

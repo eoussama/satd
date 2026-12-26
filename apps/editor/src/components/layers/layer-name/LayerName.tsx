@@ -6,6 +6,7 @@ import { useId, useRef, useState } from "react";
 import { giveName } from "../../../core/document/rename.helper.ts";
 import { checkName } from "../../../core/textdraw/name.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import FieldProblem from "../../generic/field-problem/FieldProblem.tsx";
 import { Input } from "../../ui/input.tsx";
 
 
@@ -93,11 +94,7 @@ function LayerName(props: ILayerNameProps): JSX.Element {
         onBlur={() => finish(problem === null, true)}
       />
 
-      {problem !== null && (
-        <p id={problemId} role="alert" className="absolute top-full -left-1 z-10 mt-1 w-max max-w-[calc(100%+3rem)] rounded-md border border-destructive/60 bg-popover px-2 py-1 text-xs text-destructive shadow-md">
-          {problem}
-        </p>
-      )}
+      {problem !== null && <FieldProblem id={problemId} message={problem} className="right-auto -left-1 max-w-[calc(100%+3rem)]" />}
     </div>
   );
 }

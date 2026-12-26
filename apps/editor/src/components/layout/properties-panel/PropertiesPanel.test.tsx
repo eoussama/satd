@@ -44,7 +44,7 @@ describe("the properties panel", () => {
     act(() => useDocumentStore.getState().select(["a"]));
 
     expect(screen.getByRole("region", { name: "Identity" })).toBeDefined();
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Position X" }).value).toBe("10");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position X" }).value).toBe("10");
     expect(screen.queryByRole("region", { name: "Document" })).toBeNull();
 
     act(() => useDocumentStore.getState().select([]));
@@ -58,7 +58,7 @@ describe("the properties panel", () => {
     act(() => useDocumentStore.getState().select(["a"]));
     act(() => useDocumentStore.getState().select(["b"]));
 
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Position X" }).value).toBe("20");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position X" }).value).toBe("20");
     expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("b");
   });
 
@@ -66,10 +66,10 @@ describe("the properties panel", () => {
     panel();
 
     act(() => useDocumentStore.getState().select(["a"]));
-    fireEvent.change(screen.getByRole("textbox", { name: "Position X" }), { target: { value: "999" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Position X" }), { target: { value: "999" } });
     act(() => useDocumentStore.getState().select(["b"]));
 
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Position X" }).value).toBe("20");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position X" }).value).toBe("20");
     expect(useDocumentStore.getState().history.present.state.textdraws.map(textdraw => textdraw.position.x)).toEqual([10, 20]);
   });
 
@@ -116,7 +116,7 @@ describe("the properties panel", () => {
 
     act(() => useDocumentStore.getState().select(["a"]));
 
-    const field = screen.getByRole("textbox", { name: "Position X" });
+    const field = screen.getByRole("spinbutton", { name: "Position X" });
 
     act(() => field.focus());
     act(() => useDocumentStore.getState().select(["b"]));

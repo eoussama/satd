@@ -193,7 +193,7 @@ test.describe("the settings", () => {
 
     await dialog.getByRole("tab", { name: "Canvas" }).click();
 
-    const nudge = dialog.getByRole("textbox", { name: "Nudge", exact: true });
+    const nudge = dialog.getByRole("spinbutton", { name: "Nudge", exact: true });
 
     await nudge.fill("77");
     await page.keyboard.press("Escape");
@@ -314,7 +314,7 @@ test.describe("the settings", () => {
 
   test("are exported to a file, reset, and imported back from the file", async ({ page }, testInfo) => {
     const dialog = await openSettings(page, "Canvas");
-    const nudge = dialog.getByRole("textbox", { name: "Nudge", exact: true });
+    const nudge = dialog.getByRole("spinbutton", { name: "Nudge", exact: true });
 
     await nudge.fill("4");
     await nudge.press("Enter");
@@ -341,7 +341,7 @@ test.describe("the settings", () => {
 
   test("are brought back from the toast that says they were reset, which stays within reach over the dialog", async ({ page }) => {
     const dialog = await openSettings(page, "Canvas");
-    const nudge = dialog.getByRole("textbox", { name: "Nudge", exact: true });
+    const nudge = dialog.getByRole("spinbutton", { name: "Nudge", exact: true });
 
     await nudge.fill("4");
     await nudge.press("Enter");
@@ -359,7 +359,7 @@ test.describe("the settings", () => {
     const path = testInfo.outputPath("not-settings.json");
     const project = testInfo.outputPath("project.satd.json");
     const dialog = await openSettings(page, "Canvas");
-    const nudge = dialog.getByRole("textbox", { name: "Nudge", exact: true });
+    const nudge = dialog.getByRole("spinbutton", { name: "Nudge", exact: true });
 
     await nudge.fill("4");
     await nudge.press("Enter");

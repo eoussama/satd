@@ -296,7 +296,7 @@ test.describe("the import from Pawn", () => {
     await expect(code).toContainText("CreatePlayerTextDraw(playerid, GetHudX(playerid), 345.0, \"128\");");
 
     await page.keyboard.press("Escape");
-    await page.getByRole("complementary", { name: "Properties" }).getByRole("textbox", { name: "Position X", exact: true }).fill("12");
+    await page.getByRole("complementary", { name: "Properties" }).getByRole("spinbutton", { name: "Position X", exact: true }).fill("12");
     await page.keyboard.press("Enter");
     await page.keyboard.press("ControlOrMeta+e");
 

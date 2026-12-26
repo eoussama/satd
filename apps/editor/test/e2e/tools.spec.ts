@@ -284,7 +284,7 @@ test.describe("the tools of the canvas", () => {
 
       const settings = await openSettings(page, "Canvas");
 
-      await settings.getByRole("textbox", { name: "Nudge", exact: true }).fill("5");
+      await settings.getByRole("spinbutton", { name: "Nudge", exact: true }).fill("5");
       await page.keyboard.press("Enter");
       await closeSettings(page);
       await page.keyboard.press("ArrowLeft");
@@ -307,7 +307,7 @@ test.describe("the tools of the canvas", () => {
     await page.keyboard.press("ControlOrMeta+z");
     await openSettings(page, "Canvas");
     await settings.getByRole("switch", { name: "TextDraws" }).click();
-    await settings.getByRole("textbox", { name: "Snapping distance" }).fill("1");
+    await settings.getByRole("spinbutton", { name: "Snapping distance" }).fill("1");
     await page.keyboard.press("Enter");
     await closeSettings(page);
     await dragCanvas(page, { x: 120, y: 120 }, { x: 197, y: 181 });
@@ -316,7 +316,7 @@ test.describe("the tools of the canvas", () => {
 
     await page.keyboard.press("ControlOrMeta+z");
     await openSettings(page, "Canvas");
-    await settings.getByRole("textbox", { name: "Rounding step" }).fill("25");
+    await settings.getByRole("spinbutton", { name: "Rounding step" }).fill("25");
     await page.keyboard.press("Enter");
     await closeSettings(page);
     await dragCanvas(page, { x: 120, y: 120 }, { x: 188, y: 188 });

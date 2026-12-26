@@ -36,7 +36,7 @@ function form(entry: ICustomEntry | null = null): void {
  * @returns What it holds
  */
 function field(name: string): string {
-  return screen.getByRole<HTMLInputElement>("textbox", { name }).value;
+  return screen.getByRole<HTMLInputElement>("spinbutton", { name }).value;
 }
 
 /**
@@ -108,8 +108,8 @@ describe("the form of a custom model", () => {
   it("should say that a number is taken already", () => {
     useCustomStore.getState().open([createCustom(-1500)]);
     form();
-    fireEvent.change(screen.getByRole("textbox", { name: "Number" }), { target: { value: "-1500" } });
-    fireEvent.keyDown(screen.getByRole("textbox", { name: "Number" }), { key: "Enter" });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Number" }), { target: { value: "-1500" } });
+    fireEvent.keyDown(screen.getByRole("spinbutton", { name: "Number" }), { key: "Enter" });
 
     expect(screen.getByText(/^The project has a model -1500 already/)).toBeTruthy();
   });
@@ -117,7 +117,7 @@ describe("the form of a custom model", () => {
   it("should ask for the files alone of a model the project knows, and be given up", async () => {
     form(createCustom(-2000, 1501));
     expect(screen.getByRole("heading").textContent).toBe("Give the files of model -2000");
-    expect(screen.queryByRole("textbox", { name: "Number" })).toBeNull();
+    expect(screen.queryByRole("spinbutton", { name: "Number" })).toBeNull();
     expect(field("Base number")).toBe("1501");
 
     choose(SHAPE, TEXTURES);

@@ -150,6 +150,7 @@ describe("the color field", () => {
 
       expect(onSet).not.toHaveBeenCalled();
       expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(document.getElementById(input.getAttribute("aria-describedby") ?? "")?.textContent).toBe("That is not a color. Write one as 0xRRGGBBAA or #RRGGBB.");
       expect(input.value).toBe("red");
 
       fireEvent.change(input, { target: { value: "0xFF0000FF" } });

@@ -9,6 +9,7 @@ import { giveName } from "../../../core/document/rename.helper.ts";
 import { checkName } from "../../../core/textdraw/name.helper.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import FieldProblem from "../../generic/field-problem/FieldProblem.tsx";
 import { Input } from "../../ui/input.tsx";
 
 
@@ -149,11 +150,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
         onBlur={onBlur}
       />
 
-      {problem !== null && (
-        <p id={problemId} role="alert" className="absolute top-full right-0 z-10 mt-1 w-max max-w-60 rounded-md border border-destructive/60 bg-popover px-2 py-1 text-xs text-destructive shadow-md">
-          {problem}
-        </p>
-      )}
+      {problem !== null && <FieldProblem id={problemId} message={problem} />}
     </div>
   );
 }

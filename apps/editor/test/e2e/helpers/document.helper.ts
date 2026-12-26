@@ -116,14 +116,16 @@ export function layerAction(page: Page, name: string, action: "hide" | "issues" 
 
 /**
  * @description
- * Find a field of the properties panel
+ * Find a field of the properties panel, for a text or for a number
  *
  * @param page - The page the editor is on
  * @param name - What the field is called
  * @returns The field
  */
 export function property(page: Page, name: string): Locator {
-  return page.getByRole("complementary", { name: "Properties" }).getByRole("textbox", { name, exact: true });
+  const panel = page.getByRole("complementary", { name: "Properties" });
+
+  return panel.getByRole("textbox", { name, exact: true }).or(panel.getByRole("spinbutton", { name, exact: true }));
 }
 
 /**

@@ -37,7 +37,7 @@ test.describe("the properties", () => {
 
     await expect(panel.getByRole("region", { name: "Document" })).toBeVisible();
     await expect(panel.getByRole("region", { name: "Screen" })).toBeVisible();
-    await expect(panel.getByRole("textbox", { name: "Width", exact: true })).toHaveValue("1920");
+    await expect(panel.getByRole("spinbutton", { name: "Width", exact: true })).toHaveValue("1920");
 
     await panel.getByRole("textbox", { name: "Name", exact: true }).fill("Speedometer");
     await page.keyboard.press("Enter");

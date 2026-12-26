@@ -170,15 +170,15 @@ describe("the document properties", () => {
     it("should show the resolution of the target screen and its shape", () => {
       settings();
 
-      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Width" }).value).toBe("1920");
-      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Height" }).value).toBe("1080");
+      expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Width" }).value).toBe("1920");
+      expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Height" }).value).toBe("1080");
       expect(rows("Screen")[1]).toBe("Shape16:9");
     });
 
     it("should set the side that is typed and keep the other, and follow the screen", () => {
       settings();
 
-      const width = screen.getByRole<HTMLInputElement>("textbox", { name: "Width" });
+      const width = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Width" });
 
       type(width, "1024");
       fireEvent.keyDown(width, { key: "Enter" });
@@ -194,7 +194,7 @@ describe("the document properties", () => {
     it("should step a side with the arrow keys, and stop at what a screen can be", () => {
       settings();
 
-      const height = screen.getByRole<HTMLInputElement>("textbox", { name: "Height" });
+      const height = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Height" });
 
       fireEvent.keyDown(height, { key: "ArrowUp", shiftKey: true });
 
@@ -227,7 +227,7 @@ describe("the document properties", () => {
 
       const { history } = useDocumentStore.getState();
 
-      fireEvent.keyDown(screen.getByRole("textbox", { name: "Width" }), { key: "ArrowUp" });
+      fireEvent.keyDown(screen.getByRole("spinbutton", { name: "Width" }), { key: "ArrowUp" });
 
       expect(useDocumentStore.getState().history).toBe(history);
     });
@@ -252,7 +252,7 @@ describe("the document properties", () => {
     it("should show the size of the grid, and set it within what a grid can be", () => {
       settings();
 
-      const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Grid size" });
+      const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Grid size" });
 
       expect(input.value).toBe("10");
 
@@ -271,7 +271,7 @@ describe("the document properties", () => {
 
       act(() => useViewStore.getState().setGridSize(32));
 
-      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Grid size" }).value).toBe("32");
+      expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Grid size" }).value).toBe("32");
     });
   });
 });

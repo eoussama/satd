@@ -6,7 +6,7 @@ import type { TShared } from "../../../core/properties/mixed.helper.ts";
 import type { IColorFieldProps } from "../../../core/types/props/color-field.props.type.ts";
 
 import { formatHexColor } from "@satd/model";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { readColor, toCssColor } from "../../../core/color/color.helper.ts";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { PICKER_START } from "../../../core/consts/color.const.ts";
@@ -18,6 +18,7 @@ import { Input } from "../../ui/input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import ColorPicker from "../color-picker/ColorPicker.tsx";
+import FieldProblem from "../field-problem/FieldProblem.tsx";
 
 
 
@@ -45,7 +46,7 @@ interface IDraft {
  * @description
  * A field for a color: a swatch that opens the picker, and the color written as Pawn writes it, 0xRRGGBBAA.
  * A color typed in the field is set on Enter and when the field is left. It is read with or without its alpha,
- * after 0x or a #, and as the signed decimal number older editors wrote. What is not a color is said to be wrong on Enter,
+ * after 0x or a #, and as the signed decimal number older editors wrote. What is not a color is said to be wrong on Enter, with how one is written,
  * and given up on when the field is left or on Escape. What is typed is given up too when the color changes under it,
  * as it does when something else is selected. While nothing is typed in it the field says so,
  * and undo and redo then act on the document from it.
@@ -60,9 +61,11 @@ function ColorField(props: IColorFieldProps): JSX.Element {
   const [invalid, setInvalid] = useState(false);
   const { open, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
   const draftRef = useRef<TNullable<IDraft>>(null);
+  const problemId = useId();
   const mixed = isMixed(value);
   const shown = mixed ? "" : formatHexColor(value);
   const typed = draft !== null && draft.over === value ? draft.text : null;
+  const isProblem = invalid && typed !== null;
 
   /**
    * @description
@@ -150,7 +153,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
   };
 
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-1.5" data-slot="color-field">
+    <div className="relative flex min-w-0 flex-1 items-center gap-1.5" data-slot="color-field">
       <Popover open={open} onOpenChange={setOpen}>
         <Tooltip>
           <TooltipTrigger
@@ -179,7 +182,8 @@ function ColorField(props: IColorFieldProps): JSX.Element {
 
       <Input
         aria-label={title}
-        aria-invalid={(invalid && typed !== null) || undefined}
+        aria-invalid={isProblem || undefined}
+        aria-describedby={isProblem ? problemId : undefined}
         spellCheck={false}
         autoComplete="off"
         data-settled={typed === null ? "" : undefined}
@@ -191,6 +195,8 @@ function ColorField(props: IColorFieldProps): JSX.Element {
         onKeyDown={onKeyDown}
         onBlur={onBlur}
       />
+
+      {isProblem && <FieldProblem id={problemId} message="That is not a color. Write one as 0xRRGGBBAA or #RRGGBB." />}
     </div>
   );
 }

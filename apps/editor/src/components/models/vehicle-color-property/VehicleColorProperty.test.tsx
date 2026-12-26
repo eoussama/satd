@@ -38,7 +38,7 @@ describe("the field of a vehicle color", () => {
     renderSelected(Second, { id: "a", preview: { model: 411, vehicleColors: [1, 3] } });
 
     expect(swatch().style.backgroundColor).toBe("rgb(132 4 16 / 1)");
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Vehicle color 2" }).value).toBe("3");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Vehicle color 2" }).value).toBe("3");
   });
 
   it("should be an empty swatch while no color is set", () => {

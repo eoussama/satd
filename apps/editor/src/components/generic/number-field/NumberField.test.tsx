@@ -40,7 +40,7 @@ function field(change: Partial<INumberFieldProps> = {}): HTMLInputElement {
     </TooltipProvider>,
   );
 
-  return screen.getByRole<HTMLInputElement>("textbox", { name: "Position X" });
+  return screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position X" });
 }
 
 /**
@@ -120,6 +120,7 @@ describe("the number field", () => {
 
       expect(input.value).toBe("");
       expect(input.placeholder).toBe("Mixed");
+      expect([input.getAttribute("aria-valuetext"), input.getAttribute("aria-valuenow")]).toEqual(["Mixed", null]);
     });
 
     it("should follow the number", () => {
@@ -127,7 +128,7 @@ describe("the number field", () => {
 
       rerender(<NumberField label="X" title="Position X" value={2} step={1} onSet={onSet} onStep={onStep} onScrubStart={onScrubStart} onScrub={onScrub} onScrubEnd={onScrubEnd} />);
 
-      expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe("2");
+      expect(screen.getByRole<HTMLInputElement>("spinbutton").value).toBe("2");
     });
 
     it("should say its name and what it is for in the tooltip of its label", async () => {
@@ -206,14 +207,31 @@ describe("the number field", () => {
       expect(heard).toHaveBeenCalledOnce();
     });
 
-    it("should change nothing for what is not a number, and show the number again", () => {
+    it("should change nothing for what is not a number, say so on Enter, and show the number again once the field is left", () => {
       const input = field();
 
       type(input, "wide");
       fireEvent.keyDown(input, { key: "Enter" });
 
       expect(onSet).not.toHaveBeenCalled();
+      expect(input.value).toBe("wide");
+      expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(document.getElementById(input.getAttribute("aria-describedby") ?? "")).toBe(screen.getByRole("alert"));
+
+      fireEvent.change(input, { target: { value: "wid" } });
+
+      expect(screen.queryByRole("alert")).toBeNull();
+
+      act(() => input.blur());
+
+      expect(onSet).not.toHaveBeenCalled();
       expect(input.value).toBe("320");
+    });
+
+    it("should tell a screen reader its number and its limits", () => {
+      const input = field({ min: 0, max: 640 });
+
+      expect(["aria-valuenow", "aria-valuemin", "aria-valuemax", "aria-valuetext"].map(name => input.getAttribute(name))).toEqual(["320", "0", "640", null]);
     });
 
     it("should stop a number beyond the limits at them, and round where only whole numbers are kept", () => {
@@ -239,7 +257,7 @@ describe("the number field", () => {
     it("should give up on what was typed when the number changes under it, as it does when something else is selected", () => {
       const props = { label: "X", title: "Position X", step: 1, onSet, onStep, onScrubStart, onScrub, onScrubEnd };
       const { rerender } = render(<NumberField {...props} value={10} />);
-      const input = screen.getByRole<HTMLInputElement>("textbox");
+      const input = screen.getByRole<HTMLInputElement>("spinbutton");
 
       type(input, "999");
       rerender(<NumberField {...props} value={20} />);
@@ -379,7 +397,7 @@ describe("the number field", () => {
 
       const second = field({ title: "Position Y" });
 
-      fireEvent.keyDown(screen.getByRole("textbox", { name: "Position Y" }), { key: "ArrowUp" });
+      fireEvent.keyDown(screen.getByRole("spinbutton", { name: "Position Y" }), { key: "ArrowUp" });
 
       expect(second).toBe(first);
       expect(onStep.mock.calls[1]?.[1]).not.toBe(onStep.mock.calls[0]?.[1]);

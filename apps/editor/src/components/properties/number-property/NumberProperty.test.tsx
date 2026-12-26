@@ -44,7 +44,7 @@ function field(field: INumberField, ids: ReadonlyArray<string>): HTMLInputElemen
   act(() => useDocumentStore.getState().select(ids));
   render(<Selected field={field} />);
 
-  return screen.getByRole<HTMLInputElement>("textbox", { name: field.title });
+  return screen.getByRole<HTMLInputElement>("spinbutton", { name: field.title });
 }
 
 /**
@@ -247,7 +247,7 @@ describe("the number property", () => {
     act(() => select(["a"]));
     render(<Profiler id="field" onRender={() => renders++}><NumberProperty textdraws={[textdraws()[0]!]} field={NUMBER_FIELDS.positionX} /></Profiler>);
 
-    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Position X" });
+    const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position X" });
     const before = renders;
 
     hold(useDocumentStore.getState());

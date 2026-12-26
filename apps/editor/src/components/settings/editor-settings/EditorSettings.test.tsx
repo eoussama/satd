@@ -32,7 +32,7 @@ function mount(): void {
  * @param value - What to type
  */
 function type(name: string, value: string): void {
-  const field = screen.getByRole("textbox", { name });
+  const field = screen.getByRole("spinbutton", { name });
 
   fireEvent.change(field, { target: { value } });
   fireEvent.keyDown(field, { key: "Enter" });
@@ -42,8 +42,8 @@ describe("the editor section of the settings", () => {
   it("should show the screen a new project starts with, and its shape", () => {
     mount();
 
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Default screen width" }).value).toBe("1920");
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Default screen height" }).value).toBe("1080");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Default screen width" }).value).toBe("1920");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Default screen height" }).value).toBe("1080");
     expect(screen.getByText(/Its shape is 16:9\./)).toBeDefined();
   });
 

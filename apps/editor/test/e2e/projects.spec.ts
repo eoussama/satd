@@ -236,8 +236,8 @@ test.describe("the projects", () => {
 
   test("start with the target screen and the scope the settings give new things", async ({ page }) => {
     const dialog = await openSettings(page, "Editor");
-    const width = dialog.getByRole("textbox", { name: "Default screen width" });
-    const height = dialog.getByRole("textbox", { name: "Default screen height" });
+    const width = dialog.getByRole("spinbutton", { name: "Default screen width" });
+    const height = dialog.getByRole("spinbutton", { name: "Default screen height" });
 
     await width.fill("1280");
     await width.press("Enter");

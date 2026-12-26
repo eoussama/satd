@@ -107,8 +107,8 @@ describe("the options of the export to Pawn", () => {
       fireEvent.change(screen.getByRole("textbox", { name }), { target: { value: "hud" } });
     }
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Decimals" }), { target: { value: "5" } });
-    fireEvent.keyDown(screen.getByRole("textbox", { name: "Decimals" }), { key: "Enter" });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Decimals" }), { target: { value: "5" } });
+    fireEvent.keyDown(screen.getByRole("spinbutton", { name: "Decimals" }), { key: "Enter" });
 
     expect(onChange.mock.calls.map(([change]) => change as Partial<IPawnSettings>)).toEqual([
       { setters: ESetterPolicy.ALL },

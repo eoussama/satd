@@ -36,7 +36,7 @@ function Subject(): JSX.Element {
  * @returns The field
  */
 function field(): HTMLInputElement {
-  return screen.getByRole<HTMLInputElement>("textbox", { name: "Nudge" });
+  return screen.getByRole<HTMLInputElement>("spinbutton", { name: "Nudge" });
 }
 
 describe("a number of the settings", () => {

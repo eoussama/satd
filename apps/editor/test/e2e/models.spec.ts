@@ -395,9 +395,9 @@ test.describe("the models of the game", () => {
     const dialog = page.getByRole("dialog", { name: "Custom models" });
     const input = dialog.getByLabel("The model file and the texture dictionary");
 
-    await dialog.getByRole("textbox", { name: "Number", exact: true }).fill("-2000");
-    await dialog.getByRole("textbox", { name: "Base number" }).fill("411");
-    await dialog.getByRole("textbox", { name: "Base number" }).press("Tab");
+    await dialog.getByRole("spinbutton", { name: "Number", exact: true }).fill("-2000");
+    await dialog.getByRole("spinbutton", { name: "Base number" }).fill("411");
+    await dialog.getByRole("spinbutton", { name: "Base number" }).press("Tab");
     await input.setInputFiles([toFile("chair.dff", CHAIR.dictionary), toFile("chair.txd", CHAIR.dictionary)]);
     await dialog.getByRole("button", { name: "Add model" }).click();
     await expect(dialog.getByRole("alert")).toContainText("The model file of custom model -2000 is not one the game reads.");
@@ -406,8 +406,8 @@ test.describe("the models of the game", () => {
     await dialog.getByRole("button", { name: "Add model" }).click();
     await expect(dialog.getByRole("alert")).toHaveText(/^infernus \(411\) is no object of the map\./i);
 
-    await dialog.getByRole("textbox", { name: "Base number" }).fill("1500");
-    await dialog.getByRole("textbox", { name: "Base number" }).press("Tab");
+    await dialog.getByRole("spinbutton", { name: "Base number" }).fill("1500");
+    await dialog.getByRole("spinbutton", { name: "Base number" }).press("Tab");
     await dialog.getByRole("button", { name: "Add model" }).click();
     await expect(dialog.locator("[data-slot=custom-row]")).toContainText("Object based on test_crate (1500)");
     await dialog.getByRole("button", { name: "Close" }).click();

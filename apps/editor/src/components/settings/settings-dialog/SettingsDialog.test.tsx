@@ -127,7 +127,7 @@ describe("the settings dialog", () => {
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Import settings" }));
 
-    await vi.waitFor(() => expect(within(dialog).getByRole<HTMLInputElement>("textbox", { name: "Nudge" }).value).toBe("4"));
+    await vi.waitFor(() => expect(within(dialog).getByRole<HTMLInputElement>("spinbutton", { name: "Nudge" }).value).toBe("4"));
   });
 
   it("should ask before it resets all the settings, and reset them once the answer is yes", async () => {

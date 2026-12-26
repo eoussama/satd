@@ -15,7 +15,7 @@ import ModelProperties from "./ModelProperties.tsx";
  * @returns The name of each field
  */
 function fields(): Array<string | null> {
-  return screen.getAllByRole("textbox").map(field => field.getAttribute("aria-label"));
+  return screen.getAllByRole("spinbutton").map(field => field.getAttribute("aria-label"));
 }
 
 const BASE = ["Model", "Rotation X", "Rotation Y", "Rotation Z", "Zoom"];

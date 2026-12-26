@@ -116,7 +116,7 @@ describe("the selection properties", () => {
       showIgnored();
       properties({ id: "a" });
 
-      const fields = [...screen.getAllByRole("textbox"), ...screen.getAllByRole("switch"), ...screen.getAllByRole("combobox")].map(field => field.getAttribute("aria-label"));
+      const fields = [...document.querySelectorAll("input:not([aria-hidden]), textarea"), ...screen.getAllByRole("switch"), ...screen.getAllByRole("combobox")].map(field => field.getAttribute("aria-label"));
 
       expect(fields).toEqual([
         "Name",
@@ -177,10 +177,10 @@ describe("the selection properties", () => {
     it("should show the values of the selected TextDraw", () => {
       properties({ id: "a", position: { x: 320, y: 101.25 }, color: 0xFF0000FF, shadow: 0, outline: 1 });
 
-      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Position X" }).value).toBe("320");
-      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Position Y" }).value).toBe("101.25");
+      expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position X" }).value).toBe("320");
+      expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position Y" }).value).toBe("101.25");
       expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Color" }).value).toBe("0xFF0000FF");
-      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Outline" }).value).toBe("1");
+      expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Outline" }).value).toBe("1");
       expect(screen.getByRole("combobox", { name: "Font" }).textContent).toContain("1 · Aharoni Bold");
       expect(screen.getByRole("combobox", { name: "Scope" }).textContent).toContain("Global");
     });
@@ -188,8 +188,8 @@ describe("the selection properties", () => {
     it("should show the values several TextDraws share, and Mixed for those that differ", () => {
       properties({ id: "a", position: { x: 10, y: 50 }, scope: EScope.GLOBAL }, { id: "b", position: { x: 20, y: 50 }, scope: EScope.PLAYER });
 
-      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Position X" }).placeholder).toBe("Mixed");
-      expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Position Y" }).value).toBe("50");
+      expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position X" }).placeholder).toBe("Mixed");
+      expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position Y" }).value).toBe("50");
       expect(screen.getByRole("combobox", { name: "Scope" }).textContent).toContain("Mixed");
       expect(screen.getByRole("combobox", { name: "Font" }).textContent).toContain("1 · Aharoni Bold");
     });
@@ -263,22 +263,22 @@ describe("the selection properties", () => {
       properties({ id: "a", font: EFont.PREVIEW, preview: { model: 411, vehicleColors: [-1, -1] } });
 
       expect(sections()).toEqual(["Identity", "Model preview", "Layout", "Text size", "Appearance"]);
-      expect(screen.getByRole("textbox", { name: "Vehicle color 1" })).toBeDefined();
-      expect(screen.getByRole("textbox", { name: "Vehicle color 2" })).toBeDefined();
+      expect(screen.getByRole("spinbutton", { name: "Vehicle color 1" })).toBeDefined();
+      expect(screen.getByRole("spinbutton", { name: "Vehicle color 2" })).toBeDefined();
     });
 
     it("should leave out the vehicle colors of a model that is no vehicle", () => {
       properties({ id: "a", font: EFont.PREVIEW, preview: { model: 0 } });
 
-      expect(screen.getByRole("textbox", { name: "Model" })).toBeDefined();
-      expect(screen.queryByRole("textbox", { name: "Vehicle color 1" })).toBeNull();
+      expect(screen.getByRole("spinbutton", { name: "Model" })).toBeDefined();
+      expect(screen.queryByRole("spinbutton", { name: "Vehicle color 1" })).toBeNull();
     });
 
     it("should keep what one of the selected TextDraws reads", () => {
       properties({ id: "a" }, { id: "b", font: EFont.PREVIEW });
 
       expect(sections()).toEqual(["Identity", "Model preview", "Text", "Layout", "Text size", "Appearance"]);
-      expect(screen.queryByRole("textbox", { name: "Vehicle color 1" })).toBeNull();
+      expect(screen.queryByRole("spinbutton", { name: "Vehicle color 1" })).toBeNull();
     });
 
     it("should show and leave out as the setting is turned on and off", () => {
@@ -330,7 +330,7 @@ describe("the selection properties", () => {
     it("should still take an edit of a property the game ignores", () => {
       properties({ id: "a", font: EFont.SPRITE, text: "hud:radardisc" });
 
-      const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Outline" });
+      const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Outline" });
 
       fireEvent.keyDown(input, { key: "ArrowUp" });
 
@@ -351,10 +351,10 @@ describe("the selection properties", () => {
 
       expect(screen.getByText("The shadow is in effect.")).toBeDefined();
 
-      fireEvent.keyDown(screen.getByRole("textbox", { name: "Outline" }), { key: "ArrowUp" });
+      fireEvent.keyDown(screen.getByRole("spinbutton", { name: "Outline" }), { key: "ArrowUp" });
 
       expect(screen.getByText(/^The outline is in effect\./)).toBeDefined();
-      expect(screen.queryByRole("textbox", { name: "Shadow" })).toBeNull();
+      expect(screen.queryByRole("spinbutton", { name: "Shadow" })).toBeNull();
     });
 
     it("should say nothing of them for a sprite, which has neither", () => {
@@ -381,13 +381,13 @@ describe("the selection properties", () => {
 
       expect(textdraws()[0]?.font).toBe(EFont.SPRITE);
       expect(undoLabel(useDocumentStore.getState().history)).toBe("Change font");
-      expect(screen.queryByRole("textbox", { name: "Letter size X" })).toBeNull();
+      expect(screen.queryByRole("spinbutton", { name: "Letter size X" })).toBeNull();
     });
 
     it("should apply an edit to every selected TextDraw", () => {
       properties({ id: "a" }, { id: "b" });
 
-      const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Position X" });
+      const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position X" });
 
       act(() => input.focus());
       fireEvent.change(input, { target: { value: "64" } });

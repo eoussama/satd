@@ -138,8 +138,8 @@ test.describe("what the browser keeps beside the projects", () => {
 
     const dialog = page.getByRole("dialog", { name: "Custom models" });
 
-    await dialog.getByRole("textbox", { name: "Base number" }).fill("1500");
-    await dialog.getByRole("textbox", { name: "Base number" }).press("Tab");
+    await dialog.getByRole("spinbutton", { name: "Base number" }).fill("1500");
+    await dialog.getByRole("spinbutton", { name: "Base number" }).press("Tab");
     await dialog.getByLabel("The model file and the texture dictionary").setInputFiles([...CHAIR]);
     await dialog.getByRole("button", { name: "Add model" }).click();
     await expect(dialog.locator("[data-slot=custom-row]")).toContainText("chair");
