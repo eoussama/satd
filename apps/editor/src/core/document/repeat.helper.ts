@@ -79,6 +79,21 @@ export function noteCopies(textdraws: ReadonlyArray<ITextDraw>, duplication: Pic
 
 /**
  * @description
+ * Have copies that were just made still be those once one of them goes by another id, as it does with another name
+ *
+ * @param selection - What was selected before that
+ * @param follow - Tells the id one goes by now from the one it had
+ */
+export function carryCopies(selection: ReadonlyArray<string>, follow: (id: string) => string): void {
+  const known = made.get(selection);
+
+  if (known !== undefined) {
+    made.set(useDocumentStore.getState().selection, { ...known, places: new Map(Array.from(known.places, ([id, place]) => [follow(id), place])) });
+  }
+}
+
+/**
+ * @description
  * Find how far the next copies go when what is selected is still the copies that were just made, and they were moved since:
  * as far again from them as they are from what they are copies of. A row of cards is one that is duplicated, moved into place, and duplicated again.
  *

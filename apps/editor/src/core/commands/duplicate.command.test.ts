@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { giveName } from "../document/rename.helper.ts";
 import { writeScript } from "../export/script.helper.ts";
 import { shiftTextDraws } from "../move/move.helper.ts";
 import { duplicateCommand } from "./duplicate.command.ts";
@@ -149,6 +150,20 @@ describe("the duplicate command", () => {
       duplicateCommand.run();
 
       expect(places().at(-1)).toEqual([400.4, 100]);
+    });
+
+    it("should go as far from a copy that was given a name once it was in its place", () => {
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "Card", name: "Card" })));
+      useDocumentStore.getState().select(["Card"]);
+      duplicateCommand.run();
+      move(92, -8);
+      giveName("Card2", "Second");
+
+      expect(useDocumentStore.getState().selection).toEqual(["Second"]);
+
+      duplicateCommand.run();
+
+      expect(places()).toEqual([[0, 0], [100, 0], [200, 0]]);
     });
 
     it("should keep several together, each as far from its own copy", () => {
