@@ -4,6 +4,7 @@ import type { ILayerRowProps } from "../../../core/types/props/layer-row.props.t
 
 import { Eye, EyeOff, Lock, LockOpen } from "lucide-react";
 import { memo } from "react";
+import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
 import { formatSeverity } from "../../../core/issues/issue.helper.ts";
 import { describeLayer, getLayerPreview } from "../../../core/layers/preview.helper.ts";
@@ -15,6 +16,7 @@ import { useDocumentStore } from "../../../state/document.state.ts";
 import { useHoverStore } from "../../../state/hover.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
+import ClickMark from "../click-mark/ClickMark.tsx";
 import IssueMark from "../issue-mark/IssueMark.tsx";
 import LayerAction from "../layer-action/LayerAction.tsx";
 
@@ -23,10 +25,11 @@ import LayerAction from "../layer-action/LayerAction.tsx";
 /**
  * @description
  * The row of a TextDraw in the list of layers: the icon of its kind, its name, what it shows, a mark when the game
- * would refuse or distort something of it, and the marks that lock it and hide it in the editor. Its name to a screen reader says all of that.
- * It is lit while the TextDraw is selected, and lighter while the pointer is over it, here or on the canvas.
+ * would refuse or distort something of it, one when players can click it, and the marks that lock it and hide it in the editor.
+ * Its name to a screen reader says all of that.
+ * It is lit while the TextDraw is selected, with a line at its left, and while the pointer is over it, here or on the canvas.
  * A hidden TextDraw is written fainter. While it is renamed the list has a field where its name stands.
- * A name or a text too long for the row is cut, and whole in its tooltip.
+ * The name has the room it needs first, and what it shows has the rest. One that is cut is whole in its tooltip.
  * The row listens to nothing itself but its marks: the list picks, drags and renames by where the pointer is.
  * It renders again only when something it shows changes, so that an edit of one TextDraw, or a row scrolled into view,
  * leaves the other rows of the list as they are.
@@ -69,7 +72,7 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
       data-hidden={hidden || undefined}
       data-locked={locked || undefined}
       className={cn(
-        "group/row absolute inset-x-0 flex h-7 items-center gap-1.5 pr-1 pl-3 text-xs outline-none",
+        "absolute inset-x-0 flex h-7 items-center gap-1.5 pr-1 pl-7.5 text-xs outline-none",
         "group-focus-visible/list:data-active:[outline:2px_solid_var(--ring)] group-focus-visible/list:data-active:-outline-offset-2",
         selected ? "bg-selected shadow-[inset_2px_0_0_var(--primary)]" : hovered && "bg-muted",
         selected && hovered && "bg-accent",
@@ -83,7 +86,7 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
         ? <span className="flex-1" />
         : (
             <>
-              <span data-layer-name title={name} className={cn("max-w-[60%] shrink-0 truncate font-medium", hidden && !selected && "text-muted-foreground")}>{name}</span>
+              <span data-layer-name title={name} className={cn("min-w-0 truncate font-medium", hidden && !selected && "text-muted-foreground")}>{name}</span>
               {" "}
               <span title={preview} className="min-w-0 flex-1 truncate text-muted-foreground">{preview}</span>
             </>
@@ -95,11 +98,13 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
         </LayerAction>
       )}
 
-      <LayerAction action="lock" shown={locked} hint={locked ? "Unlock" : "Lock"} onClick={() => useDocumentStore.getState().setLocked([id], !locked)}>
+      {textdraw.selectable && <ClickMark />}
+
+      <LayerAction action="lock" command={ECommand.TOGGLE_LOCKED} shown={locked} hint={locked ? "Unlock" : "Lock"} onClick={() => useDocumentStore.getState().setLocked([id], !locked)}>
         {locked ? <Lock /> : <LockOpen />}
       </LayerAction>
 
-      <LayerAction action="hide" shown={hidden} hint={hidden ? "Show" : "Hide"} onClick={() => useDocumentStore.getState().setHidden([id], !hidden)}>
+      <LayerAction action="hide" command={ECommand.TOGGLE_HIDDEN} shown={hidden} hint={hidden ? "Show" : "Hide"} onClick={() => useDocumentStore.getState().setHidden([id], !hidden)}>
         {hidden ? <EyeOff /> : <Eye />}
       </LayerAction>
     </div>
