@@ -124,6 +124,35 @@ test.describe("every screen, for everybody", () => {
     }
   });
 
+  test("holds for the preview, in both looks, with where each thing reacts and with nothing to click", async ({ page }) => {
+    await setTextDraws(page, KINDS.map(textdraw => ({ ...textdraw, selectable: true })));
+
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.keyboard.press("ControlOrMeta+Enter");
+
+      const preview = page.getByRole("dialog", { name: "Preview" });
+
+      await preview.getByRole("button", { name: /^Logo/ }).press("Enter");
+      await expect(preview.getByText("OnPlayerClickTextDraw(playerid, Text:Logo)")).toBeVisible();
+      await expectAccessible(page, `the preview, ${colorScheme}`);
+      expect(await findSmall(page)).toEqual([]);
+
+      await preview.getByRole("switch", { name: "Click areas" }).click();
+      await preview.getByRole("button", { name: "Pick the hover color" }).click();
+      await expectAccessible(page, `the preview with its rectangles and the picker, ${colorScheme}`);
+      await page.keyboard.press("Escape");
+      await preview.getByRole("switch", { name: "Click areas" }).click();
+      await page.keyboard.press("Escape");
+      await expect(preview).toHaveCount(0);
+    }
+
+    await setTextDraws(page, []);
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByText(/^Nothing on this screen can be clicked/)).toBeVisible();
+    await expectAccessible(page, "the preview with nothing to click");
+  });
+
   test("has everything that is pressed at least 24 pixels wide and tall", async ({ page }) => {
     await setTextDraws(page, KINDS);
     await layer(page, "Title").click();

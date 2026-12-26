@@ -126,6 +126,30 @@ test.describe("the editor without a mouse", () => {
     expect(stops.filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
   });
 
+  test("stops at everything in the preview with the Tab key, each with a frame, and never leaves it for the editor under it", async ({ page }) => {
+    await setTextDraws(page, [
+      { name: "Buy", font: EFont.SPRITE, text: "LD_TEST:white", position: { x: 100, y: 100 }, textSize: { x: 80, y: 40 }, selectable: true },
+      { name: "Sell", font: EFont.SPRITE, text: "LD_TEST:white", position: { x: 300, y: 100 }, textSize: { x: 80, y: 40 }, selectable: true },
+    ]);
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByRole("group", { name: "The game's screen" })).toBeFocused();
+
+    const stops = await walk(page);
+
+    expect(stops.map(stop => stop.name)).toEqual([
+      "button Buy, LD_TEST:white",
+      "button Sell, LD_TEST:white",
+      "button Copy the line that starts the selection",
+      "switch Selecting",
+      "switch Click areas",
+      "button Pick the hover color",
+      "input Hover color",
+      "button Back to editingEsc",
+      "button Game files",
+    ]);
+    expect(stops.filter(stop => !stop.isFramed)).toEqual([]);
+  });
+
   test("scrolls what the Tab key goes to into view with the whole of its frame", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 700 });
     await openSettings(page, "Shortcuts");
