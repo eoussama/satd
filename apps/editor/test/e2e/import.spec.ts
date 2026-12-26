@@ -6,7 +6,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { EAlignment, EFont, EScope } from "@satd/model";
 
-import { codeField, readCode, SCRIPT_FIELD } from "./helpers/code.helper.ts";
+import { codeField, openPawn, readCode, readPawn, SCRIPT_FIELD } from "./helpers/code.helper.ts";
 import { layer, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { dropFolder } from "./helpers/game.helper.ts";
 import { openEditor, pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
@@ -268,17 +268,17 @@ test.describe("the import from Pawn", () => {
   });
 
   test("says of a text with format arguments that is exported for SA-MP that only open.mp takes them", async ({ page }) => {
-    const told = page.getByRole("list", { name: "Could not be written as it is" });
+    const told = page.getByRole("list", { name: "What to know of the code" });
 
     await page.keyboard.press("ControlOrMeta+i");
-    await codeField(page).fill("Score = TextDrawCreate(10.0, 20.0, \"Score: %d\", score);");
+    await codeField(page).fill("new Text:Score;\nScore = TextDrawCreate(10.0, 20.0, \"Score: %d\", score);");
     await bringIn(page, "Add to the document");
     await page.keyboard.press("ControlOrMeta+e");
     await expect(codeField(page, SCRIPT_FIELD)).toContainText("TextDrawCreate(10.0, 20.0, \"Score: %d\", score);");
-    await expect(told).toHaveCount(0);
+    await expect(told.getByRole("button")).toHaveText([/The code takes score from its script/]);
 
     await page.getByRole("button", { name: "SA-MP", exact: true }).click();
-    await expect(told.getByRole("button")).toHaveText([/Score.*has format arguments.*only open\.mp takes/]);
+    await expect(told.getByRole("button")).toHaveText([/The code takes score from its script/, /Score.*has format arguments.*only open\.mp takes/]);
   });
 
   test("reads whole numbers as the floats a script gets for them, and keeps a project that can be opened again when one is no number", async ({ page }) => {
@@ -299,6 +299,86 @@ test.describe("the import from Pawn", () => {
 
     await page.keyboard.press("ControlOrMeta+e");
     await expect(codeField(page, SCRIPT_FIELD)).toContainText("TextDrawSetPreviewRot(Car, Float:-6, 5.0, 25.0, 1.0);");
+  });
+
+  test("writes what was imported under the names of its script, with its declarations, and what is added since where the script has room", async ({ page }) => {
+    const script = "#define SLOTS 3\nnew Text:g_Shop[SLOTS];\nnew PlayerText:cardTD[MAX_PLAYERS][2], Text:gLogo;\ng_Shop[0] = TextDrawCreate(10.0, 20.0, \"Buy\");\ncardTD[playerid][0] = CreatePlayerTextDraw(playerid, 100.0, 20.0, \"Name\");\ncardTD[playerid][1] = CreatePlayerTextDraw(playerid, 100.0, 60.0, \"Rank\");\ngLogo = TextDrawCreate(300.0, 20.0, \"Logo\");";
+    const code = codeField(page, SCRIPT_FIELD);
+    const told = page.getByRole("list", { name: "What to know of the code" });
+
+    await page.keyboard.press("ControlOrMeta+i");
+    await codeField(page).fill(script);
+    await bringIn(page, "Add to the document");
+    await openPawn(page);
+
+    for (const line of ["new Text:g_Shop[SLOTS];", "new PlayerText:cardTD[MAX_PLAYERS][2];", "new Text:gLogo;", "g_Shop[0] = TextDrawCreate(10.0, 20.0, \"Buy\");", "cardTD[playerid][1] = CreatePlayerTextDraw(playerid, 100.0, 60.0, \"Rank\");"]) {
+      await expect(code).toContainText(line);
+    }
+
+    await expect(page.getByRole("button", { name: "All 4 are named as in the script" })).toBeVisible();
+
+    // A copy goes beside what it is a copy of, and gets a variable of its own where there is no room.
+    await layer(page, "g_Shop_0").click();
+    await page.keyboard.press("ControlOrMeta+d");
+    await layer(page, "cardTD_1").click();
+    await page.keyboard.press("ControlOrMeta+d");
+    await expect(page.getByRole("button", { name: "4 named as in the script, 2 added" })).toBeVisible();
+    await expect(code).toContainText("g_Shop[1] = TextDrawCreate(");
+    await expect(code).toContainText("new PlayerText:cardTD_2[MAX_PLAYERS];");
+    await expect(told.getByRole("button", { name: /^Note: .*It is kept in g_Shop\[1\], the next free place of the array\./ })).toBeVisible();
+
+    const full = told.getByRole("button", { name: /^Warning: cardTD_2 .*All 2 places of cardTD are taken/ });
+
+    await full.click();
+    expect(await readSelection(page)).toEqual(["cardTD_2"]);
+
+    // The names are the script's, whatever the TextDraws are called here, in the dialog and after the project was opened again too.
+    await layer(page, "gLogo").click();
+    await property(page, "Name").fill("title");
+    await page.keyboard.press("Enter");
+    await expect(code).toContainText("gLogo = TextDrawCreate(300.0, 20.0, \"Logo\");");
+    await expect(page.locator("[data-slot=save-status]")).toHaveText(/^Saved/);
+
+    const written = await readPawn(page);
+
+    await page.reload();
+    await expect.poll(async () => readPawn(page)).toBe(written);
+    await page.keyboard.press("ControlOrMeta+e");
+
+    const dialog = page.getByRole("dialog", { name: "Export to Pawn" });
+
+    await expect(dialog.getByRole("button", { name: "As in the script", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await dialog.getByRole("button", { name: "Named", exact: true }).click();
+    await expect(dialog.getByRole("button", { name: "Everything is written as it is" })).toBeVisible();
+    await expect(codeField(page, SCRIPT_FIELD).last()).toContainText("new Text:title;");
+    await dialog.getByRole("button", { name: "As in the script", exact: true }).click();
+    await page.keyboard.press("Escape");
+
+    // The code makes the same TextDraws when it is read again.
+    const before = await readTextDraws(page);
+
+    await page.keyboard.press("ControlOrMeta+i");
+    await codeField(page).fill(`#define SLOTS 3\n${await readPawn(page)}`);
+    await bringIn(page, "Replace the document");
+    expect((await readTextDraws(page)).map(({ id: _id, name: _name, ...textdraw }) => textdraw)).toEqual(before.map(({ id: _id, name: _name, ...textdraw }) => textdraw));
+  });
+
+  test("leaves the variables of a project that has something of its own as they are, and offers the names of the script there too", async ({ page }) => {
+    const code = codeField(page, SCRIPT_FIELD);
+
+    await setTextDraws(page, [{ name: "Mine" }]);
+    await page.keyboard.press("ControlOrMeta+e");
+    await expect(page.getByRole("button", { name: "Arrays" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "As in the script" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+i");
+    await codeField(page).fill("new Text:td[2];\ntd[0] = TextDrawCreate(1.0, 2.0, \"A\");");
+    await bringIn(page, "Add to the document");
+    await page.keyboard.press("ControlOrMeta+e");
+    await expect(code).toContainText("new Text:td_0;");
+    await page.getByRole("button", { name: "As in the script" }).click();
+    await expect(code).toContainText("new Text:td[2];");
+    await expect(code).toContainText("td[1] = TextDrawCreate(0.0, 0.0, \"_\");");
   });
 
   test("writes what imported code computed back as it was, after the project was opened again too, until the value is changed", async ({ page }) => {
