@@ -204,14 +204,30 @@ describe("layoutTextDrawFrom", () => {
     expect(again.layout).toEqual(layoutTextDraw(text, MADE_UP_FONT_DATA, SCREEN, {}, FILLED));
   });
 
-  it("should have a text that finds another font buffer painted by the runs it was painted by, cut elsewhere or not", () => {
-    const text = make({ text: "Some words", shadow: 2 });
+  it("should do so for a text whose last line alone has tokens, which color nothing after them", () => {
+    const text = make({ text: "Online~n~~g~24 ~w~of 50" });
+    const other = make({ text: "~g~Online~n~24" });
+    const laid = layoutTextDrawFrom(null, text, MADE_UP_FONT_DATA, SCREEN);
+    const again = layoutTextDrawFrom(laid, text, MADE_UP_FONT_DATA, SCREEN, undefined, FILLED);
+
+    expect(again.place).toBe(laid.place);
+    expect(again.layout).toEqual(layoutTextDraw(text, MADE_UP_FONT_DATA, SCREEN, {}, FILLED));
+
+    // A color goes on to the next line or not by what the buffer held, so a text with one in an earlier line is laid out again.
+    const colored = layoutTextDrawFrom(null, other, MADE_UP_FONT_DATA, SCREEN);
+
+    expect(layoutTextDrawFrom(colored, other, MADE_UP_FONT_DATA, SCREEN, undefined, FILLED).place).not.toBe(colored.place);
+  });
+
+  it("should have a text that finds another font buffer painted by the runs and the box it was painted by, cut elsewhere or not", () => {
+    const text = make({ text: "Some words", shadow: 2, useBox: true });
     const laid = layoutTextDrawFrom(null, text, MADE_UP_FONT_DATA, SCREEN);
     const cut = layoutTextDrawFrom(laid, text, MADE_UP_FONT_DATA, SCREEN, undefined, { ...FILLED, used: 400 });
 
     expect(cutPieces(laid)).toHaveLength(1);
     expect(cutPieces(cut).map(piece => piece.count)).toEqual([9, 9]);
     expect(toGlyphRun(cut, 0, 18)).toBe(toGlyphRun(laid, 0, 18));
+    expect(cut.immediate).toBe(laid.immediate);
   });
 
   it("should not read a text again that was only moved", () => {

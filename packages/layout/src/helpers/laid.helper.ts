@@ -80,14 +80,14 @@ function isSameFontBuffer(first: IFontBuffer, second: IFontBuffer): boolean {
 /**
  * @description
  * Check if the lines and the glyphs of a text are the same whatever the font buffer holds when the game reaches it.
- * They are unless a line has a token, which can change the color the next line starts in by what the buffer held,
- * or has no byte at all, which the game prints a glyph for or not by where the line stands in the buffer.
+ * They are unless a line before the last has a token, which can change the color the next line starts in by what the buffer held,
+ * or a line has no byte at all, which the game prints a glyph for or not by where the line stands in the buffer.
  *
  * @param lines - The lines of the text
- * @returns True if no line of it has a token or is without a byte, false otherwise
+ * @returns True if no line of it is without a byte, and none but the last has a token, false otherwise
  */
 function isSteady(lines: ReadonlyArray<ILine>): boolean {
-  return lines.every(line => line.bytes.length > 0 && !line.bytes.includes(TILDE_BYTE));
+  return lines.every(({ bytes }, index) => bytes.length > 0 && (index === lines.length - 1 || !bytes.includes(TILDE_BYTE)));
 }
 
 /**
@@ -212,7 +212,8 @@ export function layoutTextDrawFrom(last: TNullable<ILaidTextDraw>, textdraw: ITe
     hasSlot,
     buffer,
     layout,
-    immediate: toImmediate(textdraw.id, layout),
+    // A text that only finds another buffer has the box it had, and what it paints is known again by being the same command.
+    immediate: isRebuffered ? kept.immediate : toImmediate(textdraw.id, layout),
     drawn: { id: textdraw.id, clickArea: layout?.clickArea ?? null, slotless: isDefined(layout) && !hasSlot },
     place,
     pieces: null,

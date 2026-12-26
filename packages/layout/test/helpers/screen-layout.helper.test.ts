@@ -186,7 +186,7 @@ describe("layoutScreenFrom", () => {
       expect(getRuns(second.list).every((run, index) => run === getRuns(first.list)[index])).toBe(true);
     });
 
-    it.each([{ shadow: 0 }, { shadow: 2 }, { outline: 1 }])("should keep every run of the texts after one that is typed in, though the game cuts them elsewhere, for %o", (init) => {
+    it.each([{ shadow: 0 }, { shadow: 2 }, { outline: 1 }, { shadow: 2, text: "~g~A line ~w~of plain text" }])("should keep every run of the texts after one that is typed in, though the game cuts them elsewhere, for %o", (init) => {
       const textdraws = Array.from({ length: 400 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}`, text: "A line of plain text", shadow: 0, position: { x: index, y: index }, ...init }));
       const cuts = new Set<string>();
       let layout = layoutScreenFrom(null, textdraws, MADE_UP_FONT_DATA, SCREEN);
@@ -206,6 +206,15 @@ describe("layoutScreenFrom", () => {
       }
 
       expect(cuts.size).toBeGreaterThan(1);
+    });
+
+    it("should keep the boxes of the texts after one that is typed in", () => {
+      const textdraws = Array.from({ length: 100 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}`, text: "A line in a box", useBox: true, position: { x: index, y: index } }));
+      const first = layoutScreenFrom(null, textdraws, MADE_UP_FONT_DATA, SCREEN);
+      const painted = new Set(getRuns(first.list));
+      const second = layoutScreenFrom(first, textdraws.with(0, { ...textdraws[0]!, text: "A line in a box, and" }), MADE_UP_FONT_DATA, SCREEN);
+
+      expect(getRuns(second.list).filter(run => run.kind === ECommandKind.RECTANGLE && !painted.has(run)).map(run => run.textdrawId)).toEqual(["t0"]);
     });
 
     it("should tell the glyphs of a text in one run unless something is painted between them, or the frame ends there", () => {
