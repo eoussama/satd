@@ -13,7 +13,7 @@ export const BLOCK_GROWTH = 2;
 
 /**
  * @description
- * How many blocks a list may have beyond what its quads take, by runs that are taken out of them, before it is cut anew
+ * How many blocks a list may have beyond what its commands take, by runs that are taken out of them, before it is cut anew
  */
 export const BLOCK_SPARE = 8;
 

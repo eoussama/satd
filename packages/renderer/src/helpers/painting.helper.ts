@@ -355,8 +355,9 @@ export function updatePainting(painting: IPainting, spare: IFrame, list: IDispla
   const runs = getRuns(list);
 
   // Blocks many runs were taken out of are small, and what they paint is written anew as fewer once there are too many.
-  const quads = painting.blocks.reduce((sum, block) => sum + block.quads, 0);
-  const isScattered = painting.blocks.length > BLOCK_SPARE + quads * BLOCK_GROWTH / BLOCK_QUADS;
+  // Their commands are counted, as they are where a list is cut: texts whose sheet is not there have blocks without a quad.
+  const commands = painting.runs.reduce((sum, run) => sum + countCommands(run), 0);
+  const isScattered = painting.blocks.length > BLOCK_SPARE + commands * BLOCK_GROWTH / BLOCK_QUADS;
   const before = isScattered ? [] : painting.blocks;
   const written = before.flatMap(block => block.runs);
   const matches = matchItems(isScattered ? [] : painting.runs, runs);

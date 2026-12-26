@@ -345,6 +345,26 @@ describe("updatePainting", () => {
     expect(painting.blocks).toEqual([]);
   });
 
+  it.each([
+    ["whose sheet is not there", {}, { ...makeTextures(), sheets: new Map() }],
+    ["too small to cover a pixel", { letterSize: { x: 0.0001, y: 0.0001 } }, makeTextures()],
+  ])("should keep the blocks of thousands of texts %s, and look which pixels change beside them", (_, init, textures) => {
+    const box = createTextDraw({ id: "box", name: "box", text: "_", useBox: true, position: { x: 20, y: 30 }, textSize: { x: 60, y: 0 } });
+    const textdraws = [box, ...makeTexts(1700).map(textdraw => ({ ...textdraw, ...init }))];
+    const { painting, update } = start(textures);
+    const first = layoutScreenFrom(null, textdraws, APPROXIMATE_FONT_DATA, { width: WIDTH, height: HEIGHT });
+
+    update(first.list);
+
+    const blocks = [...painting.blocks];
+    const { areas, dropped } = update(layoutScreenFrom(first, textdraws.with(0, { ...box, position: { x: 21, y: 30 } }), APPROXIMATE_FONT_DATA, { width: WIDTH, height: HEIGHT }).list);
+
+    expect(blocks.length).toBeGreaterThan(8);
+    expect(painting.blocks).toEqual(blocks);
+    expect(areas).toHaveLength(1);
+    expect(dropped).toEqual([]);
+  });
+
   it("should not look which pixels change when nearly every run does", () => {
     const textdraws = makeTexts(1200);
     const { update } = start();
