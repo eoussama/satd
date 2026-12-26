@@ -5,6 +5,7 @@ import type { ILayerSearchProps } from "../../../core/types/props/layer-search.p
 import { Search, X } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { leaveField } from "../../../core/utils/focus.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { Input } from "../../ui/input.tsx";
@@ -52,7 +53,7 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
       event.preventDefault();
       onEnter(false);
     }
-    else if (event.key === "Enter") {
+    else if (isFieldEnter(event)) {
       event.preventDefault();
 
       if (found !== null) {

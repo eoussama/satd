@@ -112,6 +112,14 @@ describe("the search over the layers", () => {
     expect(onEnter).not.toHaveBeenCalled();
   });
 
+  it("should leave Enter with Control or Command to the preview, which it opens", () => {
+    const { field, onEnter } = show("buy", 3);
+
+    expect(fireEvent.keyDown(field, { key: "Enter", ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(field, { key: "Enter", metaKey: true })).toBe(true);
+    expect(onEnter).not.toHaveBeenCalled();
+  });
+
   it("should leave the keys that only compose a character to the input method", () => {
     const { field, onEnter, onSearch } = show("bu", 3);
 
