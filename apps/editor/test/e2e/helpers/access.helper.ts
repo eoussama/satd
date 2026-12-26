@@ -88,7 +88,7 @@ export interface IStop {
 
   /**
    * @description
-   * Whether its middle is in the window, with nothing else over it
+   * Whether its middle is in the window, with nothing else over it, and what it scrolls with cuts nothing of the frame around it
    */
   readonly isInView: boolean;
 }
@@ -119,12 +119,21 @@ export async function readStop(page: Page): Promise<IStop | null> {
       return (outlineStyle !== "none" && Number.parseFloat(outlineWidth) >= 2)
         || (pseudo !== undefined && content !== "none" && (Number.parseFloat(borderTopWidth) >= 2 || backgroundColor !== "rgba(0, 0, 0, 0)"));
     };
+    let scroller = element.parentElement;
+
+    while (scroller !== null && (scroller.scrollHeight <= scroller.clientHeight || !/auto|scroll/.test(getComputedStyle(scroller).overflowY))) {
+      scroller = scroller.parentElement;
+    }
+
+    const area = scroller?.getBoundingClientRect();
+    const frame = Number.parseFloat(getComputedStyle(row).outlineOffset) + 2;
+    const isCut = area !== undefined && height < area.height && (y - frame < area.top - 0.5 || y + height + frame > area.bottom + 0.5);
     const label = element.getAttribute("aria-label") ?? element.textContent.trim();
 
     return {
       name: (element.getAttribute("role") ?? element.tagName.toLowerCase()) + " " + label,
       isFramed: hasFrame(row) || hasFrame(row, "::after") || [element.parentElement, element.closest(".cm-editor")].some(parent => parent !== null && (hasFrame(parent) || hasFrame(parent, "::after"))),
-      isInView: top !== null && (row.contains(top) || top.contains(row)),
+      isInView: top !== null && (row.contains(top) || top.contains(row)) && !isCut,
     };
   })()`);
 }

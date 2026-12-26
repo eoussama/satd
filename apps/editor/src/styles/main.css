@@ -359,6 +359,15 @@
     cursor: pointer;
   }
 
+  /* What the keyboard goes to is scrolled in with room for the frame around it, which the edge of what scrolls would cut */
+  a[href],
+  button,
+  input,
+  textarea,
+  [role="switch"] {
+    scroll-margin: 0.25rem;
+  }
+
   /* The frame a browser draws by itself goes by the same rule as the editor's own */
   html:not([data-keyboard]) :focus-visible {
     outline: none;

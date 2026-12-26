@@ -122,6 +122,17 @@ test.describe("the editor without a mouse", () => {
     expect(stops.filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
   });
 
+  test("scrolls what the Tab key goes to into view with the whole of its frame", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await openSettings(page, "Shortcuts");
+    await page.getByRole("textbox", { name: "Search commands" }).focus();
+
+    const stops = await walk(page, 60);
+
+    expect(stops.length).toBeGreaterThan(50);
+    expect(stops.filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
+  });
+
   test("shows the frame around the canvas and around code whole, over the numbers of the lines too", async ({ page }) => {
     await setTextDraws(page, ICONS);
     await openText(page);
