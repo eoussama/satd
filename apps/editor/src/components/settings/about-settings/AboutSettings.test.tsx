@@ -49,6 +49,19 @@ describe("the about section of the settings", () => {
     vi.unstubAllGlobals();
   });
 
+  it("should lead to the notices of the work of others in the editor that is built, which is what has them", () => {
+    render(<AboutSettings />);
+
+    expect(screen.queryByRole("link", { name: "Third-party notices" })).toBeNull();
+
+    vi.stubEnv("PROD", true);
+    render(<AboutSettings />);
+
+    expect(screen.getByRole("link", { name: "Third-party notices" }).getAttribute("href")).toBe("./notices.txt");
+
+    vi.unstubAllEnvs();
+  });
+
   it("should say that it ships nothing of the game's, and reads the user's own files in the browser", () => {
     render(<AboutSettings />);
 

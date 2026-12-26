@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 
 import { Coffee, ExternalLink, Heart } from "lucide-react";
-import { LICENSE_NAME, LICENSE_URL, REFERENCE_LINKS, REPOSITORY_URL, SPONSOR_URL, TIP_URL } from "../../../core/consts/about.const.ts";
+import { LICENSE_NAME, LICENSE_URL, NOTICES_FILE, REFERENCE_LINKS, REPOSITORY_URL, SPONSOR_URL, TIP_URL } from "../../../core/consts/about.const.ts";
 import WebLink from "../../generic/web-link/WebLink.tsx";
 import AppStatus from "../app-status/AppStatus.tsx";
 import SettingGroup from "../setting-group/SettingGroup.tsx";
@@ -25,7 +25,8 @@ const SUPPORT_CLASS = "inline-flex h-6 shrink-0 items-center justify-center gap-
  * The about section of the settings: what the editor is, its version and its license, how it stands as an app, where its code and the references
  * it is built from are read, how its author is supported, and what it does with the game's files. It ships none of them: nothing of the game is in it,
  * and what it shows of the game it reads from the user's own copy, in the browser, where the files stay.
- * Every link opens in a tab of its own, and says so when there is no network to open it with.
+ * Every link opens in a tab of its own, and one to the web says so when there is no network to open it with.
+ * What the editor is made with of others is a file of its own, which needs none.
  *
  * @returns The rendered section
  */
@@ -70,6 +71,18 @@ function AboutSettings(): JSX.Element {
 
           <span className="text-xs text-muted-foreground">The code of the editor and of its packages, on GitHub.</span>
         </div>
+
+        {/* The build writes the file, and the browser keeps it with the editor. The development server has none. */}
+        {import.meta.env.PROD && (
+          <div className="flex flex-col py-1">
+            <a className={LINK_CLASS} href={`./${NOTICES_FILE}`} target="_blank" rel="noreferrer">
+              Third-party notices
+              <ExternalLink />
+            </a>
+
+            <span className="text-xs text-muted-foreground">The work of others the editor is made with, and the licenses it is under.</span>
+          </div>
+        )}
       </SettingGroup>
 
       <SettingGroup title="Support">

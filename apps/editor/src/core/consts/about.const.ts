@@ -55,6 +55,12 @@ export const LICENSE_URL = `${REPOSITORY_URL}/blob/master/LICENSE`;
 
 /**
  * @description
+ * What the file of the notices of the work of others that is in the editor is called. The build writes it at its root.
+ */
+export const NOTICES_FILE = "notices.txt";
+
+/**
+ * @description
  * The references the editor is built from, each checked against the game's own files and code
  */
 export const REFERENCE_LINKS: ReadonlyArray<IAboutLink> = [

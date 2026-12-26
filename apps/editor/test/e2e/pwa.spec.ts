@@ -226,7 +226,13 @@ test.describe("the editor as an app", () => {
 
     await expect(dialog.getByText(/^SATD works with no network\./)).toBeVisible();
 
-    // A link is the one thing that needs a network. Asked for, it opens nothing and says why, once however often it is asked for.
+    // What the editor is made with of others is a file the browser keeps with it.
+    const [notices] = await Promise.all([context.waitForEvent("page"), dialog.getByRole("link", { name: "Third-party notices" }).click()]);
+
+    await expect(notices.getByText(/@base-ui\/react \d/)).toBeVisible();
+    await notices.close();
+
+    // A link to the web is the one thing that needs a network. Asked for, it opens nothing and says why, once however often it is asked for.
     await dialog.getByRole("link", { name: "Repository" }).click();
     await expect(toast(page, "This opens on the web, and there is no network")).toBeVisible();
     await dialog.getByRole("link", { name: "MIT License" }).click();
