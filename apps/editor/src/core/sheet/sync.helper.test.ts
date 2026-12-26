@@ -1,4 +1,5 @@
 import type { IDocument } from "@satd/model";
+import type { MockInstance } from "vitest";
 
 import type { TSheetTab } from "../enums/sheet-tab.enum.ts";
 import type { ISheetTyping } from "../types/sheet.type.ts";
@@ -16,7 +17,7 @@ import { EPanel } from "../enums/panel.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { findChange } from "./diff.helper.ts";
 import { OUTDATED_NOTE } from "./note.helper.ts";
-import { pickFromSheet, settleSheet, typeSheet, watchSheet } from "./sync.helper.ts";
+import { pickFromSheet, settleSheet, settleSheetSoon, typeSheet, watchSheet } from "./sync.helper.ts";
 
 
 
@@ -557,6 +558,88 @@ describe("the text and the document", () => {
       settleSheet();
 
       expect(text()).toBe(SOURCE.replace("  back { use-box: true; }\n", ""));
+    });
+
+    describe("when it is to be kept", () => {
+      let clock: MockInstance<() => number>;
+      let isThere: boolean;
+
+      /**
+       * @description
+       * Close the panel, change every TextDraw, and ask for the text the way keeping the project does. No slice has time for more than a step.
+       */
+      function ask(): void {
+        let now = 0;
+
+        open();
+        useSettingsStore.getState().togglePanel(EPanel.SHEET);
+        useDocumentStore.getState().change("Set", current => ({ ...current, textdraws: current.textdraws.map(textdraw => ({ ...textdraw, shadow: 3 })) }));
+        clock.mockImplementation(() => now += 100);
+        void settleSheetSoon().then(() => void (isThere = true));
+      }
+
+      beforeEach(() => {
+        clock = vi.spyOn(performance, "now");
+        isThere = false;
+      });
+
+      afterEach(() => clock.mockRestore());
+
+      it("should be brought to the document a slice at a time, and be said to be there once it is", async () => {
+        ask();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(text()).toBe(SOURCE);
+        expect(isThere).toBe(false);
+
+        await vi.advanceTimersByTimeAsync(20);
+
+        expect(text().match(/shadow: 3;/g)).toHaveLength(2);
+        expect(isThere).toBe(true);
+      });
+
+      it("should be there at once for whoever cannot wait, as a window that is left, which ends the waiting too", async () => {
+        ask();
+        await vi.advanceTimersByTimeAsync(0);
+        settleSheet(false);
+
+        expect(text().match(/shadow: 3;/g)).toHaveLength(2);
+
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(isThere).toBe(true);
+      });
+
+      it("should be left alone while a drag goes on, and gone on with once it is over", async () => {
+        ask();
+        useDocumentStore.getState().beginGesture("Move");
+        useDocumentStore.getState().updateGesture(current => ({ ...current, textdraws: current.textdraws.map(textdraw => ({ ...textdraw, outline: 1 })) }));
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(text()).toBe(SOURCE);
+        expect(isThere).toBe(false);
+
+        useDocumentStore.getState().commitGesture();
+        await vi.advanceTimersByTimeAsync(20);
+
+        expect(text().match(/outline: 1;/g)).toHaveLength(2);
+        expect(isThere).toBe(true);
+      });
+
+      it("should not be waited for while it says the document already", async () => {
+        open();
+        await settleSheetSoon();
+
+        expect(text()).toBe(SOURCE);
+      });
+
+      it("should not be waited for once nobody watches it anymore", async () => {
+        ask();
+        stop();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(isThere).toBe(true);
+      });
     });
 
     it("should still have what was typed and undone, for a redo to bring back", () => {

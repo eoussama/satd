@@ -37,3 +37,10 @@ export const RECOVERED_SUFFIX = " (recovered)";
  * out there the rulers count in numbers too large to tell one tick from the next, and never finish.
  */
 export const CAMERA_REACH = 1_000_000;
+
+/**
+ * @description
+ * How long keeping the project waits at most for its text to be brought to the document a slice at a time, in milliseconds.
+ * A drag that goes on for longer than this does not keep the project from being kept: what is left is written at once then.
+ */
+export const TEXT_WAIT = 10_000;

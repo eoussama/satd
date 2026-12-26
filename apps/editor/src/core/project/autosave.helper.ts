@@ -1,16 +1,18 @@
 import type { TNullable } from "@eoussama/core";
 
+import { wait as pause } from "@eoussama/core";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { AUTOSAVE_DELAY } from "../consts/project.const.ts";
+import { AUTOSAVE_DELAY, TEXT_WAIT } from "../consts/project.const.ts";
 import { PENDING_STORAGE_PREFIX } from "../consts/storage.const.ts";
 import { EAway } from "../enums/away.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
+import { settleKeptText } from "../sheet/engine.helper.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { announceFailure, quietFailure, withdrawFailure } from "./failure.helper.ts";
@@ -145,10 +147,19 @@ function startWaiting(rest: boolean): void {
  * looking at a project is not editing it.
  * It is not written over a version the browser kept later than this window knows of, which another window made:
  * that is said, and what this window has stays in it.
+ * The text of the user's is brought to the document first, with the canvas free meanwhile. The window may be hidden or left before that is over:
+ * what is put aside then has all of it written at once, and this goes on right after.
  *
  * @returns A promise that settles once the browser has kept the project, or has failed to
  */
 async function write(): Promise<void> {
+  if (!hasUnkeptChanges()) {
+    return;
+  }
+
+  await Promise.race([settleKeptText(), pause(TEXT_WAIT)]);
+
+  // It may have been taken back by now.
   if (!hasUnkeptChanges()) {
     return;
   }

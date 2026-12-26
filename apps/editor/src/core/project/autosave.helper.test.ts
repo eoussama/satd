@@ -8,10 +8,13 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useSheetStore } from "../../state/sheet.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { ENGINE_PART } from "../consts/part.const.ts";
+import { TEXT_WAIT } from "../consts/project.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
 import { DATABASE_NAME, PENDING_STORAGE_PREFIX, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
@@ -19,6 +22,7 @@ import { EBackground } from "../enums/background.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
+import * as engine from "../sheet/engine.helper.ts";
 import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
 import { parseAsideProject, toProjectRecord } from "../storage/projects.helper.ts";
 import { hasUnkeptChanges, isLeavingUnsafe, keepProject, watchProject } from "./autosave.helper.ts";
@@ -276,6 +280,56 @@ describe("keeping the project in the browser", () => {
 
       expect(kept()?.count).toBe(2);
       expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+    });
+
+    describe("with a text of the user's that takes a while to be brought to the document", () => {
+      let arrive: () => void;
+
+      beforeEach(async () => {
+        await ENGINE_PART.load();
+        useSheetStore.getState().open("// Mine\na { }\n");
+        vi.spyOn(engine, "settleKeptText").mockReturnValueOnce(new Promise(resolve => void (arrive = resolve)));
+      });
+
+      afterEach(() => vi.restoreAllMocks());
+
+      it("should be written once that is done, as it is by then", async () => {
+        add("b");
+        await vi.advanceTimersByTimeAsync(DELAY);
+
+        expect(kept()?.count).toBe(1);
+
+        add("c");
+        arrive();
+        await keepProject();
+
+        expect(kept()?.count).toBe(3);
+        expect(parseProject(kept()?.project ?? "")[1]?.editor.sheet).toContain("C {");
+      });
+
+      it("should lose nothing when the window is left meanwhile: everything is put aside at once, with the text", async () => {
+        add("b");
+        await vi.advanceTimersByTimeAsync(DELAY);
+        window.dispatchEvent(new Event("pagehide"));
+
+        const aside = parseAsideProject(JSON.parse(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`) ?? "null"));
+
+        expect(aside?.record.count).toBe(2);
+        expect(parseProject(aside?.record.project ?? "")[1]?.editor.sheet).toContain("B {");
+
+        arrive();
+        await keepProject();
+
+        expect(kept()?.count).toBe(2);
+      });
+
+      it("should be written without it when it does not come to an end", async () => {
+        add("b");
+        await vi.advanceTimersByTimeAsync(DELAY + TEXT_WAIT);
+        await keepProject();
+
+        expect(kept()?.count).toBe(2);
+      });
     });
 
     it("should keep the project at once when the page is hidden, and when it is left", async () => {

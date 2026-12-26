@@ -40,6 +40,7 @@ import { writeSteps } from "./writing.helper.ts";
  * - What changes the document anywhere else is written into the text as soon as the change is over, a slice at a time where it is a lot.
  *   While a drag goes on it is written several times a second, as long as that takes no more than a slice.
  * - With the panel closed, or the Pawn code in its place, nothing is written until somebody asks for the text, as keeping the project does.
+ *   Keeping it asks for it a slice at a time as well, and only a window that is hidden or left has all of it written at once.
  */
 
 /**
@@ -150,6 +151,12 @@ let following: TNullable<ReturnType<typeof setTimeout>> = null;
 
 /**
  * @description
+ * Those who wait for the text to say the document, each told once it does
+ */
+let waiting: ReadonlyArray<() => void> = [];
+
+/**
+ * @description
  * How many times in a row what the drag that goes on changes could not be written in time
  */
 let misses = 0;
@@ -233,6 +240,16 @@ function readPresent(): IDocument {
 
 /**
  * @description
+ * Check if a drag goes on, which has the document change with every move of the pointer
+ *
+ * @returns True if one does, false otherwise
+ */
+function isDragged(): boolean {
+  return useDocumentStore.getState().history.gesture !== null;
+}
+
+/**
+ * @description
  * Take a text as the one of the document as it is now
  *
  * @param said - What the text says, and the document
@@ -312,12 +329,23 @@ function travel(said: ISheetSaid, document: IDocument, text: IKeptText): void {
 
 /**
  * @description
- * Bring the text to the document as it is now, for as long as there is time. What is left is gone on with in a moment.
+ * Tell those who wait for it that the text says the document
+ */
+function tellWaiting(): void {
+  const told = waiting;
+
+  waiting = [];
+  told.forEach(tell => tell());
+}
+
+/**
+ * @description
+ * Write into the text for as long as there is time what the document has and the text does not say
  *
  * @param budget - How long it may take, in milliseconds
  * @returns Whether the text says the document now
  */
-function follow(budget: number): boolean {
+function write(budget: number): boolean {
   const { draft, said, typed } = useSheetStore.getState();
   const document = readPresent();
 
@@ -378,10 +406,30 @@ function follow(budget: number): boolean {
 
 /**
  * @description
- * Bring the text to the document a slice at a time, so that the canvas never waits for it
+ * Bring the text to the document as it is now, for as long as there is time. What is left is gone on with in a moment.
+ *
+ * @param budget - How long it may take, in milliseconds
+ * @returns Whether the text says the document now
+ */
+function follow(budget: number): boolean {
+  const isThere = write(budget);
+
+  if (isThere) {
+    tellWaiting();
+  }
+
+  return isThere;
+}
+
+/**
+ * @description
+ * Bring the text to the document a slice at a time, so that the canvas never waits for it.
+ * A drag that began meanwhile changes the document again: what is left is gone on with once it is over.
  */
 function followSoon(): void {
-  if (!follow(SHEET_SLICE)) {
+  slicing = null;
+
+  if (!isDragged() && !follow(SHEET_SLICE)) {
     slicing = setTimeout(followSoon, 0);
   }
 }
@@ -392,13 +440,11 @@ function followSoon(): void {
  * A drag that changes more than can be written in a slice, time after time, is written when it ends.
  */
 function onDocument(): void {
-  const isDragged = useDocumentStore.getState().history.gesture !== null;
-
-  if (!isShown()) {
+  if (!isShown() && (waiting.length === 0 || isDragged())) {
     return;
   }
 
-  if (!isDragged) {
+  if (!isDragged()) {
     following = giveUp(following);
     misses = 0;
     followSoon();
@@ -632,6 +678,26 @@ export function settleSheet(typed: boolean = true): void {
 
 /**
  * @description
+ * Have the text say the document the way settleSheet does, but a slice at a time, so that neither the canvas nor the keys wait for it.
+ * What was typed and still waits is left to wait. While a drag goes on there is no end to what is to be written, and it is waited out.
+ * Whoever asks for the text at once meanwhile, as leaving the window does, has all of it written then, and this is over with that.
+ *
+ * @returns A promise that settles once the text says the document, or has something typed in it that waits
+ */
+export async function settleSheetSoon(): Promise<void> {
+  if (useSheetStore.getState().said?.document === readPresent()) {
+    return;
+  }
+
+  return new Promise((resolve) => {
+    waiting = [...waiting, resolve];
+
+    slicing ??= setTimeout(followSoon, 0);
+  });
+}
+
+/**
+ * @description
  * Check if the user typed any of the text, in the document as it is now or in one an undo or a redo goes to.
  * A text with nothing of the user's is printed again whenever it is asked for.
  *
@@ -745,6 +811,7 @@ export function watchSheet(): () => void {
     following = giveUp(following);
     resting = giveUp(resting);
     stopShowing();
+    tellWaiting();
     job = null;
     typing = null;
     misses = 0;

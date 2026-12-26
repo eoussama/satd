@@ -74,6 +74,21 @@ export function readKeptText(): TNullable<string> {
 
 /**
  * @description
+ * Have the text that is kept with the project say the document before it is read, without holding the page: writing what thousands of TextDraws
+ * went through into it takes most of a second, and is done a slice at a time. A project the user typed no text of has none to wait for.
+ *
+ * @returns A promise that settles once the text can be read at once
+ */
+export async function settleKeptText(): Promise<void> {
+  const engine = ENGINE_PART.get();
+
+  if (engine !== null && (useSheetStore.getState().kept !== null || engine.isTyped())) {
+    await engine.settleSheetSoon();
+  }
+}
+
+/**
+ * @description
  * Keep the text and the document one for as long as the editor shows, from the moment there is a use for a text
  *
  * @returns Stops it
