@@ -52,6 +52,7 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
     <aside
       ref={ref}
       aria-label={title}
+      data-area={panel}
       className={cn("relative flex min-w-0 shrink-0 flex-col bg-panel", side === ESide.LEFT ? "border-r" : "border-l")}
       style={{ width }}
     >
@@ -68,7 +69,7 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div data-area-start="" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {children}
       </div>
 

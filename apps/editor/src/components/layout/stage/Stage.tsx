@@ -26,7 +26,7 @@ function Stage(): JSX.Element {
   const ref = useCanvas<HTMLDivElement>();
 
   return (
-    <main className="@container relative flex min-w-0 flex-1">
+    <main data-area="stage" className="@container relative flex min-w-0 flex-1">
       <ContextMenu onOpenChange={noteCanvasMenu}>
         <ContextMenuTrigger
           render={(

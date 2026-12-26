@@ -1,0 +1,27 @@
+/**
+ * @description
+ * What the Tab key can stop at, before it is known whether it does
+ */
+const STOPS = "a[href], button, input, select, textarea, [tabindex], [contenteditable='true']";
+
+/**
+ * @description
+ * List what the Tab key stops at in a part of the page, in its order, whether each can be gone to now or not
+ *
+ * @param root - The part of the page
+ * @returns The elements
+ */
+export function listStops(root: Element): Array<HTMLElement> {
+  return [...root.querySelectorAll<HTMLElement>(STOPS)].filter(element => element.tabIndex >= 0);
+}
+
+/**
+ * @description
+ * Check if something can have the focus now: it is on the page, it shows, and it is not disabled
+ *
+ * @param element - The element
+ * @returns True if it can, false otherwise
+ */
+export function isReachable(element: Element): boolean {
+  return element.isConnected && !element.matches(":disabled") && element.closest("[inert], [hidden]") === null && element.checkVisibility({ visibilityProperty: true });
+}

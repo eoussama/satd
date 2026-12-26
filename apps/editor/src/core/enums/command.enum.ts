@@ -109,6 +109,18 @@ export const ECommand = {
 
   /**
    * @description
+   * Select the TextDraw after the one that is selected, down the list of layers
+   */
+  SELECT_NEXT: "edit.select-next",
+
+  /**
+   * @description
+   * Select the TextDraw before the one that is selected, up the list of layers
+   */
+  SELECT_PREVIOUS: "edit.select-previous",
+
+  /**
+   * @description
    * Select nothing
    */
   DESELECT: "edit.deselect",
@@ -214,6 +226,54 @@ export const ECommand = {
    * Move the selected TextDraws down by the big nudge of the settings
    */
   BIG_NUDGE_DOWN: "arrange.big-nudge-down",
+
+  /**
+   * @description
+   * Make what is selected wider by the nudge of the settings
+   */
+  WIDEN: "arrange.widen",
+
+  /**
+   * @description
+   * Make what is selected narrower by the nudge of the settings
+   */
+  NARROW: "arrange.narrow",
+
+  /**
+   * @description
+   * Make what is selected taller by the nudge of the settings
+   */
+  HEIGHTEN: "arrange.heighten",
+
+  /**
+   * @description
+   * Make what is selected shorter by the nudge of the settings
+   */
+  SHORTEN: "arrange.shorten",
+
+  /**
+   * @description
+   * Make what is selected wider by the big nudge of the settings
+   */
+  BIG_WIDEN: "arrange.big-widen",
+
+  /**
+   * @description
+   * Make what is selected narrower by the big nudge of the settings
+   */
+  BIG_NARROW: "arrange.big-narrow",
+
+  /**
+   * @description
+   * Make what is selected taller by the big nudge of the settings
+   */
+  BIG_HEIGHTEN: "arrange.big-heighten",
+
+  /**
+   * @description
+   * Make what is selected shorter by the big nudge of the settings
+   */
+  BIG_SHORTEN: "arrange.big-shorten",
 
   /**
    * @description
@@ -424,6 +484,42 @@ export const ECommand = {
    * Fit the selected TextDraws in the view
    */
   ZOOM_SELECTION: "view.zoom-selection",
+
+  /**
+   * @description
+   * Move the view up over the canvas
+   */
+  PAN_UP: "view.pan-up",
+
+  /**
+   * @description
+   * Move the view down over the canvas
+   */
+  PAN_DOWN: "view.pan-down",
+
+  /**
+   * @description
+   * Move the view to the left over the canvas
+   */
+  PAN_LEFT: "view.pan-left",
+
+  /**
+   * @description
+   * Move the view to the right over the canvas
+   */
+  PAN_RIGHT: "view.pan-right",
+
+  /**
+   * @description
+   * Give the focus to the next part of the editor: a bar, a panel or the canvas
+   */
+  NEXT_AREA: "view.next-area",
+
+  /**
+   * @description
+   * Give the focus to the part of the editor before the one that has it
+   */
+  PREVIOUS_AREA: "view.previous-area",
 
   /**
    * @description

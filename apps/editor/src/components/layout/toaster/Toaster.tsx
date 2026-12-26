@@ -14,6 +14,8 @@ import { Toast, ToastAction, ToastClose, ToastDescription, ToastViewport } from 
  * and can be dismissed. One that says something could not be done carries a mark, and stays until it is dismissed.
  * It shows what the toast manager it stands under holds.
  *
+ * The keyboard goes to them as to any other part of the editor, and they wait while it is there.
+ *
  * A screen reader is told each of them once: what was done when it has said what it is saying, and what could not be done at once.
  * The latter is told from words of its own, which stay as they are for as long as the toast does, and not by the toast.
  *
@@ -23,7 +25,7 @@ function Toaster(): JSX.Element {
   const { toasts } = ToastPrimitive.useToastManager();
 
   return (
-    <ToastViewport>
+    <ToastViewport data-area="toasts" onKeyDown={event => event.key === "F6" && event.preventBaseUIHandler()}>
       {toasts.filter(toast => toast.type === EToastTone.ERROR && toast.transitionStatus !== "ending").map(toast => (
         <p key={`said ${toast.id}`} role="alert" className="sr-only">{toast.description}</p>
       ))}

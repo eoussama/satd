@@ -47,3 +47,9 @@ export const RULER_SIZE = 20;
  * How much of the stage is left free around what the view is fitted to, in CSS pixels on every side
  */
 export const FIT_PADDING = 32;
+
+/**
+ * @description
+ * How much of what the stage shows a key moves the view by, so that most of what was in view still is
+ */
+export const KEY_PAN_SHARE = 0.25;

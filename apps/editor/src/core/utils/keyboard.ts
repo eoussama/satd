@@ -110,6 +110,14 @@ export function watchKeyboard(): () => void {
 
 /**
  * @description
+ * Take the interface as worked from the keyboard, for a shortcut that moves the focus: a frame shows where it went
+ */
+export function workKeyboard(): void {
+  setWorked(true);
+}
+
+/**
+ * @description
  * Check if the interface is being worked from the keyboard
  *
  * @returns True if a key moved the focus since the pointer last pressed something, false otherwise

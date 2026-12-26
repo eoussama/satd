@@ -17,6 +17,7 @@ import { editContentCommand } from "../commands/edit-content.command.ts";
 import { exportPawnCommand } from "../commands/export-pawn.command.ts";
 import { exportPictureCommand } from "../commands/export-picture.command.ts";
 import { FLIP_COMMANDS } from "../commands/flip.command.ts";
+import { GO_TO_AREA_COMMANDS } from "../commands/go-to-area.command.ts";
 import { handToolCommand } from "../commands/hand-tool.command.ts";
 import { importPawnCommand } from "../commands/import-pawn.command.ts";
 import { installCommand } from "../commands/install.command.ts";
@@ -27,13 +28,16 @@ import { newSpriteCommand } from "../commands/new-sprite.command.ts";
 import { newTextDrawCommand } from "../commands/new-textdraw.command.ts";
 import { NUDGE_COMMANDS } from "../commands/nudge.command.ts";
 import { openFileCommand } from "../commands/open-file.command.ts";
+import { PAN_COMMANDS } from "../commands/pan.command.ts";
 import { pasteCommand } from "../commands/paste.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
 import { renameCommand } from "../commands/rename.command.ts";
+import { RESIZE_COMMANDS } from "../commands/resize.command.ts";
 import { saveAsTextCommand } from "../commands/save-as-text.command.ts";
 import { saveFileAsCommand } from "../commands/save-file-as.command.ts";
 import { saveFileCommand } from "../commands/save-file.command.ts";
 import { selectAllCommand } from "../commands/select-all.command.ts";
+import { SELECT_STEP_COMMANDS } from "../commands/select-step.command.ts";
 import { sendBackwardCommand } from "../commands/send-backward.command.ts";
 import { sendToBackCommand } from "../commands/send-to-back.command.ts";
 import { settingsCommand } from "../commands/settings.command.ts";
@@ -87,6 +91,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   undoCommand,
   redoCommand,
   selectAllCommand,
+  ...SELECT_STEP_COMMANDS,
   deselectCommand,
   cutCommand,
   copyCommand,
@@ -108,6 +113,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   toggleAlignTargetCommand,
   ...FLIP_COMMANDS,
   ...NUDGE_COMMANDS,
+  ...RESIZE_COMMANDS,
   toggleLayersCommand,
   toggleSheetCommand,
   togglePawnCommand,
@@ -117,6 +123,8 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   zoomActualCommand,
   zoomFitCommand,
   zoomSelectionCommand,
+  ...PAN_COMMANDS,
+  ...GO_TO_AREA_COMMANDS,
   toggleOutlineCommand,
   toggleGridCommand,
   toggleRulersCommand,

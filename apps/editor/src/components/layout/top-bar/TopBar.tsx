@@ -30,7 +30,7 @@ import ZoomControl from "../zoom-control/ZoomControl.tsx";
  */
 function TopBar(): JSX.Element {
   return (
-    <header className="box-content grid h-10 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-panel px-1.5">
+    <header data-area="top-bar" className="box-content grid h-10 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-panel px-1.5">
       <div className="flex min-w-0 items-center gap-1">
         <div className="flex shrink-0 items-center gap-2 pr-2 pl-1.5">
           <img className="block size-5" src="./favicon.svg" alt="" width="20" height="20" draggable={false} />
