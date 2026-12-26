@@ -22,7 +22,7 @@ import { notify } from "../toast/toast.helper.ts";
 import { listenToWindows, tellWindows } from "../window/channel.helper.ts";
 import { takeProject } from "../window/claim.helper.ts";
 import { holdProject, isHeld, watchLosses } from "../window/hold.helper.ts";
-import { hasOnlyHere, keepProject } from "./autosave.helper.ts";
+import { hasOnlyHere, keepProject, leaveField } from "./autosave.helper.ts";
 import { saveProjectFile } from "./file.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { showKept, startProject } from "./session.helper.ts";
@@ -113,10 +113,7 @@ async function handOver(id: string, to: string): Promise<void> {
   }
 
   if (id === useProjectStore.getState().id && useProjectStore.getState().away === null) {
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
-
+    leaveField();
     await keepProject();
 
     if (hasOnlyHere()) {

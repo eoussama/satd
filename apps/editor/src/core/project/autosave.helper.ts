@@ -201,6 +201,16 @@ export async function keepProject(): Promise<void> {
 
 /**
  * @description
+ * Take what is being typed in a field as typed, the way leaving the field does: the project has it only then
+ */
+export function leaveField(): void {
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+}
+
+/**
+ * @description
  * Put the project aside as the window is left, if it has something the database does not keep: it is written at once
  * where the browser keeps what it is given at once, since the database answers later and the window may be gone by then.
  * The editor moves it to the database when it next opens, unless another window kept the project later than this one knew:
@@ -310,9 +320,10 @@ export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
 
   /**
    * @description
-   * Put the project aside and keep it at once when the page is left
+   * Put the project aside and keep it at once when the page is left, with what was still being typed
    */
   const onLeave = (): void => {
+    leaveField();
     putAside();
     void keepProject();
   };

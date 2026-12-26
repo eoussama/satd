@@ -305,6 +305,18 @@ describe("keeping the project in the browser", () => {
       expect(kept()?.count).toBe(1);
     });
 
+    it("should put what is still being typed in a field aside as typed, as the page is left", () => {
+      const input = document.createElement("input");
+
+      input.addEventListener("blur", () => add("typed"));
+      document.body.append(input);
+      input.focus();
+      window.dispatchEvent(new Event("pagehide"));
+      input.remove();
+
+      expect(parseAsideProject(JSON.parse(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`) ?? "null"))?.record.count).toBe(2);
+    });
+
     it("should let go of what was put aside once the database has it", async () => {
       add("b");
       window.dispatchEvent(new Event("pagehide"));
