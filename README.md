@@ -19,7 +19,7 @@ TextDraws are the texts, boxes, pictures and model views a [SA-MP](https://www.s
 
 SATD, the San Andreas Textdraw Editor, is a browser editor for them. Lay a screen out on a canvas, see it the way the game draws it, and export the Pawn code, with nothing to install in the game or outside it. It runs at [satd.ouss.es](https://satd.ouss.es).
 
-![The editor, with a shop laid out on the canvas in outline, its layers at the left and the properties of a button at the right](assets/editor.png)
+![The editor, with a shop on the canvas in the letters and colors of the game, its layers at the left and the properties of a button at the right](assets/editor.png)
 
 Version 0.1.0 is a rewrite. The concept it replaces, from when the project was called EO TextDraw Editor, is kept under the [`v0.0.0`](https://github.com/eoussama/satd/tree/v0.0.0) tag.
 
@@ -38,7 +38,7 @@ Version 0.1.0 is a rewrite. The concept it replaces, from when the project was c
 
 ## The game's files
 
-SATD ships nothing of the game's. Until it knows your copy of the game it draws in outline, as in the pictures here, with letters that are not the game's.
+SATD ships nothing of the game's. The pictures here show it with the game's files picked. Until it knows your copy of the game it draws in outline, with letters that are not the game's.
 
 To see a screen as players do, open the settings, pick **Game files**, and give it the folder GTA San Andreas is installed in, or drop that folder on the window. It reads the fonts, the sprites and the models from there, in the browser. The [reference on the game files](docs/assets.md) says which files those are.
 
