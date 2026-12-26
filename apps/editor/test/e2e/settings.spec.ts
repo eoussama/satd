@@ -302,7 +302,14 @@ test.describe("the settings", () => {
     await expect(dialog.getByRole("link", { name: "MIT License" })).toBeVisible();
     await expect(dialog.getByRole("link", { name: "Leave a tip" })).toHaveAttribute("href", "https://to.ouss.es/tip");
     await expect(dialog.getByRole("link", { name: "Sponsor on GitHub" })).toHaveAttribute("href", "https://github.com/sponsors/eoussama");
-    await expect(dialog.getByRole("link")).toHaveCount(7);
+    await expect(dialog.getByRole("link", { name: "TextDraws written as text" })).toBeVisible();
+    await expect(dialog.getByRole("link")).toHaveCount(9);
+
+    // The licenses of what the editor is made with are a file of the build.
+    const response = await page.request.get(await dialog.getByRole("link", { name: "Third-party notices" }).getAttribute("href") ?? "");
+
+    expect(response.ok()).toBe(true);
+    expect(await response.text()).toMatch(/^@fontsource-variable\/inter [\s\S]+^react \d/m);
   });
 
   test("are exported to a file, reset, and imported back from the file", async ({ page }, testInfo) => {
