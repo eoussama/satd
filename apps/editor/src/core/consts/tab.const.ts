@@ -1,6 +1,8 @@
 import type { TCommand } from "../enums/command.enum.ts";
+import type { TTabMark } from "../enums/tab-mark.enum.ts";
 
 import { ECommand } from "../enums/command.enum.ts";
+import { ETabMark } from "../enums/tab-mark.enum.ts";
 
 
 
@@ -9,6 +11,52 @@ import { ECommand } from "../enums/command.enum.ts";
  * How many of the tabs that were closed can be opened again. What the window has of each stays with it, its whole history included.
  */
 export const CLOSED_TABS_KEPT = 10;
+
+/**
+ * @description
+ * The least width of a tab, in pixels: its name still has the room of a short word beside the cross. The strip scrolls once they have less.
+ */
+export const TAB_MIN_WIDTH = 104;
+
+/**
+ * @description
+ * The greatest width of a tab, in pixels
+ */
+export const TAB_MAX_WIDTH = 180;
+
+/**
+ * @description
+ * How far the pointer moves with a tab pressed before it takes the tab along, in pixels
+ */
+export const TAB_DRAG_THRESHOLD = 5;
+
+/**
+ * @description
+ * How near an end of the strip a tab is dragged to for the strip to scroll that way, in pixels
+ */
+export const TAB_EDGE = 32;
+
+/**
+ * @description
+ * How far the strip scrolls each frame while a tab is held at its end, in pixels
+ */
+export const TAB_SCROLL_STEP = 8;
+
+/**
+ * @description
+ * The id of the element the project of the tab that is on shows in
+ */
+export const TAB_PANEL_ID = "project";
+
+/**
+ * @description
+ * What a screen reader is told of each mark of a tab, after the name of the project
+ */
+export const TAB_MARK_WORDS: Readonly<Record<TTabMark, string>> = {
+  [ETabMark.AWAY]: "open in another window",
+  [ETabMark.UNKEPT]: "not saved anywhere",
+  [ETabMark.BEHIND]: "its file is behind",
+};
 
 /**
  * @description

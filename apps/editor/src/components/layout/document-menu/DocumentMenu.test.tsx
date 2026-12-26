@@ -69,6 +69,8 @@ describe("the document menu", () => {
     expect(screen.getAllByRole("menuitem").map(item => item.textContent)).toEqual([
       "New projectCtrl+Alt+N",
       "Open recent",
+      "Close projectAlt+Shift+W",
+      "Reopen closed projectAlt+Shift+Z",
       "Open file…Ctrl+O",
       "Save fileCtrl+S",
       "Save file as…Ctrl+Shift+S",

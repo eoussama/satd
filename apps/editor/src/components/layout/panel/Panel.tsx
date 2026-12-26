@@ -28,7 +28,7 @@ const CODE_FIELD = "[contenteditable='true'], [data-slot=sheet-place]";
  * what it holds in a part that scrolls by itself, and the edge that resizes it.
  * It is as wide as it was left, or as the window has room for beside the others, and is not rendered at all while it is collapsed.
  * In a window too narrow for the panels beside the stage, as one zoomed to four times its size is, they lie over it,
- * and the one with the focus lies over the others, as the stage does while it has it.
+ * and the one with the focus lies over the others, as the stage does while it has it. None of them lies over the tabs of the open projects.
  * When it collapses with the focus in it, the focus goes to the other button that toggles it, which opens it again,
  * and to the canvas from a field of code in it, as from any field that is left.
  *
@@ -65,7 +65,7 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
       aria-label={title}
       data-area={panel}
       className={cn(
-        "relative flex min-w-0 shrink-0 flex-col bg-panel max-sm:absolute max-sm:inset-y-0 max-sm:z-20 max-sm:max-w-[calc(100%-3rem)] max-sm:focus-within:z-30",
+        "relative flex min-w-0 shrink-0 flex-col bg-panel max-sm:absolute max-sm:top-[var(--strip,0px)] max-sm:bottom-0 max-sm:z-20 max-sm:max-w-[calc(100%-3rem)] max-sm:focus-within:z-30",
         side === ESide.LEFT ? "border-r max-sm:left-0" : "border-l max-sm:right-0",
       )}
       style={{ width }}

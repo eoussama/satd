@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { ITab, ITabWork } from "../types/tab.type.ts";
 
 import { useProjectStore } from "../../state/project.state.ts";
@@ -16,6 +17,12 @@ import { showOnTab } from "./show.helper.ts";
 import { giveWork } from "./work.helper.ts";
 
 
+
+/**
+ * @description
+ * What settles with whether the project shows that is being read to be gone to, or null while none was
+ */
+let arriving: TNullable<Promise<boolean>> = null;
 
 /**
  * @description
@@ -107,11 +114,16 @@ async function readTab(tab: ITab): Promise<boolean> {
  * @returns A promise that settles with whether the project shows
  */
 export async function goToTab(id: string): Promise<boolean> {
-  const { go, tabs } = useTabsStore.getState();
+  const { go, going, tabs } = useTabsStore.getState();
   const tab = tabs.find(candidate => candidate.id === id);
 
   if (tab === undefined) {
     return false;
+  }
+
+  // A double click goes to it twice, and waits for the one reading.
+  if (id === going && arriving !== null) {
+    return arriving;
   }
 
   // Whoever goes elsewhere no longer waits for what is being read.
@@ -122,7 +134,9 @@ export async function goToTab(id: string): Promise<boolean> {
   }
 
   if (tab.work === null) {
-    return readTab(tab);
+    arriving = readTab(tab);
+
+    return arriving;
   }
 
   showWork(id, tab.work);

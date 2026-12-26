@@ -14,6 +14,7 @@ import { subscribeToStores } from "../../../state/stores.helper.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import CommandMenuCheckboxItem from "../../generic/command-menu-checkbox-item/CommandMenuCheckboxItem.tsx";
 import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
+import ProjectsMenu from "../../tabs/projects-menu/ProjectsMenu.tsx";
 import { Button } from "../../ui/button.tsx";
 import {
   DropdownMenu,
@@ -46,7 +47,7 @@ import ThemeMenu from "../theme-menu/ThemeMenu.tsx";
  * The panel that shows the document as text is opened here, beside its button and its shortcut, and so is the Pawn code in it.
  * Over all of it is the command menu, which has everything these menus have.
  * The grid, the rulers and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
- * The theme of the editor is picked in a menu of its own.
+ * The theme of the editor is picked in a menu of its own, and so is another project to go to while several are open.
  *
  * @returns The rendered button and its menu
  */
@@ -134,6 +135,7 @@ function ViewMenu(): JSX.Element {
         </DropdownMenuSub>
 
         <ThemeMenu />
+        <ProjectsMenu />
       </DropdownMenuContent>
     </DropdownMenu>
   );
