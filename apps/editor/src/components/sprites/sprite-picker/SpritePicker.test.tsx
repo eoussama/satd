@@ -1,8 +1,9 @@
 import type { IGameService } from "../../../core/types/game.type.ts";
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SPRITES_PART } from "../../../core/consts/part.const.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { createCustom } from "../../../test/custom.ts";
@@ -28,6 +29,9 @@ function mount(): void {
 }
 
 describe("the sprite picker", () => {
+  // What it holds is loaded a moment after the editor shows.
+  beforeAll(async () => void await SPRITES_PART.load());
+
   beforeEach(() => {
     onPick = vi.fn<(text: string) => void>();
 

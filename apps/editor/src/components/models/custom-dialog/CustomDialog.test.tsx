@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import { CUSTOM_MODELS_PART } from "../../../core/consts/part.const.ts";
 import { requestModelNames } from "../../../core/model/name.helper.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -14,6 +15,9 @@ vi.mock("../../../core/game/client.helper.ts", async () => ({ getGameClient: (aw
 vi.mock("../../../core/model/name.helper.ts", () => ({ requestModelNames: vi.fn(), getModelName: () => null }));
 
 describe("the dialog of the custom models", () => {
+  // What it holds is loaded a moment after the editor shows.
+  beforeAll(async () => void await CUSTOM_MODELS_PART.load());
+
   it("should show once it is opened, say that the project has none, and close", async () => {
     render(<TooltipProvider><CustomDialog /></TooltipProvider>);
     expect(screen.queryByRole("dialog")).toBeNull();

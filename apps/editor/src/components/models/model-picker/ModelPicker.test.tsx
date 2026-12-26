@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import { MODELS_PART } from "../../../core/consts/part.const.ts";
 import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { MIXED } from "../../../core/properties/mixed.helper.ts";
 import { useModelStore } from "../../../state/model.state.ts";
@@ -13,6 +14,9 @@ import ModelPicker from "./ModelPicker.tsx";
 vi.mock("../../../core/game/client.helper.ts", async () => ({ getGameClient: (await import("../../../test/service.ts")).getTestService }));
 
 describe("the model picker", () => {
+  // What it holds is loaded a moment after the editor shows.
+  beforeAll(async () => void await MODELS_PART.load());
+
   it("should be called by the model that is set, by what the game calls it once that is known, or by the lack of a name", () => {
     const { rerender } = render(<TooltipProvider><ModelPicker value={411} onPick={() => {}} /></TooltipProvider>);
 

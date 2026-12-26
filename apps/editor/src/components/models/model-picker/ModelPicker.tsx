@@ -3,13 +3,14 @@ import type { JSX } from "react";
 import type { IModelPickerProps } from "../../../core/types/props/model-picker.props.type.ts";
 
 import { ChevronDown } from "lucide-react";
+import { MODELS_PART } from "../../../core/consts/part.const.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
 import { useModelName } from "../../../hooks/model-name.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import { Button } from "../../ui/button.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "../../ui/dialog.tsx";
-import ModelBrowser from "../model-browser/ModelBrowser.tsx";
 
 
 
@@ -41,20 +42,24 @@ function ModelPicker(props: IModelPickerProps): JSX.Element {
         </div>
 
         {/* It is made anew each time the dialog opens, so that it opens on the model as it is then, with nothing searched for. */}
-        <ModelBrowser
+        <LoadedPart
           key={turn}
-          value={value}
-          shelves={shelves}
-          onPick={(model) => {
-            setOpen(false);
-            onPick(model);
+          part={MODELS_PART}
+          what="The models"
+          props={{
+            value,
+            shelves,
+            onPick: (model) => {
+              setOpen(false);
+              onPick(model);
+            },
+            onCustoms: shelves === undefined
+              ? () => {
+                  setOpen(false);
+                  useDialogStore.getState().openCustoms();
+                }
+              : undefined,
           }}
-          onCustoms={shelves === undefined
-            ? () => {
-                setOpen(false);
-                useDialogStore.getState().openCustoms();
-              }
-            : undefined}
         />
       </DialogContent>
     </Dialog>

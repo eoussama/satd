@@ -71,6 +71,24 @@ export const PICTURE_EXPORT_PART = createPart(async () => import("../../componen
 
 /**
  * @description
+ * Every model there is to pick from. How each is shown goes by the catalog, which is there first.
+ */
+export const MODELS_PART = createPart(async () => CATALOG_PART.load().then(async () => import("../../components/models/model-browser/ModelBrowser.tsx")));
+
+/**
+ * @description
+ * What the dialog of the custom models shows
+ */
+export const CUSTOM_MODELS_PART = createPart(async () => import("../../components/models/custom-models/CustomModels.tsx"));
+
+/**
+ * @description
+ * Every sprite there is to pick from
+ */
+export const SPRITES_PART = createPart(async () => import("../../components/sprites/sprite-shelves/SpriteShelves.tsx"));
+
+/**
+ * @description
  * What keeps the text of the document and the document one
  */
 export const ENGINE_PART = createPart(async () => import("../sheet/sync.helper.ts"));
@@ -95,6 +113,8 @@ export const READER_PART = createPart(async () => import("../import/reading.help
 export const PARTS: ReadonlyArray<IPart<object>> = [
   CATALOG_PART,
   SETTINGS_PART,
+  MODELS_PART,
+  SPRITES_PART,
   WRITER_PART,
   PAWN_EXPORT_PART,
   PAWN_SETTINGS_PART,
@@ -105,4 +125,5 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   PAWN_IMPORT_PART,
   CODE_PART,
   PICTURE_EXPORT_PART,
+  CUSTOM_MODELS_PART,
 ];
