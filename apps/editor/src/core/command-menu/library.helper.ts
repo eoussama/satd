@@ -11,16 +11,16 @@ import { useGameStore } from "../../state/game.state.ts";
 import { useMenuStore } from "../../state/menu.state.ts";
 import { useModelStore } from "../../state/model.state.ts";
 import { addNewTextDraw } from "../commands/create.helper.ts";
-import { NO_VEHICLE_COLOR } from "../consts/vehicle.const.ts";
 import { toCustomLibrary, toCustomModels } from "../custom/entry.helper.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { EMenuMark } from "../enums/menu-mark.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { readLibrary } from "../game/libraries.helper.ts";
 import { requestModelNames } from "../model/name.helper.ts";
-import { formatModel, isVehicleNumber } from "../model/number.helper.ts";
+import { formatModel } from "../model/number.helper.ts";
 import { buildShelves } from "../model/shelf.helper.ts";
 import { toSpriteText } from "../sprite/sprite.helper.ts";
+import { dressPreview, dressSprite } from "../tool/picked.helper.ts";
 
 
 
@@ -188,10 +188,7 @@ export const listModelItems: () => ReadonlyArray<IMenuItem> = remember(() => [li
   group: EMenuGroup.MODELS,
   words: toModelWords(model),
   mark: { kind: EMenuMark.MODEL, model: model.id },
-  run: () => addNewTextDraw(ETextDrawKind.PREVIEW, textdraw => ({
-    ...textdraw,
-    preview: { ...textdraw.preview, model: model.id, vehicleColors: isVehicleNumber(model.id) ? textdraw.preview.vehicleColors : [NO_VEHICLE_COLOR, NO_VEHICLE_COLOR] },
-  })),
+  run: () => addNewTextDraw(ETextDrawKind.PREVIEW, dressPreview(model.id)),
   said: () => `Added a model preview of ${formatModel(model.id, model.name)}`,
 })));
 
@@ -204,6 +201,6 @@ export const listSpriteItems: () => ReadonlyArray<IMenuItem> = remember(() => [l
   title: text,
   group: EMenuGroup.SPRITES,
   mark: toSpriteMark(text),
-  run: () => addNewTextDraw(ETextDrawKind.SPRITE, textdraw => ({ ...textdraw, text })),
+  run: () => addNewTextDraw(ETextDrawKind.SPRITE, dressSprite(text)),
   said: () => `Added the sprite ${text}`,
 })));

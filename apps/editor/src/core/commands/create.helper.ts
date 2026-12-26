@@ -16,6 +16,7 @@ import { forgetTraces } from "../document/trace.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { createNewTextDraw, moveTextDraw } from "../textdraw/textdraw.helper.ts";
+import { dressPicked, hasPicker } from "../tool/picked.helper.ts";
 import { findCanvas } from "../utils/focus.ts";
 import { getCanvasCenter } from "../view/camera.helper.ts";
 import { worldToCanvas, worldToCanvasRect } from "../view/units.helper.ts";
@@ -45,9 +46,9 @@ function getMiddle(textdraw: ITextDraw, layout: IScreenLayout): IVector2 {
  * A tool that is taken up to draw is put down with that.
  *
  * @param kind - The kind of TextDraw to add
- * @param dress - Gives it what it shows, such as a texture. It shows what one of its kind starts with unless given.
+ * @param dress - Gives it what it shows, such as a texture. It shows what was picked last for one of its kind unless given.
  */
-export function addNewTextDraw(kind: TTextDrawKind, dress: TTextDrawEdit = textdraw => textdraw): void {
+export function addNewTextDraw(kind: TTextDrawKind, dress: TTextDrawEdit = dressPicked(kind)): void {
   const { history, change } = useDocumentStore.getState();
   const { camera, stage, screen, options } = useViewStore.getState();
   const { menu, take } = useToolStore.getState();
@@ -65,18 +66,34 @@ export function addNewTextDraw(kind: TTextDrawKind, dress: TTextDrawEdit = textd
 
 /**
  * @description
+ * Take up the tool that draws a TextDraw of a kind, in place of the hand: a drag that pans draws nothing
+ *
+ * @param kind - The kind of TextDraw
+ */
+export function takeTool(kind: TTextDrawKind): void {
+  const { hand, toggleHand } = useViewStore.getState();
+
+  if (hand) {
+    toggleHand();
+  }
+
+  useToolStore.getState().take(kind);
+}
+
+/**
+ * @description
  * Begin a TextDraw of a kind, which is what each command does that creates one, with its own kind.
  *
  * - The tool that draws one is taken up: the next drag on the canvas draws it there and as large, and a click puts one of the usual size there.
  *   The keys go to the canvas, where Enter puts one in the middle of what is looked at and goes on to what it shows, as it does for one that is there:
  *   the key of the kind and Enter do what they did while there was no drawing.
+ * - Asked for again while that tool is taken up, it opens what picks what a sprite or a model preview shows, beside the toolbox.
  * - From the menu of the canvas, which was opened at a place, one is put there at once.
  *
  * @param kind - The kind of TextDraw
  */
 export function beginTextDraw(kind: TTextDrawKind): void {
-  const { menu, take } = useToolStore.getState();
-  const { hand, toggleHand } = useViewStore.getState();
+  const { menu, openPicker, tool } = useToolStore.getState();
 
   if (menu !== null) {
     addNewTextDraw(kind);
@@ -84,11 +101,12 @@ export function beginTextDraw(kind: TTextDrawKind): void {
     return;
   }
 
-  // A drag that pans draws nothing.
-  if (hand) {
-    toggleHand();
+  if (tool === kind && hasPicker(kind)) {
+    openPicker(kind);
+
+    return;
   }
 
-  take(kind);
+  takeTool(kind);
   findCanvas()?.focus({ preventScroll: true });
 }
