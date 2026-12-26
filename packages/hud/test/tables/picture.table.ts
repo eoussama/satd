@@ -84,3 +84,39 @@ export const PICTURE_ROWS: ReadonlyArray<IPictureRow> = [
   { picture: "NPC-bare-test, DL", screen: { width: 2560, height: 1440 }, client: EHudClient.DL, ring: [117, 1065.1, 439.3, 1354.5], health: [2186, 216, 2431, 242], armour: [2185, 145, 2431, 171] },
   { picture: "SampVoice-Plus", screen: { width: 1920, height: 1080 }, client: EHudClient.CURRENT, ring: [87.7, 799, 334.3, 1031.7], health: [1639, 161, 1823, 181] },
 ];
+
+/**
+ * @description
+ * How far one line of the chat is from the next in pictures of the running game, in pixels
+ */
+export const CHAT_STEPS: ReadonlyArray<readonly [screen: IScreen, step: number]> = [
+  [{ width: 800, height: 600 }, 15],
+  [{ width: 1024, height: 768 }, 17],
+  [{ width: 1280, height: 720 }, 17],
+  [{ width: 1366, height: 768 }, 17],
+  [{ width: 1440, height: 900 }, 19],
+  [{ width: 1680, height: 1050 }, 20],
+  [{ width: 1920, height: 1080 }, 20],
+  [{ width: 1920, height: 1200 }, 20],
+];
+
+/**
+ * @description
+ * What was measured of the client's interface in single pictures of the running game: the line a player types in with the bar beside the chat
+ * and what is dragged on it, for a chat of ten lines
+ */
+export const TYPING_SEEN: ReadonlyArray<{ readonly screen: IScreen; readonly box: TEdges; readonly bar: TEdges }> = [
+  { screen: { width: 1280, height: 768 }, box: [40, 197, 808, 241], bar: [10, 40, 30, 150] },
+  { screen: { width: 1920, height: 1080 }, box: [40, 230, 840, 274], bar: [10, 40, 30, 180] },
+];
+
+/**
+ * @description
+ * Where the fifth row of the list of kills is in pictures of the running game: where the name of the killer ends, and the black square where it was measured
+ */
+export const KILLS_SEEN: ReadonlyArray<{ readonly screen: IScreen; readonly killerEnds: number; readonly square?: TEdges }> = [
+  { screen: { width: 1024, height: 768 }, killerEnds: 833, square: [841, 355, 863, 379] },
+  { screen: { width: 1366, height: 768 }, killerEnds: 1175 },
+  { screen: { width: 1440, height: 900 }, killerEnds: 1236, square: [1244, 395, 1266, 419] },
+  { screen: { width: 1920, height: 1080 }, killerEnds: 1596 },
+];
