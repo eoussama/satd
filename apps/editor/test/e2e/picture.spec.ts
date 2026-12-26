@@ -14,7 +14,7 @@ import { buildModelFiles } from "../../src/test/models.ts";
 import { readPng } from "../../src/test/png.ts";
 import { layer, setTextDraws } from "./helpers/document.helper.ts";
 import { buildPng, playGame, removeFolder, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
-import { openEditor, pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
+import { openEditor, pickFromMenu, toast } from "./helpers/project.helper.ts";
 import { EVERYTHING, paintReference } from "./helpers/reference.helper.ts";
 
 
@@ -42,7 +42,7 @@ async function decode(file: Uint8Array): Promise<ITestPicture> {
  * @returns A promise that settles once the picture shows
  */
 async function openPicture(page: Page): Promise<void> {
-  await pickFromDocumentMenu(page, /^Export as a picture/);
+  await pickFromMenu(page, /^Export as a picture/, "Export");
   await waitForPicture(page);
 }
 

@@ -1,0 +1,190 @@
+import { expect, test } from "@playwright/test";
+import { createTextDraw, EFont } from "@satd/model";
+
+import { buildGameFiles } from "../../src/test/game.ts";
+import { buildModelFiles } from "../../src/test/models.ts";
+import { layer, setTextDraws, tool } from "./helpers/document.helper.ts";
+import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
+import { openMenu } from "./helpers/menu.helper.ts";
+import { closeSettings, openEditor, openSettings, pickFromMenu, toast } from "./helpers/project.helper.ts";
+import { checkTips } from "./helpers/tip.helper.ts";
+
+
+
+/*
+ * The owner's rule for every button of the editor: one that shows an icon alone says what it does in a tooltip, with its shortcut if it has one.
+ * These tests open everything there is and point at every such button in it. What is new to the editor has its place here.
+ */
+
+const TEXTDRAWS = [
+  createTextDraw({ id: "Title", name: "Title", text: "Hello ~n~world", selectable: true, position: { x: 100, y: 100 } }),
+  createTextDraw({ id: "Panel", name: "Panel", text: "_", useBox: true, boxColor: 0x736FEEFF, letterSize: { x: 0, y: 5 }, position: { x: 100, y: 200 }, textSize: { x: 300, y: 0 } }),
+  createTextDraw({ id: "Logo", name: "Logo", font: EFont.SPRITE, text: "LD_TEST:chit", position: { x: 400, y: 100 }, textSize: { x: 64, y: 64 } }),
+  createTextDraw({ id: "Car", name: "Car", font: EFont.PREVIEW, text: "_", position: { x: 400, y: 200 }, textSize: { x: 96, y: 96 }, preview: { model: 411, vehicleColors: [3, 1] } }),
+  createTextDraw({ id: "Long", name: "Long", text: "~r~".padEnd(900, "x"), position: { x: 10, y: 10 } }),
+];
+
+/**
+ * @description
+ * Shortcuts the user gave: another one to commands that have one, and one to some that have none
+ */
+const SHORTCUTS = {
+  "tool.hand": ["q"],
+  "edit.undo": ["f8"],
+  "file.settings": ["f9"],
+  "file.copy-as-text": ["alt+shift+c"],
+  "file.save-as-text": ["alt+shift+x"],
+};
+
+test.describe("every button that shows an icon alone", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openEditor(page);
+    await page.evaluate(`window.__SATD__.settings.getState().setShortcuts(${JSON.stringify(SHORTCUTS)})`);
+    await setTextDraws(page, TEXTDRAWS);
+  });
+
+  test("says what it does in a tooltip, with the shortcut the user gave it, in the bars, the toolbox, the panels and the pickers", async ({ page }) => {
+    test.slow();
+
+    const tips = await checkTips(page);
+
+    await tips.look("the editor");
+    expect(tips.list()).toEqual(expect.arrayContaining(["Undo", "Settings", "Hand", "Sprite", "New project", "Zoom menu", "lock", "hide", "hide-scope", "issues", "the cross of a tab", "Dismiss"]));
+
+    for (const name of ["Sprite", "Model"] as const) {
+      await tool(page, name).click();
+      await expect(page.locator("[data-slot=tool-picker] input")).toBeFocused();
+      await page.keyboard.type("a");
+      await tips.look(`what picks a ${name.toLowerCase()} beside the toolbox`);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("v");
+    }
+
+    for (const [name, pickers] of [["Title", ["Pick the color"]], ["Panel", ["Pick the box color"]], ["Logo", ["Pick the tint"]], ["Car", ["Pick vehicle color 1"]]] as const) {
+      await layer(page, name).click();
+      await tips.look(`the properties of ${name}`);
+
+      for (const picker of pickers) {
+        await page.getByRole("button", { name: picker, exact: true }).click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await tips.look(`what ${picker} opens`);
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+      }
+    }
+
+    await page.keyboard.press("ControlOrMeta+a");
+    await expect(page.getByRole("button", { name: "Align left" })).toBeVisible();
+    await tips.look("the properties of several");
+
+    await page.getByRole("searchbox", { name: "Find a layer" }).fill("t");
+    await tips.look("the search of the layers");
+
+    await page.getByRole("button", { name: "Code", exact: true }).click();
+    await expect(page.locator(".cm-swatch").first()).toBeVisible();
+    await tips.look("the text");
+    await page.getByRole("tab", { name: "Pawn" }).click();
+    await expect(page.getByRole("textbox", { name: "Exported code" })).toBeVisible();
+    await tips.look("the Pawn code");
+
+    // In a narrow window more of the buttons are icons.
+    await page.getByRole("button", { name: "Code", exact: true }).click();
+    await page.setViewportSize({ width: 600, height: 800 });
+    await tips.look("a narrow window");
+    expect(tips.list()).toEqual(expect.arrayContaining(["Search or do anything"]));
+  });
+
+  test("does so in every dialog", async ({ page }) => {
+    test.slow();
+
+    const tips = await checkTips(page);
+
+    for (const [item, menu, dialog] of [[/^Export to Pawn/, "Export", "Export to Pawn"], [/^Export as a picture/, "Export", "Export as a picture"], [/^Import from Pawn/, "File", "Import from Pawn"]] as const) {
+      await pickFromMenu(page, item, menu);
+      await expect(page.getByRole("dialog", { name: dialog })).toBeVisible();
+      await expect(page.getByRole("dialog").getByText("Loading", { exact: true })).toHaveCount(0);
+
+      for (const more of await page.getByRole("dialog").getByRole("button", { name: "More" }).all()) {
+        await more.click();
+      }
+
+      await tips.look(`the dialog ${dialog}`);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+
+    const settings = await openSettings(page);
+
+    for (const name of ["Shortcuts", "Canvas", "Editor", "Game files", "About"]) {
+      await settings.getByRole("tab", { name }).click();
+      await expect(settings.getByRole("tabpanel", { name })).toBeVisible();
+
+      if (name === "Shortcuts") {
+        await tips.look("the shortcuts");
+        await page.getByRole("textbox", { name: "Search commands" }).fill("undo");
+      }
+
+      await tips.look(`the settings, ${name}`);
+    }
+
+    await closeSettings(page);
+
+    await page.getByRole("button", { name: "Manage custom models" }).click();
+    await expect(page.getByRole("dialog", { name: "Custom models" })).toBeVisible();
+    await tips.look("the custom models");
+    await page.keyboard.press("Escape");
+
+    await openMenu(page);
+    await tips.look("the command menu");
+    await page.keyboard.type("grid size");
+    await page.keyboard.press("Enter");
+    await tips.look("a level of the command menu");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+
+    await pickFromMenu(page, "Duplicate project");
+    await expect(toast(page, /^Duplicated/)).toBeVisible();
+    await tips.look("a toast");
+
+    await pickFromMenu(page, "Delete project");
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await tips.look("a question");
+
+    expect(tips.list()).toEqual(expect.arrayContaining(["Close", "Dismiss"]));
+  });
+
+  test("does so where the files of the game are shown: the pickers with pictures and the model that is turned", async ({ page }) => {
+    test.slow();
+
+    const game = await writeFolder(new Map([...buildGameFiles(), ...buildModelFiles()]));
+
+    await playGame(page, game);
+    await setTextDraws(page, TEXTDRAWS);
+
+    const tips = await checkTips(page);
+
+    for (const name of ["Sprite", "Model"] as const) {
+      await tool(page, name).click();
+      await expect(page.locator("[data-slot=tool-picker] input")).toBeFocused();
+      await tips.look(`the pictures of the picker of ${name}`);
+      await page.keyboard.press("Escape");
+    }
+
+    await layer(page, "Logo").click();
+    await tips.look("the properties of a sprite");
+    await page.getByRole("button", { name: "Pick a sprite" }).click();
+    await expect(page.getByRole("dialog", { name: "Pick a sprite" }).getByRole("searchbox")).toBeVisible();
+    await tips.look("the picker of sprites");
+    await page.keyboard.press("Escape");
+
+    await layer(page, "Car").click();
+    await expect(page.getByRole("application", { name: /^Infernus/ })).toBeVisible();
+    await tips.look("a model that can be turned");
+
+    await openSettings(page, "Game files");
+    await tips.look("the files of the game");
+    await removeFolder(game);
+  });
+});
