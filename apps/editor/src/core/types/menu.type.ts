@@ -494,6 +494,12 @@ export interface IMenuOffer {
    * What there is to say of them, at the end of their row
    */
   readonly hint?: string;
+
+  /**
+   * @description
+   * What people call them, such as 1080p for a screen. They are found and set by it.
+   */
+  readonly names?: ReadonlyArray<string>;
 }
 
 /**

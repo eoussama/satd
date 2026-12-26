@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { IMenuChoice, IMenuColor, IMenuItem, IMenuListing, IMenuNumbers, IMenuOption, IMenuPage, IMenuSection, IMenuSwitch, IMenuText, TMenuControl } from "../types/menu.type.ts";
+import type { IMenuChoice, IMenuColor, IMenuItem, IMenuListing, IMenuNumbers, IMenuOffer, IMenuOption, IMenuPage, IMenuSection, IMenuSwitch, IMenuText, TMenuControl } from "../types/menu.type.ts";
 
 import { isDefined } from "@eoussama/core";
 import { COLOR_NAMES } from "@satd/dsl";
@@ -209,6 +209,56 @@ function toNumbersItem(control: IMenuNumbers, text: string, isWhole: boolean): T
 
 /**
  * @description
+ * Make the row that sets numbers that are offered, as the level of them lists it
+ *
+ * @param control - What is set
+ * @param offer - The numbers
+ * @returns The item
+ */
+function toOfferItem(control: IMenuNumbers, offer: IMenuOffer): IMenuItem {
+  const { values, hint } = offer;
+  const written = formatNumbers(control, values);
+
+  return toValueItem(control, values.join(" "), written, written, {
+    value: hint,
+    problem: control.problem?.() ?? null,
+    run: () => control.write(values),
+    show: () => (control.show ?? control.write)(values),
+  });
+}
+
+/**
+ * @description
+ * Make the row that sets numbers that are offered for outside their level, where it names what is set too
+ *
+ * @param control - What is set
+ * @param offer - The numbers
+ * @returns The item
+ */
+function toWholeOfferItem(control: IMenuNumbers, offer: IMenuOffer): IMenuItem {
+  const item = toOfferItem(control, offer);
+
+  return { ...item, title: `${control.title}: ${item.title}`, value: offer.names?.[0] };
+}
+
+/**
+ * @description
+ * Find the numbers that are offered by what people call them, such as 1080p for a screen, or by what is said of them, such as 16:9.
+ * Digits alone are the start of a number that is typed, and no name.
+ *
+ * @param control - What is set
+ * @param text - What is typed
+ * @returns The ones whose name begins so, whatever its letter case and with or without a space in it
+ */
+function findOffers(control: IMenuNumbers, text: string): ReadonlyArray<IMenuOffer> {
+  const toName = (name: string): string => name.toLowerCase().replace(/\s+/g, "");
+  const typed = toName(text);
+
+  return /^\d*$/.test(typed) ? [] : (control.offers ?? []).filter(({ names = [], hint = "" }) => [...names, hint].some(name => toName(name).startsWith(typed)));
+}
+
+/**
+ * @description
  * Make the row that sets a color
  *
  * @param control - What is set
@@ -277,8 +327,11 @@ export function readTypedValue(control: TMenuControl, text: string): ReadonlyArr
       return [...taken === null || found.some(option => option.id === taken.id) ? [] : [taken], ...found].map(option => toWholeOptionItem(control, option));
     }
 
-    case EMenuControl.NUMBERS:
-      return [toNumbersItem(control, text, true)].filter(item => item !== null);
+    case EMenuControl.NUMBERS: {
+      const typed = toNumbersItem(control, text, true);
+
+      return typed === null ? findOffers(control, text).map(offer => toWholeOfferItem(control, offer)) : [typed];
+    }
 
     case EMenuControl.COLOR: {
       // Digits alone are a color to a field of one, and any number at all here.
@@ -345,20 +398,13 @@ function listNumbers(control: IMenuNumbers, text: string): IMenuListing {
     return { sections: [{ title: null, rows: [typed] }], note: null };
   }
 
-  const offers = (control.offers ?? []).map(({ values, hint }) => {
-    const written = formatNumbers(control, values);
-
-    return toValueItem(control, values.join(" "), written, written, {
-      value: hint,
-      problem: control.problem?.() ?? null,
-      run: () => control.write(values),
-      show: () => (control.show ?? control.write)(values),
-    });
-  });
+  const rows = (text.trim() === "" ? control.offers ?? [] : findOffers(control, text)).map(offer => toOfferItem(control, offer));
   const labels = control.parts.map(part => part.label);
   const asked = labels.length === 1 ? "a number" : `${labels.slice(0, -1).join(", ")} and ${labels.at(-1) ?? ""}`;
 
-  return { sections: text.trim() === "" ? [{ title: null, rows: offers }] : [], note: `Type ${asked}, as in ${control.example}` };
+  const isNamed = text.trim() !== "" && rows.length > 0;
+
+  return { sections: rows.length === 0 ? [] : [{ title: null, rows }], note: isNamed ? null : `Type ${asked}, as in ${control.example}` };
 }
 
 /**
@@ -512,14 +558,24 @@ export function toControlItem(control: TMenuControl): IMenuItem {
 
 /**
  * @description
- * Make the rows of the values of a choice, each found by its own name beside everything else, such as Pricedown for a font.
- * They are only listed when they are searched for.
+ * Make the rows of the values of something, each found by its own name beside everything else, such as Pricedown for a font
+ * and 1080p for the screen. They are only listed when they are searched for.
  *
  * @param control - What is set
  * @returns The items
  */
 export function toChoiceItems(control: TMenuControl): ReadonlyArray<IMenuItem> {
+  const base = { place: control.place, rare: true, weight: (control.weight ?? 0) - 10 };
+
+  if (control.kind === EMenuControl.NUMBERS) {
+    return (control.offers ?? []).flatMap((offer) => {
+      const [name, ...others] = offer.names ?? [];
+
+      return name === undefined ? [] : [{ ...toWholeOfferItem(control, offer), ...base, sought: name, words: others.join(", ") }];
+    });
+  }
+
   return control.kind === EMenuControl.CHOICE && control.take === undefined && control.options().length <= OPTIONS_LISTED
-    ? control.options().map(option => ({ ...toWholeOptionItem(control, option), sought: option.label, place: control.place, rare: true, weight: (control.weight ?? 0) - 10 }))
+    ? control.options().map(option => ({ ...toWholeOptionItem(control, option), ...base, sought: option.label }))
     : [];
 }

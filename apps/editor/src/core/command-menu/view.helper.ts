@@ -29,9 +29,28 @@ export const SCREEN_PARTS: ReadonlyArray<IMenuNumber> = [
 
 /**
  * @description
- * The screens the editor offers, each with its shape
+ * What people call some of the screens, by the size as the editor writes it
  */
-export const SCREEN_OFFERS: ReadonlyArray<IMenuOffer> = SCREEN_GROUPS.flatMap(({ shape, screens }) => screens.map(({ width, height }) => ({ values: [width, height], hint: shape })));
+const SCREEN_NAMES: Readonly<Record<string, ReadonlyArray<string>>> = {
+  "640 × 480": ["480p", "VGA"],
+  "800 × 600": ["600p", "SVGA"],
+  "1024 × 768": ["XGA"],
+  "1280 × 720": ["720p", "HD"],
+  "1366 × 768": ["768p", "laptop"],
+  "1920 × 1080": ["1080p", "Full HD", "FHD"],
+  "2560 × 1440": ["1440p", "2K", "QHD"],
+  "3840 × 2160": ["4K", "2160p", "Ultra HD", "UHD"],
+};
+
+/**
+ * @description
+ * The screens the editor offers, each with its shape and what people call it
+ */
+export const SCREEN_OFFERS: ReadonlyArray<IMenuOffer> = SCREEN_GROUPS.flatMap(({ shape, screens }) => screens.map(({ width, height }) => ({
+  values: [width, height],
+  hint: shape,
+  names: SCREEN_NAMES[formatScreen({ width, height })],
+})));
 
 /**
  * @description

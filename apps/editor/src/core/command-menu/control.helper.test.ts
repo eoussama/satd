@@ -178,6 +178,18 @@ describe("what the command menu sets", () => {
       expect(toRows(page.list("7 8")).map(row => row.title)).toEqual(["Set it to 7, 8"]);
     });
 
+    it("should offer them by what people call them too, on their level and among everything", () => {
+      const named = numbers({ offers: [{ values: [1, 2], hint: "4:3", names: ["Small one", "SD"] }, { values: [3, 4], hint: "16:9", names: ["10p"] }] });
+      const page = toControlPage(named);
+
+      expect(toRows(page.list("sd")).map(row => row.title)).toEqual(["1, 2"]);
+      expect(toRows(page.list("smallone")).map(row => row.title)).toEqual(["1, 2"]);
+      expect(toRows(page.list("16:9")).map(row => row.title)).toEqual(["3, 4"]);
+      expect(toRows(page.list("10"))).toEqual([]);
+      expect(readTypedValue(named, "10p").map(row => row.title)).toEqual(["It: 3, 4"]);
+      expect(toChoiceItems(named).map(({ title, sought, words, rare }) => [title, sought, words, rare])).toEqual([["It: 1, 2", "Small one", "SD", true], ["It: 3, 4", "10p", "", true]]);
+    });
+
     it("should say which of them differ", () => {
       expect(describeControl(numbers({ read: () => [null, 4] }))).toBe("Mixed, 4");
     });
