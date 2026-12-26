@@ -448,7 +448,7 @@ test.describe("the tools of the canvas", () => {
     });
   });
 
-  test("edits the text of what is double clicked, and of what is selected with Enter", async ({ page }) => {
+  test("edits the text of what is double clicked, and has what is typed after Enter in place of the text of a copy", async ({ page }) => {
     await setTextDraws(page, [{ name: "Title", text: "Hello", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 } }]);
 
     const { x, y } = await canvasToWindow(page, { x: 110, y: 115 });
@@ -465,9 +465,14 @@ test.describe("the tools of the canvas", () => {
     expect((await readTextDraw(page, "Title")).text).toBe("Hello there");
     expect(await readSelection(page)).toEqual(["Title"]);
 
+    await page.keyboard.press("ControlOrMeta+d");
     await page.keyboard.press("Enter");
 
     await expect(property(page, "Text")).toBeFocused();
+
+    await page.keyboard.type("Goodbye");
+
+    expect((await readTextDraws(page)).map(textdraw => textdraw.text)).toEqual(["Hello there", "Goodbye"]);
   });
 
   test("opens what picks a model or the color of a box with a double click and with Enter, and has the keys back once it closes", async ({ page }) => {

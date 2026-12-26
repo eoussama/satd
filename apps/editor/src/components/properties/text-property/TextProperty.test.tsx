@@ -77,13 +77,13 @@ describe("the text property", () => {
     useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "s", name: "s", text: "hud:radardisc", font: EFont.SPRITE })));
   });
 
-  it("should take the caret at the end of the text when it is asked to, also before it shows", () => {
+  it("should take the caret when it is asked to, with the whole text selected for what is typed to take its place, also before it shows", () => {
     const input = field(["a"]);
 
     act(() => usePropertiesStore.getState().ask(EAsk.TEXT));
 
     expect(document.activeElement).toBe(input);
-    expect([input.selectionStart, input.selectionEnd]).toEqual([9, 9]);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 9]);
     expect(usePropertiesStore.getState().asked).toBeNull();
 
     cleanup();
@@ -109,16 +109,6 @@ describe("the text property", () => {
 
     expect(document.activeElement).toBe(document.body);
     expect(usePropertiesStore.getState().asked).toBe(EAsk.BOX_COLOR);
-  });
-
-  it("should take the whole of a text that still says what a new text says, for what is typed to take its place", () => {
-    useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "new", name: "new", text: "TextDraw" })));
-
-    const input = field(["new"]);
-
-    act(() => usePropertiesStore.getState().ask(EAsk.TEXT));
-
-    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 8]);
   });
 
   it("should be left on Escape, with the text as it was typed", () => {

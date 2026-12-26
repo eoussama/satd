@@ -5,9 +5,7 @@ import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.
 import { isSpriteFont, MAX_SPRITE_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/model";
 import { useLayoutEffect, useRef } from "react";
 import { TEXT_FIELD } from "../../../core/consts/fields.const.ts";
-import { KINDS } from "../../../core/consts/kind.const.ts";
 import { EAsk } from "../../../core/enums/ask.enum.ts";
-import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { getShared, isMixed } from "../../../core/properties/mixed.helper.ts";
 import { countSentBytes } from "../../../core/textdraw/sent.helper.ts";
@@ -46,8 +44,8 @@ let stays = 0;
  * Texts that differ show as Mixed, and typing then gives one text to all.
  *
  * The field takes the caret when it is asked for from elsewhere, as a double click on a text of the canvas does, and on a sprite
- * while there are no textures to pick from: at the end
- * of the text, or around the whole of one that still says what a new text says, for what is typed to take its place.
+ * while there are no textures to pick from. The whole text is selected then, as in the other fields, for what is typed to take its place:
+ * most texts are a copy of another that is to say something else. An arrow key goes to an end of what was there.
  * Escape leaves the field, and the keys are the canvas's again.
  *
  * The text of a sprite names a texture of the game. Once files of the user's game are known, sprites are offered
@@ -73,10 +71,8 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
     const field = ref.current;
 
     if (asked && field !== null) {
-      const isNew = field.value === KINDS[ETextDrawKind.TEXT].init.text;
-
       field.focus();
-      field.setSelectionRange(isNew ? 0 : field.value.length, field.value.length);
+      field.select();
       usePropertiesStore.getState().answer();
     }
   }, [asked]);
