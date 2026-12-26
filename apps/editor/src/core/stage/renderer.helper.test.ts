@@ -3,8 +3,10 @@ import type { ISpritePicture } from "@satd/raster";
 
 import type { IContextCall } from "../../test/context.ts";
 import type { IFakeGl } from "../../test/webgl.ts";
+import type { IHudImage } from "../types/hud.type.ts";
 import type { IRenderer } from "../types/renderer.type.ts";
 
+import { EHudPart } from "@satd/hud";
 import { createTextDraw, EFont } from "@satd/model";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,6 +14,7 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
+import { useHudStore } from "../../state/hud.state.ts";
 import { useLookStore } from "../../state/look.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -142,7 +145,7 @@ function observer(): FakeResizeObserver {
  * @param layer - What the canvas is for
  * @returns The canvas
  */
-function canvas(layer: "content" | "game" | "overlay"): HTMLCanvasElement {
+function canvas(layer: "client" | "content" | "game" | "overlay"): HTMLCanvasElement {
   return container.querySelector<HTMLCanvasElement>(`canvas[data-layer="${layer}"]`)!;
 }
 
@@ -153,7 +156,7 @@ function canvas(layer: "content" | "game" | "overlay"): HTMLCanvasElement {
  * @param layer - What the canvas is for
  * @returns The calls made on its context
  */
-function drawn(layer: "content" | "overlay"): Array<IContextCall> {
+function drawn(layer: "client" | "content" | "overlay"): Array<IContextCall> {
   return getRecording(canvas(layer)).calls;
 }
 
@@ -211,15 +214,15 @@ describe("the renderer of the stage", () => {
   });
 
   describe("its canvases", () => {
-    it("should put three canvases in the stage: the game view over the content, and the overlay over both", () => {
-      expect([...container.children]).toEqual([canvas("content"), canvas("game"), canvas("overlay")]);
+    it("should put four canvases in the stage: the game view over the content, what SA-MP shows over that, and the overlay over all", () => {
+      expect([...container.children]).toEqual([canvas("content"), canvas("game"), canvas("client"), canvas("overlay")]);
     });
 
     it("should name the content the game's screen, and keep what lies over it from readers and from the pointer", () => {
       expect(canvas("content").getAttribute("role")).toBe("img");
       expect(canvas("content").getAttribute("aria-label")).toBe("Game screen");
 
-      for (const layer of ["game", "overlay"] as const) {
+      for (const layer of ["game", "client", "overlay"] as const) {
         expect(canvas(layer).getAttribute("aria-hidden")).toBe("true");
         expect(canvas(layer).classList.contains("pointer-events-none")).toBe(true);
       }
@@ -234,6 +237,32 @@ describe("the renderer of the stage", () => {
       for (const layer of ["content", "game", "overlay"] as const) {
         expect([canvas(layer).width, canvas(layer).height]).toEqual([1416, 1251]);
       }
+    });
+
+    it("should give what SA-MP shows a canvas with pixels only while any of it shows, and never draw it for a drag", () => {
+      const chat: IHudImage = { part: EHudPart.CHAT, isOver: true, rect: { x: 45, y: 10, width: 300, height: 200 }, image: document.createElement("canvas") };
+      const health: IHudImage = { ...chat, part: EHudPart.HEALTH, isOver: false };
+      const countPictures = (layer: "client" | "content"): number => drawn(layer).filter(call => call.method === "drawImage").length;
+
+      observer().measure(944, 834);
+
+      expect([canvas("client").width, canvas("client").height]).toEqual([0, 0]);
+
+      useHudStore.getState().show([health, chat]);
+      runFrames();
+
+      expect([canvas("client").width, canvas("client").height]).toEqual([944, 834]);
+      expect([countPictures("content"), countPictures("client")]).toEqual([1, 1]);
+
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "a", text: "a" })));
+      runFrames();
+
+      expect([countPictures("content"), countPictures("client")]).toEqual([2, 1]);
+
+      useHudStore.getState().show([]);
+      runFrames();
+
+      expect([canvas("client").width, canvas("client").height]).toEqual([0, 0]);
     });
 
     it("should ask the browser to measure the stage in device pixels", () => {

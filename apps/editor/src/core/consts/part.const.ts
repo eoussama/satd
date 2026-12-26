@@ -68,6 +68,12 @@ export const PLAY_PART = createPart(async () => import("../../components/play/pl
 
 /**
  * @description
+ * What paints what the game and SA-MP show over the screen, with the letters of the chat
+ */
+export const HUD_PART = createPart(async () => import("../hud/painter.helper.ts"));
+
+/**
+ * @description
  * What the sections of the settings show
  */
 export const SETTINGS_PART = createPart(async () => import("../../components/settings/settings-section/SettingsSection.tsx"));
@@ -177,6 +183,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   PAWN_IMPORT_PART,
   CODE_PART,
   PICTURE_EXPORT_PART,
+  HUD_PART,
   CUSTOM_MODELS_PART,
   GUIDE_PART,
 ];

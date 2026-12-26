@@ -51,7 +51,7 @@ import { PLAY_CONTROLS, toSelectItem } from "./play.helper.ts";
 import { listOpenItems, listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONTROL } from "./project.helper.ts";
 import { toPropertyControls } from "./property.helper.ts";
 import { describeNothing, filterSections, findItems, findNearest, groupBy, scoreItems, sortItems } from "./search.helper.ts";
-import { CANVAS_CONTROLS, EDITOR_CONTROLS, PANEL_CONTROLS, VIEW_CONTROLS } from "./setting.helper.ts";
+import { CANVAS_CONTROLS, EDITOR_CONTROLS, HUD_CONTROLS, PANEL_CONTROLS, VIEW_CONTROLS } from "./setting.helper.ts";
 import { readSelected } from "./trial.helper.ts";
 import { isWrittenColor } from "./value.helper.ts";
 import { LOOK_CONTROLS, toPictureItem } from "./view.helper.ts";
@@ -162,6 +162,7 @@ const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () 
   ...GUIDE_CONTROLS,
   ...Object.values(CANVAS_CONTROLS).flat(),
   ...Object.values(EDITOR_CONTROLS).flat(),
+  ...Object.values(HUD_CONTROLS).flat(),
   ...Object.values(PANEL_CONTROLS),
   ...Object.values(PAWN_CONTROLS),
   ...Object.values(PICTURE_CONTROLS),
