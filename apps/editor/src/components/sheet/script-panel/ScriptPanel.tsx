@@ -54,12 +54,12 @@ function ScriptPanel(): JSX.Element {
           <TooltipTrigger
             render={(
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 aria-pressed={isPart}
                 disabled={!isPicked}
                 focusableWhenDisabled
-                className="aria-pressed:bg-accent"
+                className="text-muted-foreground not-data-disabled:hover:text-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground"
                 onClick={() => useScriptStore.getState().setReach(isPart ? EReach.ALL : EReach.SELECTED)}
               />
             )}

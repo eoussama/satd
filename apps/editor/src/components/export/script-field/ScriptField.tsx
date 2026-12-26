@@ -62,7 +62,7 @@ function ScriptField(props: IScriptFieldProps): JSX.Element {
         picked={selects ? null : picked}
         onPick={onPick}
       >
-        <span aria-hidden="true" data-behind={isBehind} className="truncate font-normal text-muted-foreground opacity-0 transition-opacity data-behind:opacity-100 data-behind:delay-300">Behind the change</span>
+        <span aria-hidden="true" data-behind={isBehind} className="hidden truncate font-normal text-muted-foreground transition-opacity delay-300 data-behind:block starting:opacity-0">Behind the change</span>
       </NoteDrawer>
     </div>
   );
