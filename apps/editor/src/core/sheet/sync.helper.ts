@@ -154,6 +154,13 @@ let misses = 0;
 
 /**
  * @description
+ * The document the step began at that the user was told something of last, or null when nothing was told.
+ * What is told of a drag as it begins holds for all of it.
+ */
+let told: TNullable<IDocument> = null;
+
+/**
+ * @description
  * The wait for the typing to rest, while something typed is yet to be taken
  */
 let resting: TNullable<ReturnType<typeof setTimeout>> = null;
@@ -357,9 +364,12 @@ function follow(budget: number): boolean {
   }
 
   const { reading, typed: own } = step.value;
+  const origin = useDocumentStore.getState().history.past.at(-1)?.state ?? null;
+  const note = describeWritten(step.value, own !== null) ?? (origin !== null && origin === told ? useSheetStore.getState().note : null);
 
   job = null;
-  take({ reading, document }, own, describeWritten(step.value, own !== null));
+  told = note === null ? null : origin;
+  take({ reading, document }, own, note);
 
   return true;
 }

@@ -1,3 +1,5 @@
+import type { IDocument } from "@satd/model";
+
 import type { ISheetTyping } from "../types/sheet.type.ts";
 
 import { printSheet } from "@satd/dsl";
@@ -468,6 +470,29 @@ describe("the text and the document", () => {
       set({ color: 1 });
 
       expect(useSheetStore.getState().note).toContain("The color of title");
+    });
+
+    it("should go on telling what a drag did to a value as it began, until something else is done", () => {
+      const move = (x: number) => (document: IDocument): IDocument => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "title" ? { ...textdraw, position: { ...textdraw.position, x } } : textdraw) });
+      const { beginGesture, commitGesture, updateGesture } = useDocumentStore.getState();
+
+      open(SOURCE.replace("8 4;", "(4 + 4) 4;"));
+      beginGesture("Move");
+      updateGesture(move(110));
+      vi.advanceTimersByTime(SHEET_LIVE);
+
+      expect(useSheetStore.getState().note).toContain("The position of title");
+
+      updateGesture(move(111));
+      vi.advanceTimersByTime(SHEET_LIVE);
+      commitGesture();
+
+      expect(text()).toContain("position: 11 4;");
+      expect(useSheetStore.getState().note).toContain("The position of title");
+
+      useDocumentStore.getState().change("Move", move(112));
+
+      expect(useSheetStore.getState().note).toBeNull();
     });
 
     it("should be written a slice at a time where it is a lot, and at once when somebody needs the text", () => {
