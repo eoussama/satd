@@ -231,7 +231,7 @@ The game draws every TextDraw anew on every frame. The renderer keeps the pictur
 | Step                       | What is kept                                                                                                                                                                        |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Layout, `layoutScreenFrom` | The layout of every TextDraw that is the same as the last time and finds the same font buffer. One that was only moved keeps the reading of its text                                |
-| Display list, `getRuns`    | The runs of the list. A run is one box, sprite, preview or button, or all the glyphs a TextDraw has painted in one go. What did not change is the same run in two lists             |
+| Display list, `getRuns`    | The runs of the list. A run is one box, sprite, preview or button, or glyphs of one TextDraw with nothing painted between them. What did not change is the same run in two lists   |
 | Quads on the graphics card | Those of every run that is in both lists, reads the same texture and is painted under the same settings. The others are worked out and handed over, and nothing else is             |
 | Pixels of the screen       | Every pixel outside the rectangles of the runs that changed, where they were and where they are. Inside them the screen starts over from its color, with every quad that reaches in |
 

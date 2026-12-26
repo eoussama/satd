@@ -1,9 +1,3 @@
-import type { TNullable } from "@eoussama/core";
-
-import type { IGlyphRun } from "./glyph-run.type.ts";
-
-
-
 /**
  * @description
  * Prints of a text that follow one another with the font buffer not emptied in between
@@ -30,7 +24,13 @@ export interface ITextPiece {
 
   /**
    * @description
-   * The glyphs they draw, or null when they draw none, and for a text that is printed line by line
+   * Which of the glyphs of the text is the first they draw, counted from 0
    */
-  readonly run: TNullable<IGlyphRun>;
+  readonly first: number;
+
+  /**
+   * @description
+   * How many glyphs they draw. It is none for a text that is printed line by line, whose glyphs are not counted.
+   */
+  readonly count: number;
 }

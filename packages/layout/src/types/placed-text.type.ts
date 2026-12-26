@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { IFontState } from "./font-state.type.ts";
+import type { IGlyphRun } from "./glyph-run.type.ts";
 import type { ILine } from "./line.type.ts";
 import type { IGlyphSet, IReadText } from "./read-text.type.ts";
 import type { IWalk } from "./walk.type.ts";
@@ -24,6 +25,12 @@ export interface IPlacedGlyphs {
    * What else there is to tell of each
    */
   readonly glyphs: IGlyphSet;
+
+  /**
+   * @description
+   * The runs they were told in so far. The same glyphs are told in the same run each time, whichever list they are told for.
+   */
+  readonly runs: Array<IGlyphRun>;
 }
 
 /**

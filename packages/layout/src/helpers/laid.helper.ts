@@ -12,7 +12,6 @@ import { EMPTY_FONT_BUFFER, NO_KEY_NAMES } from "../consts/index.ts";
 import { ECommandKind, ELayoutKind } from "../enums/index.ts";
 import { getClickArea } from "./click.helper.ts";
 import { layoutWhole, standText, toTextLayout } from "./layout.helper.ts";
-import { cutPieces } from "./piece.helper.ts";
 import { toFontBuffer } from "./print.helper.ts";
 import { normalizeRectangle } from "./rectangle.helper.ts";
 import { toSpriteRectangle } from "./sprite.helper.ts";
@@ -204,7 +203,8 @@ export function layoutTextDrawFrom(last: TNullable<ILaidTextDraw>, textdraw: ITe
     : isDefined(kept) && isMovedTextDraw(kept.textdraw, textdraw)
       ? moveLayout(kept, textdraw, buffer)
       : layoutWhole(textdraw, data, screen, keyNames, buffer, hasSlot);
-  const laid: ILaidTextDraw = {
+
+  return {
     textdraw,
     data,
     screen,
@@ -217,11 +217,4 @@ export function layoutTextDrawFrom(last: TNullable<ILaidTextDraw>, textdraw: ITe
     place,
     pieces: null,
   };
-
-  // The glyphs of a text that only finds another buffer are where they were, and most of its runs are the ones it had.
-  if (isRebuffered && isDefined(kept.pieces)) {
-    laid.pieces = cutPieces(laid, kept.pieces);
-  }
-
-  return laid;
 }

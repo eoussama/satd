@@ -13,7 +13,7 @@ import { ECommandKind } from "../../src/enums/command-kind.enum.ts";
 import { ELayoutKind } from "../../src/enums/layout-kind.enum.ts";
 import { isMovedTextDraw, layoutTextDrawFrom } from "../../src/helpers/laid.helper.ts";
 import { layoutTextDraw } from "../../src/helpers/layout.helper.ts";
-import { cutPieces } from "../../src/helpers/piece.helper.ts";
+import { cutPieces, toGlyphRun } from "../../src/helpers/piece.helper.ts";
 import { findDifference } from "../builders/difference.builder.ts";
 import { layoutPlainly } from "../builders/plain.builder.ts";
 import { createRandom, FONT_DATA, MADE_UP_FONT_DATA, moveTextDraw, pick, randomFontBuffer, randomTextDraw, SCREENS } from "../builders/random.builder.ts";
@@ -204,19 +204,14 @@ describe("layoutTextDrawFrom", () => {
     expect(again.layout).toEqual(layoutTextDraw(text, MADE_UP_FONT_DATA, SCREEN, {}, FILLED));
   });
 
-  it("should give a text that finds another font buffer the runs it had for every piece of it that is the same", () => {
+  it("should have a text that finds another font buffer painted by the runs it was painted by, cut elsewhere or not", () => {
     const text = make({ text: "Some words", shadow: 2 });
     const laid = layoutTextDrawFrom(null, text, MADE_UP_FONT_DATA, SCREEN);
-
-    laid.pieces = cutPieces(laid);
-
-    const same = layoutTextDrawFrom(laid, text, MADE_UP_FONT_DATA, SCREEN, undefined, FILLED);
     const cut = layoutTextDrawFrom(laid, text, MADE_UP_FONT_DATA, SCREEN, undefined, { ...FILLED, used: 400 });
 
-    expect(laid.pieces).toHaveLength(1);
-    expect(same.pieces?.[0]?.run).toBe(laid.pieces[0]?.run);
-    expect(cut.pieces).toHaveLength(2);
-    expect(cut.pieces?.map(piece => piece.run?.count)).toEqual([9, 9]);
+    expect(cutPieces(laid)).toHaveLength(1);
+    expect(cutPieces(cut).map(piece => piece.count)).toEqual([9, 9]);
+    expect(toGlyphRun(cut, 0, 18)).toBe(toGlyphRun(laid, 0, 18));
   });
 
   it("should not read a text again that was only moved", () => {

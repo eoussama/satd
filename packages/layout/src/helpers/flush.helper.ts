@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import type { TFlushCause } from "../enums/index.ts";
 import type { IDisplayList, IFlush, IHeldPrint, ILaidTextDraw, ITextPiece, TCommand, TPrintSheet, TRun } from "../types/index.ts";
 
@@ -5,7 +7,7 @@ import { isDefined } from "@eoussama/core";
 
 import { EFlushCause, ELayoutKind } from "../enums/index.ts";
 import { paintPrints } from "./paint.helper.ts";
-import { cutPieces } from "./piece.helper.ts";
+import { cutPieces, toGlyphRun } from "./piece.helper.ts";
 import { createDisplayList } from "./run.helper.ts";
 
 
@@ -37,19 +39,50 @@ interface IHeldPiece {
 
 /**
  * @description
+ * Glyphs of one text the game paints one after the other
+ */
+interface IPaintedGlyphs {
+
+  /**
+   * @description
+   * The text
+   */
+  readonly laid: ILaidTextDraw;
+
+  /**
+   * @description
+   * Which of its glyphs is the first
+   */
+  readonly first: number;
+
+  /**
+   * @description
+   * How many glyphs they are so far
+   */
+  count: number;
+}
+
+/**
+ * @description
  * How far the game is into the TextDraws of a screen: what it has painted, and what it still holds back
  */
 interface IPass {
 
   /**
    * @description
-   * What it has painted so far, in order
+   * What it has painted so far, in order, but for the glyphs it painted last
    */
   readonly runs: Array<TRun>;
 
   /**
    * @description
-   * How many commands that is
+   * The glyphs it painted last, which more glyphs of the same text can follow, or null when it painted something else last
+   */
+  glyphs: TNullable<IPaintedGlyphs>;
+
+  /**
+   * @description
+   * How many commands it has painted so far, those glyphs included
    */
   count: number;
 
@@ -84,6 +117,56 @@ function paintHeld(held: ReadonlyArray<IHeldPiece>): Array<TCommand> {
 
 /**
  * @description
+ * Close the run of the glyphs that were painted last: what is painted next is no part of it
+ *
+ * @param pass - How far the game is into the TextDraws of the screen
+ */
+function closeGlyphs(pass: IPass): void {
+  const run = isDefined(pass.glyphs) ? toGlyphRun(pass.glyphs.laid, pass.glyphs.first, pass.glyphs.count) : null;
+
+  if (isDefined(run)) {
+    pass.runs.push(run);
+  }
+
+  pass.glyphs = null;
+}
+
+/**
+ * @description
+ * Paint one thing, whatever it is
+ *
+ * @param pass - How far the game is into the TextDraws of the screen
+ * @param command - What paints it
+ */
+function paintCommand(pass: IPass, command: TCommand): void {
+  closeGlyphs(pass);
+  pass.runs.push(command);
+  pass.count++;
+}
+
+/**
+ * @description
+ * Paint glyphs of a text. They go with the ones that were painted right before them when those are the glyphs of the text before them.
+ *
+ * @param pass - How far the game is into the TextDraws of the screen
+ * @param laid - The text
+ * @param first - Which of its glyphs is the first
+ * @param count - How many glyphs they are
+ */
+function paintGlyphs(pass: IPass, laid: ILaidTextDraw, first: number, count: number): void {
+  if (pass.glyphs?.laid === laid && pass.glyphs.first + pass.glyphs.count === first) {
+    pass.glyphs.count += count;
+  }
+  else {
+    closeGlyphs(pass);
+    pass.glyphs = { laid, first, count };
+  }
+
+  pass.count += count;
+}
+
+/**
+ * @description
  * Empty the font buffer: paint every print it holds, and note that it was emptied
  *
  * @param pass - How far the game is into the TextDraws of the screen
@@ -92,20 +175,17 @@ function paintHeld(held: ReadonlyArray<IHeldPiece>): Array<TCommand> {
 function emptyFontBuffer(pass: IPass, cause: TFlushCause): void {
   const start = pass.count;
 
+  // The text that is left at the end is painted after the screen fade, under other settings than the text before it.
+  if (cause === EFlushCause.END) {
+    closeGlyphs(pass);
+  }
+
   // Without a button among them the game paints the glyphs of the prints as they come.
   if (pass.held.every(({ laid }) => isDefined(laid.place?.walks))) {
-    for (const { piece: { run } } of pass.held) {
-      if (isDefined(run)) {
-        pass.runs.push(run);
-        pass.count += run.count;
-      }
-    }
+    pass.held.forEach(({ laid, piece: { first, count } }) => paintGlyphs(pass, laid, first, count));
   }
   else {
-    for (const command of paintHeld(pass.held)) {
-      pass.runs.push(command);
-      pass.count++;
-    }
+    paintHeld(pass.held).forEach(command => paintCommand(pass, command));
   }
 
   pass.flushes.push({ cause, start, end: pass.count });
@@ -123,14 +203,13 @@ function emptyFontBuffer(pass: IPass, cause: TFlushCause): void {
  * @returns The display list
  */
 export function paintTextDraws(textdraws: ReadonlyArray<ILaidTextDraw>): IDisplayList {
-  const pass: IPass = { runs: [], count: 0, flushes: [], held: [] };
+  const pass: IPass = { runs: [], glyphs: null, count: 0, flushes: [], held: [] };
 
   for (const laid of textdraws) {
     const { layout, immediate } = laid;
 
     if (isDefined(immediate)) {
-      pass.runs.push(immediate);
-      pass.count++;
+      paintCommand(pass, immediate);
     }
 
     if (layout?.kind === ELayoutKind.TEXT) {
@@ -149,6 +228,8 @@ export function paintTextDraws(textdraws: ReadonlyArray<ILaidTextDraw>): IDispla
   if (pass.held.length > 0) {
     emptyFontBuffer(pass, EFlushCause.END);
   }
+
+  closeGlyphs(pass);
 
   return createDisplayList(pass.runs, pass.flushes, textdraws.map(laid => laid.drawn));
 }

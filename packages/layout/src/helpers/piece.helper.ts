@@ -1,8 +1,9 @@
+import type { TNullable } from "@eoussama/core";
 import type { TFontSheet } from "@satd/fonts";
 
 import type { IGlyphRun, ILaidTextDraw, ITextPiece, TPrintSheet } from "../types/index.ts";
 
-import { isNil } from "@eoussama/core";
+import { isDefined, isNil } from "@eoussama/core";
 import { EFontSheet } from "@satd/fonts";
 
 import { GLYPH_RUN } from "../consts/index.ts";
@@ -24,43 +25,62 @@ export function isFontSheet(sheet: TPrintSheet): sheet is TFontSheet {
 
 /**
  * @description
- * Cut the prints of a text where the game empties its font buffer, and tell the glyphs of each piece in one run.
- * A piece that has the glyphs a piece of the text had before, where they were, has the run of that one.
+ * Cut the prints of a text where the game empties its font buffer, and count the glyphs of each piece
  *
  * @param laid - The text, as it was laid out
- * @param before - The pieces of the same text for another font buffer, or none
  * @returns The pieces, in the order the game writes them
  */
-export function cutPieces(laid: ILaidTextDraw, before: ReadonlyArray<ITextPiece> = []): Array<ITextPiece> {
-  const { layout, place, textdraw } = laid;
+export function cutPieces(laid: ILaidTextDraw): Array<ITextPiece> {
+  const { layout, place } = laid;
   const pieces: Array<ITextPiece> = [];
 
   if (isNil(place) || layout?.kind !== ELayoutKind.TEXT) {
     return pieces;
   }
 
-  const { sheet, lines } = layout;
-  const emptied = findEmptied(place, lines);
-  const placed = placeGlyphs(place);
-
-  const toRun = (from: number, to: number): IGlyphRun | null => {
-    const first = placed?.glyphs.ends[from - 1] ?? 0;
-    const count = (placed?.glyphs.ends[to - 1] ?? 0) - first;
-
-    if (isNil(placed) || count === 0 || !isFontSheet(sheet)) {
-      return null;
-    }
-
-    const known = before.find(({ run }) => run?.first === first && run.count === count && run.places === placed.places)?.run;
-
-    return known ?? { kind: GLYPH_RUN, textdrawId: textdraw.id, sheet, first, count, places: placed.places, textures: placed.glyphs.textures, colors: placed.glyphs.colors };
-  };
+  const emptied = findEmptied(place, layout.lines);
+  const ends = placeGlyphs(place)?.glyphs.ends ?? [];
 
   for (let from = 0, to = 0; from < emptied.length; from = to) {
     to = emptied.indexOf(true, from + 1);
     to = to === -1 ? emptied.length : to;
-    pieces.push({ emptiesBuffer: emptied[from] === true, from, to, run: toRun(from, to) });
+
+    const first = ends[from - 1] ?? 0;
+
+    pieces.push({ emptiesBuffer: emptied[from] === true, from, to, first, count: (ends[to - 1] ?? 0) - first });
   }
 
   return pieces;
+}
+
+/**
+ * @description
+ * Tell some glyphs of a text that follow one another in one run. The same glyphs are the same run for as long as the text
+ * stands where it does, whatever font buffer it finds there.
+ *
+ * @param laid - The text, as it was laid out
+ * @param first - Which of its glyphs is the first, counted from 0
+ * @param count - How many glyphs they are
+ * @returns The run, or null when they are none, and for a text that is printed line by line
+ */
+export function toGlyphRun(laid: ILaidTextDraw, first: number, count: number): TNullable<IGlyphRun> {
+  const { layout, place, textdraw } = laid;
+  const placed = isNil(place) ? null : placeGlyphs(place);
+
+  if (isNil(placed) || layout?.kind !== ELayoutKind.TEXT || !isFontSheet(layout.sheet) || count === 0) {
+    return null;
+  }
+
+  const { places, glyphs: { textures, colors }, runs } = placed;
+  const known = runs.find(run => run.first === first && run.count === count);
+
+  if (isDefined(known)) {
+    return known;
+  }
+
+  const run: IGlyphRun = { kind: GLYPH_RUN, textdrawId: textdraw.id, sheet: layout.sheet, first, count, places, textures, colors };
+
+  runs.push(run);
+
+  return run;
 }

@@ -12,6 +12,8 @@ import type { TCommand } from "./command.type.ts";
  * said in numbers that lie side by side. A screen has tens of thousands of glyphs, and a drag makes all of those anew
  * that go along with it: as commands they are a few hundred thousand objects a picture.
  * The glyphs are some of those the arrays hold, from the first on, and the arrays are shared by the runs of one text.
+ * They are told in one run also where the game empties its font buffer between them, which it does elsewhere after nearly any edit.
+ * Only the text it empties the buffer of once the frame ends is told apart from what comes before it: it is painted under other settings.
  */
 export interface IGlyphRun {
 

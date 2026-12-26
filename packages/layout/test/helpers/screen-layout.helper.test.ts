@@ -186,16 +186,41 @@ describe("layoutScreenFrom", () => {
       expect(getRuns(second.list).every((run, index) => run === getRuns(first.list)[index])).toBe(true);
     });
 
-    it("should keep every run of the texts after one that is typed in, though each finds a fuller font buffer", () => {
-      const textdraws = Array.from({ length: 400 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}`, text: "A line of plain text", shadow: 0, position: { x: index, y: index } }));
-      const first = layoutScreenFrom(null, textdraws, MADE_UP_FONT_DATA, SCREEN);
-      const painted = new Set(getRuns(first.list));
+    it.each([{ shadow: 0 }, { shadow: 2 }, { outline: 1 }])("should keep every run of the texts after one that is typed in, though the game cuts them elsewhere, for %o", (init) => {
+      const textdraws = Array.from({ length: 400 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}`, text: "A line of plain text", shadow: 0, position: { x: index, y: index }, ...init }));
+      const cuts = new Set<string>();
+      let layout = layoutScreenFrom(null, textdraws, MADE_UP_FONT_DATA, SCREEN);
 
       // Four letters take the text over a multiple of four bytes, which moves every print after it in the font buffer.
-      const second = layoutScreenFrom(first, textdraws.with(0, { ...textdraws[0]!, text: "A line of plain text, and" }), MADE_UP_FONT_DATA, SCREEN);
+      for (let letters = 4; letters <= 96; letters += 4) {
+        const painted = new Set(getRuns(layout.list));
 
-      expect(getRuns(second.list).filter(run => !painted.has(run)).map(run => run.textdrawId)).toEqual(["t0"]);
-      expect(second.list.flushes).not.toEqual(first.list.flushes);
+        layout = layoutScreenFrom(layout, textdraws.with(0, { ...textdraws[0]!, text: `${textdraws[0]!.text}${"x".repeat(letters)}` }), MADE_UP_FONT_DATA, SCREEN);
+
+        const others = new Set(getRuns(layout.list).filter(run => !painted.has(run)).map(run => run.textdrawId));
+
+        // The text the game is in the middle of when the frame ends is painted under two settings, and is cut there.
+        expect(others.delete("t0")).toBe(true);
+        expect(others.size).toBeLessThanOrEqual(2);
+        cuts.add(JSON.stringify(layout.textdraws.slice(1).map(laid => laid.pieces?.map(piece => [piece.emptiesBuffer, piece.to]))));
+      }
+
+      expect(cuts.size).toBeGreaterThan(1);
+    });
+
+    it("should tell the glyphs of a text in one run unless something is painted between them, or the frame ends there", () => {
+      const text = createTextDraw({ id: "a", name: "a", text: "ABCDEFGH", shadow: 0, outline: 1, position: { x: 50, y: 50 } });
+      const box = createTextDraw({ id: "x", name: "x", text: "_", useBox: true, position: { x: 300, y: 10 }, textSize: { x: 340, y: 0 } });
+      const tell = (...textdraws: ReadonlyArray<ITextDraw>): unknown => {
+        const { list } = layoutScreenFrom(null, textdraws, MADE_UP_FONT_DATA, SCREEN);
+
+        return [getRuns(list).map(run => [run.textdrawId, countCommands(run)]), list.flushes.map(({ start, end }) => [start, end])];
+      };
+
+      // The game empties the buffer before the line itself, whose copies fill it.
+      expect(tell(text)).toEqual([[["a", 64], ["a", 8]], [[0, 64], [64, 72]]]);
+      expect(tell(text, { ...text, id: "b" })).toEqual([[["a", 72], ["b", 56], ["b", 16]], [[0, 64], [64, 128], [128, 144]]]);
+      expect(tell(text, box, { ...text, id: "b" })).toEqual([[["a", 64], ["x", 1], ["a", 8], ["b", 40], ["b", 32]], [[0, 64], [65, 113], [113, 145]]]);
     });
 
     it("should keep what is painted for a font buffer with a button in it, which is told command by command", () => {

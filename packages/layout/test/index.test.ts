@@ -244,6 +244,7 @@ describe("the layout", () => {
       "toDrawOrder",
       "toFontBuffer",
       "toFontState",
+      "toGlyphRun",
       "toGlyphScale",
       "toOrigins",
       "toPrintedText",

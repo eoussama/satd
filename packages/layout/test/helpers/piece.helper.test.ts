@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_FONT_BUFFER } from "../../src/consts/buffer.const.ts";
 import { GLYPH_RUN } from "../../src/consts/display.const.ts";
 import { layoutTextDrawFrom } from "../../src/helpers/laid.helper.ts";
-import { cutPieces, isFontSheet } from "../../src/helpers/piece.helper.ts";
+import { cutPieces, isFontSheet, toGlyphRun } from "../../src/helpers/piece.helper.ts";
 import { MADE_UP_FONT_DATA } from "../builders/random.builder.ts";
 
 
@@ -34,32 +34,49 @@ describe("isFontSheet", () => {
 });
 
 describe("cutPieces", () => {
-  it("should be one piece for a text the font buffer has room for, with its glyphs in one run", () => {
-    const laid = lay({ shadow: 2 });
-
-    expect(cutPieces(laid)).toEqual([{
-      emptiesBuffer: false,
-      from: 0,
-      to: 2,
-      run: { kind: GLYPH_RUN, textdrawId: "a", sheet: EFontSheet.FONT1, first: 0, count: 16, places: laid.place?.placed?.places, textures: laid.place?.placed?.glyphs.textures, colors: laid.place?.placed?.glyphs.colors },
-    }]);
+  it("should be one piece for a text the font buffer has room for, with all of its glyphs", () => {
+    expect(cutPieces(lay({ shadow: 2 }))).toEqual([{ emptiesBuffer: false, from: 0, to: 2, first: 0, count: 16 }]);
   });
 
   it("should be cut where the game empties the buffer, between two prints of an outlined line too", () => {
-    expect(cutPieces(lay({ outline: 1 })).map(({ emptiesBuffer, from, to, run }) => [emptiesBuffer, from, to, run?.first, run?.count])).toEqual([[false, 0, 8, 0, 64], [true, 8, 9, 64, 8]]);
+    expect(cutPieces(lay({ outline: 1 }))).toEqual([{ emptiesBuffer: false, from: 0, to: 8, first: 0, count: 64 }, { emptiesBuffer: true, from: 8, to: 9, first: 64, count: 8 }]);
   });
 
   it("should tell that the buffer is emptied for the first print, of text of another sheet", () => {
     expect(cutPieces(lay({}, { used: 52, sheet: EFontSheet.FONT2, endsOnCopy: false, emptiedOnCopy: false }))).toMatchObject([{ emptiesBuffer: true, from: 0, to: 1 }]);
   });
 
-  it("should have no run for prints that draw no glyph, nor for a text that is printed line by line", () => {
-    expect(cutPieces(lay({ text: "_" }))).toEqual([{ emptiesBuffer: false, from: 0, to: 1, run: null }]);
-    expect(cutPieces(lay({ text: "A~u~" }))).toEqual([{ emptiesBuffer: false, from: 0, to: 1, run: null }]);
+  it("should count no glyph for prints that draw none, nor for a text that is printed line by line", () => {
+    expect(cutPieces(lay({ text: "_" }))).toEqual([{ emptiesBuffer: false, from: 0, to: 1, first: 0, count: 0 }]);
+    expect(cutPieces(lay({ text: "A~u~" }))).toEqual([{ emptiesBuffer: false, from: 0, to: 1, first: 0, count: 0 }]);
   });
 
   it("should be nothing for a text that is not printed, and for a picture", () => {
     expect(cutPieces(lay({ text: "" }))).toEqual([]);
     expect(cutPieces(lay({ font: EFont.SPRITE, text: "hud:radardisc" }))).toEqual([]);
+  });
+});
+
+describe("toGlyphRun", () => {
+  it("should tell the glyphs with the arrays the text keeps them in", () => {
+    const laid = lay({ shadow: 2 });
+    const run = toGlyphRun(laid, 3, 9);
+
+    expect(run).toEqual({ kind: GLYPH_RUN, textdrawId: "a", sheet: EFontSheet.FONT1, first: 3, count: 9, places: laid.place?.placed?.places, textures: laid.place?.placed?.glyphs.textures, colors: laid.place?.placed?.glyphs.colors });
+    expect(run?.places).toBe(laid.place?.placed?.places);
+  });
+
+  it("should tell the same glyphs in the same run each time, and other glyphs in another", () => {
+    const laid = lay({ shadow: 2 });
+    const run = toGlyphRun(laid, 0, 16);
+
+    expect(toGlyphRun(laid, 0, 8)).not.toBe(run);
+    expect(toGlyphRun(laid, 0, 16)).toBe(run);
+  });
+
+  it("should be nothing for no glyph, for a text that is printed line by line, and for a picture", () => {
+    expect(toGlyphRun(lay(), 0, 0)).toBeNull();
+    expect(toGlyphRun(lay({ text: "A~u~" }), 0, 1)).toBeNull();
+    expect(toGlyphRun(lay({ font: EFont.SPRITE, text: "hud:radardisc" }), 0, 1)).toBeNull();
   });
 });

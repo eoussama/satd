@@ -119,8 +119,8 @@ export function placeGlyphs(place: ITextPlace): TNullable<IPlacedGlyphs> {
   }, () => ends.push(count));
 
   place.placed = count === glyphs.cells.length
-    ? { places, glyphs }
-    : { places: places.slice(0, count * PLACE_SIZE), glyphs: pickGlyphs(glyphs, picked ?? Array.from({ length: count }, (_, earlier) => earlier), ends) };
+    ? { places, glyphs, runs: [] }
+    : { places: places.slice(0, count * PLACE_SIZE), glyphs: pickGlyphs(glyphs, picked ?? Array.from({ length: count }, (_, earlier) => earlier), ends), runs: [] };
 
   return place.placed;
 }
