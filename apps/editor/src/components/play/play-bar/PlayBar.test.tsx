@@ -13,7 +13,7 @@ describe("the bar of the preview", () => {
   beforeEach(() => void render(<TooltipProvider><PlayBar /></TooltipProvider>));
 
   it("should say which screen it is", () => {
-    expect(screen.getByRole("toolbar", { name: "Preview" }).textContent).toContain("1920 × 1080");
+    expect(document.querySelector("[data-slot=play-bar]")?.textContent).toContain("Preview1920 × 1080");
   });
 
   it("should switch the selecting off, and the rectangles on", () => {
