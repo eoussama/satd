@@ -14,6 +14,9 @@ import { Toast, ToastAction, ToastClose, ToastDescription, ToastViewport } from 
  * and can be dismissed. One that says something could not be done carries a mark, and stays until it is dismissed.
  * It shows what the toast manager it stands under holds.
  *
+ * A screen reader is told each of them once: what was done when it has said what it is saying, and what could not be done at once.
+ * The latter is told from words of its own, which stay as they are for as long as the toast does, and not by the toast.
+ *
  * @returns The rendered toasts
  */
 function Toaster(): JSX.Element {
@@ -21,8 +24,18 @@ function Toaster(): JSX.Element {
 
   return (
     <ToastViewport>
+      {toasts.filter(toast => toast.type === EToastTone.ERROR && toast.transitionStatus !== "ending").map(toast => (
+        <p key={`said ${toast.id}`} role="alert" className="sr-only">{toast.description}</p>
+      ))}
+
       {toasts.map(toast => (
-        <Toast key={toast.id} toast={toast}>
+        <Toast
+          key={toast.id}
+          toast={toast}
+          aria-label={typeof toast.description === "string" ? toast.description : undefined}
+          aria-describedby={undefined}
+          aria-live={toast.type === EToastTone.ERROR ? "off" : undefined}
+        >
           {toast.type === EToastTone.ERROR && <CircleAlert className="text-destructive" />}
           <ToastDescription />
           <ToastAction />

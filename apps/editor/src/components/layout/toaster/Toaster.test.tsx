@@ -66,6 +66,25 @@ describe("the toaster", () => {
     expect(shown()).toEqual([]);
   });
 
+  it("should be called by what it says, and tell a screen reader once of what could not be done, whoever goes into the toast and out of it", () => {
+    render(<Subject />);
+
+    act(() => void notify("Settings imported"));
+    act(() => void notify("The file could not be read", { tone: EToastTone.ERROR }));
+
+    const said = screen.getByRole("alert");
+    const toast = screen.getByRole("dialog", { name: "The file could not be read" });
+
+    expect(screen.getByRole("dialog", { name: "Settings imported" })).toBeDefined();
+    expect(said.textContent).toBe("The file could not be read");
+    expect(toast.getAttribute("aria-live")).toBe("off");
+
+    fireEvent.keyDown(window, { key: "F6" });
+    fireEvent.blur(toast);
+
+    expect(screen.getAllByRole("alert")).toEqual([said]);
+  });
+
   it("should take a toast out of the page once it is gone", async () => {
     render(<Subject />);
 

@@ -46,7 +46,7 @@ export function showToasts(): () => void {
  * @description
  * Show a toast: a line that says what just happened, over the bottom of the window.
  * One that says something was done goes away by itself after a moment, a little later when it offers to do something.
- * One that says something could not be done stays until it is dismissed, and is announced at once.
+ * One that says something could not be done stays until it is dismissed, and is told to a screen reader at once.
  * A toast that offers to do something goes away as soon as it is taken up on it.
  * One asked for before the editor shows waits for it.
  *
@@ -79,7 +79,6 @@ export function notify(message: string, options: IToastOptions = {}): string {
       id,
       description: message,
       type: tone,
-      priority: error ? "high" : "low",
       timeout: error ? 0 : action === undefined ? TOAST_DURATION : TOAST_ACTION_DURATION,
       onClose: () => isTaken || onExpire?.(),
       actionProps: action === undefined ? undefined : { children: action.label, onClick: onAction },

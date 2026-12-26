@@ -67,7 +67,7 @@ describe("the toasts of the editor", () => {
     act(() => void notify("Settings imported"));
 
     expect(toasts()).toHaveLength(1);
-    expect(toasts()[0]).toMatchObject({ description: "Settings imported", type: EToastTone.INFO, priority: "low", timeout: TOAST_DURATION });
+    expect(toasts()[0]).toMatchObject({ description: "Settings imported", type: EToastTone.INFO, timeout: TOAST_DURATION });
     expect(toasts()[0]?.actionProps).toBeUndefined();
   });
 
@@ -76,7 +76,7 @@ describe("the toasts of the editor", () => {
 
     act(() => void notify("The file cannot be read", { tone: EToastTone.ERROR }));
 
-    expect(toasts()[0]).toMatchObject({ type: EToastTone.ERROR, priority: "high", timeout: 0 });
+    expect(toasts()[0]).toMatchObject({ type: EToastTone.ERROR, timeout: 0 });
   });
 
   it("should offer to do something for longer, and go as it is taken up on it", () => {
