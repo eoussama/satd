@@ -45,7 +45,7 @@ function LayersPanel(): JSX.Element {
         </Tabs>
       )}
     >
-      <div id={`${id}-layers-panel`} role="tabpanel" aria-labelledby={`${id}-layers`} hidden={tab !== ELayersTab.LAYERS} className="min-h-0 flex-1">
+      <div id={`${id}-layers-panel`} role="tabpanel" aria-labelledby={`${id}-layers`} hidden={tab !== ELayersTab.LAYERS} className="flex min-h-0 flex-1 flex-col">
         <LayerList />
       </div>
 
