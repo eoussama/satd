@@ -1,11 +1,13 @@
 import type { IBackdropPicture } from "../../../core/types/background.type.ts";
 import type { IShot, IShotInit } from "../../../core/types/shot.type.ts";
 
+import { EHudPart } from "@satd/hud";
 import { createTextDraw } from "@satd/model";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EBackground } from "../../../core/enums/background.enum.ts";
+import { showHudPart } from "../../../core/hud/parts.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useExportStore } from "../../../state/export.state.ts";
 import { usePictureStore } from "../../../state/picture.state.ts";
@@ -55,7 +57,7 @@ describe("the export as a picture", () => {
 
     expect(screen.getByRole<HTMLImageElement>("img", { name: "The picture as it is exported" }).src).toBe("blob:shot");
     expect(screen.getByText("Untitled.png, 1920 × 1080, 2 KB")).toBeDefined();
-    expect(asked).toEqual([{ scale: null, background: true, around: null }]);
+    expect(asked).toEqual([{ scale: null, background: true, hud: false, around: null }]);
   });
 
   it("should offer nothing to take while the picture is painted", () => {
@@ -73,8 +75,8 @@ describe("the export as a picture", () => {
     await act(async () => {});
     await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "Background" })));
 
-    expect(asked.slice(1)).toEqual([{ scale: 2, background: true, around: null }, { scale: 2, background: false, around: null }]);
-    expect(useExportStore.getState().settings.picture).toEqual({ scale: 2, background: false });
+    expect(asked.slice(1)).toEqual([{ scale: 2, background: true, hud: false, around: null }, { scale: 2, background: false, hud: false, around: null }]);
+    expect(useExportStore.getState().settings.picture).toEqual({ scale: 2, background: false, hud: false });
     expect(screen.getByText(/^2 times the canvas/)).toBeDefined();
     expect(screen.getByText(/see-through there/)).toBeDefined();
 
@@ -114,7 +116,27 @@ describe("the export as a picture", () => {
     });
     await act(async () => void fireEvent.click(within(screen.getByRole("group", { name: "Area" })).getByRole("button", { name: "Selection" })));
 
-    expect(asked.at(-1)).toEqual({ scale: null, background: true, around: ["a"] });
+    expect(asked.at(-1)).toEqual({ scale: null, background: true, hud: false, around: ["a"] });
+  });
+
+  it("should have what shows of the HUD when that is asked for, and offer it only while something of it shows", async () => {
+    await mount();
+
+    expect(screen.queryByRole("switch", { name: "HUD" })).toBeNull();
+
+    await act(async () => showHudPart(EHudPart.MONEY, true));
+
+    expect(screen.getByRole("switch", { name: "HUD" }).getAttribute("aria-checked")).toBe("false");
+    expect(asked.at(-1)).toMatchObject({ hud: false });
+
+    await act(async () => void fireEvent.click(screen.getByRole("switch", { name: "HUD" })));
+
+    expect(asked.at(-1)).toMatchObject({ hud: true });
+
+    await act(async () => showHudPart(EHudPart.MONEY, false));
+
+    expect(asked.at(-1)).toMatchObject({ hud: false });
+    expect(useExportStore.getState().settings.picture.hud).toBe(true);
   });
 
   it("should say what a player would see otherwise", async () => {
