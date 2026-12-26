@@ -218,6 +218,15 @@ test.describe("the tabs of the open projects", () => {
     expect(await readTabs(page)).toEqual(["First", "Second"]);
     await page.keyboard.press("Alt+Shift+z");
     await expect(page.getByRole("button", { name: "Document Third" })).toBeVisible();
+
+    // Two that were closed are both there for two presses, however quick they are.
+    await page.keyboard.press("Alt+Shift+w");
+    await expect.poll(async () => readTabs(page)).toEqual(["First", "Second"]);
+    await page.keyboard.press("Alt+Shift+w");
+    await expect.poll(async () => readTabs(page)).toEqual(["First"]);
+    await page.keyboard.press("Alt+Shift+z");
+    await page.keyboard.press("Alt+Shift+z");
+    await expect.poll(async () => readTabs(page)).toEqual(["First", "Second", "Third"]);
   });
 
   test("are dragged elsewhere, and put back with Escape", async ({ page }) => {
@@ -295,6 +304,26 @@ test.describe("the tabs of the open projects", () => {
     expect(left).toBeGreaterThanOrEqual(x);
     expect(left + 104).toBeLessThanOrEqual(x + width + 1);
     await expect(page.getByRole("button", { name: "New project" })).toBeInViewport({ ratio: 1 });
+  });
+
+  test("have all of the one that is on in view where there is hardly room for one, with the cross that closes it, and break a long name in its tip", async ({ page }) => {
+    await openProjects(page, "First", "Second");
+    await renameDocument(page, "W".repeat(120));
+    await page.setViewportSize({ width: 640, height: 700 });
+
+    const on = page.locator("[data-tab][aria-selected=true]");
+    const cross = on.locator("[data-tab-close]");
+
+    await expect(cross).toBeInViewport({ ratio: 1 });
+    await on.hover({ position: { x: 20, y: 16 } });
+
+    const tip = page.locator("[data-slot=tooltip-content]").filter({ hasText: "WWW" });
+
+    await expect(tip).toBeVisible();
+    expect(await tip.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+
+    await cross.click();
+    await expect.poll(async () => readTabs(page)).toEqual(["First"]);
   });
 
   test("are listed first by the command menu, which does all that is done with them", async ({ page }) => {

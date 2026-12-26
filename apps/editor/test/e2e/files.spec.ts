@@ -406,6 +406,28 @@ test.describe("a browser that writes back to files", () => {
     await expect.poll(async () => page.evaluate("window.__files__.written.length")).toBe(4);
     expect(await page.evaluate("window.__files__.asked")).toBe(2);
   });
+
+  test("has a file be of the project that was saved to it last, also once the tab of the one before is opened again", async ({ page }) => {
+    await withPrivateFiles(page);
+    await openEditor(page);
+    await addTextDraw(page);
+    await renameDocument(page, "Hud");
+    await nameNextFile(page, "shared.satd.json");
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(saveStatus(page)).toHaveText("Saved to shared.satd.json");
+
+    await pickFromDocumentMenu(page, /^New project/);
+    await addTextDraw(page, "Box");
+    await renameDocument(page, "Menu");
+    await tab(page, "Hud").click({ button: "middle" });
+    await expect(page.locator("[data-area=tabs]")).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect(saveStatus(page)).toHaveText("Saved to shared.satd.json");
+
+    await page.keyboard.press("Alt+Shift+z");
+    await expect(page.getByRole("button", { name: "Document Hud" })).toBeVisible();
+    await expect(saveStatus(page)).toHaveText("Saved");
+  });
 });
 
 test.describe("a file of a project the browser has", () => {
