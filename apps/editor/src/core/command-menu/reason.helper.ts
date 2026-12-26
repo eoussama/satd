@@ -4,7 +4,9 @@ import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { readAlignTarget } from "../commands/arrange.helper.ts";
+import { PLACE_COMMANDS } from "../consts/tab.const.ts";
 import { readUnlocked } from "../document/locked.helper.ts";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
@@ -35,6 +37,35 @@ const OUTLINE_REASONS: Readonly<Record<string, string>> = {
   [EOutlineReason.NO_WEBGL]: "This browser gives no WebGL2",
   [EOutlineReason.NOT_PAINTED]: "The graphics card paints nothing now",
 };
+
+/**
+ * @description
+ * What is said of a command that needs a second project
+ */
+const ONE_PROJECT = "Only one project is open";
+
+/**
+ * @description
+ * Tell that there is only one project, for what needs several
+ *
+ * @returns The reason, or null while there are several
+ */
+function explainTab(): TNullable<string> {
+  return useTabsStore.getState().tabs.length > 1 ? null : ONE_PROJECT;
+}
+
+/**
+ * @description
+ * Tell why there is nowhere to go to at a place of the strip of tabs
+ *
+ * @param index - The place, counted from 0
+ * @returns The reason
+ */
+function explainPlace(index: number): string {
+  const { length } = useTabsStore.getState().tabs;
+
+  return explainTab() ?? (index < length ? "It is on already" : `Only ${length} projects are open`);
+}
 
 /**
  * @description
@@ -72,6 +103,15 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.ZOOM_ACTUAL]: () => "The zoom is at 100%",
   [ECommand.ZOOM_FIT]: () => "The whole screen is in view",
   [ECommand.SELECT_TOOL]: () => "The pointer selects already",
+  [ECommand.CLOSE_PROJECT]: () => "Only a new project is open, with nothing in it",
+  [ECommand.CLOSE_OTHERS]: () => ONE_PROJECT,
+  [ECommand.REOPEN_PROJECT]: () => "No project was closed",
+  [ECommand.NEXT_PROJECT]: () => ONE_PROJECT,
+  [ECommand.PREVIOUS_PROJECT]: () => ONE_PROJECT,
+  [ECommand.MOVE_TAB_LEFT]: () => explainTab() ?? "It is the first tab",
+  [ECommand.MOVE_TAB_RIGHT]: () => explainTab() ?? "It is the last tab",
+  [ECommand.LAST_PROJECT]: () => explainTab() ?? "It is on already",
+  ...Object.fromEntries(PLACE_COMMANDS.map((id, index) => [id, () => explainPlace(index)])),
   [ECommand.INSTALL]: () => "This browser does not offer to, or it is installed",
 };
 

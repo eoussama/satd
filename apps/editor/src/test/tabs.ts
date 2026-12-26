@@ -26,6 +26,8 @@ export async function openTabs(...ids: ReadonlyArray<string>): Promise<void> {
     await writeProject(id, createProject(createDocument({ name: id, textdraws: [createTextDraw({ id: "a", name: "A" })] })), 1000 + index);
   }
 
+  // What the window itself was left with would come before it.
+  sessionStorage.clear();
   localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(ids[0]));
   localStorage.setItem(TABS_STORAGE_KEY, JSON.stringify({ tabs: ids.map(id => ({ id, name: id, isAway: false, isBehind: false, isNew: false })), closed: [] }));
   await restoreSession();

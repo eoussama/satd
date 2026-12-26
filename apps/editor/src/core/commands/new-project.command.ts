@@ -18,6 +18,7 @@ export const newProjectCommand: ICommand = {
   group: ECommandGroup.FILE,
   shortcuts: ["mod+alt+n"],
   whileTyping: false,
+  whileAway: true,
   repeats: false,
   isAvailable: () => true,
   run: () => startProject(),

@@ -19,6 +19,24 @@ export const ECommand = {
 
   /**
    * @description
+   * Close the tab of the project
+   */
+  CLOSE_PROJECT: "file.close",
+
+  /**
+   * @description
+   * Close the tabs of every other project
+   */
+  CLOSE_OTHERS: "file.close-others",
+
+  /**
+   * @description
+   * Open the project again whose tab was closed last
+   */
+  REOPEN_PROJECT: "file.reopen",
+
+  /**
+   * @description
    * Save the project to the file it is tied to, or to one the user is asked for
    */
   SAVE_FILE: "file.save",
@@ -550,6 +568,84 @@ export const ECommand = {
    * Switch the stage between the game view and the outline view
    */
   TOGGLE_OUTLINE: "view.toggle-outline",
+
+  /**
+   * @description
+   * Go to the next tab
+   */
+  NEXT_PROJECT: "view.next-project",
+
+  /**
+   * @description
+   * Go to the tab before
+   */
+  PREVIOUS_PROJECT: "view.previous-project",
+
+  /**
+   * @description
+   * Go to the first tab
+   */
+  PROJECT_1: "view.project-1",
+
+  /**
+   * @description
+   * Go to the second tab
+   */
+  PROJECT_2: "view.project-2",
+
+  /**
+   * @description
+   * Go to the third tab
+   */
+  PROJECT_3: "view.project-3",
+
+  /**
+   * @description
+   * Go to the fourth tab
+   */
+  PROJECT_4: "view.project-4",
+
+  /**
+   * @description
+   * Go to the fifth tab
+   */
+  PROJECT_5: "view.project-5",
+
+  /**
+   * @description
+   * Go to the sixth tab
+   */
+  PROJECT_6: "view.project-6",
+
+  /**
+   * @description
+   * Go to the seventh tab
+   */
+  PROJECT_7: "view.project-7",
+
+  /**
+   * @description
+   * Go to the eighth tab
+   */
+  PROJECT_8: "view.project-8",
+
+  /**
+   * @description
+   * Go to the last tab
+   */
+  LAST_PROJECT: "view.last-project",
+
+  /**
+   * @description
+   * Put the tab that is on before the one at its left
+   */
+  MOVE_TAB_LEFT: "view.move-tab-left",
+
+  /**
+   * @description
+   * Put the tab that is on after the one at its right
+   */
+  MOVE_TAB_RIGHT: "view.move-tab-right",
 
   /**
    * @description

@@ -18,6 +18,7 @@ export const openFileCommand: ICommand = {
   group: ECommandGroup.FILE,
   shortcuts: ["mod+o"],
   whileTyping: true,
+  whileAway: true,
   repeats: false,
   isAvailable: () => true,
   run: () => void openProjectFile(),
