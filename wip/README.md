@@ -12,9 +12,8 @@ Its files are those of the part that is merged last. Every other unfinished part
 
 Projects in tabs and the guides out of the rulers are on master.
 
-1. The panels in their new order and colors with a search over the layers: reviewed, merged onto master's state here, goes to master once every check passes.
-2. The preview as in the game: built, being reviewed.
-3. The game's HUD and SA-MP's chat over the screen, with the five backgrounds: begun, the rules and the pictures are here.
-4. The top bar, the strip with tabs that can be pinned, the toolbox, the code at the right, a tooltip on every button that shows only an icon: begun on top of the panels, see `design.md`.
-5. Groups: begun, on top of the tabs, the guides and the panels.
-6. A short first-use tour, prefabs.
+1. The panels in their new order and colors with a search over the layers, and the preview as in the game: reviewed and merged onto master's state here, go to master once every check passes.
+2. The game's HUD and SA-MP's chat over the screen, with the five backgrounds: begun, the rules and the pictures are here.
+3. The top bar, the strip with tabs that can be pinned, the toolbox, the code at the right, a tooltip on every button that shows only an icon: begun on top of the panels, see `design.md`.
+4. Groups: begun, on top of the tabs, the guides and the panels.
+5. A short first-use tour, prefabs.
