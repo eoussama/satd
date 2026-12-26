@@ -1,12 +1,12 @@
 import type { ITextDraw } from "@satd/model";
-import type { ISnapCandidate, ISnapOptions, ISnapTargets } from "@satd/snap";
+import type { IGuide, ISnapCandidate, ISnapOptions, ISnapTargets } from "@satd/snap";
 import type { ICamera, IRect, ISize } from "@satd/viewport";
 
 import type { IScreenLayout } from "../types/layout.type.ts";
 import type { ICanvasSettings } from "../types/settings.type.ts";
 import type { IViewOptions } from "../types/view.type.ts";
 
-import { createSnapTargets, toFrameCandidates, toRectCandidates } from "@satd/snap";
+import { createSnapTargets, EAxis, toFrameCandidates, toGuideCandidates, toRectCandidates } from "@satd/snap";
 import { screenToWorldDistance } from "@satd/viewport";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
@@ -47,19 +47,41 @@ export function tidyRect(rect: IRect): IRect {
 
 /**
  * @description
- * Lay out what something that is dragged can catch on, by what the settings have it catch on: the edges and the middle
+ * Check if any of a guide is in view, which runs across all there is
+ *
+ * @param guide - The guide, where it is in the world
+ * @param view - The part of the world in view
+ * @returns True if it is, false otherwise
+ */
+function isInView(guide: IGuide, view: IRect): boolean {
+  const [start, size] = guide.axis === EAxis.X ? [view.x, view.width] : [view.y, view.height];
+
+  return guide.position >= start && guide.position <= start + size;
+}
+
+/**
+ * @description
+ * Lay out what something that is dragged can catch on, by what the settings have it catch on: the guides, the edges and the middle
  * of the game's screen, and the sides and the middles of the other TextDraws, with which it can be evenly spaced too.
- * Only the TextDraws in view are counted. Catching on something nobody sees would only look like a drag that sticks.
+ * Only the guides and the TextDraws in view are counted. Catching on something nobody sees would only look like a drag that sticks.
  *
  * @param layout - The layout of the document on the target screen
+ * @param guides - The guides that show, in canvas units
  * @param others - The TextDraws that are shown and are not dragged themselves
  * @param view - The part of the world in view
  * @param snapTargets - What the settings have things catch on
  * @returns What there is to catch on, ready to be searched
  */
-export function createTargets(layout: IScreenLayout, others: ReadonlyArray<ITextDraw>, view: IRect, snapTargets: ICanvasSettings["snapTargets"]): ISnapTargets {
+export function createTargets(layout: IScreenLayout, guides: ReadonlyArray<IGuide>, others: ReadonlyArray<ITextDraw>, view: IRect, snapTargets: ICanvasSettings["snapTargets"]): ISnapTargets {
+  const unit = getUnitSize(layout.screen);
   const candidates: Array<ISnapCandidate> = snapTargets[ESnapTarget.SCREEN] ? toFrameCandidates(getScreenRect(layout.screen)) : [];
   const neighbors: Array<IRect> = [];
+
+  if (snapTargets[ESnapTarget.GUIDES]) {
+    const placed = guides.map(guide => ({ ...guide, position: guide.position * unit[guide.axis] }));
+
+    candidates.push(...toGuideCandidates(placed.filter(guide => isInView(guide, view))));
+  }
 
   if (snapTargets[ESnapTarget.TEXTDRAWS]) {
     for (const textdraw of others) {

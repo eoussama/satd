@@ -46,7 +46,7 @@ const KEPT = {
   view: { grid: true, rulers: false, guides: true, snapping: false, outline: false, gridSize: 16 },
   canvas: {
     snapThreshold: 12,
-    snapTargets: { grid: false, screen: true, textdraws: false },
+    snapTargets: { guides: false, grid: false, screen: true, textdraws: false },
     nudge: 0.5,
     bigNudge: 8,
     round: false,
@@ -281,12 +281,12 @@ describe("the settings", () => {
     it("should read each setting of the canvas by itself, and give one that is not what the format expects its default", () => {
       const settings = readSettings({
         version: 1,
-        canvas: { snapThreshold: "near", snapTargets: { grid: false, screen: 1 }, nudge: 2, bigNudge: null, round: false, rulerUnit: "inches", wheel: "zoom", guides: true },
+        canvas: { snapThreshold: "near", snapTargets: { guides: 0, grid: false, screen: 1 }, nudge: 2, bigNudge: null, round: false, rulerUnit: "inches", wheel: "zoom", guides: true },
       });
 
       expect(settings.canvas).toEqual({
         ...DEFAULT_CANVAS_SETTINGS,
-        snapTargets: { grid: false, screen: true, textdraws: true },
+        snapTargets: { guides: true, grid: false, screen: true, textdraws: true },
         nudge: 2,
         round: false,
         wheel: EWheelAction.ZOOM,
