@@ -6,10 +6,12 @@ import type { IGamePainter } from "../types/painter.type.ts";
 import type { IRenderer } from "../types/renderer.type.ts";
 
 import { invariant } from "@eoussama/core";
+import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
+import { useHudStore } from "../../state/hud.state.ts";
 import { useLookStore } from "../../state/look.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -21,8 +23,10 @@ import { EViewMode } from "../enums/view-mode.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
 import { getViewMode } from "../view/mode.helper.ts";
+import { getScreenRect } from "../view/units.helper.ts";
 import { createContentPainter } from "./content-painter.helper.ts";
 import { findStale } from "./frame.helper.ts";
+import { paintHudImages } from "./hud-painter.helper.ts";
 import { createOutlinePainter } from "./outline-painter.helper.ts";
 import { paintOverlay } from "./overlay-painter.helper.ts";
 import { readStageTheme } from "./theme.helper.ts";
@@ -79,13 +83,14 @@ function readPixels(size: ISize, exact: TNullable<ISize>, ratio: number): ISize 
 
 /**
  * @description
- * Create the renderer of the stage. It puts three canvases in the stage, one over the other and each as large as the stage
+ * Create the renderer of the stage. It puts four canvases in the stage, one over the other and each as large as the stage
  * in device pixels:
  *
  * - The content: what surrounds the game's screen and the screen itself, and in the outline view the TextDraws in outline.
  * - The game: the TextDraws as the game draws them, painted on the graphics card. It shows in the game view alone,
  *   and is see-through around the game's screen. What paints it is made once files of the game are known, and loaded then
  *   unless it is there: without them there is nothing to paint it with. A browser without WebGL2 has no use for it, and the view store is told so.
+ * - The client: what SA-MP shows over every TextDraw, such as the chat. It has no pixels while nothing of that shows.
  * - The overlay: the grid, the rulers, the frames of the TextDraws that are selected or pointed at with the handles of the one
  *   that can be resized, what a drag shows, and in the game view the outlines of the TextDraws the game view has no pixels for.
  *
@@ -94,7 +99,7 @@ function readPixels(size: ISize, exact: TNullable<ISize>, ratio: number): ISize 
  * The view store is told of that too, so that the editor does not say the game view shows.
  *
  * It listens to the stores by itself, with no component between them and the canvases. After a change it works out
- * which canvases no longer show what they should, and draws those on the next animation frame. A change neither canvas shows
+ * which canvases no longer show what they should, and draws those on the next animation frame. A change no canvas shows
  * asks for no frame, so nothing is drawn while the editor is idle. When the stage changes size the canvases are drawn
  * at once, in the frame the browser lays them out in, so that resizing never shows an empty canvas.
  * When the look of the editor changes they are drawn again with the colors of the new one, in the frame the rest of the page changes in.
@@ -107,10 +112,13 @@ function readPixels(size: ISize, exact: TNullable<ISize>, ratio: number): ISize 
 export function createRenderer(container: HTMLElement): IRenderer {
   const content = createCanvas(container, "content");
   const game = createCanvas(container, "game");
+  const client = createCanvas(container, "client");
   const overlay = createCanvas(container, "overlay");
   const context = overlay.getContext("2d");
+  const clientContext = client.getContext("2d");
 
   invariant(context, "The browser gave the stage no 2D context to draw the overlay on");
+  invariant(clientContext, "The browser gave the stage no 2D context to draw what SA-MP shows on");
 
   // What draws holds on to the theme, whose colors are read again when the look of the editor changes: what it measured stays as it is.
   const theme = readStageTheme();
@@ -130,7 +138,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
   content.setAttribute("role", "img");
   content.setAttribute("aria-label", "Game screen");
 
-  for (const canvas of [game, overlay]) {
+  for (const canvas of [game, client, overlay]) {
     canvas.setAttribute("aria-hidden", "true");
     canvas.classList.add("pointer-events-none");
   }
@@ -164,6 +172,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
       revision,
       background,
       picture: usePictureStore.getState().picture,
+      hud: useHudStore.getState().images,
       selection,
       hovered: useHoverStore.getState().id,
       locked,
@@ -176,6 +185,28 @@ export function createRenderer(container: HTMLElement): IRenderer {
       pixels,
       ratio,
     };
+  };
+
+  /**
+   * @description
+   * Draw what SA-MP shows over the TextDraws, on a canvas that has pixels for as long as anything of it shows
+   *
+   * @param frame - The frame being drawn
+   */
+  const paintClient = (frame: IFrame): void => {
+    const images = frame.hud.filter(image => image.isOver);
+    const { width, height } = images.length === 0 ? { width: 0, height: 0 } : frame.pixels;
+
+    // Giving a canvas a size clears it, so one that has its size is cleared by hand.
+    if (client.width !== width || client.height !== height) {
+      client.width = width;
+      client.height = height;
+    }
+    else {
+      clientContext.clearRect(0, 0, width, height);
+    }
+
+    paintHudImages(clientContext, worldToDevicePixelRect(snapCamera(frame.camera, frame.ratio), frame.ratio, getScreenRect(frame.screen)), frame.screen, images);
   };
 
   /**
@@ -199,6 +230,10 @@ export function createRenderer(container: HTMLElement): IRenderer {
       painter.paint(shown);
     }
 
+    if (stale.client) {
+      paintClient(shown);
+    }
+
     if (stale.overlay) {
       paintOverlay(context, shown, theme, outlines, unpainted);
     }
@@ -213,7 +248,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
 
   /**
    * @description
-   * Give both canvases as many pixels as the stage has device pixels, and draw them at once:
+   * Give the canvases as many pixels as the stage has device pixels, and draw them at once:
    * giving a canvas a size clears it, and the browser paints right after this
    *
    * @param exact - The size of the stage in device pixels as the browser measured it, or null when it did not
@@ -262,7 +297,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
   const schedule = onceChanged((): void => {
     const stale = findStale(drawn, read());
 
-    if (request === null && (stale.content || stale.overlay || window.devicePixelRatio !== ratio)) {
+    if (request === null && (stale.content || stale.client || stale.overlay || window.devicePixelRatio !== ratio)) {
       request = requestAnimationFrame(draw);
     }
   });
@@ -383,6 +418,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     useToolStore.subscribe(schedule),
     useGameStore.subscribe(schedule),
     usePictureStore.subscribe(schedule),
+    useHudStore.subscribe(schedule),
     useLookStore.subscribe(recolor),
   ];
 
@@ -404,6 +440,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
       graphics?.dispose();
       content.remove();
       game.remove();
+      client.remove();
       overlay.remove();
     },
   };

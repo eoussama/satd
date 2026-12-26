@@ -6,8 +6,10 @@ import { ZOOM_MAX, ZOOM_MIN } from "@satd/viewport";
 
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { choosePicture, showBackground } from "../background/picture.helper.ts";
+import { choosePicture, showBackground, showScene } from "../background/picture.helper.ts";
+import { getShownScene } from "../background/scene.helper.ts";
 import { BACKGROUND_OPTIONS } from "../consts/background.const.ts";
+import { SCENES } from "../consts/scene.const.ts";
 import { SCREEN_GROUPS, SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
@@ -92,6 +94,23 @@ const BACKGROUNDS: ReadonlyArray<IMenuOption> = BACKGROUND_OPTIONS.map(({ value,
 
 /**
  * @description
+ * What stands before the name of a picture of San Andreas among what lies behind the TextDraws
+ */
+const SCENE_PREFIX = "scene:";
+
+/**
+ * @description
+ * The pictures of San Andreas, as values to pick. They are not gone through as the others are: each is only fetched once it is picked.
+ */
+const SCENE_BACKGROUNDS: ReadonlyArray<IMenuOption> = SCENES.map(scene => ({
+  id: `${SCENE_PREFIX}${scene.name}`,
+  label: scene.title,
+  words: `${scene.words}, san andreas, picture, image`,
+  set: () => void showScene(scene),
+}));
+
+/**
+ * @description
  * The target screen: the resolution the game's screen is laid out at
  */
 const SCREEN_CONTROL: IMenuNumbers = {
@@ -147,7 +166,7 @@ const BACKGROUND_COLOR_CONTROL: IMenuColor = {
   words: "screen color, color behind the TextDraws, fill",
   kind: EMenuControl.COLOR,
   read: () => readView().background.color,
-  write: color => useViewStore.getState().setBackground({ kind: EBackground.COLOR, color: withAlpha(color, 255) }),
+  write: color => useViewStore.getState().setBackground({ ...useViewStore.getState().background, kind: EBackground.COLOR, color: withAlpha(color, 255) }),
   trial: beginViewTrial,
 };
 
@@ -186,9 +205,14 @@ export const LOOK_CONTROLS: ReadonlyArray<TMenuControl> = [
     words: "behind the TextDraws, wallpaper, image, picture",
     kind: EMenuControl.CHOICE,
     placeholder: "Search the backgrounds",
-    options: () => BACKGROUNDS,
+    options: () => [...BACKGROUNDS, ...SCENE_BACKGROUNDS],
     others: () => [toControlItem(BACKGROUND_COLOR_CONTROL), toPictureItem()],
-    read: () => readView().background.kind,
+    read: () => {
+      const { background } = readView();
+      const scene = getShownScene(background);
+
+      return scene === null ? background.kind : `${SCENE_PREFIX}${scene}`;
+    },
     trial: beginViewTrial,
   },
   BACKGROUND_COLOR_CONTROL,

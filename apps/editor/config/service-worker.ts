@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
 
-import { CACHE_PREFIX, HELD_MESSAGE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
+import { CACHE_PREFIX, HELD_MESSAGE, PICTURE_CACHE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, WORKER_FILE } from "../src/core/consts/worker.const.ts";
 
 
 
@@ -20,6 +20,19 @@ const PAGE_FILE = "index.html";
  * and the picture a link to the editor is shown with elsewhere
  */
 const UNKEPT_FILES: ReadonlyArray<string> = [WORKER_FILE, "robots.txt", "social.png"];
+
+/**
+ * @description
+ * What of a build is kept once it was asked for, and not before: the pictures of San Andreas, each of which is as large as a good part of the editor.
+ * The small ones they are picked by are kept with everything else.
+ */
+const LATER_FILES = /^backgrounds\/[^/]+\.webp$/;
+
+/**
+ * @description
+ * What lies beside those pictures for people to read, which the editor never asks for
+ */
+const READ_FILES = /^backgrounds\/(?:README\.md$|licenses\/)/;
 
 /**
  * @description
@@ -49,14 +62,17 @@ const VERSION_LENGTH = 12;
  * - A window the browser loaded past the worker, as it does when everything is to be reloaded, is served by it once it asks to be.
  *   The browser holds a new version back only for the windows a worker serves.
  * - It answers a GET for a file of the build with what it kept, whether there is a network or not, the page included.
- *   Every other request is left alone, one for a part of a file among them, and nothing is added to the cache after the worker is installed.
+ *   Every other request is left alone, one for a part of a file among them.
+ * - The pictures of San Andreas are the one thing that is kept later: each once it was asked for, in a cache that stays from one version
+ *   to the next, under what tells it from another picture of its name. So one that was picked shows without a network from then on.
  *   A file the browser lost, or cannot read back, is asked of the server as if there were no worker.
  *
  * @param files - The files of the build, each relative to its root, with forward slashes
  * @param version - What tells the build from every other, which its cache is named after
+ * @param later - The files that are kept once they were asked for, each with what tells it from another file of its name
  * @returns The source of the worker
  */
-export function createServiceWorker(files: ReadonlyArray<string>, version: string): string {
+export function createServiceWorker(files: ReadonlyArray<string>, version: string, later: Readonly<Record<string, string>> = {}): string {
   const urls = files.map(file => `./${file === PAGE_FILE ? "" : file}`);
 
   return `// Written when the editor is built, from the files of the build. Do not edit.
@@ -68,6 +84,8 @@ const ROOT = new URL("./", self.location.href).href;
 const NAMED = ROOT + ${JSON.stringify(NAMED_FOLDER)};
 const PAGE = ROOT + ${JSON.stringify(PAGE_FILE)};
 const KEPT = new Set(URLS.map(url => new URL(url, ROOT).href));
+const PICTURES = ${JSON.stringify(PICTURE_CACHE)};
+const LATER = new Map(Object.entries(${JSON.stringify(later)}).map(([file, hash]) => [new URL(file, ROOT).href, new URL(file, ROOT).href + "?" + hash]));
 
 // The address a file is asked for and kept under. One that can be another file in another build has the version after it.
 const toKey = url => url.startsWith(NAMED) ? url : url + VERSION;
@@ -108,10 +126,50 @@ self.addEventListener("activate", (event) => {
     if (!self.registration.installing && !self.registration.waiting) {
       const names = await caches.keys();
 
-      await Promise.all(names.filter(name => name.startsWith(PREFIX) && name !== CACHE).map(name => caches.delete(name)));
+      await Promise.all(names.filter(name => name.startsWith(PREFIX) && name !== CACHE && name !== PICTURES).map(name => caches.delete(name)));
+
+      // Of the pictures that were picked, those stay that are still the ones of this version.
+      if (names.includes(PICTURES)) {
+        const pictures = await caches.open(PICTURES);
+        const current = new Set(LATER.values());
+
+        await Promise.all((await pictures.keys()).filter(request => !current.has(request.url)).map(request => pictures.delete(request)));
+      }
     }
 
     await self.clients.claim();
+  })());
+});
+
+// A picture that was asked for before is answered with what was kept of it, and one that was not is kept once the server gave it.
+// A browser that has no room for it shows it all the same.
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+
+  url.search = "";
+  url.hash = "";
+
+  const key = LATER.get(url.href);
+
+  if (event.request.method !== "GET" || event.request.headers.has("range") || key === undefined) {
+    return;
+  }
+
+  event.respondWith((async () => {
+    const pictures = await caches.open(PICTURES).catch(() => undefined);
+    const kept = await pictures?.match(key, { ignoreVary: true }).catch(() => undefined);
+
+    if (kept !== undefined) {
+      return kept;
+    }
+
+    const response = await fetch(new Request(key));
+
+    if (response.ok && pictures !== undefined) {
+      event.waitUntil(pictures.put(key, response.clone()).catch(() => undefined));
+    }
+
+    return response;
   })());
 });
 
@@ -141,7 +199,7 @@ self.addEventListener("fetch", (event) => {
 
 /**
  * @description
- * List the files of a build the worker keeps: every file under its root that the editor can ask for
+ * List the files of a build the editor can ask for, every one of which the worker keeps in the end
  *
  * @param root - The folder of the build
  * @returns The files, each relative to the root with forward slashes, in an order that is the same every time
@@ -152,7 +210,7 @@ export async function listFiles(root: string): Promise<Array<string>> {
   return entries
     .filter(entry => entry.isFile())
     .map(entry => relative(root, join(entry.parentPath, entry.name)).split(sep).join("/"))
-    .filter(file => !UNKEPT_FILES.includes(file))
+    .filter(file => !UNKEPT_FILES.includes(file) && !READ_FILES.test(file))
     .sort();
 }
 
@@ -185,8 +243,10 @@ export async function hashFiles(root: string, files: ReadonlyArray<string>): Pro
 export async function writeServiceWorker(root: string): Promise<string> {
   const files = await listFiles(root);
   const version = await hashFiles(root, files);
+  const pictures = files.filter(file => LATER_FILES.test(file));
+  const later = Object.fromEntries(await Promise.all(pictures.map(async file => [file, await hashFiles(root, [file])] as const)));
 
-  await writeFile(join(root, WORKER_FILE), createServiceWorker(files, version));
+  await writeFile(join(root, WORKER_FILE), createServiceWorker(files.filter(file => !LATER_FILES.test(file)), version, later));
 
   return version;
 }

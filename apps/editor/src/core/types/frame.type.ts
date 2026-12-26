@@ -5,6 +5,7 @@ import type { ICamera, IPoint, ISize } from "@satd/viewport";
 import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
 import type { TViewMode } from "../enums/view-mode.enum.ts";
 import type { IBackdropPicture, IBackground } from "./background.type.ts";
+import type { IHudImage } from "./hud.type.ts";
 import type { IScreenLayout } from "./layout.type.ts";
 import type { IDragView } from "./tool.type.ts";
 import type { IViewOptions } from "./view.type.ts";
@@ -61,6 +62,13 @@ export interface IContentFrame {
    * The picture the project is laid over, or null when it has none. It shows while the background is a picture.
    */
   readonly picture: TNullable<IBackdropPicture>;
+
+  /**
+   * @description
+   * What shows of the HUD of the game and of SA-MP, in the order it is drawn. What the game shows lies between the background and the TextDraws,
+   * and what SA-MP shows lies over all of them.
+   */
+  readonly hud: ReadonlyArray<IHudImage>;
 
   /**
    * @description
@@ -147,6 +155,12 @@ export interface IStale {
    * Whether the content canvas is to be drawn again: the surround, the game's screen and the TextDraws
    */
   readonly content: boolean;
+
+  /**
+   * @description
+   * Whether the client canvas is to be drawn again, which has what SA-MP shows over the TextDraws
+   */
+  readonly client: boolean;
 
   /**
    * @description

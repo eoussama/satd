@@ -22,7 +22,7 @@ describe("how a project is exported", () => {
     it("should come back as it was written", () => {
       const settings = {
         pawn: { ...DEFAULT_PAWN_SETTINGS, target: EPawnTarget.SAMP, floatStyle: EFloatStyle.FIXED, decimals: 60, lineEnding: ELineEnding.CRLF, accents: EAccentStyle.RAW, keepsSetters: true },
-        picture: { scale: 8, background: false },
+        picture: { scale: 8, background: false, hud: false },
         read: { a: { setters: ["font"], arguments: { "position.x": { source: "x", value: 0 }, "useBox": { source: "b", value: false } } } },
       };
 
@@ -36,7 +36,7 @@ describe("how a project is exported", () => {
       });
 
       expect(read?.pawn).toEqual({ ...DEFAULT_PAWN_SETTINGS, colorStyle: "decimal", indent: "  " });
-      expect(read?.picture).toEqual({ scale: null, background: true });
+      expect(read?.picture).toEqual({ scale: null, background: true, hud: false });
       expect(readExportSettings({ picture: { scale: 9 } })?.picture.scale).toBeNull();
       expect(readExportSettings({ pawn: { decimals: 61 } })?.pawn.decimals).toBe(DEFAULT_PAWN_SETTINGS.decimals);
     });
@@ -84,7 +84,7 @@ describe("how a project is exported", () => {
       expect(isSameExportSettings(DEFAULT_EXPORT_SETTINGS, DEFAULT_EXPORT_SETTINGS, DOCUMENT)).toBe(true);
       expect(isSameExportSettings(DEFAULT_EXPORT_SETTINGS, { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS } }, DOCUMENT)).toBe(true);
       expect(isSameExportSettings(DEFAULT_EXPORT_SETTINGS, { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, decimals: 4 } }, DOCUMENT)).toBe(false);
-      expect(isSameExportSettings(DEFAULT_EXPORT_SETTINGS, { ...DEFAULT_EXPORT_SETTINGS, picture: { scale: null, background: false } }, DOCUMENT)).toBe(false);
+      expect(isSameExportSettings(DEFAULT_EXPORT_SETTINGS, { ...DEFAULT_EXPORT_SETTINGS, picture: { scale: null, background: false, hud: false } }, DOCUMENT)).toBe(false);
     });
 
     it("should go by what was read of the TextDraws the document has, and of no other", () => {
@@ -96,7 +96,7 @@ describe("how a project is exported", () => {
 
     it("should be as every new project is until something is asked for or read", () => {
       expect(isDefaultExportSettings({ ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS } })).toBe(true);
-      expect(isDefaultExportSettings({ ...DEFAULT_EXPORT_SETTINGS, picture: { scale: 1, background: true } })).toBe(false);
+      expect(isDefaultExportSettings({ ...DEFAULT_EXPORT_SETTINGS, picture: { scale: 1, background: true, hud: false } })).toBe(false);
       expect(isDefaultExportSettings({ ...DEFAULT_EXPORT_SETTINGS, read: { a: { setters: [], arguments: {} } } })).toBe(false);
     });
   });

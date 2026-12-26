@@ -107,6 +107,7 @@ function readPictureSettings(value: unknown): IPictureSettings {
   return {
     scale: isCount(given.scale, PICTURE_SCALE_MAX) ? given.scale : DEFAULT_PICTURE_SETTINGS.scale,
     background: readFlag(given.background, DEFAULT_PICTURE_SETTINGS.background),
+    hud: readFlag(given.hud, DEFAULT_PICTURE_SETTINGS.hud),
   };
 }
 

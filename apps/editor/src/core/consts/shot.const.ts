@@ -16,7 +16,7 @@ export const BACKDROP_HINTS: Readonly<Record<TBackground, string>> = {
   [EBackground.WHITE]: "White lies behind the TextDraws, as on the canvas.",
   [EBackground.COLOR]: "The color of the project lies behind the TextDraws, as on the canvas.",
   [EBackground.CHECKERBOARD]: "The checkerboard lies behind the TextDraws, as on the canvas.",
-  [EBackground.PICTURE]: "Your picture lies behind the TextDraws, as on the canvas.",
+  [EBackground.PICTURE]: "The picture lies behind the TextDraws, as on the canvas.",
 };
 
 /**
@@ -24,6 +24,18 @@ export const BACKDROP_HINTS: Readonly<Record<TBackground, string>> = {
  * What the option for the background says while it is off
  */
 export const NO_BACKDROP_HINT = "Nothing lies behind the TextDraws, and the picture is see-through there.";
+
+/**
+ * @description
+ * What the option for the HUD says while it is on
+ */
+export const HUD_HINT = "What the game and SA-MP show is in the picture, as over the canvas.";
+
+/**
+ * @description
+ * What the option for the HUD says while it is off
+ */
+export const NO_HUD_HINT = "What the game and SA-MP show over the canvas is left out.";
 
 /**
  * @description
