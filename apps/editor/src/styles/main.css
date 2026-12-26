@@ -427,6 +427,11 @@
     cursor: grabbing !important;
   }
 
+  /* What it was dragged out of is out of the way at once, for it to be let go of on the canvas underneath, and back when it was let go of elsewhere */
+  [data-carrying] :has(> [data-slot="tool-picker"]) {
+    visibility: hidden;
+  }
+
   /* What the keyboard goes to is scrolled in with room for the frame around it, which the edge of what scrolls would cut */
   a[href],
   button,
