@@ -151,8 +151,8 @@ const OWN_ESCAPE = ViewPlugin.define((view) => {
 
 /**
  * @description
- * Check if what is done with the clipboard is meant for something else than the field. A browser tells of a paste where the caret was last,
- * which stays in the field when the canvas takes the focus: a TextDraw that is pasted on the canvas would be typed in the field as well.
+ * Check if what is done with the clipboard is meant for something else than the field. A browser tells of a paste where something is selected,
+ * which stays so in the field when the canvas takes the focus: a TextDraw that is pasted on the canvas would be typed over it as well.
  *
  * @param _event - The event, as the browser tells of it
  * @param view - The field

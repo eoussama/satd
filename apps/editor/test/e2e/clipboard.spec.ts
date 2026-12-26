@@ -112,9 +112,10 @@ test.describe("the clipboard", () => {
     expect((await readPlaces(page)).at(-1)).toBe("A2 400 300");
   });
 
-  test("pastes on the canvas alone when the caret was in the text of the document before", async ({ page }) => {
+  test("pastes on the canvas alone when something of the text of the document was selected before", async ({ page }) => {
     await openText(page);
     await codeField(page, TEXT_FIELD).click();
+    await page.keyboard.press("ControlOrMeta+a");
     await clickCanvas(page, { x: 120, y: 120 });
     await page.keyboard.press("ControlOrMeta+c");
     await page.mouse.move(8, 8);
