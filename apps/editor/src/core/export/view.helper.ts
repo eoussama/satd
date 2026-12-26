@@ -12,7 +12,6 @@ import { readSettledDocument, subscribeToSettledDocument } from "../../state/sto
 import { findLineChanges } from "../code/lines.helper.ts";
 import { mergeMarks } from "../code/note.helper.ts";
 import { SCRIPT_LIGHT, SCRIPT_REFUSAL, SCRIPT_REFUSAL_TIME } from "../consts/script.const.ts";
-import { EReach } from "../enums/reach.enum.ts";
 import { pickTextDraw } from "../layers/pick.helper.ts";
 import { createScriptField, findPlace, lightLines, linesField, litField, putOut, refusalField, setLines, setMarked, setRefusal } from "./field.helper.ts";
 
@@ -79,7 +78,7 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
   let picked: ReadonlyArray<string> = [];
   let isAway = true;
   let isOwn = false;
-  let isDue = false;
+  let wanted: TNullable<string> = null;
   let revealing: TNullable<number> = null;
   let light: TNullable<ReturnType<typeof setTimeout>> = null;
   let refusal: TNullable<ReturnType<typeof setTimeout>> = null;
@@ -91,7 +90,7 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
    *
    * @returns True if they do, false otherwise
    */
-  const isSelecting = (): boolean => selects && useScriptStore.getState().reach === EReach.ALL;
+  const isSelecting = (): boolean => selects && (shown === null || shown.picked === null);
 
   /**
    * @description
@@ -178,15 +177,15 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
 
   /**
    * @description
-   * Bring the lines of what was selected first into view, once the code has them: a TextDraw that is new is written a moment after it is selected
+   * Bring the lines of the TextDraw that is wanted into view, once the code has them: one that is new is written a moment after it is selected
    */
   const reveal = (): void => {
-    isDue = true;
     revealing ??= requestAnimationFrame(() => {
-      const [id] = picked;
-
       revealing = null;
-      isDue = id !== undefined && (isAway || !show(id));
+
+      if (wanted !== null && !isAway && show(wanted)) {
+        wanted = null;
+      }
     });
   };
 
@@ -206,6 +205,8 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
 
     const isOther = shown?.project !== script.project || shown.picked !== script.picked;
     const next = toShown(script.code);
+
+    shown = script;
 
     if (isOther) {
       pointed = null;
@@ -241,9 +242,9 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
       }
     }
 
-    [shown, source, isAway] = [script, next, false];
+    [source, isAway] = [next, false];
 
-    if (isDue) {
+    if (wanted !== null) {
       reveal();
     }
   };
@@ -265,23 +266,25 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
 
   /**
    * @description
-   * Mark the lines of what is selected, and bring them into view when it was selected elsewhere
+   * Mark the lines of what is selected, and bring those of the first TextDraw that was not before into view when it was selected elsewhere
    */
   const onSelection = (): void => {
     const { selection } = readSettledDocument();
+    const before = new Set(picked);
 
     if (selection === picked) {
       return;
     }
 
     picked = selection;
+    wanted = isOwn ? null : selection.find(id => !before.has(id)) ?? null;
 
     if (isSelecting()) {
       view.dispatch({ effects: mark() });
+    }
 
-      if (!isOwn) {
-        reveal();
-      }
+    if (wanted !== null) {
+      reveal();
     }
   };
 
@@ -323,15 +326,7 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
   }));
 
   const unsubscribes = [
-    useScriptStore.subscribe((state, previous) => {
-      if (state.script !== previous.script) {
-        onScript();
-      }
-      else if (state.reach !== previous.reach) {
-        pointed = null;
-        view.dispatch({ effects: mark() });
-      }
-    }),
+    useScriptStore.subscribe((state, previous) => state.script !== previous.script && onScript()),
     ...selects ? [subscribeToSettledDocument(onSelection)] : [],
   ];
 

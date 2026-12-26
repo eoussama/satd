@@ -1,3 +1,4 @@
+import type { SelectionRange } from "@codemirror/state";
 import type { ITextDraw } from "@satd/model";
 
 import type { IScriptFieldView } from "../types/script.type.ts";
@@ -302,6 +303,33 @@ describe("the field of the exported code", () => {
 
       expect(scroll).toHaveBeenCalledOnce();
       expect(lines("cm-picked")).toEqual(["Fuel = TextDrawCreate(0.0, 0.0, \"_\");"]);
+    });
+
+    it("should bring the TextDraw that is added to the selection into view, and none when one is taken out of it", () => {
+      const scroll = vi.spyOn(EditorView, "scrollIntoView");
+
+      useDocumentStore.getState().select(["c"]);
+      vi.runAllTimers();
+      useDocumentStore.getState().select(["c", "a"]);
+      vi.runAllTimers();
+
+      expect(scroll.mock.calls.map(([range]) => view().state.sliceDoc((range as SelectionRange).from, (range as SelectionRange).from + 5))).toEqual(["my_td", "Clock"]);
+
+      useDocumentStore.getState().select(["c"]);
+      vi.runAllTimers();
+
+      expect(scroll).toHaveBeenCalledTimes(2);
+    });
+
+    it("should select from all of the code though only what is selected is asked for, while nothing is", () => {
+      useScriptStore.getState().setReach(EReach.SELECTED);
+      vi.runAllTimers();
+      press("Logo = ");
+      vi.runAllTimers();
+
+      expect(useDocumentStore.getState().selection).toEqual(["b"]);
+      expect(shown()).toBe(exportPawn(TEXTDRAWS.slice(1, 2)).code);
+      expect(lines("cm-picked")).toEqual([]);
     });
 
     it("should bring what was selected while the code showed nowhere into view once it is back", () => {
