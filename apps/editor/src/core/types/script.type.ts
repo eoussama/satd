@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, TSeverity } from "@satd/model";
 import type { IPawnIssue } from "@satd/pawn";
 
-import type { ILineRange } from "./code.type.ts";
+import type { ICodeMark, ILineRange } from "./code.type.ts";
 import type { IExportSettings } from "./export.type.ts";
 
 
@@ -98,4 +98,80 @@ export interface IScriptNote {
    * What became of it, in plain words
    */
   readonly message: string;
+}
+
+/**
+ * @description
+ * The lines of a TextDraw in the code
+ */
+export interface IScriptPlace extends ILineRange {
+
+  /**
+   * @description
+   * The id of the TextDraw
+   */
+  readonly id: string;
+}
+
+/**
+ * @description
+ * What a field knows of the code it shows
+ */
+export interface IScriptLines {
+
+  /**
+   * @description
+   * The lines of each TextDraw, in the order of the code
+   */
+  readonly places: ReadonlyArray<IScriptPlace>;
+
+  /**
+   * @description
+   * What stands beside the lines something is said of, by the line, counted from 0
+   */
+  readonly marks: ReadonlyMap<number, ICodeMark>;
+}
+
+/**
+ * @description
+ * What a field the exported code shows in is made with
+ */
+export interface IScriptFieldOptions {
+
+  /**
+   * @description
+   * Whether the code and the canvas have one selection: a click in the lines of a TextDraw selects it, and the lines of what is selected are marked.
+   * Without it only the lines that are gone to are.
+   */
+  readonly selects: boolean;
+
+  /**
+   * @description
+   * Draw the icon of a mark
+   *
+   * @param severity - How much what it stands for matters
+   * @returns The icon
+   */
+  readonly drawMark: (severity: TSeverity) => Node;
+}
+
+/**
+ * @description
+ * A field the exported code shows in, once it stands in the page
+ */
+export interface IScriptFieldView {
+
+  /**
+   * @description
+   * Bring the lines of a TextDraw into view and mark them, without the focus. Where the code selects, the TextDraw is selected for that.
+   *
+   * @param id - The id of the TextDraw
+   */
+  readonly goTo: (id: string) => void;
+
+  /**
+   * @description
+   * Take the field out of the page
+   */
+  readonly dispose: () => void;
 }
