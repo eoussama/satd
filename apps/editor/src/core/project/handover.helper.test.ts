@@ -10,17 +10,20 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useNoticeStore } from "../../state/notice.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
 import { createProjectFile, FakeFileHandle } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { FakeChannel, openOtherWindow } from "../../test/windows.ts";
+import { holdFocus } from "../command-menu/field.helper.ts";
 import { SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
 import { DATABASE_NAME, NOTICES_STORAGE_KEY, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { PROJECT_LOCK_PREFIX, WINDOW_CHANNEL } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EAway } from "../enums/away.enum.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { EOutlineReason } from "../enums/outline-reason.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
@@ -37,6 +40,7 @@ import { hasUnkeptChanges, isLeavingUnsafe, keepProject } from "./autosave.helpe
 import { goOnHere, saveLeftover, watchWindows } from "./handover.helper.ts";
 import { createProject } from "./project.helper.ts";
 import { leaveProject, restoreSession, startProject, switchProject } from "./session.helper.ts";
+import { setOnlyShown } from "./shown.helper.ts";
 import { isFileBehind, snapshotProject } from "./snapshot.helper.ts";
 import { keepTie, toFileTie } from "./tie.helper.ts";
 
@@ -151,6 +155,42 @@ describe("a window beside others", () => {
       expect(keptCount("one")).toBe(2);
     });
 
+    it("should take what is being typed in a field under the command menu as typed too", async () => {
+      const [input, menu] = [document.createElement("input"), document.createElement("input")];
+
+      input.addEventListener("focusout", () => add("typed"));
+      document.body.append(input, menu);
+      input.focus();
+      holdFocus();
+      menu.focus();
+
+      expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+
+      await takeOver();
+      [input, menu].forEach(field => field.remove());
+
+      expect(keptCount("one")).toBe(2);
+    });
+
+    it("should keep nothing that only shows, and close the command menu it is gone through in", async () => {
+      const { beginGesture, cancelGesture, updateGesture } = useDocumentStore.getState();
+
+      add("b");
+      useDialogStore.getState().openMenu();
+      beginGesture("Change");
+      updateGesture(document => ({ ...document, textdraws: [] }));
+      setOnlyShown(() => {
+        setOnlyShown(null);
+        cancelGesture();
+      });
+      await takeOver();
+
+      expect(keptCount("one")).toBe(2);
+      expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
+      expect(useDialogStore.getState().menu).toBe(false);
+      expect(useProjectStore.getState().away).toBe(EAway.TAKEN);
+    });
+
     it("should keep what is changed while it is being kept too, before it answers", async () => {
       fake.onWrite = () => {
         fake.onWrite = null;
@@ -209,6 +249,20 @@ describe("a window beside others", () => {
       expect(useProjectStore.getState().away).toBe(EAway.TAKEN);
       expect(isLeavingUnsafe()).toBe(false);
       fake.full = false;
+    });
+
+    it("should not take what only shows for a change that is only here", async () => {
+      const { background, camera, screen, restore, setBackground } = useViewStore.getState();
+
+      setBackground({ ...background, kind: EBackground.CHECKERBOARD });
+      setOnlyShown(() => {
+        setOnlyShown(null);
+        restore(screen, camera, background);
+      });
+      locks.holdElsewhere(LOCK, true);
+      await vi.waitFor(() => expect(useProjectStore.getState().away).toBe(EAway.TAKEN));
+
+      expect(useViewStore.getState().background).toEqual(background);
     });
   });
 

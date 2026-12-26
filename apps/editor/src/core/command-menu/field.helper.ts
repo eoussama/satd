@@ -89,7 +89,7 @@ export function holdFocus(): void {
  * Tell the field that is held that it was left, when the focus is not back in it by now: it takes what was typed in it, or gives it up,
  * as it does whenever it is left. Without a field that is held nothing happens.
  */
-function releaseField(): void {
+export function releaseField(): void {
   const field = held;
 
   letGo();

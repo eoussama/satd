@@ -27,6 +27,7 @@ import { hasOnlyHere, keepEveryChange, leaveField } from "./autosave.helper.ts";
 import { saveProjectFile } from "./file.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { showKept, startProject } from "./session.helper.ts";
+import { putShownBack } from "./shown.helper.ts";
 import { toProjectFile } from "./tie.helper.ts";
 
 
@@ -77,17 +78,20 @@ function readName(): string {
  */
 function giveUp(id: string): void {
   const { id: current, projects, away, leave, report } = useProjectStore.getState();
-  const { closeSettings, closeCustoms, closeDialog, answer } = useDialogStore.getState();
+  const { closeSettings, closeCustoms, closeDialog, closeMenu, answer } = useDialogStore.getState();
 
   if (id !== current || away !== null) {
     return;
   }
+
+  putShownBack();
 
   const isUnkept = hasOnlyHere();
 
   left = isUnkept ? null : { id, mark: readProjectMark(), updatedAt: projects.find(project => project.id === id)?.updatedAt ?? 0 };
 
   answer(EAnswer.CANCEL);
+  closeMenu();
   closeSettings();
   closeCustoms();
   closeDialog();

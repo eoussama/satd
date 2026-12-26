@@ -28,7 +28,7 @@ import { parseAsideProject, toProjectRecord } from "../storage/projects.helper.t
 import { hasUnkeptChanges, isLeavingUnsafe, keepProject, watchProject } from "./autosave.helper.ts";
 import { createProject, parseProject } from "./project.helper.ts";
 import { startProject } from "./session.helper.ts";
-import { setOnlyShown } from "./shown.helper.ts";
+import { hasOnlyShown, setOnlyShown } from "./shown.helper.ts";
 
 
 
@@ -234,14 +234,14 @@ describe("keeping the project in the browser", () => {
 
       const { background, camera, screen, restore, setBackground } = useViewStore.getState();
 
-      setOnlyShown(true);
+      setOnlyShown(() => {});
       setBackground({ ...background, kind: EBackground.CHECKERBOARD });
       await vi.advanceTimersByTimeAsync(DELAY * 3);
 
       expect(fake.writes).toBe(1);
       expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVING);
 
-      setOnlyShown(false);
+      setOnlyShown(null);
       restore(screen, camera, background);
       await vi.advanceTimersByTimeAsync(DELAY);
 
@@ -253,17 +253,33 @@ describe("keeping the project in the browser", () => {
     it("should have nothing to write of what only showed", async () => {
       const { background, camera, screen, restore, setBackground } = useViewStore.getState();
 
-      setOnlyShown(true);
+      setOnlyShown(() => {});
       setBackground({ ...background, kind: EBackground.CHECKERBOARD });
 
       expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
 
-      setOnlyShown(false);
+      setOnlyShown(null);
       restore(screen, camera, background);
       await vi.advanceTimersByTimeAsync(DELAY * 2);
 
       expect(fake.writes).toBe(1);
       expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+    });
+
+    it("should have what only shows put back first when the project is to be kept right now", async () => {
+      const { background, camera, screen, restore, setBackground } = useViewStore.getState();
+
+      add("b");
+      setBackground({ ...background, kind: EBackground.CHECKERBOARD });
+      setOnlyShown(() => {
+        setOnlyShown(null);
+        restore(screen, camera, background);
+      });
+      await keepProject();
+
+      expect(hasOnlyShown()).toBe(false);
+      expect(kept()?.count).toBe(2);
+      expect(parseProject(kept()?.project ?? "")[1]?.editor.background).toEqual(background);
     });
 
     it("should not have an edit wait for the camera to rest", async () => {

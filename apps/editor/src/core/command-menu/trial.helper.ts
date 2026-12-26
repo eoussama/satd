@@ -165,7 +165,7 @@ export function openTrial(trial: TMenuTrial): IOpenTrial {
     putBack = null;
 
     if (back !== null) {
-      setOnlyShown(false);
+      setOnlyShown(null);
       quietly(back);
     }
   };
@@ -178,7 +178,7 @@ export function openTrial(trial: TMenuTrial): IOpenTrial {
           end();
         }
         else {
-          setOnlyShown(true);
+          setOnlyShown(end);
           quietly(() => {
             putBack ??= trial();
             show();

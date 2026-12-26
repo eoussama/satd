@@ -7,6 +7,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { releaseField } from "../command-menu/field.helper.ts";
 import { AUTOSAVE_DELAY, TEXT_WAIT } from "../consts/project.const.ts";
 import { PENDING_STORAGE_PREFIX } from "../consts/storage.const.ts";
 import { EAway } from "../enums/away.enum.ts";
@@ -17,7 +18,7 @@ import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { announceFailure, quietFailure, withdrawFailure } from "./failure.helper.ts";
 import { isSameContent, isSameMark, readProjectMark } from "./mark.helper.ts";
-import { hasOnlyShown } from "./shown.helper.ts";
+import { hasOnlyShown, putShownBack } from "./shown.helper.ts";
 import { isFileBehind, isFileUnsettled, isProjectKept, snapshotProject } from "./snapshot.helper.ts";
 
 
@@ -155,12 +156,15 @@ function startWaiting(rest: boolean): void {
  * looking at a project is not editing it.
  * It is not written over a version the browser kept later than this window knows of, which another window made:
  * that is said, and what this window has stays in it.
+ * Nothing that only shows is written: whoever has the project kept right now, as another window that takes it over, has that put back.
  * The text of the user's is brought to the document first, with the canvas free meanwhile. The window may be hidden or left before that is over:
  * what is put aside then has all of it written at once, and this goes on right after.
  *
  * @returns A promise that settles once the browser has kept the project, or has failed to
  */
 async function write(): Promise<void> {
+  putShownBack();
+
   if (!hasUnkeptChanges()) {
     return;
   }
@@ -235,12 +239,15 @@ export async function keepEveryChange(): Promise<void> {
 
 /**
  * @description
- * Take what is being typed in a field as typed, the way leaving the field does: the project has it only then
+ * Take what is being typed in a field as typed, the way leaving the field does: the project has it only then.
+ * So it is with a field that waits under the command menu.
  */
 export function leaveField(): void {
   if (document.activeElement instanceof HTMLElement) {
     document.activeElement.blur();
   }
+
+  releaseField();
 }
 
 /**
