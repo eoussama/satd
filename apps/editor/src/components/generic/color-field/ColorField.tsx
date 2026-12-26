@@ -13,6 +13,7 @@ import { PICKER_START } from "../../../core/consts/color.const.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
 import { Input } from "../../ui/input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover.tsx";
@@ -120,7 +121,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
       return;
     }
 
-    if (event.key === "Enter") {
+    if (isFieldEnter(event)) {
       event.preventDefault();
 
       if (commit()) {
