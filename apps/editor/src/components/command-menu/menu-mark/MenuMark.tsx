@@ -37,7 +37,7 @@ function MenuMark(props: IMenuMarkProps): TNullable<JSX.Element> {
       return <IssueMark severity={mark.severity} />;
 
     case EMenuMark.KIND:
-      return <KindIcon kind={mark.textdraw} className="size-3.5 shrink-0 text-muted-foreground" />;
+      return <KindIcon kind={mark.textdraw} className="size-3.5 shrink-0" />;
 
     case EMenuMark.MODEL:
       return isKnown ? <ModelPortrait key={mark.model} model={mark.model} className="size-6" /> : null;
