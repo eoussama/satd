@@ -33,6 +33,7 @@ import NumberProperty from "../number-property/NumberProperty.tsx";
 import PropertyRow from "../property-row/PropertyRow.tsx";
 import PropertySection from "../property-section/PropertySection.tsx";
 import SelectProperty from "../select-property/SelectProperty.tsx";
+import SolidNote from "../solid-note/SolidNote.tsx";
 import TextProperty from "../text-property/TextProperty.tsx";
 import ToggleProperty from "../toggle-property/ToggleProperty.tsx";
 
@@ -50,7 +51,7 @@ import ToggleProperty from "../toggle-property/ToggleProperty.tsx";
  * - Layout: the position, the letter size and the alignment.
  * - Text size: its two values, each called by what it means for the alignment and the font of what is selected,
  *   a right edge, a width or a height, and whether a click is taken, which the text size places.
- * - Appearance: the color, the box and its color, the outline and the shadow with which of the two is in effect,
+ * - Appearance: the color, with a note under it for a sprite the game draws solid whatever its alpha, the box and its color, the outline and the shadow with which of the two is in effect,
  *   the background color, and whether letters take their own width.
  * - Model preview: the model, how it is turned, how far the camera stands, and the colors of a vehicle.
  *   It comes right after the identity for a model preview, which is about nothing else, and last for anything else.
@@ -187,6 +188,8 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
         <PropertyRow label="Color">
           <ColorProperty textdraws={textdraws} field={COLOR_FIELDS.color} />
         </PropertyRow>
+
+        <SolidNote textdraws={textdraws} />
 
         <PropertyRow label="Box" ignored={ignored(EProperty.USE_BOX)}>
           <ToggleProperty textdraws={textdraws} field={TOGGLE_FIELDS.useBox} />

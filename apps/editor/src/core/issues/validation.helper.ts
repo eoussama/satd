@@ -4,6 +4,7 @@ import { validateDocument } from "@satd/model";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { usePreviewStore } from "../../state/preview.state.ts";
 import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
@@ -18,6 +19,7 @@ import { findClickIssues } from "./click.helper.ts";
 import { findLayoutIssues } from "./layout.helper.ts";
 import { findPreviewIssues } from "./preview.helper.ts";
 import { findScriptNotes, withoutComputedSprites } from "./script.helper.ts";
+import { findSpriteNotes } from "./sprite.helper.ts";
 import { findTextIssues } from "./text.helper.ts";
 
 
@@ -32,7 +34,8 @@ import { findTextIssues } from "./text.helper.ts";
  * which it does not know of, and then what only the layout of the document knows: which pictures the game has no texture
  * slot left for. That depends on which TextDraws are shown, so hiding one or showing it again validates as a change does.
  * Then comes what the user's own game has to say of the model previews, which is known a moment after each is rendered,
- * and last what is good to know of the texts, and of what the script a TextDraw was imported from computes.
+ * and last what is good to know of the texts, of the sprites the game draws solid, which is known of most once their textures were read,
+ * and of what the script a TextDraw was imported from computes.
  * The document as it is when the watching starts is validated at once.
  *
  * @param delay - How long the document has to stay as it is before it is validated, in milliseconds
@@ -41,7 +44,7 @@ import { findTextIssues } from "./text.helper.ts";
 export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
   let timer: TNullable<ReturnType<typeof setTimeout>> = null;
   let isStopped = false;
-  let known = { document: useDocumentStore.getState(), notes: usePreviewStore.getState().notes, settings: useExportStore.getState().settings };
+  let known = { document: useDocumentStore.getState(), notes: usePreviewStore.getState().notes, settings: useExportStore.getState().settings, revision: useGameStore.getState().revision };
 
   /**
    * @description
@@ -60,6 +63,7 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
       ...findLayoutIssues(readScreenLayout(), document.textdraws.map(textdraw => textdraw.id)),
       ...findPreviewIssues(document.textdraws, usePreviewStore.getState().notes, findLostCustoms(useCustomStore.getState().statuses)),
       ...findTextIssues(document.textdraws),
+      ...findSpriteNotes(readScreenLayout().list, document.textdraws),
       ...findScriptNotes(document.textdraws, settings),
     ].map(issue => ({ ...issue, message: showHidden(issue.message) })));
   };
@@ -73,13 +77,14 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
     const document = useDocumentStore.getState();
     const { notes } = usePreviewStore.getState();
     const { settings } = useExportStore.getState();
-    const isSame = document.history.present.state === known.document.history.present.state && document.hidden === known.document.hidden && notes === known.notes && settings === known.settings;
+    const { revision } = useGameStore.getState();
+    const isSame = document.history.present.state === known.document.history.present.state && document.hidden === known.document.hidden && notes === known.notes && settings === known.settings && revision === known.revision;
 
     if (isSame || useToolStore.getState().held !== null) {
       return;
     }
 
-    known = { document, notes, settings };
+    known = { document, notes, settings, revision };
 
     if (timer !== null) {
       clearTimeout(timer);
@@ -92,6 +97,7 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
     subscribeToSettledDocument(follow),
     usePreviewStore.subscribe(follow),
     useExportStore.subscribe(follow),
+    useGameStore.subscribe(follow),
   ];
 
   validate();
