@@ -237,5 +237,13 @@ test.describe("finding a layer", () => {
     await field.fill("");
     await expect(layer(page, "T2303")).toBeVisible();
     expect(Date.now() - started).toBeLessThan(3000);
+
+    // What is selected is in view again once all of the list is.
+    await page.evaluate("window.__SATD__.document.getState().select(['T100'])");
+    await expect(layer(page, "T100")).toBeInViewport();
+    await field.fill("buy");
+    await expect(layer(page, "T2295")).toBeInViewport();
+    await field.fill("");
+    await expect(layer(page, "T100")).toBeInViewport();
   });
 });
