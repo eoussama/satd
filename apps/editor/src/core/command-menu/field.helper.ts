@@ -1,13 +1,20 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { IPlace } from "../focus/keep.helper.ts";
+
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
+import { fillPlace, toPlace } from "../focus/keep.helper.ts";
+import { isReachable } from "../focus/stops.helper.ts";
+import { isKeyboardWorked, workKeyboard } from "../utils/keyboard.ts";
 
 
 
 /*
  * What becomes of the focus while the command menu is open, and of the field that is typed in.
  * What had the focus as the menu opened has it again as the menu closes, unless what was done from it has the focus then.
+ * Where it is gone by then, as a layer that was deleted from the menu, what is in its place has it, for whoever works from the keyboard.
+ * How the focus got where it is stays what it was as well: the keys that go through the menu move no focus in the editor.
  * A field takes what is typed in it, or gives it up, as it is left. The menu has the focus for a moment and gives it back,
  * and leaving a field for it is not leaving the field: it is not told, so that what was typed there is as it was.
  * It is told after all when the focus does not come back to it, because what was done from the menu has it somewhere else.
@@ -24,6 +31,18 @@ const MENU = "[data-command-menu]";
  * What had the focus as the menu opened, or null when nothing had it
  */
 let origin: TNullable<HTMLElement> = null;
+
+/**
+ * @description
+ * Where that was, or null when nothing had the focus
+ */
+let place: TNullable<IPlace> = null;
+
+/**
+ * @description
+ * Whether the editor was worked from the keyboard as the menu opened
+ */
+let wasWorked = false;
 
 /**
  * @description
@@ -76,6 +95,8 @@ export function holdFocus(): void {
 
   letGo();
   origin = field instanceof HTMLElement && field !== document.body ? field : null;
+  place = origin === null ? null : toPlace(origin);
+  wasWorked = isKeyboardWorked();
 
   if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
     held = field;
@@ -104,6 +125,7 @@ export function releaseField(): void {
  * Give the focus back to what had it before the menu, at once as the menu closes, so that the next key is for it already.
  * It stays where it is when what was done from the menu has it by then, as a field that opened, or is about to, as a dialog.
  * When nothing had it before the menu nothing has it, and the keys are the canvas's.
+ * What went away meanwhile gives it to what is in its place, as it does wherever a key makes it go.
  */
 export function returnFocus(): void {
   const { customs, dialog, question, settings } = useDialogStore.getState();
@@ -114,13 +136,22 @@ export function returnFocus(): void {
   const isInDialog = origin?.closest("[role='dialog']")?.hasAttribute("data-open") === true;
   const isAwaited = (!isInDialog && (settings || customs || dialog !== null)) || question !== null || usePropertiesStore.getState().asked !== null;
 
-  if (isFree && !isAwaited && origin?.isConnected === true) {
-    origin.focus({ preventScroll: true });
+  if (isFree && !isAwaited) {
+    if (origin !== null && isReachable(origin)) {
+      origin.focus({ preventScroll: true });
+    }
+    else if (place !== null && wasWorked) {
+      fillPlace(place);
+    }
+
+    workKeyboard(wasWorked);
   }
-  else if (isFree && active instanceof HTMLElement) {
+
+  if (isFree && active instanceof HTMLElement && document.activeElement === active) {
     active.blur();
   }
 
   origin = null;
+  place = null;
   releaseField();
 }

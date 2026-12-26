@@ -205,6 +205,30 @@ test.describe("the command menu", () => {
       expect((await readTextDraws(page))[0]?.position.x).toBeGreaterThan(from + 20);
     });
 
+    test("leaves the space bar to the canvas after a button was clicked, whatever keys went through it", async ({ page }) => {
+      await page.getByRole("banner").getByRole("button", { name: "Toggle layers panel" }).click();
+      await expect(page.getByRole("complementary", { name: "Layers" })).toBeHidden();
+
+      await openMenu(page);
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Escape");
+      await expect(page.locator(MENU)).toHaveCount(0);
+
+      await page.keyboard.down("Space");
+      await expect(page.getByRole("application", { name: "Canvas" })).toHaveCSS("cursor", "grab");
+      await page.keyboard.up("Space");
+      await expect(page.getByRole("complementary", { name: "Layers" })).toBeHidden();
+    });
+
+    test("gives the focus to what is in the place of what had it, when that goes away with what is done", async ({ page }) => {
+      await addTextDraw(page, "Box");
+      await page.getByRole("tab", { name: "Layers" }).click();
+      await page.keyboard.press("Tab");
+      await page.getByRole("listbox", { name: "Layers" }).focus();
+      await command(page, "delete", /^Delete, Edit/);
+      await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+    });
+
     test("closes a menu that is open, and gives the focus back to its button", async ({ page }) => {
       await page.getByRole("button", { name: "Edit", exact: true }).click();
       await expect(page.getByRole("menu")).toBeVisible();

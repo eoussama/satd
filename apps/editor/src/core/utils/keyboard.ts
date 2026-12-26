@@ -119,10 +119,13 @@ export function watchKeyboard(): () => void {
 
 /**
  * @description
- * Take the interface as worked from the keyboard, for a shortcut that moves the focus: a frame shows where it went
+ * Take the interface as worked from the keyboard, for a shortcut that moves the focus: a frame shows where it went.
+ * What had the keys for a moment and gives the focus back, as the command menu does, takes it as it was before.
+ *
+ * @param isWorked - Whether it is, which it is unless given
  */
-export function workKeyboard(): void {
-  setWorked(true);
+export function workKeyboard(isWorked: boolean = true): void {
+  setWorked(isWorked);
 }
 
 /**

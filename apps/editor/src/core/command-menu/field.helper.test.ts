@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { EAsk } from "../enums/ask.enum.ts";
+import { isKeyboardWorked, workKeyboard } from "../utils/keyboard.ts";
 import { holdFocus, returnFocus } from "./field.helper.ts";
 
 
@@ -35,6 +36,7 @@ describe("the focus while the command menu is open", () => {
 
   afterEach(() => {
     document.body.replaceChildren();
+    workKeyboard(false);
   });
 
   it("should leave a field without telling it, and be back in it without telling it either", () => {
@@ -125,19 +127,60 @@ describe("the focus while the command menu is open", () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it("should be nowhere when it was nowhere, or when what had it is gone", () => {
+  it("should be nowhere when it was nowhere", () => {
     holdFocus();
     input.focus();
     returnFocus();
 
     expect(document.activeElement).toBe(document.body);
+  });
 
-    field.focus();
+  it("should go to what is in the place of what had it once that is gone, and to the canvas where nothing is, for whoever works from the keyboard", () => {
+    put("<div data-slot='canvas' tabindex='0'></div>");
+
+    const panel = put("<div data-area='layers'><button>One</button><button>Two</button></div>");
+    const [one, two] = panel.querySelectorAll("button");
+
+    for (const [button, next] of [[one, two], [two, document.querySelector("[data-slot=canvas]")]] as const) {
+      button?.focus();
+      workKeyboard();
+      holdFocus();
+      input.focus();
+      button?.remove();
+      returnFocus();
+
+      expect(document.activeElement).toBe(next);
+    }
+  });
+
+  it("should be nowhere where what had it is gone after a press of the pointer", () => {
+    put("<div data-slot='canvas' tabindex='0'></div>");
+
+    const button = put("<div data-area='layers'><button>One</button></div>").querySelector("button");
+
+    button?.focus();
+    workKeyboard(false);
     holdFocus();
     input.focus();
-    field.remove();
+    button?.remove();
     returnFocus();
 
     expect(document.activeElement).toBe(document.body);
+  });
+
+  it("should be there the way it was, by a press or by a key, whatever went through the menu", () => {
+    const button = put("<button>One</button>");
+
+    for (const isWorked of [false, true]) {
+      button.focus();
+      workKeyboard(isWorked);
+      holdFocus();
+      input.focus();
+      workKeyboard(!isWorked);
+      returnFocus();
+
+      expect(document.activeElement).toBe(button);
+      expect(isKeyboardWorked()).toBe(isWorked);
+    }
   });
 });

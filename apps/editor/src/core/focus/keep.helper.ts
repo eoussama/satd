@@ -10,7 +10,7 @@ import { isReachable, listStops } from "./stops.helper.ts";
  * @description
  * What had the focus, and where it was: what can have the focus before it, in each thing it is in
  */
-interface IPlace {
+export interface IPlace {
 
   /**
    * @description
@@ -46,12 +46,12 @@ const BOUNDS = "[data-area], [data-area-start], [data-slot=dialog-content], [dat
 
 /**
  * @description
- * Note where something is among what can have the focus
+ * Note where something is among what can have the focus, for what is in its place to be found once it went away
  *
  * @param element - What has the focus
  * @returns Its place
  */
-function toPlace(element: Element): IPlace {
+export function toPlace(element: Element): IPlace {
   const bound = element.closest(BOUNDS);
   const path: Array<IPlace["path"][number]> = [];
   let root = bound === null ? null : element.parentElement;
@@ -89,6 +89,16 @@ function findHeir(place: IPlace): TNullable<HTMLElement> {
   }
 
   return null;
+}
+
+/**
+ * @description
+ * Give the focus to what is in the place of something that had it and went away, and to the canvas where nothing is in its part of the editor
+ *
+ * @param place - Where it was
+ */
+export function fillPlace(place: IPlace): void {
+  (findHeir(place) ?? (place.isInArea ? findCanvas() : null))?.focus({ preventScroll: true });
 }
 
 /**
@@ -134,7 +144,7 @@ export function keepFocus(): () => void {
     place = null;
 
     if (isLost && isKeyboardWorked()) {
-      (findHeir(lost) ?? (lost.isInArea ? findCanvas() : null))?.focus({ preventScroll: true });
+      fillPlace(lost);
     }
   });
 
