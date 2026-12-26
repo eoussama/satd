@@ -151,6 +151,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Search the list of layers
+   */
+  FIND_LAYER: "edit.find-layer",
+
+  /**
+   * @description
    * Copy the selected TextDraws to the clipboard and take them out of the document
    */
   CUT: "edit.cut",
