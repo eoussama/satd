@@ -483,11 +483,11 @@ test.describe("the view", () => {
           return range.getBoundingClientRect();
         });
 
-        return ranges.slice(1).map(({ left }, index) => Math.round(left - ranges[index].right));
+        return ranges.slice(1).map(({ left }, index) => left - ranges[index].right);
       })()`);
 
       expect(gaps).toHaveLength(3);
-      expect(Math.max(...gaps) - Math.min(...gaps), String(gaps)).toBeLessThanOrEqual(1);
+      expect(Math.max(...gaps) - Math.min(...gaps), String(gaps)).toBeLessThan(0.5);
     });
 
     test("says the same place, with the mark of the rulers on it, when a panel collapses beside a pointer that stays where it is", async ({ page }) => {
