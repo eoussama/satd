@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { SHEET_MAX_LENGTH } from "../consts/sheet.const.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
+import { isSheetShown } from "../panel/sheet.helper.ts";
 import * as engines from "./engine.helper.ts";
 import { isSheetFile, readSheetFile, showText } from "./open.helper.ts";
 
@@ -49,5 +51,12 @@ describe("a file of text", () => {
     showText();
 
     expect(useSettingsStore.getState().settings.panels.sheet.collapsed).toBe(false);
+  });
+
+  it("should be shown in place of the Pawn code", () => {
+    useSettingsStore.getState().setEditor({ sheetTab: ESheetTab.PAWN });
+    showText();
+
+    expect(isSheetShown(useSettingsStore.getState().settings, ESheetTab.TEXT)).toBe(true);
   });
 });

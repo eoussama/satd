@@ -6,6 +6,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { loadEngine, readKeptText, settleTyping, watchText } from "./engine.helper.ts";
 
 
@@ -34,6 +35,19 @@ describe("the way to the text of the document", () => {
     expect(useSheetStore.getState().said).toBeNull();
 
     useSettingsStore.getState().togglePanel(EPanel.SHEET);
+
+    await waitFor(() => expect(useSheetStore.getState().said?.reading.source).toBe("@name \"Untitled\";\n"));
+  });
+
+  it("should have none while the panel shows the Pawn code, until it is asked for the text", async () => {
+    stop = watchText();
+    useSettingsStore.getState().setEditor({ sheetTab: ESheetTab.PAWN });
+    useSettingsStore.getState().togglePanel(EPanel.SHEET);
+    await loadEngine();
+
+    expect(useSheetStore.getState().said).toBeNull();
+
+    useSettingsStore.getState().setEditor({ sheetTab: ESheetTab.TEXT });
 
     await waitFor(() => expect(useSheetStore.getState().said?.reading.source).toBe("@name \"Untitled\";\n"));
   });

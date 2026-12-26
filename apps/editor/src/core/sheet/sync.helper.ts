@@ -13,6 +13,8 @@ import { SHEET_LIVE, SHEET_LONG, SHEET_MANY, SHEET_MISSES, SHEET_PAUSE, SHEET_RE
 import { listIds } from "../document/id.helper.ts";
 import { carryTraces, forgetTraces } from "../document/trace.helper.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
+import { isSheetShown } from "../panel/sheet.helper.ts";
 import { findChange, findChanges } from "./diff.helper.ts";
 import { isSaid, toDocument } from "./document.helper.ts";
 import { describeWritten, OUTDATED_NOTE } from "./note.helper.ts";
@@ -37,7 +39,7 @@ import { writeSteps } from "./writing.helper.ts";
  * - In a document of hundreds of TextDraws a letter shows first, and the canvas goes along right after it.
  * - What changes the document anywhere else is written into the text as soon as the change is over, a slice at a time where it is a lot.
  *   While a drag goes on it is written several times a second, as long as that takes no more than a slice.
- * - With the panel closed nothing is written until somebody asks for the text, as keeping the project does.
+ * - With the panel closed, or the Pawn code in its place, nothing is written until somebody asks for the text, as keeping the project does.
  */
 
 /**
@@ -211,12 +213,12 @@ function stopShowing(): void {
 
 /**
  * @description
- * Check if the panel of the text shows
+ * Check if the text shows in its panel
  *
- * @returns True if it is open, false while it is closed
+ * @returns True if it does, false while the panel is closed or shows something else
  */
 function isShown(): boolean {
-  return !useSettingsStore.getState().settings.panels[EPanel.SHEET].collapsed;
+  return isSheetShown(useSettingsStore.getState().settings, ESheetTab.TEXT);
 }
 
 /**
@@ -695,7 +697,7 @@ export function watchSheet(): () => void {
 
   /**
    * @description
-   * Take what was typed as the window is hidden or left
+   * Take what was typed as the window is hidden or left, or the text goes behind another tab
    */
   const onLeave = (): void => {
     if (useSheetStore.getState().draft !== null) {
@@ -711,19 +713,20 @@ export function watchSheet(): () => void {
       }
     }),
     useSettingsStore.subscribe((state, previous) => {
-      const [panel, before] = [state.settings.panels[EPanel.SHEET], previous.settings.panels[EPanel.SHEET]];
+      const [isOpen, wasOpen] = [state, previous].map(({ settings }) => !settings.panels[EPanel.SHEET].collapsed);
+      const [shows, showed] = [state, previous].map(({ settings }) => isSheetShown(settings, ESheetTab.TEXT));
 
-      if (panel.collapsed === before.collapsed) {
-        return;
-      }
-
-      if (!panel.collapsed) {
+      if (shows && !showed) {
         followSoon();
       }
-      else if (isTyped()) {
+      else if (isOpen && showed && !shows) {
+        // The text stays as it is behind the other tab, with what was typed in it taken: what the other tab shows goes by the document.
+        onLeave();
+      }
+      else if (!isOpen && wasOpen && isTyped()) {
         settleSheet();
       }
-      else {
+      else if (!isOpen && wasOpen) {
         useSheetStore.getState().open(null);
       }
     }),

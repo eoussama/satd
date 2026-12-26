@@ -1,5 +1,6 @@
 import type { IDocument } from "@satd/model";
 
+import type { TSheetTab } from "../enums/sheet-tab.enum.ts";
 import type { ISheetTyping } from "../types/sheet.type.ts";
 
 import { printSheet } from "@satd/dsl";
@@ -12,6 +13,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { SHEET_LIVE, SHEET_MANY, SHEET_MISSES, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE } from "../consts/sheet.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { findChange } from "./diff.helper.ts";
 import { OUTDATED_NOTE } from "./note.helper.ts";
 import { pickFromSheet, settleSheet, typeSheet, watchSheet } from "./sync.helper.ts";
@@ -590,6 +592,67 @@ describe("the text and the document", () => {
       useSettingsStore.getState().togglePanel(EPanel.SHEET);
 
       expect(ids()).toEqual(["back"]);
+    });
+  });
+
+  describe("behind another tab of the panel", () => {
+    /**
+     * @description
+     * Show a tab of the panel
+     *
+     * @param sheetTab - The tab
+     */
+    const show = (sheetTab: TSheetTab): void => {
+      useSettingsStore.getState().setEditor({ sheetTab });
+    };
+
+    it("should not begin until it is shown", () => {
+      show(ESheetTab.PAWN);
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+      stop = watchSheet();
+      useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [createTextDraw({ id: "a", name: "a" })] }));
+
+      expect(useSheetStore.getState().said).toBeNull();
+
+      show(ESheetTab.TEXT);
+
+      expect(text()).toBe(printSheet(useDocumentStore.getState().history.present.state));
+    });
+
+    it("should be left as it is, and brought to the document once it is shown again", () => {
+      open();
+      show(ESheetTab.PAWN);
+      useDocumentStore.getState().change("Set", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, outline: 3 })) }));
+
+      expect(text()).toBe(SOURCE);
+
+      show(ESheetTab.TEXT);
+
+      expect(text()).toContain("back { use-box: true; outline: 3; }");
+      expect(text()).toContain("// inside");
+    });
+
+    it("should have taken what was half typed as it went there", () => {
+      open();
+      type("title {", "title ");
+
+      expect(ids()).toEqual(["back", "title"]);
+
+      show(ESheetTab.PAWN);
+
+      expect(ids()).toEqual(["back"]);
+    });
+
+    it("should be let go of with the panel when nothing of it was typed", () => {
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+      stop = watchSheet();
+      show(ESheetTab.PAWN);
+
+      expect(useSheetStore.getState().said).not.toBeNull();
+
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+
+      expect(useSheetStore.getState().said).toBeNull();
     });
   });
 

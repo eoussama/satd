@@ -3,15 +3,16 @@ import type { TNullable } from "@eoussama/core";
 import { tryCatch } from "@eoussama/core";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
-import { EPanel } from "../enums/panel.enum.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { isSheetShown } from "../panel/sheet.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 
 
 
 /*
  * The way to what keeps the text and the document one (sync.helper.ts), which is loaded once somebody has a use for a text:
- * the panel is opened, or a project that was kept with one is. Until then the editor carries none of it.
+ * it is shown in its panel, or a project that was kept with one is. Until then the editor carries none of it.
  */
 
 /**
@@ -100,10 +101,10 @@ export function watchText(): () => void {
 
   /**
    * @description
-   * Load the engine and start it, once the panel is open or the project has a text
+   * Load the engine and start it, once the panel shows the text or the project has one
    */
   const begin = (): void => {
-    const isUsed = !useSettingsStore.getState().settings.panels[EPanel.SHEET].collapsed || useSheetStore.getState().kept !== null;
+    const isUsed = isSheetShown(useSettingsStore.getState().settings, ESheetTab.TEXT) || useSheetStore.getState().kept !== null;
 
     if (!isUsed || isLoading || stop !== null) {
       return;
@@ -120,9 +121,9 @@ export function watchText(): () => void {
     });
   };
 
-  // One that could not be loaded is asked for again when the panel is opened again, and not at every change of a setting.
+  // One that could not be loaded is asked for again when the text is shown again, and not at every change of a setting.
   const unsubscribes = [
-    useSettingsStore.subscribe((state, previous) => state.settings.panels[EPanel.SHEET].collapsed !== previous.settings.panels[EPanel.SHEET].collapsed && begin()),
+    useSettingsStore.subscribe((state, previous) => isSheetShown(state.settings, ESheetTab.TEXT) !== isSheetShown(previous.settings, ESheetTab.TEXT) && begin()),
     useSheetStore.subscribe((state, previous) => state.kept !== previous.kept && begin()),
   ];
 
