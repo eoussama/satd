@@ -45,7 +45,7 @@ describe("the property row", () => {
     const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Box color" });
 
     expect(row?.contains(screen.getByText("Box color"))).toBe(true);
-    expect(["opacity-50", "hover:opacity-100", "focus-within:opacity-100"].every(name => row?.classList.contains(name))).toBe(true);
+    expect(["opacity-50", "hover:opacity-100", "focus-within:opacity-100", "contrast-more:opacity-100"].every(name => row?.classList.contains(name))).toBe(true);
     expect(input.disabled).toBe(false);
   });
 

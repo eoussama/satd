@@ -69,7 +69,9 @@ test.describe("every screen, for everybody", () => {
     await expect(page.getByRole("list", { name: "Issues" })).toBeVisible();
     await expectAccessible(page, "the issues");
 
-    // What the game ignores is in the panel too when the settings ask for it.
+    // What the game ignores is in the panel too when the settings ask for it. It is dimmed as a whole there, for the eye to pass over it,
+    // but for whoever asks the system for more contrast.
+    await page.emulateMedia({ contrast: "more" });
     await page.evaluate("window.__SATD__.settings.getState().setEditor({ showIgnored: true })");
     await page.getByRole("tab", { name: "Layers" }).click();
     await layer(page, "Logo").click();
