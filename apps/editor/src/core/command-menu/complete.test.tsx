@@ -170,8 +170,9 @@ describe("everything the editor does and sets, in the command menu", () => {
       const names = Array.from(container.querySelectorAll("input[aria-label], textarea[aria-label], [role=combobox][aria-label], [role=switch][aria-label]"), element => element.getAttribute("aria-label") ?? "");
       const words = listOwnItems().filter(item => item.group === EMenuGroup.PROPERTIES).flatMap(item => [item.title, ...item.words?.split(", ") ?? []]).map(name => name.toLowerCase());
 
+      // A field that is called by two names, such as "Right edge, text size X", is found by each of them.
       expect(names.length).toBeGreaterThan(8);
-      expect(names.filter(name => !words.includes(name.toLowerCase())), "the command menu has nothing under these names: core/command-menu/property.helper.ts").toEqual([]);
+      expect(names.filter(name => !name.toLowerCase().split(", ").every(part => words.includes(part))), "the command menu has nothing under these names: core/command-menu/property.helper.ts").toEqual([]);
     });
 
     it("should have every number, color and switch the properties are made of", () => {

@@ -301,7 +301,7 @@ const VEHICLE_CONTROLS: ReadonlyArray<TMenuControl> = [toVehicleColor(NUMBER_FIE
  * The model of a preview, picked among all there are or typed as a number
  */
 const MODEL_CONTROL: IMenuChoice = {
-  ...toBase(EProperty.PREVIEW, "model", { title: NUMBER_FIELDS.model.title, words: "vehicle, car, skin, weapon, object, number, id" }),
+  ...toBase(EProperty.PREVIEW, "model", { title: "Model", words: `${NUMBER_FIELDS.model.title}, vehicle, car, skin, weapon, object, number, id` }),
   kind: EMenuControl.CHOICE,
   placeholder: "Search by name or number",
   options: toModelOptions(
