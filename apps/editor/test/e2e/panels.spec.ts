@@ -41,32 +41,37 @@ test.describe("the panels", () => {
     await expect(page.getByRole("status")).toBeVisible();
   });
 
-  test("collapse from the top bar, and leave their room to the stage", async ({ page }) => {
+  test("collapse from the bar over the stage, and leave their room to it", async ({ page }) => {
     const layers = page.getByRole("complementary", { name: "Layers" });
     const stage = page.getByRole("main");
     const before = await widthOf(stage);
 
-    // The top bar has the button. One in the panel is only there where the panel lies over the stage.
-    await expect(layers.getByRole("button", { name: "Toggle layers panel" })).toBeHidden();
-    await page.getByRole("banner").getByRole("button", { name: "Toggle layers panel" }).click();
+    await page.getByRole("button", { name: "Toggle layers panel" }).click();
 
     await expect(layers).toBeHidden();
     expect(await widthOf(stage)).toBe(before + 264);
-    expect((await stage.boundingBox())!.x).toBe(0);
+    // The toolbox stands before it.
+    expect((await stage.boundingBox())!.x).toBe(44);
   });
 
-  test("have a button of their own to collapse them in a window so narrow that they lie over the stage", async ({ page }) => {
+  test("lie over the stage in a narrow window, under the bar with their buttons and beside the toolbox", async ({ page }) => {
     await page.setViewportSize({ width: 600, height: 700 });
 
     const properties = page.getByRole("complementary", { name: "Properties" });
+    const layers = page.getByRole("complementary", { name: "Layers" });
 
-    await properties.getByRole("button", { name: "Toggle properties panel" }).click();
+    expect(await widthOf(page.getByRole("main"))).toBe(600 - 44);
+    expect((await layers.boundingBox())!.x).toBe(44);
+
+    await page.getByRole("button", { name: "Toggle properties panel" }).click();
     await expect(properties).toBeHidden();
+    await page.getByRole("button", { name: "Toggle layers panel" }).click();
+    await expect(layers).toBeHidden();
   });
 
-  test("collapse and open again from the top bar, where the button shows whether the panel is open", async ({ page }) => {
+  test("collapse and open again from the bar over the stage, where the button shows whether the panel is open", async ({ page }) => {
     const properties = page.getByRole("complementary", { name: "Properties" });
-    const toggle = page.getByRole("banner").getByRole("button", { name: "Toggle properties panel" });
+    const toggle = page.getByRole("button", { name: "Toggle properties panel" });
 
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
 
@@ -81,9 +86,9 @@ test.describe("the panels", () => {
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("hand the focus to the button of the top bar when they collapse with it, so the keyboard keeps its place", async ({ page }) => {
+  test("hand the focus to the button over the stage when they collapse with it, so the keyboard keeps its place", async ({ page }) => {
     const layers = page.getByRole("complementary", { name: "Layers" });
-    const toggle = page.getByRole("banner").getByRole("button", { name: "Toggle layers panel" });
+    const toggle = page.getByRole("button", { name: "Toggle layers panel" });
 
     await layers.getByRole("tab", { name: "Layers" }).focus();
     await page.keyboard.press("ControlOrMeta+Shift+1");
@@ -197,16 +202,16 @@ test.describe("the panels", () => {
 
   test("stay as they were left after the page is loaded again", async ({ page }) => {
     await drag(page, page.getByRole("separator", { name: "Resize layers panel" }), 72);
-    await page.getByRole("banner").getByRole("button", { name: "Toggle properties panel" }).click();
+    await page.getByRole("button", { name: "Toggle properties panel" }).click();
 
     await page.reload();
 
     await expect(page.getByRole("complementary", { name: "Layers" })).toBeVisible();
     expect(await widthOf(page.getByRole("complementary", { name: "Layers" }))).toBe(336);
     await expect(page.getByRole("complementary", { name: "Properties" })).toBeHidden();
-    await expect(page.getByRole("banner").getByRole("button", { name: "Toggle properties panel" })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("button", { name: "Toggle properties panel" })).toHaveAttribute("aria-pressed", "false");
 
-    await page.getByRole("banner").getByRole("button", { name: "Toggle properties panel" }).click();
+    await page.getByRole("button", { name: "Toggle properties panel" }).click();
     await page.reload();
 
     await expect(page.getByRole("complementary", { name: "Properties" })).toBeVisible();

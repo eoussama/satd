@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
-import { addTextDraw, canvasToWindow, property, readSelection, readTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasToWindow, property, readSelection, readTextDraws, tool } from "./helpers/document.helper.ts";
 import { findScreen, readPixels } from "./helpers/pixels.helper.ts";
 import { readCamera, readPosition, readScreen, readStage, readStageCursor, toWindow, toWorld } from "./helpers/stores.helper.ts";
 
@@ -317,9 +317,9 @@ test.describe("the canvas", () => {
     });
 
     test("pans with Space after a button of the top bar was clicked, and does not click it again", async ({ page }) => {
-      await page.getByRole("button", { name: "Hand tool" }).click();
-      await page.getByRole("button", { name: "Hand tool" }).click();
-      await expect(page.getByRole("button", { name: "Hand tool" })).toHaveAttribute("aria-pressed", "false");
+      await tool(page, "Hand").click();
+      await tool(page, "Hand").click();
+      await expect(tool(page, "Hand")).toHaveAttribute("aria-pressed", "false");
 
       const before = await readCamera(page);
 
@@ -328,11 +328,11 @@ test.describe("the canvas", () => {
       await page.keyboard.up("Space");
 
       expect((await readCamera(page)).x).toBeCloseTo(before.x - 50 / before.zoom, 6);
-      await expect(page.getByRole("button", { name: "Hand tool" })).toHaveAttribute("aria-pressed", "false");
+      await expect(tool(page, "Hand")).toHaveAttribute("aria-pressed", "false");
     });
 
     test("takes Space for the hand alone over the canvas, and never presses the button a click left the focus on", async ({ page }) => {
-      const hand = page.getByRole("button", { name: "Hand tool" });
+      const hand = tool(page, "Hand");
 
       await hand.click();
       await expect(hand).toBeFocused();
@@ -358,7 +358,7 @@ test.describe("the canvas", () => {
     });
 
     test("leaves Space to the button the Tab key brought the focus to, which it presses", async ({ page }) => {
-      const hand = page.getByRole("button", { name: "Hand tool" });
+      const hand = tool(page, "Hand");
 
       await page.getByRole("button", { name: "Edit" }).focus();
       await page.keyboard.press("Tab");
@@ -392,7 +392,7 @@ test.describe("the canvas", () => {
 
   test.describe("the hand tool", () => {
     test("is turned on with H or from the top bar, and pans with a drag of the main button", async ({ page }) => {
-      const hand = page.getByRole("button", { name: "Hand tool" });
+      const hand = tool(page, "Hand");
       const before = await readCamera(page);
 
       await page.keyboard.press("h");
@@ -418,7 +418,7 @@ test.describe("the canvas", () => {
     });
 
     test("is named in a tooltip, with its shortcut", async ({ page }) => {
-      await page.getByRole("button", { name: "Hand tool" }).hover();
+      await tool(page, "Hand").hover();
 
       await expect(page.getByText(/^Hand toolH$/)).toBeVisible();
     });
@@ -500,7 +500,7 @@ test.describe("the canvas", () => {
       const before = await toWindow(page, { x: 0, y: 0 });
       const { zoom } = await readCamera(page);
 
-      await page.getByRole("banner").getByRole("button", { name: "Toggle layers panel" }).click();
+      await page.getByRole("button", { name: "Toggle layers panel" }).click();
       await expect.poll(async () => (await readStage(page)).x).toBe(0);
 
       const after = await toWindow(page, { x: 0, y: 0 });

@@ -9,7 +9,7 @@ import { EAlignment, EFont, EScope } from "@satd/model";
 import { codeField, openPawn, readCode, readPawn, SCRIPT_FIELD } from "./helpers/code.helper.ts";
 import { layer, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { dropFolder } from "./helpers/game.helper.ts";
-import { openEditor, pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
+import { openEditor, pickFromMenu, toast } from "./helpers/project.helper.ts";
 
 
 
@@ -66,7 +66,7 @@ test.describe("the import from Pawn", () => {
   test("shows what pasted code creates before anything changes, and adds it as one step, selected", async ({ page }) => {
     await setTextDraws(page, [{ name: "gLogo" }]);
     await page.evaluate(`navigator.clipboard.writeText(${JSON.stringify(SCRIPT)})`);
-    await pickFromDocumentMenu(page, /^Import from Pawn/);
+    await pickFromMenu(page, /^Import from Pawn/);
     await expect(codeField(page)).toBeFocused();
     await page.keyboard.press("ControlOrMeta+v");
 
@@ -148,11 +148,11 @@ test.describe("the import from Pawn", () => {
     await expect(dialog).toHaveCount(0);
 
     // The code is still there when the dialog opens again.
-    await pickFromDocumentMenu(page, /^Import from Pawn/);
+    await pickFromMenu(page, /^Import from Pawn/);
     await expect.poll(() => readCode(dialog)).toBe(SCRIPT);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^Document/ })).toBeFocused();
+    await expect(page.getByRole("button", { name: "File", exact: true })).toBeFocused();
 
     await page.evaluate("navigator.clipboard.writeText('Clock = TextDrawCreate(1.0, 2.0, \"12:00\");')");
     await page.mouse.move(8, 8);

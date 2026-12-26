@@ -8,7 +8,7 @@ import { createDocument, createTextDraw, readDocument } from "@satd/model";
 
 import { addTextDraw, readSteps, readTextDraws } from "./helpers/document.helper.ts";
 import { buildPng } from "./helpers/game.helper.ts";
-import { nameNextFile, openEditor, openRecent, pickFromDocumentMenu, readPrivateFile, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers, withPrivateFiles, writePrivateFile } from "./helpers/project.helper.ts";
+import { nameNextFile, onTab, openEditor, openRecent, pickFromMenu, readPrivateFile, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers, withPrivateFiles, writePrivateFile } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 
 
@@ -70,14 +70,14 @@ async function saveTo(page: Page, path: string): Promise<string> {
 
 /**
  * @description
- * Open a file from the document menu, where the browser asks for it through a file input
+ * Open a file from the File menu, where the browser asks for it through a file input
  *
  * @param page - The page the editor is on
  * @param path - The file to open
  * @returns A promise that settles once the file was handed to the editor
  */
 async function openFrom(page: Page, path: string): Promise<void> {
-  await page.getByRole("button", { name: /^Document/ }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click();
 
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: /^Open file/ }).click()]);
 
@@ -112,20 +112,20 @@ test.describe("the file of a project", () => {
     expect(saved.document.textdraws[0]?.letterSize).toEqual({ x: 0.48, y: 1.12 });
     expect(saved.editor.screen).toEqual({ width: 1920, height: 1080 });
 
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     await openFrom(page, path);
 
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     await expect(page.getByRole("status")).toHaveText("2 TextDraws, 1 selected");
     await expect(saveStatus(page)).toHaveText("Saved to speedometer.satd.json");
     expect(await readTextDraws(page)).toEqual(textdraws);
 
     // The file is of the project it was saved from, which it went back to: there is no second one, and the two stay tied.
     await page.reload();
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     await expect(saveStatus(page)).toHaveText("Saved to speedometer.satd.json");
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
     await expect(page.getByRole("menuitem", { name: "No other project" })).toBeVisible();
   });
@@ -195,7 +195,7 @@ test.describe("the file of a project", () => {
 
     await expect(toast(page, "cut.satd.json was not opened. There is no SATD project in it, or a part of it is missing.")).toBeVisible();
 
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     await expect(saveStatus(page)).toHaveText("Saved");
     expect(await readTextDraws(page)).toEqual(before.textdraws);
     expect(await readSteps(page)).toBe(before.steps);
@@ -219,7 +219,7 @@ test.describe("the file of a project", () => {
     }));
     await openFrom(page, far);
 
-    await expect(page.getByRole("button", { name: "Document Far" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Far");
     expect(await readCamera(page)).toEqual(fitted);
 
     // Rulers that count from that far never finished a frame, and nothing answered from then on.
@@ -245,7 +245,7 @@ test.describe("the file of a project", () => {
     await drag(page, "drop", ["dropped.satd.json", text]);
 
     await expect(page.locator("[data-slot=drop-overlay]")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Document Dropped" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Dropped");
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     await expect(page.getByRole("button", { name: /^Target screen/ })).toContainText("1280 × 720");
     await expect(saveStatus(page)).toHaveText("Saved to dropped.satd.json");
@@ -260,14 +260,14 @@ test.describe("the file of a project", () => {
       return path;
     }));
 
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
 
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: /^Open file/ }).click()]);
 
     expect(chooser.isMultiple()).toBe(true);
     await chooser.setFiles(paths);
 
-    await expect(page.getByRole("button", { name: "Document Hud" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Hud");
     await expect(page.locator("[data-slot=tab-name]")).toHaveText(["Hud", "Menu", "Radar"]);
 
     // One that is open already is gone to, and has no second tab.
@@ -284,7 +284,7 @@ test.describe("the file of a project", () => {
 
     await expect(page.getByRole("dialog", { name: "Import from Pawn" })).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "Document Hud" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Hud");
     await expect(page.locator("[data-slot=background-picture]")).toHaveText("server.png");
     await expect(toast(page, "notes.md was not opened.")).toBeVisible();
 
@@ -299,7 +299,7 @@ test.describe("the file of a project", () => {
 
     const question = page.getByRole("alertdialog", { name: "Save the changes to Untitled.satd.json?" });
 
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     await expect(page.getByRole("tab", { name: "Untitled, its file is behind" })).toBeVisible();
 
@@ -314,13 +314,13 @@ test.describe("the file of a project", () => {
     // Saving first writes the file, and then closes.
     await tab(page, "Untitled").click();
     await expect(page.getByRole("status")).toHaveText(/^2 TextDraws/);
-    await pickFromDocumentMenu(page, /^Close project/);
+    await pickFromMenu(page, /^Close project/);
 
     const [download] = await Promise.all([page.waitForEvent("download"), question.getByRole("button", { name: "Save", exact: true }).click()]);
 
     expect(download.suggestedFilename()).toBe("Untitled.satd.json");
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
-    await expect(page.locator("[data-area=tabs]")).toHaveCount(0);
+    await expect(page.locator("[data-tab]")).toHaveCount(1);
     await expect(saveStatus(page)).toHaveText("Saved");
   });
 
@@ -330,11 +330,11 @@ test.describe("the file of a project", () => {
     await saveTo(page, testInfo.outputPath("first.satd.json"));
     await addTextDraw(page, "Box");
 
-    await pickFromDocumentMenu(page, /^Close project/);
+    await pickFromMenu(page, /^Close project/);
     await page.getByRole("alertdialog").getByRole("button", { name: "Don't save" }).click();
 
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
     await expect(page.getByRole("menuitem", { name: /^Speedometer\s*2 TextDraws/ })).toBeVisible();
   });
@@ -416,16 +416,16 @@ test.describe("a browser that writes back to files", () => {
     await page.keyboard.press("ControlOrMeta+s");
     await expect(saveStatus(page)).toHaveText("Saved to shared.satd.json");
 
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await addTextDraw(page, "Box");
     await renameDocument(page, "Menu");
     await tab(page, "Hud").click({ button: "middle" });
-    await expect(page.locator("[data-area=tabs]")).toHaveCount(0);
+    await expect(page.locator("[data-tab]")).toHaveCount(1);
     await page.keyboard.press("ControlOrMeta+s");
     await expect(saveStatus(page)).toHaveText("Saved to shared.satd.json");
 
     await page.keyboard.press("Alt+Shift+z");
-    await expect(page.getByRole("button", { name: "Document Hud" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Hud");
     await expect(saveStatus(page)).toHaveText("Saved");
   });
 });
@@ -446,7 +446,7 @@ test.describe("a file of a project the browser has", () => {
     await page.keyboard.press("ControlOrMeta+o");
     await expect(toast(page, "Speedometer is open already, just as Speedometer.satd.json has it")).toBeVisible();
 
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await addTextDraw(page, "Sprite");
     await waitUntilSaved(page);
     await page.reload();
@@ -454,7 +454,7 @@ test.describe("a file of a project the browser has", () => {
     await nameNextFile(page, "Speedometer.satd.json");
     await page.keyboard.press("ControlOrMeta+o");
 
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     await expect(page.getByRole("status")).toHaveText("2 TextDraws");
     await expect(saveStatus(page)).toHaveText("Saved to Speedometer.satd.json");
     expect(await page.evaluate("window.__SATD__.project.getState().projects.length")).toBe(2);
@@ -513,11 +513,11 @@ test.describe("a file of a project the browser has", () => {
   });
 
   test("is not written over by the undo of its deletion, once it was opened again from the file and changed", async ({ page }) => {
-    await pickFromDocumentMenu(page, /^Delete/);
+    await pickFromMenu(page, /^Delete/);
     await page.getByRole("alertdialog", { name: "Delete Speedometer?" }).getByRole("button", { name: "Delete" }).click();
-    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Untitled");
     await page.keyboard.press("ControlOrMeta+o");
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     await addTextDraw(page, "Sprite");
     await toast(page, "Deleted Speedometer").getByRole("button", { name: "Undo" }).click();
 
