@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { createTextDraw, EFont } from "@satd/model";
 
-import { readStop, walk } from "./helpers/access.helper.ts";
+import { readEdges, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openText, readText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { openEditor, openSettings, toast } from "./helpers/project.helper.ts";
@@ -120,6 +120,18 @@ test.describe("the editor without a mouse", () => {
     expect(places).toEqual([...places].sort((first, second) => first - second));
     expect(stops.filter(stop => !stop.isFramed).map(stop => stop.name)).toEqual([]);
     expect(stops.filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
+  });
+
+  test("shows the frame around the canvas and around code whole, over the numbers of the lines too", async ({ page }) => {
+    await setTextDraws(page, ICONS);
+    await openText(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await press(page, "Shift+F6");
+    await expect(codeField(page, "Text of the document")).toBeFocused();
+    expect(new Set(await readEdges(page.locator(".cm-editor")))).toEqual(new Set(["143, 139, 255"]));
+
+    await press(page, "F6");
+    expect(new Set(await readEdges(page.getByRole("application", { name: "Canvas" })))).toEqual(new Set(["143, 139, 255"]));
   });
 
   test("goes from part to part with F6 and back with Shift, out of a field and into a toast too", async ({ page }) => {

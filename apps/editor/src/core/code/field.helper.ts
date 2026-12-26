@@ -53,7 +53,8 @@ function tint(share: number): string {
 const LOOK: Extension = EditorView.theme({
   "&.cm-editor": { height: "100%", backgroundColor: "var(--stage)", color: "var(--foreground)", fontSize: "12px" },
   "&.cm-focused": { outline: "none" },
-  "[data-keyboard] &.cm-focused": { outline: "2px solid var(--ring)", outlineOffset: "-2px" },
+  // The frame of the focus lies over the numbers of the lines and the search too, which an outline of the field would be under.
+  "[data-keyboard] &.cm-focused::after": { position: "absolute", inset: "0", zIndex: "301", border: "2px solid var(--ring)", content: "''", pointerEvents: "none" },
   ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: `${CODE_LINE_HEIGHT}px`, overscrollBehavior: "contain" },
   ".cm-content": { padding: `${CODE_PADDING}px 0`, caretColor: "var(--foreground)", cursor: "text", userSelect: "text" },
   ".cm-line": { padding: "0 16px 0 6px" },

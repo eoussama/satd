@@ -1,7 +1,9 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect } from "@playwright/test";
+
+import { readShown } from "./game.helper.ts";
 
 
 
@@ -121,10 +123,31 @@ export async function readStop(page: Page): Promise<IStop | null> {
 
     return {
       name: (element.getAttribute("role") ?? element.tagName.toLowerCase()) + " " + label,
-      isFramed: hasFrame(row) || hasFrame(row, "::after") || [element.parentElement, element.closest(".cm-editor")].some(parent => parent !== null && hasFrame(parent)),
+      isFramed: hasFrame(row) || hasFrame(row, "::after") || [element.parentElement, element.closest(".cm-editor")].some(parent => parent !== null && (hasFrame(parent) || hasFrame(parent, "::after"))),
       isInView: top !== null && (row.contains(top) || top.contains(row)),
     };
   })()`);
+}
+
+/**
+ * @description
+ * Read what is drawn at the very edge of something, in the middle of each side, as the browser shows it.
+ * That a frame is asked for does not say that it is seen: something in it can lie over it, and a contrast theme can draw it in a color of its own.
+ *
+ * @param element - What has the frame
+ * @returns The red, green and blue at the top, the right, the bottom and the left, each as three numbers with commas between them
+ */
+export async function readEdges(element: Locator): Promise<Array<string>> {
+  const { x, y, width, height } = (await element.boundingBox())!;
+  const [left, top, right, bottom] = [Math.round(x), Math.round(y), Math.round(x + width) - 1, Math.round(y + height) - 1];
+  const [middle, center] = [Math.round(x + width / 2), Math.round(y + height / 2)];
+  const edges: Array<string> = [];
+
+  for (const place of [{ x: middle, y: top }, { x: right, y: center }, { x: middle, y: bottom }, { x: left, y: center }]) {
+    edges.push((await readShown(element.page(), { ...place, width: 1, height: 1 })).slice(0, 3).join(", "));
+  }
+
+  return edges;
 }
 
 /**
