@@ -547,6 +547,24 @@ export const ECommand = {
 
   /**
    * @description
+   * Make a level guide at a place that is typed
+   */
+  NEW_HORIZONTAL_GUIDE: "view.new-horizontal-guide",
+
+  /**
+   * @description
+   * Make an upright guide at a place that is typed
+   */
+  NEW_VERTICAL_GUIDE: "view.new-vertical-guide",
+
+  /**
+   * @description
+   * Delete every guide
+   */
+  REMOVE_GUIDES: "view.remove-guides",
+
+  /**
+   * @description
    * Turn snapping on or off
    */
   TOGGLE_SNAPPING: "view.toggle-snapping",

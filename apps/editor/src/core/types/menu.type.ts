@@ -574,6 +574,21 @@ export interface IMenuNumbers extends IMenuControlBase {
 
   /**
    * @description
+   * What the field says while nothing is typed in it, where there is no value that is set now. It is that value unless given.
+   */
+  readonly placeholder?: string;
+
+  /**
+   * @description
+   * Say what the row of the numbers that are typed does. It sets something to them unless given.
+   *
+   * @param written - The numbers, in words
+   * @returns The words of the row
+   */
+  readonly phrase?: (written: string) => string;
+
+  /**
+   * @description
    * Whether the number is a percentage. What is typed with the sign of one is only taken where it is.
    */
   readonly isPercent?: boolean;

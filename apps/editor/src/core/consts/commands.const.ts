@@ -23,6 +23,7 @@ import { handToolCommand } from "../commands/hand-tool.command.ts";
 import { importPawnCommand } from "../commands/import-pawn.command.ts";
 import { installCommand } from "../commands/install.command.ts";
 import { newBoxCommand } from "../commands/new-box.command.ts";
+import { NEW_GUIDE_COMMANDS } from "../commands/new-guide.command.ts";
 import { newPreviewCommand } from "../commands/new-preview.command.ts";
 import { newProjectCommand } from "../commands/new-project.command.ts";
 import { newSpriteCommand } from "../commands/new-sprite.command.ts";
@@ -32,6 +33,7 @@ import { openFileCommand } from "../commands/open-file.command.ts";
 import { PAN_COMMANDS } from "../commands/pan.command.ts";
 import { pasteCommand } from "../commands/paste.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
+import { removeGuidesCommand } from "../commands/remove-guides.command.ts";
 import { renameCommand } from "../commands/rename.command.ts";
 import { RESIZE_COMMANDS } from "../commands/resize.command.ts";
 import { saveAsTextCommand } from "../commands/save-as-text.command.ts";
@@ -135,6 +137,8 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   toggleRulersCommand,
   toggleGuidesCommand,
   toggleSnappingCommand,
+  ...NEW_GUIDE_COMMANDS,
+  removeGuidesCommand,
   ...THEME_COMMANDS,
   selectToolCommand,
   handToolCommand,

@@ -1,3 +1,4 @@
+import { EAxis } from "@satd/snap";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -7,6 +8,7 @@ import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
+import { layGuides, readPlaces } from "../../../test/guides.ts";
 import { TEST_REPORT } from "../../../test/report.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ViewMenu from "./ViewMenu.tsx";
@@ -55,6 +57,20 @@ describe("the view menu", () => {
     expect(useViewStore.getState().options).toMatchObject({ grid: true, rulers: false, snapping: true });
     expect(screen.getByRole("menuitemcheckbox", { name: /Grid/ }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("menuitemcheckbox", { name: /Rulers/ }).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("should have a guide of either way made at a place that is typed, and all of them removed while there are any", () => {
+    layGuides([EAxis.X, 320]);
+    open();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Remove all guides" }));
+
+    expect(readPlaces()).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+
+    expect(screen.getByRole("menuitem", { name: "Remove all guides" }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("menuitem", { name: "New horizontal guide…" })).toBeDefined();
+    expect(screen.getByRole("menuitem", { name: "New vertical guide…" })).toBeDefined();
   });
 
   it("should offer the sizes of the grid in a menu of its own, with the one in use checked", () => {
