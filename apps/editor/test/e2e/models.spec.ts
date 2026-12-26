@@ -295,7 +295,13 @@ test.describe("the models of the game", () => {
     await expect(modelNote(page)).toContainText(said);
     await page.getByRole("tab", { name: "Issues" }).click();
     await expect(page.getByRole("list", { name: "Issues" }).getByText(said)).toHaveCount(1);
-    await expect(page.getByRole("list", { name: "Issues" }).getByRole("button", { name: "Bring the folder back", exact: true })).toBeVisible();
+
+    const back = page.getByRole("list", { name: "Issues" }).getByRole("button", { name: "Bring the folder back", exact: true });
+    const [words, button] = await Promise.all([page.getByRole("list", { name: "Issues" }).getByText(said).boundingBox(), back.boundingBox()]);
+
+    // It stands under what is said, and not over the last line of it.
+    expect(button?.y).toBeGreaterThanOrEqual((words?.y ?? 0) + (words?.height ?? Infinity));
+
 
     // The folder came through an input, which gives no way back into it, so the settings ask for it.
     await modelNote(page).getByRole("button", { name: "Bring the folder back" }).click();

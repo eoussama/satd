@@ -7,10 +7,11 @@ export const VALIDATION_DELAY = 150;
 
 /**
  * @description
- * How tall a row of the list of issues is, in CSS pixels: the name of the TextDraw and three lines of what is wrong.
+ * How tall a row of the list of issues is, in CSS pixels: the name of the TextDraw and three lines of what is wrong,
+ * or two of them with a button under them that mends it.
  * Every row is as tall, which is what lets the list render only the ones in view.
  */
-export const ISSUE_ROW_HEIGHT = 84;
+export const ISSUE_ROW_HEIGHT = 88;
 
 /**
  * @description

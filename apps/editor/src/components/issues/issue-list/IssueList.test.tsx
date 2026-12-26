@@ -109,7 +109,7 @@ describe("the issue list", () => {
     const rows = screen.getAllByRole("button");
 
     expect(rows.length).toBeLessThan(20);
-    expect((rows[1]?.parentElement as HTMLElement).style.top).toBe("84px");
+    expect((rows[1]?.parentElement as HTMLElement).style.top).toBe("88px");
   });
 
   it("should offer to give the files of a custom model on the issue that says they are missing, and on no other", () => {
