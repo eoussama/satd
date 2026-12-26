@@ -10,7 +10,7 @@ import { buildDictionary, buildGameFiles, buildSprite } from "../../src/test/gam
 import { buildModel, buildModelFiles } from "../../src/test/models.ts";
 import { addTextDraw, layer, property } from "./helpers/document.helper.ts";
 import { giveFolder, playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
-import { closeSettings, openEditor, openSettings, pickFromDocumentMenu, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { closeSettings, onTab, openEditor, openSettings, pickFromMenu, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
 
@@ -108,25 +108,25 @@ test.describe("what the browser keeps beside the projects", () => {
 
   test("goes with the last project that used it, once that can no longer be brought back, and stays for the others", async ({ page }) => {
     await startWith(page, "Cars", 411, "infernus.dff");
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await startWith(page, "Crates", 1500, "test_crate.dff");
 
     const all = await readModels(page);
 
     expect(all).toEqual(expect.arrayContaining(["infernus.dff", "infernus.txd", "test_crate.dff", "test_crates.txd"]));
 
-    await pickFromDocumentMenu(page, "Delete");
+    await pickFromMenu(page, "Delete project");
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
-    await expect(page.getByRole("button", { name: "Document Cars" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Cars");
 
     // It is all there for as long as the toast offers the project back.
     expect(await readModels(page)).toEqual(all);
     await toast(page, "Deleted Crates").getByRole("button", { name: "Undo" }).click();
-    await expect(page.getByRole("button", { name: "Document Crates" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Crates");
     await page.waitForTimeout(2500);
     expect(await readModels(page)).toEqual(all);
 
-    await pickFromDocumentMenu(page, "Delete");
+    await pickFromMenu(page, "Delete project");
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
     await toast(page, "Deleted Crates").getByLabel("Dismiss").click();
 
@@ -177,7 +177,7 @@ test.describe("what the browser keeps beside the projects", () => {
 
   test("is let go of in one window alone, and the settings say so while another is open", async ({ page, context }) => {
     await startWith(page, "Cars", 411, "infernus.dff");
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await startWith(page, "Crates", 1500, "test_crate.dff");
 
     const other = await context.newPage();
@@ -185,7 +185,7 @@ test.describe("what the browser keeps beside the projects", () => {
     await other.goto("/");
     await expect(other.locator("footer")).toBeVisible();
     await page.bringToFront();
-    await pickFromDocumentMenu(page, "Delete");
+    await pickFromMenu(page, "Delete project");
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
     await toast(page, "Deleted Crates").getByLabel("Dismiss").click();
     await page.waitForTimeout(2500);
