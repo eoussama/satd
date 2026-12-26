@@ -579,6 +579,43 @@ describe("the outline painter", () => {
       // The four sides of the picture, those of the box, and those around the letters.
       expect(colors).toEqual([...Array.from({ length: 4 }).fill("hover"), ...Array.from({ length: 8 }).fill("outline")]);
     });
+
+    /**
+     * @description
+     * Tell what a text says in the hover color and what in its usual one, each with how much of the canvas it is kept to
+     *
+     * @param text - The text, with its tokens
+     * @returns For each time something is written, its color, what is written, and from where to where across the canvas
+     */
+    const readColors = (text: string): Array<ReadonlyArray<unknown>> => {
+      const { context, calls } = createRecordingContext();
+
+      createOutlinePainter(TEST_THEME).paint(context, frame([{ ...TEXT, name: "", text }]), () => true, "hover");
+
+      return calls.flatMap((call, index) => {
+        const [left = 0, , width = 1000] = numbers(calls.slice(0, index).findLast(({ method }) => method === "clip" || method === "restore")?.method === "clip" ? calls.slice(0, index).findLast(({ method }) => method === "rect") : undefined);
+
+        return call.method === "fillText" ? [[call.state.fillStyle, call.args[0], left, left + width]] : [];
+      });
+    };
+
+    it("should leave the words a token colors as they are, from the token on", () => {
+      const [[own, first, start, edge] = [], [colored, second, from, end] = []] = readColors("Buy ~r~now");
+
+      expect([own, first, start]).toEqual(["hover", "Buy now", 0]);
+      expect([colored, second, end]).toEqual(["text", "Buy now", 1000]);
+      expect(from).toBe(edge);
+      expect(edge).toBeGreaterThan(100);
+    });
+
+    it("should leave what follows a token on the next line as it is too", () => {
+      expect(readColors("Buy~n~it").map(([color, words]) => [color, words])).toEqual([["hover", "Buy"], ["hover", "it"]]);
+      expect(readColors("Buy~g~~n~it").map(([color, words, start, end]) => [color, words, start === end])).toEqual([["hover", "Buy", false], ["hover", "it", false], ["text", "it", false]]);
+    });
+
+    it.each(["~h~Buy", "~L~Buy", "~z~Buy"])("should have the hover color in %s, whose token gives the letters no color of their own", (text) => {
+      expect(readColors(text).map(([color, words]) => [color, words])).toEqual([["hover", "Buy"]]);
+    });
   });
 
   describe("the painter", () => {
