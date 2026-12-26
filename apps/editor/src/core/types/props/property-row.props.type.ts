@@ -23,6 +23,24 @@ export interface IPropertyRowProps {
 
   /**
    * @description
+   * What stands right after the name, such as the mark of one of two properties in the row. Nothing unless given.
+   */
+  note?: ReactNode;
+
+  /**
+   * @description
+   * Whether the name takes the room of the row, with what sets the property at its end, as the switch of something that is told in a few words. Not unless given.
+   */
+  wide?: boolean;
+
+  /**
+   * @description
+   * Whether the fields are more than one line tall, so that the name stands beside the first line. Not unless given.
+   */
+  tall?: boolean;
+
+  /**
+   * @description
    * The fields of the property
    */
   children: ReactNode;
