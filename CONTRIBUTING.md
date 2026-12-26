@@ -18,7 +18,7 @@ We have a [Code of Conduct](CODE_OF_CONDUCT.md) that we expect all contributors 
 
 ## Development Setup
 
-The project uses [pnpm](https://pnpm.io) only. With Node.js and pnpm installed:
+The project uses [pnpm](https://pnpm.io) only. With Node.js 24 or later and pnpm 12 installed:
 
 ```bash
 pnpm install
