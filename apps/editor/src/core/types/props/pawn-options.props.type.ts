@@ -22,6 +22,12 @@ export interface IPawnOptionsProps {
 
   /**
    * @description
+   * Whether a script has a name for one of the TextDraws of the document, which it can be written under again
+   */
+  scripted: boolean;
+
+  /**
+   * @description
    * Called with the options that change
    *
    * @param change - Those options, with their new values

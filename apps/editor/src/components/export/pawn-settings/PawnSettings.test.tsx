@@ -1,5 +1,5 @@
 import { createDocument, createTextDraw } from "@satd/model";
-import { EPawnTarget } from "@satd/pawn";
+import { EPawnTarget, EVariableShape } from "@satd/pawn";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -49,5 +49,27 @@ describe("the options of the project", () => {
     act(() => useDocumentStore.getState().open(createDocument({ name: "Bank", textdraws: [createTextDraw({ id: "a", name: "a" })] })));
 
     expect(screen.getByRole("switch", { name: "Computed values" })).toBeDefined();
+  });
+
+  it("should leave the names of a script too, which an import chose, and count them as nothing that was changed", () => {
+    const home = { handle: "td", player: null, setter: null, declaration: null, turn: 0, isCopy: false, array: null };
+
+    useDocumentStore.getState().open(createDocument({ name: "Bank", textdraws: [createTextDraw({ id: "a", name: "a" })] }));
+    useExportStore.getState().remember({ a: { setters: [], arguments: {}, home } });
+    useExportStore.getState().setPawn({ variables: EVariableShape.SCRIPT });
+    render(<TooltipProvider><PawnSettings /></TooltipProvider>);
+
+    expect(screen.getByRole("button", { name: "As in the script" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("button", { name: "Reset the options" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("switch", { name: "Functions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset the options" }));
+
+    expect(useExportStore.getState().settings.pawn).toEqual({ ...DEFAULT_PAWN_SETTINGS, variables: EVariableShape.SCRIPT });
+
+    fireEvent.click(screen.getByRole("button", { name: "Arrays" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset the options" }));
+
+    expect(useExportStore.getState().settings.pawn).toEqual(DEFAULT_PAWN_SETTINGS);
   });
 });
