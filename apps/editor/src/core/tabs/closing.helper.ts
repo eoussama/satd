@@ -99,7 +99,7 @@ export async function takeTabOut(id: string, isKept: boolean): Promise<boolean> 
   // The project that took its place may have taken a while to be read, and the one that is closed was still on.
   await keepEveryChange(id);
 
-  const { arrange, closed, shelve, tabs } = useTabsStore.getState();
+  const { arrange, closed, go, going, shelve, tabs } = useTabsStore.getState();
   const index = tabs.findIndex(candidate => candidate.id === id);
   const tab = tabs[index];
 
@@ -112,6 +112,11 @@ export async function takeTabOut(id: string, isKept: boolean): Promise<boolean> 
   // What another window has gone on with is read anew. So is the picture, which can take more room than everything else.
   const kept = work === null || work.project.away !== null ? null : { ...work, picture: null };
   const isAnything = isProjectKept(id) || (kept !== null && kept.document.history.present.state.textdraws.length > 0);
+
+  // One that is still being read to be gone to is not waited for anymore.
+  if (going === id) {
+    go(null);
+  }
 
   arrange(tabs.filter(other => other !== tab));
   shelve(isKept && isAnything ? [...others, { id, name, index, work: kept, keptAt: readKeptTime(id) }] : others);

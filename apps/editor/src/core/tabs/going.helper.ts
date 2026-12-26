@@ -79,6 +79,14 @@ async function readTab(tab: ITab): Promise<boolean> {
   useTabsStore.getState().go(id);
 
   const isOurs = await holdProject(id);
+
+  // Its tab may have been closed while it was asked for, and other windows can have it then.
+  if (useTabsStore.getState().tabs.every(other => other.id !== id)) {
+    releaseProject(id);
+
+    return false;
+  }
+
   const [error, kept] = await readKept(id, name);
   const isWanted = useTabsStore.getState().going === id;
 

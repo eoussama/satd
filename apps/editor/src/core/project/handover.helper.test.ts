@@ -501,6 +501,21 @@ describe("a window beside others", () => {
       expect(isHeld("one")).toBe(true);
     });
 
+    it("should give it back when its tab was closed while it was waited for", async () => {
+      await leaveAside();
+
+      const close = await takeOver();
+      const { arrange, tabs } = useTabsStore.getState();
+
+      window.dispatchEvent(new Event("focus"));
+      arrange(tabs.filter(tab => tab.id !== "one"));
+      close();
+
+      await vi.waitFor(() => expect(locks.held).not.toContain(LOCK));
+
+      expect(isHeld("one")).toBe(false);
+    });
+
     it("should read it anew when the other window changed it, as it is gone to", async () => {
       await leaveAside();
 

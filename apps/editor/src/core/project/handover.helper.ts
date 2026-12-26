@@ -25,7 +25,7 @@ import { changeKeeping, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { listenToWindows, tellWindows } from "../window/channel.helper.ts";
 import { takeProject } from "../window/claim.helper.ts";
-import { holdProject, isHeld, watchLosses } from "../window/hold.helper.ts";
+import { holdProject, isHeld, releaseProject, watchLosses } from "../window/hold.helper.ts";
 import { hasOnlyHere, keepEveryChange, leaveField } from "./autosave.helper.ts";
 import { saveProjectFile } from "./file.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
@@ -244,7 +244,11 @@ async function lookAgain(): Promise<void> {
     const isBack = await holdProject(id, { wait: HOLD_WAIT });
     const tab = useTabsStore.getState().tabs.find(candidate => candidate.id === id);
 
-    if (isBack && tab !== undefined && isLeft(tab)) {
+    if (isBack && tab === undefined) {
+      // Its tab was closed while it was waited for.
+      releaseProject(id);
+    }
+    else if (isBack && tab !== undefined && isLeft(tab)) {
       await goOn(id);
     }
   }));

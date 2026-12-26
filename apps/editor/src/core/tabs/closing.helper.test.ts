@@ -231,6 +231,30 @@ describe("closing a tab", () => {
     });
   });
 
+  it("should leave one closed that is closed while it is read to be gone to", async () => {
+    const going = goToTab("two");
+
+    await closeTab("two");
+
+    expect(useTabsStore.getState().going).toBeNull();
+    expect(await going).toBe(false);
+    expect(readTabNames()).toEqual(["one", "three"]);
+    expect(readOnTab()).toBe("one");
+    expect(isHeld("two")).toBe(false);
+  });
+
+  it("should give one back that was asked for of other windows as its tab was closed", async () => {
+    await writeProject("four", createProject(createDocument({ name: "four" })), 2000);
+    useTabsStore.getState().arrange([...useTabsStore.getState().tabs, { id: "four", name: "four", work: null, isAway: true, isBehind: false, isNew: false }]);
+
+    const going = goToTab("four");
+
+    useTabsStore.getState().arrange(useTabsStore.getState().tabs.filter(tab => tab.id !== "four"));
+
+    expect(await going).toBe(false);
+    expect(isHeld("four")).toBe(false);
+  });
+
   describe("and opening it again", () => {
     it("should have it back in its place with its history, the one closed last first", async () => {
       await goToTab("two");
