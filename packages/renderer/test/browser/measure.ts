@@ -82,8 +82,8 @@ function time(run: () => void): number {
 /**
  * @description
  * Time the renderer on a screen of 1920 by 1080 with a display list of a length: writing the list into buffers,
- * painting it, painting it again after one command changed, and showing the painted screen at a few zooms. The graphics card is made to finish by reading
- * one pixel back, since it otherwise draws when it likes.
+ * painting it, painting it again after one command changed, and showing the painted screen at a few zooms.
+ * The graphics card is made to finish by reading one pixel back, since it otherwise draws when it likes.
  *
  * @param renderer - The renderer
  * @param canvas - The canvas the renderer draws on
@@ -113,7 +113,6 @@ export function measure(renderer: IRenderer, canvas: HTMLCanvasElement, commands
 
   const softwareTime = performance.now() - softwareStart;
   const encodeTime = time(() => encodeDisplayList(frame, scene.list, renderer.textures, scene.width, scene.height));
-
 
   // A screen that starts from another color each time is painted whole each time.
   let color = 0;

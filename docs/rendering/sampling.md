@@ -237,7 +237,7 @@ The game draws every TextDraw anew on every frame. The renderer keeps the pictur
 
 Leaving a pixel as it is gives the same picture because of what a pixel is made from: the color the screen starts from, and the quads that cover it, one over the other in the order of the list. A quad covers whole pixels, and what it puts on one follows from the quad and the place of the pixel alone. A pixel outside those rectangles is covered by the same quads in the same order as before. Rectangles that lie close together are taken as one.
 
-The whole screen is painted when it is new, when its size or the color it starts from is another, after the graphics card was taken away, and when nearly everything on it changed.
+The whole screen is painted when it is new, when its size or the color it starts from is another, after the graphics card was taken away, and when more than a thousand runs are gone from it or new on it.
 
 A display list is never changed in place. One that is would be taken for the list it was.
 

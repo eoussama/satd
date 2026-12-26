@@ -11,7 +11,8 @@ import { prepareTexture } from "./resources.helper.ts";
 /**
  * @description
  * Make what a screen is painted into: a texture of exactly its size, 4 bytes a pixel, a stencil of 1 byte a pixel,
- * which marks the pixels that are painted when others are to stay as they are, and the framebuffer that draws to both. It holds nothing at first. Nothing is left on the graphics card when it fails.
+ * which marks the pixels that are painted when others are to stay as they are, and the framebuffer that draws to both.
+ * It holds nothing at first. Nothing is left on the graphics card when it fails.
  *
  * @param gl - The context
  * @param width - How many pixels wide the screen is

@@ -38,6 +38,7 @@ export const AREA_SLACK = 1024;
 
 /**
  * @description
- * How many runs have to change for the whole screen to be painted again, and nobody to look which pixels they cover
+ * How many runs can be gone from a list or new in it before the whole screen is painted again, and nobody looks which pixels they cover.
+ * One that is moved is both.
  */
 export const WHOLE_RUNS = 1024;
