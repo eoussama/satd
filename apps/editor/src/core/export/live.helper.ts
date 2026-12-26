@@ -2,7 +2,6 @@ import type { TNullable } from "@eoussama/core";
 
 import type { ILiveScript, IScriptSource } from "../types/script.type.ts";
 
-import { EVariableShape } from "@satd/pawn";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -110,7 +109,8 @@ function readSource(): IScriptSource {
 
 /**
  * @description
- * Check if some code is what would be written now
+ * Check if some code is what would be written now. The TextDraws that are selected are looked up anew once any of the document changes,
+ * so the names of a script, which go by all of them, are up to date with them.
  *
  * @param script - The code, or null for none
  * @param source - What it would be written from
@@ -119,7 +119,6 @@ function readSource(): IScriptSource {
 function isCurrent(script: TNullable<ILiveScript>, source: IScriptSource): script is ILiveScript {
   return script !== null
     && script.textdraws === source.textdraws
-    && (script.design === source.design || source.settings.pawn.variables !== EVariableShape.SCRIPT)
     && script.project === source.project
     && script.settings.pawn === source.settings.pawn
     && script.settings.read === source.settings.read;
