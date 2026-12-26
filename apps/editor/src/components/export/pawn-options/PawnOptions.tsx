@@ -13,8 +13,8 @@ import {
   INDENT_CHOICES,
   LINE_ENDING_CHOICES,
   SETTER_CHOICES,
-  VARIABLE_CHOICES,
 } from "../../../core/consts/pawn-options.const.ts";
+import { listVariableChoices, toUsedVariables } from "../../../core/export/variables.helper.ts";
 import NumberSetting from "../../settings/number-setting/NumberSetting.tsx";
 import OptionChoice from "../option-choice/OptionChoice.tsx";
 import OptionMore from "../option-more/OptionMore.tsx";
@@ -38,13 +38,13 @@ const RARE: ReadonlyArray<keyof IPawnSettings> = ["declarations", "accents", "lo
  * - An option shows only while it does something: how many decimals there are while they are fixed, what the arrays are called
  *   while there are arrays, and what one server alone has while the code is for that server.
  * - The ones a scripter seldom touches are under More, which starts open when one of them was changed.
- * - What was read of imported code has two options of its own, while one of the TextDraws was imported.
+ * - What was read of imported code has two options of its own, while one of the TextDraws was imported, and the names of its script are a choice among the variables.
  *
  * @param props - The pawn options props
  * @returns The rendered options
  */
 function PawnOptions(props: IPawnOptionsProps): JSX.Element {
-  const { settings, imported, onChange } = props;
+  const { settings, imported, scripted, onChange } = props;
   const decimalsId = useId();
   const isArray = settings.variables === EVariableShape.ARRAY;
   const isSamp = settings.target === EPawnTarget.SAMP;
@@ -52,7 +52,7 @@ function PawnOptions(props: IPawnOptionsProps): JSX.Element {
   return (
     <>
       <OptionChoice label="Setters" value={settings.setters} choices={SETTER_CHOICES} onChange={setters => onChange({ setters })} />
-      <OptionChoice label="Variables" value={settings.variables} choices={VARIABLE_CHOICES} onChange={variables => onChange({ variables })} />
+      <OptionChoice label="Variables" value={toUsedVariables(settings.variables, scripted)} choices={listVariableChoices(scripted)} onChange={variables => onChange({ variables })} />
 
       {isArray && <OptionName label="Global array" hint="Holds the global TextDraws, by number." value={settings.globalArray} onChange={globalArray => onChange({ globalArray })} />}
       {isArray && <OptionName label="Player array" hint="Holds the per-player ones, by player and by number." value={settings.playerArray} onChange={playerArray => onChange({ playerArray })} />}

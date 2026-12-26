@@ -24,12 +24,6 @@ export interface INumberPropertyProps {
 
   /**
    * @description
-   * What stands in the field before the number, where that is not the name of the number, which it is unless given
-   */
-  label?: string;
-
-  /**
-   * @description
    * What the field is called, where its row does not go by the name of the number, which is what it is called unless given
    */
   title?: string;

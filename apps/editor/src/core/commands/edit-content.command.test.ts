@@ -1,10 +1,13 @@
 import { createTextDraw, EFont } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { layGuides } from "../../test/guides.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
@@ -47,6 +50,18 @@ describe("the edit content command", () => {
     });
 
     expect(asked).toEqual([EAsk.TEXT, EAsk.TEXT, EAsk.BOX_COLOR, EAsk.SPRITE, EAsk.MODEL]);
+  });
+
+  it("should ask for the number of the guide that is selected", () => {
+    layGuides([EAxis.X, 320]);
+    useDocumentStore.getState().select([]);
+    useGuideStore.getState().select("x320");
+
+    expect(editContentCommand.isAvailable()).toBe(true);
+
+    editContentCommand.run();
+
+    expect(usePropertiesStore.getState().asked).toBe(EAsk.GUIDE);
   });
 
   it("should put one in the middle first while a tool is taken up that draws, and ask for what makes that one what it is", () => {

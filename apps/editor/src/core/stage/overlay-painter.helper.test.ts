@@ -33,8 +33,8 @@ function paint(painted: IFrame, unpainted: ReadonlySet<string> | null = null): A
   return calls;
 }
 
-const GRID = { grid: true, rulers: false, snapping: true, outline: false, gridSize: 10 };
-const RULERS = { grid: false, rulers: true, snapping: true, outline: false, gridSize: 10 };
+const GRID = { grid: true, rulers: false, guides: true, snapping: true, outline: false, gridSize: 10 };
+const RULERS = { grid: false, rulers: true, guides: true, snapping: true, outline: false, gridSize: 10 };
 
 describe("the overlay painter", () => {
   it("should clear the whole canvas first, and draw nothing while the grid and the rulers are hidden", () => {
@@ -131,7 +131,7 @@ describe("the overlay painter", () => {
         .map(call => [String(call.args[0]), Number(call.args[1])]);
     }
 
-    const shown = { options: { grid: false, rulers: true, snapping: true, outline: false, gridSize: 10 }, screen: { width: 1920, height: 1080 }, camera: { x: 0, y: 0, zoom: 1 } };
+    const shown = { options: { grid: false, rulers: true, guides: true, snapping: true, outline: false, gridSize: 10 }, screen: { width: 1920, height: 1080 }, camera: { x: 0, y: 0, zoom: 1 } };
 
     it("should count in canvas units, of which a screen of 1920 pixels has 640 across", () => {
       const labels = numbers(frame({ ...shown, pixels: { width: 1920, height: 400 } }));

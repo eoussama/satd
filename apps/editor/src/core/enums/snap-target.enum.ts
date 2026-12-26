@@ -6,6 +6,12 @@ export const ESnapTarget = {
 
   /**
    * @description
+   * The guides, while they show
+   */
+  GUIDES: "guides",
+
+  /**
+   * @description
    * The lines of the grid
    */
   GRID: "grid",

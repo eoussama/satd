@@ -12,7 +12,7 @@ export const EConfirmation = {
 
   /**
    * @description
-   * Leaving a project whose file does not have its last changes: by opening or creating another, or by closing the window
+   * Leaving a project whose file does not have its last changes: by closing its tab, or the window
    */
   LEAVE_FILE: "leaveFile",
 

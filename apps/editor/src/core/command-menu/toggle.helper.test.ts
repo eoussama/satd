@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
-import { toggleMenu } from "./toggle.helper.ts";
+import { openMenuOn, toggleMenu } from "./toggle.helper.ts";
 
 
 
@@ -32,6 +32,17 @@ describe("opening the command menu", () => {
     toggleMenu();
 
     expect(useDialogStore.getState().menu).toBe(true);
+  });
+
+  it("should open it on a level of its own for whoever asks for one, and on the first one again the next time", () => {
+    openMenuOn("guide.new-horizontal");
+
+    expect(useDialogStore.getState()).toMatchObject({ menu: true, level: "guide.new-horizontal" });
+
+    toggleMenu();
+    toggleMenu();
+
+    expect(useDialogStore.getState()).toMatchObject({ menu: true, level: null });
   });
 
   it("should close a menu that is open first, the way Escape does, and wait for the focus to be back at its button", () => {

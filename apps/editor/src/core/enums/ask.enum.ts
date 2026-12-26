@@ -27,6 +27,12 @@ export const EAsk = {
    * What picks the color of a box
    */
   BOX_COLOR: "box-color",
+
+  /**
+   * @description
+   * The field of where the selected guide is
+   */
+  GUIDE: "guide",
 } as const;
 
 export type TAsk = (typeof EAsk)[keyof typeof EAsk];

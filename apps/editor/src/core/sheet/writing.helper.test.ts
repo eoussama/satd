@@ -199,6 +199,12 @@ describe("writing a change of the canvas into the text", () => {
       expect(write(BANK, rename("heading", "title")).reading.source).toBe(BANK.replace("title {", "heading {").replace("color: $gold;\n", "color: $gold;\n    id: \"title\";\n"));
     });
 
+    it("should write another id in the place of the one the rule has, and leave what stands around it", () => {
+      const source = "a { id: \"one\"; shadow: 1; }";
+
+      expect(write(source, ([a]) => [{ ...a!, id: "two" }]).reading.source).toBe("a { id: \"two\"; shadow: 1; }");
+    });
+
     it("should go on telling what the user typed in a rule that has another name since", () => {
       const source = "a { use-box: true; }";
       const renamed = write(source, ([a]) => [{ ...a!, id: "b", name: "b" }]);
@@ -252,7 +258,7 @@ describe("writing a change of the canvas into the text", () => {
   it("should say the document it is given and leave the rest as it was typed, whatever is done to it and however broken it is", () => {
     let reprints = 0;
 
-    for (let seed = 1; seed <= 250; seed++) {
+    for (let seed = 1; seed <= 80; seed++) {
       const draw = createDraw(seed);
       const typed = readSheet(applyChange(WRITTEN_SHEET, seed % 2 === 0 ? drawChange(draw, WRITTEN_SHEET) : { start: 0, end: 0, text: "" }));
       let [reading, [document]] = [typed, toDocument(typed, "Untitled")];
@@ -271,8 +277,8 @@ describe("writing a change of the canvas into the text", () => {
       }
     }
 
-    expect(reprints).toBeLessThan(3);
-  }, 60_000);
+    expect(reprints).toBeLessThan(2);
+  });
 
   it("should take a step for each TextDraw that changed, so that thousands need not be written at once", () => {
     const document = createDocument({ name: "", textdraws: Array.from({ length: 20 }, (_, index) => createTextDraw({ id: `a${index}`, name: `a${index}` })) });

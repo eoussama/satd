@@ -1,7 +1,7 @@
 import type { ITextDraw } from "@satd/model";
 
 import { createTextDraw, EFont } from "@satd/model";
-import { ESnapSource } from "@satd/snap";
+import { EAxis, ESnapSource } from "@satd/snap";
 import { describe, expect, it } from "vitest";
 
 import { layOut } from "../../test/layout.ts";
@@ -31,7 +31,7 @@ function sprite(id: string, x: number): ITextDraw {
 describe("what a drag can catch on", () => {
   it("should be the edges and the middle of the screen, and the sides and the middles of the others", () => {
     const others = [sprite("b", 100)];
-    const { candidates, neighbors } = createTargets(layOut(others), others, VIEW, ALL);
+    const { candidates, neighbors } = createTargets(layOut(others), [], others, VIEW, ALL);
 
     expect(candidates.x.map(candidate => [candidate.position, candidate.source])).toEqual([
       [0, ESnapSource.FRAME],
@@ -46,17 +46,27 @@ describe("what a drag can catch on", () => {
 
   it("should leave out what the settings turn off", () => {
     const others = [sprite("b", 100)];
-    const screenOnly = createTargets(layOut(others), others, VIEW, { ...ALL, [ESnapTarget.TEXTDRAWS]: false });
-    const othersOnly = createTargets(layOut(others), others, VIEW, { ...ALL, [ESnapTarget.SCREEN]: false });
+    const screenOnly = createTargets(layOut(others), [], others, VIEW, { ...ALL, [ESnapTarget.TEXTDRAWS]: false });
+    const othersOnly = createTargets(layOut(others), [], others, VIEW, { ...ALL, [ESnapTarget.SCREEN]: false });
 
     expect(screenOnly.candidates.x.map(candidate => candidate.position)).toEqual([0, 960, 1920]);
     expect(screenOnly.neighbors.x).toEqual([]);
     expect(othersOnly.candidates.x.map(candidate => candidate.position)).toEqual([300, 315, 330]);
   });
 
+  it("should be the guides too, where they are in the world, but for those that are not in view and unless the settings turn them off", () => {
+    const guides = [{ id: "one", axis: EAxis.X, position: 100 }, { id: "two", axis: EAxis.Y, position: 112 }, { id: "far", axis: EAxis.X, position: 900 }];
+    const { candidates } = createTargets(layOut([]), guides, [], VIEW, { ...ALL, [ESnapTarget.SCREEN]: false });
+    const none = createTargets(layOut([]), guides, [], VIEW, { ...ALL, [ESnapTarget.SCREEN]: false, [ESnapTarget.GUIDES]: false });
+
+    expect(candidates.x).toEqual([{ axis: EAxis.X, position: 300, start: null, end: null, source: ESnapSource.GUIDE, id: "one" }]);
+    expect(candidates.y).toMatchObject([{ position: 270, id: "two" }]);
+    expect(none.candidates).toEqual({ x: [], y: [] });
+  });
+
   it("should leave out a TextDraw that is not in view", () => {
     const others = [sprite("b", 100), sprite("c", 400)];
-    const { neighbors } = createTargets(layOut(others), others, { x: 0, y: 0, width: 600, height: 600 }, ALL);
+    const { neighbors } = createTargets(layOut(others), [], others, { x: 0, y: 0, width: 600, height: 600 }, ALL);
 
     expect(neighbors.x.map(neighbor => neighbor.start)).toEqual([300]);
   });

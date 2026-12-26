@@ -25,7 +25,12 @@ import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import * as engine from "../sheet/engine.helper.ts";
 import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
 import { parseAsideProject, toProjectRecord } from "../storage/projects.helper.ts";
-import { hasUnkeptChanges, isLeavingUnsafe, keepProject, watchProject } from "./autosave.helper.ts";
+import { listStorage } from "../storage/storage.helper.ts";
+import { readTabs } from "../tabs/record.helper.ts";
+import { showOnTab } from "../tabs/show.helper.ts";
+import { findWork } from "../tabs/work.helper.ts";
+import { hasOnlyHere, hasUnkeptChanges, isLeavingUnsafe, keepProject, retryKeeping, watchProject } from "./autosave.helper.ts";
+import { readProjectMark } from "./mark.helper.ts";
 import { createProject, parseProject } from "./project.helper.ts";
 import { startProject } from "./session.helper.ts";
 import { hasOnlyShown, setOnlyShown } from "./shown.helper.ts";
@@ -86,6 +91,105 @@ describe("keeping the project in the browser", () => {
     closeDatabase();
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  describe("a project that was left for another", () => {
+    /**
+     * @description
+     * Leave the project that is on for a new one on a tab of its own
+     *
+     * @param id - The id of the new one
+     */
+    function leave(id: string): void {
+      showOnTab(id, () => {
+        useSheetStore.getState().open(null);
+        useDocumentStore.getState().open(createDocument({ name: id }));
+        useProjectStore.getState().settle(readProjectMark(), null);
+        useProjectStore.getState().report(ESaveStatus.SAVED);
+      });
+    }
+
+    it("should be kept as if it were still on, a moment after it was left", async () => {
+      add("a");
+      leave("two");
+
+      expect(kept()).toBeUndefined();
+      expect(hasUnkeptChanges("one")).toBe(true);
+      expect(hasUnkeptChanges()).toBe(false);
+
+      await pass();
+
+      expect(kept()).toMatchObject({ name: "Untitled", count: 1 });
+      expect(hasUnkeptChanges("one")).toBe(false);
+      expect(findWork("one")?.project.status).toBe(ESaveStatus.SAVED);
+      expect(kept("two")).toBeUndefined();
+    });
+
+    it("should be kept with nothing of the one that is edited meanwhile, while the browser is still writing it", async () => {
+      add("a");
+
+      const writing = keepProject();
+
+      add("b");
+      leave("two");
+      add("c");
+      await writing;
+      await pass();
+
+      expect(parseProject(kept()?.project ?? "")[1]?.document.textdraws.map(textdraw => textdraw.id)).toEqual(["a", "b"]);
+      expect(parseProject(kept("two")?.project ?? "")[1]?.document.textdraws.map(textdraw => textdraw.id)).toEqual(["c"]);
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+    });
+
+    it("should be put aside with the others as the window is left, and kept with them", async () => {
+      add("a");
+      leave("two");
+      add("b");
+      window.dispatchEvent(new Event("pagehide"));
+
+      expect(listStorage(PENDING_STORAGE_PREFIX).toSorted()).toEqual([`${PENDING_STORAGE_PREFIX}one`, `${PENDING_STORAGE_PREFIX}two`]);
+
+      await keepProject();
+
+      expect(kept()?.count).toBe(1);
+      expect(kept("two")?.count).toBe(1);
+      expect(listStorage(PENDING_STORAGE_PREFIX)).toEqual([]);
+    });
+
+    it("should be told apart by the name it has as the window is left, for its tab to have it again after a reload", () => {
+      useDocumentStore.getState().change("Rename document", document => ({ ...document, name: "Speedometer" }));
+      window.dispatchEvent(new Event("pagehide"));
+
+      expect(readTabs().tabs.at(-1)?.name).toBe("Speedometer");
+    });
+
+    it("should say on its own that the browser could not keep it, hold the window for it, and be tried again when there is a reason to", async () => {
+      add("a");
+      leave("two");
+      fake.full = true;
+      await pass();
+
+      expect(findWork("one")?.project).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.FULL });
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+      expect(hasOnlyHere("one")).toBe(true);
+      expect(isLeavingUnsafe()).toBe(true);
+
+      fake.full = false;
+      retryKeeping();
+      await keepProject();
+
+      expect(kept()?.count).toBe(1);
+      expect(findWork("one")?.project).toMatchObject({ status: ESaveStatus.SAVED, failure: null });
+      expect(isLeavingUnsafe()).toBe(false);
+    });
+
+    it("should hold the window when its file is behind, as the one that is on does", () => {
+      useProjectStore.getState().attach(createProjectFile());
+      add("a");
+      leave("two");
+
+      expect(isLeavingUnsafe()).toBe(true);
+    });
   });
 
   describe("a new project", () => {

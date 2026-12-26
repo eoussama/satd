@@ -32,10 +32,6 @@ describe("what a row of the list of layers is called for a screen reader", () =>
     expect(describeLayer(createTextDraw({ id: "a", name: "Panel", text: "_", useBox: true }), marks)).toBe("Panel, Box");
   });
 
-  it("should say that players can click it, which the row shows with a mark", () => {
-    expect(describeLayer(createTextDraw({ id: "a", name: "Buy", text: "BUY", selectable: true }), { hidden: true, locked: false, severity: null })).toBe("Buy BUY, Text, players can click it, hidden");
-  });
-
   it("should say what the row only shows with icons", () => {
     expect(describeLayer(createTextDraw({ id: "a", name: "Panel", text: "_", useBox: true }), { hidden: true, locked: true, severity: ESeverity.ERROR })).toBe("Panel, Box, hidden, locked, error");
   });

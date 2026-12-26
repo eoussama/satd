@@ -61,6 +61,12 @@ export const useDialogStore = create<IDialogState>((set, get) => {
 
     /**
      * @description
+     * The id of what opens the level the command menu was opened on last, or null for the first one
+     */
+    level: null,
+
+    /**
+     * @description
      * What the editor is asking now
      */
     question: null,
@@ -132,9 +138,11 @@ export const useDialogStore = create<IDialogState>((set, get) => {
     /**
      * @description
      * Open the command menu, over whichever dialog is open
+     *
+     * @param level - The id of what opens the level it is to open on, or null for the first one
      */
-    openMenu(): void {
-      set({ menu: true });
+    openMenu(level: TNullable<string> = null): void {
+      set({ menu: true, level });
     },
 
     /**

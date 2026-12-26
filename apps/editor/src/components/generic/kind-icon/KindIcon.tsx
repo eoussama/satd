@@ -6,7 +6,6 @@ import type { IKindIconProps } from "../../../core/types/props/kind-icon.props.t
 
 import { Box, Image, Square, Type } from "lucide-react";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
-import { cn } from "../../../core/utils/cn.ts";
 
 
 
@@ -24,19 +23,7 @@ const ICONS: Readonly<Record<TTextDrawKind, LucideIcon>> = {
 
 /**
  * @description
- * The color of the icon of each kind, by which a kind is found at a glance wherever its icon stands
- */
-const TONES: Readonly<Record<TTextDrawKind, string>> = {
-  [ETextDrawKind.TEXT]: "text-kind-text",
-  [ETextDrawKind.BOX]: "text-kind-box",
-  [ETextDrawKind.SPRITE]: "text-kind-sprite",
-  [ETextDrawKind.PREVIEW]: "text-kind-preview",
-};
-
-/**
- * @description
- * The icon of a kind of TextDraw, in the color of the kind, unless its classes give it another, as one on a button that is filled has.
- * It is decoration: what it stands beside says the kind in words.
+ * The icon of a kind of TextDraw. It is decoration: what it stands beside says the kind in words.
  *
  * @param props - The kind icon props
  * @returns The rendered icon
@@ -45,7 +32,7 @@ function KindIcon(props: IKindIconProps): JSX.Element {
   const { kind, className } = props;
   const Icon = ICONS[kind];
 
-  return <Icon aria-hidden="true" data-kind={kind} className={cn(TONES[kind], className)} />;
+  return <Icon aria-hidden="true" data-kind={kind} className={className} />;
 }
 
 export default KindIcon;

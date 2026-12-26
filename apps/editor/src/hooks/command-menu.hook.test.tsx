@@ -74,6 +74,25 @@ describe("the command menu, as it is worked", () => {
   });
 
   describe("the rows", () => {
+    it("should open on a level it is asked to open on, which Escape closes, with what was typed by then", () => {
+      act(() => useDialogStore.getState().openMenu("guide.new-vertical"));
+      hook = renderHook(() => useCommandMenu("12"));
+
+      expect(hook.result.current).toMatchObject({ depth: 0, text: "12", page: { title: "New vertical guide" } });
+      expect(on()).toBe("Put it at 12");
+
+      press("Escape");
+
+      expect(useDialogStore.getState().menu).toBe(false);
+    });
+
+    it("should open on the first level where nothing opens the one it is asked for", () => {
+      act(() => useDialogStore.getState().openMenu("gone"));
+      hook = renderHook(() => useCommandMenu(""));
+
+      expect(hook.result.current.page.id).toBe("root");
+    });
+
     it("should have the first one on, and the first one again for other letters", () => {
       expect(on()).toBe("New text");
 

@@ -1,7 +1,7 @@
 import type { IFakeIndexedDb } from "../../../test/indexeddb.ts";
 
 import { createDocument, createTextDraw } from "@satd/model";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DATABASE_NAME, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../../../core/consts/storage.const.ts";
@@ -12,6 +12,7 @@ import { closeDatabase } from "../../../core/storage/database.helper.ts";
 import { writeProject } from "../../../core/storage/projects.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
+import { useTabsStore } from "../../../state/tabs.state.ts";
 import { createFakeIndexedDb } from "../../../test/indexeddb.ts";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "../../ui/dropdown-menu.tsx";
 import RecentMenu from "./RecentMenu.tsx";
@@ -98,13 +99,20 @@ describe("the menu of the recent projects", () => {
     expect(items()).toEqual(["Scoreboard2 TextDraws · just now", "Menu0 TextDraws · yesterday"]);
   });
 
-  it("should leave the project being edited for the one that is picked", async () => {
+  it("should open the one that is picked on a tab of its own, and say which are open", async () => {
+    localStorage.setItem(PROJECT_STORAGE_KEY, "\"three\"");
     await act(async () => restoreSession());
     mount();
-    fireEvent.click(screen.getByRole("menuitem", { name: /^Speedometer/ }));
 
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Speedometer/ }));
     await vi.waitFor(() => expect(useProjectStore.getState().id).toBe("one"));
 
     expect(useDocumentStore.getState().history.present.state.name).toBe("Speedometer");
+    expect(useTabsStore.getState().tabs.map(tab => tab.name)).toEqual(["Scoreboard", "Speedometer"]);
+
+    cleanup();
+    mount();
+
+    expect(items()).toEqual(["Scoreboard2 TextDraws · open", "Menu0 TextDraws · yesterday"]);
   });
 });

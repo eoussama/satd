@@ -9,14 +9,15 @@ import { readUnlocked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ENudge } from "../enums/nudge.enum.ts";
+import { findNudged, nudgeGuide } from "./nudge-guide.helper.ts";
 import { nudgeSelection } from "./nudge.helper.ts";
 
 
 
 /**
  * @description
- * Make the command that nudges the selected TextDraws one way by one amount.
- * It runs again and again while its key is held, and only while something is selected that is not locked.
+ * Make the command that nudges the selected TextDraws, or the selected guide, one way by one amount.
+ * It runs again and again while its key is held, and only while something is selected that is not locked, or a guide that goes that way.
  *
  * @param id - The id of the command
  * @param title - What it is called
@@ -34,8 +35,15 @@ function createNudge(id: TCommand, title: string, shortcut: string, direction: T
     shortcuts: [shortcut],
     whileTyping: false,
     repeats: true,
-    isAvailable: () => readUnlocked().length > 0,
-    run: () => nudgeSelection(direction, amount),
+    isAvailable: () => readUnlocked().length > 0 || findNudged(direction) !== null,
+    run: () => {
+      if (findNudged(direction) === null) {
+        nudgeSelection(direction, amount);
+      }
+      else {
+        nudgeGuide(direction, amount);
+      }
+    },
   };
 }
 

@@ -24,12 +24,6 @@ export const SCRIPT_SIGN = /TextDraw/;
 
 /**
  * @description
- * What only code has in it: a call of one of the functions that create a TextDraw. The text of a document can name one TextDraw1, and calls nothing.
- */
-export const SCRIPT_CALL = /\b(?:TextDrawCreate|CreatePlayerTextDraw)\s*\(/;
-
-/**
- * @description
  * How long code has to stay as it is before it is read, in milliseconds, so that it is not read for each letter that is typed
  */
 export const READING_DELAY = 150;
@@ -39,3 +33,9 @@ export const READING_DELAY = 150;
  * How tall a row of the list of the TextDraws that were found is, in CSS pixels
  */
 export const FOUND_ROW_HEIGHT = 28;
+
+/**
+ * @description
+ * What the field is called that code is pasted or typed in to be imported, and what it says while it holds none
+ */
+export const IMPORT_FIELD = { label: "Pawn code", placeholder: "Paste the code of a script here, or open its file" };

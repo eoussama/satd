@@ -99,7 +99,7 @@ export function findDirectives(tokens: ReadonlyArray<IPawnToken>): Array<boolean
  * @description
  * Find where the statement a piece belongs to starts, going back to a semicolon, a brace, a line that gives
  * the compiler an order, or a bracket that the piece is inside of. Brackets that are closed on the way are
- * stepped over whole.
+ * stepped over whole, and so are the braces around the values a variable is given.
  *
  * @param tokens - The pieces of the code
  * @param partners - Where the partner of each bracket is
@@ -113,12 +113,13 @@ export function findStatementStart(tokens: ReadonlyArray<IPawnToken>, partners: 
   while (start > 0) {
     const before = tokenAt(tokens, start - 1).text;
     const partner = partnerAt(partners, start - 1);
+    const isValue = before === "}" && partner !== -1 && tokenAt(tokens, partner - 1).text === "=";
 
-    if ([";", "{", "}", "(", "["].includes(before) || directives[start - 1] === true) {
+    if (([";", "{", "}", "(", "["].includes(before) && !isValue) || directives[start - 1] === true) {
       break;
     }
 
-    start = (before === ")" || before === "]") && partner !== -1 ? partner : start - 1;
+    start = ([")", "]"].includes(before) || isValue) && partner !== -1 ? partner : start - 1;
   }
 
   return start;

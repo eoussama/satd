@@ -2,7 +2,7 @@ import type { ITextDraw, TAlignment, TFont } from "@satd/model";
 
 import type { IField, INumberField, TColorField, TToggleField } from "../types/property.type.ts";
 
-import { EFont, isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
+import { EFont, isSpriteFont, isTextFont } from "@satd/model";
 import { EProperty } from "../enums/property.enum.ts";
 
 
@@ -107,7 +107,7 @@ export const NUMBER_FIELDS = {
   },
   outline: {
     property: EProperty.OUTLINE,
-    label: "Outline",
+    label: "O",
     title: "Outline",
     action: "Change outline",
     step: 1,
@@ -117,7 +117,7 @@ export const NUMBER_FIELDS = {
   },
   shadow: {
     property: EProperty.SHADOW,
-    label: "Shadow",
+    label: "S",
     title: "Shadow",
     action: "Change shadow",
     step: 1,
@@ -223,41 +223,7 @@ export const COLOR_FIELDS = {
 
 /**
  * @description
- * The colors of a TextDraw that are another thing for each kind, as the panel edits them in the section of that kind:
- * the text color is the color of a text and the tint of a picture, and the background color is that of an outline and a shadow,
- * and what a model stands before
- */
-export const KIND_COLOR_FIELDS = {
-  text: {
-    ...COLOR_FIELDS.color,
-    isOf: textdraw => isTextFont(textdraw.font),
-  },
-  sprite: {
-    ...COLOR_FIELDS.color,
-    isOf: textdraw => isSpriteFont(textdraw.font),
-    title: "Tint",
-    action: "Change tint",
-  },
-  model: {
-    ...COLOR_FIELDS.color,
-    isOf: textdraw => isPreviewFont(textdraw.font),
-    title: "Tint of the model",
-    action: "Change tint",
-  },
-  edge: {
-    ...COLOR_FIELDS.backgroundColor,
-    isOf: textdraw => isTextFont(textdraw.font),
-  },
-  behind: {
-    ...COLOR_FIELDS.backgroundColor,
-    isOf: textdraw => isPreviewFont(textdraw.font),
-    title: "Color behind the model",
-  },
-} as const satisfies Record<string, TColorField>;
-
-/**
- * @description
- * What of a TextDraw is on or off, as the game has it and calls it. The panel asks two of them in other words, with the fields below.
+ * What of a TextDraw is on or off, which the panel edits
  */
 export const TOGGLE_FIELDS = {
   useBox: {
@@ -285,29 +251,6 @@ export const TOGGLE_FIELDS = {
 
 /**
  * @description
- * Whether players can click it, as the panel edits it: what the game calls selectable
- */
-export const CLICK_FIELD: TToggleField = {
-  ...TOGGLE_FIELDS.selectable,
-  title: "Players can click it",
-  action: "Toggle clicking",
-};
-
-/**
- * @description
- * Whether every letter takes the same width, as the panel edits it. The game has it turned around, as `proportional`:
- * that is on where each letter takes its own width, and what is on here is off there. This is the one place that turns it.
- */
-export const EVEN_WIDTHS_FIELD: TToggleField = {
-  property: EProperty.PROPORTIONAL,
-  title: "Even letter widths",
-  action: "Toggle even letter widths",
-  read: textdraw => !textdraw.proportional,
-  write: (textdraw, even) => ({ ...textdraw, proportional: !even }),
-};
-
-/**
- * @description
  * What a text says, as the panel edits it. While nothing but sprites is selected it is the texture they name, which is their text.
  */
 export const TEXT_FIELD: IField<string> = {
@@ -326,7 +269,7 @@ export const TEXT_FIELD: IField<string> = {
 export const TEXTURE_FIELD: IField<string> = {
   ...TEXT_FIELD,
   isOf: textdraw => isSpriteFont(textdraw.font),
-  title: "Picture, texture",
+  title: "Texture",
   action: "Change sprite",
 };
 

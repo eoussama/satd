@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
@@ -12,7 +13,8 @@ import { PICTURE_MAX_BYTES } from "../consts/background.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { readPicture, writePicture } from "../storage/pictures.helper.ts";
-import { choosePicture, copyPicture, loadPicture, showBackground, takePicture } from "./picture.helper.ts";
+import { findWork, takeWork } from "../tabs/work.helper.ts";
+import { choosePicture, copyPicture, dropPicture, loadPicture, showBackground, takePicture } from "./picture.helper.ts";
 
 
 
@@ -112,15 +114,17 @@ describe("the picture a project is laid over", () => {
       expect(usePictureStore.getState().picture).toBeNull();
     });
 
-    it("should let go of a picture that arrives after another project was opened", async () => {
+    it("should be with the project it is of when it arrives after another was gone to, and not behind the other", async () => {
       await writePicture("one", RECORD);
 
       const loading = loadPicture("one");
 
       useProjectStore.getState().open("two");
+      useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false }]);
       await loading;
 
       expect(usePictureStore.getState().picture).toBeNull();
+      expect(findWork("one")?.picture?.name).toBe("server.png");
     });
   });
 
@@ -170,11 +174,12 @@ describe("the picture a project is laid over", () => {
       expect(toasts()).toEqual([["huge.png is too large. A picture can have 32 MB at most.", "error"]]);
     });
 
-    it("should keep the picture for the project it was chosen for when another is opened meanwhile, and not show it there", async () => {
+    it("should lie behind the project it was chosen for when another is gone to meanwhile, and not behind that", async () => {
       picked = file("server.png", [137, 80, 78, 71]);
 
       // The other project is opened as the browser decodes the picture.
       vi.mocked(createImageBitmap).mockImplementationOnce(async () => {
+        useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false }]);
         useProjectStore.getState().open("two");
 
         return { width: 640, height: 448, close: () => {} };
@@ -186,6 +191,21 @@ describe("the picture a project is laid over", () => {
       expect(useViewStore.getState().background.kind).toBe(EBackground.BLACK);
       expect((await readPicture("one"))[1]).toEqual(RECORD);
       expect((await readPicture("two"))[1]).toBeNull();
+      expect(findWork("one")).toMatchObject({ picture: { name: "server.png" }, view: { background: { kind: EBackground.PICTURE } } });
+    });
+
+    it("should be put back behind the project it was dropped on, whichever is on by then", async () => {
+      await writePicture("one", { ...RECORD, name: "old.png" });
+      await dropPicture(file("new.png", [137, 80, 78, 71]));
+      useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false }]);
+      useProjectStore.getState().open("two");
+      usePictureStore.getState().show({ name: "other.png", width: 1, height: 1, image: {} as CanvasImageSource });
+      asked.at(-1)?.actionProps?.onClick();
+
+      await vi.waitFor(() => expect(findWork("one")?.picture?.name).toBe("old.png"));
+
+      expect(findWork("one")?.view.background.kind).toBe(EBackground.BLACK);
+      expect(usePictureStore.getState().picture?.name).toBe("other.png");
     });
 
     it("should show the picture all the same when the browser cannot keep it, and say that it is not kept", async () => {

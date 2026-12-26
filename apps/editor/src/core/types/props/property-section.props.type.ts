@@ -23,13 +23,7 @@ export interface IPropertySectionProps {
 
   /**
    * @description
-   * What stands at the end of the heading, such as the switch of what the section is about. Nothing unless given.
-   */
-  action?: ReactNode;
-
-  /**
-   * @description
    * The rows of the section
    */
-  children?: ReactNode;
+  children: ReactNode;
 }

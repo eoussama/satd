@@ -405,6 +405,27 @@ iPLEOMAX's export numbers its global TextDraws and its player TextDraws apart, e
 
 An exporter should offer all four shapes, with the names under the user's control. An array index is a plain number in almost all real code; enum members as indexes are rare enough to be an option, not the default.
 
+### The variables a script has already
+
+Code that goes back into the script it was read from has to name the TextDraws as that script does, since everything else in the script goes by those names: what shows and hides them, what changes their text, and the loops over an array. So the exporter writes a TextDraw that was read under its own handle again, whatever the handle looks like, and declares the variable as the script does.
+
+| Case                                                        | What is written                                                                                                                                                                      |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cardTD[playerid][0]`, `g_Shop[i]`, `Info[playerid][pCash]` | The same handle, with its spaces, for the player the script creates it for, also where the script goes by `id` or `0`                                                                |
+| `JB::Logo`, for `JB_Logo` by `#define JB:: JB_`             | The same, and the `JB::` is among what the code takes from its script                                                                                                                |
+| A variable declared beside others                           | A statement of its own: `new Text:a, Text:b;` gives `new Text:a;` and `new Text:b;`                                                                                                  |
+| A variable that starts with a value                         | The value with it: `new Text:gLogo = Text:INVALID_TEXT_DRAW;`. The script goes by it until the TextDraw is made. A variable of a function that is given its TextDraw has none        |
+| Two variables of one name, each of a function of its own    | One of them. A TextDraw whose handle does not name a place of that one gets a variable of its own                                                                                    |
+| A variable the code that was read does not declare          | The usual declaration, `new Text:name[8];` where the handles go up to 7. Where an index is a name, nothing tells how many places there are, and the declaration is left to the script |
+| A TextDraw that was added                                   | The place after the last one the script names in the array the TextDraw before it is in, or a gap where there is none after it. Every place the script names counts as taken         |
+| One more than the array has places for                      | A variable of its own. The declaration stays as it is, because loops and other arrays of the script may count on its size                                                            |
+| A TextDraw whose scope was changed                          | As one that was added: a handle of a per-player TextDraw cannot hold a global one                                                                                                    |
+| Two TextDraws created in one variable                       | Both, one after the other. In the script each is usually in a function of its own                                                                                                    |
+
+Which places are free is known only for an array that has a TextDraw in each, `new Text:name[N];`, whose size the code tells. It is not known where the script fills the array in a loop.
+
+Such code compiles where the names it takes from the script are declared: the `i` of an index, a constant an array is sized by, the fields of an enum. The exporter lists them.
+
 ### Names a variable cannot have
 
 A variable cannot be called what the compiler or an include of the script calls something else. The compiler's own names are the words of the language and the constants it declares, such as `new` and `cellmax`. The includes add many more: `#include <open.mp>` and `#include <a_samp>` each bring in the core library and the natives of the server, and both of them have `main`, `printf`, `min`, `max`, `random` and `format`.
@@ -654,6 +675,10 @@ The importer works on statements, not on lines. It must first remove comments fr
 | A setter for a handle created elsewhere  | Setters in a function other than the one that creates                                                                                                                                                                 |
 
 A setter belongs to the TextDraw whose handle expression it names. When a handle is created more than once in a file, a setter belongs to the nearest create before it in the same function, and failing that to the last create of that handle in the file.
+
+The player is the same one whatever a function calls it: `hud[playerid][3]` in a call for `playerid` and `hud[i][3]` in a call for `i` are one handle. Real scripts also create a TextDraw for player `0` and set it for `playerid`, which works for the first player only. The importer takes the two for one player, and says so. It does not where both are numbers and differ: what is set for player 1 is no TextDraw of player 0.
+
+A place of an array is the same one however it is given, too: `hud[CLOCK]` is `hud[0]` where the code gives `CLOCK` that value. What is set for `hud[i]` in a loop is for whichever TextDraw the running script picks. The importer leaves it out, and says so.
 
 Declarations are not calls: a line that starts with `native`, `forward`, `stock`, `public` or `static` and then names one of these functions declares a wrapper, and so does a `#define`.
 

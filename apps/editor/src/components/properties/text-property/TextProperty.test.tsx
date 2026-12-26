@@ -277,7 +277,7 @@ describe("the text property", () => {
     cleanup();
     field(["s"]);
 
-    expect(screen.getByText("As LD_SPAC:white")).toBeDefined();
+    expect(screen.getByText("Its library and texture, as LD_SPAC:white")).toBeDefined();
   });
 
   describe("the sprites of a game whose files are known", () => {
@@ -342,6 +342,6 @@ describe("the text property", () => {
 
     expect(screen.queryByRole("button", { name: "Pick a sprite" })).toBeNull();
     expect(screen.queryByText("Enter types ~n~, a new line")).toBeNull();
-    expect(screen.getByText("As LD_SPAC:white")).toBeDefined();
+    expect(screen.getByText("Its library and texture, as LD_SPAC:white")).toBeDefined();
   });
 });

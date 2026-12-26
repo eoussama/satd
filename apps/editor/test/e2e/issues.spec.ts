@@ -44,7 +44,7 @@ test.describe("the issues", () => {
 
     await expect(layer(page, "TextDraw2").locator("[data-severity]")).toHaveCount(0);
 
-    await property(page, "Picture, texture").fill("no colon");
+    await property(page, "Text").fill("no colon");
 
     await expect(layer(page, "TextDraw2").locator("[data-severity]")).toHaveAttribute("data-severity", "error");
     await expect(layer(page, "TextDraw1").locator("[data-severity]")).toHaveCount(0);
@@ -99,7 +99,7 @@ test.describe("the issues", () => {
     await addTextDraw(page, "Text");
     await expect(count).toHaveText("No issues");
 
-    await page.getByRole("switch", { name: "Players can click it" }).click();
+    await page.getByRole("switch", { name: "Selectable" }).click();
     await expect(count).toHaveText("1 issue");
     await count.click();
     await expect(page.getByRole("list", { name: "Issues" }).getByRole("button")).toContainText("A click far beside it counts as one on it.");

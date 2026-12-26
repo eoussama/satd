@@ -15,12 +15,14 @@ const TOKENS: Record<string, string> = {
   "--foreground": "#1a2033",
   "--panel": "#f7f8fc",
   "--border": "#dde1ec",
+  "--primary": "#3d37d2",
   "--primary-foreground": "#ffffff",
   "--primary-fill": "#3b35d0",
   "--select": "#a5a2ff",
   "--casing": "#000000",
   "--guide": "#d3237c",
   "--guide-foreground": "#fffffe",
+  "--guideline": "#0a8aa0",
 };
 
 describe("the theme of the stage", () => {
@@ -41,13 +43,14 @@ describe("the theme of the stage", () => {
       label: "#4a5169",
       ruler: "#f7f8fc",
       edge: "#dde1ec",
-      mark: "#1a2033",
+      mark: "#3d37d2",
       select: "#a5a2ff",
       casing: "#000000",
       readout: "#3b35d0",
       onSelect: "#ffffff",
       guide: "#d3237c",
       onGuide: "#fffffe",
+      guideline: "#0a8aa0",
     });
   });
 

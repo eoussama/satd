@@ -10,6 +10,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useNoticeStore } from "../../state/notice.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createProjectFile, FakeFileHandle } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
@@ -34,12 +35,16 @@ import { followGame } from "../game/game.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { writeProject } from "../storage/projects.helper.ts";
 import { readStorage } from "../storage/storage.helper.ts";
+import { closeTab } from "../tabs/closing.helper.ts";
+import { goToTab } from "../tabs/going.helper.ts";
+import { findWork } from "../tabs/work.helper.ts";
 import { closeChannel } from "../window/channel.helper.ts";
-import { isHeld, releaseOthers } from "../window/hold.helper.ts";
+import { isHeld, releaseProject } from "../window/hold.helper.ts";
 import { hasUnkeptChanges, isLeavingUnsafe, keepProject } from "./autosave.helper.ts";
 import { goOnHere, saveLeftover, watchWindows } from "./handover.helper.ts";
+import { switchProject } from "./manage.helper.ts";
 import { createProject } from "./project.helper.ts";
-import { leaveProject, restoreSession, startProject, switchProject } from "./session.helper.ts";
+import { restoreSession } from "./session.helper.ts";
 import { setOnlyShown } from "./shown.helper.ts";
 import { isFileBehind, snapshotProject } from "./snapshot.helper.ts";
 import { keepTie, toFileTie } from "./tie.helper.ts";
@@ -118,7 +123,7 @@ describe("a window beside others", () => {
   afterEach(async () => {
     await keepProject();
     stops.forEach(stop => stop());
-    releaseOthers("");
+    ["one", "two"].forEach(releaseProject);
     closeChannel();
     closeDatabase();
     Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
@@ -232,12 +237,13 @@ describe("a window beside others", () => {
 
       expect(isLeavingUnsafe()).toBe(true);
 
-      // What is only here is asked about too before anything else is opened in this window, as a file that is dropped on it.
-      const leaving = leaveProject();
+      // What is only here is asked about before its tab is closed too.
+      const closing = closeTab();
 
       await vi.waitFor(() => expect(useDialogStore.getState().question?.title).toBe("Save Hud to a file first?"));
       useDialogStore.getState().answer(EAnswer.CANCEL);
-      expect(await leaving).toBe(false);
+
+      expect(await closing).toBe(false);
 
       const file = new FakeFileHandle("Hud.satd.json");
 
@@ -271,7 +277,7 @@ describe("a window beside others", () => {
     add("b");
     await takeOver();
 
-    expect(await leaveProject()).toBe(true);
+    expect(await closeTab()).toBe(true);
     expect(useDialogStore.getState().question).toBeNull();
   });
 
@@ -349,7 +355,7 @@ describe("a window beside others", () => {
 
   describe("opened onto a project another window has", () => {
     it("should show the project as it is kept, and not edit it", async () => {
-      releaseOthers("");
+      ["one", "two"].forEach(releaseProject);
       await vi.waitFor(() => expect(locks.held).toEqual([]));
 
       const close = locks.holdElsewhere(LOCK);
@@ -359,9 +365,13 @@ describe("a window beside others", () => {
       expect(useProjectStore.getState()).toMatchObject({ id: "one", away: EAway.ELSEWHERE, kept: null });
       expect(useDocumentStore.getState().history.present.state.name).toBe("Hud");
 
-      startProject();
+      // The tab goes for a new project, and the other window keeps its own.
+      await closeTab();
 
       expect(useProjectStore.getState().away).toBeNull();
+      expect(useTabsStore.getState().tabs.map(tab => tab.name)).toEqual(["Untitled"]);
+      expect(locks.held).toContain(LOCK);
+
       close();
     });
 
@@ -418,10 +428,139 @@ describe("a window beside others", () => {
     });
   });
 
-  it("should give its project back as it opens another, which another window can then have", async () => {
+  it("should have a project each of its tabs is of, and give it back as the tab is closed, which another window can then have", async () => {
     await switchProject("two");
 
     expect(isHeld("two")).toBe(true);
+    expect(isHeld("one")).toBe(true);
+
+    await closeTab("one");
+
     expect(isHeld("one")).toBe(false);
+  });
+
+  describe("asked for a project whose tab is not on", () => {
+    /**
+     * @description
+     * Edit the project that is on, and go to the other
+     *
+     * @returns A promise that settles once the other shows
+     */
+    async function leaveAside(): Promise<void> {
+      add("b");
+      await switchProject("two");
+    }
+
+    it("should keep every change of it first, say so on its tab, and go on with the one that is on", async () => {
+      await leaveAside();
+      useDialogStore.getState().openSettings(ESettingsSection.CANVAS);
+      await takeOver();
+
+      expect(keptCount("one")).toBe(2);
+      expect(findWork("one")?.project).toMatchObject({ away: EAway.TAKEN, kept: null });
+      expect(useProjectStore.getState()).toMatchObject({ id: "two", away: null });
+      expect(useDialogStore.getState().settings).toBe(true);
+    });
+
+    it("should hold on to it when its last changes cannot be kept", async () => {
+      fake.full = true;
+      await leaveAside();
+      other.say({ kind: EWindowMessage.ASK, project: "one", from: "other" });
+
+      await vi.waitFor(() => expect(other.heard).toContainEqual({ kind: EWindowMessage.ANSWER, project: "one", to: "other", isKept: false }));
+
+      expect(findWork("one")?.project.away).toBeNull();
+
+      fake.full = false;
+    });
+
+    it("should say of one that is taken without asking that its last changes are only here", async () => {
+      fake.full = true;
+      await leaveAside();
+      await keepProject("one");
+      locks.holdElsewhere(LOCK, true);
+
+      await vi.waitFor(() => expect(findWork("one")?.project).toMatchObject({ away: EAway.UNKEPT, status: ESaveStatus.FAILED }));
+
+      expect(isLeavingUnsafe()).toBe(true);
+
+      fake.full = false;
+    });
+
+    it("should have it back with its history once the other window let go of it, as the user comes to this one", async () => {
+      await leaveAside();
+
+      const close = await takeOver();
+
+      close();
+      window.dispatchEvent(new Event("focus"));
+
+      await vi.waitFor(() => expect(findWork("one")?.project.away).toBeNull());
+
+      expect(findWork("one")?.document.history.past).toHaveLength(1);
+      expect(isHeld("one")).toBe(true);
+    });
+
+    it("should give it back when its tab was closed while it was waited for", async () => {
+      await leaveAside();
+
+      const close = await takeOver();
+      const { arrange, tabs } = useTabsStore.getState();
+
+      window.dispatchEvent(new Event("focus"));
+      arrange(tabs.filter(tab => tab.id !== "one"));
+      close();
+
+      await vi.waitFor(() => expect(locks.held).not.toContain(LOCK));
+
+      expect(isHeld("one")).toBe(false);
+    });
+
+    it("should read it anew when the other window changed it, as it is gone to", async () => {
+      await leaveAside();
+
+      const close = await takeOver();
+
+      await writeProject("one", createProject(createDocument({ name: "Hud 2" })), 9000);
+      close();
+      window.dispatchEvent(new Event("focus"));
+
+      await vi.waitFor(() => expect(findWork("one")).toBeNull());
+      await goToTab("one");
+
+      expect(useDocumentStore.getState().history.present.state.name).toBe("Hud 2");
+      expect(useProjectStore.getState().away).toBeNull();
+    });
+
+    it("should close its tab when the other window deleted it, and say so", async () => {
+      await leaveAside();
+
+      const close = await takeOver();
+
+      fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.delete("one");
+      close();
+      window.dispatchEvent(new Event("focus"));
+
+      await vi.waitFor(() => expect(useTabsStore.getState().tabs.map(tab => tab.id)).toEqual(["two"]));
+
+      expect(toasts.at(-1)?.description).toBe("Hud is no longer in this browser. It was deleted in another window.");
+    });
+
+    it("should say so on the tab of one that was not read yet, and show where it is once it is gone to", async () => {
+      await switchProject("two");
+      await restoreSession();
+
+      expect(findWork("one")).toBeNull();
+
+      const close = await takeOver();
+
+      expect(useTabsStore.getState().tabs.find(tab => tab.id === "one")?.isAway).toBe(true);
+
+      await goToTab("one");
+
+      expect(useProjectStore.getState()).toMatchObject({ id: "one", away: EAway.ELSEWHERE });
+
+      close();
+    });
   });
 });

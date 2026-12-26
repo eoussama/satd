@@ -141,7 +141,7 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
    */
   const slot = (title: string, extension: string, file: TNullable<File>): JSX.Element => (
     <span className="flex min-w-0 items-center gap-2">
-      <FileCheck aria-hidden className={cn("size-3.5 shrink-0", file === null ? "text-muted-foreground opacity-40" : "text-foreground")} />
+      <FileCheck aria-hidden className={cn("size-3.5 shrink-0", file === null ? "text-muted-foreground opacity-40" : "text-primary")} />
       <span className="shrink-0">{title}</span>
       <span className="truncate text-muted-foreground">{file === null ? extension : `${file.name}, ${formatBytes(file.size)}`}</span>
     </span>

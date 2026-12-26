@@ -3,20 +3,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { findRow, toRows } from "../../test/menu.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { openScriptFile } from "../import/source.helper.ts";
-import { duplicateProject, removeProject, switchProject } from "../project/session.helper.ts";
+import { duplicateProject, removeProject, switchProject } from "../project/manage.helper.ts";
 import { resetSettings, resetShortcuts } from "../settings/file.helper.ts";
 import { toControlPage } from "./control.helper.ts";
-import { listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONTROL } from "./project.helper.ts";
+import { listOpenItems, listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONTROL } from "./project.helper.ts";
+import { ROOT_PAGE } from "./root.helper.ts";
 
 
 
 vi.mock(import("../file/file.helper.ts"), async original => ({ ...await original(), pickFile: vi.fn() }));
 vi.mock(import("../import/source.helper.ts"), async original => ({ ...await original(), openScriptFile: vi.fn() }));
-vi.mock(import("../project/session.helper.ts"), async original => ({ ...await original(), duplicateProject: vi.fn(), removeProject: vi.fn(), switchProject: vi.fn() }));
+vi.mock(import("../project/manage.helper.ts"), async original => ({ ...await original(), duplicateProject: vi.fn(), removeProject: vi.fn(), switchProject: vi.fn() }));
 vi.mock(import("../settings/file.helper.ts"), async original => ({ ...await original(), resetSettings: vi.fn(), resetShortcuts: vi.fn() }));
 
 describe("the projects in the command menu", () => {
@@ -68,6 +70,26 @@ describe("the projects in the command menu", () => {
     listProjectItems()[0]?.run?.();
 
     expect(switchProject).toHaveBeenCalledWith("other");
+  });
+
+  it("should list the ones that are open first, in the order of their tabs, also one the browser never kept", () => {
+    const { id } = useProjectStore.getState();
+    const [on] = useTabsStore.getState().tabs;
+
+    useProjectStore.getState().list([{ id: "other", name: "Login screen", count: 12, updatedAt: Date.now() }, { id: "hud", name: "Hud", count: 3, updatedAt: 1 }]);
+    useTabsStore.getState().arrange([{ ...on!, id: "new", name: "Untitled 2" }, on!, { ...on!, id: "hud", name: "Hud" }]);
+
+    expect(useProjectStore.getState().id).toBe(id);
+    expect(listProjectItems().map(({ title, value }) => [title, value])).toEqual([
+      ["Untitled 2", "Open, 0 TextDraws"],
+      ["Hud", "Open, 3 TextDraws"],
+      ["Login screen", "12 TextDraws, just now"],
+    ]);
+    expect(listOpenItems().map(({ title }) => title)).toEqual(["Untitled 2", "Hud"]);
+    expect(ROOT_PAGE.list("").sections[0]).toMatchObject({ title: "Open projects", rows: [{ title: "Untitled 2" }, { title: "Hud" }] });
+
+    listOpenItems()[1]?.run?.();
+    expect(switchProject).toHaveBeenLastCalledWith("hud");
   });
 
   it("should put the settings back the way the settings do, which asks first", () => {

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createProjectFile, FakeFileHandle } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
@@ -24,13 +25,15 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { writeProject } from "../storage/projects.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
-import { releaseOthers } from "../window/hold.helper.ts";
+import { findWork } from "../tabs/work.helper.ts";
+import { releaseProject } from "../window/hold.helper.ts";
 import { hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { openFiles, openLaunchedFiles, openProjectFile } from "./batch.helper.ts";
 import { serializeFile } from "./content.helper.ts";
 import { saveProjectFile } from "./file.helper.ts";
+import { switchProject } from "./manage.helper.ts";
 import { createProject, serializeProject } from "./project.helper.ts";
-import { restoreSession, startProject, switchProject } from "./session.helper.ts";
+import { restoreSession, startProject } from "./session.helper.ts";
 import { isFileBehind } from "./snapshot.helper.ts";
 
 
@@ -186,14 +189,16 @@ describe("opening a project file", () => {
       expect(kept(useProjectStore.getState().id)?.count).toBe(2);
     });
 
-    it("should keep what the browser has yet to keep of the project being left", async () => {
+    it("should be on a tab of its own, with the one that was on still open, and asked about nothing", async () => {
       await seed();
+      useProjectStore.getState().attach(createProjectFile({ name: "speedometer.satd.json" }));
       add("c");
       pick("radar.satd.json", serializeProject(RADAR));
-
       await openProjectFile();
 
-      expect(kept("one")?.count).toBe(3);
+      expect(useTabsStore.getState().tabs.map(tab => tab.name)).toEqual(["Speedometer", "Radar"]);
+      expect(findWork("one")?.document.history.past).toHaveLength(1);
+      expect(useDialogStore.getState().question).toBeNull();
     });
 
     it("should refuse a file that is not a project, say what is wrong with it, and change nothing", async () => {
@@ -285,7 +290,7 @@ describe("opening a project file", () => {
 
       expect(shown()).toBe("Radar");
       expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.FULL });
-      expect(toasts.map(toast => toast.description)).toEqual(["Not saved: the storage of this browser is full. The project is in its file, and nowhere else: save to the file again after you change something."]);
+      expect(toasts.map(toast => toast.description)).toEqual(["Radar. Not saved: the storage of this browser is full. The project is in its file, and nowhere else: save to the file again after you change something."]);
 
       // It is kept once there is room, with nothing changed.
       fake.full = false;
@@ -439,7 +444,7 @@ describe("opening a project file", () => {
 
       expect(kept("begun")?.count).toBe(0);
       expect(shown()).toBe("Speedometer");
-      releaseOthers("");
+      ["one", "begun"].forEach(releaseProject);
     });
 
     it("should ask which goes on when the project was changed since the file was, and change neither until it is answered", async () => {
@@ -498,11 +503,7 @@ describe("opening a project file", () => {
 
       add("x");
 
-      const leaving = switchProject("one");
-
-      await asked();
-      useDialogStore.getState().answer(EAnswer.ALTERNATIVE);
-      await leaving;
+      await switchProject("one");
 
       expect(shown()).toBe("Speedometer");
 
@@ -576,7 +577,23 @@ describe("opening a project file", () => {
 
       expect(useProjectStore.getState().id).toBe("two");
       expect(kept("two")?.count).toBe(0);
+      await keepProject("one");
+
       expect(kept("one")?.count).toBe(3);
+    });
+
+    it("should go to the tab of a project that is open, with its history, and tell of the file it was opened from", async () => {
+      await seed();
+      add("c");
+      useDocumentStore.getState().undo();
+      await switchProject("two");
+      pick("speedometer.satd.json", serializeFile(SPEEDOMETER, "one"));
+      await openProjectFile();
+
+      expect(shown()).toBe("Speedometer");
+      expect(useDocumentStore.getState().history.future).toHaveLength(1);
+      expect(useProjectStore.getState().file?.name).toBe("speedometer.satd.json");
+      expect(toasts).toEqual([]);
     });
 
     it("should open the file as another project when that is the answer, and tie the file to that one alone", async () => {
@@ -598,9 +615,12 @@ describe("opening a project file", () => {
       const other = useProjectStore.getState().id;
 
       expect(other).not.toBe(id);
+      await keepProject(id);
+
       expect(kept(id)?.count).toBe(2);
       expect(kept(other)?.count).toBe(1);
       expect(await readTie(id)).toEqual([null, null]);
+      expect(findWork(id)?.project.file).toBeNull();
       expect(await readTie(other)).toMatchObject([null, { name: "radar.satd.json" }]);
     });
 
@@ -617,39 +637,6 @@ describe("opening a project file", () => {
 
       expect(useProjectStore.getState().id).toBe("open");
       expect(toasts.at(-1)?.description).toBe("Untitled is open already, just as untitled.satd.json has it");
-    });
-  });
-
-  describe("over a project whose file is behind", () => {
-    beforeEach(async () => {
-      await seed();
-      useProjectStore.getState().attach(createProjectFile({ name: "speedometer.satd.json" }));
-      add("c");
-    });
-
-    it("should ask before the file of a project is opened over it, and open nothing when the answer is to cancel", async () => {
-      pick("radar.satd.json", serializeProject(RADAR));
-
-      const opening = openProjectFile();
-
-      await vi.waitFor(() => expect(useDialogStore.getState().question).not.toBeNull());
-      useDialogStore.getState().answer(EAnswer.CANCEL);
-      await opening;
-
-      expect(shown()).toBe("Speedometer");
-      expect(useProjectStore.getState().projects).toHaveLength(2);
-    });
-
-    it("should ask before a file the editor is launched with is opened over it, and open nothing when the answer is to cancel", async () => {
-      const opening = openLaunchedFiles([{ kind: "file", name: "launched.satd.json", getFile: async () => new File([serializeProject(RADAR)], "launched.satd.json") } as unknown as FileSystemHandle]);
-
-      await vi.waitFor(() => expect(useDialogStore.getState().question).toMatchObject({ title: "Save the changes to speedometer.satd.json?" }));
-      useDialogStore.getState().answer(EAnswer.CANCEL);
-      await opening;
-
-      expect(shown()).toBe("Speedometer");
-      expect(useProjectStore.getState().file?.name).toBe("speedometer.satd.json");
-      expect(useProjectStore.getState().projects).toHaveLength(2);
     });
   });
 });

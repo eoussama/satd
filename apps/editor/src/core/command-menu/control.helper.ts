@@ -215,7 +215,7 @@ function toNumbersItem(control: IMenuNumbers, text: string, isWhole: boolean): T
   const values = typed.map((value, index) => clampNumber(value, control.parts[index]?.limits ?? {}));
   const written = formatNumbers(control, values);
 
-  return toValueItem(control, TYPED, isWhole ? `${control.title}: ${written}` : `Set it to ${written}`, written, {
+  return toValueItem(control, TYPED, isWhole ? `${control.title}: ${written}` : control.phrase?.(written) ?? `Set it to ${written}`, written, {
     problem: control.problem?.() ?? null,
     run: () => control.write(values),
     show: () => (control.show ?? control.write)(values),
@@ -484,7 +484,11 @@ function listColors(control: IMenuColor, text: string): IMenuListing {
  * @returns The value it has now, or what to type
  */
 function toPlaceholder(control: TMenuControl): string {
-  return control.kind === EMenuControl.CHOICE ? control.placeholder ?? "Search the values" : describeControl(control);
+  if (control.kind === EMenuControl.CHOICE) {
+    return control.placeholder ?? "Search the values";
+  }
+
+  return (control.kind === EMenuControl.NUMBERS ? control.placeholder : undefined) ?? describeControl(control);
 }
 
 /**

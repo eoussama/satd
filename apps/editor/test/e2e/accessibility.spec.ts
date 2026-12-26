@@ -10,8 +10,9 @@ import { expectAccessible, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openPawn, openText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
+import { pullGuide } from "./helpers/guide.helper.ts";
 import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
-import { openEditor, openSettings, pickFromDocumentMenu, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { openEditor, openSettings, pickFromDocumentMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
 
@@ -89,6 +90,10 @@ test.describe("every screen, for everybody", () => {
     await page.keyboard.press("ControlOrMeta+a");
     await expectAccessible(page, "everything selected");
 
+    await pullGuide(page, "left", { x: 360, y: 60 });
+    await expect(page.getByRole("group", { name: "Properties of the guide" })).toBeVisible();
+    await expectAccessible(page, "a guide selected");
+
     await page.getByRole("tab", { name: /^Issues/ }).click();
     await expect(page.getByRole("list", { name: "Issues" })).toBeVisible();
     await expectAccessible(page, "the issues");
@@ -102,26 +107,6 @@ test.describe("every screen, for everybody", () => {
     await page.keyboard.press("ControlOrMeta+Shift+l");
     await layer(page, "Title").hover();
     await expectAccessible(page, "a locked layer, one pointed at, and what the game ignores");
-  });
-
-  test("holds for the search of the layers, with what is found and with nothing", async ({ page }) => {
-    await setTextDraws(page, [...KINDS, createTextDraw({ id: "Buy", name: "Buy", text: "BUY", selectable: true })]);
-
-    const field = page.getByRole("searchbox", { name: "Find a layer" });
-
-    await field.fill("click");
-    await expect(layer(page, "Buy")).toHaveAccessibleName("Buy BUY, Text, players can click it");
-    await expectAccessible(page, "a search that finds a layer");
-    await field.fill("speedometer");
-    await expect(page.getByRole("button", { name: "Show all" })).toBeVisible();
-    await expectAccessible(page, "a search that finds nothing");
-    expect(await findSmall(page)).toEqual([]);
-
-    await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
-    await field.fill("click");
-    await layer(page, "Buy").click();
-    await expect(layer(page, "Buy").locator("[data-slot=click-mark]")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    await expectAccessible(page, "a layer that is found and selected in a contrast theme");
   });
 
   test("calls every field of the properties by the words that stand beside it", async ({ page }) => {
@@ -308,6 +293,40 @@ test.describe("every screen, for everybody", () => {
     await expectAccessible(other, "a project of another window");
   });
 
+  test("holds for the tabs of several projects, with what each says, a name that is typed, the menu of a tab, and one that another window took", async ({ page }) => {
+    await addTextDraw(page);
+    await renameDocument(page, "Speedometer");
+    await waitUntilSaved(page);
+    await pickFromDocumentMenu(page, /^New project/);
+    await addTextDraw(page);
+    await renameDocument(page, "Menu");
+    await waitUntilSaved(page);
+    await page.evaluate(`(() => {
+      const { change, tabs } = window.__SATD__.tabs.getState();
+
+      change(tabs[0].id, { work: null, isBehind: true });
+    })()`);
+    await expect(page.getByRole("tab", { name: "Speedometer, its file is behind" })).toBeVisible();
+    await expectAccessible(page, "the tabs");
+
+    await tab(page, "Menu").dblclick();
+    await expect(page.getByRole("textbox", { name: "Document name" })).toBeFocused();
+    await expectAccessible(page, "a name that is typed on a tab");
+    await page.keyboard.press("Escape");
+
+    await tab(page, "Menu").click({ button: "right" });
+    await expect(page.getByRole("menuitem", { name: "Move tab left" })).toBeVisible();
+    await expectAccessible(page, "the menu of a tab");
+    await page.keyboard.press("Escape");
+
+    const other = await page.context().newPage();
+
+    await other.goto("/");
+    await other.getByRole("alertdialog", { name: /is open in another window/ }).getByRole("button", { name: "Go on here" }).click();
+    await expect(page.getByRole("tab", { name: "Menu, open in another window" })).toBeVisible();
+    await expectAccessible(page, "a tab another window took");
+  });
+
   test("holds for what the game's files bring: the pickers of sprites and models, the model that is turned, and the export as a picture", async ({ page }) => {
     const game = await writeFolder(new Map([...buildGameFiles(), ...buildModelFiles()]));
 
@@ -386,8 +405,7 @@ test.describe("every screen, for everybody", () => {
 
     expect(await background(layer(page, "Title"))).not.toBe(await background(layer(page, "Panel")));
     expect(await background(page.getByRole("tab", { name: "Layers" }))).not.toBe(await background(page.getByRole("tab", { name: /^Issues/ })));
-    await panel.getByRole("switch", { name: "Players can click it" }).click();
-    expect(await background(panel.getByRole("switch", { name: "Players can click it" }))).not.toBe(await background(panel.getByRole("switch", { name: "Use box" })));
+    expect(await background(panel.getByRole("switch", { name: "Proportional" }))).not.toBe(await background(panel.getByRole("switch", { name: "Use box" })));
 
     // A color that is content is still the color it is.
     await expect(panel.getByRole("button", { name: "Pick the color", exact: true }).locator("span")).toHaveCSS("background-color", "rgb(225, 225, 225)");
@@ -419,7 +437,7 @@ test.describe("every screen, for everybody", () => {
     // What opens beside a field stays in the window, over the field where there is no room beside it.
     await page.evaluate("window.__SATD__.document.getState().select(['Car'])");
 
-    for (const [name, opened] of [["Pick the tint of the model", "Tint of the model"], ["Pick vehicle color 1", "Vehicle color 1"]] as const) {
+    for (const [name, opened] of [["Pick the color", "Color"], ["Pick vehicle color 1", "Vehicle color 1"]] as const) {
       await page.getByRole("button", { name, exact: true }).press("Enter");
 
       const { x, y, width, height } = (await page.getByRole("dialog", { name: opened }).boundingBox())!;

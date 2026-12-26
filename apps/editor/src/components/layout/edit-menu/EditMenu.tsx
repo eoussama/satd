@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { ChevronDown, Search, SquareDashed, SquareDashedMousePointer } from "lucide-react";
+import { ChevronDown, SquareDashed, SquareDashedMousePointer } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { returnsFocus } from "../../../core/utils/focus.ts";
 import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
@@ -13,7 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 /**
  * @description
- * The Edit menu of the top bar: selecting everything or nothing, finding one among the layers, and what can be done with the selected TextDraws,
+ * The Edit menu of the top bar: selecting everything or nothing, and what can be done with the selected TextDraws,
  * which is what the menus of the canvas and of the list of layers have.
  *
  * @returns The rendered button and its menu
@@ -37,10 +37,6 @@ function EditMenu(): JSX.Element {
 
         <CommandMenuItem command={ECommand.DESELECT}>
           <SquareDashed />
-        </CommandMenuItem>
-
-        <CommandMenuItem command={ECommand.FIND_LAYER}>
-          <Search />
         </CommandMenuItem>
 
         <DropdownMenuSeparator />

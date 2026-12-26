@@ -52,6 +52,12 @@ export interface IDialogState {
 
   /**
    * @description
+   * The id of what opens the level the command menu was opened on last, or null for the first one
+   */
+  level: TNullable<string>;
+
+  /**
+   * @description
    * What the editor is asking now, or null while it asks nothing
    */
   question: TNullable<TQuestion>;
@@ -109,8 +115,10 @@ export interface IDialogState {
   /**
    * @description
    * Open the command menu, over whichever dialog is open. That one does not show meanwhile, and is as it was once the menu closes.
+   *
+   * @param level - The id of what opens the level it is to open on, or null for the first one, which it is unless given
    */
-  openMenu: () => void;
+  openMenu: (level?: TNullable<string>) => void;
 
   /**
    * @description

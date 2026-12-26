@@ -5,7 +5,7 @@ import { createTextDraw, EFont } from "@satd/model";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
-import { COLOR_FIELDS, KIND_COLOR_FIELDS, NUMBER_FIELDS, TEXT_FIELD, TEXTURE_FIELD } from "../consts/fields.const.ts";
+import { COLOR_FIELDS, NUMBER_FIELDS, TEXT_FIELD, TEXTURE_FIELD } from "../consts/fields.const.ts";
 import { toSetEdit } from "./edit.helper.ts";
 import { MIXED } from "./mixed.helper.ts";
 import { changeField, getSharedField, listReaders, updateFieldGesture } from "./readers.helper.ts";
@@ -48,14 +48,6 @@ describe("the TextDraws a field is of", () => {
     expect(ids(COLOR_FIELDS.boxColor)).toEqual(["name"]);
     expect(ids(COLOR_FIELDS.backgroundColor)).toEqual(["car", "name", "price"]);
     expect(ids(NUMBER_FIELDS.model, CARD.slice(2))).toEqual(["name", "price"]);
-  });
-
-  it("should be those it would be of where the game reads it for none of them, and never the ones of another kind", () => {
-    const flat = createTextDraw({ id: "flat", name: "flat", shadow: 0, outline: 0 });
-
-    // The text has no outline and no shadow to color, and the background color of the preview is what lies behind its model.
-    expect(listReaders(KIND_COLOR_FIELDS.edge, [CARD[0]!, flat]).map(({ id }) => id)).toEqual(["flat"]);
-    expect(listReaders(KIND_COLOR_FIELDS.behind, [CARD[0]!, flat]).map(({ id }) => id)).toEqual(["car"]);
   });
 
   it("should tell what a text says from the texture a sprite names", () => {

@@ -3,18 +3,25 @@ import type { IMenuItem, IMenuText } from "../types/menu.type.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { SCRIPT_ACCEPT } from "../consts/import.const.ts";
 import { renameDocument } from "../document/document.helper.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { openScriptFile } from "../import/source.helper.ts";
-import { duplicateProject, removeProject, switchProject } from "../project/session.helper.ts";
+import { duplicateProject, removeProject, switchProject } from "../project/manage.helper.ts";
 import { formatAge, formatCount } from "../project/time.helper.ts";
 import { exportSettings, importSettings, resetSettings, resetShortcuts } from "../settings/file.helper.ts";
 import { remember } from "./library.helper.ts";
 
 
+
+/**
+ * @description
+ * How much sooner than another one that is found as well a project comes that is open
+ */
+const OPEN_WEIGHT = 8;
 
 /**
  * @description
@@ -59,24 +66,61 @@ export const PROJECT_ITEMS: ReadonlyArray<IMenuItem> = [
 
 /**
  * @description
- * List the projects the browser keeps but the one that is open, the one edited last first, each to open
+ * Make the row that goes to a project, whether it is open or is opened by it
+ *
+ * @param id - The id of the project
+ * @param title - What it is called
+ * @param value - What there is to say of it
+ * @param isOpen - Whether it is open
+ * @returns The item
  */
-export const listProjectItems: () => ReadonlyArray<IMenuItem> = remember(
-  () => [useProjectStore.getState().projects, useProjectStore.getState().id],
+function toProjectItem(id: string, title: string, value: string, isOpen: boolean): IMenuItem {
+  return {
+    id: `project:open:${id}`,
+    title,
+    group: EMenuGroup.PROJECTS,
+    words: isOpen ? "go to project, switch, tab, open" : "open project, recent",
+    value,
+    // One that is open is what is looked for sooner than one that is not.
+    weight: isOpen ? OPEN_WEIGHT : undefined,
+    noted: "list:projects",
+    run: () => void switchProject(id),
+    // Going to one that is open is told by what shows then.
+    said: isOpen ? undefined : () => `Opening ${title}`,
+  };
+}
+
+/**
+ * @description
+ * List the projects that are open but the one that is on, in the order of their tabs, each to go to
+ */
+export const listOpenItems: () => ReadonlyArray<IMenuItem> = remember(
+  () => [useProjectStore.getState().projects, useProjectStore.getState().id, useTabsStore.getState().tabs],
   () => {
     const { id, projects } = useProjectStore.getState();
-    const now = Date.now();
+    const counts = new Map(projects.map(project => [project.id, project.count]));
 
-    return projects.filter(project => project.id !== id).map((project): IMenuItem => ({
-      id: `project:open:${project.id}`,
-      title: project.name,
-      group: EMenuGroup.PROJECTS,
-      words: "open project, recent",
-      value: `${formatCount(project.count)}, ${formatAge(project.updatedAt, now)}`,
-      noted: "list:projects",
-      run: () => void switchProject(project.id),
-      said: () => `Opening ${project.name}`,
-    }));
+    return useTabsStore.getState().tabs.filter(tab => tab.id !== id).map((tab) => {
+      const count = tab.work?.document.history.present.state.textdraws.length ?? counts.get(tab.id) ?? 0;
+
+      return toProjectItem(tab.id, tab.name, `Open, ${formatCount(count)}`, true);
+    });
+  },
+);
+
+/**
+ * @description
+ * List the projects there are but the one that is on, each to go to: those that are open first, in the order of their tabs,
+ * and then the others the browser keeps, the one edited last first
+ */
+export const listProjectItems: () => ReadonlyArray<IMenuItem> = remember(
+  () => [useProjectStore.getState().projects, useProjectStore.getState().id, useTabsStore.getState().tabs],
+  () => {
+    const open = new Set(useTabsStore.getState().tabs.map(tab => tab.id));
+    const now = Date.now();
+    const others = useProjectStore.getState().projects.filter(project => !open.has(project.id));
+
+    return [...listOpenItems(), ...others.map(project => toProjectItem(project.id, project.name, `${formatCount(project.count)}, ${formatAge(project.updatedAt, now)}`, false))];
   },
 );
 

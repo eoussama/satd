@@ -41,7 +41,7 @@ function NoteList(props: INoteListProps): JSX.Element {
             title={note.message}
             aria-current={note.key === picked || undefined}
             data-severity={formatSeverity(note.severity).toLowerCase()}
-            className="flex size-full items-start gap-2 border-b px-3 py-1.5 text-left text-xs transition-colors hover:bg-muted focus-frame [--frame-offset:-2px] aria-[current]:bg-selected aria-[current]:shadow-[inset_2px_0_0_var(--primary)] aria-[current]:hover:bg-accent"
+            className="group/note flex size-full items-start gap-2 border-b px-3 py-1.5 text-left text-xs transition-colors hover:bg-muted focus-frame [--frame-offset:-2px] aria-[current]:bg-primary/25 aria-[current]:shadow-[inset_2px_0_0_var(--primary)] aria-[current]:hover:bg-primary/35"
             onClick={() => onPick(note)}
           >
             <IssueMark severity={note.severity} className="mt-px" />
@@ -52,10 +52,10 @@ function NoteList(props: INoteListProps): JSX.Element {
                   <span className="sr-only">{`${formatSeverity(note.severity)}: `}</span>
                   {note.title}
                 </span>
-                {note.place !== null && <span className="shrink-0 text-muted-foreground tabular-nums">{note.place}</span>}
+                {note.place !== null && <span className="shrink-0 text-muted-foreground tabular-nums group-aria-[current]/note:text-foreground/80">{note.place}</span>}
               </span>
 
-              <span className={cn("text-muted-foreground", CUTS[lines])}>{note.message}</span>
+              <span className={cn("text-muted-foreground group-aria-[current]/note:text-foreground/80", CUTS[lines])}>{note.message}</span>
             </span>
           </button>
         </li>

@@ -43,10 +43,10 @@ const KEPT = {
     sheet: { width: 700, collapsed: false },
     properties: { width: 210, collapsed: false },
   },
-  view: { grid: true, rulers: false, snapping: false, outline: false, gridSize: 16 },
+  view: { grid: true, rulers: false, guides: true, snapping: false, outline: false, gridSize: 16 },
   canvas: {
     snapThreshold: 12,
-    snapTargets: { grid: false, screen: true, textdraws: false },
+    snapTargets: { guides: false, grid: false, screen: true, textdraws: false },
     nudge: 0.5,
     bigNudge: 8,
     round: false,
@@ -281,12 +281,12 @@ describe("the settings", () => {
     it("should read each setting of the canvas by itself, and give one that is not what the format expects its default", () => {
       const settings = readSettings({
         version: 1,
-        canvas: { snapThreshold: "near", snapTargets: { grid: false, screen: 1 }, nudge: 2, bigNudge: null, round: false, rulerUnit: "inches", wheel: "zoom", guides: true },
+        canvas: { snapThreshold: "near", snapTargets: { guides: 0, grid: false, screen: 1 }, nudge: 2, bigNudge: null, round: false, rulerUnit: "inches", wheel: "zoom", guides: true },
       });
 
       expect(settings.canvas).toEqual({
         ...DEFAULT_CANVAS_SETTINGS,
-        snapTargets: { grid: false, screen: true, textdraws: true },
+        snapTargets: { guides: true, grid: false, screen: true, textdraws: true },
         nudge: 2,
         round: false,
         wheel: EWheelAction.ZOOM,
@@ -325,9 +325,9 @@ describe("the settings", () => {
     });
 
     it("should read each view option by itself, and give one that is not what the format expects its default", () => {
-      const settings = readSettings({ version: 1, view: { grid: true, rulers: "no", snapping: false, outline: true, gridSize: "large", guides: true } });
+      const settings = readSettings({ version: 1, view: { grid: true, rulers: "no", guides: false, snapping: false, outline: true, gridSize: "large", margins: true } });
 
-      expect(settings.view).toEqual({ grid: true, rulers: DEFAULT_VIEW_OPTIONS.rulers, snapping: false, outline: true, gridSize: DEFAULT_VIEW_OPTIONS.gridSize });
+      expect(settings.view).toEqual({ grid: true, rulers: DEFAULT_VIEW_OPTIONS.rulers, guides: false, snapping: false, outline: true, gridSize: DEFAULT_VIEW_OPTIONS.gridSize });
       expect(readSettings({ version: 1, view: { outline: "yes" } }).view.outline).toBe(DEFAULT_VIEW_OPTIONS.outline);
     });
 
@@ -387,7 +387,7 @@ describe("the settings", () => {
 
   describe("keeping the view options", () => {
     it("should keep the options and leave everything else alone", () => {
-      const options = { grid: true, rulers: false, snapping: false, outline: false, gridSize: 32 };
+      const options = { grid: true, rulers: false, guides: true, snapping: false, outline: false, gridSize: 32 };
       const settings = keepViewOptions(DEFAULT_SETTINGS, options);
 
       expect(settings.view).toEqual(options);

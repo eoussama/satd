@@ -53,6 +53,14 @@ export interface IVirtualList<T extends HTMLElement> {
    * @param index - The row, counted from 0
    */
   readonly reveal: (index: number) => void;
+
+  /**
+   * @description
+   * Scroll to where the list was scrolled to before, with the rows that are in view there rendered at once
+   *
+   * @param top - How far down it was scrolled, in CSS pixels
+   */
+  readonly restore: (top: number) => void;
 }
 
 /**

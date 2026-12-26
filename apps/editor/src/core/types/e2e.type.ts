@@ -2,6 +2,7 @@ import type { useCursorStore } from "../../state/cursor.state.ts";
 import type { useDialogStore } from "../../state/dialog.state.ts";
 import type { useDocumentStore } from "../../state/document.state.ts";
 import type { useGameStore } from "../../state/game.state.ts";
+import type { useGuideStore } from "../../state/guide.state.ts";
 import type { useHoverStore } from "../../state/hover.state.ts";
 import type { useIssuesStore } from "../../state/issues.state.ts";
 import type { useLayersStore } from "../../state/layers.state.ts";
@@ -9,7 +10,9 @@ import type { useProjectStore } from "../../state/project.state.ts";
 import type { useScriptStore } from "../../state/script.state.ts";
 import type { useSettingsStore } from "../../state/settings.state.ts";
 import type { useSheetStore } from "../../state/sheet.state.ts";
+import type { useTabsStore } from "../../state/tabs.state.ts";
 import type { useViewStore } from "../../state/view.state.ts";
+import type { readGuideList } from "../guide/change.helper.ts";
 
 
 
@@ -46,6 +49,18 @@ export interface IE2eHook {
 
   /**
    * @description
+   * The store of the guide that is selected, pointed at or moved
+   */
+  readonly guide: typeof useGuideStore;
+
+  /**
+   * @description
+   * Reads the guides of the project, which the document does not say
+   */
+  readonly readGuides: typeof readGuideList;
+
+  /**
+   * @description
    * The store of what is wrong with the document
    */
   readonly issues: typeof useIssuesStore;
@@ -79,6 +94,12 @@ export interface IE2eHook {
    * The store of the project being edited, as far as keeping it goes
    */
   readonly project: typeof useProjectStore;
+
+  /**
+   * @description
+   * The store of the projects that are open, each on a tab of its own
+   */
+  readonly tabs: typeof useTabsStore;
 
   /**
    * @description

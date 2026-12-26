@@ -575,6 +575,167 @@ describe("exportPawn", () => {
     });
   });
 
+  describe("the variables of a script", () => {
+    /**
+     * @description
+     * Read a script and write its TextDraws under the names it has for them
+     *
+     * @param source - The code
+     * @param init - Whatever else differs from the default options
+     * @returns What was read, and what was written
+     */
+    const rewrite = (source: string, init: TPawnExportInit = {}): { textdraws: Array<ITextDraw>; options: TPawnExportInit; written: ReturnType<typeof exportPawn> } => {
+      const read = importPawn(source).textdraws;
+      const textdraws = read.map(({ textdraw }) => textdraw);
+      const options: TPawnExportInit = {
+        variables: EVariableShape.SCRIPT,
+        homes: Object.fromEntries(read.map(({ home, textdraw }) => [textdraw.id, home])),
+        verbatim: Object.fromEntries(read.map(({ textdraw, verbatim }) => [textdraw.id, verbatim])),
+        ...init,
+      };
+
+      return { textdraws, options, written: exportPawn(textdraws, options) };
+    };
+
+    const SHOP = [
+      "new Text:g_Shop[SHOP_SIZE], PlayerText:cardTD[MAX_PLAYERS][12];",
+      "new Info[MAX_PLAYERS][E_INFO];",
+      "cardTD[playerid][0] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");",
+      "PlayerTextDrawFont(playerid, cardTD[playerid][0], 2);",
+      "g_Shop[i] = TextDrawCreate(1.0, 2.0, \"B\");",
+      "Info[playerid][pMoney] = CreatePlayerTextDraw(playerid, X + 4.0, 2.0, \"C\");",
+      "gLogo = TextDrawCreate(1.0, 2.0, \"D\");",
+    ].join("\n");
+
+    it("should be what the script has, each with its own declaration, once for each variable", () => {
+      const { textdraws, options, written: { code } } = rewrite(SHOP);
+
+      expect(code.split("\n").slice(0, 7)).toEqual([
+        "new PlayerText:cardTD[MAX_PLAYERS][12];",
+        "new Text:g_Shop[SHOP_SIZE];",
+        "new Info[MAX_PLAYERS][E_INFO];",
+        "new Text:gLogo;",
+        "",
+        "cardTD[playerid][0] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");",
+        "PlayerTextDrawFont(playerid, cardTD[playerid][0], TEXT_DRAW_FONT_2);",
+      ]);
+      expect(importPawn(code).textdraws.map(({ handle }) => handle.text)).toEqual(["cardTD[playerid][0]", "g_Shop[i]", "Info[playerid][pMoney]", "gLogo"]);
+      expect(importPawn(code).textdraws.map(({ textdraw }) => textdraw)).toEqual(textdraws);
+      expect(lines(textdraws, { ...options, declarations: false })[0]).toBe("cardTD[playerid][0] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");");
+    });
+
+    it("should tell the names the code has from its script alone, once each, and not those it declares or the package knows", () => {
+      expect(rewrite(SHOP).written.names).toEqual(["SHOP_SIZE", "E_INFO", "i", "pMoney", "X"]);
+      expect(rewrite(SHOP, { declarations: false }).written.names).toEqual(["i", "pMoney", "X"]);
+      expect(rewrite("td = TextDrawCreate(1.0, GetY(TEXT_DRAW_FONT_1, MAX_PLAYERS), \"A\");").written.names).toEqual(["GetY"]);
+      expect(exportPawn([make("a")]).names).toEqual([]);
+      expect(exportPawn([make("a")], { verbatim: { a: { [EPawnArgument.X]: "HUD_X + a" } } }).names).toEqual(["HUD_X"]);
+    });
+
+    it("should write a variable with two colons in its name as the script does, tell of what stands before them, and keep the name it is for free", () => {
+      const { options, textdraws, written: { code, names } } = rewrite("new Text:JB::Logo;\nJB::Logo = TextDrawCreate(1.0, 2.0, \"A\");");
+
+      expect(code).toBe("new Text:JB::Logo;\n\nJB::Logo = TextDrawCreate(1.0, 2.0, \"A\");\n");
+      expect(names).toEqual(["JB::"]);
+      expect(exportPawn([...textdraws, make("JB_Logo")], options).code).toContain("new Text:JB_Logo_2;");
+    });
+
+    it("should give what is added no name an argument of the script goes by", () => {
+      const { textdraws, options } = rewrite("new Text:td;\ntd = TextDrawCreate(HUD_X, 2.0, \"A\");");
+
+      expect(exportPawn([...textdraws, make("HUD_X")], options).code).toContain("new Text:HUD_X_2;");
+    });
+
+    it("should tell of a variable the code that was read does not declare, whether it is declared here or left to the script", () => {
+      const source = "gLogo = TextDrawCreate(1.0, 2.0, \"A\");\ngBox[1] = TextDrawCreate(1.0, 2.0, \"B\");\nhud[E_CLOCK] = TextDrawCreate(1.0, 2.0, \"C\");";
+      const { code, issues } = rewrite(source).written;
+
+      expect(code.split("\n").slice(0, 3)).toEqual(["new Text:gLogo;", "new Text:gBox[2];", ""]);
+      expect(issues.map(issue => [issue.code, issue.textdrawId, issue.message])).toEqual([
+        [EPawnIssueCode.UNDECLARED_VARIABLE, null, "Declared here, since the code that was read does not: gLogo and gBox. Take that out where the script does so elsewhere."],
+        [EPawnIssueCode.UNDECLARED_VARIABLE, null, "Left to the script to declare: hud. The code that was read does not, and nothing tells how."],
+      ]);
+      expect(rewrite(source, { declarations: false }).written.issues).toEqual([]);
+      expect(rewrite("a = TextDrawCreate(1.0, 2.0, \"A\");").written.issues[0]?.message).toContain("does not: a. Take");
+      expect(rewrite(Array.from({ length: 9 }, (_, index) => `t${index} = TextDrawCreate(1.0, 2.0, "A");`).join("\n")).written.issues[0]?.message).toContain("does not: t0, t1, t2, t3 and 5 more. Take");
+    });
+
+    it("should declare a variable with what the script gives it, over as many lines, each with the ending that is asked for", () => {
+      const { options, textdraws, written: { code, places } } = rewrite("new Text:td[2] =\n{\n\tText:-1,\n\t...\n};\ntd[0] = TextDrawCreate(1.0, 2.0, \"A\");", { lineEnding: ELineEnding.CRLF });
+
+      expect(code).toBe("new Text:td[2] =\r\n{\r\n\tText:-1,\r\n\t...\r\n};\r\n\r\ntd[0] = TextDrawCreate(1.0, 2.0, \"A\");\r\n");
+      expect(places.map(({ lines: place }) => place)).toEqual([{ start: 6, end: 7 }]);
+      expect(importPawn(code).textdraws.map(({ home }) => home)).toEqual(Object.values(options.homes ?? {}));
+      expect(importPawn(code).textdraws.map(({ textdraw }) => textdraw)).toEqual(textdraws);
+    });
+
+    it("should create for the player the script creates for, and set for the one it sets for", () => {
+      const { code } = rewrite("new PlayerText:td[MAX_PLAYERS];\ntd[0] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td[playerid], 2);").written;
+
+      expect(code).toContain("td[0] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td[playerid], TEXT_DRAW_FONT_2);");
+    });
+
+    describe("in functions", () => {
+      const functions = { functions: true, functionName: "Hud" };
+
+      it("should give the player the name the script has for it, so that its arguments still name it", () => {
+        const { code, names } = rewrite("new PlayerText:td[MAX_PLAYERS][2];\ntd[id][0] = CreatePlayerTextDraw(id, GetX(id), 2.0, \"A\");", functions).written;
+
+        expect(code).toContain("stock CreatePlayerHud(id)\n{\n\ttd[id][0] = CreatePlayerTextDraw(id, GetX(id), 2.0, \"A\");\n");
+        expect(code).toContain("stock ShowPlayerHud(id)\n{\n\tPlayerTextDrawShow(id, td[id][0]);\n}");
+        expect(names).toEqual(["GetX"]);
+      });
+
+      it("should give every TextDraw the one player the functions have, where the script has several names for it", () => {
+        const { code } = rewrite("new PlayerText:td[MAX_PLAYERS][3];\ntd[id][0] = CreatePlayerTextDraw(id, 1.0, 2.0, \"A\");\ntd[pid][1] = CreatePlayerTextDraw(pid, 1.0, 2.0, \"B\");\ntd[pid][2] = CreatePlayerTextDraw(0, 1.0, 2.0, \"C\");\nPlayerTextDrawFont(pid, td[pid][2], 2);", functions).written;
+
+        expect(code).toContain("stock CreatePlayerHud(playerid)");
+        expect(code).toContain("\ttd[playerid][0] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");");
+        expect(code).toContain("\ttd[playerid][1] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\");");
+        expect(code).toContain("\ttd[playerid][2] = CreatePlayerTextDraw(0, 1.0, 2.0, \"C\");\n\tPlayerTextDrawFont(playerid, td[playerid][2], TEXT_DRAW_FONT_2);");
+        expect(code).toContain("\tPlayerTextDrawHide(playerid, td[playerid][2]);");
+      });
+
+      it("should give the player to the function that creates the global ones where the script keeps one for each player", () => {
+        const { code } = rewrite("new Text:speed[MAX_PLAYERS];\nspeed[playerid] = TextDrawCreate(1.0, 2.0, \"A\");", functions).written;
+
+        expect(code).toContain("stock CreateGlobalHud(playerid)\n{\n\tspeed[playerid] = TextDrawCreate(1.0, 2.0, \"A\");\n}");
+        expect(rewrite("td = TextDrawCreate(1.0, 2.0, GetName(playerid));", functions).written.code).toContain("stock CreateGlobalHud(playerid)");
+        expect(rewrite("td = TextDrawCreate(1.0, 2.0, \"playerid\");", functions).written.code).toContain("stock CreateGlobalHud()");
+        expect(rewrite("speed[playerid] = TextDrawCreate(1.0, 2.0, \"A\");\ntd[id] = CreatePlayerTextDraw(id, 1.0, 2.0, \"B\");", functions).written.code).toContain("stock CreatePlayerHud(playerid)\n{\n\ttd[playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\");");
+      });
+
+      it("should tell of the usual name of the player where the functions have another for it", () => {
+        expect(rewrite("td[id] = CreatePlayerTextDraw(id, 1.0, GetY(playerid), \"A\");", functions).written.names).toEqual(["GetY", "playerid"]);
+        expect(rewrite("td[playerid] = CreatePlayerTextDraw(playerid, 1.0, GetY(playerid), \"A\");", functions).written.names).toEqual(["GetY"]);
+      });
+
+      it("should show and hide what a variable holds once, where the script creates two TextDraws in it", () => {
+        const { code } = rewrite("new Text:td;\ntd = TextDrawCreate(1.0, 2.0, \"A\");\ntd = TextDrawCreate(1.0, 2.0, \"B\");", functions).written;
+
+        expect(code.match(/TextDrawCreate/g)).toHaveLength(2);
+        expect(code.match(/TextDrawShowForPlayer/g)).toHaveLength(1);
+      });
+    });
+
+    it("should give a part of a design what it has when all of it is written", () => {
+      const { textdraws, options } = rewrite("new Text:td[3];\ntd[0] = TextDrawCreate(1.0, 2.0, \"A\");");
+      const [first, second] = [make("first"), make("second")];
+      const design = [...textdraws, first, second];
+
+      expect(lines([second], { ...options, design })).toEqual(["new Text:td[3];", "", "td[2] = TextDrawCreate(0.0, 0.0, \"_\");"]);
+      expect(lines([second], { ...options, design: textdraws })).toEqual(["new Text:td[3];", "", "td[1] = TextDrawCreate(0.0, 0.0, \"_\");"]);
+      expect(exportPawn([second], { ...options, design }).issues.map(issue => issue.textdrawId)).toEqual(["second"]);
+    });
+
+    it("should be the names of the TextDraws while none of them was read from a script", () => {
+      const design = [make("a"), make("b", { scope: EScope.PLAYER })];
+
+      expect(exportPawn(design, { variables: EVariableShape.SCRIPT })).toEqual(exportPawn(design));
+      expect(exportPawn(design, { variables: EVariableShape.SCRIPT, homes: rewrite("td = TextDrawCreate(1.0, 2.0, \"A\");").options.homes ?? {} })).toEqual(exportPawn(design));
+    });
+  });
+
   describe("the names", () => {
     it("should keep a name that is a valid symbol of its own", () => {
       expect(exportPawn([make("gLogo"), make("Textdraw0")]).issues).toEqual([]);
@@ -875,8 +1036,8 @@ describe("exportPawn", () => {
 
       expect(code).toContain("td = TextDrawCreate(0.0, 0.0, \"_\");");
       expect(issues.map(issue => [issue.code, issue.severity, issue.message])).toEqual([
-        [EPawnIssueCode.INVALID_NUMBER, ESeverity.ERROR, "The value of position.x is NaN, which no float can hold. It is written as 0.0."],
-        [EPawnIssueCode.INVALID_NUMBER, ESeverity.ERROR, "The value of position.y is Infinity, which no float can hold. It is written as 0.0."],
+        [EPawnIssueCode.INVALID_NUMBER, ESeverity.ERROR, "The value of position x is NaN, which no float can hold. It is written as 0.0."],
+        [EPawnIssueCode.INVALID_NUMBER, ESeverity.ERROR, "The value of position y is Infinity, which no float can hold. It is written as 0.0."],
       ]);
     });
 
@@ -884,7 +1045,7 @@ describe("exportPawn", () => {
       const { code, issues } = exportPawn([{ ...make("td"), position: { x: 1e39, y: 0 } }]);
 
       expect(code).toContain("td = TextDrawCreate(0.0, 0.0, \"_\");");
-      expect(issues.map(issue => issue.message)).toEqual(["The value of position.x is 1e+39, which no float can hold. It is written as 0.0."]);
+      expect(issues.map(issue => issue.message)).toEqual(["The value of position x is 1e+39, which no float can hold. It is written as 0.0."]);
     });
 
     it("should write a whole number for one that is not, and tell of it", () => {
@@ -906,8 +1067,8 @@ describe("exportPawn", () => {
       expect(code).toContain("TextDrawBackgroundColour(td, 0x00000000);");
       expect(issues.map(issue => issue.message)).toEqual([
         "The value of color is -1, which is not a color. It is written as 0xFFFFFFFF.",
-        "The value of boxColor is 8589934591, which is not a color. It is written as 0xFFFFFFFF.",
-        "The value of backgroundColor is 0.5, which is not a color. It is written as 0x00000000.",
+        "The value of box color is 8589934591, which is not a color. It is written as 0xFFFFFFFF.",
+        "The value of background color is 0.5, which is not a color. It is written as 0x00000000.",
       ]);
     });
   });
@@ -956,13 +1117,13 @@ describe("exportPawn", () => {
         severity: ESeverity.WARNING,
         textdrawId: "td",
         range: null,
-        message: "The style its floats are written in does not hold position.x, position.y, letterSize.y, textSize.y: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.",
+        message: "The style its floats are written in does not hold position x, position y, letter size y, text size y: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.",
       }]);
     });
 
     it("should tell which floats a fixed count of decimals rounds away", () => {
       expect(exportPawn([textdraw], { floatStyle: EFloatStyle.FIXED, decimals: 3 }).issues.map(issue => issue.message)).toEqual([
-        "The style its floats are written in does not hold position.x, textSize.y: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.",
+        "The style its floats are written in does not hold position x, text size y: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.",
       ]);
       expect(exportPawn([textdraw], { floatStyle: EFloatStyle.FIXED, decimals: 9 }).issues).toEqual([]);
     });
@@ -973,8 +1134,8 @@ describe("exportPawn", () => {
       const { issues } = exportPawn([negative], { floatStyle: EFloatStyle.CLASSIC, verbatim });
 
       expect(issues.map(issue => [issue.code, issue.message.split(":")[0]])).toEqual([
-        [EPawnIssueCode.INVALID_NUMBER, "The value of position.y is NaN, which no float can hold. It is written as 0.000000."],
-        [EPawnIssueCode.INEXACT_FLOAT, "The style its floats are written in does not hold position.x, letterSize.x"],
+        [EPawnIssueCode.INVALID_NUMBER, "The value of position y is NaN, which no float can hold. It is written as 0.000000."],
+        [EPawnIssueCode.INEXACT_FLOAT, "The style its floats are written in does not hold position x, letter size x"],
       ]);
     });
 
@@ -988,7 +1149,7 @@ describe("exportPawn", () => {
         ["td", EPawnIssueCode.INEXACT_FLOAT],
         ["td", EPawnIssueCode.INVALID_NUMBER],
       ]);
-      expect(issues[2]?.message).toContain("does not hold position.y, letterSize.x, letterSize.y:");
+      expect(issues[2]?.message).toContain("does not hold position y, letter size x, letter size y:");
     });
 
     it("should tell of the floats of the setters that are written only", () => {
@@ -1019,8 +1180,8 @@ describe("exportPawn", () => {
     });
 
     it("should write no code for no TextDraw", () => {
-      expect(exportPawn([])).toEqual({ code: "", places: [], issues: [] });
-      expect(exportPawn([], { functions: true, variables: EVariableShape.ARRAY })).toEqual({ code: "", places: [], issues: [] });
+      expect(exportPawn([])).toEqual({ code: "", places: [], names: [], issues: [] });
+      expect(exportPawn([], { functions: true, variables: EVariableShape.ARRAY })).toEqual({ code: "", places: [], names: [], issues: [] });
     });
 
     it("should tell of a line longer than the compiler reads, which only a text longer than the game takes makes", () => {

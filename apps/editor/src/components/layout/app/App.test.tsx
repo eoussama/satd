@@ -24,7 +24,7 @@ function addTextDraw(): void {
   fireEvent.click(screen.getByRole("button", { name: "New" }));
   fireEvent.click(screen.getByRole("menuitem", { name: /^Sprite/ }));
   fireEvent.keyDown(document.body, { key: "Enter", code: "Enter" });
-  fireEvent.keyDown(screen.getByRole("textbox", { name: "Picture, texture" }), { key: "Escape", code: "Escape" });
+  fireEvent.keyDown(screen.getByRole("textbox", { name: "Text" }), { key: "Escape", code: "Escape" });
 }
 
 describe("the app", () => {
@@ -68,8 +68,8 @@ describe("the app", () => {
     // The stage stands with what it has to say over it, between the two panels.
     const stage = screen.getByRole("main");
 
-    expect(stage?.previousElementSibling).toBe(screen.getByRole("complementary", { name: "Layers" }));
-    expect(stage?.nextElementSibling).toBe(screen.getByRole("complementary", { name: "Properties" }));
+    expect(screen.getByRole("complementary", { name: "Layers" }).compareDocumentPosition(stage)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(stage.compareDocumentPosition(screen.getByRole("complementary", { name: "Properties" }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("should show the game's screen on the stage", () => {

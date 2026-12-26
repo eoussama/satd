@@ -27,6 +27,12 @@ export const EDragKind = {
    * It draws a new TextDraw
    */
   DRAW: "draw",
+
+  /**
+   * @description
+   * It moves a guide, or makes one out of a ruler
+   */
+  GUIDE: "guide",
 } as const;
 
 export type TDragKind = (typeof EDragKind)[keyof typeof EDragKind];

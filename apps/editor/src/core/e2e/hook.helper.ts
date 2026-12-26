@@ -2,6 +2,7 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
@@ -9,7 +10,9 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { readGuideList } from "../guide/change.helper.ts";
 
 
 
@@ -27,12 +30,15 @@ export function exposeStores(): void {
     view: useViewStore,
     cursor: useCursorStore,
     hover: useHoverStore,
+    guide: useGuideStore,
+    readGuides: readGuideList,
     issues: useIssuesStore,
     layers: useLayersStore,
     settings: useSettingsStore,
     sheet: useSheetStore,
     script: useScriptStore,
     project: useProjectStore,
+    tabs: useTabsStore,
     dialog: useDialogStore,
     game: useGameStore,
   };

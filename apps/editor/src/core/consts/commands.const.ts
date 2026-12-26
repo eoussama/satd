@@ -3,6 +3,8 @@ import type { ICommand } from "../types/command.type.ts";
 import { ALIGN_COMMANDS } from "../commands/align.command.ts";
 import { bringForwardCommand } from "../commands/bring-forward.command.ts";
 import { bringToFrontCommand } from "../commands/bring-to-front.command.ts";
+import { closeOthersCommand } from "../commands/close-others.command.ts";
+import { closeProjectCommand } from "../commands/close-project.command.ts";
 import { commandMenuCommand } from "../commands/command-menu.command.ts";
 import { copyAsPawnCommand } from "../commands/copy-as-pawn.command.ts";
 import { copyAsTextCommand } from "../commands/copy-as-text.command.ts";
@@ -17,13 +19,15 @@ import { duplicateCommand } from "../commands/duplicate.command.ts";
 import { editContentCommand } from "../commands/edit-content.command.ts";
 import { exportPawnCommand } from "../commands/export-pawn.command.ts";
 import { exportPictureCommand } from "../commands/export-picture.command.ts";
-import { findLayerCommand } from "../commands/find-layer.command.ts";
 import { FLIP_COMMANDS } from "../commands/flip.command.ts";
 import { GO_TO_AREA_COMMANDS } from "../commands/go-to-area.command.ts";
+import { GO_TO_PROJECT_COMMANDS } from "../commands/go-to-project.command.ts";
 import { handToolCommand } from "../commands/hand-tool.command.ts";
 import { importPawnCommand } from "../commands/import-pawn.command.ts";
 import { installCommand } from "../commands/install.command.ts";
+import { MOVE_TAB_COMMANDS } from "../commands/move-tab.command.ts";
 import { newBoxCommand } from "../commands/new-box.command.ts";
+import { NEW_GUIDE_COMMANDS } from "../commands/new-guide.command.ts";
 import { newPreviewCommand } from "../commands/new-preview.command.ts";
 import { newProjectCommand } from "../commands/new-project.command.ts";
 import { newSpriteCommand } from "../commands/new-sprite.command.ts";
@@ -33,7 +37,9 @@ import { openFileCommand } from "../commands/open-file.command.ts";
 import { PAN_COMMANDS } from "../commands/pan.command.ts";
 import { pasteCommand } from "../commands/paste.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
+import { removeGuidesCommand } from "../commands/remove-guides.command.ts";
 import { renameCommand } from "../commands/rename.command.ts";
+import { reopenProjectCommand } from "../commands/reopen-project.command.ts";
 import { RESIZE_COMMANDS } from "../commands/resize.command.ts";
 import { saveAsTextCommand } from "../commands/save-as-text.command.ts";
 import { saveFileAsCommand } from "../commands/save-file-as.command.ts";
@@ -44,9 +50,11 @@ import { selectToolCommand } from "../commands/select-tool.command.ts";
 import { sendBackwardCommand } from "../commands/send-backward.command.ts";
 import { sendToBackCommand } from "../commands/send-to-back.command.ts";
 import { settingsCommand } from "../commands/settings.command.ts";
+import { STEP_PROJECT_COMMANDS } from "../commands/step-project.command.ts";
 import { THEME_COMMANDS } from "../commands/theme.command.ts";
 import { toggleAlignTargetCommand } from "../commands/toggle-align-target.command.ts";
 import { toggleGridCommand } from "../commands/toggle-grid.command.ts";
+import { toggleGuidesCommand } from "../commands/toggle-guides.command.ts";
 import { TOGGLE_HIDDEN_SCOPE_COMMANDS } from "../commands/toggle-hidden-scope.command.ts";
 import { toggleHiddenCommand } from "../commands/toggle-hidden.command.ts";
 import { toggleLayersCommand } from "../commands/toggle-layers.command.ts";
@@ -76,6 +84,9 @@ import { zoomSelectionCommand } from "../commands/zoom-selection.command.ts";
 export const COMMANDS: ReadonlyArray<ICommand> = [
   newProjectCommand,
   openFileCommand,
+  closeProjectCommand,
+  closeOthersCommand,
+  reopenProjectCommand,
   saveFileCommand,
   saveFileAsCommand,
   importPawnCommand,
@@ -98,7 +109,6 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   selectAllCommand,
   ...SELECT_STEP_COMMANDS,
   deselectCommand,
-  findLayerCommand,
   cutCommand,
   copyCommand,
   pasteCommand,
@@ -134,8 +144,14 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   toggleOutlineCommand,
   toggleGridCommand,
   toggleRulersCommand,
+  toggleGuidesCommand,
   toggleSnappingCommand,
+  ...NEW_GUIDE_COMMANDS,
+  removeGuidesCommand,
   ...THEME_COMMANDS,
+  ...STEP_PROJECT_COMMANDS,
+  ...GO_TO_PROJECT_COMMANDS,
+  ...MOVE_TAB_COMMANDS,
   selectToolCommand,
   handToolCommand,
 ];

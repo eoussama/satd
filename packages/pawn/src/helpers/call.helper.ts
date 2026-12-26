@@ -11,10 +11,10 @@ import { findDirectives, findPartners, findStatementStart, partnerAt, splitAtCom
 /**
  * @description
  * What a name of one of the TextDraw functions looks like, alone or wrapped: a known name, with something
- * in front that ends in an underscore, or something behind that starts with Ex or with an underscore.
+ * in front that ends in an underscore or in two colons, or something behind that starts with Ex or with an underscore.
  * The longer names come first, so that a name is not taken for a shorter one it starts with.
  */
-const NATIVE_NAME = new RegExp(`^(?:\\w*_)?(${Object.keys(PAWN_NATIVES).sort((left, right) => right.length - left.length).join("|")})(?:(?:Ex|_)\\w*)?$`);
+const NATIVE_NAME = new RegExp(`^(?:[\\w:]*[_:])?(${Object.keys(PAWN_NATIVES).sort((left, right) => right.length - left.length).join("|")})(?:(?:Ex|_)\\w*)?$`);
 
 /**
  * @description

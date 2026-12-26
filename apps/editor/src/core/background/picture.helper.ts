@@ -15,6 +15,7 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { deletePicture, readPicture, writePicture } from "../storage/pictures.helper.ts";
+import { changeWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 
 
@@ -60,20 +61,24 @@ async function decodePicture(record: IPictureRecord): Promise<TResult<Error, IBa
 /**
  * @description
  * Read the picture the browser keeps for a project and show it, as the project is opened.
- * A project with no picture shows none. A picture that arrives after another project was opened is of a project
- * that is no longer the one shown, and is let go of.
+ * A project with no picture shows none. A picture that arrives after another project was gone to is kept with the tab of the one it is of.
  *
  * @param id - The id of the project that is being opened
  * @returns A promise that settles once the picture shows, or the project is known to have none
  */
 export async function loadPicture(id: string): Promise<void> {
-  usePictureStore.getState().show(null);
+  if (useProjectStore.getState().id === id) {
+    usePictureStore.getState().show(null);
+  }
 
   const [, record] = await readPicture(id);
   const [, picture] = record === null ? [null, null] : await decodePicture(record);
 
   if (useProjectStore.getState().id === id) {
     usePictureStore.getState().show(picture);
+  }
+  else {
+    changeWork(id, work => ({ ...work, picture }));
   }
 }
 
@@ -109,7 +114,7 @@ export function isPictureFile(file: File): boolean {
  * The picture is kept in the browser beside the project, and stays there: it is no part of the project file.
  * A file that is no picture the browser reads is refused, and so is one that is too large. Either way that is said.
  * When the browser cannot keep the picture it shows all the same, until the project is left, and that is said too.
- * A picture that is still being read as another project is opened is kept for the project it was chosen for, and not shown.
+ * A picture that is still being read as another project is gone to lies behind the project it was chosen for, once that is gone back to.
  *
  * @param file - The picture
  * @returns A promise that settles with whether the picture shows
@@ -138,6 +143,8 @@ async function layPicture(file: File): Promise<boolean> {
   const [unkept] = await writePicture(id, record);
 
   if (useProjectStore.getState().id !== id) {
+    changeWork(id, work => ({ ...work, picture, view: { ...work.view, background: { ...work.view.background, kind: EBackground.PICTURE } } }));
+
     return false;
   }
 
@@ -184,7 +191,7 @@ export async function dropPicture(file: File): Promise<boolean> {
 
   /**
    * @description
-   * Put back what lay behind the TextDraws, unless the project was left meanwhile
+   * Put back what lay behind the TextDraws of the project, whether its tab is on by then or not
    *
    * @returns A promise that settles once it is back
    */
@@ -193,8 +200,12 @@ export async function dropPicture(file: File): Promise<boolean> {
 
     if (useProjectStore.getState().id === id) {
       useViewStore.getState().setBackground(background);
-      await loadPicture(id);
     }
+    else {
+      changeWork(id, work => ({ ...work, view: { ...work.view, background } }));
+    }
+
+    await loadPicture(id);
   };
 
   notify(`${file.name} lies behind the TextDraws now`, { action: { label: "Undo", run: () => void putBack() } });

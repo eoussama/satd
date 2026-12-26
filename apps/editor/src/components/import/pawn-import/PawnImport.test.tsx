@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { READING_DELAY } from "../../../core/consts/import.const.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useImportStore } from "../../../state/import.state.ts";
+import { useTabsStore } from "../../../state/tabs.state.ts";
 import { loadParts, readCode, typeCode } from "../../../test/code.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import PawnImport from "./PawnImport.tsx";
@@ -134,6 +135,17 @@ describe("the import from Pawn", () => {
     fireEvent.click(screen.getByRole("button", { name: "Replace the document" }));
 
     expect(names()).toEqual(["Logo", "Clock"]);
+  });
+
+  it("should put them in a project of their own, and leave the document as it is on its tab", async () => {
+    act(() => useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [createTextDraw({ id: "a", name: "Old" })] })));
+    await show();
+    type(SCRIPT);
+    fireEvent.click(screen.getByRole("button", { name: "As a new project" }));
+
+    expect(names()).toEqual(["Logo", "Clock"]);
+    expect(useTabsStore.getState().tabs).toHaveLength(2);
+    expect(useTabsStore.getState().tabs[0]?.work?.document.history.present.state.textdraws.map(textdraw => textdraw.name)).toEqual(["Old"]);
   });
 
   it("should import the code as it is, though what was read last is a moment behind", async () => {

@@ -63,7 +63,7 @@ export const useSheetStore = create<ISheetState>(set => ({
    * @param kept - The text the project was kept with, or null
    */
   open(kept: TNullable<string>): void {
-    set({ kept, said: null, typed: null, draft: null, note: null, caret: null });
+    set({ kept, said: null, typed: null, draft: null, note: null, caret: null, asked: null });
   },
 
   /**

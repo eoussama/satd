@@ -25,7 +25,7 @@ const SHAPES = 3;
  * @description
  * The surfaces words and controls lie on
  */
-const SURFACES = ["stage", "panel", "card", "popover", "muted", "selected", "accent"];
+const SURFACES = ["stage", "panel", "card", "popover", "muted", "accent"];
 
 /**
  * @description
@@ -103,7 +103,7 @@ describe("the colors of the design system", () => {
 
   it("should have words that can be read on a button that is filled, as it is, under the pointer and pressed", () => {
     for (const surface of ["panel", "popover"]) {
-      for (const share of [1, 0.9, 0.82]) {
+      for (const share of [1, 0.85, 0.75]) {
         expect(getContrast(token("primary-foreground"), tint(token("primary-fill"), token(surface), share))).toBeGreaterThanOrEqual(WORDS);
       }
 
@@ -113,16 +113,19 @@ describe("the colors of the design system", () => {
     }
   });
 
-  it("should have the violet line and the frame of the focus seen on a row that is selected, under the pointer too", () => {
-    for (const row of ["selected", "accent"]) {
-      expect(getContrast(token("primary"), token(row)), row).toBeGreaterThanOrEqual(SHAPES);
-      expect(getContrast(token("ring"), token(row)), row).toBeGreaterThanOrEqual(SHAPES);
+  it("should have words that can be read on a row that is selected, under the pointer too, with the frame of the focus around it", () => {
+    for (const share of [0.25, 0.35]) {
+      const row = tint(token("primary"), token("panel"), share);
+
+      expect(getContrast(token("foreground"), row)).toBeGreaterThanOrEqual(WORDS);
+      expect(getContrast(tint(token("foreground"), row, 0.8), row)).toBeGreaterThanOrEqual(WORDS);
+      expect(getContrast(token("ring"), row)).toBeGreaterThanOrEqual(SHAPES);
     }
   });
 
   it.each(["comment", "keyword", "function", "constant", "tag", "number", "string"])("should have the %s of code read, where it is selected too", (tone) => {
     expect(getContrast(token(`code-${tone}`), token("stage"))).toBeGreaterThanOrEqual(WORDS);
-    expect(getContrast(token(`code-${tone}`), tint(token("primary-fill"), token("stage"), 0.3))).toBeGreaterThanOrEqual(WORDS);
+    expect(getContrast(token(`code-${tone}`), tint(token("primary"), token("stage"), 0.3))).toBeGreaterThanOrEqual(WORDS);
   });
 
   it.each(["select", "guide"])("should have the %s color of the canvas or the dark line beside it seen over any color there is", (line) => {

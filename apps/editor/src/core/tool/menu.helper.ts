@@ -2,13 +2,14 @@ import type { IPoint } from "@satd/viewport";
 
 import { worldToScreen } from "@satd/viewport";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getSelectionBounds } from "../document/selection.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { isFromPointer, placeMenu } from "../utils/menu.ts";
 import { pickOnPress } from "./pick.helper.ts";
-import { findStack } from "./pointer.helper.ts";
+import { findStack } from "./stack.helper.ts";
 import { readHeld } from "./subject.helper.ts";
 
 
@@ -38,7 +39,7 @@ function getKeyPlace(bounds: DOMRect): IPoint {
  * @description
  * Make the menu of the canvas about what is under the pointer as it opens, which is what a press there would take hold of.
  * A TextDraw that is not selected is selected alone first, and one that is keeps the others with it.
- * On nothing nothing is selected, and the menu is about the place.
+ * On nothing nothing is selected, and the menu is about the place. A guide is passed through: the menu is about what lies under it.
  * A menu asked for from the keyboard is about what is selected, and opens beside it.
  *
  * @param container - The stage
@@ -56,6 +57,7 @@ export function openCanvasMenu(container: HTMLElement, event: MouseEvent): void 
   const stack = findStack(place);
 
   useToolStore.getState().openMenu(place);
+  useGuideStore.getState().select(null);
   select(pickOnPress(stack, selection, false, readHeld(stack)).selection);
 }
 

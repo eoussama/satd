@@ -169,7 +169,8 @@ function findNext(code: ICode, index: number, test: (token: IPawnToken) => boole
 /**
  * @description
  * Read a #define that takes no parameters and stands for something: the rest of its line is its meaning.
- * One that takes parameters is a macro whose value depends on what it is given, and is left alone.
+ * One whose name goes on without a space is a pattern, and is left alone: a macro that takes parameters, whose value depends on
+ * what it is given, or a tag such as TEXT_DRAW_FONT:, which scripts for both servers define away for the one that has no such tag.
  *
  * @param code - The code being read
  * @param index - Where the number sign of the line is
@@ -177,9 +178,9 @@ function findNext(code: ICode, index: number, test: (token: IPawnToken) => boole
 function readDefine(code: ICode, index: number): void {
   const [keyword, name, ...meaning] = code.tokens.slice(index + 1, findNext(code, index, token => token.line !== tokenAt(code.tokens, index).line));
   const [first] = meaning;
-  const hasParameters = first?.text === "(" && first.start === name?.end;
+  const isPattern = first?.start === name?.end;
 
-  if (keyword?.text === "define" && name?.kind === EPawnTokenKind.IDENTIFIER && first !== undefined && !hasParameters) {
+  if (keyword?.text === "define" && name?.kind === EPawnTokenKind.IDENTIFIER && first !== undefined && !isPattern) {
     keep(code, name.text, meaning, true);
   }
 }

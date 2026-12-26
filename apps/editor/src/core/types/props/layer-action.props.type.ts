@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 
-import type { TCommand } from "../../enums/command.enum.ts";
-
 
 
 /**
@@ -24,15 +22,15 @@ export interface ILayerActionProps {
 
   /**
    * @description
-   * The command that does the same to what is selected, whose shortcut the tooltip says as well. None unless given.
+   * Whether it shows all the time, since it says something of the TextDraw, and not only while the row is pointed at
    */
-  command?: TCommand;
+  shown: boolean;
 
   /**
    * @description
-   * Whether it says something of the TextDraw, as a closed lock does, and stands out from the ones that only say what they would do
+   * Whether it shows all the time though it says nothing, fainter than one that does, and only while the row is pointed at unless given
    */
-  shown: boolean;
+  constant?: boolean;
 
   /**
    * @description

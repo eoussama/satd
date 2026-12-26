@@ -27,8 +27,8 @@ test.describe("arranging", () => {
     await setTextDraws(page, [sprite("A", 100, 100), sprite("B", 200, 150), sprite("C", 400, 230)]);
   });
 
-  test("aligns and spreads what is selected from the properties, to each other or to the screen", async ({ page }) => {
-    const bar = page.getByRole("region", { name: "Arrange" });
+  test("aligns and spreads what is selected from the bar of the properties, against one another or the screen", async ({ page }) => {
+    const bar = page.getByRole("group", { name: "Arrange" });
 
     await clickCanvas(page, { x: 120, y: 120 });
     await expect(bar).toBeHidden();
@@ -42,9 +42,7 @@ test.describe("arranging", () => {
 
     expect(await readPlaces(page)).toEqual(["A 100 230", "B 250 230", "C 400 230"]);
 
-    await bar.getByRole("combobox", { name: "Align and space out" }).click();
-    await page.getByRole("option", { name: "to the screen" }).click();
-    await expect(bar.getByRole("combobox", { name: "Align and space out" })).toHaveText("to the screen");
+    await bar.getByRole("button", { name: "Align to the screen" }).click();
     await bar.getByRole("button", { name: "Align top" }).click();
     await bar.getByRole("button", { name: "Distribute horizontally" }).click();
 

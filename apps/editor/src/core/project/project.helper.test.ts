@@ -1,5 +1,6 @@
 import { createDocument, createTextDraw } from "@satd/model";
 import { EPawnArgument, EPawnProperty, EPawnTarget } from "@satd/pawn";
+import { EAxis } from "@satd/snap";
 import { ZOOM_MAX } from "@satd/viewport";
 import { describe, expect, it } from "vitest";
 
@@ -8,6 +9,7 @@ import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export
 import { CAMERA_REACH } from "../consts/project.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
+import { getGuides, withGuides } from "../guide/keep.helper.ts";
 import { createProject, parseProject, serializeProject } from "./project.helper.ts";
 
 
@@ -66,6 +68,29 @@ describe("a project", () => {
 
       expect(createProject(DOCUMENT, { export: { ...DEFAULT_EXPORT_SETTINGS, read: both } }).editor.export?.read).toEqual(read);
       expect(createProject(DOCUMENT, { export: { ...DEFAULT_EXPORT_SETTINGS, read: { gone: read.a } } }).editor.export).toBeNull();
+    });
+  });
+
+  describe("the guides that lie over it", () => {
+    const GUIDED = withGuides(DOCUMENT, [{ id: "one", axis: EAxis.X, position: 320 }, { id: "two", axis: EAxis.Y, position: 100.5 }]);
+
+    it("should be said by where they are, beside the document and not in it", () => {
+      const project = createProject(GUIDED);
+
+      expect(project.editor.guides).toEqual([{ axis: "x", position: 320 }, { axis: "y", position: 100.5 }]);
+      expect(Object.keys(JSON.parse(JSON.stringify(project.document)) as object)).toEqual(["version", "name", "textdraws"]);
+    });
+
+    it("should be there again on the document that is read, wherever that is opened", () => {
+      const [, read] = parseProject(serializeProject(createProject(GUIDED)));
+
+      expect(read === null ? null : getGuides(read.document)).toMatchObject([{ axis: EAxis.X, position: 320 }, { axis: EAxis.Y, position: 100.5 }]);
+      expect(read).toEqual(createProject(GUIDED));
+    });
+
+    it("should be nothing a project without any speaks of, which is written as it was before there were guides", () => {
+      expect(serializeProject(createProject(DOCUMENT))).not.toContain("guides");
+      expect(parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { guides: "x" } }))[1]?.editor).toEqual(createProject(DOCUMENT).editor);
     });
   });
 

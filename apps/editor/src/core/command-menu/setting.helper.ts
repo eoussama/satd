@@ -133,7 +133,7 @@ function setEditor(change: Partial<IEditorSettings>): void {
  * @param option - Which option
  * @param isOn - Whether it is to be on
  */
-function setOption(option: typeof EViewOption.GRID | typeof EViewOption.RULERS | typeof EViewOption.SNAPPING, isOn: boolean): void {
+function setOption(option: typeof EViewOption.GRID | typeof EViewOption.RULERS | typeof EViewOption.GUIDES | typeof EViewOption.SNAPPING, isOn: boolean): void {
   if (useViewStore.getState().options[option] !== isOn) {
     useViewStore.getState().toggleOption(option);
   }
@@ -172,6 +172,7 @@ export const VIEW_CONTROLS: Readonly<Record<keyof IViewOptions, TMenuControl>> =
   grid: toSwitch("view.grid", { title: "Show the grid", place: PLACES.canvas, twin: "view.grid" }, () => useViewStore.getState().options.grid, isOn => setOption(EViewOption.GRID, isOn)),
   gridSize: toNumber("view.gridSize", { title: "Grid size", place: PLACES.canvas, words: "cells, spacing of the lines", unit: "unit", offers: GRID_SIZES.map(size => ({ values: [size] })), trial: beginSettingsTrial }, { min: GRID_SIZE_MIN, max: GRID_SIZE_MAX, integer: true }, () => readMenuSettings().view.gridSize, size => useViewStore.getState().setGridSize(size)),
   rulers: toSwitch("view.rulers", { title: "Show the rulers", place: PLACES.canvas, twin: "view.rulers" }, () => useViewStore.getState().options.rulers, isOn => setOption(EViewOption.RULERS, isOn)),
+  guides: toSwitch("view.guides", { title: "Show the guides", place: PLACES.canvas, words: "guide lines", twin: "view.guides" }, () => useViewStore.getState().options.guides, isOn => setOption(EViewOption.GUIDES, isOn)),
   snapping: toSwitch("view.snapping", { title: "Snap", place: PLACES.canvas, words: "magnet, stick", twin: "view.snapping" }, () => useViewStore.getState().options.snapping, isOn => setOption(EViewOption.SNAPPING, isOn)),
   outline: {
     id: "setting:view.outline",

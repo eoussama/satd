@@ -12,6 +12,12 @@ export interface IDocumentNameProps {
 
   /**
    * @description
+   * Whether the field fills the room it is given, as it does on a tab, rather than being as wide as what is typed. It is not unless given.
+   */
+  fills?: boolean;
+
+  /**
+   * @description
    * Called with what was typed when the user is done: on Enter, and when the field loses the focus
    *
    * @param name - The name as it was typed

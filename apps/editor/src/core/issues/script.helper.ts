@@ -5,8 +5,7 @@ import type { IExportSettings } from "../types/export.type.ts";
 import type { IEditorIssue } from "../types/issue.type.ts";
 
 import { EIssueCode } from "@satd/model";
-import { EPawnArgument } from "@satd/pawn";
-import { ARGUMENT_TITLES } from "../consts/argument.const.ts";
+import { ARGUMENT_NAMES, EPawnArgument } from "@satd/pawn";
 import { EScriptIssue } from "../enums/script-issue.enum.ts";
 import { findKeptArguments } from "../export/options.helper.ts";
 
@@ -47,7 +46,7 @@ export function findScriptNotes(textdraws: ReadonlyArray<ITextDraw>, settings: I
     const computed = Object.values(EPawnArgument).flatMap((argument) => {
       const source = sources[argument];
 
-      return source === undefined ? [] : [`${ARGUMENT_TITLES[argument].toLowerCase()} (${source.replaceAll(/\s+/g, " ")})`];
+      return source === undefined ? [] : [`${ARGUMENT_NAMES[argument]} (${source.replaceAll(/\s+/g, " ")})`];
     });
 
     return computed.length === 0

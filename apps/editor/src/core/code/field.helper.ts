@@ -36,7 +36,7 @@ import { CODE_LINE_HEIGHT, CODE_PADDING } from "../consts/code.const.ts";
 
 /**
  * @description
- * A tint of the color of what is selected, over whatever is under it
+ * A tint of the color of the brand, over whatever is under it
  *
  * @param share - How much of the color there is, in percent
  * @returns The color, as CSS
@@ -62,7 +62,7 @@ const LOOK: Extension = EditorView.theme({
   ".cm-placeholder": { color: "var(--muted-foreground)" },
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--foreground)" },
   ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": { backgroundColor: tint(30) },
-  ".cm-selectionMatch": { backgroundColor: "var(--accent)" },
+  ".cm-selectionMatch": { backgroundColor: tint(22) },
   "&.cm-focused .cm-matchingBracket": { backgroundColor: "var(--accent)", outline: "1px solid var(--input)" },
   "&.cm-focused .cm-nonmatchingBracket": { backgroundColor: "transparent" },
 
@@ -74,7 +74,7 @@ const LOOK: Extension = EditorView.theme({
   ".cm-tooltip.cm-tooltip-autocomplete > ul": { maxHeight: "15em", padding: "4px", fontFamily: "var(--font-mono)", fontSize: "12px" },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li": { display: "flex", alignItems: "center", gap: "8px", minHeight: "24px", padding: "0 8px", borderRadius: "calc(var(--radius) - 2px)", lineHeight: "24px" },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--accent)", color: "var(--accent-foreground)", outline: "2px solid var(--ring)", outlineOffset: "-2px" },
-  ".cm-completionMatchedText": { textDecoration: "none", color: "var(--foreground)", fontWeight: "700" },
+  ".cm-completionMatchedText": { textDecoration: "none", color: "var(--typed)", fontWeight: "600" },
   ".cm-completionDetail": { marginLeft: "auto", paddingLeft: "12px", color: "var(--muted-foreground)", fontStyle: "normal" },
   ".cm-tooltip.cm-completionInfo": { width: "max-content", maxWidth: "260px", padding: "6px 10px", fontFamily: "var(--font-sans)", fontSize: "12px", lineHeight: "16px" },
 

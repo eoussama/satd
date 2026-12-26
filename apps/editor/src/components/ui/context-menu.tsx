@@ -50,7 +50,7 @@ function ContextMenuItem({
       data-slot="context-menu-item"
       data-variant={variant}
       className={cn(
-        "group/context-menu-item relative flex h-7 cursor-default items-center gap-2 rounded-sm px-2 text-sm select-none highlight-frame data-highlighted:bg-accent data-highlighted:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/15 data-[variant=destructive]:data-highlighted:text-destructive data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([data-kind])]:text-muted-foreground data-highlighted:[&_svg:not([data-kind])]:text-accent-foreground [&_svg:not([class*='size-'])]:size-4",
+        "group/context-menu-item relative flex h-7 cursor-default items-center gap-2 rounded-sm px-2 text-sm select-none highlight-frame data-highlighted:bg-accent data-highlighted:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/15 data-[variant=destructive]:data-highlighted:text-destructive data-disabled:pointer-events-none data-disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-muted-foreground data-highlighted:[&_svg]:text-accent-foreground [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}

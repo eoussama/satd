@@ -1,13 +1,9 @@
-import type { TScope } from "@satd/model";
 import type { JSX } from "react";
 
-import type { TCommand } from "../../../core/enums/command.enum.ts";
 import type { ILayerGroupProps } from "../../../core/types/props/layer-group.props.type.ts";
 
-import { EScope } from "@satd/model";
 import { Eye, EyeOff } from "lucide-react";
 import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
-import { ECommand } from "../../../core/enums/command.enum.ts";
 import { isScopeHidden, toggleScopeHidden } from "../../../core/layers/visibility.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
@@ -17,19 +13,10 @@ import LayerAction from "../layer-action/LayerAction.tsx";
 
 /**
  * @description
- * The command that hides all of each scope and shows it again, as the mark of its row does
- */
-const SCOPE_COMMANDS: Readonly<Record<TScope, TCommand>> = {
-  [EScope.GLOBAL]: ECommand.TOGGLE_HIDDEN_GLOBAL,
-  [EScope.PLAYER]: ECommand.TOGGLE_HIDDEN_PLAYER,
-};
-
-/**
- * @description
  * The row that heads the TextDraws of one scope in the list of layers: what the scope is called,
  * and how many TextDraws it has of how many a server holds, in the color of an error once it has more.
- * Its mark hides all of them in the editor at once, and shows them again. It stands over the ones of the rows.
- * As they are, it is for the pointer: there is a command for each scope. With some of them hidden it hides the others too.
+ * Its mark hides all of them in the editor at once, and shows them again. It stands over the ones of the rows,
+ * and always shows. As they are, it is for the pointer: there is a command for each scope. With some of them hidden it hides the others too.
  * It is no row to select: it says where a scope starts.
  *
  * @param props - The layer group props
@@ -54,7 +41,7 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
       {count === 0
         ? <span className="size-6 shrink-0" />
         : (
-            <LayerAction action="hide-scope" command={SCOPE_COMMANDS[scope]} shown={hidden} hint={`${hidden ? "Show" : "Hide"} all ${title.toLowerCase()} TextDraws`} onClick={() => toggleScopeHidden(scope)}>
+            <LayerAction action="hide-scope" constant shown={hidden} hint={`${hidden ? "Show" : "Hide"} all ${title.toLowerCase()} TextDraws`} onClick={() => toggleScopeHidden(scope)}>
               {hidden ? <EyeOff /> : <Eye />}
             </LayerAction>
           )}

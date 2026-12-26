@@ -211,13 +211,21 @@ function insertPasted(textdraws: ReadonlyArray<ITextDraw>, text: string, place: 
  * @description
  * Paste a text of the clipboard that holds no TextDraws as they are copied on the canvas: Pawn code that creates some is shown in the dialog
  * that imports, and the ones of the text of a document are added where they were written, since a screen that was written is one of places.
- * The user is told of any other text, and of a text of which something could not be read.
+ * The user is told of any other text, and of a text of which something could not be read. What reads the text may still have to be loaded:
+ * nothing is pasted into another project that was gone to until then.
  *
  * @param text - The text
  * @returns A promise that settles once it is pasted, or the user was told why it is not
  */
 async function pasteWritten(text: string): Promise<void> {
+  const { id } = useProjectStore.getState();
   const isTaken = await openScriptText(text) || await takeSheetText(text, ({ textdraws, isPartial }) => {
+    if (useProjectStore.getState().id !== id) {
+      notify("Nothing was pasted. Another project was gone to before the text was read.");
+
+      return;
+    }
+
     insertPasted(textdraws, text, null);
 
     if (isPartial) {

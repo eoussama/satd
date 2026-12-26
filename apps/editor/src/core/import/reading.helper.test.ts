@@ -51,14 +51,14 @@ for (new i; i < 2; i++) PlayerTextDrawFont(playerid, hud[playerid] [ i ], 2);
 PlayerTextDrawFont(playerid, hud[playerid][1], 2);
 PlayerTextDrawFont(playerid, hud[playerid], 2);
 PlayerTextDrawFont(playerid, myhud[playerid][i], 2);
-PlayerTextDrawFont(playerid, hud[other][i], 2);`);
+PlayerTextDrawFont(pid, hud[pid][i + 1], 2);`);
 
     expect(unread.map(note => [note.place, note.message])).toEqual([
-      ["Line 2", "The code does not tell which TextDraw hud[playerid][i] is, so what PlayerTextDrawFont sets is left out."],
+      ["Line 2", "The code does not tell which TextDraw hud[playerid] [ i ] is, so nothing is read of PlayerTextDrawFont."],
       ["Line 3", expect.stringContaining("does not create")],
       ["Line 4", expect.stringContaining("does not create")],
       ["Line 5", expect.stringContaining("does not create")],
-      ["Line 6", expect.stringContaining("does not create")],
+      ["Line 6", expect.stringContaining("does not tell which TextDraw hud[pid][i + 1] is")],
     ]);
   });
 
@@ -69,14 +69,16 @@ PlayerTextDrawFont(playerid, hud[other][i], 2);`);
     expect(guessed[0]?.message).toContain("alignment is 0");
   });
 
-  it("should remember the setters the code had, and what it computed with what stands in its place", () => {
+  it("should remember the setters the code had, what it computed with what stands in its place, and what it keeps each in", () => {
     const { textdraws } = readScript(SCRIPT);
+    const home = { player: "playerid", setter: null, players: [0], declaration: "new PlayerText:hud[MAX_PLAYERS][2]", turn: 0, isCopy: false };
 
     expect(textdraws[0]?.read).toEqual({
       setters: [EPawnProperty.FONT, EPawnProperty.ALIGNMENT],
       arguments: { "position.x": { source: "baseX", value: 0 } },
+      home: { ...home, handle: "hud[playerid][0]", array: { place: 0, size: 2, taken: [] } },
     });
-    expect(textdraws[1]?.read).toEqual({ setters: [], arguments: {} });
+    expect(textdraws[1]?.read).toEqual({ setters: [], arguments: {}, home: { ...home, handle: "hud[playerid][1]", array: { place: 1, size: 2, taken: [] } } });
   });
 
   it("should remember with a computed argument the value the TextDraw holds for it, whatever kind of value that is", () => {
@@ -102,8 +104,8 @@ PlayerTextDrawFont(playerid, hud[other][i], 2);`);
 
     expect(textdraws[0]?.textdraw.preview.rotation).toEqual({ x: 0, y: expect.closeTo(0) as number, z: 25 });
     expect(textdraws[0]?.read.arguments).toEqual({ "preview.rotation.x": { source: "Float:-6", value: 0 } });
-    expect(unread.map(note => note.message)).toEqual([expect.stringMatching(/^The value of preview\.rotation\.x is given as Float:-6.*kept as written\.$/)]);
-    expect(guessed.map(note => note.message)).toEqual([expect.stringContaining("preview.rotation.y")]);
+    expect(unread.map(note => note.message)).toEqual([expect.stringMatching(/^The value of rotation x is given as Float:-6.*kept as written\.$/)]);
+    expect(guessed.map(note => note.message)).toEqual([expect.stringContaining("The value of rotation y")]);
 
     const document = createDocument({ name: "HUD", textdraws: textdraws.map(found => found.textdraw) });
 

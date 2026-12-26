@@ -95,19 +95,6 @@ describe("the panel", () => {
     expect(screen.getByRole("complementary", { name: "Properties" })).toBeDefined();
   });
 
-  it("should have that button in a narrow window alone when the top bar has one for it, which is where it is far away", () => {
-    useSettingsStore.getState().togglePanel(EPanel.SHEET);
-    render(
-      <>
-        <Panel panel={EPanel.LAYERS} bare />
-        <Panel panel={EPanel.SHEET} />
-      </>,
-    );
-
-    expect(screen.getByRole("button", { name: "Toggle layers panel" }).parentElement?.classList.contains("sm:hidden")).toBe(true);
-    expect(screen.getByRole("button", { name: "Toggle text panel" }).parentElement?.classList.contains("sm:hidden")).toBe(false);
-  });
-
   it("should hand the focus in it to the other button that toggles it when it collapses", () => {
     render(
       <>

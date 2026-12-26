@@ -1,3 +1,5 @@
+import type { IPawnHome } from "@satd/pawn";
+
 import type { IExportSettings } from "../types/export.type.ts";
 
 import { createTextDraw } from "@satd/model";
@@ -19,6 +21,8 @@ const READ = {
   },
 };
 
+const HOME: IPawnHome = { handle: "td[0]", player: null, setter: null, players: [], declaration: "new Text:td[4]", turn: 0, isCopy: false, array: { place: 0, size: 4, taken: [] } };
+
 /**
  * @description
  * Make the settings of a project the TextDraw of the tests was imported into
@@ -32,7 +36,7 @@ function settings(pawn: Partial<IExportSettings["pawn"]> = {}): IExportSettings 
 
 describe("the options code is written with", () => {
   it("should be the package's own until something is asked for", () => {
-    expect(toExportOptions(DEFAULT_EXPORT_SETTINGS, [LOGO])).toEqual(DEFAULT_EXPORT_OPTIONS);
+    expect(toExportOptions(DEFAULT_EXPORT_SETTINGS, [])).toEqual(DEFAULT_EXPORT_OPTIONS);
   });
 
   it("should each go over to the package as it is", () => {
@@ -55,7 +59,7 @@ describe("the options code is written with", () => {
       lineEnding: ELineEnding.CRLF,
     };
 
-    expect(Object.keys(asked).sort()).toEqual(Object.keys(DEFAULT_EXPORT_OPTIONS).filter(key => key !== "explicit" && key !== "verbatim").sort());
+    expect(Object.keys(asked).sort()).toEqual(Object.keys(DEFAULT_EXPORT_OPTIONS).filter(key => !["design", "explicit", "homes", "verbatim"].includes(key)).sort());
     expect(toExportOptions({ ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, ...asked } }, [LOGO])).toMatchObject(asked);
     expect(toExportOptions(DEFAULT_EXPORT_SETTINGS, [LOGO])).not.toHaveProperty("keepsArguments");
   });
@@ -81,6 +85,17 @@ describe("the options code is written with", () => {
     expect(findKeptArguments(LOGO, { setters: [], arguments: {} })).toEqual({});
   });
 
+  it("should have what the script keeps each TextDraw of the document in, for the ones that are written to be named among them", () => {
+    const other = createTextDraw({ id: "other", name: "gOther" });
+    const old = createTextDraw({ id: "old", name: "gOld" });
+    const read = { logo: { ...READ, home: HOME }, other: { ...READ, home: { ...HOME, handle: "td[1]" } }, old: READ };
+    const options = toExportOptions({ ...settings(), read }, [LOGO], [LOGO, other, old]);
+
+    expect(options.homes).toEqual({ logo: HOME, other: { ...HOME, handle: "td[1]" } });
+    expect(options.design).toEqual([LOGO, other, old]);
+    expect(toExportOptions({ ...settings(), read }, [LOGO]).design).toEqual([LOGO]);
+  });
+
   it("should find nothing for a TextDraw that is called what every object has something under", () => {
     const odd = createTextDraw({ id: "constructor", name: "odd" });
 
@@ -91,6 +106,10 @@ describe("the options code is written with", () => {
 describe("what is remembered of the code for a copy", () => {
   it("should be what the original had of everything the copy has as it was read", () => {
     expect(toCopiedRead({ ...LOGO, id: "logo2" }, READ)).toEqual(READ);
+  });
+
+  it("should tell what the script keeps the original in as that of a copy, which goes beside it", () => {
+    expect(toCopiedRead({ ...LOGO, id: "logo2" }, { ...READ, home: HOME })).toEqual({ ...READ, home: { ...HOME, isCopy: true } });
   });
 
   it("should not have what the copy was moved away from, though it is moved back to that value later", () => {

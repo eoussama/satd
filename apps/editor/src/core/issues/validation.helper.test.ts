@@ -1,4 +1,4 @@
-import { createTextDraw, EFont, EIssueCode, ESeverity, MAX_TEXT_LENGTH, MAX_TEXTURES } from "@satd/model";
+import { createDocument, createTextDraw, EFont, EIssueCode, ESeverity, MAX_TEXT_LENGTH, MAX_TEXTURES } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -6,11 +6,13 @@ import { useExportStore } from "../../state/export.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { usePreviewStore } from "../../state/preview.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { leaveFor } from "../../test/tabs.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EPreviewIssue } from "../enums/preview-issue.enum.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
 import { EScriptIssue } from "../enums/script-issue.enum.ts";
 import { ETextIssue } from "../enums/text-issue.enum.ts";
+import { goToTab } from "../tabs/going.helper.ts";
 import { watchIssues } from "./validation.helper.ts";
 
 
@@ -244,5 +246,47 @@ describe("watching the document for issues", () => {
     vi.advanceTimersByTime(150);
 
     expect(codes()).toEqual([EPreviewIssue.AWAY]);
+  });
+
+  it("should have the issues of a project at once as it is gone back to, and find them again only once it changes", () => {
+    stop = watchIssues(150);
+    leaveFor(createDocument({ name: "one", textdraws: [createTextDraw({ id: "a", name: "a", text: "*" })] }));
+    vi.advanceTimersByTime(150);
+
+    const { issues } = useIssuesStore.getState();
+
+    leaveFor(createDocument({ name: "two" }));
+
+    expect(codes()).toEqual([]);
+
+    vi.advanceTimersByTime(150);
+    void goToTab("one");
+
+    expect(useIssuesStore.getState().issues).toBe(issues);
+
+    const report = vi.spyOn(useIssuesStore.getState(), "report");
+
+    vi.advanceTimersByTime(300);
+
+    expect(report).not.toHaveBeenCalled();
+
+    add("b", "*");
+    vi.advanceTimersByTime(150);
+
+    expect(report).toHaveBeenCalledOnce();
+  });
+
+  it("should find the issues of a project that was left before they were found, as it is gone back to", () => {
+    stop = watchIssues(150);
+    leaveFor(createDocument({ name: "one", textdraws: [createTextDraw({ id: "a", name: "a", text: "*" })] }));
+    leaveFor(createDocument({ name: "two" }));
+    vi.advanceTimersByTime(150);
+    void goToTab("one");
+
+    expect(codes()).toEqual([]);
+
+    vi.advanceTimersByTime(150);
+
+    expect(codes()).toEqual([EIssueCode.LEADING_ASTERISK]);
   });
 });

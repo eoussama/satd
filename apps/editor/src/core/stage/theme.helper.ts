@@ -29,13 +29,14 @@ export function readStageTheme(): IStageTheme {
     grid: token("--wire-text"),
     ruler: token("--panel"),
     edge: token("--border"),
-    mark: token("--foreground"),
+    mark: token("--primary"),
     select: token("--select"),
     casing: token("--casing"),
     readout: token("--primary-fill"),
     onSelect: token("--primary-foreground"),
     guide: token("--guide"),
     onGuide: token("--guide-foreground"),
+    guideline: token("--guideline"),
     font: getComputedStyle(document.body).fontFamily,
   };
 }

@@ -333,7 +333,7 @@ test.describe("the game view", () => {
       await dialog.getByRole("button", { name: "LD_TEST:chit 32 × 32" }).click();
 
       await expect(dialog).toBeHidden();
-      await expect(panel.getByRole("textbox", { name: "Picture, texture", exact: true })).toHaveValue("LD_TEST:chit");
+      await expect(panel.getByRole("textbox", { name: "Text", exact: true })).toHaveValue("LD_TEST:chit");
       expect((await readTextDraws(page))[0]?.text).toBe("LD_TEST:chit");
       expect(await readSteps(page)).toBe(steps + 1);
 
@@ -344,7 +344,7 @@ test.describe("the game view", () => {
       await expect(dialog).toBeHidden();
 
       // Typing the name by hand still works.
-      await panel.getByRole("textbox", { name: "Picture, texture", exact: true }).fill("hud:radardisc");
+      await panel.getByRole("textbox", { name: "Text", exact: true }).fill("hud:radardisc");
       expect((await readTextDraws(page))[0]?.text).toBe("hud:radardisc");
     });
 
@@ -353,7 +353,7 @@ test.describe("the game view", () => {
 
       const panel = page.getByRole("complementary", { name: "Properties" });
 
-      await expect(panel.getByRole("textbox", { name: "Picture, texture", exact: true })).toBeVisible();
+      await expect(panel.getByRole("textbox", { name: "Text", exact: true })).toBeVisible();
       await expect(panel.getByRole("button", { name: "Pick a sprite" })).toHaveCount(0);
     });
   });

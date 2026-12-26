@@ -9,6 +9,7 @@ import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
+import { useTabsStore } from "../state/tabs.state.ts";
 import { useShortcuts } from "./shortcuts.hook.ts";
 
 
@@ -126,6 +127,23 @@ describe("useShortcuts", () => {
     fireEvent.keyDown(button, { key: "z", code: "KeyZ", ctrlKey: true });
 
     expect(count()).toBe(1);
+  });
+
+  it("should go to another project while another window has the one that is on, and do nothing to that", () => {
+    const { id } = useProjectStore.getState();
+    const [on] = useTabsStore.getState().tabs;
+
+    renderHook(() => useShortcuts());
+    useTabsStore.getState().arrange([on!, { ...on!, id: "new", isNew: true }]);
+    useProjectStore.getState().leave(EAway.TAKEN);
+    fireEvent.keyDown(document.body, { key: "t", code: "KeyT" });
+
+    expect(count()).toBe(0);
+
+    fireEvent.keyDown(document.body, { key: "ArrowRight", code: "ArrowRight", altKey: true, shiftKey: true });
+
+    expect(useProjectStore.getState().id).toBe("new");
+    expect(useTabsStore.getState().tabs.find(tab => tab.id === id)?.work?.project.away).toBe(EAway.TAKEN);
   });
 
   it("should stop listening when what uses it goes away", () => {

@@ -30,5 +30,6 @@ export const TEST_THEME: IStageTheme = {
   onSelect: "on-select",
   guide: "guide",
   onGuide: "on-guide",
+  guideline: "guideline",
   font: "Inter",
 };

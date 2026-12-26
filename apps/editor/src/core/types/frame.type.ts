@@ -1,11 +1,13 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
+import type { IGuide } from "@satd/snap";
 import type { ICamera, IPoint, ISize } from "@satd/viewport";
 
 import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
 import type { TViewMode } from "../enums/view-mode.enum.ts";
 import type { IBackdropPicture, IBackground } from "./background.type.ts";
 import type { IScreenLayout } from "./layout.type.ts";
+import type { IGuideState } from "./state/guide-state.type.ts";
 import type { IDragView } from "./tool.type.ts";
 import type { IViewOptions } from "./view.type.ts";
 
@@ -101,6 +103,18 @@ export interface IFrame extends IContentFrame {
 
   /**
    * @description
+   * The guides that show, where they are in canvas units: those of the document, or none while they are hidden
+   */
+  readonly guides: ReadonlyArray<IGuide>;
+
+  /**
+   * @description
+   * Which guide is selected, which the pointer is over, and the one that shows somewhere else than the document has it
+   */
+  readonly guiding: Pick<IGuideState, "hovered" | "moved" | "selected">;
+
+  /**
+   * @description
    * The units the rulers count in, as the settings have them
    */
   readonly rulerUnit: TRulerUnit;
@@ -150,7 +164,7 @@ export interface IStale {
 
   /**
    * @description
-   * Whether the overlay canvas is to be drawn again: the grid, the frames of what is selected or pointed at, the handles,
+   * Whether the overlay canvas is to be drawn again: the grid, the guides, the frames of what is selected or pointed at, the handles,
    * what a drag shows, the rulers and the marks of the cursor
    */
   readonly overlay: boolean;

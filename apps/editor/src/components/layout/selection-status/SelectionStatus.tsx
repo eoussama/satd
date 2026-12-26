@@ -47,7 +47,7 @@ function SelectionStatus(): TNullable<JSX.Element> {
     <div className="ml-2 flex min-w-0 items-center gap-3 max-md:hidden">
       {textdraws.length === 1 && (
         <span title="Selection" className="flex min-w-0 items-center gap-1.5 text-foreground">
-          <KindIcon kind={getTextDrawKind(first)} className="size-3.5 shrink-0" />
+          <KindIcon kind={getTextDrawKind(first)} className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="max-w-32 truncate">{first.name}</span>
         </span>
       )}

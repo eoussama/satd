@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import type { IEditorIssue } from "./issue.type.ts";
 import type { IDocumentState } from "./state/document-state.type.ts";
 import type { IToolState } from "./state/tool-state.type.ts";
@@ -15,6 +17,24 @@ export interface IMoment extends Pick<IDocumentState, "hidden" | "history" | "lo
    * What is wrong with the document
    */
   readonly issues: ReadonlyArray<IEditorIssue>;
+
+  /**
+   * @description
+   * The id of the project that is on
+   */
+  readonly project: string;
+
+  /**
+   * @description
+   * Which tab the project is on, counted from the first, which is 1, and how many there are
+   */
+  readonly tab: readonly [place: number, count: number];
+
+  /**
+   * @description
+   * The id of the guide that is selected, or null while none is
+   */
+  readonly guide: TNullable<string>;
 }
 
 /**

@@ -7,6 +7,7 @@ import type { ISheetTyping } from "../types/sheet.type.ts";
 import { printSheet } from "@satd/dsl";
 import { undoLabel } from "@satd/history";
 import { createDocument, createTextDraw } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -15,6 +16,7 @@ import { useSheetStore } from "../../state/sheet.state.ts";
 import { SHEET_LIVE, SHEET_MANY, SHEET_MISSES, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE } from "../consts/sheet.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
+import { getGuides, withGuides } from "../guide/keep.helper.ts";
 import { findChange } from "./diff.helper.ts";
 import { OUTDATED_NOTE } from "./note.helper.ts";
 import { pickFromSheet, settleSheet, settleSheetSoon, typeSheet, watchSheet } from "./sync.helper.ts";
@@ -544,6 +546,56 @@ describe("the text and the document", () => {
       expect(useSheetStore.getState().draft).toBeNull();
       expect(find("back")?.position.x).toBe(5);
       expect(text()).toContain("title {");
+    });
+  });
+
+  describe("the guides, which it says nothing of", () => {
+    const guided = (position: number) => (document: IDocument) => withGuides(document, [{ id: "one", axis: EAxis.X, position }]);
+
+    it("should leave it as it was typed, and undo the one and the other in the order they were done in", () => {
+      open();
+
+      const before = text();
+
+      useDocumentStore.getState().change("Add guide", guided(320));
+
+      expect(text()).toBe(before);
+      expect(useSheetStore.getState().note).toBeNull();
+
+      type("Bank", "Bank of SA");
+
+      expect(getGuides(useDocumentStore.getState().history.present.state)).toHaveLength(1);
+
+      useDocumentStore.getState().undo();
+
+      expect(text()).toBe(before);
+      expect(getGuides(useDocumentStore.getState().history.present.state)).toHaveLength(1);
+
+      useDocumentStore.getState().undo();
+
+      expect(text()).toBe(before);
+      expect(getGuides(useDocumentStore.getState().history.present.state)).toEqual([]);
+    });
+
+    it("should leave what is half typed to be gone on with, and take it as the typing rests", () => {
+      open();
+      type("title {", "title ");
+
+      expect(useSheetStore.getState().draft).not.toBeNull();
+
+      const half = text();
+
+      useDocumentStore.getState().change("Add guide", guided(320));
+
+      expect(text()).toBe(half);
+      expect(useSheetStore.getState().draft).not.toBeNull();
+
+      vi.advanceTimersByTime(SHEET_SETTLE);
+
+      expect(useSheetStore.getState().draft).toBeNull();
+      expect(text()).toBe(half);
+      expect(ids()).toEqual(["back"]);
+      expect(getGuides(useDocumentStore.getState().history.present.state)).toHaveLength(1);
     });
   });
 

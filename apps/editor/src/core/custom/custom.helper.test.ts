@@ -8,10 +8,12 @@ import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { createCustom } from "../../test/custom.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { TEST_SERVICE } from "../../test/service.ts";
 import { recordToasts } from "../../test/toasts.ts";
+import { findWork, takeWork } from "../tabs/work.helper.ts";
 import { addCustom, askForCustomFiles, openCustoms, removeCustom, settleCustoms } from "./custom.helper.ts";
 
 
@@ -133,6 +135,25 @@ describe("the custom models of a project", () => {
       expect(models()).toEqual([]);
     });
 
+    it("should be of the project it was given to when another tab is gone to meanwhile, and of no other", async () => {
+      const { id } = useProjectStore.getState();
+      const { tabs } = useTabsStore.getState();
+
+      takeCustom.mockImplementation(async () => {
+        useTabsStore.getState().arrange([{ id, name: "Hud", work: takeWork(), isAway: false, isBehind: false, isNew: false }]);
+        useProjectStore.getState().open("another");
+
+        return { entry: CHAIR, problems: [] };
+      });
+
+      expect(await addCustom({ model: -2000, base: 1500 }, SHAPE, TEXTURES)).toEqual([true, []]);
+      expect(models()).toEqual([]);
+      expect(findWork(id)?.customs.customs).toEqual([CHAIR]);
+      expect(customs).toHaveBeenLastCalledWith([]);
+
+      useTabsStore.getState().arrange(tabs);
+    });
+
     it("should not be of another project that was opened meanwhile", async () => {
       takeCustom.mockImplementation(async () => {
         useProjectStore.getState().open("another");
@@ -171,13 +192,17 @@ describe("the custom models of a project", () => {
       expect(retried.mock.calls.flatMap(([gone]) => gone).toSorted()).toEqual([-2000, -2001]);
     });
 
-    it("should not come back to another project", async () => {
+    it("should come back to the project it was removed from, and not to the one that is on by then", async () => {
+      const { id } = useProjectStore.getState();
+
       await openCustoms([CHAIR]);
       removeCustom(CHAIR);
+      useTabsStore.getState().change(id, { work: takeWork() });
       useProjectStore.getState().open("another");
       toasts.at(-1)?.actionProps?.onClick();
 
       expect(models()).toEqual([]);
+      expect(findWork(id)?.customs.customs).toEqual([CHAIR]);
     });
   });
 

@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { ITabWork } from "../types/tab.type.ts";
+
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
@@ -55,14 +57,19 @@ export function settleTyping(): void {
  * Read the text to keep with the project: the one the document is written as, with what was done on the canvas in it.
  * What is half typed is left to be typed on, and is no part of it.
  *
+ * @param aside - What the window has of a project whose tab is not on, or null for the one being edited, which it is unless given
  * @returns The text, or null when the user typed none of it: the document can be printed again at any time
  */
-export function readKeptText(): TNullable<string> {
-  const { kept, said } = useSheetStore.getState();
+export function readKeptText(aside: TNullable<ITabWork> = null): TNullable<string> {
+  const { kept, said } = aside?.sheet ?? useSheetStore.getState();
   const engine = ENGINE_PART.get();
 
-  if (kept === null && engine?.isTyped() !== true) {
+  if (kept === null && engine?.isTyped(aside ?? undefined) !== true) {
     return null;
+  }
+
+  if (aside !== null) {
+    return said === null || engine === null ? kept : engine.readTextAside(aside);
   }
 
   engine?.settleSheet(false);
@@ -77,13 +84,14 @@ export function readKeptText(): TNullable<string> {
  * Have the text that is kept with the project say the document before it is read, without holding the page: writing what thousands of TextDraws
  * went through into it takes most of a second, and is done a slice at a time. A project the user typed no text of has none to wait for.
  *
+ * @param aside - What the window has of a project whose tab is not on, or null for the one being edited, which it is unless given
  * @returns A promise that settles once the text can be read at once
  */
-export async function settleKeptText(): Promise<void> {
+export async function settleKeptText(aside: TNullable<ITabWork> = null): Promise<void> {
   const engine = ENGINE_PART.get();
 
-  if (engine !== null && (useSheetStore.getState().kept !== null || engine.isTyped())) {
-    await engine.settleSheetSoon();
+  if (engine !== null && ((aside?.sheet ?? useSheetStore.getState()).kept !== null || engine.isTyped(aside ?? undefined))) {
+    await (aside === null ? engine.settleSheetSoon() : engine.settleTextAside(aside));
   }
 }
 

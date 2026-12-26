@@ -8,6 +8,7 @@ import { useExportStore } from "../../state/export.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { fillDocument } from "../../test/menu.ts";
 import { DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
+import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EReach } from "../enums/reach.enum.ts";
 import { readTypedValue, toControlItem } from "./control.helper.ts";
 import { AREA_CONTROL, PAWN_CONTROLS, PICTURE_CONTROLS, REACH_CONTROL, toResetOptionsItem } from "./export.helper.ts";
@@ -59,6 +60,33 @@ describe("the options of the exports in the command menu", () => {
     useExportStore.getState().setPawn({ variables: EVariableShape.ARRAY });
 
     expect(toControlItem(PAWN_CONTROLS.globalArray).problem).toBeNull();
+  });
+
+  it("should offer the names of a script once a TextDraw is of one, and say what it takes until then", () => {
+    const { variables } = PAWN_CONTROLS;
+
+    invariant(variables.kind === EMenuControl.CHOICE, "The variables are no choice");
+
+    useExportStore.getState().setPawn({ variables: EVariableShape.SCRIPT });
+
+    expect(variables.options().map(({ label }) => label)).toEqual(["Named", "Arrays"]);
+    expect(variables.others?.()).toMatchObject([{ title: "As in the script", problem: "No TextDraw was imported from code" }]);
+    expect(toControlItem(variables).value).toBe("Named");
+    expect(toResetOptionsItem().problem).toBe("They are as they come");
+
+    fillDocument({ id: "Speedo" });
+    useExportStore.getState().remember({ Speedo: { setters: [], arguments: {}, home: { handle: "td", player: null, setter: null, players: [], declaration: null, turn: 0, isCopy: false, array: null } } });
+
+    expect(toControlItem(variables).value).toBe("As in the script");
+    expect(toResetOptionsItem().problem).toBe("They are as they come");
+    expect(variables.others?.()).toEqual([]);
+    set(variables, "arrays");
+
+    expect(useExportStore.getState().settings.pawn.variables).toBe(EVariableShape.ARRAY);
+
+    set(variables, "as in the script");
+
+    expect(useExportStore.getState().settings.pawn.variables).toBe(EVariableShape.SCRIPT);
   });
 
   it("should set the size of the picture and what lies behind it", () => {

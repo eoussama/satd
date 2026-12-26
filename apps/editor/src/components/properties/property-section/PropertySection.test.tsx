@@ -36,12 +36,4 @@ describe("the property section", () => {
     expect(screen.getByRole("region").hasAttribute("data-ignored")).toBe(true);
     expect(["*:opacity-50", "hover:*:opacity-100", "focus-within:*:opacity-100"].every(name => screen.getByRole("region").classList.contains(name))).toBe(true);
   });
-
-  it("should have what goes for all of it at the end of its heading, and stand with that alone", () => {
-    render(<PropertySection title="Box" action={<input aria-label="Use box" type="checkbox" />} />);
-
-    const heading = screen.getByRole("heading", { level: 3, name: "Box" });
-
-    expect(heading.parentElement?.contains(screen.getByRole("checkbox", { name: "Use box" }))).toBe(true);
-  });
 });

@@ -1,27 +1,35 @@
 import type {
   IPawnArgument,
+  IPawnArray,
   IPawnCall,
   IPawnConstant,
   IPawnDeclaration,
   IPawnExport,
   IPawnExportOptions,
   IPawnHandle,
+  IPawnHandleIndex,
+  IPawnHandleParts,
+  IPawnHome,
   IPawnImport,
   IPawnImported,
   IPawnImportOptions,
   IPawnInvocation,
   IPawnInvocations,
   IPawnIssue,
+  IPawnKept,
   IPawnLines,
   IPawnLocatedIssue,
   IPawnNative,
   IPawnNumber,
   IPawnParameter,
   IPawnPlace,
+  IPawnPlacement,
+  IPawnPlacements,
   IPawnRange,
   IPawnString,
   IPawnToken,
   IPawnTokens,
+  IPawnUse,
   IStringOptions,
   TAccentStyle,
   TColorStyle,
@@ -34,6 +42,7 @@ import type {
   TPawnExportInit,
   TPawnImportInit,
   TPawnIssueCode,
+  TPawnNumberReader,
   TPawnProperty,
   TPawnResult,
   TPawnTarget,
@@ -79,6 +88,7 @@ describe("the pawn package", () => {
   it("should export its constants, enums, errors and helpers, and nothing else", () => {
     expect(Object.keys(pawn).sort()).toEqual([
       "ALIGNMENT_NAMES",
+      "ARGUMENT_NAMES",
       "CLASSIC_DECIMALS",
       "CP1252_SPECIALS",
       "CREATE_PARAMETERS",
@@ -108,6 +118,7 @@ describe("the pawn package", () => {
       "MAX_NAME_LENGTH",
       "PAWN_CONSTANTS",
       "PAWN_NATIVES",
+      "PLAYER_PARAMETER",
       "PREVIEW_PROPERTIES",
       "RESERVED_WORDS",
       "SAMP_UNKNOWN_DEFAULTS",
@@ -116,6 +127,7 @@ describe("the pawn package", () => {
       "SETTER_PARAMETERS",
       "SPRITE_PROPERTIES",
       "TEXT_PROPERTIES",
+      "canBeSamePlayer",
       "cellToFloat",
       "createLocatedIssue",
       "createPawnIssue",
@@ -126,6 +138,8 @@ describe("the pawn package", () => {
       "findDirectives",
       "findNative",
       "findPartners",
+      "findPlaceIndex",
+      "findPlayerIndexes",
       "findStatementStart",
       "floatToCell",
       "formatFloat",
@@ -133,50 +147,67 @@ describe("the pawn package", () => {
       "getArgumentValue",
       "importPawn",
       "isPawnName",
+      "isSamePlace",
+      "listNames",
+      "mayBeSamePlace",
       "parseCellLiteral",
       "parseCharacter",
       "parseFloatLiteral",
       "parseString",
       "partnerAt",
+      "placeTextDraws",
       "readConstants",
+      "readHomes",
+      "shortenPawnNames",
       "skipJoinedLine",
       "splitAtCommas",
+      "splitHandle",
       "toCell",
       "toCp1252Byte",
       "toCp1252Character",
       "toFreePawnName",
+      "toPawnLine",
       "toPawnName",
       "toPawnNames",
       "tokenAt",
       "tokenize",
       "withPawnNames",
+      "withPlayer",
     ]);
   });
 
   it("should export its types", () => {
     expectType<IPawnArgument>();
+    expectType<IPawnArray>();
     expectType<IPawnCall>();
     expectType<IPawnConstant>();
     expectType<IPawnDeclaration>();
     expectType<IPawnExport>();
     expectType<IPawnExportOptions>();
     expectType<IPawnHandle>();
+    expectType<IPawnHandleIndex>();
+    expectType<IPawnHandleParts>();
+    expectType<IPawnHome>();
     expectType<IPawnImport>();
     expectType<IPawnImported>();
     expectType<IPawnImportOptions>();
     expectType<IPawnInvocation>();
     expectType<IPawnInvocations>();
     expectType<IPawnIssue>();
+    expectType<IPawnKept>();
     expectType<IPawnLines>();
     expectType<IPawnLocatedIssue>();
     expectType<IPawnNative>();
     expectType<IPawnNumber>();
     expectType<IPawnParameter>();
     expectType<IPawnPlace>();
+    expectType<IPawnPlacement>();
+    expectType<IPawnPlacements>();
     expectType<IPawnRange>();
     expectType<IPawnString>();
     expectType<IPawnToken>();
     expectType<IPawnTokens>();
+    expectType<IPawnUse>();
     expectType<IStringOptions>();
     expectType<TAccentStyle>();
     expectType<TColorStyle>();
@@ -189,6 +220,7 @@ describe("the pawn package", () => {
     expectType<TPawnExportInit>();
     expectType<TPawnImportInit>();
     expectType<TPawnIssueCode>();
+    expectType<TPawnNumberReader>();
     expectType<TPawnProperty>();
     expectType<TPawnResult>();
     expectType<TPawnTarget>();

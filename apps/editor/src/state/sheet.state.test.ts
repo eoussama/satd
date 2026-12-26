@@ -30,9 +30,10 @@ describe("the store of the text", () => {
 
   it("should begin anew with the text of a project that is opened", () => {
     useSheetStore.getState().take(said, reading, "Something");
+    useSheetStore.getState().ask("box");
     useSheetStore.getState().open("b { }");
 
-    expect(useSheetStore.getState()).toMatchObject({ kept: "b { }", said: null, typed: null, draft: null, note: null });
+    expect(useSheetStore.getState()).toMatchObject({ kept: "b { }", said: null, typed: null, draft: null, note: null, asked: null });
   });
 
   it("should take what is typed for a field that is on its way, until the field has the keys", () => {

@@ -5,6 +5,7 @@ import type { IPicture } from "@satd/raster";
 
 import type { IPreviewAnswer } from "../types/preview.type.ts";
 import type { IGameState } from "../types/state/game-state.type.ts";
+import type { IPreviewState } from "../types/state/preview-state.type.ts";
 import type { TWork } from "./work.helper.ts";
 
 import { isPreviewFont } from "@satd/model";
@@ -15,6 +16,8 @@ import { getGameClient } from "../game/client.helper.ts";
 import { noteUnreadable } from "../game/unreadable.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getModelName, requestModelNames } from "../model/name.helper.ts";
+import { keepWithTab } from "../tabs/keeper.helper.ts";
+import { onceChanged } from "../utils/at-once.ts";
 import { toPreviewCommand, toPreviewKey } from "./command.helper.ts";
 import { keepSoon } from "./keep.helper.ts";
 import { offerWork, startWork } from "./work.helper.ts";
@@ -107,9 +110,47 @@ let turns = 0;
 
 /**
  * @description
- * A count that goes up each time what is held is let go of. An answer that was asked of the game as it was before is dropped.
+ * A count that goes up each time what is held is let go of. An answer that was asked of the game as it was before,
+ * or for a project that was left meanwhile, is dropped.
  */
 let generation = 0;
+
+/**
+ * @description
+ * A count that goes up each time the game's files are no longer the ones the pictures were rendered from
+ */
+let files = 0;
+
+/**
+ * @description
+ * What the page holds of the previews of a project whose tab is not on
+ */
+interface IKeptPreviews {
+
+  /**
+   * @description
+   * Which of the game's files they were rendered from
+   */
+  readonly files: number;
+
+  /**
+   * @description
+   * What each preview was last rendered as
+   */
+  readonly held: ReadonlyMap<string, IHeld>;
+
+  /**
+   * @description
+   * The pictures they came to
+   */
+  readonly pictures: ReadonlyMap<string, IPicture>;
+
+  /**
+   * @description
+   * What there is to say of each
+   */
+  readonly notes: IPreviewState["notes"];
+}
 
 /**
  * @description
@@ -350,15 +391,47 @@ offerWork(0, takePreview);
 
 /**
  * @description
+ * Hold the previews of the project that is gone to in place of those of the one before, whose TextDraws can go by the same ids.
+ * One that came to less than a picture is rendered again, since more may be at hand of the game by now.
+ *
+ * @param kept - What was held of them as the project was left, or null when nothing was
+ */
+function takeKept(kept: TNullable<IKeptPreviews>): void {
+  const known = kept?.files === files ? kept : null;
+
+  generation++;
+  settled = null;
+  held.clear();
+  PREVIEWS.clear();
+  known?.pictures.forEach((picture, id) => PREVIEWS.set(id, picture));
+
+  for (const [id, was] of known?.held ?? []) {
+    const note = known?.notes.get(id);
+
+    if (note?.lack === null && note.reasons.length === 0) {
+      held.set(id, was);
+    }
+  }
+
+  usePreviewStore.setState({ notes: known?.notes ?? new Map() });
+}
+
+/**
+ * @description
  * Keep the picture of every model preview what it should be, with no component in between: whenever the document changes,
  * something else is selected, or something else is known of the game, whatever is no longer right is rendered again.
+ * The pictures of a project go with its tab, and show at once as it is gone back to.
  *
  * @returns Stops the watching
  */
 export function watchPreviews(): () => void {
   const unsubscribes = [
-    useDocumentStore.subscribe(startWork),
-    useGameStore.subscribe(startWork),
+    useDocumentStore.subscribe(onceChanged(startWork)),
+    useGameStore.subscribe(onceChanged(startWork)),
+    keepWithTab<IKeptPreviews>("previews", {
+      read: () => ({ files, held: new Map(held), pictures: new Map(PREVIEWS), notes: usePreviewStore.getState().notes }),
+      take: takeKept,
+    }),
   ];
 
   startWork();
@@ -398,6 +471,7 @@ export async function readPreviews(commands: ReadonlyArray<IPreviewCommand>, sig
  * What the document needs is rendered again.
  */
 export function resetPreviews(): void {
+  files++;
   generation++;
   settled = null;
   PREVIEWS.clear();

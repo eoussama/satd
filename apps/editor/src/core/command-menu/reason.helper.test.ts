@@ -1,8 +1,12 @@
 import { EFont } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { layGuides } from "../../test/guides.ts";
 import { fillDocument } from "../../test/menu.ts";
 import { findCommand } from "../commands/command.helper.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
@@ -46,6 +50,19 @@ describe("why a command cannot run", () => {
     expect(explain(ECommand.RENAME)).toBe("A name is given to one TextDraw");
   });
 
+  it("should be that a guide is selected where one is in the place of the TextDraws, and that there are none to remove", () => {
+    expect(explain(ECommand.REMOVE_GUIDES)).toBe("The project has no guides");
+
+    layGuides([EAxis.X, 320]);
+    useGuideStore.getState().select("x320");
+
+    expect(explain(ECommand.CUT)).toBe("A guide is selected, and no TextDraw");
+    expect(explain(ECommand.RENAME)).toBe("A guide is selected, and no TextDraw");
+    expect(explain(ECommand.NUDGE_UP)).toBe("A guide is selected, and no TextDraw");
+    expect(explain(ECommand.DELETE)).toBeNull();
+    expect(explain(ECommand.REMOVE_GUIDES)).toBeNull();
+  });
+
   it("should be how many it takes, and what kind", () => {
     fillDocument({ id: "One" });
 
@@ -62,6 +79,20 @@ describe("why a command cannot run", () => {
     useDocumentStore.getState().setHidden(["One"], true);
 
     expect(explain(ECommand.ALIGN_LEFT)).toBe("What is selected is hidden");
+  });
+
+  it("should be how many projects are open, for what goes from one to another", () => {
+    const [on] = useTabsStore.getState().tabs;
+
+    expect(explain(ECommand.NEXT_PROJECT)).toBe("Only one project is open");
+
+    useTabsStore.getState().arrange([on!, { ...on!, id: "other" }]);
+
+    expect(explain(ECommand.NEXT_PROJECT)).toBeNull();
+    expect(explain(ECommand.PROJECT_1)).toBe("It is on already");
+    expect(explain(ECommand.PROJECT_2)).toBeNull();
+    expect(explain(ECommand.PROJECT_3)).toBe("Only 2 projects are open");
+    expect(explain(ECommand.MOVE_TAB_LEFT)).toBe("It is the first tab");
   });
 
   it("should be how the zoom is", () => {

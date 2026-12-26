@@ -60,7 +60,7 @@ describe("the canvas section of the settings", () => {
   it("should group its settings under what they are about", () => {
     mount();
 
-    expect(screen.getAllByRole("region").map(group => group.getAttribute("aria-labelledby") === null ? "" : within(group).getByRole("heading").textContent)).toEqual(["Grid", "Snapping", "Moving", "Rulers", "Wheel"]);
+    expect(screen.getAllByRole("region").map(group => group.getAttribute("aria-labelledby") === null ? "" : within(group).getByRole("heading").textContent)).toEqual(["Grid", "Snapping", "Moving", "Rulers and guides", "Wheel"]);
   });
 
   it("should show the settings as they are", () => {
@@ -115,11 +115,11 @@ describe("the canvas section of the settings", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Snap to the grid" }));
     fireEvent.click(screen.getByRole("switch", { name: "Snap to TextDraws" }));
 
-    expect(canvas().snapTargets).toEqual({ grid: false, screen: true, textdraws: false });
+    expect(canvas().snapTargets).toEqual({ guides: true, grid: false, screen: true, textdraws: false });
 
     fireEvent.click(screen.getByRole("switch", { name: "Snap to the grid" }));
 
-    expect(canvas().snapTargets).toEqual({ grid: true, screen: true, textdraws: false });
+    expect(canvas().snapTargets).toEqual({ guides: true, grid: true, screen: true, textdraws: false });
   });
 
   it("should set how far the arrow keys move, in parts of a unit as well", () => {

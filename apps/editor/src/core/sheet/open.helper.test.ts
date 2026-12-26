@@ -26,6 +26,23 @@ describe("a file of text", () => {
     expect(await name("hud.pwn", "a { text: \"a\"; }")).toBe("hud.pwn");
   });
 
+  it("should go by the check of a text that is pasted, for what only looks like one and for code beside one", async () => {
+    const name = async (text: string): Promise<string> => (await nameByText(new File([text], "message.txt"))).name;
+
+    expect(await name("main {\n  font: 12px serif;\n}\n.card { position: relative; margin: 0; }")).toBe("message.txt");
+    expect(await name("interface Card { text: string; position: number; }")).toBe("message.txt");
+    expect(await name("// As TextDrawCreate(1.0, 2.0, \"a\") would make it\na { text: \"a\"; }")).toBe("message.tds");
+    expect(await name("```\na { text: \"a\"; }\n```\n```\na = TextDrawCreate(1.0, 2.0, \"a\");\n```")).toBe("message.txt");
+  });
+
+  it("should be taken for a screen when what reads one could not be loaded, for that to be said", async () => {
+    vi.spyOn(engines, "loadEngine").mockResolvedValue(null);
+
+    expect((await nameByText(new File(["a { text: \"a\"; }"], "message.txt"))).name).toBe("message.tds");
+    expect((await nameByText(new File(["Buy milk"], "message.txt"))).name).toBe("message.txt");
+    vi.restoreAllMocks();
+  });
+
   it("should be left as it is under .txt when it cannot be read or is too large to be one", async () => {
     const broken = Object.assign(new File(["a { font: 2; }"], "a.txt"), { arrayBuffer: async () => Promise.reject(new Error("gone")) });
     const large = Object.defineProperty(new File(["a { font: 2; }"], "b.txt"), "size", { value: SHEET_MAX_LENGTH + 1 });

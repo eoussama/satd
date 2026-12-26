@@ -6,7 +6,7 @@ import type { IMenuItem, IMenuListing, IMenuPage } from "../core/types/menu.type
 
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { ROOT_PAGE, subscribeToMenu } from "../core/command-menu/root.helper.ts";
+import { findLevel, ROOT_PAGE, subscribeToMenu } from "../core/command-menu/root.helper.ts";
 import { openTrial } from "../core/command-menu/trial.helper.ts";
 import { MENU_PAGE_STEP } from "../core/consts/menu.const.ts";
 import { EMenuPress } from "../core/enums/menu-press.enum.ts";
@@ -134,6 +134,20 @@ function toLevel(page: IMenuPage, text: string = page.start ?? ""): ILevel {
 
 /**
  * @description
+ * Open the level the menu begins on: the first one, or the one it was asked to open on, which there is no way back from
+ *
+ * @param start - What was typed before the menu was there to take it
+ * @returns The level
+ */
+function openFirst(start: string): ILevel {
+  const { level } = useDialogStore.getState();
+  const page = level === null ? null : findLevel(level);
+
+  return page === null ? toLevel(ROOT_PAGE, start) : toLevel(page, start === "" ? undefined : start);
+}
+
+/**
+ * @description
  * Find the row that is on: the one the user went to while it is listed, and otherwise the value that is set now on a level that has one,
  * or the first row there is. On a level whose values show on the canvas as they are gone through, none is on before the user
  * typed something or went to one. Where nothing answers to what is typed, none of what is offered in its place is on before
@@ -177,7 +191,7 @@ function findActive(level: ILevel, listing: IMenuListing, items: ReadonlyArray<I
  * @returns The menu, for what renders it
  */
 export function useCommandMenu(start: string): ICommandMenuHook {
-  const [levels, setLevels] = useState<ReadonlyArray<ILevel>>(() => [toLevel(ROOT_PAGE, start)]);
+  const [levels, setLevels] = useState<ReadonlyArray<ILevel>>(() => [openFirst(start)]);
   const [version, setVersion] = useState(0);
   const trialRef = useRef<TNullable<IOpenTrial>>(null);
   const level = levels.at(-1) ?? toLevel(ROOT_PAGE);

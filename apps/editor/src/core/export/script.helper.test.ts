@@ -2,11 +2,13 @@ import type { ITextDraw } from "@satd/model";
 
 import type { IExportSettings } from "../types/export.type.ts";
 
-import { createTextDraw, EScope } from "@satd/model";
+import { createTextDraw, EScope, ESeverity } from "@satd/model";
 import { EAccentStyle, EFloatStyle, ELineEnding, EPawnIssueCode, EPawnTarget, EVariableShape } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
+import { readScript } from "../import/reading.helper.ts";
+import { toCopiedRead } from "./options.helper.ts";
 import { toScriptContent, writeScript } from "./script.helper.ts";
 
 
@@ -138,6 +140,62 @@ describe("a script", () => {
       ["t2", "The game has no \u2192, which is left out. The nearest it has is ~>~."],
       ["n", expect.stringContaining("h[U+200B]ud")],
     ]));
+  });
+
+  describe("under the names of the script the TextDraws were imported from", () => {
+    const { textdraws: found } = readScript("new PlayerText:cardTD[MAX_PLAYERS][CARDS];\ncardTD[playerid][0] = CreatePlayerTextDraw(playerid, HUD_X + random(4), 2.0, \"A\");\ng_Shop[1] = TextDrawCreate(1.0, 2.0, \"B \");");
+    const [card, shop] = found.map(({ textdraw }) => ({ ...textdraw, name: `my ${textdraw.id}` })) as [ITextDraw, ITextDraw];
+    const project = { ...settings({ variables: EVariableShape.SCRIPT }), read: Object.fromEntries(found.map(({ read, textdraw }) => [textdraw.id, read])) };
+
+    it("should be what the script keeps each in, with nothing said of the names they have here", () => {
+      const { added, code, issues } = writeScript([card, shop], project);
+
+      expect(code).toContain("new PlayerText:cardTD[MAX_PLAYERS][CARDS];\nnew Text:g_Shop[2];\n\ncardTD[playerid][0] = CreatePlayerTextDraw(playerid, HUD_X + random(4), 2.0, \"A\");");
+      expect(code).toContain("g_Shop[1] = TextDrawCreate(1.0, 2.0, \"B\");");
+      expect(added).toBe(0);
+      expect(issues.map(({ message, severity }) => [severity, message])).toEqual([
+        [null, "The code takes CARDS and HUD_X from its script, and compiles there."],
+        [null, expect.stringContaining("Declared here, since the code that was read does not: g_Shop.")],
+      ]);
+    });
+
+    it("should tell quietly of what was added, under a name the includes do not have, and count it", () => {
+      const { added, code, issues } = writeScript([shop, createTextDraw({ id: "m", name: "main" })], project);
+
+      expect(code).toContain("new Text:main_;");
+      expect(added).toBe(1);
+      expect(issues.filter(issue => issue.textdrawId === "m")).toEqual([expect.objectContaining({ code: EPawnIssueCode.ADDED_TEXTDRAW, severity: null, message: "It is not in the script. It has a variable of its own, main_." })]);
+    });
+
+    it("should warn of an array that has no place for what was added", () => {
+      const { textdraws: [only] } = readScript("new Text:td[1];\ntd[0] = TextDrawCreate(1.0, 2.0, \"A\");");
+      const { added, issues } = writeScript([only!.textdraw, createTextDraw({ id: "b", name: "B" })], { ...project, read: { [only!.textdraw.id]: only!.read } });
+
+      expect(added).toBe(1);
+      expect(issues.map(issue => [issue.code, issue.severity])).toEqual([[EPawnIssueCode.ARRAY_FULL, ESeverity.WARNING]]);
+    });
+
+    it("should tell a TextDraw of the script that cannot have its name there from one that was added, and from a copy", () => {
+      const { textdraws: [first, second] } = readScript("new Text:td;\ntd = TextDrawCreate(1.0, 2.0, \"A\");\nnew PlayerText:td[MAX_PLAYERS];\ntd[playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\");");
+      const design = [first!.textdraw, second!.textdraw, createTextDraw({ id: "b", name: "B" }), { ...first!.textdraw, id: "c", name: "C" }];
+      const read = { [first!.textdraw.id]: first!.read, [second!.textdraw.id]: second!.read, c: toCopiedRead(design[3]!, first!.read) };
+
+      expect(writeScript(design, { ...project, read })).toMatchObject({ added: 2, renamed: 1 });
+      expect(writeScript(design.slice(0, 1), { ...project, read })).toMatchObject({ added: 0, renamed: 0 });
+    });
+
+    it("should give a part of the document what it has in all of it", () => {
+      const { textdraws: [only] } = readScript("new Text:td[4];\ntd[0] = TextDrawCreate(1.0, 2.0, \"A\");");
+      const design = [only!.textdraw, createTextDraw({ id: "b", name: "B" }), createTextDraw({ id: "c", name: "C" })];
+
+      expect(writeScript(design.slice(2), { ...project, read: { [only!.textdraw.id]: only!.read } }, design).code).toContain("td[2] = TextDrawCreate(");
+    });
+
+    it("should be the names they have here while none of them was imported", () => {
+      expect(writeScript(TEXTDRAWS, project)).toEqual(writeScript(TEXTDRAWS, settings()));
+      expect(writeScript([createTextDraw({ id: "m", name: "main" })], project).issues.map(issue => issue.code)).toEqual([EPawnIssueCode.NAME_CHANGED]);
+      expect(writeScript(TEXTDRAWS, project).added).toBeNull();
+    });
   });
 
   it("should be empty with no TextDraw", () => {

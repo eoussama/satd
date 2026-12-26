@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, TFont, TScope } from "@satd/model";
 
 import type { TLineEnding, TPawnArgument, TPawnIssueCode, TPawnProperty } from "../enums/index.ts";
-import type { IPawnExport, IPawnExportOptions, IPawnIssue, IPawnParameter, IPawnPlace, TPawnExportInit } from "../types/index.ts";
+import type { IPawnExport, IPawnExportOptions, IPawnIssue, IPawnParameter, IPawnPlace, IPawnPlacement, TPawnExportInit } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 import { encodeText } from "@satd/fonts";
@@ -10,6 +10,7 @@ import { DEFAULT_TEXTDRAW, EScope, formatDecimalColor, formatHexColor, isPreview
 
 import {
   ALIGNMENT_NAMES,
+  ARGUMENT_NAMES,
   CREATE_PARAMETERS,
   DEFAULT_EXPORT_OPTIONS,
   FONT_NAMES,
@@ -30,18 +31,13 @@ import { getArgumentValue } from "./argument.helper.ts";
 import { toCell } from "./cell.helper.ts";
 import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
-import { toFreePawnName, toPawnName, withPawnNames } from "./name.helper.ts";
+import { isPawnName, toFreePawnName, toPawnName, withPawnNames } from "./name.helper.ts";
+import { listNames, placeTextDraws, PLAYER_PARAMETER, withPlayer } from "./placement.helper.ts";
 import { formatString } from "./string.helper.ts";
 import { findPartners, splitAtCommas } from "./syntax.helper.ts";
 import { tokenize } from "./token.helper.ts";
 
 
-
-/**
- * @description
- * The parameter a per-player function takes the player in, in the code that is written
- */
-const PLAYER = "playerid";
 
 /**
  * @description
@@ -60,7 +56,19 @@ const FUNCTION_PREFIXES: Readonly<Record<TScope, TFunctionNames>> = {
 
 /**
  * @description
- * A TextDraw on its way to code: the handle its calls name it by, and the lines that create and set it
+ * How many names a message lists one by one. More of them say no more.
+ */
+const MOST_LISTED = 4;
+
+/**
+ * @description
+ * What the calls of a TextDraw name it by, and the player they are for
+ */
+type TNaming = Pick<IPawnPlacement, "handle" | "player" | "players" | "setter">;
+
+/**
+ * @description
+ * A TextDraw on its way to code: what its calls name it by, and the lines that create and set it
  */
 interface IBlock {
 
@@ -72,7 +80,7 @@ interface IBlock {
 
   /**
    * @description
-   * The expression its handle is kept in, such as gLogo or hud[playerid][3]
+   * The expression its handle is kept in, such as gLogo or hud[playerid][3], as a function that is given the player has it
    */
   readonly handle: string;
 
@@ -272,7 +280,7 @@ function writeFloat(writing: IWriting, argument: TPawnArgument, value: number): 
   const text = formatFloat(float, floatStyle, decimals);
 
   if (!Number.isFinite(float)) {
-    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${argument} is ${value}, which no float can hold. It is written as ${text}.`);
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${ARGUMENT_NAMES[argument]} is ${value}, which no float can hold. It is written as ${text}.`);
   }
   else if (parseFloatLiteral(text.startsWith("-") ? text.slice(1) : text) !== Math.abs(float)) {
     writing.inexact.push(argument);
@@ -294,7 +302,7 @@ function writeInteger(writing: IWriting, argument: TPawnArgument, value: number)
   const cell = toCell(value);
 
   if (cell !== value) {
-    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${argument} is ${value}, which is not a whole number a cell can hold. It is written as ${cell}.`);
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${ARGUMENT_NAMES[argument]} is ${value}, which is not a whole number a cell can hold. It is written as ${cell}.`);
   }
 
   return String(cell);
@@ -314,7 +322,7 @@ function writeColor(writing: IWriting, argument: TPawnArgument, value: number): 
   const text = writing.options.colorStyle === EColorStyle.DECIMAL ? formatDecimalColor(color) : formatHexColor(color);
 
   if (color !== value) {
-    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${argument} is ${value}, which is not a color. It is written as ${text}.`);
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${ARGUMENT_NAMES[argument]} is ${value}, which is not a color. It is written as ${text}.`);
   }
 
   return text;
@@ -339,7 +347,7 @@ function writeNamed<T extends number>(writing: IWriting, argument: TPawnArgument
   const text = writing.options.target === EPawnTarget.OPEN_MP ? names[written] : String(written);
 
   if (written !== value) {
-    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${argument} is ${value}, which is not one the game has. It is written as ${text}.`);
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${ARGUMENT_NAMES[argument]} is ${value}, which is not one the game has. It is written as ${text}.`);
   }
 
   return text;
@@ -440,29 +448,45 @@ function writeArguments(writing: IWriting, parameters: ReadonlyArray<IPawnParame
 
 /**
  * @description
+ * Write the handle of a TextDraw as every call but the one that creates it has it, which are for another player
+ * in a script that creates for 0 and sets for playerid
+ *
+ * @param naming - What its calls name it by
+ * @returns The handle
+ */
+function toSetHandle(naming: TNaming): string {
+  const { handle, players, setter } = naming;
+
+  return setter === null ? handle : withPlayer(handle, players, () => setter);
+}
+
+/**
+ * @description
  * Write the call that creates a TextDraw and the setters it needs, one call for each line.
  * A global function takes the handle first, and a per-player one the player and then the handle.
  *
  * @param textdraw - The TextDraw to write
- * @param handle - The expression its handle is kept in
+ * @param naming - What its calls name it by
  * @param options - How it is written
  * @param issues - The issues found so far, which new ones are added to
  * @returns The lines
  */
-function writeLines(textdraw: ITextDraw, handle: string, options: IPawnExportOptions, issues: Array<IPawnIssue>): Array<string> {
+function writeLines(textdraw: ITextDraw, naming: TNaming, options: IPawnExportOptions, issues: Array<IPawnIssue>): Array<string> {
+  const { handle, player } = naming;
   const writing: IWriting = { textdraw, options, verbatim: findOption(options.verbatim, textdraw.id) ?? {}, issues, inexact: [] };
-  const isPlayer = textdraw.scope === EScope.PLAYER;
   const created = writeArguments(writing, CREATE_PARAMETERS);
-  const lines = [`${handle} = ${isPlayer ? `CreatePlayerTextDraw(${PLAYER}, ` : "TextDrawCreate("}${created});`];
+  const lines = [`${handle} = ${player === null ? "TextDrawCreate(" : `CreatePlayerTextDraw(${player}, `}${created});`];
+  const name = player === null ? "TextDraw" : "PlayerTextDraw";
+  const target = player === null ? handle : `${naming.setter ?? player}, ${toSetHandle(naming)}`;
   const told = issues.length;
 
   for (const property of toProperties(writing)) {
-    lines.push(`${isPlayer ? "PlayerTextDraw" : "TextDraw"}${toSetterName(property, options)}(${isPlayer ? `${PLAYER}, ` : ""}${handle}, ${writeArguments(writing, SETTER_PARAMETERS[property])});`);
+    lines.push(`${name}${toSetterName(property, options)}(${target}, ${writeArguments(writing, SETTER_PARAMETERS[property])});`);
   }
 
   if (writing.inexact.length > 0) {
     // One issue for all of them, which stands behind the ones with the create and before the ones with a setter.
-    issues.splice(told, 0, createPawnIssue(EPawnIssueCode.INEXACT_FLOAT, `The style its floats are written in does not hold ${writing.inexact.join(", ")}: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.`, textdraw.id));
+    issues.splice(told, 0, createPawnIssue(EPawnIssueCode.INEXACT_FLOAT, `The style its floats are written in does not hold ${writing.inexact.map(argument => ARGUMENT_NAMES[argument]).join(", ")}: the compiler reads what is written as another float, next to the one meant. The shortest style holds every float.`, textdraw.id));
   }
 
   return lines;
@@ -491,6 +515,19 @@ function toFunctionNames(options: IPawnExportOptions): Record<TScope, TFunctionN
 
 /**
  * @description
+ * List some names the way a sentence does
+ *
+ * @param words - The names, at least one
+ * @returns The list, such as "a, b and c", or "a, b, c, d and 3 more" where there are many
+ */
+function listWords(words: ReadonlyArray<string>): string {
+  const [listed, last] = words.length > MOST_LISTED + 1 ? [words.slice(0, MOST_LISTED), `${words.length - MOST_LISTED} more`] : [words.slice(0, -1), words.at(-1) ?? ""];
+
+  return listed.length === 0 ? last : `${listed.join(", ")} and ${last}`;
+}
+
+/**
+ * @description
  * Write the expression the handle of a TextDraw is kept in: a variable of its own, or a place in an array.
  * A per-player one is kept once for each player, so it is indexed by the player first.
  *
@@ -500,14 +537,57 @@ function toFunctionNames(options: IPawnExportOptions): Record<TScope, TFunctionN
  * @returns The expression, such as gLogo, hud[playerid] or hud[playerid][3]
  */
 function toHandle(variable: string, scope: TScope, index: TNullable<number>): string {
-  const player = scope === EScope.PLAYER ? `[${PLAYER}]` : "";
+  const player = scope === EScope.PLAYER ? `[${PLAYER_PARAMETER}]` : "";
 
   return `${variable}${player}${index === null ? "" : `[${index}]`}`;
 }
 
 /**
  * @description
- * Give every TextDraw the handle its calls name it by, and write its lines.
+ * What the TextDraws of an export are written from: each with what its calls name it by, and what goes with them
+ */
+interface INamed {
+
+  /**
+   * @description
+   * The TextDraws, in the order they are created, each with its calls and what they name it by
+   */
+  readonly blocks: ReadonlyArray<IBlock>;
+
+  /**
+   * @description
+   * The lines that declare their variables
+   */
+  readonly declarations: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * What a function that is given a player calls it
+   */
+  readonly player: string;
+
+  /**
+   * @description
+   * Whether a global TextDraw is created with that player, as one that a script keeps for each player is: td[playerid] = TextDrawCreate(...)
+   */
+  readonly hasGlobalPlayer: boolean;
+
+  /**
+   * @description
+   * The code that is written as it was given, whose names nothing here declares, but for the arguments
+   */
+  readonly given: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * The variables the TextDraws are kept in
+   */
+  readonly variables: ReadonlyArray<string>;
+}
+
+/**
+ * @description
+ * Give every TextDraw a variable of its own or a place in an array, and write its lines.
  * A name that is not a valid symbol of its own, or that the code around it has already, is changed and told of.
  *
  * @param textdraws - The TextDraws to write, in the order a script creates them
@@ -516,16 +596,18 @@ function toHandle(variable: string, scope: TScope, index: TNullable<number>): st
  * @param issues - The issues found so far, which new ones are added to
  * @returns The TextDraws with their handles and lines, and the lines that declare their variables
  */
-function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptions, reserved: ReadonlyArray<string>, issues: Array<IPawnIssue>): [blocks: Array<IBlock>, declarations: Array<string>] {
+function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptions, reserved: ReadonlyArray<string>, issues: Array<IPawnIssue>): INamed {
   const counts = { [EScope.GLOBAL]: 0, [EScope.PLAYER]: 0 };
   const isArray = options.variables === EVariableShape.ARRAY;
   const globalArray = toFreePawnName(toPawnName(options.globalArray), new Set(reserved));
   const playerArray = toFreePawnName(toPawnName(options.playerArray), new Set([...reserved, globalArray]));
   const arrays = { [EScope.GLOBAL]: globalArray, [EScope.PLAYER]: playerArray };
   const declarations: Array<string> = [];
+  const variables: Array<string> = isArray ? [globalArray, playerArray] : [];
   const blocks = withPawnNames(textdraws, textdraw => textdraw.name, reserved).map(([textdraw, name]): IBlock => {
     const { id, scope } = textdraw;
     const handle = isArray ? toHandle(arrays[scope], scope, counts[scope]) : toHandle(name, scope, null);
+    const player = scope === EScope.PLAYER ? PLAYER_PARAMETER : null;
 
     counts[scope] += 1;
 
@@ -534,10 +616,11 @@ function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
     }
 
     if (!isArray) {
+      variables.push(name);
       declarations.push(scope === EScope.PLAYER ? `new PlayerText:${name}[MAX_PLAYERS];` : `new Text:${name};`);
     }
 
-    return { textdraw, handle, lines: writeLines(textdraw, handle, options, issues) };
+    return { textdraw, handle, lines: writeLines(textdraw, { handle, player, players: [], setter: null }, options, issues) };
   });
 
   if (isArray && counts[EScope.GLOBAL] > 0) {
@@ -548,7 +631,115 @@ function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
     declarations.push(`new PlayerText:${playerArray}[MAX_PLAYERS][${counts[EScope.PLAYER]}];`);
   }
 
-  return [blocks, declarations];
+  return { blocks, declarations, player: PLAYER_PARAMETER, hasGlobalPlayer: false, given: [], variables };
+}
+
+/**
+ * @description
+ * Tell of the variables the code that was read does not declare: the ones that are declared here, and the ones whose
+ * handle does not tell how, which are left to the script
+ *
+ * @param placements - What the TextDraws that are written are kept in
+ * @param undeclared - The variables the code that was read does not declare
+ * @param issues - The issues found so far, which new ones are added to
+ */
+function tellUndeclared(placements: ReadonlyArray<IPawnPlacement>, undeclared: ReadonlyArray<string>, issues: Array<IPawnIssue>): void {
+  const written = new Map(placements.map(({ declaration, variable }) => [variable, declaration]));
+  const found = undeclared.filter(variable => written.has(variable));
+  const guessed = found.filter(variable => written.get(variable) !== null);
+  const left = found.filter(variable => written.get(variable) === null);
+
+  if (guessed.length > 0) {
+    issues.push(createPawnIssue(EPawnIssueCode.UNDECLARED_VARIABLE, `Declared here, since the code that was read does not: ${listWords(guessed)}. Take that out where the script does so elsewhere.`));
+  }
+
+  if (left.length > 0) {
+    issues.push(createPawnIssue(EPawnIssueCode.UNDECLARED_VARIABLE, `Left to the script to declare: ${listWords(left)}. The code that was read does not, and nothing tells how.`));
+  }
+}
+
+/**
+ * @description
+ * Tell what the functions call the player they are given: what the script calls it, where it is one name in all of the
+ * calls that are written, so that an argument of the script that names the player still does. The code of a global TextDraw
+ * says nowhere who the player is, so one that names the usual one is for that.
+ *
+ * @param placements - What the TextDraws that are written are kept in
+ * @param globalNames - The names in what the global ones are created with
+ * @returns The name of the parameter
+ */
+function toParameter(placements: ReadonlyArray<IPawnPlacement>, globalNames: ReadonlySet<string>): string {
+  const players = new Set(placements.flatMap(({ player, setter }) => player === null ? [] : [setter ?? player]));
+  const [player = PLAYER_PARAMETER] = players;
+
+  return players.size === 1 && isPawnName(player) && !globalNames.has(PLAYER_PARAMETER) ? player : PLAYER_PARAMETER;
+}
+
+/**
+ * @description
+ * Keep every TextDraw in what the script it was read from has for it, and write its lines.
+ * In functions the player is the one they are given, whatever each function of the script called it.
+ *
+ * @param textdraws - The TextDraws to write, in the order a script creates them
+ * @param options - How they are written
+ * @param reserved - The names no variable may take
+ * @param issues - The issues found so far, which new ones are added to
+ * @returns The TextDraws with their handles and lines, and the lines that declare their variables
+ */
+function toScriptBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptions, reserved: ReadonlyArray<string>, issues: Array<IPawnIssue>): INamed {
+  const designed = new Set(options.design.map(({ id }) => id));
+  const design = [...options.design, ...textdraws.filter(({ id }) => !designed.has(id))];
+  const computed = design.flatMap(({ id }) => Object.values(findOption(options.verbatim, id) ?? {})).flatMap(listNames);
+  const { issues: told, placements, undeclared } = placeTextDraws(design, options.homes, [...reserved, ...computed]);
+  const written = textdraws.flatMap(({ id }) => [placements.get(id)].filter(placement => placement !== undefined));
+  const globals = written.filter(({ player }) => player === null);
+  const globalNames = new Set(globals.flatMap(({ handle, textdrawId }) => [handle, ...Object.values(findOption(options.verbatim, textdrawId) ?? {})]).flatMap(listNames));
+  const parameter = options.functions ? toParameter(written, globalNames) : PLAYER_PARAMETER;
+  const issueOf = new Map(told.map(issue => [issue.textdrawId, issue]));
+  const declarations = options.declarations ? [...new Set(written.flatMap(({ declaration }) => declaration === null ? [] : [declaration]))] : [];
+
+  /**
+   * @description
+   * Write a player as the function the calls stand in has it. What is no name, such as 0, is the same player in any of them.
+   *
+   * @param player - The player as the script has it
+   * @returns The player
+   */
+  const toGiven = (player: string): string => options.functions && isPawnName(player) ? parameter : player;
+
+  /**
+   * @description
+   * Tell what the calls of a TextDraw name it by where they stand
+   *
+   * @param placement - What it is kept in
+   * @returns What they name it by
+   */
+  const toNaming = (placement: IPawnPlacement): TNaming => {
+    const { players } = placement;
+    const [player, setter] = [placement.player, placement.setter].map(name => name === null ? null : toGiven(name));
+
+    return { handle: withPlayer(placement.handle, players, toGiven), player: player ?? null, players, setter: setter === player ? null : setter ?? null };
+  };
+
+  if (options.declarations) {
+    tellUndeclared(written, undeclared, issues);
+  }
+
+  const namings = written.map(toNaming);
+  const blocks = textdraws.flatMap((textdraw, index) => namings.slice(index, index + 1).map((naming): IBlock => {
+    issues.push(...[issueOf.get(textdraw.id)].filter(issue => issue !== undefined));
+
+    return { textdraw, handle: toSetHandle(naming), lines: writeLines(textdraw, naming, options, issues) };
+  }));
+
+  return {
+    blocks,
+    declarations: declarations.map(declaration => `${declaration.replaceAll("\n", options.lineEnding)};`),
+    player: parameter,
+    hasGlobalPlayer: globalNames.has(parameter),
+    given: [...declarations, ...namings.flatMap(({ handle, player, setter }) => [handle, player ?? "", setter ?? ""])],
+    variables: written.map(({ variable }) => variable),
+  };
 }
 
 /**
@@ -619,22 +810,25 @@ function appendFunction(output: IOutput, name: string, parameters: string, write
  * @description
  * Wrap the TextDraws of one scope in three functions: one that creates them, one that shows them to a player
  * and one that hides them from a player. The global ones are created by a function that takes no player, so
- * that they are not created again for every player.
+ * that they are not created again for every player, unless one of them is kept for each player.
  *
  * @param output - The code on its way out, which the functions are added to
  * @param blocks - The TextDraws of the scope, with their handles and lines
  * @param scope - The scope
  * @param names - The names of the three functions
+ * @param player - What the functions call the player they are given
+ * @param hasPlayer - Whether the function that creates them is given the player too
  * @param indent - What a line inside a function starts with
  */
-function appendFunctions(output: IOutput, blocks: ReadonlyArray<IBlock>, scope: TScope, names: TFunctionNames, indent: string): void {
+function appendFunctions(output: IOutput, blocks: ReadonlyArray<IBlock>, scope: TScope, names: TFunctionNames, player: string, hasPlayer: boolean, indent: string): void {
   const [create, show, hide] = names;
   const isPlayer = scope === EScope.PLAYER;
-  const callEach = (name: string): Array<string> => blocks.map(block => `${name}(${PLAYER}, ${block.handle});`);
+  const handles = [...new Set(blocks.map(block => block.handle))];
+  const callEach = (name: string): Array<string> => handles.map(handle => `${name}(${player}, ${handle});`);
 
-  appendFunction(output, create, isPlayer ? PLAYER : "", () => appendBlocks(output, blocks, indent));
-  appendFunction(output, show, PLAYER, () => append(output, callEach(isPlayer ? "PlayerTextDrawShow" : "TextDrawShowForPlayer"), indent));
-  appendFunction(output, hide, PLAYER, () => append(output, callEach(isPlayer ? "PlayerTextDrawHide" : "TextDrawHideForPlayer"), indent));
+  appendFunction(output, create, hasPlayer ? player : "", () => appendBlocks(output, blocks, indent));
+  appendFunction(output, show, player, () => append(output, callEach(isPlayer ? "PlayerTextDrawShow" : "TextDrawShowForPlayer"), indent));
+  appendFunction(output, hide, player, () => append(output, callEach(isPlayer ? "PlayerTextDrawHide" : "TextDrawHideForPlayer"), indent));
 }
 
 /**
@@ -675,8 +869,12 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
   const options = toOptions(init);
   const issues: Array<IPawnIssue> = [];
   const functions = toFunctionNames(options);
-  const reserved = [PLAYER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : [])];
-  const [blocks, declarations] = toBlocks(textdraws, options, reserved, issues);
+  const reserved = [PLAYER_PARAMETER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : [])];
+  const isScript = options.variables === EVariableShape.SCRIPT && [...options.design, ...textdraws].some(({ id }) => Object.hasOwn(options.homes, id));
+  const { blocks, declarations, given, hasGlobalPlayer, player, variables } = isScript ? toScriptBlocks(textdraws, options, reserved, issues) : toBlocks(textdraws, options, reserved, issues);
+  const known = new Set([...reserved.filter(name => name !== PLAYER_PARAMETER || !options.functions), ...variables, player]);
+  const spaces = variables.flatMap(variable => variable.match(/^.*::/) ?? []);
+  const names = [...spaces, ...[...given, ...textdraws.flatMap(({ id }) => Object.values(findOption(options.verbatim, id) ?? {}))].flatMap(listNames).filter(name => !known.has(name))];
   const output: IOutput = { lineEnding: options.lineEnding, places: [], code: "", count: 0 };
 
   if (options.declarations) {
@@ -688,7 +886,7 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
       const scoped = blocks.filter(block => block.textdraw.scope === scope);
 
       if (scoped.length > 0) {
-        appendFunctions(output, scoped, scope, functions[scope], options.indent);
+        appendFunctions(output, scoped, scope, functions[scope], player, scope === EScope.PLAYER || hasGlobalPlayer, options.indent);
       }
     }
   }
@@ -707,5 +905,5 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
     }
   }
 
-  return { code: output.code, places: output.places, issues };
+  return { code: output.code, places: output.places, names: [...new Set(names)], issues };
 }

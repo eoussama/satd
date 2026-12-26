@@ -382,7 +382,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
                   size="sm"
                   aria-label={`${label}, ${title.toLowerCase()}`}
                   aria-pressed={isView(rotation, view)}
-                  className="w-full px-1 aria-pressed:border-muted-foreground aria-pressed:bg-accent"
+                  className="w-full px-1 aria-pressed:border-primary aria-pressed:bg-accent"
                   onClick={() => changeField(NUMBER_FIELDS.rotationX, toViewEdit(view))}
                 />
               )}

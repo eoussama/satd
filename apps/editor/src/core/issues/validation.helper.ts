@@ -14,7 +14,9 @@ import { VALIDATION_DELAY } from "../consts/issue.const.ts";
 import { NAMES_PART } from "../consts/part.const.ts";
 import { findLostCustoms } from "../custom/entry.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
+import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { toSentTextDraw } from "../textdraw/sent.helper.ts";
+import { onceChanged } from "../utils/at-once.ts";
 import { findClickIssues } from "./click.helper.ts";
 import { findLayoutIssues } from "./layout.helper.ts";
 import { findPreviewIssues } from "./preview.helper.ts";
@@ -36,7 +38,8 @@ import { findTextIssues } from "./text.helper.ts";
  * Then comes what the user's own game has to say of the model previews, which is known a moment after each is rendered,
  * and last what is good to know of the texts, of the sprites the game draws solid, which is known of most once their textures were read,
  * and of what the script a TextDraw was imported from computes.
- * The document as it is when the watching starts is validated at once.
+ * The document as it is when the watching starts is validated at once. What was found of a project goes with its tab,
+ * and is found again only once something of it changes.
  *
  * @param delay - How long the document has to stay as it is before it is validated, in milliseconds
  * @returns Stops the watching, and gives up on a validation that was waiting
@@ -95,9 +98,26 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
 
   const unsubscribes = [
     subscribeToSettledDocument(follow),
-    usePreviewStore.subscribe(follow),
-    useExportStore.subscribe(follow),
+    usePreviewStore.subscribe(onceChanged(follow)),
+    useExportStore.subscribe(onceChanged(follow)),
     useGameStore.subscribe(follow),
+    keepWithTab("issues", {
+      // What a validation was still waited for is not known yet, and is found as the project is gone back to.
+      read: () => timer === null ? known : null,
+      take: (kept) => {
+        if (timer !== null) {
+          clearTimeout(timer);
+          timer = null;
+        }
+
+        known = kept ?? {
+          document: useDocumentStore.getInitialState(),
+          notes: usePreviewStore.getInitialState().notes,
+          settings: useExportStore.getInitialState().settings,
+          revision: useGameStore.getState().revision,
+        };
+      },
+    }),
   ];
 
   validate();

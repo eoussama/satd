@@ -1,10 +1,10 @@
 import type { ITextDraw } from "@satd/model";
 
 import { createTextDraw, EAlignment, EFont } from "@satd/model";
-import { exportPawn } from "@satd/pawn";
+import { ARGUMENT_NAMES, EPawnArgument, getArgumentValue } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
-import { ALIGNMENT_FIELD, COLOR_FIELDS, EVEN_WIDTHS_FIELD, FONT_FIELD, FONT_TITLES, KIND_COLOR_FIELDS, NUMBER_FIELDS, TEXT_FIELD, TOGGLE_FIELDS } from "./fields.const.ts";
+import { ALIGNMENT_FIELD, COLOR_FIELDS, FONT_FIELD, FONT_TITLES, NUMBER_FIELDS, TEXT_FIELD, TOGGLE_FIELDS } from "./fields.const.ts";
 
 
 
@@ -81,30 +81,6 @@ describe("the fields of a TextDraw", () => {
     }
   });
 
-  it("should turn the game's proportional around for even letter widths, both ways, and leave everything else", () => {
-    for (const proportional of [true, false]) {
-      const textdraw = { ...TEXTDRAW, proportional };
-
-      expect(EVEN_WIDTHS_FIELD.read(textdraw)).toBe(!proportional);
-      expect(EVEN_WIDTHS_FIELD.write(textdraw, true)).toEqual({ ...TEXTDRAW, proportional: false });
-      expect(EVEN_WIDTHS_FIELD.write(textdraw, false)).toEqual({ ...TEXTDRAW, proportional: true });
-      expect(EVEN_WIDTHS_FIELD.write(textdraw, EVEN_WIDTHS_FIELD.read(textdraw))).toEqual(textdraw);
-    }
-  });
-
-  it("should be written in Pawn as the game has it, with even letter widths on and off", () => {
-    const code = (textdraw: ITextDraw): string => exportPawn([textdraw]).code;
-
-    expect(code(EVEN_WIDTHS_FIELD.write(TEXTDRAW, true))).toMatch(/TextDrawSetProportional\(\w+, (?:0|false)\);/);
-    expect(code(EVEN_WIDTHS_FIELD.write(TEXTDRAW, false))).not.toMatch(/TextDrawSetProportional\(\w+, (?:0|false)\);/);
-  });
-
-  it("should have each color that is another thing for each kind be of that kind alone", () => {
-    const kinds = [createTextDraw({ id: "t", name: "t" }), createTextDraw({ id: "s", name: "s", font: EFont.SPRITE }), createTextDraw({ id: "m", name: "m", font: EFont.PREVIEW })];
-
-    expect(Object.fromEntries(Object.entries(KIND_COLOR_FIELDS).map(([name, field]) => [name, kinds.filter(field.isOf).map(textdraw => textdraw.id)]))).toEqual({ text: ["t"], sprite: ["s"], model: ["m"], edge: ["t"], behind: ["m"] });
-  });
-
   it("should read and write the text, the font and the alignment", () => {
     expect(TEXT_FIELD.read(TEXT_FIELD.write(TEXTDRAW, "~r~Wasted"))).toBe("~r~Wasted");
     expect(FONT_FIELD.read(FONT_FIELD.write(TEXTDRAW, EFont.SPRITE))).toBe(EFont.SPRITE);
@@ -121,5 +97,22 @@ describe("the fields of a TextDraw", () => {
 
   it("should call the four fonts that draw text by the names open.mp gives them", () => {
     expect(Object.values(FONT_TITLES)).toEqual(["Beckett Regular", "Aharoni Bold", "Bank Gothic", "Pricedown", "Sprite", "Model preview"]);
+  });
+
+  it("should be called what a script's value for them is called where something is said of it, but for the capital", () => {
+    const changed: ReadonlyArray<readonly [title: string, textdraw: ITextDraw]> = [
+      ...Object.values(NUMBER_FIELDS).map(field => [field.title, field.write(TEXTDRAW, 99)] as const),
+      ...Object.values(COLOR_FIELDS).map(field => [field.title, field.write(TEXTDRAW, 0x44444444)] as const),
+      ...Object.values(TOGGLE_FIELDS).map(field => [field.title, field.write(TEXTDRAW, !field.read(TEXTDRAW))] as const),
+      [TEXT_FIELD.title, TEXT_FIELD.write(TEXTDRAW, "Other")],
+      [FONT_FIELD.title, FONT_FIELD.write(TEXTDRAW, EFont.PRICEDOWN)],
+      [ALIGNMENT_FIELD.title, ALIGNMENT_FIELD.write(TEXTDRAW, EAlignment.RIGHT)],
+    ];
+
+    for (const argument of Object.values(EPawnArgument)) {
+      const titles = changed.filter(([, textdraw]) => getArgumentValue(textdraw, argument) !== getArgumentValue(TEXTDRAW, argument)).map(([title]) => title.toLowerCase());
+
+      expect(titles).toEqual([ARGUMENT_NAMES[argument]]);
+    }
   });
 });

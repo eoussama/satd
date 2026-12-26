@@ -26,6 +26,7 @@ export function clampGridSize(size: number): number {
 export function isSameViewOptions(first: IViewOptions, second: IViewOptions): boolean {
   return first.grid === second.grid
     && first.rulers === second.rulers
+    && first.guides === second.guides
     && first.snapping === second.snapping
     && first.outline === second.outline
     && first.gridSize === second.gridSize;

@@ -13,7 +13,7 @@ import { buildModel, buildModelFiles } from "../../src/test/models.ts";
 import { layer, property, readSteps, readTextDraws } from "./helpers/document.helper.ts";
 import { giveDirectoryPicker, giveFolder, playGame, removeFolder, viewStatus, writeFolder } from "./helpers/game.helper.ts";
 import { expectPainted, SCREEN, show } from "./helpers/paint.helper.ts";
-import { closeSettings, openEditor, openSettings, pickFromDocumentMenu, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { closeSettings, openEditor, openSettings, pickFromDocumentMenu, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { paintReference } from "./helpers/reference.helper.ts";
 
 
@@ -441,6 +441,8 @@ test.describe("the models of the game", () => {
     // A copy of the project has the model as well, on a later visit too.
     await pickFromDocumentMenu(page, "Duplicate");
     await waitUntilSaved(page);
+    await tab(page, "Untitled").click({ button: "middle" });
+    await expect(page.locator("[data-area=tabs]")).toHaveCount(0);
     await page.evaluate("window.__SATD__.document.getState().select([])");
     await expectPainted(page, clip, expected);
     await page.reload();

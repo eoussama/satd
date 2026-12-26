@@ -8,8 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
+import { leaveFor } from "../../test/tabs.ts";
 import { SHEET_PAUSE } from "../consts/sheet.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { createProject } from "../project/project.helper.ts";
+import { showProject } from "../project/session.helper.ts";
+import { goToTab } from "../tabs/going.helper.ts";
 import { watchSheet } from "./sync.helper.ts";
 import { attachSheet } from "./view.helper.ts";
 
@@ -361,6 +365,27 @@ describe("the field of the text of the document", () => {
       expect(shown().slice(view().state.selection.main.head)).toMatch(/^color: \$gold/);
     });
 
+    it("should have the caret where it was as well when what was done on the canvas is still being written as it opens", () => {
+      let time = 0;
+
+      view().dispatch({ selection: { anchor: SOURCE.indexOf("text: \"Bank\"") } });
+      reopen(() => {
+        useSettingsStore.getState().togglePanel(EPanel.SHEET);
+        useDocumentStore.getState().change("Move", document => ({ ...document, textdraws: document.textdraws.map(textdraw => (textdraw.id === "title" ? { ...textdraw, position: { x: 101, y: 100 } } : textdraw)) }));
+
+        // On a slow machine it takes more than one slice of time, and the field is there before the last of them.
+        const clock = vi.spyOn(performance, "now").mockImplementation(() => (time += 1000));
+
+        useSettingsStore.getState().togglePanel(EPanel.SHEET);
+        clock.mockRestore();
+        useSheetStore.getState().ask();
+      });
+
+      expect(document.activeElement).toBe(view().contentDOM);
+      expect(shown()).toContain("position: 1 0;");
+      expect(shown().slice(view().state.selection.main.head)).toMatch(/^text: "Bank"/);
+    });
+
     it("should go on with what was typed for it while it was on its way, as something that was typed in it", () => {
       reopen(() => useSheetStore.getState().ask("sign { text: \"Hi\"; }"));
 
@@ -384,6 +409,88 @@ describe("the field of the text of the document", () => {
       vi.runAllTimers();
 
       expect(document.activeElement).toBe(view().contentDOM);
+    });
+  });
+
+  describe("of a project that is left for another", () => {
+    const OTHER = createDocument({ name: "two", textdraws: [createTextDraw({ id: "back", name: "back" })] });
+
+    /**
+     * @description
+     * Open a project that was kept with the text, type in it, and fold a part of it
+     */
+    function work(): void {
+      const { textdraws } = useDocumentStore.getState().history.present.state;
+
+      showProject("one", createProject(createDocument({ name: "Bank", textdraws }), { sheet: SOURCE }));
+      type("Bank", "s");
+      view().dispatch({ selection: { anchor: SOURCE.indexOf("back {") + 2 } });
+      foldCode(view());
+      view().dispatch({ selection: { anchor: SOURCE.indexOf("$gold") + 1 } });
+    }
+
+    /**
+     * @description
+     * Count the parts of the text that are folded
+     *
+     * @returns How many there are
+     */
+    function countFolds(): number {
+      let count = 0;
+
+      foldedRanges(view().state).between(0, view().state.doc.length, () => {
+        count++;
+      });
+
+      return count;
+    }
+
+    it("should be there as it was left, with its caret and its folds, and have nothing of the other", () => {
+      work();
+      leaveFor(OTHER);
+
+      expect(shown()).toBe("@name \"two\";\n\nback { }\n".replace("back { }", shown().split("\n").slice(2, -1).join("\n")));
+      expect(shown()).not.toContain("title");
+      expect(countFolds()).toBe(0);
+
+      void goToTab("one");
+
+      expect(shown()).toBe(SOURCE.replace("Bank", "Banks"));
+      expect(view().state.selection.main.head).toBe(SOURCE.indexOf("$gold") + 1);
+      expect(countFolds()).toBe(1);
+      expect(problems).toEqual([]);
+    });
+
+    it("should go on from there: what is typed is a step of its own, in the project it is typed in", () => {
+      work();
+
+      const steps = useDocumentStore.getState().history.past.length;
+
+      leaveFor(OTHER);
+      void goToTab("one");
+      type("Banks", "!");
+
+      expect(useDocumentStore.getState().history.past).toHaveLength(steps + 1);
+      expect(useDocumentStore.getState().history.present.state.textdraws[1]?.text).toBe("Banks!");
+
+      void goToTab("two");
+
+      expect(useDocumentStore.getState().history.past).toEqual([]);
+    });
+
+    it("should have its caret and its folds in another field too, once the panel was closed and opened again meanwhile", () => {
+      work();
+      leaveFor(OTHER);
+      field.dispose();
+      field = attachSheet(parent, { onProblems: () => {}, onColor: () => {} });
+      void goToTab("one");
+
+      expect(view().state.selection.main.head).toBe(SOURCE.indexOf("$gold") + 1);
+      expect(countFolds()).toBe(1);
+
+      type("Banks", "!");
+
+      expect(useDocumentStore.getState().history.present.state.textdraws[1]?.text).toBe("Banks!");
     });
   });
 });

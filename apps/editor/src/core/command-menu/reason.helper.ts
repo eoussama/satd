@@ -4,13 +4,15 @@ import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { readAlignTarget } from "../commands/arrange.helper.ts";
+import { PLACE_COMMANDS } from "../consts/tab.const.ts";
 import { readUnlocked } from "../document/locked.helper.ts";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EOutlineReason } from "../enums/outline-reason.enum.ts";
-import { hasLayers } from "../layers/search.helper.ts";
 import { readOutlineReason } from "../view/mode.helper.ts";
 
 
@@ -29,6 +31,12 @@ const NOTHING_SELECTED = "Nothing is selected";
 
 /**
  * @description
+ * What is said of what is only done with TextDraws, while a guide is selected
+ */
+const GUIDE_SELECTED = "A guide is selected, and no TextDraw";
+
+/**
+ * @description
  * Why the stage cannot switch to the game view, by what it is missing
  */
 const OUTLINE_REASONS: Readonly<Record<string, string>> = {
@@ -39,15 +47,64 @@ const OUTLINE_REASONS: Readonly<Record<string, string>> = {
 
 /**
  * @description
+ * What is said of a command that needs a second project
+ */
+const ONE_PROJECT = "Only one project is open";
+
+/**
+ * @description
+ * Tell that there is only one project, for what needs several
+ *
+ * @returns The reason, or null while there are several
+ */
+function explainTab(): TNullable<string> {
+  return useTabsStore.getState().tabs.length > 1 ? null : ONE_PROJECT;
+}
+
+/**
+ * @description
+ * Tell why there is nowhere to go to at a place of the strip of tabs
+ *
+ * @param index - The place, counted from 0
+ * @returns The reason
+ */
+function explainPlace(index: number): string {
+  const { length } = useTabsStore.getState().tabs;
+
+  return explainTab() ?? (index < length ? "It is on already" : `Only ${length} projects are open`);
+}
+
+/**
+ * @description
+ * Say that no TextDraw is selected, where that is so, and that a guide is where one is in their place
+ *
+ * @returns What is said, or null when a TextDraw is selected
+ */
+function explainNothing(): TNullable<string> {
+  if (useDocumentStore.getState().selection.length > 0) {
+    return null;
+  }
+
+  return useGuideStore.getState().selected === null ? NOTHING_SELECTED : GUIDE_SELECTED;
+}
+
+/**
+ * @description
  * Tell what keeps a command from acting on what is selected, if anything of that kind does
  *
  * @returns The reason, or null when something is selected that is not locked
  */
 function explainSelection(): TNullable<string> {
-  if (useDocumentStore.getState().selection.length === 0) {
-    return NOTHING_SELECTED;
-  }
+  return explainNothing() ?? explainLocked();
+}
 
+/**
+ * @description
+ * Say that all of what is selected is locked, where that is so
+ *
+ * @returns What is said, or null when some of it is not
+ */
+function explainLocked(): TNullable<string> {
   return readUnlocked().length === 0 ? "What is selected is locked" : null;
 }
 
@@ -59,9 +116,8 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.UNDO]: () => "There is nothing to undo",
   [ECommand.REDO]: () => "There is nothing to redo",
   [ECommand.SELECT_ALL]: () => "Everything that can be is selected, or there is nothing",
-  [ECommand.FIND_LAYER]: () => hasLayers() ? "A dialog is open over the layers" : "There is no TextDraw to find",
-  [ECommand.EDIT_CONTENT]: () => useDocumentStore.getState().selection.length === 0 ? NOTHING_SELECTED : "One TextDraw is edited at a time",
-  [ECommand.RENAME]: () => useDocumentStore.getState().selection.length === 0 ? NOTHING_SELECTED : "A name is given to one TextDraw",
+  [ECommand.EDIT_CONTENT]: () => explainNothing() ?? "One TextDraw is edited at a time",
+  [ECommand.RENAME]: () => explainNothing() ?? "A name is given to one TextDraw",
   [ECommand.DISTRIBUTE_HORIZONTALLY]: () => explainSelection() ?? explainDistribute(),
   [ECommand.DISTRIBUTE_VERTICALLY]: () => explainSelection() ?? explainDistribute(),
   [ECommand.FLIP_HORIZONTALLY]: () => explainSelection() ?? "Only sprites and model previews are mirrored",
@@ -69,11 +125,21 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.COPY_AS_PAWN]: () => "There is no TextDraw to write",
   [ECommand.DOWNLOAD_AS_PAWN]: () => "There is no TextDraw to write",
   [ECommand.TOGGLE_OUTLINE]: () => OUTLINE_REASONS[readOutlineReason() ?? ""] ?? NOT_NOW,
+  [ECommand.REMOVE_GUIDES]: () => "The project has no guides",
   [ECommand.ZOOM_IN]: () => "It is as close as it goes",
   [ECommand.ZOOM_OUT]: () => "It is as far away as it goes",
   [ECommand.ZOOM_ACTUAL]: () => "The zoom is at 100%",
   [ECommand.ZOOM_FIT]: () => "The whole screen is in view",
   [ECommand.SELECT_TOOL]: () => "The pointer selects already",
+  [ECommand.CLOSE_PROJECT]: () => "Only a new project is open, with nothing in it",
+  [ECommand.CLOSE_OTHERS]: () => ONE_PROJECT,
+  [ECommand.REOPEN_PROJECT]: () => "No project was closed",
+  [ECommand.NEXT_PROJECT]: () => ONE_PROJECT,
+  [ECommand.PREVIOUS_PROJECT]: () => ONE_PROJECT,
+  [ECommand.MOVE_TAB_LEFT]: () => explainTab() ?? "It is the first tab",
+  [ECommand.MOVE_TAB_RIGHT]: () => explainTab() ?? "It is the last tab",
+  [ECommand.LAST_PROJECT]: () => explainTab() ?? "It is on already",
+  ...Object.fromEntries(PLACE_COMMANDS.map((id, index) => [id, () => explainPlace(index)])),
   [ECommand.INSTALL]: () => "This browser does not offer to, or it is installed",
 };
 

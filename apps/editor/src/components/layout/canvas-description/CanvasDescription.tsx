@@ -8,6 +8,7 @@ import { describeCanvas } from "../../../core/stage/describe.helper.ts";
 import { getPlatform } from "../../../core/utils/platform.ts";
 import { useKeymap } from "../../../hooks/keymap.hook.ts";
 import { useScreenLayout } from "../../../hooks/screen-layout.hook.ts";
+import { useSelectedGuide } from "../../../hooks/selected-guide.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 
 
@@ -24,13 +25,14 @@ function CanvasDescription(props: ICanvasDescriptionProps): JSX.Element {
   const { id } = props;
   const history = useSettledDocument(state => state.history);
   const selection = useSettledDocument(state => state.selection);
+  const guide = useSelectedGuide();
   const layout = useScreenLayout();
   const next = formatCommandShortcut(useKeymap(), ECommand.SELECT_NEXT, getPlatform());
-  const isIdle = selection.length === 0 && history.present.state.textdraws.length > 0;
+  const isIdle = selection.length === 0 && guide === null && history.present.state.textdraws.length > 0;
 
   return (
     <p id={id} className="sr-only">
-      {describeCanvas({ history, selection }, layout)}
+      {describeCanvas({ history, selection }, guide, layout)}
       {isIdle && next !== null && ` ${next} selects the next one.`}
     </p>
   );

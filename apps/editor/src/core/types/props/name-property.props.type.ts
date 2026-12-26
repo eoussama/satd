@@ -10,7 +10,7 @@ export interface INamePropertyProps {
 
   /**
    * @description
-   * The selected TextDraw, which is renamed in the field. A name is given to one.
+   * The selected TextDraws. One is renamed in the field, and several are only counted: a name is given to one.
    */
-  textdraw: ITextDraw;
+  textdraws: ReadonlyArray<ITextDraw>;
 }

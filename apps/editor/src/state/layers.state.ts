@@ -11,7 +11,7 @@ import { ELayersTab } from "../core/enums/layers-tab.enum.ts";
 /**
  * @description
  * State management store for the layers panel.
- * It starts on the list of layers, with nothing searched for, no TextDraw being renamed and no row to count from.
+ * It starts on the list of layers, with no TextDraw being renamed and no row to count from.
  */
 export const useLayersStore = create<ILayersState>((set, get) => ({
 
@@ -47,18 +47,6 @@ export const useLayersStore = create<ILayersState>((set, get) => ({
 
   /**
    * @description
-   * What is searched for in the list of each project, by the id of the project
-   */
-  searches: new Map(),
-
-  /**
-   * @description
-   * Whether the field of the search was asked for from elsewhere, and did not take the keys yet
-   */
-  sought: false,
-
-  /**
-   * @description
    * Show a tab of the panel
    *
    * @param tab - The tab to show
@@ -78,41 +66,6 @@ export const useLayersStore = create<ILayersState>((set, get) => ({
   rename(id: TNullable<string>): void {
     if (id !== get().renaming) {
       set(id === null ? { renaming: null } : { renaming: id, tab: ELayersTab.LAYERS });
-    }
-  },
-
-  /**
-   * @description
-   * Search the list of a project, or show all of it again
-   *
-   * @param project - The id of the project
-   * @param text - What is searched for, or nothing to show all of the list
-   */
-  search(project: string, text: string): void {
-    const { searches } = get();
-
-    if (text !== (searches.get(project) ?? "")) {
-      const others = [...searches].filter(([id]) => id !== project);
-
-      set({ searches: new Map(text === "" ? others : [...others, [project, text]]) });
-    }
-  },
-
-  /**
-   * @description
-   * Ask for the field of the search to be typed in, on the tab of the list
-   */
-  seek(): void {
-    set({ sought: true, tab: ELayersTab.LAYERS });
-  },
-
-  /**
-   * @description
-   * Take note that the field of the search has the keys
-   */
-  answer(): void {
-    if (get().sought) {
-      set({ sought: false });
     }
   },
 

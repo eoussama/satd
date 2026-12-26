@@ -552,7 +552,7 @@ test.describe("the tools of the canvas", () => {
 
     await page.mouse.dblclick(x, y);
 
-    await expect(property(page, "Picture, texture")).toBeFocused();
+    await expect(property(page, "Text")).toBeFocused();
     expect(await readSelection(page)).toEqual(["Icon"]);
   });
 

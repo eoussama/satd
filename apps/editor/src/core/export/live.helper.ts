@@ -10,6 +10,8 @@ import { readSettledDocument, subscribeToSettledDocument } from "../../state/sto
 import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES, WRITING_SHARE, WRITING_SLICE, WRITING_SLICE_SHORT } from "../consts/export.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { EReach } from "../enums/reach.enum.ts";
+import { keepWithTab } from "../tabs/keeper.helper.ts";
+import { onceChanged } from "../utils/at-once.ts";
 import { toNotes } from "./note.helper.ts";
 import { toScriptContent, writeScript } from "./script.helper.ts";
 
@@ -24,7 +26,9 @@ import { toScriptContent, writeScript } from "./script.helper.ts";
  * - A change is written in the next frame, while a drag goes on too. The time that takes is kept to a tenth of what there is,
  *   so a screen of 60 TextDraws has its code with every other frame, and one of a few hundred several times a second.
  * - Code that takes longer than the canvas may wait, time after time, is written once the change is over: a drag has ended,
- *   and nothing was typed for a moment. Until then the store says that the code is behind.
+ *   and nothing was typed for a moment. Until then the store says that the code is behind. The code of a short script is also written
+ *   as a drag rests: it is slow only where the computer was for a moment, and goes along again from there.
+ * - The code of a project goes with its tab, and is there at once as the project is gone back to.
  */
 
 /**
@@ -99,16 +103,18 @@ function readSource(): IScriptSource {
   const { selection } = readSettledDocument();
   const { settings } = useExportStore.getState();
   const { id: project } = useProjectStore.getState();
+  const { textdraws: design } = history.present.state;
   const selected = useScriptStore.getState().reach === EReach.SELECTED ? getSelectedTextDraws({ history, selection }) : [];
 
   return selected.length === 0
-    ? { textdraws: history.present.state.textdraws, settings, project, picked: null }
-    : { textdraws: selected, settings, project, picked: selection };
+    ? { textdraws: design, design, settings, project, picked: null }
+    : { textdraws: selected, design, settings, project, picked: selection };
 }
 
 /**
  * @description
- * Check if some code is what would be written now
+ * Check if some code is what would be written now. The TextDraws that are selected are looked up anew once any of the document changes,
+ * so the names of a script, which go by all of them, are up to date with them.
  *
  * @param script - The code, or null for none
  * @param source - What it would be written from
@@ -160,7 +166,7 @@ function write(source: IScriptSource): void {
 
   giveUp();
 
-  const script = writeScript(source.textdraws, source.settings);
+  const script = writeScript(source.textdraws, source.settings, source.design);
 
   useScriptStore.getState().take({ ...script, ...source }, toNotes(script.issues, source.textdraws, useDocumentStore.getState().history.present.state.name));
 
@@ -193,9 +199,11 @@ function writeSoon(): void {
     resting = setTimeout(() => {
       resting = null;
 
-      // A drag that rests is not over. It is heard of once it is.
-      if (useDocumentStore.getState().history.gesture === null) {
-        write(readSource());
+      const now = readSource();
+
+      // A drag that rests is not over. In a long script it is heard of once it is, so that it goes on without a hitch.
+      if (useDocumentStore.getState().history.gesture === null || now.textdraws.length <= LONG_SCRIPT) {
+        write(now);
       }
     }, WRITING_DELAY);
 
@@ -231,11 +239,23 @@ export function holdScript(): () => void {
   holders++;
 
   if (stop === null) {
+    const told = onceChanged(writeSoon);
     const unsubscribes = [
-      useDocumentStore.subscribe((state, previous) => state.history !== previous.history && writeSoon()),
+      useDocumentStore.subscribe((state, previous) => state.history !== previous.history && told()),
       subscribeToSettledDocument(writeSoon),
-      useExportStore.subscribe(writeSoon),
+      useExportStore.subscribe(told),
       useScriptStore.subscribe((state, previous) => state.reach !== previous.reach && writeSoon()),
+      keepWithTab("script", {
+        read: () => ({ script: useScriptStore.getState().script, notes: useScriptStore.getState().notes }),
+        take: (kept) => {
+          // The code of the project that was left is none to wait behind.
+          written = Number.NEGATIVE_INFINITY;
+
+          if (kept !== null && isCurrent(kept.script, readSource())) {
+            useScriptStore.getState().take(kept.script, kept.notes);
+          }
+        },
+      }),
     ];
 
     stop = () => unsubscribes.forEach(unsubscribe => unsubscribe());
@@ -270,7 +290,7 @@ export function readScript(): ILiveScript {
 
   const { script } = useScriptStore.getState();
 
-  return isCurrent(script, source) ? script : { ...writeScript(source.textdraws, source.settings), ...source };
+  return isCurrent(script, source) ? script : { ...writeScript(source.textdraws, source.settings, source.design), ...source };
 }
 
 /**

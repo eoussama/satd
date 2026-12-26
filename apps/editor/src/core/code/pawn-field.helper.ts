@@ -64,7 +64,7 @@ const LIT = StateField.define<DecorationSet>({
  * @returns The field
  */
 export function attachPawn(parent: HTMLElement, options: IPawnFieldOptions): IPawnFieldView {
-  const { drawMark, hint, label, onChange } = options;
+  const { caret, drawMark, hint, label, onChange } = options;
   let shown = options.source;
   let marks: ReadonlyArray<ICodeMark> = [];
 
@@ -84,8 +84,9 @@ export function attachPawn(parent: HTMLElement, options: IPawnFieldOptions): IPa
     },
   });
 
-  const createState = (source: string): TEditorState => EditorState.create({
+  const createState = (source: string, at: number = 0): TEditorState => EditorState.create({
     doc: source,
+    selection: EditorSelection.cursor(Math.min(at, source.length)),
     extensions: [
       gutter({ class: "w-5 pl-1.5", markers: view => view.state.field(marksField) }),
       marksField,
@@ -105,7 +106,8 @@ export function attachPawn(parent: HTMLElement, options: IPawnFieldOptions): IPa
     ],
   });
 
-  const view = new EditorView({ parent, state: createState(shown) });
+  const state = createState(shown, caret);
+  const view = new EditorView({ parent, state, ...caret > 0 && { scrollTo: EditorView.scrollIntoView(state.selection.main) } });
 
   return {
     update(source: string, found: ReadonlyArray<ICodeMark>): void {

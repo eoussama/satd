@@ -13,10 +13,37 @@ import { findLineChanges } from "../code/lines.helper.ts";
 import { mergeMarks } from "../code/note.helper.ts";
 import { SCRIPT_LIGHT, SCRIPT_REFUSAL, SCRIPT_REFUSAL_TIME } from "../consts/script.const.ts";
 import { pickTextDraw } from "../layers/pick.helper.ts";
+import { keepWithTab } from "../tabs/keeper.helper.ts";
+import { onceChanged } from "../utils/at-once.ts";
 import { createScriptField, findPlace, lightLines, linesField, litField, putOut, refusalField, setLines, setMarked, setRefusal } from "./field.helper.ts";
 import { isScriptCurrent } from "./live.helper.ts";
 
 
+
+/**
+ * @description
+ * Where a field was with the code of a project as that was left
+ */
+interface IScriptFieldPlace {
+
+  /**
+   * @description
+   * The code it showed
+   */
+  readonly code: string;
+
+  /**
+   * @description
+   * What was selected in it
+   */
+  readonly selection: EditorSelection;
+
+  /**
+   * @description
+   * Where it was scrolled to
+   */
+  readonly scroll: StateEffect<unknown>;
+}
 
 /**
  * @description
@@ -81,6 +108,7 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
   let isOwn = false;
   let wanted: TNullable<string> = null;
   let revealing: TNullable<number> = null;
+  let place: TNullable<IScriptFieldPlace> = null;
   let light: TNullable<ReturnType<typeof setTimeout>> = null;
   let refusal: TNullable<ReturnType<typeof setTimeout>> = null;
 
@@ -221,11 +249,15 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
     shown = script;
 
     if (isOther) {
+      // The code of a project that is gone back to shows where it was left, while it is what it was.
+      const was = place?.code === next ? place : null;
+
       pointed = null;
+      place = null;
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: next },
-        selection: { anchor: 0 },
-        effects: [setLines.of(toLines(script)), mark(), putOut.of(Number.POSITIVE_INFINITY), EditorView.scrollIntoView(0)],
+        selection: was?.selection ?? { anchor: 0 },
+        effects: [setLines.of(toLines(script)), mark(), putOut.of(Number.POSITIVE_INFINITY), was?.scroll ?? EditorView.scrollIntoView(0)],
       });
     }
     else {
@@ -348,9 +380,21 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
     ],
   }));
 
+  const told = onceChanged(onScript);
   const unsubscribes = [
-    useScriptStore.subscribe((state, previous) => state.script !== previous.script && onScript()),
-    ...selects ? [subscribeToSettledDocument(onSelection)] : [],
+    useScriptStore.subscribe((state, previous) => state.script !== previous.script && told()),
+    // The field beside the canvas goes from project to project. The one of the dialog is closed before that.
+    ...selects
+      ? [subscribeToSettledDocument(onSelection), keepWithTab<IScriptFieldPlace>("script-field", {
+          read: () => ({ code: source, selection: view.state.selection, scroll: view.scrollSnapshot() }),
+          take: (kept) => {
+            // What is selected in the other project was selected there before, and is not brought into view.
+            picked = readSettledDocument().selection;
+            wanted = null;
+            place = kept;
+          },
+        })]
+      : [],
   ];
 
   onScript();

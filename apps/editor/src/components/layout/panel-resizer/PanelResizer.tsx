@@ -41,7 +41,7 @@ function PanelResizer(props: IPanelResizerProps): JSX.Element {
             aria-valuemax={widths.max}
             data-dragging={dragging ? "" : undefined}
             className={cn(
-              "absolute inset-y-0 z-10 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:w-0.5 after:transition-colors hover:after:bg-muted-foreground focus-visible:after:bg-ring data-dragging:after:bg-primary",
+              "absolute inset-y-0 z-10 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:w-0.5 after:transition-colors hover:after:bg-primary/60 focus-visible:after:bg-ring data-dragging:after:bg-primary",
               side === ESide.LEFT ? "-right-1 after:right-0.5" : "-left-1 after:left-0.5",
             )}
             {...handlers}

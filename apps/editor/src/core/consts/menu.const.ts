@@ -68,6 +68,12 @@ export const MENU_RECENT_SHOWN = 5;
 
 /**
  * @description
+ * How many of the projects that are open are listed while nothing is typed. The rest are one level down.
+ */
+export const MENU_OPEN_SHOWN = 5;
+
+/**
+ * @description
  * How many of the things that were used last are kept: more than are listed, since some cannot be done at times
  */
 export const MENU_RECENT_KEPT = 12;

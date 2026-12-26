@@ -93,6 +93,13 @@ export const PROJECT_STORAGE_KEY = "satd.project";
 
 /**
  * @description
+ * The key the tabs of a window are kept under, for the editor to open with them again: for each window by itself, and for the browser as a whole,
+ * as the project that is open is. Which of them is on is what that says.
+ */
+export const TABS_STORAGE_KEY = "satd.tabs";
+
+/**
+ * @description
  * What the keys start with that projects are put under in the browser's local storage as their windows are left with changes the database
  * does not have yet. The database answers later, which a window that is closing may not be there for,
  * and the local storage keeps what it is given at once. What is put here is moved to the database when the editor next opens.
