@@ -1,6 +1,7 @@
 import type { ITextDraw, IVector2 } from "@satd/model";
 
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import type { TTextDrawEdit } from "../properties/edit.helper.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 
 import { screenToWorld } from "@satd/viewport";
@@ -43,8 +44,9 @@ function getMiddle(textdraw: ITextDraw, layout: IScreenLayout): IVector2 {
  * This is what each command that creates a TextDraw does, with its own kind.
  *
  * @param kind - The kind of TextDraw to add
+ * @param dress - Gives it what it shows, such as a texture. It shows what one of its kind starts with unless given.
  */
-export function addNewTextDraw(kind: TTextDrawKind): void {
+export function addNewTextDraw(kind: TTextDrawKind, dress: TTextDrawEdit = textdraw => textdraw): void {
   const { history, change } = useDocumentStore.getState();
   const { camera, stage, screen, options } = useViewStore.getState();
   const { menu } = useToolStore.getState();
@@ -52,7 +54,7 @@ export function addNewTextDraw(kind: TTextDrawKind): void {
   const { scope } = useSettingsStore.getState().settings.editor;
   const layout = readScreenLayout();
   const { textdraws } = history.present.state;
-  const textdraw = createNewTextDraw(history.present.state, layout, kind, center, scope);
+  const textdraw = dress(createNewTextDraw(history.present.state, layout, kind, center, scope));
   const offset = findFreeOffset(textdraws.map(other => getMiddle(other, layout)), [getMiddle(textdraw, layout)], 0);
 
   forgetTraces([textdraw.id]);
