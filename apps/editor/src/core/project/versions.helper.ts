@@ -32,7 +32,7 @@ export function describeDifference(browser: IDocument, file: IDocument): string 
   ];
 
   if (said.length === 0) {
-    return "Their TextDraws are the same. What differs is their order, the name, or how the editor shows or exports them.";
+    return "Their TextDraws are the same. What differs is their order, the name, the guides, or how the editor shows or exports them.";
   }
 
   return `${said.length === 1 ? said.join("") : `${said.slice(0, -1).join(", ")}, and ${said.at(-1)}`}.`;

@@ -31,7 +31,7 @@ describe("two versions of a project", () => {
   });
 
   it("should be said to differ in the rest when their TextDraws are the same", () => {
-    expect(describeDifference(of(A, B), of(B, A))).toBe("Their TextDraws are the same. What differs is their order, the name, or how the editor shows or exports them.");
+    expect(describeDifference(of(A, B), of(B, A))).toBe("Their TextDraws are the same. What differs is their order, the name, the guides, or how the editor shows or exports them.");
   });
 
   it("should be set side by side with what each holds, and only say that they differ when nothing ties them", () => {

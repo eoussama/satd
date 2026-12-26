@@ -1,8 +1,10 @@
 import { createDocument, createTextDraw } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
+import { withGuides } from "../guide/keep.helper.ts";
 import { hashContent, hashText, isSameProject, parseFile, serializeFile } from "./content.helper.ts";
 import { createProject } from "./project.helper.ts";
 
@@ -66,6 +68,30 @@ describe("what a project holds", () => {
       expect(isSameProject(project, createProject({ ...DOCUMENT, name: "Radar" }))).toBe(false);
       expect(isSameProject(project, createProject(DOCUMENT, { hidden: ["a"] }))).toBe(false);
       expect(isSameProject(createProject(DOCUMENT, { screen: { width: 1024, height: 768 } }), createProject(DOCUMENT, { screen: { width: 1280, height: 720 } }))).toBe(false);
+    });
+  });
+
+  describe("with guides over it", () => {
+    const one = { id: "one", axis: EAxis.X, position: 320 };
+    const two = { id: "two", axis: EAxis.Y, position: 100 };
+
+    it("should come back from a file with them", () => {
+      const project = createProject(withGuides(DOCUMENT, [one, two]));
+
+      expect(parseFile(serializeFile(project, "one"))).toEqual([null, { id: "one", project }]);
+    });
+
+    it("should differ by where they are, and not by the order they were made in or by what tells them apart", () => {
+      const project = createProject(withGuides(DOCUMENT, [one, two]));
+
+      expect(isSameProject(project, createProject(DOCUMENT))).toBe(false);
+      expect(isSameProject(project, createProject(withGuides(DOCUMENT, [one, { ...two, position: 101 }])))).toBe(false);
+      expect(isSameProject(project, createProject(withGuides(DOCUMENT, [{ ...two, id: "three" }, one])))).toBe(true);
+    });
+
+    it("should have the hash it had before there were guides when it has none", () => {
+      // Taken with version 0.1.0, which knew of no guides.
+      expect(hashContent(createProject(DOCUMENT))).toBe("faf0af51ef2f2547759e4122a2bf382f68b4a297557bc4e4790ca28e168bbc35");
     });
   });
 

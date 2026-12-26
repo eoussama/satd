@@ -2,9 +2,11 @@ import type { IDocument } from "@satd/model";
 
 import { canRedo, canUndo, redoLabel, undoLabel } from "@satd/history";
 import { createDocument, createTextDraw } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addTextDraw, removeTextDraws, renameDocument } from "../core/document/document.helper.ts";
+import { getGuides, withGuides } from "../core/guide/keep.helper.ts";
 import { moveTextDraw } from "../core/textdraw/textdraw.helper.ts";
 import { useDocumentStore } from "./document.state.ts";
 
@@ -556,6 +558,63 @@ describe("the document store", () => {
 
       expect(present()).toBe(opened);
       expect(useDocumentStore.getState().history.gesture).toBeNull();
+    });
+  });
+
+  describe("the guides that lie over the document", () => {
+    const middle = { id: "middle", axis: EAxis.X, position: 320 };
+
+    it("should go on with whatever changes the document", () => {
+      useDocumentStore.getState().change("Add guide", document => withGuides(document, [middle]));
+      add("a");
+      useDocumentStore.getState().change("Replace", () => createDocument({ name: "Made anew" }));
+
+      expect(getGuides(present())).toEqual([middle]);
+    });
+
+    it("should go on through a drag, given up or not", () => {
+      add("a");
+      useDocumentStore.getState().change("Add guide", document => withGuides(document, [middle]));
+      useDocumentStore.getState().beginGesture("Move");
+      useDocumentStore.getState().updateGesture(moveBy("a", 10));
+
+      expect(getGuides(present())).toEqual([middle]);
+
+      useDocumentStore.getState().cancelGesture();
+
+      expect(getGuides(present())).toEqual([middle]);
+    });
+
+    it("should be a step like any other, which one undo takes back and one redo brings back", () => {
+      add("a");
+      useDocumentStore.getState().change("Add guide", document => withGuides(document, [middle]));
+      add("b");
+
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Add TextDraw");
+
+      useDocumentStore.getState().undo();
+
+      expect(getGuides(present())).toEqual([middle]);
+
+      useDocumentStore.getState().undo();
+
+      expect(getGuides(present())).toEqual([]);
+      expect(present().textdraws.map(textdraw => textdraw.id)).toEqual(["a"]);
+
+      useDocumentStore.getState().redo();
+
+      expect(getGuides(present())).toEqual([middle]);
+    });
+
+    it("should be none again where a document that was opened with none is gone back to", () => {
+      const opened = createDocument({ name: "Opened" });
+
+      useDocumentStore.getState().open(opened);
+      useDocumentStore.getState().change("Add guide", document => withGuides(document, [middle]));
+      useDocumentStore.getState().undo();
+
+      expect(present()).toBe(opened);
+      expect(getGuides(present())).toEqual([]);
     });
   });
 });
