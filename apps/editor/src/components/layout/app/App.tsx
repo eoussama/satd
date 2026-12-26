@@ -14,6 +14,7 @@ import { useProject } from "../../../hooks/project.hook.ts";
 import { useShortcuts } from "../../../hooks/shortcuts.hook.ts";
 import { useText } from "../../../hooks/text.hook.ts";
 import { useToasts } from "../../../hooks/toasts.hook.ts";
+import { useTyping } from "../../../hooks/typing.hook.ts";
 import { useWindows } from "../../../hooks/windows.hook.ts";
 import PawnDialog from "../../export/pawn-dialog/PawnDialog.tsx";
 import PictureDialog from "../../export/picture-dialog/PictureDialog.tsx";
@@ -39,7 +40,7 @@ import TopBar from "../top-bar/TopBar.tsx";
 /**
  * @description
  * The editor's frame: the top bar, the stage between the layers panel, the panel of the text and the properties panel, and the status bar.
- * It fills the window, and is where key presses become commands and what is pasted is taken,
+ * It fills the window, and is where key presses become commands and what is pasted is taken, where what is typed in a field comes in as what is meant by it,
  * where the document is validated and its model previews are rendered,
  * where the document and the text it is written as are kept one, where the project is kept in the browser as it changes,
  * and where a project file dropped on the window is opened.
@@ -55,6 +56,7 @@ import TopBar from "../top-bar/TopBar.tsx";
 function App(): JSX.Element {
   useShortcuts();
   useClipboard();
+  useTyping();
   useIssues();
   usePreviews();
   usePanelRoom();

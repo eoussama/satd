@@ -1,0 +1,323 @@
+import type { TNullable } from "@eoussama/core";
+
+import { toPlainName, toPlainNumber, toPlainText } from "./plain.helper.ts";
+
+
+
+/*
+ * How whatever is typed, pasted or dropped in a field comes in as what is meant by it.
+ *
+ * It is heard on the window, for every field of one line or of several there is, the ones of a search in code included.
+ * What comes in is changed on its way, where the browser lets it be, so that nothing else ever stands in the field and one undo
+ * takes it back. What the browser only tells of once it is there is changed right after: what is dropped, what an input method
+ * composed, and the full stop some systems make of two spaces. What stood in the field before is left alone, whatever it holds.
+ *
+ * What is meant depends on what the field is for:
+ *
+ * - One that takes numbers says so with its input mode.
+ * - One for a name that is free to be anything, such as that of a project, is marked with data-free-name.
+ * - Any other takes something of the game or of Pawn.
+ *
+ * The fields of code are for core/code/plain.helper.ts.
+ */
+
+/**
+ * @description
+ * A field that is typed in
+ */
+type TField = HTMLInputElement | HTMLTextAreaElement;
+
+/**
+ * @description
+ * What a field held before something came in
+ */
+interface IBefore {
+
+  /**
+   * @description
+   * The field
+   */
+  readonly field: TField;
+
+  /**
+   * @description
+   * What it held
+   */
+  readonly value: string;
+
+  /**
+   * @description
+   * Where the caret was
+   */
+  readonly caret: number;
+}
+
+/**
+ * @description
+ * What a field for a name that is free to be anything is marked with
+ */
+const FREE_NAME = "data-free-name";
+
+/**
+ * @description
+ * The kinds of input that are typed in as text
+ */
+const TEXT_TYPES: ReadonlyArray<string> = ["text", "search"];
+
+/**
+ * @description
+ * The input modes of the fields that take numbers
+ */
+const NUMBER_MODES: ReadonlyArray<string> = ["decimal", "numeric"];
+
+/**
+ * @description
+ * The ways something comes in where the caret is, or in place of what is selected. What is dropped lands elsewhere, and what a system
+ * replaces is not what is selected.
+ */
+const INSERTED_AT_CARET: ReadonlyArray<string> = ["insertText", "insertFromPaste", "insertFromYank"];
+
+/**
+ * @description
+ * What a browser calls it when the system puts something else in place of what was typed, such as curly quotes.
+ * It moves the caret once more after it has told of it.
+ */
+const REPLACEMENT = "insertReplacementText";
+
+/**
+ * @description
+ * Find the field something happens in
+ *
+ * @param target - What it happens in
+ * @returns The field, or null when it is none that is typed in
+ */
+function findField(target: TNullable<EventTarget>): TNullable<TField> {
+  const isField = target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && TEXT_TYPES.includes(target.type));
+
+  return isField && !target.readOnly ? target : null;
+}
+
+/**
+ * @description
+ * Tell what is meant by something that comes into a field
+ *
+ * @param field - The field
+ * @param text - What comes in
+ * @returns What is meant. A field of one line has a space where a line ends.
+ */
+function toPlain(field: TField, text: string): string {
+  const isLong = field instanceof HTMLTextAreaElement;
+  // The end of the line comes along with a word that is copied out of a file.
+  const typed = isLong ? text : text.replace(/[\n\r\u2028\u2029]+$/, "");
+
+  if (field.hasAttribute(FREE_NAME)) {
+    return toPlainName(typed);
+  }
+
+  const plain = NUMBER_MODES.includes(field.inputMode) ? toPlainNumber(typed) : toPlainText(typed);
+
+  return isLong ? plain : plain.replaceAll("\n", " ");
+}
+
+/**
+ * @description
+ * Put a text in a field, in place of what is selected there, as if it were typed. The browser does it where it can,
+ * for the text to be part of what an undo takes back.
+ *
+ * @param field - The field, which has the focus
+ * @param text - The text
+ */
+function insert(field: TField, text: string): void {
+  // The one way there is to have the browser type something. It is old, and every browser has it.
+  const isTyped = typeof document.execCommand === "function" && document.execCommand(text === "" ? "delete" : "insertText", false, text);
+
+  if (!isTyped) {
+    const start = field.selectionStart ?? 0;
+
+    field.setRangeText(text, start, field.selectionEnd ?? start);
+    field.setSelectionRange(start + text.length, start + text.length);
+    field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+  }
+}
+
+/**
+ * @description
+ * Find what came into a field
+ *
+ * @param before - What the field held before
+ * @param value - What it holds now
+ * @returns Where it starts in the field, and where it ends
+ */
+function findInserted(before: string, value: string): readonly [start: number, end: number] {
+  const most = Math.min(before.length, value.length);
+  let start = 0;
+  let after = 0;
+
+  while (start < most && before[start] === value[start]) {
+    start++;
+  }
+
+  while (after < most - start && before.at(-1 - after) === value.at(-1 - after)) {
+    after++;
+  }
+
+  return [start, value.length - after];
+}
+
+/**
+ * @description
+ * Have what came into a field be what is meant by it
+ *
+ * @param before - What the field held before
+ */
+function settle(before: IBefore): void {
+  const { field, value: held, caret } = before;
+  const { value } = field;
+  const [first, end] = findInserted(held, value);
+  const now = field.selectionStart ?? value.length;
+
+  if (first >= end) {
+    return;
+  }
+
+  // Two spaces typed one after the other: the system put a full stop in front of the second. An accent goes with the letter before it.
+  const isStop = value.slice(first, end) === "." && held[first] === " " && caret === first + 1 && now === end + 1;
+  const start = /^\p{M}/u.test(value.slice(first, end)) ? Math.max(0, first - 1) : first;
+  const typed = value.slice(start, end);
+  const plain = isStop ? " " : toPlain(field, typed);
+
+  if (plain !== typed) {
+    const next = start + plain.length + Math.max(0, now - end);
+
+    field.setSelectionRange(start, end);
+    insert(field, plain);
+    field.setSelectionRange(next, next);
+  }
+}
+
+/**
+ * @description
+ * Have whatever comes into any field of the window be what is meant by it, from now on
+ *
+ * @returns Stops it
+ */
+export function watchTyping(): () => void {
+  let before: TNullable<IBefore> = null;
+  let isComposing = false;
+
+  /**
+   * @description
+   * Take note of what a field holds before something comes in
+   *
+   * @param field - The field
+   */
+  const note = (field: TField): void => {
+    before = { field, value: field.value, caret: field.selectionStart ?? 0 };
+  };
+
+  /**
+   * @description
+   * Change what is about to come in where the caret is, if the browser can be kept from it.
+   * An accent goes with the letter before it, and what is composed is the input method's until it is done.
+   *
+   * @param event - What the browser is about to do
+   */
+  const onBeforeInput = (event: InputEvent): void => {
+    const field = findField(event.target);
+
+    if (field === null || isComposing || event.isComposing) {
+      return;
+    }
+
+    note(field);
+
+    const { data, inputType } = event;
+
+    if (data === null || !event.cancelable || !INSERTED_AT_CARET.includes(inputType) || /^\p{M}/u.test(data)) {
+      return;
+    }
+
+    const plain = toPlain(field, data);
+
+    if (plain !== data) {
+      event.preventDefault();
+
+      if (plain !== "") {
+        insert(field, plain);
+      }
+    }
+  };
+
+  /**
+   * @description
+   * Have what came into a field be what is meant by it, once the browser is done with it
+   */
+  const settleSoon = (): void => {
+    const known = before;
+
+    setTimeout(() => {
+      if (known !== null && known === before && !isComposing) {
+        settle(known);
+      }
+    });
+  };
+
+  /**
+   * @description
+   * Change what has come in, where it could not be changed on its way. What an undo brings back is left as it is.
+   *
+   * @param event - What the browser did
+   */
+  const onInput = (event: Event): void => {
+    const field = findField(event.target);
+    const { inputType = "" } = event as Partial<InputEvent>;
+
+    if (field === null || before?.field !== field || isComposing || !inputType.startsWith("insert")) {
+      return;
+    }
+
+    if (inputType === REPLACEMENT) {
+      settleSoon();
+    }
+    else {
+      settle(before);
+    }
+  };
+
+  /**
+   * @description
+   * Leave a field to the input method that composes in it
+   *
+   * @param event - The composing beginning
+   */
+  const onCompositionStart = (event: CompositionEvent): void => {
+    const field = findField(event.target);
+
+    if (field !== null) {
+      note(field);
+      isComposing = true;
+    }
+  };
+
+  /**
+   * @description
+   * Change what was composed, once the browser is done with it. Some browsers tell of the last of it only after this.
+   */
+  const onCompositionEnd = (): void => {
+    isComposing = false;
+    settleSoon();
+  };
+
+  // They are heard on the way down, before a component is told that its field changed.
+  window.addEventListener("beforeinput", onBeforeInput, true);
+  window.addEventListener("input", onInput, true);
+  window.addEventListener("compositionstart", onCompositionStart, true);
+  window.addEventListener("compositionend", onCompositionEnd, true);
+
+  return () => {
+    window.removeEventListener("beforeinput", onBeforeInput, true);
+    window.removeEventListener("input", onInput, true);
+    window.removeEventListener("compositionstart", onCompositionStart, true);
+    window.removeEventListener("compositionend", onCompositionEnd, true);
+  };
+}

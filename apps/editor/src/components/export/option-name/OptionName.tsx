@@ -28,6 +28,8 @@ function OptionName(props: IOptionNameProps): JSX.Element {
         aria-describedby={id}
         spellCheck={false}
         autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
         maxLength={MAX_NAME_LENGTH}
         value={value}
         className="h-6 w-40 font-mono text-xs"

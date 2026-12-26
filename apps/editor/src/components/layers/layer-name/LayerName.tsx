@@ -86,6 +86,8 @@ function LayerName(props: ILayerNameProps): JSX.Element {
         aria-describedby={problem === null ? undefined : problemId}
         spellCheck={false}
         autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
         value={value}
         className="-ml-1 h-6 w-[calc(100%+0.25rem)] px-1 text-xs font-medium"
         onChange={(event: ChangeEvent<HTMLInputElement>) => setValue(event.target.value)}

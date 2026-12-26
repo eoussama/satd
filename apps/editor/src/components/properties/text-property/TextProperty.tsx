@@ -124,6 +124,8 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
         aria-label="Text"
         spellCheck={false}
         autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
         rows={3}
         value={isMixed(text) ? "" : text}
         placeholder={isMixed(text) ? "Mixed" : undefined}

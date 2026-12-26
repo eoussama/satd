@@ -130,6 +130,7 @@ function DocumentProperties(): JSX.Element {
             aria-label="Name"
             spellCheck={false}
             autoComplete="off"
+            data-free-name=""
             data-settled={draft === null ? "" : undefined}
             value={draft ?? name}
             className="h-6 px-2 text-xs"

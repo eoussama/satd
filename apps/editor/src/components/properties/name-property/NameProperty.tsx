@@ -139,6 +139,8 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
         aria-describedby={problem === null ? undefined : problemId}
         spellCheck={false}
         autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
         disabled={!single}
         data-settled={typed === null ? "" : undefined}
         value={typed ?? shown}

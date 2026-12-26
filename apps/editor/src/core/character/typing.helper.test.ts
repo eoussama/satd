@@ -1,0 +1,283 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { watchTyping } from "./typing.helper.ts";
+
+
+
+/**
+ * @description
+ * Put something in a field, and the caret after it
+ *
+ * @param field - The field
+ * @param text - What to put in
+ * @param start - Where it goes
+ * @param end - Where what it takes the place of ends
+ */
+function put(field: HTMLInputElement | HTMLTextAreaElement, text: string, start: number, end: number): void {
+  field.value = `${field.value.slice(0, start)}${text}${field.value.slice(end)}`;
+  field.setSelectionRange(start + text.length, start + text.length);
+}
+
+/**
+ * @description
+ * Do something to a field the way a browser does: it tells of it before, does it unless it is kept from it, and tells of it after
+ *
+ * @param field - The field, with the caret or the selection where it happens
+ * @param inputType - What the browser calls it
+ * @param data - What comes in
+ */
+function enter(field: HTMLInputElement | HTMLTextAreaElement, inputType: string, data: string): void {
+  const before = new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType, data });
+
+  field.dispatchEvent(before);
+
+  if (!before.defaultPrevented) {
+    put(field, data, field.selectionStart ?? 0, field.selectionEnd ?? 0);
+    field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType, data }));
+  }
+}
+
+/**
+ * @description
+ * Type some letters in a field, one after the other
+ *
+ * @param field - The field
+ * @param letters - The letters
+ */
+function type(field: HTMLInputElement | HTMLTextAreaElement, letters: string): void {
+  for (const letter of letters) {
+    enter(field, "insertText", letter);
+  }
+}
+
+describe("what is typed in a field", () => {
+  let stop: () => void = () => {};
+  const seen: Array<string> = [];
+
+  /**
+   * @description
+   * Make a field with something in it, and the caret at its end
+   *
+   * @param html - The field
+   * @param value - What is in it
+   * @returns The field
+   */
+  const make = <T extends HTMLInputElement | HTMLTextAreaElement = HTMLInputElement>(html: string, value: string = ""): T => {
+    document.body.innerHTML = html;
+
+    const field = document.body.firstElementChild as T;
+
+    field.value = value;
+    field.focus();
+    field.setSelectionRange(value.length, value.length);
+    field.addEventListener("input", () => seen.push(field.value));
+
+    return field;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    seen.length = 0;
+    stop = watchTyping();
+  });
+
+  afterEach(() => {
+    stop();
+    vi.useRealTimers();
+    document.body.innerHTML = "";
+  });
+
+  it("should come in as a space where a Mac or Linux types another one, and nothing else should ever stand in the field", () => {
+    const field = make("<textarea></textarea>");
+
+    type(field, "Hello\u00A0big\u202Fworld");
+
+    expect(field.value).toBe("Hello big world");
+    expect(seen.join("")).not.toMatch(/[\u00A0\u202F]/);
+  });
+
+  it("should come in where the caret is, in place of what is selected, and leave the caret after it", () => {
+    const field = make("<input>", "one two");
+
+    field.setSelectionRange(3, 4);
+    enter(field, "insertText", "\u2014");
+
+    expect(field.value).toBe("one--two");
+    expect(field.selectionStart).toBe(5);
+  });
+
+  it("should be nothing for what does not show, with what is selected left as it is", () => {
+    const field = make("<input>", "one");
+
+    field.setSelectionRange(0, 3);
+    enter(field, "insertFromPaste", "\u200B\uFEFF");
+
+    expect(field.value).toBe("one");
+  });
+
+  it("should be plain when it is pasted, on one line in a field of one line and on several in one of several", () => {
+    const line = make("<input>");
+
+    enter(line, "insertFromPaste", "\u201Ca\u201D\u00A0b\r\nc\u2028\r\n");
+
+    expect(line.value).toBe("\"a\" b c");
+
+    const lines = make("<textarea></textarea>");
+
+    enter(lines, "insertFromPaste", "\u201Ca\u201D\u00A0b\r\nc\u2028d");
+
+    expect(lines.value).toBe("\"a\" b\nc\nd");
+  });
+
+  it("should be plain when it is dropped, wherever that is, with what was there left as it is", () => {
+    const field = make("<input>", "\u00A0ab");
+
+    // A browser tells of a drop before it puts the caret where it lands.
+    field.dispatchEvent(new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertFromDrop", data: "x\u00A0y" }));
+    put(field, "x\u00A0y", 2, 2);
+    field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromDrop" }));
+
+    expect(field.value).toBe("\u00A0ax yb");
+    expect(field.selectionStart).toBe(5);
+  });
+
+  it("should be what was typed where the system puts something else in its place", () => {
+    const field = make("<textarea></textarea>", "say \"");
+
+    field.dispatchEvent(new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertReplacementText", data: "\u201C" }));
+    put(field, "\u201C", 4, 5);
+    field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertReplacementText", data: "\u201C" }));
+    vi.runAllTimers();
+
+    expect(field.value).toBe("say \"");
+    expect(field.selectionStart).toBe(5);
+  });
+
+  it("should stay two spaces where the system makes a full stop and a space of them", () => {
+    const field = make("<textarea></textarea>", "a b");
+
+    field.setSelectionRange(2, 2);
+    field.dispatchEvent(new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertText", data: ". " }));
+    put(field, ". ", 1, 2);
+    field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: ". " }));
+
+    expect(field.value).toBe("a  b");
+    expect(field.selectionStart).toBe(3);
+  });
+
+  it("should still be a full stop when one is typed before a space", () => {
+    const field = make("<textarea></textarea>", "a b");
+
+    field.setSelectionRange(1, 1);
+    type(field, ".");
+
+    expect(field.value).toBe("a. b");
+    expect(field.selectionStart).toBe(2);
+  });
+
+  it("should be one letter where the accent comes by itself", () => {
+    const field = make("<input>", "cafe");
+
+    type(field, "\u0301s");
+
+    expect(field.value).toBe("caf\u00E9s");
+  });
+
+  it("should be left to an input method until it is done, and be plain then", () => {
+    const field = make("<textarea></textarea>", "a");
+    const compose = (typed: string, from: number): void => {
+      field.dispatchEvent(new InputEvent("beforeinput", { bubbles: true, inputType: "insertCompositionText", data: typed, isComposing: true }));
+      put(field, typed, from, field.value.length);
+      field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertCompositionText", data: typed, isComposing: true }));
+    };
+
+    field.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    compose("\u3000", 1);
+    compose("\uFF1A\uFF11", 1);
+
+    expect(field.value).toBe("a\uFF1A\uFF11");
+
+    field.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "\uFF1A\uFF11" }));
+    vi.runAllTimers();
+
+    expect(field.value).toBe("a:1");
+    expect(field.selectionStart).toBe(3);
+  });
+
+  it("should be a letter with its accent once a dead key composed it", () => {
+    const field = make("<input>", "caf");
+
+    field.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    put(field, "\u00B4", 3, 3);
+    field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertCompositionText", data: "\u00B4", isComposing: true }));
+
+    expect(field.value).toBe("caf\u00B4");
+
+    put(field, "\u00E9", 3, 4);
+    field.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "\u00E9" }));
+    vi.runAllTimers();
+
+    expect(field.value).toBe("caf\u00E9");
+  });
+
+  it("should be a number where one is taken: a minus for any dash, and digits for those of other languages", () => {
+    const field = make("<input inputmode=\"decimal\">");
+
+    type(field, "\u2014\u0661\uFF12,5");
+
+    expect(field.value).toBe("-12,5");
+  });
+
+  it("should keep its quotes and its dashes in a name that is free to be anything, and have plain spaces there too", () => {
+    const field = make("<input data-free-name>");
+
+    enter(field, "insertFromPaste", "\u201CHUD\u201D\u00A0\u2014 e\u0301\u200B\n");
+
+    expect(field.value).toBe("\u201CHUD\u201D \u2014 \u00E9");
+  });
+
+  it("should leave what an undo brings back, what is read only and what is no field of text alone", () => {
+    const field = make("<input>", "a\u00A0");
+
+    field.dispatchEvent(new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "historyUndo" }));
+    field.value = "a\u00A0b";
+    field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "historyUndo" }));
+
+    expect(field.value).toBe("a\u00A0b");
+
+    for (const other of [make("<input type=\"password\">"), make("<input readonly>")]) {
+      const event = new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertText", data: "\u00A0" });
+
+      other.dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(false);
+    }
+  });
+
+  it("should come in as it is once nobody watches", () => {
+    const field = make("<input>");
+
+    stop();
+    type(field, "\u00A0");
+
+    expect(field.value).toBe("\u00A0");
+  });
+
+  it("should be typed by the browser itself where it can, for an undo to take it back", () => {
+    const field = make("<input>", "a");
+    const run = vi.fn((_command: string, _shows: boolean, text: string) => {
+      put(field, text, field.selectionStart ?? 0, field.selectionEnd ?? 0);
+
+      return true;
+    });
+
+    vi.stubGlobal("document", Object.assign(document, { execCommand: run }));
+    type(field, "\u00A0");
+
+    expect(run.mock.calls).toEqual([["insertText", false, " "]]);
+    expect(field.value).toBe("a ");
+
+    Reflect.deleteProperty(document, "execCommand");
+    vi.unstubAllGlobals();
+  });
+});

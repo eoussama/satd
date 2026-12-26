@@ -92,6 +92,7 @@ function DocumentName(props: IDocumentNameProps): JSX.Element {
         aria-label="Document name"
         spellCheck={false}
         autoComplete="off"
+        data-free-name=""
         value={value}
         className="col-start-1 row-start-1 w-0 min-w-full font-medium"
         onChange={onChange}
