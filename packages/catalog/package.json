@@ -1,7 +1,7 @@
 {
   "name": "@satd/catalog",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "What SA-MP and open.mp add and what they call things, as data: the vehicle colors, the models by number and by name, the sprites and the text colors",
   "license": "MIT",

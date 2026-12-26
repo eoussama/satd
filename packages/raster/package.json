@@ -1,7 +1,7 @@
 {
   "name": "@satd/raster",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "What the game puts on the screen, pixel for pixel: a display list painted into an image by the rules of its Direct3D 9 pass",
   "license": "MIT",

@@ -1,7 +1,7 @@
 {
   "name": "@satd/assets",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "The game's own files, read from their bytes: the texture dictionaries that hold its fonts and sprites",
   "license": "MIT",

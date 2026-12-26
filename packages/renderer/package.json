@@ -1,7 +1,7 @@
 {
   "name": "@satd/renderer",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "What the editor draws with: a display list painted on the graphics card to the pixels the game shows, and shown on the infinite canvas through a camera",
   "license": "MIT",

@@ -1,7 +1,7 @@
 {
   "name": "@satd/fonts",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "The game's two font sheets as data: the glyph a byte draws in each font, how wide it is, and where it is on the sheet",
   "license": "MIT",

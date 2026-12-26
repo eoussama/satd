@@ -1,7 +1,7 @@
 {
   "name": "@satd/models",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "The game's models, read from their bytes: the archives they are packed in, the model files, and the tables that say which files a model number means",
   "license": "MIT",
