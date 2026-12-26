@@ -91,14 +91,27 @@ export async function readSteps(page: Page): Promise<number> {
 
 /**
  * @description
- * Find the row of a TextDraw in the list of layers
+ * Find the row of a TextDraw in the list of layers, which is called by its name and then by all else it shows
  *
  * @param page - The page the editor is on
  * @param name - The name of the TextDraw
  * @returns The row
  */
 export function layer(page: Page, name: string): Locator {
-  return page.getByRole("option", { name, exact: true });
+  return page.getByRole("option", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")},`) });
+}
+
+/**
+ * @description
+ * Find one of the marks at the end of the row of a TextDraw, which a pointer can click
+ *
+ * @param page - The page the editor is on
+ * @param name - The name of the TextDraw
+ * @param action - What the mark does
+ * @returns The mark
+ */
+export function layerAction(page: Page, name: string, action: "hide" | "issues" | "lock"): Locator {
+  return layer(page, name).locator(`[data-row-action=${action}]`);
 }
 
 /**

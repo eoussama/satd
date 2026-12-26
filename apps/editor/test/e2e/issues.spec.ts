@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { addTextDraw, layer, property, readSelection } from "./helpers/document.helper.ts";
+import { addTextDraw, layer, layerAction, property, readSelection } from "./helpers/document.helper.ts";
 
 
 
@@ -67,7 +67,7 @@ test.describe("the issues", () => {
   test("are shown from the mark of a row too, and the layers again from their tab", async ({ page }) => {
     await addTextDraw(page, "Text");
     await property(page, "Text").fill("");
-    await layer(page, "TextDraw1").getByRole("button", { name: "Show the issues of TextDraw1" }).click();
+    await layerAction(page, "TextDraw1", "issues").click();
 
     await expect(page.getByRole("list", { name: "Issues" })).toBeVisible();
 

@@ -48,6 +48,19 @@ describe("the layers store", () => {
 
     expect(useLayersStore.getState().anchor).toBe("a");
     expect(useLayersStore.getState().active).toBe("c");
+    expect(useLayersStore.getState().roamed).toBeNull();
+  });
+
+  it("should take what was selected when the keyboard goes to a row without picking it", () => {
+    const selection = ["a"];
+
+    useLayersStore.getState().track("a", "c", selection);
+
+    expect(useLayersStore.getState().roamed).toBe(selection);
+
+    useLayersStore.getState().track("c", "c");
+
+    expect(useLayersStore.getState().roamed).toBeNull();
   });
 
   it("should tell no listener when nothing changes", () => {

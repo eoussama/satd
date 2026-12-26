@@ -1,29 +1,11 @@
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { isFromPointer } from "../utils/menu.ts";
 import { pickOnPress } from "./pick.helper.ts";
 import { findStack } from "./pointer.helper.ts";
 import { readHeld } from "./subject.helper.ts";
 
 
-
-/**
- * @description
- * The button of the mouse that asks for a menu, as the browser numbers them
- */
-const RIGHT_BUTTON = 2;
-
-/**
- * @description
- * Check if a menu was asked for with a press on a place: with the right button, a click with Control held on Apple's systems,
- * or a finger or a pen held down. A keyboard has a key that asks for one too, for which browsers tell of a pointer
- * that pressed no button in the middle of what has the focus.
- *
- * @param event - What asked for the menu
- * @returns True if a pointer pressed the place, false when it was asked for from the keyboard
- */
-function isFromPointer(event: MouseEvent): boolean {
-  return event.button === RIGHT_BUTTON || event.ctrlKey || (event instanceof PointerEvent && (event.pointerType === "touch" || event.pointerType === "pen"));
-}
 
 /**
  * @description

@@ -41,6 +41,12 @@ export const useLayersStore = create<ILayersState>((set, get) => ({
 
   /**
    * @description
+   * What was selected when the keyboard went to the active row without picking it, or null when that row was picked
+   */
+  roamed: null,
+
+  /**
+   * @description
    * Show a tab of the panel
    *
    * @param tab - The tab to show
@@ -69,10 +75,11 @@ export const useLayersStore = create<ILayersState>((set, get) => ({
    *
    * @param anchor - The id of the row a range is stretched from, or null
    * @param active - The id of the row the arrow keys move from, or null
+   * @param roamed - What is selected, when the keyboard went to the active row without picking it
    */
-  track(anchor: TNullable<string>, active: TNullable<string>): void {
-    if (anchor !== get().anchor || active !== get().active) {
-      set({ anchor, active });
+  track(anchor: TNullable<string>, active: TNullable<string>, roamed: TNullable<ReadonlyArray<string>> = null): void {
+    if (anchor !== get().anchor || active !== get().active || roamed !== get().roamed) {
+      set({ anchor, active, roamed });
     }
   },
 }));

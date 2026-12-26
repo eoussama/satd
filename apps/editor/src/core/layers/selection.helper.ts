@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import type { IListSelection, IPickMode } from "../types/layer.type.ts";
 
 
@@ -22,19 +24,21 @@ function toRange(order: ReadonlyArray<string>, from: string, to: string): Array<
  * @description
  * Bring a selection of a list in line with the rows the list has now: a selection changes elsewhere too,
  * and the rows it counted from may be gone. The arrow keys count from the row picked last while it is still selected,
- * and from the row selected last otherwise, and so does Shift.
+ * and from the row selected last otherwise, and so does Shift. A row the keyboard went to without picking it is counted from
+ * for as long as the same is selected.
  *
  * @param order - The ids of the rows, from the top of the list
  * @param current - The selection as the list left it
- * @returns The selection with an anchor and an active row that are rows of the list and are selected, or none
+ * @returns The selection with an anchor and an active row that are rows of the list, or none. Both are selected, but for a row that was gone to.
  */
 export function settleSelection(order: ReadonlyArray<string>, current: IListSelection): IListSelection {
-  const { selection } = current;
+  const { selection, roamed = null } = current;
   const last = selection.at(-1) ?? null;
-  const active = current.active !== null && selection.includes(current.active) ? current.active : last;
+  const isRoaming = roamed === selection && current.active !== null && order.includes(current.active);
+  const active = isRoaming || (current.active !== null && selection.includes(current.active)) ? current.active : last;
   const anchor = current.anchor !== null && order.includes(current.anchor) && selection.includes(current.anchor) ? current.anchor : active;
 
-  return { selection, anchor, active };
+  return isRoaming ? { selection, anchor, active, roamed } : { selection, anchor, active };
 }
 
 /**
@@ -78,9 +82,26 @@ export function pickInList(order: ReadonlyArray<string>, current: IListSelection
 
 /**
  * @description
+ * Find the row a step of the keyboard leads to: as many rows after or before the one it is on, or either end of the list.
+ * With no row to move from, a step down starts at the top of the list and a step up at its bottom.
+ *
+ * @param order - The ids of the rows, from the top of the list
+ * @param current - What is selected now
+ * @param step - How many rows to move down, which is below zero to move up, or Infinity and -Infinity for the ends of the list
+ * @returns The id of the row, or null when the list is empty
+ */
+export function findStep(order: ReadonlyArray<string>, current: IListSelection, step: number): TNullable<string> {
+  const { active } = settleSelection(order, current);
+  const from = active === null ? -1 : order.indexOf(active);
+  const start = from === -1 ? (step > 0 ? -1 : order.length) : from;
+
+  return order[Math.min(order.length - 1, Math.max(0, start + step))] ?? null;
+}
+
+/**
+ * @description
  * Move through a list with the keyboard: to the row after or before the one picked last, or to either end of the list.
  * The row moved to is picked, alone or as the end of a range when the selection is stretched.
- * With no row to move from, a step down starts at the top of the list and a step up at its bottom.
  *
  * @param order - The ids of the rows, from the top of the list
  * @param current - What is selected now
@@ -89,11 +110,7 @@ export function pickInList(order: ReadonlyArray<string>, current: IListSelection
  * @returns What is selected after the move, or the current selection when the list is empty
  */
 export function stepInList(order: ReadonlyArray<string>, current: IListSelection, step: number, extend: boolean): IListSelection {
-  const settled = settleSelection(order, current);
-  const from = settled.active === null ? -1 : order.indexOf(settled.active);
-  const start = from === -1 ? (step > 0 ? -1 : order.length) : from;
-  const index = Math.min(order.length - 1, Math.max(0, start + step));
-  const id = order[index];
+  const id = findStep(order, current, step);
 
-  return id === undefined ? current : pickInList(order, settled, id, { range: extend, toggle: false });
+  return id === null ? current : pickInList(order, current, id, { range: extend, toggle: false });
 }

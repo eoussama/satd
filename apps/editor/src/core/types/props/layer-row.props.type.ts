@@ -53,7 +53,7 @@ export interface ILayerRowProps {
 
   /**
    * @description
-   * Whether the name of the TextDraw is a field
+   * Whether the TextDraw is being renamed, in a field the list has where the name stands
    */
   renaming: boolean;
 
@@ -62,12 +62,4 @@ export interface ILayerRowProps {
    * Whether the row is being dragged to another place of the list
    */
   dragged: boolean;
-
-  /**
-   * @description
-   * Called once the renaming is over
-   *
-   * @param left - Whether the field was left for something else, rather than closed from the keyboard
-   */
-  onRenamed: (left: boolean) => void;
 }

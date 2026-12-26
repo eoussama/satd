@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { getLayerPreview } from "../../../core/layers/preview.helper.ts";
+import { watchKeyboard } from "../../../core/utils/keyboard.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useHoverStore } from "../../../state/hover.state.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
@@ -52,13 +53,23 @@ function list(): HTMLElement {
 
 /**
  * @description
+ * Render the same list, and find the part of it that scrolls and that the pointer is on, which holds the listbox
+ *
+ * @returns What scrolls
+ */
+function scroller(): HTMLElement {
+  return list().parentElement!;
+}
+
+/**
+ * @description
  * Find the row of a TextDraw
  *
  * @param name - The name of the TextDraw
  * @returns Its row
  */
 function row(name: string): HTMLElement {
-  return screen.getByRole("option", { name });
+  return screen.getByRole("option", { name: new RegExp(`^${name},`) });
 }
 
 /**
@@ -121,7 +132,7 @@ describe("the layer list", () => {
     it("should list a player's own TextDraws over the global ones, each scope from the one drawn over the others", () => {
       list();
 
-      expect(screen.getAllByRole("option").map(option => option.getAttribute("aria-label"))).toEqual(["q", "p", "c", "b", "a"]);
+      expect(screen.getAllByRole("option").map(option => option.dataset.layer)).toEqual(["q", "p", "c", "b", "a"]);
     });
 
     it("should head each scope with its name and how many TextDraws it has", () => {
@@ -151,7 +162,7 @@ describe("the layer list", () => {
       list();
       add(["d"]);
 
-      expect(screen.getAllByRole("option").map(option => option.getAttribute("aria-label"))).toEqual(["q", "p", "d", "c", "b", "a"]);
+      expect(screen.getAllByRole("option").map(option => option.dataset.layer)).toEqual(["q", "p", "d", "c", "b", "a"]);
 
       act(() => useDocumentStore.getState().undo());
 
@@ -252,16 +263,16 @@ describe("the layer list", () => {
     });
 
     it("should keep the selection when the scroll bar of the list is pressed", () => {
-      const listbox = list();
+      const area = scroller();
 
       // The list is 200 pixels wide, of which the rows take 188 and the scroll bar the rest.
-      Object.defineProperty(listbox, "clientWidth", { configurable: true, value: 188 });
+      Object.defineProperty(area, "clientWidth", { configurable: true, value: 188 });
       click("b");
-      fireEvent.pointerDown(listbox, { button: 0, pointerId: 1, clientX: 194 });
+      fireEvent.pointerDown(area, { button: 0, pointerId: 1, clientX: 194 });
 
       expect(selection()).toEqual(["b"]);
 
-      fireEvent.pointerDown(listbox, { button: 0, pointerId: 1, clientX: 100 });
+      fireEvent.pointerDown(area, { button: 0, pointerId: 1, clientX: 100 });
 
       expect(selection()).toEqual([]);
     });
@@ -305,10 +316,10 @@ describe("the layer list", () => {
       expect(selection()).toEqual(["a"]);
     });
 
-    it("should leave the selection alone when a button of a row is pressed", () => {
+    it("should leave the selection alone when a mark of a row is pressed", () => {
       list();
       click("b");
-      fireEvent.pointerDown(screen.getByRole("button", { name: "Hide a" }), { button: 0, pointerId: 1 });
+      fireEvent.pointerDown(row("a").querySelector("[data-row-action=hide]")!, { button: 0, pointerId: 1 });
 
       expect(selection()).toEqual(["b"]);
     });
@@ -392,8 +403,50 @@ describe("the layer list", () => {
       click("b");
 
       expect(fireEvent.keyDown(listbox, { key: "Delete" })).toBe(true);
-      expect(fireEvent.keyDown(listbox, { key: "ArrowDown", ctrlKey: true })).toBe(true);
+      expect(fireEvent.keyDown(listbox, { key: "ArrowRight" })).toBe(true);
+      expect(fireEvent.keyDown(listbox, { key: " " })).toBe(true);
       expect(selection()).toEqual(["b"]);
+    });
+
+    it("should go to a row with Control or Command and leave the selection, add the row with the space bar and take it out again", () => {
+      const listbox = list();
+      const stop = watchKeyboard();
+
+      click("b");
+      act(() => listbox.focus());
+      fireEvent.keyDown(listbox, { key: "ArrowDown", ctrlKey: true });
+
+      expect(listbox.getAttribute("aria-activedescendant")).toBe(row("a").id);
+      expect(selection()).toEqual(["b"]);
+
+      fireEvent.keyDown(listbox, { key: " " });
+      fireEvent.keyDown(listbox, { key: "Home", metaKey: true });
+      fireEvent.keyDown(listbox, { key: " " });
+
+      expect(selection()).toEqual(["b", "a", "q"]);
+
+      fireEvent.keyDown(listbox, { key: " " });
+
+      expect(selection()).toEqual(["b", "a"]);
+      expect(listbox.getAttribute("aria-activedescendant")).toBe(row("q").id);
+
+      // From there Shift stretches, and what is picked elsewhere takes the keyboard along.
+      fireEvent.keyDown(listbox, { key: "ArrowDown", shiftKey: true });
+
+      expect(selection()).toEqual(["q", "p"]);
+
+      fireEvent.keyDown(listbox, { key: "End", ctrlKey: true });
+      act(() => useDocumentStore.getState().select(["c"]));
+
+      expect(listbox.getAttribute("aria-activedescendant")).toBe(row("c").id);
+      stop();
+    });
+
+    it("should head the rows of each scope in a group that says how many it holds", () => {
+      list();
+
+      expect(screen.getAllByRole("group").map(group => group.getAttribute("aria-label"))).toEqual(["Per-player, 2 of 256", "Global, 3 of 2048"]);
+      expect(screen.getByRole("group", { name: /^Per-player/ }).contains(row("p"))).toBe(true);
     });
   });
 
@@ -427,7 +480,12 @@ describe("the layer list", () => {
 
       act(() => useLayersStore.getState().rename("p"));
 
-      expect(row("p").contains(screen.getByRole("textbox", { name: "TextDraw name" }))).toBe(true);
+      const field = screen.getByRole("textbox", { name: "TextDraw name" });
+
+      // It lies over the row, and an option holds no field.
+      expect(field.closest<HTMLElement>("[data-slot=layer-rename]")?.style.top).toBe(row("p").style.top);
+      expect(row("p").textContent).not.toContain("p");
+      expect(screen.getByRole("listbox").contains(field)).toBe(false);
     });
 
     it("should keep the arrow keys of the field from moving through the list", () => {
@@ -439,9 +497,9 @@ describe("the layer list", () => {
       expect(selection()).toEqual(["b"]);
     });
 
-    it("should not rename from a double click on a button of the row", () => {
+    it("should not rename from a double click on a mark of the row", () => {
       list();
-      fireEvent.doubleClick(screen.getByRole("button", { name: "Lock b" }));
+      fireEvent.doubleClick(row("b").querySelector("[data-row-action=lock]")!);
 
       expect(useLayersStore.getState().renaming).toBeNull();
     });
@@ -478,18 +536,18 @@ describe("the layer list", () => {
 
   describe("the pointer over it", () => {
     it("should tell which TextDraw the pointer is over, and that it is over none once it leaves", () => {
-      const listbox = list();
+      const area = scroller();
 
       fireEvent.pointerOver(row("b"));
 
       expect(useHoverStore.getState().id).toBe("b");
 
-      fireEvent.pointerOver(listbox.querySelector("[data-scope]")!);
+      fireEvent.pointerOver(area.querySelector("[data-scope]")!);
 
       expect(useHoverStore.getState().id).toBeNull();
 
       fireEvent.pointerOver(row("p"));
-      fireEvent.pointerLeave(listbox);
+      fireEvent.pointerLeave(area);
 
       expect(useHoverStore.getState().id).toBeNull();
     });
@@ -498,26 +556,26 @@ describe("the layer list", () => {
   describe("dragging", () => {
     // The rows are: the head of the player's, q, p, the head of the global ones, c, b, a. A gap is counted in rows from the top.
     it("should not drag for a pointer that barely moves", () => {
-      const listbox = list();
+      const area = scroller();
 
       fireEvent.pointerDown(row("a"), { button: 0, pointerId: 1, clientX: 50, clientY: 0 });
       fireEvent.pointerMove(row("a"), { pointerId: 1, clientX: 52, clientY: 2 });
 
-      expect(listbox.querySelector("[data-drop-line]")).toBeNull();
+      expect(area.querySelector("[data-drop-line]")).toBeNull();
     });
 
     it("should show a line where the row would be dropped, and fade the row", () => {
-      const listbox = list();
+      const area = scroller();
 
       dragTo("a", 4);
 
-      expect((listbox.querySelector("[data-drop-line]") as HTMLElement).style.top).toBe("112px");
+      expect((area.querySelector("[data-drop-line]") as HTMLElement).style.top).toBe("112px");
       expect(row("a").classList.contains("opacity-50")).toBe(true);
-      expect(listbox.hasAttribute("data-dragging")).toBe(true);
+      expect(area.hasAttribute("data-dragging")).toBe(true);
     });
 
     it("should move the row where the line shows when it is dropped, as one step", () => {
-      const listbox = list();
+      const area = scroller();
       const steps = useDocumentStore.getState().history.past.length;
 
       dragTo("a", 4);
@@ -526,8 +584,8 @@ describe("the layer list", () => {
       expect(letters()).toBe("bcaPQ");
       expect(useDocumentStore.getState().history.past).toHaveLength(steps + 1);
       expect(undoLabel(useDocumentStore.getState().history)).toBe("Reorder");
-      expect(listbox.querySelector("[data-drop-line]")).toBeNull();
-      expect(screen.getAllByRole("option").map(option => option.getAttribute("aria-label"))).toEqual(["q", "p", "a", "c", "b"]);
+      expect(area.querySelector("[data-drop-line]")).toBeNull();
+      expect(screen.getAllByRole("option").map(option => option.dataset.layer)).toEqual(["q", "p", "a", "c", "b"]);
     });
 
     it("should put the row back where it was with one undo", () => {
@@ -573,11 +631,11 @@ describe("the layer list", () => {
     });
 
     it("should say that the row takes the other scope before it is dropped there, and say so in the step", () => {
-      const listbox = list();
+      const area = scroller();
 
       dragTo("a", 2);
 
-      expect(listbox.querySelector("[data-drop-line]")?.textContent).toBe("Make per-player");
+      expect(area.querySelector("[data-drop-line]")?.textContent).toBe("Make per-player");
 
       fireEvent.pointerUp(row("a"), { pointerId: 1 });
 
@@ -586,11 +644,11 @@ describe("the layer list", () => {
     });
 
     it("should say nothing of the scope while the row stays in its own", () => {
-      const listbox = list();
+      const area = scroller();
 
       dragTo("a", 4);
 
-      expect(listbox.querySelector("[data-drop-line]")?.textContent).toBe("");
+      expect(area.querySelector("[data-drop-line]")?.textContent).toBe("");
     });
 
     it("should give the drag up on Escape, and keep the key from anything else", () => {
@@ -601,7 +659,7 @@ describe("the layer list", () => {
       dragTo("a", 4);
 
       expect(fireEvent.keyDown(listbox, { key: "Escape" })).toBe(false);
-      expect(listbox.querySelector("[data-drop-line]")).toBeNull();
+      expect(listbox.parentElement?.querySelector("[data-drop-line]")).toBeNull();
 
       fireEvent.pointerUp(row("a"), { pointerId: 1 });
 
@@ -609,43 +667,43 @@ describe("the layer list", () => {
     });
 
     it("should scroll under a drag that is held near its bottom, without the pointer moving, and stop once the row is dropped", async () => {
-      const listbox = list();
+      const area = scroller();
 
       // The list is 100 pixels tall from the top of the window, which is less than its rows take.
-      listbox.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+      area.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
       fireEvent.pointerDown(row("q"), { button: 0, pointerId: 1, clientX: 50, clientY: 30 });
       fireEvent.pointerMove(row("q"), { pointerId: 1, clientX: 50, clientY: 98 });
 
-      await waitFor(() => expect(listbox.scrollTop).toBeGreaterThan(0));
+      await waitFor(() => expect(area.scrollTop).toBeGreaterThan(0));
 
       fireEvent.pointerUp(row("q"), { pointerId: 1 });
 
-      const left = listbox.scrollTop;
+      const left = area.scrollTop;
 
       await new Promise(resolve => setTimeout(resolve, 60));
 
-      expect(listbox.scrollTop).toBe(left);
+      expect(area.scrollTop).toBe(left);
     });
 
     it("should not scroll under a drag that is held in the middle of the list", async () => {
-      const listbox = list();
+      const area = scroller();
 
-      listbox.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+      area.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
       fireEvent.pointerDown(row("q"), { button: 0, pointerId: 1, clientX: 50, clientY: 30 });
       fireEvent.pointerMove(row("q"), { pointerId: 1, clientX: 50, clientY: 50 });
 
       await new Promise(resolve => setTimeout(resolve, 60));
 
-      expect(listbox.scrollTop).toBe(0);
+      expect(area.scrollTop).toBe(0);
     });
 
     it("should give the drag up when the pointer is taken away", () => {
-      const listbox = list();
+      const area = scroller();
 
       dragTo("a", 4);
-      fireEvent.pointerCancel(listbox, { pointerId: 1 });
+      fireEvent.pointerCancel(area, { pointerId: 1 });
 
-      expect(listbox.querySelector("[data-drop-line]")).toBeNull();
+      expect(area.querySelector("[data-drop-line]")).toBeNull();
       expect(letters()).toBe("abcPQ");
     });
   });

@@ -2,7 +2,7 @@ import type { IListSelection } from "../types/layer.type.ts";
 
 import { describe, expect, it } from "vitest";
 
-import { pickInList, settleSelection, stepInList } from "./selection.helper.ts";
+import { findStep, pickInList, settleSelection, stepInList } from "./selection.helper.ts";
 
 
 
@@ -119,6 +119,15 @@ describe("selecting in a list", () => {
       const current = { selection: ["b", "c", "d"], anchor: "b", active: "d" };
 
       expect(settleSelection(ORDER, current)).toEqual(current);
+    });
+
+    it("should count from a row the keyboard went to without picking it, for as long as the same is selected", () => {
+      const roaming: IListSelection = { ...selected("b"), active: "d" };
+
+      expect(settleSelection(ORDER, { ...roaming, roamed: roaming.selection }).active).toBe("d");
+      expect(findStep(ORDER, { ...roaming, roamed: roaming.selection }, 1)).toBe("e");
+      expect(settleSelection(ORDER, { ...roaming, roamed: ["b"] }).active).toBe("b");
+      expect(settleSelection(["a", "b"], { ...roaming, roamed: roaming.selection }).active).toBe("b");
     });
 
     it("should count from nothing when nothing is selected", () => {

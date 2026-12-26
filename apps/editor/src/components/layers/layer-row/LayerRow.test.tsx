@@ -1,10 +1,11 @@
 import type { ITextDraw } from "@satd/model";
 
+import type { ILayerActionProps } from "../../../core/types/props/layer-action.props.type.ts";
 import type { ILayerRowProps } from "../../../core/types/props/layer-row.props.type.ts";
 
 import { createTextDraw, EFont, ESeverity } from "@satd/model";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
@@ -42,7 +43,6 @@ function row(textdraw: ITextDraw = TEXT, change: Partial<ILayerRowProps> = {}): 
         severity={null}
         renaming={false}
         dragged={false}
-        onRenamed={() => {}}
         {...change}
       />
     </TooltipProvider>,
@@ -51,11 +51,23 @@ function row(textdraw: ITextDraw = TEXT, change: Partial<ILayerRowProps> = {}): 
   return screen.getByRole("option");
 }
 
+/**
+ * @description
+ * Find one of the marks at the end of a row
+ *
+ * @param option - The row
+ * @param name - What the mark does
+ * @returns The mark
+ */
+function action(option: HTMLElement, name: ILayerActionProps["action"]): HTMLElement {
+  return option.querySelector<HTMLElement>(`[data-row-action=${name}]`)!;
+}
+
 describe("the layer row", () => {
-  it("should be an option named after its TextDraw, which says where it is in the list", () => {
+  it("should be an option named after its TextDraw and all that the row shows, which says where it is in the list", () => {
     const option = row();
 
-    expect(option.getAttribute("aria-label")).toBe("Score");
+    expect(option.getAttribute("aria-label")).toBe("Score, ~y~Score: 100, Text");
     expect(option.getAttribute("aria-posinset")).toBe("2");
     expect(option.getAttribute("aria-setsize")).toBe("5");
     expect(option.id).toBe("layer-a");
@@ -115,42 +127,42 @@ describe("the layer row", () => {
 
   it("should hide its TextDraw in the editor from its button, and show it again", () => {
     const option = row();
-    const button = screen.getByRole("button", { name: "Hide Score" });
+    const mark = action(option, "hide");
 
-    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(mark.dataset.shown).toBeUndefined();
 
-    fireEvent.click(button);
+    fireEvent.click(mark);
 
     expect(useDocumentStore.getState().hidden.has("a")).toBe(true);
-    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(mark.dataset.shown).toBe("true");
     expect(option.hasAttribute("data-hidden")).toBe(true);
+    expect(option.getAttribute("aria-label")).toBe("Score, ~y~Score: 100, Text, hidden");
 
-    fireEvent.click(button);
+    fireEvent.click(mark);
 
     expect(useDocumentStore.getState().hidden.has("a")).toBe(false);
   });
 
   it("should lock its TextDraw in the editor from its button, and unlock it", () => {
     const option = row();
-    const button = screen.getByRole("button", { name: "Lock Score" });
+    const mark = action(option, "lock");
 
-    fireEvent.click(button);
+    fireEvent.click(mark);
 
     expect(useDocumentStore.getState().locked.has("a")).toBe(true);
-    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(mark.dataset.shown).toBe("true");
     expect(option.hasAttribute("data-locked")).toBe(true);
 
-    fireEvent.click(button);
+    fireEvent.click(mark);
 
     expect(useDocumentStore.getState().locked.has("a")).toBe(false);
   });
 
-  it("should keep its buttons out of the order of the Tab key, which the list is one stop of", () => {
-    row();
+  it("should hold no button, which a row of a list cannot", () => {
+    row(TEXT, { severity: ESeverity.ERROR });
 
-    for (const button of screen.getAllByRole("button")) {
-      expect(button.getAttribute("tabindex")).toBe("-1");
-    }
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(document.querySelectorAll("[tabindex]")).toHaveLength(0);
   });
 
   it("should carry no mark while its TextDraw has no issue", () => {
@@ -163,24 +175,17 @@ describe("the layer row", () => {
 
   it("should select its TextDraw and show the list of issues from its mark", () => {
     row(TEXT, { severity: ESeverity.ERROR });
-    fireEvent.click(screen.getByRole("button", { name: "Show the issues of Score" }));
+    fireEvent.click(action(screen.getByRole("option", { name: /, error$/ }), "issues"));
 
     expect(useDocumentStore.getState().selection).toEqual(["a"]);
     expect(useLayersStore.getState().tab).toBe(ELayersTab.ISSUES);
   });
 
-  it("should turn its name into a field while its TextDraw is renamed, and tell when that is over", () => {
-    const onRenamed = vi.fn();
+  it("should leave the place of its name free while its TextDraw is renamed, for the field the list puts there", () => {
+    const option = row(TEXT, { renaming: true });
 
-    row(TEXT, { renaming: true, onRenamed });
-
-    const field = screen.getByRole<HTMLInputElement>("textbox", { name: "TextDraw name" });
-
-    expect(field.value).toBe("Score");
-
-    fireEvent.keyDown(field, { key: "Escape" });
-
-    expect(onRenamed).toHaveBeenCalledExactlyOnceWith(false);
+    expect(option.querySelector("[data-layer-name]")).toBeNull();
+    expect(option.getAttribute("aria-label")).toContain("Score");
   });
 
   it("should say that it is the row the keyboard is on, and that it is dragged", () => {

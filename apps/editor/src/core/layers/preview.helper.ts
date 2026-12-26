@@ -1,6 +1,9 @@
-import type { ITextDraw } from "@satd/model";
+import type { TNullable } from "@eoussama/core";
+import type { ITextDraw, TSeverity } from "@satd/model";
 
+import { KINDS } from "../consts/kind.const.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { formatSeverity } from "../issues/issue.helper.ts";
 import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
@@ -24,4 +27,51 @@ export function getLayerPreview(textdraw: ITextDraw): string {
   }
 
   return kind === ETextDrawKind.BOX ? "" : textdraw.text;
+}
+
+/**
+ * @description
+ * What the editor knows of a TextDraw that its row in the list of layers shows with an icon
+ */
+export interface ILayerMarks {
+
+  /**
+   * @description
+   * Whether it is hidden in the editor
+   */
+  readonly hidden: boolean;
+
+  /**
+   * @description
+   * Whether it is locked in the editor
+   */
+  readonly locked: boolean;
+
+  /**
+   * @description
+   * How much its worst issue matters, or null when it has none
+   */
+  readonly severity: TNullable<TSeverity>;
+}
+
+/**
+ * @description
+ * Say in words everything a row of the list of layers shows, for whoever is read to: the name first, what the TextDraw shows,
+ * and then what the row says with icons, which is its kind, that it is hidden or locked, and that something is wrong with it
+ *
+ * @param textdraw - The TextDraw of the row
+ * @param marks - What the editor knows of it
+ * @returns The words, such as "Score, ~y~Score: 100, Text, locked, warning"
+ */
+export function describeLayer(textdraw: ITextDraw, marks: ILayerMarks): string {
+  const { hidden, locked, severity } = marks;
+
+  return [
+    textdraw.name,
+    getLayerPreview(textdraw),
+    KINDS[getTextDrawKind(textdraw)].title,
+    hidden ? "hidden" : "",
+    locked ? "locked" : "",
+    severity === null ? "" : formatSeverity(severity).toLowerCase(),
+  ].filter(part => part !== "").join(", ");
 }

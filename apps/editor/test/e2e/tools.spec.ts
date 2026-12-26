@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { EFont } from "@satd/model";
 
-import { canvasToWindow, layer, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { canvasToWindow, layer, layerAction, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, openSettings } from "./helpers/project.helper.ts";
 import { readCamera, readStage, readStageCursor } from "./helpers/stores.helper.ts";
 import { clickCanvas, dragCanvas, findCursor, readPlaces, readTextDraw } from "./helpers/tool.helper.ts";
@@ -68,9 +68,9 @@ test.describe("the tools of the canvas", () => {
 
     test("leaves out what is hidden or locked when everything is selected, and what is locked when it is deleted", async ({ page }) => {
       await layer(page, "Below").hover();
-      await layer(page, "Below").getByRole("button", { name: /^Lock/ }).click();
+      await layerAction(page, "Below", "lock").click();
       await layer(page, "Above").hover();
-      await layer(page, "Above").getByRole("button", { name: /^Hide/ }).click();
+      await layerAction(page, "Above", "hide").click();
       await clickCanvas(page, { x: 450, y: 50 });
       await page.keyboard.press("ControlOrMeta+a");
 
@@ -97,13 +97,13 @@ test.describe("the tools of the canvas", () => {
 
     test("passes through what is locked, and does not find what is hidden", async ({ page }) => {
       await layer(page, "Above").hover();
-      await layer(page, "Above").getByRole("button", { name: /^Lock/ }).click();
+      await layerAction(page, "Above", "lock").click();
       await clickCanvas(page, { x: 130, y: 130 });
 
       expect(await readSelection(page)).toEqual(["Below"]);
 
       await layer(page, "Below").hover();
-      await layer(page, "Below").getByRole("button", { name: /^Hide/ }).click();
+      await layerAction(page, "Below", "hide").click();
       await clickCanvas(page, { x: 130, y: 130 });
 
       expect(await readSelection(page)).toEqual([]);

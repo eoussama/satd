@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 import { EAlignment, EFont, EScope } from "@satd/model";
 
 import { codeField, readCode, SCRIPT_FIELD } from "./helpers/code.helper.ts";
-import { readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { layer, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { dropFolder } from "./helpers/game.helper.ts";
 import { openEditor, pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
 
@@ -290,7 +290,7 @@ test.describe("the import from Pawn", () => {
     await bringIn(page, "Add to the document");
     await expect(page.locator("[data-slot=save-status]")).toHaveText(/^Saved/);
     await page.reload();
-    await page.getByRole("option", { name: "hud_1", exact: true }).click();
+    await layer(page, "hud_1").click();
     await page.keyboard.press("ControlOrMeta+e");
 
     await expect(code).toContainText("CreatePlayerTextDraw(playerid, GetHudX(playerid), 345.0, \"128\");");

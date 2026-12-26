@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
-import { addTextDraw, canvasToWindow, layer, readSelection, readSteps, readTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasToWindow, layer, layerAction, readSelection, readSteps, readTextDraws } from "./helpers/document.helper.ts";
 import { readPixels, waitForDrawing } from "./helpers/pixels.helper.ts";
 import { readStage } from "./helpers/stores.helper.ts";
 
@@ -19,7 +19,7 @@ const ROW = 28;
  * @returns The name of the TextDraw of each row
  */
 async function names(page: Page): Promise<Array<string>> {
-  return page.getByRole("option").evaluateAll(rows => rows.map(row => row.getAttribute("aria-label") ?? ""));
+  return page.getByRole("option").evaluateAll(rows => rows.map(row => row.querySelector("[data-layer-name]")?.textContent ?? ""));
 }
 
 /**
@@ -376,10 +376,10 @@ test.describe("the layers", () => {
     expect(drawn.slice(0, 3)).not.toEqual([0, 0, 0]);
 
     await layer(page, "TextDraw1").hover();
-    await layer(page, "TextDraw1").getByRole("button", { name: "Hide TextDraw1" }).click();
+    await layerAction(page, "TextDraw1", "hide").click();
     await page.mouse.move(600, 500);
 
-    await expect(layer(page, "TextDraw1").getByRole("button", { name: "Hide TextDraw1" })).toHaveAttribute("aria-pressed", "true");
+    await expect(layer(page, "TextDraw1")).toHaveAccessibleName(/, hidden$/);
     expect((await pixelAt(page, "content", x, y)).slice(0, 3)).toEqual([0, 0, 0]);
     expect((await readTextDraws(page))).toHaveLength(1);
     expect(await readSteps(page)).toBe(1);
@@ -421,7 +421,7 @@ test.describe("the layers", () => {
     const middle = await canvasToWindow(page, { x: sprite!.position.x + 32, y: sprite!.position.y + 32 });
 
     await layer(page, "TextDraw1").hover();
-    await layer(page, "TextDraw1").getByRole("button", { name: "Lock TextDraw1" }).click();
+    await layerAction(page, "TextDraw1", "lock").click();
     await page.mouse.move(middle.x, middle.y);
     await page.mouse.move(middle.x + 2, middle.y + 2);
 
@@ -439,7 +439,8 @@ test.describe("the layers", () => {
   test("scroll under a row that is held near the bottom of the list, and move it to where it is dropped", async ({ page }) => {
     await fill(page);
 
-    const list = page.getByRole("listbox", { name: "Layers" });
+    // The list lies in what scrolls it.
+    const list = page.getByRole("listbox", { name: "Layers" }).locator("..");
     const box = (await list.boundingBox())!;
     const row = (await layer(page, "T2303").boundingBox())!;
 
@@ -482,7 +483,7 @@ test.describe("the layers", () => {
     const started = Date.now();
 
     for (const top of [20000, 40000, 64000]) {
-      await list.evaluate((element, value) => {
+      await list.locator("..").evaluate((element, value) => {
         element.scrollTop = value;
       }, top);
       await waitForDrawing(page);

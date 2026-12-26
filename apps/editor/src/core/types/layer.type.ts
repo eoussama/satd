@@ -76,6 +76,13 @@ export interface IListSelection {
    * The id of the row the arrow keys move from, which is the one picked last, or null when there is none
    */
   readonly active: TNullable<string>;
+
+  /**
+   * @description
+   * What was selected when the keyboard went to the active row without picking it, or null when that row was picked.
+   * The row is left again once something else is selected.
+   */
+  readonly roamed?: TNullable<ReadonlyArray<string>>;
 }
 
 /**

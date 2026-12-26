@@ -17,8 +17,8 @@ import { pickInList } from "./selection.helper.ts";
  */
 export function pickTextDraw(id: string, mode: IPickMode): void {
   const { history, select, selection } = useDocumentStore.getState();
-  const { active, anchor, track } = useLayersStore.getState();
-  const next = pickInList(toLayerOrder(toLayerRows(history.present.state.textdraws)), { selection, anchor, active }, id, mode);
+  const { active, anchor, roamed, track } = useLayersStore.getState();
+  const next = pickInList(toLayerOrder(toLayerRows(history.present.state.textdraws)), { selection, anchor, active, roamed }, id, mode);
 
   select(next.selection);
   track(next.anchor, next.active);

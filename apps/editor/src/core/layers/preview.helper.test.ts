@@ -1,7 +1,7 @@
-import { createTextDraw, EFont } from "@satd/model";
+import { createTextDraw, EFont, ESeverity } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { getLayerPreview } from "./preview.helper.ts";
+import { describeLayer, getLayerPreview } from "./preview.helper.ts";
 
 
 
@@ -21,5 +21,18 @@ describe("what a row of the list of layers says of its TextDraw", () => {
 
   it("should be nothing for a box, whose text is a blank", () => {
     expect(getLayerPreview(createTextDraw({ id: "a", name: "A", text: "_", useBox: true }))).toBe("");
+  });
+});
+
+describe("what a row of the list of layers is called for a screen reader", () => {
+  it("should be the name, what the TextDraw shows and its kind", () => {
+    const marks = { hidden: false, locked: false, severity: null };
+
+    expect(describeLayer(createTextDraw({ id: "a", name: "Title", text: "~r~Wasted" }), marks)).toBe("Title, ~r~Wasted, Text");
+    expect(describeLayer(createTextDraw({ id: "a", name: "Panel", text: "_", useBox: true }), marks)).toBe("Panel, Box");
+  });
+
+  it("should say what the row only shows with icons", () => {
+    expect(describeLayer(createTextDraw({ id: "a", name: "Panel", text: "_", useBox: true }), { hidden: true, locked: true, severity: ESeverity.ERROR })).toBe("Panel, Box, hidden, locked, error");
   });
 });

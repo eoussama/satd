@@ -37,6 +37,12 @@ export interface ILayersState {
 
   /**
    * @description
+   * What was selected when the keyboard went to the active row without picking it, or null when that row was picked
+   */
+  roamed: TNullable<ReadonlyArray<string>>;
+
+  /**
+   * @description
    * Show a tab of the panel
    *
    * @param tab - The tab to show
@@ -57,6 +63,7 @@ export interface ILayersState {
    *
    * @param anchor - The id of the row a range is stretched from, or null
    * @param active - The id of the row the arrow keys move from, or null
+   * @param roamed - What is selected, when the keyboard went to the active row without picking it, null unless given
    */
-  track: (anchor: TNullable<string>, active: TNullable<string>) => void;
+  track: (anchor: TNullable<string>, active: TNullable<string>, roamed?: TNullable<ReadonlyArray<string>>) => void;
 }
