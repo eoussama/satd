@@ -60,17 +60,21 @@ function LayerName(props: ILayerNameProps): JSX.Element {
    * @param event - The key press
    */
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.key === "Enter" && !isFieldEnter(event)) {
-      return;
-    }
+    const isShortcut = event.key === "Enter" && !isFieldEnter(event);
 
-    event.stopPropagation();
+    if (!isShortcut) {
+      event.stopPropagation();
+    }
 
     if (event.nativeEvent.isComposing || event.keyCode === 229) {
       return;
     }
 
-    if (event.key === "Enter") {
+    if (isShortcut) {
+      // The list has the focus before anything opens, which gives it back there: the field is gone by then.
+      finish(problem === null, false);
+    }
+    else if (event.key === "Enter") {
       event.preventDefault();
 
       if (problem === null) {
