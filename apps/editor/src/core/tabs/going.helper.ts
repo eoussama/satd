@@ -8,6 +8,7 @@ import { settleCustoms } from "../custom/custom.helper.ts";
 import { EAway } from "../enums/away.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
+import { readKeptTime } from "../project/autosave.helper.ts";
 import { readKept, showProject, startProject } from "../project/session.helper.ts";
 import { isProjectKept } from "../project/snapshot.helper.ts";
 import { keepFitted } from "../view/fitted.helper.ts";
@@ -156,7 +157,8 @@ export async function goToTab(id: string): Promise<boolean> {
 /**
  * @description
  * Open a project the browser keeps on a tab of its own without going to it, as one of several files that are opened at once.
- * It is read as it is gone to. One that is open already stays where it is.
+ * It is read as it is gone to, unless its tab was closed and the browser keeps it as it was then: it is there with its history.
+ * One that is open already stays where it is.
  *
  * @param id - The id of the project, which this window holds
  * @param name - What the project is called
@@ -165,7 +167,10 @@ export function addTab(id: string, name: string): void {
   const { arrange, closed, shelve, tabs } = useTabsStore.getState();
 
   if (tabs.every(tab => tab.id !== id)) {
-    arrange([...tabs, { id, name, work: null, isAway: false, isBehind: false, isNew: false }]);
+    const shelved = closed.find(tab => tab.id === id);
+    const work = shelved?.keptAt === readKeptTime(id) ? shelved.work : null;
+
+    arrange([...tabs, { id, name, work, isAway: false, isBehind: false, isNew: false }]);
     shelve(closed.filter(tab => tab.id !== id));
     keepTabs();
     keepFitted();

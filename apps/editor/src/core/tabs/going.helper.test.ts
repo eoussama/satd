@@ -20,6 +20,7 @@ import { startProject } from "../project/session.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { writePicture } from "../storage/pictures.helper.ts";
 import { isHeld, releaseProject } from "../window/hold.helper.ts";
+import { closeTab } from "./closing.helper.ts";
 import { addTab, goToPlace, goToTab, moveTab, readPlace, stepTab } from "./going.helper.ts";
 import { readTabs } from "./record.helper.ts";
 import { findWork } from "./work.helper.ts";
@@ -190,6 +191,21 @@ describe("going from tab to tab", () => {
 
     expect(readTabNames()).toEqual(["one", "two", "three", "Four"]);
     expect(readOnTab()).toBe("one");
+  });
+
+  it("should open one whose tab was closed behind the one that is on with its history, unless the browser keeps another version by now", async () => {
+    addToTab("b");
+    await closeTab();
+    addTab("one", "one");
+
+    expect(readOnTab()).toBe("two");
+    expect(findWork("one")?.document.history.past).toHaveLength(1);
+
+    await closeTab("one");
+    useProjectStore.getState().keep({ id: "one", name: "one", count: 1, updatedAt: Date.now() + 5000 }, null);
+    addTab("one", "one");
+
+    expect(findWork("one")).toBeNull();
   });
 
   it("should take the tab of a project away that is gone from the browser or cannot be read, say so, and stay", async () => {
