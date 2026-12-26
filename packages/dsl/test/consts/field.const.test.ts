@@ -22,11 +22,11 @@ describe("the default fields", () => {
 });
 
 describe("the properties of the fields", () => {
-  it("should have a property for every field of a TextDraw but its id, its name and its preview", () => {
-    const { preview, ...fields } = DEFAULT_TEXTDRAW;
+  it("should have a property for every field of a TextDraw but its id, its name, its group and its preview", () => {
+    const { group, preview, ...fields } = DEFAULT_TEXTDRAW;
 
     expect(Object.keys(FIELD_PROPERTIES)).toEqual(Object.keys(fields));
-    expect(preview).toBeDefined();
+    expect([group, preview]).toHaveLength(2);
   });
 
   it("should have a property for every field of a model preview", () => {

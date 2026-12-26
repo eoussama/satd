@@ -1,21 +1,22 @@
 import type { TNullable, TResult } from "@eoussama/core";
-import type { IDocument, ITextDraw } from "@satd/model";
+import type { IDocument, ITextDraw, TMember } from "@satd/model";
 
 import type { TSheetEditErrorCode, TSheetEffectKind, TSheetProperty } from "../enums/index.ts";
-import type { ISheet, ISheetChange, ISheetEdited, ISheetEffect, ISheetRule, ISheetValue, TSheetEdit, TSheetScalar } from "../types/index.ts";
+import type { ISheet, ISheetArranged, ISheetChange, ISheetEdited, ISheetEffect, ISheetOutline, ISheetRule, ISheetValue, TSheetEdit, TSheetPlanned, TSheetScalar } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { createDocument, createTextDraw } from "@satd/model";
+import { createDocument, createTextDraw, EMemberKind, groupMembers, listGroupsAround, renameGroup, settleGroups, toMembers, ungroupMembers } from "@satd/model";
 
 import { DEFAULT_SHEET_FIELDS, FIELD_PROPERTIES, PREVIEW_FIELD_PROPERTIES, SHEET_PROPERTIES } from "../consts/index.ts";
-import { ESheetEditErrorCode, ESheetEditKind, ESheetEffectKind, ESheetProperty, ESheetPropertyKind, ESheetTokenKind, ESheetValueKind } from "../enums/index.ts";
+import { ESheetEditErrorCode, ESheetEditKind, ESheetEffectKind, ESheetProperty, ESheetPropertyKind, ESheetValueKind } from "../enums/index.ts";
 import { SheetEditError } from "../errors/index.ts";
-import { findSheetSlot, getSlotIndent, insertSheetDeclarations, insertSheetRule, removeSheetDeclaration, removeSheetRule } from "./block.helper.ts";
+import { arrangeSheet } from "./arrange.helper.ts";
+import { insertSheetDeclarations, removeSheetDeclaration } from "./block.helper.ts";
 import { applySheetChanges, composeSheetChanges } from "./change.helper.ts";
 import { getSheetFields, toSheetField } from "./field.helper.ts";
 import { formatSheetValue } from "./format.helper.ts";
 import { toDerivedId } from "./id.helper.ts";
-import { getIndent, getIndentUnit, getLineEnding, isBlank } from "./line.helper.ts";
+import { getIndentUnit, getLineEnding } from "./line.helper.ts";
 import { formatSheetName } from "./name.helper.ts";
 import { toLocalNumber } from "./number.helper.ts";
 import { findSheetValue } from "./outline.helper.ts";
@@ -23,7 +24,6 @@ import { isPlaceTextSize } from "./place.helper.ts";
 import { printSheet } from "./print.helper.ts";
 import { parseSheet } from "./sheet.helper.ts";
 import { readSheetText } from "./text.helper.ts";
-import { tokenizeSheet } from "./token.helper.ts";
 
 
 
@@ -122,7 +122,7 @@ function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
 
 /**
  * @description
- * Check if two documents are the same: the same name, and the same TextDraws in the same order
+ * Check if two documents are the same: the same name, and the same TextDraws in the same order and in the same groups
  *
  * @param first - A document
  * @param second - Another document
@@ -131,7 +131,9 @@ function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
 function isSameDocument(first: IDocument, second: IDocument): boolean {
   return first.name === second.name
     && first.textdraws.length === second.textdraws.length
-    && first.textdraws.every((textdraw, index) => isSameTextDraw(textdraw, second.textdraws[index] ?? textdraw));
+    && first.groups.length === second.groups.length
+    && first.groups.every(({ group, id, name }, index) => second.groups[index]?.id === id && second.groups[index]?.name === name && second.groups[index]?.group === group)
+    && first.textdraws.every((textdraw, index) => isSameTextDraw(textdraw, second.textdraws[index] ?? textdraw) && textdraw.group === second.textdraws[index]?.group);
 }
 
 /**
@@ -151,6 +153,76 @@ function isHoldable(textdraw: ITextDraw): boolean {
 
 /**
  * @description
+ * Tell which group a place in the order is in: the innermost one that holds both what stands before it and what stands after it
+ *
+ * @param document - The document, with nothing at the place yet
+ * @param index - The place
+ * @returns The id of the group, or null when no group holds both
+ */
+function findGroupAt(document: IDocument, index: number): TNullable<string> {
+  const [before = [], after = []] = [document.textdraws[index - 1], document.textdraws[index]].map(textdraw => listGroupsAround(document, textdraw?.group ?? null));
+
+  return before.findLast((group, depth) => group === after[depth]) ?? null;
+}
+
+/**
+ * @description
+ * Put a TextDraw at a place in the order of a document it is not in
+ *
+ * @param document - The document
+ * @param textdraw - The TextDraw
+ * @param index - The place
+ * @param group - The id of the group it is in then, or null for none
+ * @returns The document, or null when the place is not one of that group
+ */
+function putAt(document: IDocument, textdraw: ITextDraw, index: number, group: TNullable<string>): TNullable<IDocument> {
+  const textdraws = document.textdraws.toSpliced(index, 0, { ...textdraw, group });
+  const settled = settleGroups({ ...document, textdraws });
+
+  return settled.textdraws.every((other, place) => other === textdraws[place]) ? settled : null;
+}
+
+/**
+ * @description
+ * Work out the document an edit of the groups asks for
+ *
+ * @param document - The document the sheet describes now
+ * @param edit - The edit
+ * @param place - The place of the edit among the edits that were given
+ * @returns The document with the edit, and nothing else changed, or an error that tells what is wrong with the edit
+ */
+function applyGroupEdit(document: IDocument, edit: Extract<TSheetEdit, { readonly kind: typeof ESheetEditKind.GROUP | typeof ESheetEditKind.RENAME_GROUP | typeof ESheetEditKind.UNGROUP }>, place: number): TResult<SheetEditError, IDocument> {
+  const fail = (code: TSheetEditErrorCode, message: string): TResult<SheetEditError, IDocument> => [new SheetEditError(code, place, message), null];
+  const named = edit.kind === ESheetEditKind.GROUP ? edit.groups : [edit.id];
+  const unknown = named.find(id => document.groups.every(group => group.id !== id));
+
+  if (isDefined(unknown)) {
+    return fail(ESheetEditErrorCode.UNKNOWN_GROUP, `The sheet has no group with the id "${unknown}".`);
+  }
+
+  if (edit.kind !== ESheetEditKind.GROUP) {
+    return [null, edit.kind === ESheetEditKind.UNGROUP ? ungroupMembers(document, [edit.id]) : renameGroup(document, edit.id, { id: edit.id, name: edit.name })];
+  }
+
+  const missing = edit.textdraws.find(id => document.textdraws.every(textdraw => textdraw.id !== id));
+
+  if (isDefined(missing)) {
+    return fail(ESheetEditErrorCode.UNKNOWN_TEXTDRAW, `The sheet has no TextDraw with the id "${missing}".`);
+  }
+
+  if (document.groups.some(group => group.id === edit.group.id)) {
+    return fail(ESheetEditErrorCode.DUPLICATE_ID, `The sheet already has a group with the id "${edit.group.id}".`);
+  }
+
+  const grouped = groupMembers(document, edit, edit.group);
+
+  return grouped === document
+    ? fail(ESheetEditErrorCode.CANNOT_GROUP, `The group "${edit.group.id}" would hold nothing, or stand deeper in other groups than a group can.`)
+    : [null, grouped];
+}
+
+/**
+ * @description
  * Work out the document an edit asks for
  *
  * @param document - The document the sheet describes now
@@ -159,6 +231,10 @@ function isHoldable(textdraw: ITextDraw): boolean {
  * @returns The document with the edit, and nothing else changed, or an error that tells what is wrong with the edit
  */
 function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResult<SheetEditError, IDocument> {
+  if (edit.kind === ESheetEditKind.GROUP || edit.kind === ESheetEditKind.UNGROUP || edit.kind === ESheetEditKind.RENAME_GROUP) {
+    return applyGroupEdit(document, edit, place);
+  }
+
   const { textdraws } = document;
   const id = edit.kind === ESheetEditKind.ADD ? edit.textdraw.id : edit.id;
   const index = textdraws.findIndex(textdraw => textdraw.id === id);
@@ -168,6 +244,7 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
 
   if (edit.kind === ESheetEditKind.ADD) {
     const textdraw = createTextDraw(edit.textdraw);
+    const added = putAt(document, textdraw, edit.index, textdraw.group ?? findGroupAt(document, edit.index));
 
     if (isDefined(current)) {
       return fail(ESheetEditErrorCode.DUPLICATE_ID, `The sheet already has a TextDraw with the id "${id}".`);
@@ -177,8 +254,16 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
       return fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, `A TextDraw cannot be added at place ${edit.index} of ${textdraws.length} TextDraws.`);
     }
 
+    if (textdraw.group !== null && document.groups.every(group => group.id !== textdraw.group)) {
+      return fail(ESheetEditErrorCode.UNKNOWN_GROUP, `The sheet has no group with the id "${textdraw.group}".`);
+    }
+
+    if (added === null) {
+      return fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, `Place ${edit.index} is not one of the group "${textdraw.group}".`);
+    }
+
     return isHoldable(textdraw)
-      ? [null, { ...document, textdraws: textdraws.toSpliced(edit.index, 0, textdraw) }]
+      ? [null, added]
       : fail(ESheetEditErrorCode.INVALID_VALUE, `The TextDraw "${id}" holds a value a sheet cannot hold.`);
   }
 
@@ -196,7 +281,7 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
     }
 
     case ESheetEditKind.REMOVE: {
-      return [null, { ...document, textdraws: textdraws.toSpliced(index, 1) }];
+      return [null, settleGroups({ ...document, textdraws: textdraws.toSpliced(index, 1) })];
     }
 
     case ESheetEditKind.RENAME: {
@@ -204,9 +289,21 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
     }
 
     default: {
-      return isInOrder(edit.index, textdraws.length - 1)
-        ? [null, { ...document, textdraws: textdraws.toSpliced(index, 1).toSpliced(edit.index, 0, current) }]
-        : fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, `A TextDraw cannot be moved to place ${edit.index} of ${textdraws.length} TextDraws.`);
+      if (!isInOrder(edit.index, textdraws.length - 1)) {
+        return fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, `A TextDraw cannot be moved to place ${edit.index} of ${textdraws.length} TextDraws.`);
+      }
+
+      const { group } = edit;
+      const rest = { ...document, textdraws: textdraws.toSpliced(index, 1) };
+
+      if (isDefined(group) && document.groups.every(({ id: known }) => known !== group)) {
+        return fail(ESheetEditErrorCode.UNKNOWN_GROUP, `The sheet has no group with the id "${group}".`);
+      }
+
+      // One that is put where it stands stays in its group, unless it is told otherwise.
+      const moved = putAt(rest, current, edit.index, group === undefined ? edit.index === index ? current.group : findGroupAt(rest, edit.index) : group);
+
+      return moved === null ? fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, `Place ${edit.index} is not one of the group "${group}".`) : [null, moved];
     }
   }
 }
@@ -417,54 +514,57 @@ function reconcile(source: string, sheet: ISheet, target: IDocument, isNamed: TN
 
 /**
  * @description
- * Work out what to replace in a sheet to add a rule, to remove one or to move one, before its declarations
- * are looked at. A rule that is added is written empty, and one that is moved as it was written.
- * See "Adding, removing, renaming and moving" in docs/dsl.md.
+ * Plan where the rules and the groups of a sheet are to stand for it to give a document: each is written as the one of the same id
+ *
+ * @param document - The document that is asked for
+ * @param outline - The outline of the sheet
+ * @returns What is to stand in the sheet
+ */
+function toPlan(document: IDocument, outline: ISheetOutline): Array<TSheetPlanned> {
+  const rules = new Map(outline.rules.map(({ id }, index) => [id, index]));
+  const groups = new Map(outline.groups.map(({ id }, index) => [id, index]));
+
+  /**
+   * @description
+   * Plan what stands in a group, or outside every group
+   *
+   * @param members - What stands there in the document
+   * @returns What is to stand there in the sheet
+   */
+  const plan = (members: ReadonlyArray<TMember>): Array<TSheetPlanned> => members.map(member => member.kind === EMemberKind.TEXTDRAW
+    ? { kind: member.kind, from: rules.get(member.textdraw.id) ?? null, name: member.textdraw.name }
+    : { kind: member.kind, from: groups.get(member.group.id) ?? null, id: member.group.id, name: member.group.name, members: plan(member.members) });
+
+  return plan(toMembers(document));
+}
+
+/**
+ * @description
+ * Put the rules and the groups of a sheet where an edit wants them, before their declarations are looked at.
+ * A rule that is added is written empty, and one that is moved as it was written.
+ * See "Adding, removing, renaming and moving" and "Groups on the canvas" in docs/dsl.md.
  *
  * @param source - The text of the sheet
  * @param sheet - The text as it parses
  * @param edit - The edit
- * @returns What to replace in the text, which is nothing for an edit that leaves the rules where they are
+ * @param target - The document the edit asks for
+ * @returns The text after that, or null when it cannot be brought there in place
  */
-function reshape(source: string, sheet: ISheet, edit: TSheetEdit): Array<ISheetChange> {
+function reshape(source: string, sheet: ISheet, edit: TSheetEdit, target: IDocument): TNullable<ISheetArranged> {
   // A set and a rename leave every rule where it is, and the sheet is not gone through for its comments.
   if (edit.kind === ESheetEditKind.SET || edit.kind === ESheetEditKind.RENAME) {
-    return [];
+    return { source, changes: [], identified: [] };
   }
 
-  const { rules } = sheet.outline;
-  const ending = getLineEnding(source);
-  const comments = tokenizeSheet(source).tokens.filter(token => token.kind === ESheetTokenKind.COMMENT);
+  const touched = edit.kind === ESheetEditKind.GROUP ? edit.textdraws : edit.kind === ESheetEditKind.MOVE ? [edit.id] : [];
+  const steps = arrangeSheet(source, toPlan(target, sheet.outline), new Set(touched.map(id => sheet.outline.rules.findIndex(rule => rule.id === id))));
+  let step = steps.next();
 
-  if (edit.kind === ESheetEditKind.ADD) {
-    const slot = findSheetSlot(sheet.outline, rules, edit.index);
-    const indent = getSlotIndent(source, slot);
-
-    return [insertSheetRule(source, comments, slot, `${indent}${formatSheetName(edit.textdraw.name)} {${ending}${indent}}`, ending)];
+  while (step.done !== true) {
+    step = steps.next();
   }
 
-  const from = rules.findIndex(rule => rule.id === edit.id);
-  const rule = rules[from];
-
-  if (isNil(rule) || (edit.kind === ESheetEditKind.MOVE && edit.index === from)) {
-    return [];
-  }
-
-  const removal = removeSheetRule(source, comments, rule);
-
-  if (edit.kind === ESheetEditKind.REMOVE) {
-    return [removal.change];
-  }
-
-  // The rule is put back among the others, as it was written, indented as its new place is.
-  const others = rules.toSpliced(from, 1);
-  const slot = findSheetSlot(sheet.outline, others, edit.index);
-  const indent = getSlotIndent(source, slot);
-  const own = getIndent(source, rule.start);
-  const lines = removal.text.split(/\r\n|[\r\n]/).map(line => line.startsWith(own) && !isBlank(line) ? `${indent}${line.slice(own.length)}` : line);
-  const block = lines.join(ending);
-
-  return [removal.change, insertSheetRule(source, comments, slot, block, ending)];
+  return step.value;
 }
 
 /**
@@ -482,15 +582,17 @@ function reshape(source: string, sheet: ISheet, edit: TSheetEdit): Array<ISheetC
  * @returns The new text, what was replaced in the old one, and the new text as it parses
  */
 function writeEdit(source: string, sheet: ISheet, edit: TSheetEdit, target: IDocument, typed: TNullable<TTyped>): IStep {
-  const shape = reshape(source, sheet, edit);
-  const shaped = applySheetChanges(source, shape);
-  const read = shape.length === 0 ? sheet : parseSheet(shaped);
-  const reconciled = reconcile(shaped, read, target, toNamed(edit, target), typed);
+  const shape = reshape(source, sheet, edit, target);
+  const shaped = shape?.source ?? source;
+  const read = shaped === source ? sheet : parseSheet(shaped);
+  const reconciled = isNil(shape) ? null : reconcile(shaped, read, target, toNamed(edit, target), typed);
   const written = isNil(reconciled) ? shaped : applySheetChanges(shaped, reconciled.changes);
   const parsed = written === source ? sheet : parseSheet(written);
 
-  if (isDefined(reconciled) && isSameDocument(parsed.document, target)) {
-    return { source: written, sheet: parsed, changes: composeSheetChanges(source, shape, reconciled.changes), effects: reconciled.effects, reprinted: false };
+  if (isDefined(shape) && isDefined(reconciled) && isSameDocument(parsed.document, target)) {
+    const identified = shape.identified.map((id): ISheetEffect => ({ kind: ESheetEffectKind.ADJUSTED, id, property: ESheetProperty.ID, isGroup: true }));
+
+    return { source: written, sheet: parsed, changes: composeSheetChanges(source, shape.changes, reconciled.changes), effects: [...identified, ...reconciled.effects], reprinted: false };
   }
 
   const printed = printSheet(target);
@@ -532,9 +634,9 @@ export function editSheet(source: string, edits: ReadonlyArray<TSheetEdit>, type
     const next = writeEdit(step.source, step.sheet, edit, target, users);
 
     // An effect is told once, however many edits have it. Neither a kind nor a property holds a blank,
-    // so the three are told apart whatever the id is.
+    // so they are told apart whatever the id is.
     for (const effect of next.effects) {
-      const key = `${effect.kind} ${effect.property} ${effect.id}`;
+      const key = `${effect.kind} ${effect.property} ${effect.isGroup === true ? "group" : "rule"} ${effect.id}`;
 
       if (!told.has(key)) {
         told.add(key);
