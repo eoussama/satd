@@ -80,7 +80,8 @@ function describeMembers(before: ReadonlyArray<ITextDraw>, after: ReadonlyArray<
 
 /**
  * @description
- * Tell what changed of the TextDraws that are selected: where they are, how large they are, their place in the order they are drawn in, or their scope.
+ * Tell what changed of the TextDraws that are selected: where they are, how large they are, how the model of a preview is turned and how near it is,
+ * their place in the order they are drawn in, or their scope.
  * Any other change is told of by the name of its step.
  *
  * @param before - The moment before
@@ -108,6 +109,8 @@ function describeEdits(before: IMoment, after: IMoment, layout: IScreenLayout): 
   }
 
   const isMoved = edited.position.x !== old.position.x || edited.position.y !== old.position.y;
+  const { rotation, zoom } = edited.preview;
+  const isTurned = rotation.x !== old.preview.rotation.x || rotation.y !== old.preview.rotation.y || rotation.z !== old.preview.rotation.z;
   const isResized = [[edited.textSize, old.textSize], [edited.letterSize, old.letterSize]].some(([next, last]) => next!.x !== last!.x || next!.y !== last!.y);
   const parts: Array<string> = [];
 
@@ -125,6 +128,14 @@ function describeEdits(before: IMoment, after: IMoment, layout: IScreenLayout): 
 
   if (isMoved) {
     parts.push(changed.length > 1 ? `${toSubject(changed)} moved` : `Moved to ${formatNumber(edited.position.x)}, ${formatNumber(edited.position.y)}`);
+  }
+
+  if (isTurned) {
+    parts.push(changed.length > 1 ? `${toSubject(changed)} turned` : `Turned to ${formatNumber(rotation.x)}, ${formatNumber(rotation.y)}, ${formatNumber(rotation.z)}`);
+  }
+
+  if (zoom !== old.preview.zoom && changed.length === 1) {
+    parts.push(`At a zoom of ${formatNumber(zoom)}`);
   }
 
   return parts.length > 0 ? parts.join(". ") : undoLabel(after.history);

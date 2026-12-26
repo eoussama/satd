@@ -67,6 +67,23 @@ describe("what a screen reader is told of what changes", () => {
     expect(hear()).toBe("Nothing selected");
   });
 
+  it("should be how the model of a preview is turned and how near it is", () => {
+    const car = createTextDraw({ id: "Car", name: "Car", font: EFont.PREVIEW, preview: { model: 411, rotation: { x: 0, y: 0, z: 0 }, zoom: 1 } });
+    const turn = (preview: Partial<typeof car.preview>): void => useDocumentStore.getState().change("Rotate model", document => ({
+      ...document,
+      textdraws: document.textdraws.map(textdraw => textdraw.id === "Car" ? { ...textdraw, preview: { ...textdraw.preview, ...preview } } : textdraw),
+    }));
+
+    useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [car] }), null, ["Car"]);
+    hear();
+
+    turn({ rotation: { x: 15, y: 0, z: -45 } });
+    expect(hear()).toBe("Turned to 15, 0, -45");
+
+    turn({ zoom: 0.5 });
+    expect(hear()).toBe("At a zoom of 0.5");
+  });
+
   it("should be where a key that is held led to, once, and not each step on the way", () => {
     useDocumentStore.getState().select(["A"]);
     hear();
