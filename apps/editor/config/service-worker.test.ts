@@ -372,8 +372,8 @@ describe("the service worker of a build", () => {
 
       expect([...world.caches.keys()]).toEqual(["satd-one"]);
       expect([...world.caches.get("satd-one")?.keys() ?? []]).toEqual([
-        `${ORIGIN}/assets/index-abc.js?one`,
-        `${ORIGIN}/assets/worker-def.js?one`,
+        `${ORIGIN}/assets/index-abc.js`,
+        `${ORIGIN}/assets/worker-def.js`,
         `${ORIGIN}/favicon.svg?one`,
         `${ORIGIN}/?one`,
         `${ORIGIN}/site.webmanifest?one`,
@@ -381,13 +381,18 @@ describe("the service worker of a build", () => {
       expect(world.caches.get("satd-one")?.get(`${ORIGIN}/?one`)?.body).toBe("page of one");
     });
 
-    it("should ask the server for each file anew, past what the browser has of it", async () => {
+    it("should ask the server anew for each file that can be another in another build, past what the browser has of it, and take the others from the browser", async () => {
       const world = runBuild();
 
       await world.dispatch("install");
 
-      expect(world.asked).toHaveLength(FILES.length);
-      expect(world.asked.every(request => request.cache === "reload")).toBe(true);
+      expect(world.asked.map(request => [request.url, request.cache])).toEqual([
+        [`${ORIGIN}/assets/index-abc.js`, "default"],
+        [`${ORIGIN}/assets/worker-def.js`, "default"],
+        [`${ORIGIN}/favicon.svg?one`, "reload"],
+        [`${ORIGIN}/?one`, "reload"],
+        [`${ORIGIN}/site.webmanifest?one`, "reload"],
+      ]);
     });
 
     it("should keep the page of its own build while a cache on the way to the server still has the one before", async () => {
@@ -430,7 +435,13 @@ describe("the service worker of a build", () => {
       await world.dispatch("install");
 
       expect([...world.caches.get("satd-one")?.keys() ?? []]).toContain(`${ORIGIN}/satd/?one`);
-      expect([...world.caches.get("satd-one")?.keys() ?? []]).toContain(`${ORIGIN}/satd/assets/index-abc.js?one`);
+      expect([...world.caches.get("satd-one")?.keys() ?? []]).toEqual([
+        `${ORIGIN}/satd/assets/index-abc.js`,
+        `${ORIGIN}/satd/assets/worker-def.js`,
+        `${ORIGIN}/satd/favicon.svg?one`,
+        `${ORIGIN}/satd/?one`,
+        `${ORIGIN}/satd/site.webmanifest?one`,
+      ]);
     });
   });
 

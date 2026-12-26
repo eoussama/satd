@@ -16,6 +16,12 @@ const PAGE_FILE = "index.html";
 
 /**
  * @description
+ * The folder of a build whose files are named after what they hold: another file is never served under the name of one of them
+ */
+const NAMED_FOLDER = "assets/";
+
+/**
+ * @description
  * How many characters of the hash of a build make its version: enough that no two builds share one
  */
 const VERSION_LENGTH = 12;
@@ -27,8 +33,10 @@ const VERSION_LENGTH = 12;
  *
  * - As it is installed it keeps every file, in a cache named after the version, and then waits.
  *   It never takes the place of a worker that serves a window by itself.
- * - Each file is asked for with the version after its address. A host may go on answering for an address with the file
- *   of the build before for a while, and a page of one build kept with the scripts of another would not open.
+ * - A file whose name can be that of another file in the next build, as the page is, is asked for with the version after its address.
+ *   A host may go on answering for an address with the file of the build before for a while, and a page of one build kept with the scripts
+ *   of another would not open. A file named after what it holds is taken from the browser when the page has loaded it by then,
+ *   or from an earlier build that had the same: nothing is fetched twice.
  * - It takes over when a window asks it to and no other window of the editor is open, or once they are all closed.
  *   Only then do the caches of the other versions go, so that no window loses the files it has yet to load.
  * - A window the browser loaded past the worker, as it does when everything is to be reloaded, is served by it once it asks to be.
@@ -50,14 +58,19 @@ const CACHE = ${JSON.stringify(`${CACHE_PREFIX}${version}`)};
 const VERSION = ${JSON.stringify(`?${version}`)};
 const URLS = ${JSON.stringify(urls)};
 const ROOT = new URL("./", self.location.href).href;
+const NAMED = ROOT + ${JSON.stringify(NAMED_FOLDER)};
 const PAGE = ROOT + ${JSON.stringify(PAGE_FILE)};
 const KEPT = new Set(URLS.map(url => new URL(url, ROOT).href));
 
-// Every file of the build is kept before the worker counts as installed. Each is asked of the server anew, under
-// the version of the build: what the browser has of it, or a cache on the way to the server, may be of another build.
+// The address a file is asked for and kept under. One that can be another file in another build has the version after it.
+const toKey = url => url.startsWith(NAMED) ? url : url + VERSION;
+
+// Every file of the build is kept before the worker counts as installed. One that can be another file in another build
+// is asked of the server anew: what the browser has of it, or a cache on the way to the server, may be of another build.
+// One that is named after what it holds is the same wherever it comes from, and is not fetched again when the browser has it.
 // One that is missing fails them all. The worker then waits: it does not take the place of one that serves a window that is open.
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(URLS.map(url => new Request(url + VERSION, { cache: "reload" })))));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...KEPT].map(url => new Request(toKey(url), { cache: url.startsWith(NAMED) ? "default" : "reload" })))));
 });
 
 // A window that no worker serves asks to be served by this one, which is there already.
@@ -112,7 +125,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(caches.open(CACHE)
-    .then(cache => cache.match(kept + VERSION, { ignoreVary: true }))
+    .then(cache => cache.match(toKey(kept), { ignoreVary: true }))
     .catch(() => undefined)
     .then(response => response ?? fetch(event.request)));
 });
