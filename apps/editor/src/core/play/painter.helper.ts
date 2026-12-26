@@ -243,10 +243,7 @@ export function createPlayPainter(host: HTMLElement, getGraphics: () => TNullabl
     },
 
     dispose(): void {
-      const graphics = getGraphics();
-
-      graphics?.painter.dispose();
-      graphics?.canvas.remove();
+      getGraphics()?.canvas.remove();
       ground.remove();
       lines.remove();
     },
