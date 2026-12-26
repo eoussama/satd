@@ -341,6 +341,14 @@ test.describe("the preview", () => {
     await page.keyboard.type("Trade");
     await goBack();
     expect(await names()).toContain("Trade");
+    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+
+    await page.getByRole("banner").getByRole("button", { name: "Untitled" }).click();
+    await page.getByRole("menuitem", { name: /^Rename/ }).click();
+    await page.keyboard.type("Shop");
+    await goBack();
+    await expect(page.getByRole("banner").getByRole("button", { name: "Shop" })).toBeVisible();
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
 
     await property(page, "Name").fill("Swap");
     await goBack();
