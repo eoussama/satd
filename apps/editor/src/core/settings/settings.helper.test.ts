@@ -1,5 +1,6 @@
 import type { ISettings } from "../types/settings.type.ts";
 
+import { EHudClient } from "@satd/hud";
 import { createDocument, EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
@@ -17,6 +18,7 @@ import { createProject, serializeProject } from "../project/project.helper.ts";
 import {
   changeCanvas,
   changeEditor,
+  changeHud,
   changeShortcuts,
   clampPanelWidth,
   clampSnapThreshold,
@@ -63,6 +65,12 @@ const KEPT = {
     sheetTab: "pawn",
     confirmations: { deleteProject: true, leaveFile: false, resetSettings: false },
   },
+  hud: {
+    parts: { map: true, health: false, money: true, weapon: false, clock: false, stars: true, chat: true, kills: false },
+    client: "dl",
+    chatLines: 15,
+    typing: true,
+  },
   shortcuts: { version: 1, overrides: { "edit.undo": ["mod+u", "alt+backspace"], "edit.redo": [] } },
 };
 
@@ -75,6 +83,7 @@ const HELD: ISettings = {
   version: 1,
   canvas: { ...KEPT.canvas, alignTo: EAlignTarget.SCREEN, rulerUnit: ERulerUnit.PIXELS, wheel: EWheelAction.ZOOM },
   editor: { ...KEPT.editor, theme: ETheme.LIGHT, scope: EScope.PLAYER, sheetTab: ESheetTab.PAWN },
+  hud: { ...KEPT.hud, client: EHudClient.DL },
   shortcuts: {
     "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }, { mod: false, alt: true, shift: false, key: "backspace" }],
     "edit.redo": [],
@@ -503,6 +512,33 @@ describe("the settings", () => {
 
     it("should return the same settings when nothing of the editor differs", () => {
       expect(changeEditor(DEFAULT_SETTINGS, { screen: { ...DEFAULT_SCREEN } })).toBe(DEFAULT_SETTINGS);
+    });
+  });
+
+  describe("what shows of the HUD", () => {
+    it("should be none of it to start with, as the current client has it", () => {
+      expect(Object.values(DEFAULT_SETTINGS.hud.parts).some(Boolean)).toBe(false);
+      expect(DEFAULT_SETTINGS.hud).toMatchObject({ client: EHudClient.CURRENT, chatLines: 10, typing: false });
+    });
+
+    it("should be changed by itself, with a chat of as many lines as it can have", () => {
+      const settings = changeHud(DEFAULT_SETTINGS, { parts: { ...DEFAULT_SETTINGS.hud.parts, map: true }, chatLines: 99 });
+
+      expect(settings).toEqual({ ...DEFAULT_SETTINGS, hud: { ...DEFAULT_SETTINGS.hud, parts: { ...DEFAULT_SETTINGS.hud.parts, map: true }, chatLines: 20 } });
+      expect(changeHud(DEFAULT_SETTINGS, { typing: false })).toBe(DEFAULT_SETTINGS);
+    });
+
+    it("should be read one by one, with the default for what is not what it should be", () => {
+      const { hud } = readSettings({ ...KEPT, hud: { parts: { map: true, health: "yes" }, client: "r1", chatLines: 3, typing: 1 } });
+
+      expect(hud).toEqual({ ...DEFAULT_SETTINGS.hud, parts: { ...DEFAULT_SETTINGS.hud.parts, map: true } });
+      expect(readSettings({ ...KEPT, hud: null }).hud).toEqual(DEFAULT_SETTINGS.hud);
+    });
+
+    it("should be none of it for a file an older build wrote, which is taken all the same", () => {
+      const { hud: _hud, ...older } = KEPT;
+
+      expect(parseSettings(JSON.stringify(older))).toEqual([null, { ...HELD, hud: DEFAULT_SETTINGS.hud }]);
     });
   });
 
