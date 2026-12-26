@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { SETTINGS_PART } from "../../../core/consts/part.const.ts";
 import { DEFAULT_SETTINGS } from "../../../core/consts/settings.const.ts";
 import { EAnswer } from "../../../core/enums/answer.enum.ts";
 import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
@@ -31,6 +32,9 @@ function mount(section?: (typeof ESettingsSection)[keyof typeof ESettingsSection
 }
 
 describe("the settings dialog", () => {
+  // What it holds is loaded a moment after the editor shows.
+  beforeAll(async () => void await SETTINGS_PART.load());
+
   afterEach(() => {
     vi.restoreAllMocks();
   });

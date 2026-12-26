@@ -4,33 +4,30 @@ import type { JSX } from "react";
 import type { TSettingsSection } from "../../../core/enums/settings-section.enum.ts";
 
 import { Download, Gamepad2, Info, Keyboard, MousePointer2, RotateCcw, SlidersHorizontal, Upload } from "lucide-react";
+import { SETTINGS_PART } from "../../../core/consts/part.const.ts";
 import { SETTINGS_SECTIONS } from "../../../core/consts/settings-section.const.ts";
 import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
 import { exportSettings, importSettings, resetSettings } from "../../../core/settings/file.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import { Button } from "../../ui/button.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../ui/dialog.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs.tsx";
-import AboutSettings from "../about-settings/AboutSettings.tsx";
-import CanvasSettings from "../canvas-settings/CanvasSettings.tsx";
-import EditorSettings from "../editor-settings/EditorSettings.tsx";
-import GameSettings from "../game-settings/GameSettings.tsx";
-import ShortcutsSettings from "../shortcuts-settings/ShortcutsSettings.tsx";
 
 
 
 /**
  * @description
- * What each section of the dialog is marked with in its list, and what it shows
+ * What each section of the dialog is marked with in its list
  */
-const SECTIONS: Readonly<Record<TSettingsSection, readonly [icon: LucideIcon, body: () => JSX.Element]>> = {
-  [ESettingsSection.SHORTCUTS]: [Keyboard, ShortcutsSettings],
-  [ESettingsSection.CANVAS]: [MousePointer2, CanvasSettings],
-  [ESettingsSection.EDITOR]: [SlidersHorizontal, EditorSettings],
-  [ESettingsSection.GAME]: [Gamepad2, GameSettings],
-  [ESettingsSection.ABOUT]: [Info, AboutSettings],
+const ICONS: Readonly<Record<TSettingsSection, LucideIcon>> = {
+  [ESettingsSection.SHORTCUTS]: Keyboard,
+  [ESettingsSection.CANVAS]: MousePointer2,
+  [ESettingsSection.EDITOR]: SlidersHorizontal,
+  [ESettingsSection.GAME]: Gamepad2,
+  [ESettingsSection.ABOUT]: Info,
 };
 
 /**
@@ -48,6 +45,7 @@ const ACTIONS: ReadonlyArray<readonly [label: string, icon: LucideIcon, run: () 
  * The settings dialog, over the editor: the list of its sections at the left, and the section that is picked beside it,
  * under its name and what it holds. It opens on the section it showed last. Under the list are the buttons that take
  * the settings from a file, save them to one and put them all back to their defaults.
+ * What the sections show is loaded once the dialog is first opened, and the dialog itself with the editor, so that it always opens at once.
  * Nothing is confirmed on the way out: every change is in force and kept as it is made.
  * A browser that does not keep the settings is said so, over the button that puts them in a file.
  * Escape, the button at its corner and a click outside it close it.
@@ -70,7 +68,7 @@ function SettingsDialog(): JSX.Element {
 
             <TabsList className="flex-col items-stretch gap-0.5">
               {SETTINGS_SECTIONS.map(([id, title]) => {
-                const [Icon] = SECTIONS[id];
+                const Icon = ICONS[id];
 
                 return (
                   <TabsTrigger key={id} value={id} className="h-7 justify-start gap-2 text-sm font-medium">
@@ -97,20 +95,16 @@ function SettingsDialog(): JSX.Element {
             </div>
           </div>
 
-          {SETTINGS_SECTIONS.map(([id, title, hint]) => {
-            const [, Body] = SECTIONS[id];
+          {SETTINGS_SECTIONS.map(([id, title, hint]) => (
+            <TabsContent key={id} value={id} className="flex min-w-0 flex-col">
+              <div className="flex h-12 shrink-0 flex-col justify-center border-b pr-12 pl-4">
+                <h2 className="font-semibold">{title}</h2>
+                <p className="truncate text-xs text-muted-foreground">{hint}</p>
+              </div>
 
-            return (
-              <TabsContent key={id} value={id} className="flex min-w-0 flex-col">
-                <div className="flex h-12 shrink-0 flex-col justify-center border-b pr-12 pl-4">
-                  <h2 className="font-semibold">{title}</h2>
-                  <p className="truncate text-xs text-muted-foreground">{hint}</p>
-                </div>
-
-                <Body />
-              </TabsContent>
-            );
-          })}
+              <LoadedPart part={SETTINGS_PART} what="The settings" props={{ section: id }} />
+            </TabsContent>
+          ))}
         </Tabs>
       </DialogContent>
     </Dialog>

@@ -29,6 +29,12 @@ export const CODE_PART = createPart(async () => import("../../components/generic
 
 /**
  * @description
+ * What the sections of the settings show
+ */
+export const SETTINGS_PART = createPart(async () => import("../../components/settings/settings-section/SettingsSection.tsx"));
+
+/**
+ * @description
  * What keeps the text of the document and the document one
  */
 export const ENGINE_PART = createPart(async () => import("../sheet/sync.helper.ts"));
@@ -51,6 +57,7 @@ export const READER_PART = createPart(async () => import("../import/reading.help
  * what is likely to be opened first comes first
  */
 export const PARTS: ReadonlyArray<IPart<object>> = [
+  SETTINGS_PART,
   WRITER_PART,
   SCRIPT_PART,
   ENGINE_PART,
