@@ -158,6 +158,28 @@ test.describe("the editor without a mouse", () => {
     expect((await readStop(page))?.name).not.toContain("Settings reset");
   });
 
+  test("keeps the focus in a menu and in a list of choices until they are closed, which F6 would leave open behind it", async ({ page }) => {
+    await press(page, "t");
+
+    const canvas = page.getByRole("application", { name: "Canvas" });
+
+    await canvas.focus();
+    await press(page, "Shift+F10", "F6");
+    await expect(page.getByRole("menu")).toBeFocused();
+    await press(page, "Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
+    await expect(canvas).toBeFocused();
+
+    const font = page.getByRole("combobox", { name: "Font" });
+
+    await font.focus();
+    await press(page, "Enter");
+    await expect(page.getByRole("option", { name: "1 · Aharoni Bold" })).toBeFocused();
+    await press(page, "F6", "ArrowDown", "Enter");
+    await expect(font).toBeFocused();
+    expect((await readTextDraw(page, "TextDraw1")).font).toBe(EFont.PRICEDOWN - 1);
+  });
+
   test("picks layers apart, and has the menu of what is picked under the row", async ({ page }) => {
     await setTextDraws(page, ICONS);
     await press(page, "n", "Shift+F6");

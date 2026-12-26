@@ -62,4 +62,16 @@ describe("the parts of the editor", () => {
 
     expect(walk(1, 2)).toEqual(["toast", "save"]);
   });
+
+  it("should be left alone while a menu or a list of choices is open, and not while one is only kept on the page", () => {
+    document.getElementById("menu")?.focus();
+
+    for (const popup of ["<div role='menu' data-open></div>", "<div data-slot='select-content' data-open></div>"]) {
+      document.body.insertAdjacentHTML("beforeend", popup);
+      expect(walk(1, 1)).toEqual(["menu"]);
+      document.body.lastElementChild?.removeAttribute("data-open");
+    }
+
+    expect(walk(1, 1)).toEqual(["list"]);
+  });
 });

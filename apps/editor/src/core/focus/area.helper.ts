@@ -21,6 +21,12 @@ const DIALOGS = "[data-slot=dialog-content][data-open], [data-slot=alert-dialog-
 
 /**
  * @description
+ * A menu or a list of choices that is open. It has the keys until it is closed, and would stay open behind the focus.
+ */
+const CHOICES = "[role=menu][data-open], [data-slot=select-content][data-open]";
+
+/**
+ * @description
  * Where in a part of the editor the keyboard starts: under the header of a panel, whose buttons are gone back to
  */
 const START = "[data-area-start]";
@@ -42,10 +48,15 @@ function findStart(area: Element): TNullable<HTMLElement> {
  * @description
  * Give the focus to the next part of the editor or the one before, and go around at the ends. What has nothing to give it to is passed over,
  * as an empty list is. While nothing has the focus it is counted from the canvas, where the keys go then.
+ * While a menu or a list of choices is open the focus stays in it.
  *
  * @param step - 1 for the next part, and -1 for the one before
  */
 export function goToArea(step: 1 | -1): void {
+  if (document.querySelector(CHOICES) !== null) {
+    return;
+  }
+
   const dialogs = [...document.querySelectorAll(DIALOGS)];
   const found = [...dialogs.slice(-1), ...document.querySelectorAll(AREAS)].filter(area => dialogs.length === 0 || dialogs.includes(area) || area.matches("[data-area=toasts]"));
   const areas = found.flatMap((area) => {
