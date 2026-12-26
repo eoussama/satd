@@ -8,12 +8,13 @@ import { EAlignment, EFont, EScope } from "../enums/index.ts";
  * @description
  * What a TextDraw starts as: the values open.mp's server gives one before a script sets anything.
  * The server starts with alignment 0, which the game draws as left.
- * Scope, text and position are not the server's, since a script always passes them:
+ * The group is the editor's alone. Scope, text and position are not the server's, since a script always passes them:
  * they are what the editor starts from, and an underscore is the text that draws a blank.
  * The server holds its floats in 32 bits, and so do these: the letter size is the float32 nearest to 0.48,
  * and the one nearest to 1.12, which are what a script that passes those numbers hands the server.
  */
 export const DEFAULT_TEXTDRAW: Omit<ITextDraw, "id" | "name"> = {
+  group: null,
   scope: EScope.GLOBAL,
   text: "_",
   position: { x: 0, y: 0 },

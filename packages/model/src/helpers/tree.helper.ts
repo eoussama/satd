@@ -1,0 +1,295 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { TScope } from "../enums/index.ts";
+import type { IDocument, IGroup, IGroupMember, IPicked, ITextDraw, TMember } from "../types/index.ts";
+
+import { MAX_GROUP_DEPTH } from "../consts/index.ts";
+import { EMemberKind, EScope } from "../enums/index.ts";
+
+
+
+/*
+ * A document as what stands in what, and back.
+ *
+ * A document holds its TextDraws in one list, and each says which group it is in. These are the rules the two keep:
+ *
+ * - no group is empty: one goes with the last TextDraw in it,
+ * - none is in itself, and none is more than MAX_GROUP_DEPTH deep,
+ * - what is in a group stands together in the list, so that it stands together in the drawing order of each scope,
+ *   and in the text the document can be written as,
+ * - the groups are in the order the first TextDraw of each is made in, one before those in it.
+ *
+ * What stands in what cannot break any of them. So whatever changes the TextDraws there are, their order or their groups
+ * makes the document out of that again, with withMembers, or hands what it made to settleGroups.
+ */
+
+/**
+ * @description
+ * Both scopes, in the order they are drawn
+ */
+const SCOPES: ReadonlyArray<TScope> = [EScope.GLOBAL, EScope.PLAYER];
+
+/**
+ * @description
+ * The scopes of a TextDraw, as a list of one: the very same list each time
+ */
+const SCOPES_OF: Readonly<Record<TScope, ReadonlyArray<TScope>>> = {
+  [EScope.GLOBAL]: [EScope.GLOBAL],
+  [EScope.PLAYER]: [EScope.PLAYER],
+};
+
+/**
+ * @description
+ * A group while what is in it is found, from the last to the first
+ */
+interface IFound {
+
+  /**
+   * @description
+   * The group, or null for what stands in none
+   */
+  readonly group: TNullable<IGroup>;
+
+  /**
+   * @description
+   * What is right in it, the last first
+   */
+  readonly members: Array<IFound | ITextDraw>;
+}
+
+/**
+ * @description
+ * Tell which group each group is in, for groups that may break the rules: one that is in a group there is none of,
+ * or that would be in itself, is in none
+ *
+ * @param groups - The groups
+ * @returns For each group, by its id, the id of the one around it
+ */
+function readParents(groups: ReadonlyArray<IGroup>): ReadonlyMap<string, TNullable<string>> {
+  const known = new Set(groups.map(group => group.id));
+  const parents = new Map<string, TNullable<string>>();
+
+  for (const { group, id } of groups) {
+    let around = group;
+
+    // Every parent that was noted keeps the groups out of a circle, so this comes to an end.
+    while (around !== null && around !== id) {
+      around = parents.get(around) ?? null;
+    }
+
+    parents.set(id, around === id || group === null || !known.has(group) ? null : group);
+  }
+
+  return parents;
+}
+
+/**
+ * @description
+ * Take what was found of a group as what stands in it
+ *
+ * @param found - The TextDraws and the groups, the last first
+ * @returns The same in the drawing order
+ */
+function toOrdered(found: ReadonlyArray<IFound | ITextDraw>): Array<TMember> {
+  return found.toReversed().map((entry): TMember => {
+    if (!("members" in entry) || entry.group === null) {
+      const textdraw = entry as ITextDraw;
+
+      return { kind: EMemberKind.TEXTDRAW, textdraw, scopes: SCOPES_OF[textdraw.scope] };
+    }
+
+    return toGroupMember(entry.group, toOrdered(entry.members));
+  });
+}
+
+/**
+ * @description
+ * Make a group with what is in it
+ *
+ * @param group - The group
+ * @param members - What is right in it, in the drawing order
+ * @returns The group as something that stands in a document
+ */
+export function toGroupMember(group: IGroup, members: ReadonlyArray<TMember>): IGroupMember {
+  const first = members[0]?.scopes ?? [];
+  const isMixed = first.length === SCOPES.length || members.some(member => member.scopes.length === SCOPES.length || member.scopes[0] !== first[0]);
+
+  return { kind: EMemberKind.GROUP, group, members, scopes: isMixed ? SCOPES : first };
+}
+
+/**
+ * @description
+ * Tell what stands in a document: its TextDraws outside every group and its outermost groups, each with what is in it.
+ * It takes any document, one that breaks the rules of groups as well, and what it gives keeps them:
+ * a group stands where the topmost TextDraw in it did, with all the others in it right under that one.
+ *
+ * @param document - The document
+ * @returns What stands in it, in the drawing order
+ */
+export function toMembers(document: Pick<IDocument, "groups" | "textdraws">): ReadonlyArray<TMember> {
+  const { groups, textdraws } = document;
+
+  if (groups.length === 0) {
+    return textdraws.map(textdraw => ({ kind: EMemberKind.TEXTDRAW, textdraw, scopes: SCOPES_OF[textdraw.scope] }));
+  }
+
+  const known = new Map(groups.map(group => [group.id, group]));
+  const parents = readParents(groups);
+  const root: IFound = { group: null, members: [] };
+  const found = new Map<TNullable<string>, IFound>([[null, root]]);
+  const depths = new Map<IFound, number>([[root, 0]]);
+
+  /**
+   * @description
+   * Find a group, and put it where it stands when it is come to for the first time
+   *
+   * @param id - The id of the group, or null for none
+   * @returns The group, or the nearest around it that is not too deep
+   */
+  const find = (id: TNullable<string>): IFound => {
+    const around: Array<string> = [];
+
+    let current = id;
+
+    while (current !== null && !found.has(current) && known.has(current)) {
+      around.unshift(current);
+      current = parents.get(current) ?? null;
+    }
+
+    let holder = found.get(current) ?? root;
+    let depth = depths.get(holder) ?? 0;
+
+    for (const inner of around) {
+      const group = known.get(inner);
+
+      if (group !== undefined && depth < MAX_GROUP_DEPTH) {
+        const next: IFound = { group, members: [] };
+
+        depth++;
+        depths.set(next, depth);
+        holder.members.push(next);
+        holder = next;
+      }
+
+      found.set(inner, holder);
+    }
+
+    return holder;
+  };
+
+  for (const textdraw of textdraws.toReversed()) {
+    (found.get(textdraw.group) ?? find(textdraw.group)).members.push(textdraw);
+  }
+
+  return toOrdered(root.members);
+}
+
+/**
+ * @description
+ * Give a document other contents: what stands in it, in the drawing order. This is the one way to change which TextDraws there are,
+ * their order and their groups, and whatever is given keeps the rules of groups once it is a document.
+ * A group with nothing in it is left out. Everything that stays as it was is the very thing it was, the document included.
+ *
+ * @param document - The document
+ * @param members - What is to stand in it
+ * @returns The document with that in it
+ */
+export function withMembers(document: IDocument, members: ReadonlyArray<TMember>): IDocument {
+  const textdraws: Array<ITextDraw> = [];
+  const groups: Array<IGroup> = [];
+
+  /**
+   * @description
+   * Write down what stands in a group, each with the group it is in
+   *
+   * @param inside - What stands there
+   * @param id - The id of the group, or null outside every group
+   */
+  const write = (inside: ReadonlyArray<TMember>, id: TNullable<string>): void => {
+    for (const member of inside) {
+      if (member.kind === EMemberKind.TEXTDRAW) {
+        textdraws.push(member.textdraw.group === id ? member.textdraw : { ...member.textdraw, group: id });
+      }
+      else {
+        const [place, count] = [groups.length, textdraws.length];
+
+        groups.push(member.group.group === id ? member.group : { ...member.group, group: id });
+        write(member.members, member.group.id);
+
+        if (textdraws.length === count) {
+          groups.splice(place);
+        }
+      }
+    }
+  };
+
+  write(members, null);
+
+  const isSame = <T>(first: ReadonlyArray<T>, second: ReadonlyArray<T>): boolean => first.length === second.length && first.every((value, index) => value === second[index]);
+  const kept = { textdraws: isSame(textdraws, document.textdraws) ? document.textdraws : textdraws, groups: isSame(groups, document.groups) ? document.groups : groups };
+
+  return kept.textdraws === document.textdraws && kept.groups === document.groups ? document : { ...document, ...kept };
+}
+
+/**
+ * @description
+ * Bring a document whose TextDraws or groups were changed to the rules of groups: a group that lost its last TextDraw goes,
+ * a TextDraw that is in a group there is none of is in none, and what was put apart is brought together where the topmost of it stands
+ *
+ * @param document - The document
+ * @returns The document, which is the very one it was when it keeps the rules already
+ */
+export function settleGroups(document: IDocument): IDocument {
+  return document.groups.length === 0 && document.textdraws.every(textdraw => textdraw.group === null) ? document : withMembers(document, toMembers(document));
+}
+
+/**
+ * @description
+ * Find what is picked, each as one: a group with all that is in it, and a TextDraw that is in no group that is picked
+ *
+ * @param members - What stands in the document
+ * @param picked - The groups and the TextDraws that are picked
+ * @returns Each of them, in the drawing order
+ */
+export function findPickedMembers(members: ReadonlyArray<TMember>, picked: IPicked): Array<TMember> {
+  const [groups, textdraws] = [new Set(picked.groups), new Set(picked.textdraws)];
+
+  /**
+   * @description
+   * Find what is picked of what stands in a group
+   *
+   * @param inside - What stands there
+   * @returns Each of them, in the drawing order
+   */
+  const find = (inside: ReadonlyArray<TMember>): Array<TMember> => inside.flatMap((member) => {
+    if (member.kind === EMemberKind.TEXTDRAW) {
+      return textdraws.has(member.textdraw.id) ? [member] : [];
+    }
+
+    return groups.has(member.group.id) ? [member] : find(member.members);
+  });
+
+  return find(members);
+}
+
+/**
+ * @description
+ * List the TextDraws of what stands somewhere, at any depth
+ *
+ * @param members - What stands there
+ * @returns The TextDraws, in the drawing order
+ */
+export function listMemberTextDraws(members: ReadonlyArray<TMember>): Array<ITextDraw> {
+  return members.flatMap(member => member.kind === EMemberKind.TEXTDRAW ? [member.textdraw] : listMemberTextDraws(member.members));
+}
+
+/**
+ * @description
+ * Tell how deep the groups among what stands somewhere go
+ *
+ * @param members - What stands there
+ * @returns How many groups stand in one another at most, none when there is no group
+ */
+export function getMemberDepth(members: ReadonlyArray<TMember>): number {
+  return members.reduce((deepest, member) => member.kind === EMemberKind.TEXTDRAW ? deepest : Math.max(deepest, 1 + getMemberDepth(member.members)), 0);
+}

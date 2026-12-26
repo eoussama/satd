@@ -1,12 +1,14 @@
 import type { TPrettify } from "@eoussama/core";
 
+import type { IGroup } from "./group.type.ts";
 import type { ITextDraw } from "./textdraw.type.ts";
 
 
 
 /**
  * @description
- * A document: what the editor opens and saves, a named list of TextDraws
+ * A document: what the editor opens and saves, a named list of TextDraws and the groups some of them are held together in.
+ * Its groups keep the rules of group.helper.ts: whatever gives a document other TextDraws or groups goes through there.
  */
 export interface IDocument {
 
@@ -28,13 +30,19 @@ export interface IDocument {
    * which among the TextDraws of one scope is the order the game draws them in
    */
   readonly textdraws: ReadonlyArray<ITextDraw>;
+
+  /**
+   * @description
+   * Its groups in the order the first TextDraw of each is made in, a group before the ones in it
+   */
+  readonly groups: ReadonlyArray<IGroup>;
 }
 
 /**
  * @description
- * What a document is created from: its name, and its TextDraws if it has any
+ * What a document is created from: its name, and its TextDraws and their groups if it has any
  */
 export type TDocumentInit = TPrettify<
   & Pick<IDocument, "name">
-  & Partial<Pick<IDocument, "textdraws">>
+  & Partial<Pick<IDocument, "groups" | "textdraws">>
 >;
