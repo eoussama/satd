@@ -15,7 +15,7 @@ import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { forgetModelNames } from "../model/name.helper.ts";
 import { retryPreviews } from "../preview/previews.helper.ts";
-import { readGameFolder, writeGameFolder } from "../storage/game.helper.ts";
+import { readGameFolder, readGameIndex, writeGameFolder } from "../storage/game.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { tellWindows } from "../window/channel.helper.ts";
 import { getGameClient } from "./client.helper.ts";
@@ -99,10 +99,17 @@ function report(read: IGameRead, reading: TGameReading): void {
  * Nothing is checked that cannot be: there is no folder to hold the files against, only what the browser kept.
  * A font file it kept and no longer has whole is said, as every text needs both.
  * A browser that kept nothing, or a worker that does not answer, leaves the editor knowing nothing of the game.
+ * For one that kept nothing the worker is not even started: it is not to be waited for on a first visit.
  *
  * @returns A promise that settles once what the browser kept is known
  */
 export async function restoreGame(): Promise<void> {
+  const [, index] = await readGameIndex();
+
+  if (index === null) {
+    return;
+  }
+
   const [error, kept] = await tryCatch(async () => getGameClient().restore());
 
   if (error !== null || kept === null) {

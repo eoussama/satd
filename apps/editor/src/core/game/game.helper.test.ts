@@ -233,14 +233,21 @@ describe("the user's game", () => {
       expect(toasts.at(-1)).toMatchObject({ description: "data/fonts.dat could not be read. This browser no longer keeps it. Read your game folder again to have it back.", type: "error" });
     });
 
-    it("should know nothing of the game while the browser keeps nothing of it", async () => {
+    it("should know nothing of the game while the browser keeps nothing of it, and start no worker to find that out", async () => {
+      const restore = vi.fn(TEST_SERVICE.current!.restore);
+
+      TEST_SERVICE.current = { ...TEST_SERVICE.current!, restore };
+
       await restoreGame();
 
+      expect(restore).not.toHaveBeenCalled();
       expect(useGameStore.getState().game).toBeNull();
       expect(useGameStore.getState().data).toBe(APPROXIMATE_FONT_DATA);
     });
 
     it("should know nothing of the game when the worker does not answer", async () => {
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+      useGameStore.setState(useGameStore.getInitialState(), true);
       TEST_SERVICE.current = { ...TEST_SERVICE.current!, restore: async () => Promise.reject(new Error("Script error.")) };
 
       await restoreGame();
