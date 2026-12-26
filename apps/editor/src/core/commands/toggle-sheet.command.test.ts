@@ -61,6 +61,22 @@ describe("the toggle text panel command", () => {
     expect(isWhole()).toBe(false);
   });
 
+  it("should leave the view alone when the stage changes for something else later", () => {
+    const { resizeStage } = useViewStore.getState();
+
+    vi.useFakeTimers();
+    resizeStage({ x: 264, y: 40, width: 900, height: 800 });
+    toggleSheetCommand.run();
+    vi.advanceTimersByTime(100);
+    vi.useRealTimers();
+
+    const { camera } = useViewStore.getState();
+
+    resizeStage({ x: 264, y: 40, width: 700, height: 800 });
+
+    expect(useViewStore.getState().camera).toEqual(camera);
+  });
+
   it("should run while the user types in a field, and not flicker while its shortcut is held", () => {
     expect(toggleSheetCommand.whileTyping).toBe(true);
     expect(toggleSheetCommand.repeats).toBe(false);

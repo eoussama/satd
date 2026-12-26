@@ -14,6 +14,7 @@ import { getScreenRect } from "../view/units.helper.ts";
  * @description
  * Keep the game's screen whole in view as the panel takes room from the stage or gives it back, when all of it was in view:
  * the panel is as wide as half of a screen that is fitted to the stage. A view the user moved stays where it is.
+ * The stage is as wide as it was where the panel takes the place of another, and what makes it change later is none of the panel's.
  */
 function keepFitted(): void {
   const { camera, options, screen, stage } = useViewStore.getState();
@@ -30,6 +31,9 @@ function keepFitted(): void {
         state.fitScreen();
       }
     });
+
+    // The stage is told its size in the frame the panel shows in.
+    requestAnimationFrame(() => requestAnimationFrame(stop));
   }
 }
 
