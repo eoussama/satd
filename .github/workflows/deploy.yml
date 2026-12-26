@@ -19,7 +19,8 @@ jobs:
   build:
     name: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Twice what it takes on a slow machine: a check that is cut off is no answer.
+    timeout-minutes: 30
 
     steps:
       - name: Checkout Code
