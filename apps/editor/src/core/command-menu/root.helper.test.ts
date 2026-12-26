@@ -190,6 +190,60 @@ describe("the first level of the command menu", () => {
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
     });
 
+    it("should offer a model or a texture for what is selected first, while that is of nothing else, and set it on all of it", () => {
+      fillDocument({ id: "card", font: EFont.PREVIEW }, { id: "other", font: EFont.PREVIEW }, { id: "icon", font: EFont.SPRITE, text: "hud:radardisc" }, { id: "title" });
+      useDocumentStore.getState().select(["card"]);
+
+      const [change, add] = ROOT_PAGE.list("cheetah").sections;
+
+      expect([change?.title, add?.title]).toEqual(["Change the model of card", "Add a model preview"]);
+      expect([change?.rows[0]?.title, change?.rows[0]?.noted]).toEqual(["Cheetah (415)", "property:model"]);
+
+      useDocumentStore.getState().select(["card", "other"]);
+
+      const [several] = ROOT_PAGE.list("cheetah").sections;
+
+      expect(several?.title).toBe("Change the model of 2 TextDraws");
+      several?.rows[0]?.run?.();
+      expect([readTextDraw("card").preview.model, readTextDraw("other").preview.model]).toEqual([415, 415]);
+      expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(4);
+
+      useDocumentStore.getState().select(["icon"]);
+
+      const [sprite] = ROOT_PAGE.list("radar_race").sections;
+
+      expect(sprite?.title).toBe("Change the sprite of icon");
+      sprite?.rows[0]?.run?.();
+      expect(readTextDraw("icon").text).toBe("hud:radar_race");
+
+      // A sprite has no model, and a text neither.
+      for (const selection of [["icon"], ["card", "title"], []]) {
+        useDocumentStore.getState().select(selection);
+
+        const heads = ROOT_PAGE.list("cheetah").sections.map(({ title }) => title);
+
+        expect(heads).toContain("Add a model preview");
+        expect(heads.filter(title => title?.startsWith("Change") === true)).toEqual([]);
+      }
+    });
+
+    it("should have all the models for what is selected one level down, where the model is set, and none twice", () => {
+      fillDocument({ id: "card", font: EFont.PREVIEW });
+      useDocumentStore.getState().select(["card"]);
+
+      const more = ROOT_PAGE.list("road").sections.find(({ title }) => title === "Change the model of card")?.rows.at(-1);
+      const page = more?.open?.();
+
+      expect(page).toMatchObject({ id: "property:model", start: "road" });
+      expect(`Show all ${toRows(page?.list("road") ?? { sections: [], note: null }).length}`).toBe(more?.title);
+
+      for (const text of ["model road", "model 415", "cheetah", "415"]) {
+        const ids = toRows(ROOT_PAGE.list(text)).map(row => row.id);
+
+        expect(new Set(ids).size).toBe(ids.length);
+      }
+    });
+
     it("should have a few of a group, with all of them one level down", () => {
       const listing = ROOT_PAGE.list("road");
       const section = listing.sections.find(({ title }) => title === "Add a model preview");

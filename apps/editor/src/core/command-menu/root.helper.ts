@@ -1,9 +1,12 @@
+import type { TFont } from "@satd/model";
+
 import type { TMenuGroup } from "../enums/menu-group.enum.ts";
 import type { IMenuItem, IMenuListing, IMenuPage, IMenuSection, TMenuControl } from "../types/menu.type.ts";
 import type { ISearch } from "./match.helper.ts";
 import type { IScoredItem } from "./search.helper.ts";
 
 import { isDefined } from "@eoussama/core";
+import { isPreviewFont, isSpriteFont } from "@satd/model";
 
 import { useAppStore } from "../../state/app.state.ts";
 import { useCustomStore } from "../../state/custom.state.ts";
@@ -32,7 +35,7 @@ import { isOnlyShown } from "../project/shown.helper.ts";
 import { getShared, isMixed } from "../properties/mixed.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { listCommandItems, listShortcutItems } from "./command.helper.ts";
-import { readTypedValue, toChoiceItems, toControlItem } from "./control.helper.ts";
+import { readTypedValue, toChoiceItems, toControlItem, toPickedItem } from "./control.helper.ts";
 import { listIssueItems, listTextDrawItems, showLayersTab } from "./document.helper.ts";
 import { AREA_CONTROL, PAWN_CONTROLS, PICTURE_CONTROLS, REACH_CONTROL, toResetOptionsItem } from "./export.helper.ts";
 import { listCustomItems, listGameItems, listStorageItems } from "./game.helper.ts";
@@ -457,8 +460,54 @@ function omitTwins(found: ReadonlyArray<IScoredItem>): ReadonlyArray<IScoredItem
 
 /**
  * @description
+ * What is changed of what is selected with a model or a texture that is found by its name, while everything selected can have one:
+ * which TextDraws those are, the property that is set, and what it is called over the rows
+ */
+const CHANGES: Readonly<Partial<Record<TMenuGroup, { readonly isOf: (font: TFont) => boolean; readonly control: string; readonly title: string }>>> = {
+  [EMenuGroup.MODELS]: { isOf: isPreviewFont, control: "property:model", title: "Change the model" },
+  [EMenuGroup.SPRITES]: { isOf: isSpriteFont, control: "property:texture", title: "Change the sprite" },
+};
+
+/**
+ * @description
+ * Offer the models or the textures that were found for what is selected, over the ones that add a TextDraw: whoever types the name of a car
+ * with a model preview selected, and nothing else, has that one in mind.
+ *
+ * @param group - The group they were found in
+ * @param items - What was found, the best first, each with what tells it from the others after the colon of its id
+ * @param limit - How many are listed
+ * @param text - What is typed
+ * @param listed - The ids of what is listed by its whole name already, as after the name of the property
+ * @returns The section, or nothing when something is selected that has none, or nothing is
+ */
+function listChanges(group: TMenuGroup, items: ReadonlyArray<IMenuItem>, limit: number, text: string, listed: ReadonlySet<string>): ReadonlyArray<IMenuSection> {
+  const change = CHANGES[group];
+  const textdraws = readSelected();
+  const [first] = textdraws;
+  const control = change === undefined || first === undefined || !textdraws.every(textdraw => change.isOf(textdraw.font)) ? undefined : listControls().find(({ id }) => id === change.control);
+
+  if (change === undefined || first === undefined || control?.kind !== EMenuControl.CHOICE) {
+    return [];
+  }
+
+  const isCut = items.length > limit + 1;
+  const rows = items.slice(0, isCut ? limit : items.length)
+    .map(item => toPickedItem(control, item.id.slice(item.id.indexOf(":") + 1)))
+    .filter(item => item !== null)
+    .filter(item => !listed.has(item.id));
+  const page = toControlItem(control).open;
+  const more: ReadonlyArray<IMenuItem> = !isCut || page === undefined
+    ? []
+    : [{ id: `more:${control.id}`, title: `Show all ${items.length.toLocaleString("en-US")}`, group: control.group, noted: control.id, open: () => ({ ...page(), start: text }) }];
+
+  return rows.length === 0 ? [] : [{ title: `${change.title} of ${textdraws.length === 1 ? first.name : `${textdraws.length} TextDraws`}`, rows: [...rows, ...more] }];
+}
+
+/**
+ * @description
  * List what answers to what is typed under the names of its groups, the group with the best answer first and the best first in each.
- * A group with more than a few has them all one level down.
+ * A group with more than a few has them all one level down. A model or a texture that is found is offered for what is selected first,
+ * while that is of nothing but model previews or sprites, and then as one to add.
  *
  * @param text - What is typed
  * @returns What to list
@@ -484,18 +533,21 @@ function listFound(text: string): IMenuListing {
   }
 
   const groups = groupBy(found.map(({ item }) => item), item => item.group);
+  const listed = new Set(found.map(({ item }) => item.id));
 
   return {
     note: null,
-    sections: Array.from(groups, ([group, items]) => {
+    sections: Array.from(groups).flatMap(([group, items]) => {
       const list = LISTS.find(candidate => candidate.group === group);
-      const limit = items[0] === found[0]?.item ? MENU_GROUP_LIMITS.first : MENU_GROUP_LIMITS.other;
+      const room = items[0] === found[0]?.item ? MENU_GROUP_LIMITS.first : MENU_GROUP_LIMITS.other;
+      const changes = listChanges(group, items, room, text, listed);
+      const limit = changes.length > 0 ? MENU_GROUP_LIMITS.other : room;
       const isCut = items.length > limit + 1 && list !== undefined;
       const more: IMenuItem | null = isCut
         ? { id: `more:${group}`, title: `Show all ${items.length.toLocaleString("en-US")}`, group, noted: list.id, open: () => toListPage(list, text) }
         : null;
 
-      return { title: MENU_GROUP_TITLES[group], rows: more === null ? items : [...items.slice(0, limit), more] };
+      return [...changes, { title: MENU_GROUP_TITLES[group], rows: more === null ? items : [...items.slice(0, limit), more] }];
     }),
   };
 }

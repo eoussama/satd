@@ -172,6 +172,20 @@ function toOptionItem(control: IMenuChoice, option: IMenuOption): IMenuItem {
 
 /**
  * @description
+ * Make the row of one of the values something can be set to for a heading that names what is set
+ *
+ * @param control - What is set
+ * @param id - What tells the value from the others
+ * @returns The item, as its own level lists it, or null when the choice does not list the value
+ */
+export function toPickedItem(control: IMenuChoice, id: string): TNullable<IMenuItem> {
+  const option = findOption(control, id);
+
+  return option === null ? null : toOptionItem(control, option);
+}
+
+/**
+ * @description
  * Make the row of one of the values something can be set to for outside its level, where it names what is set too
  *
  * @param control - What is set
