@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { IDLE_LIMIT, IDLE_WAIT } from "../consts/loading.const.ts";
 import { whenIdle } from "./idle.ts";
 
 
@@ -23,7 +24,7 @@ describe("what waits for the browser to have nothing else to do", () => {
     vi.stubGlobal("cancelIdleCallback", cancel);
     whenIdle(work)();
 
-    expect(ask).toHaveBeenCalledWith(work, { timeout: 5000 });
+    expect(ask).toHaveBeenCalledWith(work, { timeout: IDLE_LIMIT });
     expect(cancel).toHaveBeenCalledWith(7);
   });
 
@@ -33,6 +34,8 @@ describe("what waits for the browser to have nothing else to do", () => {
     vi.stubGlobal("requestIdleCallback", undefined);
     whenIdle(work);
     whenIdle(work)();
+
+    vi.advanceTimersByTime(IDLE_WAIT - 1);
 
     expect(work).not.toHaveBeenCalled();
 

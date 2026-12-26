@@ -4,10 +4,11 @@ import type { TPartFailure } from "../enums/part-failure.enum.ts";
 import type { IPart } from "../types/part.type.ts";
 
 import { tryCatch, wait } from "@eoussama/core";
-import { IDLE_LIMIT, IDLE_WAIT, REFRESH_WAIT } from "../consts/loading.const.ts";
+import { REFRESH_WAIT } from "../consts/loading.const.ts";
 import { WORKER_FILE } from "../consts/worker.const.ts";
 import { EPartFailure } from "../enums/part-failure.enum.ts";
 import { PartError } from "../errors/part.error.ts";
+import { whenIdle } from "../utils/idle.ts";
 
 
 
@@ -107,23 +108,6 @@ export function createPart<T extends object>(load: () => Promise<T>): IPart<T> {
 
 /**
  * @description
- * Wait for a moment in which the page has nothing else to do. A browser that does not tell of one is given a little while.
- *
- * @returns A promise that settles then, or after some time without such a moment
- */
-async function waitForIdle(): Promise<void> {
-  return new Promise((resolve) => {
-    if (typeof requestIdleCallback === "function") {
-      requestIdleCallback(() => resolve(), { timeout: IDLE_LIMIT });
-    }
-    else {
-      setTimeout(resolve, IDLE_WAIT);
-    }
-  });
-}
-
-/**
- * @description
  * Load parts of the editor before they are asked for, one after another and each in a moment in which the page has nothing else to do,
  * so that whatever is opened later opens at once. The first that cannot be loaded ends it:
  * the others would not be either, and each is asked for again once it is opened.
@@ -133,7 +117,7 @@ async function waitForIdle(): Promise<void> {
  */
 export async function loadAhead(parts: ReadonlyArray<IPart<object>>): Promise<void> {
   for (const part of parts) {
-    await waitForIdle();
+    await new Promise<void>(resolve => void whenIdle(resolve));
 
     const [error] = await part.load();
 
