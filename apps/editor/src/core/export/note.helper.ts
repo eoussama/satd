@@ -46,14 +46,14 @@ export function isSameNotes(first: ReadonlyArray<IScriptNote>, second: ReadonlyA
 /**
  * @description
  * Say in a few words what became of the TextDraws in the code: that all of it is written as it is, or how much could not be.
- * Of code under the names of a script, it says how many TextDraws have them and how many were added.
+ * Of code under the names of a script, it says how many TextDraws have them, how many were added, and how many of the script have another.
  *
  * @param script - The code, or null while there is none
  * @returns What to say
  */
-export function describeScript(script: TNullable<Pick<ILiveScript, "added" | "issues" | "textdraws">>): string {
-  const { added = null, issues = [], textdraws: { length } = [] } = script ?? {};
-  // An array that has no place left is told of with what was added.
+export function describeScript(script: TNullable<Pick<ILiveScript, "added" | "issues" | "renamed" | "textdraws">>): string {
+  const { added = null, issues = [], renamed = 0, textdraws: { length } = [] } = script ?? {};
+  // An array that has no place left is told of with what would be kept in it.
   const lost = issues.filter(({ code, severity }) => severity !== null && code !== EPawnIssueCode.ARRAY_FULL).length;
 
   if (script !== null && length === 0) {
@@ -64,9 +64,13 @@ export function describeScript(script: TNullable<Pick<ILiveScript, "added" | "is
     return lost === 0 ? "Everything is written as it is" : `${lost} could not be written as ${lost === 1 ? "it is" : "they are"}`;
   }
 
-  const kept = length - added;
+  const kept = length - added - renamed;
   const all = length === 1 ? "It is named as in the script" : `All ${length} are named as in the script`;
-  const some = kept === 0 ? `${added} added to the script` : `${kept} named as in the script, ${added} added`;
 
-  return `${added === 0 ? all : some}${lost === 0 ? "" : `, ${lost} ${lost === 1 ? "problem" : "problems"}`}`;
+  return [
+    ...kept === 0 ? [] : [kept === length ? all : `${kept} named as in the script`],
+    ...added === 0 ? [] : [added === length ? `${added} added to the script` : `${added} added`],
+    ...renamed === 0 ? [] : [`${renamed} named otherwise`],
+    ...lost === 0 ? [] : [`${lost} ${lost === 1 ? "problem" : "problems"}`],
+  ].join(", ");
 }

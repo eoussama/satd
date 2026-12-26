@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { readScript } from "../import/reading.helper.ts";
+import { toCopiedRead } from "./options.helper.ts";
 import { toScriptContent, writeScript } from "./script.helper.ts";
 
 
@@ -172,6 +173,15 @@ describe("a script", () => {
 
       expect(added).toBe(1);
       expect(issues.map(issue => [issue.code, issue.severity])).toEqual([[EPawnIssueCode.ARRAY_FULL, ESeverity.WARNING]]);
+    });
+
+    it("should tell a TextDraw of the script that cannot have its name there from one that was added, and from a copy", () => {
+      const { textdraws: [first, second] } = readScript("new Text:td;\ntd = TextDrawCreate(1.0, 2.0, \"A\");\nnew PlayerText:td[MAX_PLAYERS];\ntd[playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\");");
+      const design = [first!.textdraw, second!.textdraw, createTextDraw({ id: "b", name: "B" }), { ...first!.textdraw, id: "c", name: "C" }];
+      const read = { [first!.textdraw.id]: first!.read, [second!.textdraw.id]: second!.read, c: toCopiedRead(design[3]!, first!.read) };
+
+      expect(writeScript(design, { ...project, read })).toMatchObject({ added: 2, renamed: 1 });
+      expect(writeScript(design.slice(0, 1), { ...project, read })).toMatchObject({ added: 0, renamed: 0 });
     });
 
     it("should give a part of the document what it has in all of it", () => {

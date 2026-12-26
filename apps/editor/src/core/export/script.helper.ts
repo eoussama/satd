@@ -20,9 +20,9 @@ const QUIET_CODES: ReadonlySet<TPawnIssueCode> = new Set([EPawnIssueCode.ADDED_T
 
 /**
  * @description
- * What tells of a TextDraw that it is not in the script the others are written under the names of
+ * What tells of a TextDraw that it does not have a name of the script the others are written under the names of
  */
-const ADDED_CODES: ReadonlySet<TPawnIssueCode> = new Set([EPawnIssueCode.ADDED_TEXTDRAW, EPawnIssueCode.ARRAY_FULL]);
+const OTHER_CODES: ReadonlySet<TPawnIssueCode> = new Set([EPawnIssueCode.ADDED_TEXTDRAW, EPawnIssueCode.ARRAY_FULL]);
 
 /**
  * @description
@@ -41,6 +41,20 @@ function toSaid(issues: ReadonlyArray<IPawnIssue>, textdraws: ReadonlyArray<ITex
 
     return { ...issue, message: unknown ?? showHidden(issue.message) };
   });
+}
+
+/**
+ * @description
+ * Check if a TextDraw was imported from the script, and is not a copy of one that was
+ *
+ * @param id - The id of the TextDraw
+ * @param settings - How the project is exported, with what is remembered of the script
+ * @returns True if it was, false for one that was added since
+ */
+function isFromScript(id: string, settings: IExportSettings): boolean {
+  const home = Object.hasOwn(settings.read, id) ? settings.read[id]?.home : undefined;
+
+  return home?.isCopy === false;
 }
 
 /**
@@ -75,12 +89,15 @@ export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExpo
   const named = variables === EVariableShape.ARRAY || isOfScript ? { textdraws: sent, issues: [] } : withOwnNames(sent);
   const own = withOwnOptions(settings.pawn, sent);
   const { code, issues, names, places } = exportPawn(named.textdraws, { ...toExportOptions(settings, textdraws, isOfScript ? withOwnNames(design).textdraws : textdraws), ...own.names });
+  const others = issues.filter(({ code: about }) => OTHER_CODES.has(about));
+  const renamed = others.filter(({ textdrawId }) => isFromScript(textdrawId ?? "", settings)).length;
   const said = [...own.issues, ...named.issues, ...isOfScript ? tellNames(names) : [], ...toSaid(issues, textdraws)];
 
   return {
     code,
     issues: said.map((issue): IScriptIssue => QUIET_CODES.has(issue.code) ? { ...issue, severity: null } : issue),
-    added: isOfScript ? issues.filter(issue => ADDED_CODES.has(issue.code)).length : null,
+    added: isOfScript ? others.length - renamed : null,
+    renamed,
     places: new Map(places.map(({ textdrawId, lines }) => [textdrawId, lines])),
   };
 }

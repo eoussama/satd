@@ -9,7 +9,7 @@ import { useScriptStore } from "./script.state.ts";
 
 
 
-const SCRIPT: ILiveScript = { code: "", issues: [], added: null, places: new Map(), textdraws: [], design: [], settings: DEFAULT_EXPORT_SETTINGS, project: "one", picked: null };
+const SCRIPT: ILiveScript = { code: "", issues: [], added: null, renamed: 0, places: new Map(), textdraws: [], design: [], settings: DEFAULT_EXPORT_SETTINGS, project: "one", picked: null };
 
 const NOTE: IScriptNote = { id: "a", name: "my td", severity: ESeverity.WARNING, message: "It is exported as my_td." };
 

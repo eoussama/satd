@@ -35,19 +35,21 @@ describe("what is said of a script in a few words", () => {
   const lost = createPawnIssue(EPawnIssueCode.INEXACT_FLOAT, "");
 
   it("should be how much could not be written", () => {
-    expect(describeScript({ textdraws: many, issues: [], added: null })).toBe("Everything is written as it is");
-    expect(describeScript({ textdraws: many, issues: [lost], added: null })).toBe("1 could not be written as it is");
-    expect(describeScript({ textdraws: many, issues: [lost, lost], added: null })).toBe("2 could not be written as they are");
-    expect(describeScript({ textdraws: [], issues: [], added: null })).toBe("Nothing to write");
+    expect(describeScript({ textdraws: many, issues: [], added: null, renamed: 0 })).toBe("Everything is written as it is");
+    expect(describeScript({ textdraws: many, issues: [lost], added: null, renamed: 0 })).toBe("1 could not be written as it is");
+    expect(describeScript({ textdraws: many, issues: [lost, lost], added: null, renamed: 0 })).toBe("2 could not be written as they are");
+    expect(describeScript({ textdraws: [], issues: [], added: null, renamed: 0 })).toBe("Nothing to write");
     expect(describeScript(null)).toBe("Everything is written as it is");
   });
 
   it("should be how many have the names of the script, how many were added, and what is wrong", () => {
-    expect(describeScript({ textdraws: many, issues: [], added: 0 })).toBe("All 12 are named as in the script");
-    expect(describeScript({ textdraws: many.slice(0, 1), issues: [], added: 0 })).toBe("It is named as in the script");
-    expect(describeScript({ textdraws: many, issues: [quiet, full], added: 2 })).toBe("10 named as in the script, 2 added");
-    expect(describeScript({ textdraws: many, issues: [quiet, lost], added: 1 })).toBe("11 named as in the script, 1 added, 1 problem");
-    expect(describeScript({ textdraws: many, issues: [lost, { ...lost, severity: ESeverity.ERROR }], added: 0 })).toBe("All 12 are named as in the script, 2 problems");
-    expect(describeScript({ textdraws: many.slice(0, 2), issues: [quiet, quiet], added: 2 })).toBe("2 added to the script");
+    expect(describeScript({ textdraws: many, issues: [], added: 0, renamed: 0 })).toBe("All 12 are named as in the script");
+    expect(describeScript({ textdraws: many.slice(0, 1), issues: [], added: 0, renamed: 0 })).toBe("It is named as in the script");
+    expect(describeScript({ textdraws: many, issues: [quiet, full], added: 2, renamed: 0 })).toBe("10 named as in the script, 2 added");
+    expect(describeScript({ textdraws: many, issues: [quiet, lost], added: 1, renamed: 0 })).toBe("11 named as in the script, 1 added, 1 problem");
+    expect(describeScript({ textdraws: many, issues: [lost, { ...lost, severity: ESeverity.ERROR }], added: 0, renamed: 0 })).toBe("All 12 are named as in the script, 2 problems");
+    expect(describeScript({ textdraws: many.slice(0, 2), issues: [quiet, quiet], added: 2, renamed: 0 })).toBe("2 added to the script");
+    expect(describeScript({ textdraws: many, issues: [quiet, quiet], added: 0, renamed: 2 })).toBe("10 named as in the script, 2 named otherwise");
+    expect(describeScript({ textdraws: many, issues: [quiet, quiet, lost], added: 11, renamed: 1 })).toBe("11 added, 1 named otherwise, 1 problem");
   });
 });

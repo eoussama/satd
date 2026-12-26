@@ -46,6 +46,12 @@ export interface IScript {
 
   /**
    * @description
+   * How many of the TextDraws are in that script and are written under another name than it has for them, as one whose place another has
+   */
+  readonly renamed: number;
+
+  /**
+   * @description
    * The lines that create and set each TextDraw, by its id
    */
   readonly places: ReadonlyMap<string, ILineRange>;
