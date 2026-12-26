@@ -1,17 +1,19 @@
 import type { TScope } from "@satd/model";
 
 import { undoLabel } from "@satd/history";
-import { createTextDraw, EIssueCode, EScope, ESeverity } from "@satd/model";
+import { createDocument, createTextDraw, EIssueCode, EScope, ESeverity } from "@satd/model";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { getLayerPreview } from "../../../core/layers/preview.helper.ts";
+import { goToTab } from "../../../core/tabs/going.helper.ts";
 import { watchKeyboard } from "../../../core/utils/keyboard.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useHoverStore } from "../../../state/hover.state.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
+import { leaveFor } from "../../../test/tabs.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import LayerList from "./LayerList.tsx";
 
@@ -756,5 +758,24 @@ describe("the layer list", () => {
       expect(area.querySelector("[data-drop-line]")).toBeNull();
       expect(letters()).toBe("abcPQ");
     });
+  });
+
+  it("should be scrolled to where it was left in each project that is open, whichever row the keyboard is on there", () => {
+    leaveFor(createDocument({ name: "one", textdraws: Array.from({ length: 60 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}` })) }));
+    render(<TooltipProvider><LayerList /></TooltipProvider>);
+
+    const area = screen.getByRole("listbox", { name: "Layers" }).parentElement!;
+
+    act(() => useDocumentStore.getState().select(["t59"]));
+    area.scrollTop = 900;
+    fireEvent.scroll(area);
+    act(() => leaveFor(createDocument({ name: "two", textdraws: [createTextDraw({ id: "x", name: "x" })] })));
+
+    expect(area.scrollTop).toBe(0);
+
+    act(() => void goToTab("one"));
+
+    expect(area.scrollTop).toBe(900);
+    expect(useDocumentStore.getState().selection).toEqual(["t59"]);
   });
 });

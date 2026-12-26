@@ -3,12 +3,13 @@ import type { JSX, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 
 import type { IDropPlace, IPickMode } from "../../../core/types/layer.type.ts";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LAYER_DRAG_SLOP, LAYER_ROW_HEIGHT } from "../../../core/consts/layers.const.ts";
 import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
 import { findDropPlace, getDragScrollSpeed, moveTextDraws } from "../../../core/layers/reorder.helper.ts";
 import { LAYER_SCOPES, toLayerOrder, toLayerRowId, toLayerRows } from "../../../core/layers/rows.helper.ts";
 import { findStep, pickInList, settleSelection, stepInList } from "../../../core/layers/selection.helper.ts";
+import { keepWithTab } from "../../../core/tabs/keeper.helper.ts";
 import { isArrow, isKeyboardWorked, isPointerWorked, workKeyboard } from "../../../core/utils/keyboard.ts";
 import { placeMenu } from "../../../core/utils/menu.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
@@ -134,6 +135,7 @@ function findRow(target: EventTarget): TNullable<string> {
  * Only the rows in view are rendered, so a document as full as a server holds is as quick as one of ten TextDraws.
  * The list is one stop of the Tab key, and welcomes the shortcuts of the editor: Delete deletes what is selected in it.
  * The keyboard shows on the row it is on, and around the whole list while it is on none.
+ * Each project that is open has the list scrolled to where it was left.
  * The field a TextDraw is renamed in lies over its row and beside the list, since an option of a list holds no field.
  *
  * @returns The rendered list, or what stands in for it while the document has no TextDraw
@@ -149,13 +151,14 @@ function LayerList(): JSX.Element {
   const rows = useMemo(() => toLayerRows(textdraws), [textdraws]);
   const order = useMemo(() => toLayerOrder(rows), [rows]);
   const selected = useMemo(() => new Set(selection), [selection]);
-  const { ref, window, height, reveal } = useVirtualList<HTMLDivElement>(rows.length, LAYER_ROW_HEIGHT);
+  const { ref, window, height, reveal, restore } = useVirtualList<HTMLDivElement>(rows.length, LAYER_ROW_HEIGHT);
   const [drag, setDrag] = useState<TNullable<IDrag>>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<TNullable<IPress>>(null);
   const dragRef = useRef<TNullable<IDrag>>(null);
   const pointerRef = useRef<TNullable<number>>(null);
   const revealedRef = useRef<TNullable<string>>(null);
+  const keptRef = useRef<TNullable<number>>(null);
   const settled = settleSelection(order, { selection, anchor, active, roamed });
   const current = settled.active;
   const currentIndex = current === null ? -1 : rows.findIndex(row => row.type === "textdraw" && row.textdraw.id === current);
@@ -173,6 +176,23 @@ function LayerList(): JSX.Element {
 
   const renamed = renaming === null ? undefined : rows.slice(window.start, window.end).find(row => row.type === "textdraw" && row.textdraw.id === renaming);
   const crossing = drag?.place != null && textdraws.some(textdraw => dragged.has(textdraw.id) && textdraw.scope !== drag.place?.target.scope);
+
+  // Where the list is scrolled to goes with the tab of the project, and is had back in the render that has the rows of that again.
+  // The row the keyboard is on is where it was left then, in view or not.
+  useLayoutEffect(() => keepWithTab<number>("layers", {
+    read: () => ref.current?.scrollTop ?? 0,
+    take: (kept) => {
+      keptRef.current = kept ?? 0;
+    },
+  }), [ref]);
+
+  useLayoutEffect(() => {
+    if (keptRef.current !== null) {
+      restore(keptRef.current);
+      keptRef.current = null;
+      revealedRef.current = current;
+    }
+  });
 
   // The row the keyboard is on is brought into view when it becomes another: after an arrow key, or when what is selected
   // was picked elsewhere, as a new TextDraw is. A row that is in view already moves nothing, and neither does the same row
