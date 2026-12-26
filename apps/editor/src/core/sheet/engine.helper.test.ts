@@ -1,12 +1,16 @@
 import { createDocument, createTextDraw } from "@satd/model";
 import { waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
+import { recordToasts } from "../../test/toasts.ts";
+import { ENGINE_PART } from "../consts/part.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { EPartFailure } from "../enums/part-failure.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
+import { PartError } from "../errors/part.error.ts";
 import { loadEngine, readKeptText, settleTyping, watchText } from "./engine.helper.ts";
 
 
@@ -57,6 +61,27 @@ describe("the way to the text of the document", () => {
     open("// Mine\na { }\n");
 
     await waitFor(() => expect(useSheetStore.getState().said?.document).toBe(useDocumentStore.getState().history.present.state));
+  });
+
+  it("should be said to be missing by the panel alone where that shows the text, and in a toast where only the project has one", async () => {
+    const { toasts, stop: stopRecording } = recordToasts();
+    const load = vi.spyOn(ENGINE_PART, "load").mockResolvedValue([new PartError(EPartFailure.UNREACHED), null]);
+    const get = vi.spyOn(ENGINE_PART, "get").mockReturnValue(null);
+
+    stop = watchText();
+    useSettingsStore.getState().togglePanel(EPanel.SHEET);
+    await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
+
+    expect(toasts).toEqual([]);
+
+    useSettingsStore.getState().togglePanel(EPanel.SHEET);
+    open("// Mine\na { }\n");
+
+    await vi.waitFor(() => expect(toasts.map(toast => toast.description)).toEqual(["The text of the document could not be loaded. Check the connection and try again."]));
+
+    load.mockRestore();
+    get.mockRestore();
+    stopRecording();
   });
 
   describe("what is kept with the project", () => {

@@ -11,9 +11,24 @@ import { createPart } from "../app/part.helper.ts";
 
 /**
  * @description
- * The field of the text of the document, with the editor of code it is made with
+ * What keeps the text of the document and the document one
  */
-export const TEXT_PART = createPart(async () => import("../../components/sheet/sheet-field/SheetField.tsx"));
+export const ENGINE_PART = createPart(async () => import("../sheet/sync.helper.ts"));
+
+/**
+ * @description
+ * The field of the text of the document, with the editor of code it is made with. It shows nothing without what keeps the text,
+ * so one is not there without the other.
+ */
+export const TEXT_PART = createPart(async () => {
+  const [error] = await ENGINE_PART.load();
+
+  if (error !== null) {
+    throw error;
+  }
+
+  return import("../../components/sheet/sheet-field/SheetField.tsx");
+});
 
 /**
  * @description
@@ -92,12 +107,6 @@ export const CUSTOM_MODELS_PART = createPart(async () => import("../../component
  * Every sprite there is to pick from
  */
 export const SPRITES_PART = createPart(async () => import("../../components/sprites/sprite-shelves/SpriteShelves.tsx"));
-
-/**
- * @description
- * What keeps the text of the document and the document one
- */
-export const ENGINE_PART = createPart(async () => import("../sheet/sync.helper.ts"));
 
 /**
  * @description

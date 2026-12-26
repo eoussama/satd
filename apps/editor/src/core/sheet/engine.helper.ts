@@ -100,23 +100,36 @@ export function watchText(): () => void {
 
   /**
    * @description
-   * Load the engine and start it, once the panel shows the text or the project has one
+   * Check if there is a use for a text: the panel shows it, or the project has one
+   *
+   * @returns True if there is, false otherwise
+   */
+  const isUsed = (): boolean => isSheetShown(useSettingsStore.getState().settings, ESheetTab.TEXT) || useSheetStore.getState().kept !== null;
+
+  /**
+   * @description
+   * Start the engine, once it is loaded and there is a use for it
+   */
+  const start = (): void => {
+    if (stop === null && !isStopped && isUsed()) {
+      stop = ENGINE_PART.get()?.watchSheet() ?? null;
+    }
+  };
+
+  /**
+   * @description
+   * Load the engine and start it. The panel that shows the text says by itself when it cannot be loaded, and has the way to try again.
    */
   const begin = (): void => {
-    const isUsed = isSheetShown(useSettingsStore.getState().settings, ESheetTab.TEXT) || useSheetStore.getState().kept !== null;
-
-    if (!isUsed || isLoading || stop !== null) {
+    if (isLoading || stop !== null || !isUsed()) {
       return;
     }
 
     isLoading = true;
 
-    void loadEngine().then((loaded) => {
+    void (isSheetShown(useSettingsStore.getState().settings, ESheetTab.TEXT) ? ENGINE_PART.load() : loadEngine()).then(() => {
       isLoading = false;
-
-      if (loaded !== null && !isStopped) {
-        stop = loaded.watchSheet();
-      }
+      start();
     });
   };
 
@@ -127,6 +140,9 @@ export function watchText(): () => void {
   ];
 
   begin();
+
+  // The panel may be what gets it in the end, when the user has it try again.
+  void ENGINE_PART.arrival.then(start);
 
   return () => {
     isStopped = true;

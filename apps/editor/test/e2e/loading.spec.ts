@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
-import { openText } from "./helpers/code.helper.ts";
+import { codeField, openText, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { addTextDraw } from "./helpers/document.helper.ts";
 import { openEditor, openSettings, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
@@ -13,6 +13,18 @@ import { openEditor, openSettings, toast, waitUntilSaved } from "./helpers/proje
  * The files of what the sections of the settings show, which is one of the parts that are not loaded with the editor
  */
 const SETTINGS_FILE = "**/assets/SettingsSection-*.js";
+
+/**
+ * @description
+ * The files of the text of the document: what keeps the text, and the field it shows in
+ */
+const TEXT_FILES = /\/assets\/(?:sync\.helper|SheetField)-[^/]+\.js$/;
+
+/**
+ * @description
+ * The file by which the editor tells whether the server answers, and which version it has
+ */
+const WORKER_FILE = "**/sw.js";
 
 /**
  * @description
@@ -81,6 +93,7 @@ test.describe("the parts of the editor that show only once they are opened", () 
 
   test("say that they could not be loaded with no network, and are there once it is back", async ({ page }) => {
     await page.route(SETTINGS_FILE, async route => route.abort());
+    await page.route(WORKER_FILE, async route => route.abort());
     await openEditor(page);
     await askForSettings(page);
 
@@ -88,14 +101,50 @@ test.describe("the parts of the editor that show only once they are opened", () 
 
     await expect(dialog.getByRole("alert")).toHaveText(/^The settings could not be loaded\. Check the connection and try again\./);
     await page.unroute(SETTINGS_FILE);
+    await page.unroute(WORKER_FILE);
     await dialog.getByRole("button", { name: "Try again" }).click();
     await expect(dialog.getByRole("textbox", { name: "Search commands" })).toBeVisible();
+  });
+
+  test("have the text of the document in its panel once the network is back, and say only there that it was missing", async ({ page }) => {
+    await page.route(TEXT_FILES, async route => route.abort());
+    await page.route(WORKER_FILE, async route => route.abort());
+    await openEditor(page);
+    await addTextDraw(page);
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect(page.getByRole("alert")).toHaveText(/^The text could not be loaded\. Check the connection and try again\./);
+    await page.unroute(TEXT_FILES);
+    await page.unroute(WORKER_FILE);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(codeField(page, TEXT_FIELD)).toContainText("text: \"TextDraw\";");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
+  test("say that the editor has to be reloaded where the browser does not ask for them again", async ({ page }) => {
+    // Safari and Firefox go on with what they heard the first time. Chromium does ask, and is told the same here.
+    await page.route(SETTINGS_FILE, async route => route.abort());
+    await page.route(WORKER_FILE, async route => route.abort());
+    await openEditor(page);
+    await addTextDraw(page);
+    await askForSettings(page);
+
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+
+    await expect(dialog.getByRole("button", { name: "Try again" })).toBeVisible();
+    await page.unroute(WORKER_FILE);
+    await dialog.getByRole("button", { name: "Try again" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText(/^The settings could not be loaded\. Reload SATD to try again: your project is kept\./);
+    await page.unroute(SETTINGS_FILE);
+    await dialog.getByRole("button", { name: "Reload" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+    await expect((await openSettings(page)).getByRole("textbox", { name: "Search commands" })).toBeVisible();
   });
 
   test("say that the editor was updated once a new version took their place, and reload into it with nothing lost", async ({ page }) => {
     // What a server that has another version answers: the files of this one are gone, and its worker lists others.
     await page.route(SETTINGS_FILE, async route => route.fulfill({ status: 404, body: "Not found" }));
-    await page.route("**/sw.js", async route => route.fulfill({ contentType: "text/javascript", body: "const URLS = [\"./assets/index-another.js\"];" }));
+    await page.route(WORKER_FILE, async route => route.fulfill({ contentType: "text/javascript", body: "const URLS = [\"./assets/index-another.js\"];" }));
     await openEditor(page);
     await addTextDraw(page);
     await askForSettings(page);
@@ -105,7 +154,7 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await expect(dialog.getByRole("alert")).toHaveText(/^The settings could not be loaded\. SATD was updated since this window was opened\. Reload to go on in the new version: your project is kept\./);
 
     await page.unroute(SETTINGS_FILE);
-    await page.unroute("**/sw.js");
+    await page.unroute(WORKER_FILE);
     await dialog.getByRole("button", { name: "Reload" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole("status")).toHaveText("1 TextDraw");
@@ -114,6 +163,7 @@ test.describe("the parts of the editor that show only once they are opened", () 
 
   test("are said to be missing where nothing shows in their place, as when the code is copied", async ({ page }) => {
     await page.route("**/assets/live.helper-*.js", async route => route.abort());
+    await page.route(WORKER_FILE, async route => route.abort());
     await openEditor(page);
     await addTextDraw(page);
     await page.keyboard.press("ControlOrMeta+Period");
