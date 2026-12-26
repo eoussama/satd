@@ -146,4 +146,16 @@ describe("beginning a TextDraw of a kind", () => {
     expect(textdraws().map(getTextDrawKind)).toEqual([ETextDrawKind.SPRITE]);
     expect(useToolStore.getState().tool).toBeNull();
   });
+
+  it("should open what a sprite or a model is picked in once it is asked for again, and keep the tool of a kind nothing is picked for", () => {
+    beginTextDraw(ETextDrawKind.SPRITE);
+    expect(useToolStore.getState().picker).toBeNull();
+
+    beginTextDraw(ETextDrawKind.SPRITE);
+    expect(useToolStore.getState()).toMatchObject({ tool: ETextDrawKind.SPRITE, picker: ETextDrawKind.SPRITE });
+
+    beginTextDraw(ETextDrawKind.BOX);
+    beginTextDraw(ETextDrawKind.BOX);
+    expect(useToolStore.getState()).toMatchObject({ tool: ETextDrawKind.BOX, picker: null });
+  });
 });

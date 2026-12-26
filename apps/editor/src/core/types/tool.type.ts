@@ -3,6 +3,7 @@ import type { THandle } from "@satd/snap";
 import type { IPoint, IRect } from "@satd/viewport";
 
 import type { TDragKind } from "../enums/drag-kind.enum.ts";
+import type { ETextDrawKind, TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import type { IGuides } from "./move.type.ts";
 
 
@@ -105,6 +106,12 @@ export interface IDrawHint {
    * What the key does that puts one in the middle, or null while no key does
    */
   readonly key: TNullable<string>;
+
+  /**
+   * @description
+   * What the key does that picks what is drawn, or null for a kind nothing is picked for, and while no key does
+   */
+  readonly pick: TNullable<string>;
 }
 
 /**
@@ -159,4 +166,54 @@ export interface IPlacedHandle extends IPoint {
    * It is taken by the edge itself then, between those two.
    */
   readonly crowded: boolean;
+}
+
+/**
+ * @description
+ * The kinds of TextDraw what one shows is picked for before it is drawn
+ */
+export type TPickedKind = typeof ETextDrawKind.SPRITE | typeof ETextDrawKind.PREVIEW;
+
+/**
+ * @description
+ * What was picked last for the tools that draw something picked, or null for each nothing was picked for yet, which draws what one of its kind starts with
+ */
+export interface IPicked {
+
+  /**
+   * @description
+   * What a sprite names its texture with: the library, a colon, and the texture
+   */
+  readonly sprite: TNullable<string>;
+
+  /**
+   * @description
+   * The number of a model
+   */
+  readonly preview: TNullable<number>;
+}
+
+/**
+ * @description
+ * What is carried from the toolbox, or out of a picker, to be let go of on the canvas
+ */
+export interface ICarried {
+
+  /**
+   * @description
+   * The kind of TextDraw it becomes there
+   */
+  readonly kind: TTextDrawKind;
+
+  /**
+   * @description
+   * What it is called, such as Box, or the name of a model
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * What it shows, which counts as picked once it is let go of there, or null for what was picked last
+   */
+  readonly picked: TNullable<Partial<IPicked>>;
 }
