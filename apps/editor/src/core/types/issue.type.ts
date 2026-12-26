@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IIssue, TIssueCode, TSeverity } from "@satd/model";
 
 import type { TPreviewIssue } from "../enums/preview-issue.enum.ts";
+import type { TScriptIssue } from "../enums/script-issue.enum.ts";
 import type { TTextIssue } from "../enums/text-issue.enum.ts";
 
 
@@ -9,15 +10,15 @@ import type { TTextIssue } from "../enums/text-issue.enum.ts";
 /**
  * @description
  * Something to say of the document as the editor lists it: what the model finds wrong, what only the user's own game tells,
- * and what is good to know of a text
+ * what the script a TextDraw came from computes, and what is good to know of a text
  */
 export interface IEditorIssue extends Omit<IIssue, "code" | "severity"> {
 
   /**
    * @description
-   * What is wrong: the rule of the model the issue breaks, or what is wrong with a model preview or with a text
+   * What is wrong: the rule of the model the issue breaks, what is wrong with a model preview or with a text, or what a script computes
    */
-  readonly code: TIssueCode | TPreviewIssue | TTextIssue;
+  readonly code: TIssueCode | TPreviewIssue | TScriptIssue | TTextIssue;
 
   /**
    * @description

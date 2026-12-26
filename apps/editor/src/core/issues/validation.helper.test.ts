@@ -2,12 +2,14 @@ import { createTextDraw, EFont, EIssueCode, ESeverity, MAX_TEXT_LENGTH, MAX_TEXT
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { usePreviewStore } from "../../state/preview.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EPreviewIssue } from "../enums/preview-issue.enum.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
+import { EScriptIssue } from "../enums/script-issue.enum.ts";
 import { ETextIssue } from "../enums/text-issue.enum.ts";
 import { watchIssues } from "./validation.helper.ts";
 
@@ -78,6 +80,19 @@ describe("watching the document for issues", () => {
     vi.advanceTimersByTime(1);
 
     expect(codes()).toEqual([EIssueCode.LEADING_ASTERISK]);
+  });
+
+  it("should say what the script a TextDraw came from computes, for as long as an export writes it back", () => {
+    useExportStore.getState().remember({ a: { setters: [], arguments: { text: { source: "GetIcon()", value: "_" } } } });
+    useDocumentStore.getState().change("Import from Pawn", document => addTextDraw(document, createTextDraw({ id: "a", name: "a", font: EFont.SPRITE })));
+    stop = watchIssues(150);
+
+    expect(codes()).toEqual([EScriptIssue.COMPUTED]);
+
+    useExportStore.getState().setPawn({ keepsArguments: false });
+    vi.advanceTimersByTime(150);
+
+    expect(codes()).toEqual([EIssueCode.SPRITE_WITHOUT_COLON]);
   });
 
   it("should wait a drag on the canvas out, however long it rests", () => {

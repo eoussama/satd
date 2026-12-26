@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import { validateDocument } from "@satd/model";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { usePreviewStore } from "../../state/preview.state.ts";
 import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
@@ -15,6 +16,7 @@ import { readScreenLayout } from "../layout/screen.helper.ts";
 import { toSentTextDraw } from "../textdraw/sent.helper.ts";
 import { findLayoutIssues } from "./layout.helper.ts";
 import { findPreviewIssues } from "./preview.helper.ts";
+import { findScriptNotes, withoutComputedSprites } from "./script.helper.ts";
 import { findTextIssues } from "./text.helper.ts";
 
 
@@ -29,7 +31,7 @@ import { findTextIssues } from "./text.helper.ts";
  * and then what only the layout of the document knows: which pictures the game has no texture
  * slot left for. That depends on which TextDraws are shown, so hiding one or showing it again validates as a change does.
  * Then comes what the user's own game has to say of the model previews, which is known a moment after each is rendered,
- * and last what is good to know of the texts.
+ * and last what is good to know of the texts, and of what the script a TextDraw was imported from computes.
  * The document as it is when the watching starts is validated at once.
  *
  * @param delay - How long the document has to stay as it is before it is validated, in milliseconds
@@ -38,7 +40,7 @@ import { findTextIssues } from "./text.helper.ts";
 export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
   let timer: TNullable<ReturnType<typeof setTimeout>> = null;
   let isStopped = false;
-  let known = { document: useDocumentStore.getState(), notes: usePreviewStore.getState().notes };
+  let known = { document: useDocumentStore.getState(), notes: usePreviewStore.getState().notes, settings: useExportStore.getState().settings };
 
   /**
    * @description
@@ -48,31 +50,34 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
     timer = null;
 
     const document = useDocumentStore.getState().history.present.state;
+    const { settings } = useExportStore.getState();
 
     useIssuesStore.getState().report([
-      ...validateDocument({ ...document, textdraws: document.textdraws.map(toSentTextDraw) }),
+      ...withoutComputedSprites(validateDocument({ ...document, textdraws: document.textdraws.map(toSentTextDraw) }), document.textdraws, settings),
       ...NAMES_PART.get()?.findNameIssues(document.textdraws) ?? [],
       ...findLayoutIssues(readScreenLayout(), document.textdraws.map(textdraw => textdraw.id)),
       ...findPreviewIssues(document.textdraws, usePreviewStore.getState().notes, findLostCustoms(useCustomStore.getState().statuses)),
       ...findTextIssues(document.textdraws),
+      ...findScriptNotes(document.textdraws, settings),
     ].map(issue => ({ ...issue, message: showHidden(issue.message) })));
   };
 
   /**
    * @description
-   * Validate a moment from now when the document, what is hidden of it or what is known of its previews is not what it was,
+   * Validate a moment from now when the document, what is hidden of it, what is known of its previews or how it is exported is not what it was,
    * unless something else changes before that. What a drag changes, and what is found out during one, counts once it ends.
    */
   const follow = (): void => {
     const document = useDocumentStore.getState();
     const { notes } = usePreviewStore.getState();
-    const isSame = document.history.present.state === known.document.history.present.state && document.hidden === known.document.hidden && notes === known.notes;
+    const { settings } = useExportStore.getState();
+    const isSame = document.history.present.state === known.document.history.present.state && document.hidden === known.document.hidden && notes === known.notes && settings === known.settings;
 
     if (isSame || useToolStore.getState().held !== null) {
       return;
     }
 
-    known = { document, notes };
+    known = { document, notes, settings };
 
     if (timer !== null) {
       clearTimeout(timer);
@@ -84,6 +89,7 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
   const unsubscribes = [
     subscribeToSettledDocument(follow),
     usePreviewStore.subscribe(follow),
+    useExportStore.subscribe(follow),
   ];
 
   validate();
