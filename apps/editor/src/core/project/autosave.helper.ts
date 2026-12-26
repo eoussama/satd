@@ -17,6 +17,7 @@ import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { announceFailure, quietFailure, withdrawFailure } from "./failure.helper.ts";
 import { isSameContent, isSameMark, readProjectMark } from "./mark.helper.ts";
+import { hasOnlyShown } from "./shown.helper.ts";
 import { isFileBehind, isFileUnsettled, isProjectKept, snapshotProject } from "./snapshot.helper.ts";
 
 
@@ -134,6 +135,13 @@ function startWaiting(rest: boolean): void {
   resting = rest;
 
   timer = setTimeout(() => {
+    // What only shows is put back before long, and the project is kept then.
+    if (hasOnlyShown()) {
+      startWaiting(rest);
+
+      return;
+    }
+
     timer = null;
     resting = false;
     void keepProject();
@@ -262,9 +270,14 @@ function putAside(): void {
  *   A project the browser failed to keep goes on saying so while it is tried again: until it is kept, it is not safe.
  * - When only where it is looked at from changed, say nothing, and have it kept once the camera has rested for a moment.
  *   Looking around is not editing, and a project written again at every moment of a pan is frames the canvas does not get.
+ * - While values only show, do nothing: everything is put back before long, which is a change of its own.
  */
 function follow(): void {
   const { status, report } = useProjectStore.getState();
+
+  if (hasOnlyShown()) {
+    return;
+  }
 
   if (!hasUnkeptChanges()) {
     if (status === ESaveStatus.SAVING) {

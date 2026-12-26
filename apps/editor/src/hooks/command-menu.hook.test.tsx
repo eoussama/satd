@@ -273,6 +273,19 @@ describe("the command menu, as it is worked", () => {
       expect(readTextDraw().font).toBe(EFont.SUBTITLES);
     });
 
+    it.each([[window, "beforeunload"], [window, "pagehide"], [document, "visibilitychange"]])("should be put back before the window is left, %#", (target, name) => {
+      const kept = vi.fn(() => readTextDraw().font);
+
+      target.addEventListener(name, kept, { once: true });
+      press("ArrowDown");
+
+      expect(readTextDraw().font).toBe(EFont.MENU);
+
+      act(() => void target.dispatchEvent(new Event(name, { bubbles: true })));
+
+      expect(kept).toHaveReturnedWith(EFont.SUBTITLES);
+    });
+
     it("should be shown as they are typed, and be as they were once what is typed is none", () => {
       press("Escape");
       type("position");

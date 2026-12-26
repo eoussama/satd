@@ -28,6 +28,7 @@ import { parseAsideProject, toProjectRecord } from "../storage/projects.helper.t
 import { hasUnkeptChanges, isLeavingUnsafe, keepProject, watchProject } from "./autosave.helper.ts";
 import { createProject, parseProject } from "./project.helper.ts";
 import { startProject } from "./session.helper.ts";
+import { setOnlyShown } from "./shown.helper.ts";
 
 
 
@@ -226,6 +227,43 @@ describe("keeping the project in the browser", () => {
 
       expect(fake.writes).toBe(2);
       expect(kept()?.count).toBe(3);
+    });
+
+    it("should not write what only shows, and write an edit made before it once everything is put back", async () => {
+      add("b");
+
+      const { background, camera, screen, restore, setBackground } = useViewStore.getState();
+
+      setOnlyShown(true);
+      setBackground({ ...background, kind: EBackground.CHECKERBOARD });
+      await vi.advanceTimersByTimeAsync(DELAY * 3);
+
+      expect(fake.writes).toBe(1);
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVING);
+
+      setOnlyShown(false);
+      restore(screen, camera, background);
+      await vi.advanceTimersByTimeAsync(DELAY);
+
+      expect(fake.writes).toBe(2);
+      expect(kept()?.count).toBe(2);
+      expect(parseProject(kept()?.project ?? "")[1]?.editor.background).toEqual(background);
+    });
+
+    it("should have nothing to write of what only showed", async () => {
+      const { background, camera, screen, restore, setBackground } = useViewStore.getState();
+
+      setOnlyShown(true);
+      setBackground({ ...background, kind: EBackground.CHECKERBOARD });
+
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+
+      setOnlyShown(false);
+      restore(screen, camera, background);
+      await vi.advanceTimersByTimeAsync(DELAY * 2);
+
+      expect(fake.writes).toBe(1);
+      expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
     });
 
     it("should not have an edit wait for the camera to rest", async () => {

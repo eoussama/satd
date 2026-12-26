@@ -5,6 +5,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { countSteps, fillDocument, readTextDraw } from "../../test/menu.ts";
 import { EBackground } from "../enums/background.enum.ts";
+import { hasOnlyShown } from "../project/shown.helper.ts";
 import { updateSelectionGesture } from "../properties/edit.helper.ts";
 import { beginSettingsTrial, beginViewTrial, isOnlyShown, openTrial, readMenuSettings, readSelected, readView, toDocumentTrial } from "./trial.helper.ts";
 
@@ -116,6 +117,24 @@ describe("the values that are gone through", () => {
     expect(heard.at(-1)).toBe(false);
 
     stop();
+  });
+
+  it("should be told of as only shown from the first one until everything is put back, for the project not to be kept with them", () => {
+    const trial = openTrial(beginViewTrial);
+
+    expect(hasOnlyShown()).toBe(false);
+
+    trial.show(() => useViewStore.getState().setScreen({ width: 800, height: 600 }));
+    vi.advanceTimersToNextFrame();
+
+    expect(hasOnlyShown()).toBe(true);
+
+    const stop = useViewStore.subscribe(() => expect(hasOnlyShown()).toBe(false));
+
+    trial.stop();
+    stop();
+
+    expect(hasOnlyShown()).toBe(false);
   });
 
   it("should put the screen, the zoom and the background back, with where the document was looked at from", () => {

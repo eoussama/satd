@@ -9,6 +9,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
+import { setOnlyShown } from "../project/shown.helper.ts";
 
 
 
@@ -164,6 +165,7 @@ export function openTrial(trial: TMenuTrial): IOpenTrial {
     putBack = null;
 
     if (back !== null) {
+      setOnlyShown(false);
       quietly(back);
     }
   };
@@ -176,6 +178,7 @@ export function openTrial(trial: TMenuTrial): IOpenTrial {
           end();
         }
         else {
+          setOnlyShown(true);
           quietly(() => {
             putBack ??= trial();
             show();

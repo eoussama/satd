@@ -351,6 +351,16 @@ export function useCommandMenu(start: string, onSay: (message: string) => void):
     };
   }, [page]);
 
+  // The window can be closed on a value that only shows. It is put back first, ahead of what keeps the project as the window is left.
+  useEffect(() => {
+    const names = ["beforeunload", "pagehide", "visibilitychange"];
+    const onLeave = (): void => trialRef.current?.stop();
+
+    names.forEach(name => window.addEventListener(name, onLeave, true));
+
+    return () => names.forEach(name => window.removeEventListener(name, onLeave, true));
+  }, []);
+
   const showActive = useEffectEvent(() => {
     trialRef.current?.show(item === undefined || item.id === chosen || (item.problem ?? null) !== null ? null : item.show ?? null);
   });
