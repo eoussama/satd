@@ -2,11 +2,14 @@ import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { GUIDE_REACH } from "../consts/guide.const.ts";
 import { HOVER_SLACK } from "../consts/stage.const.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
+import { findGuideAt } from "../tool/guide-pick.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
 import { findTextDrawAt } from "./hit.helper.ts";
@@ -21,6 +24,8 @@ import { findTextDrawAt } from "./hit.helper.ts";
  * the camera, the target screen, the rulers, the document, what is hidden or locked, the widths text is laid out with.
  * A hidden TextDraw is not found, since it is not there to point at, and neither is a locked one, which the pointer leaves alone.
  * Nothing is found while a drag goes on, while the pointer is over a handle, or while a tool is taken up that draws over whatever is there.
+ * Where a press would take a guide it is the guide that is found, which the store of the guides is told, and not the TextDraw under it.
+ * The hand takes neither, and leaves the guides out.
  * While the pointer is off the stage the store is left to whoever else tells it, the list of layers:
  * it is only told that the pointer is over nothing once, when the pointer leaves.
  *
@@ -41,6 +46,7 @@ export function trackHover(): () => void {
     if (position !== null && (drag !== null || handle !== null || tool !== null)) {
       over = true;
       useHoverStore.getState().hover(null);
+      useGuideStore.getState().hover(null);
 
       return;
     }
@@ -49,18 +55,29 @@ export function trackHover(): () => void {
       if (over) {
         over = false;
         useHoverStore.getState().hover(null);
+        useGuideStore.getState().hover(null);
       }
 
       return;
     }
 
-    const { camera, options } = useViewStore.getState();
+    const { camera, hand, options } = useViewStore.getState();
+    const guide = hand ? null : findGuideAt(position, GUIDE_REACH);
+
+    over = true;
+    useGuideStore.getState().hover(guide?.id ?? null);
+
+    if (guide !== null) {
+      useHoverStore.getState().hover(null);
+
+      return;
+    }
+
     const { history, hidden, locked } = useDocumentStore.getState();
     const found = isUnderRuler(position, options)
       ? null
       : findTextDrawAt(readScreenLayout(), history.present.state.textdraws, screenToWorld(camera, position), HOVER_SLACK / camera.zoom, id => hidden.has(id) || locked.has(id));
 
-    over = true;
     useHoverStore.getState().hover(found);
   });
 

@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { THandle } from "@satd/snap";
+import type { IGuide, TAxis, THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
@@ -9,30 +9,37 @@ import type { IEdgePan } from "./edge-pan.helper.ts";
 import type { IPick, IPickedPlace } from "./pick.helper.ts";
 
 import { EPlatform } from "@satd/keymap";
+import { EAxis } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { runCommand } from "../commands/command.helper.ts";
-import { DRAG_SLOP, HANDLE_REACH, HANDLE_TOUCH_REACH, HOVER_SLACK } from "../consts/stage.const.ts";
+import { GUIDE_REACH, GUIDE_TOUCH_REACH, RULER_TOUCH_SLACK } from "../consts/guide.const.ts";
+import { DRAG_SLOP, HANDLE_REACH, HANDLE_TOUCH_REACH, SECOND_CLICK_TIME } from "../consts/stage.const.ts";
 import { isSameSelection } from "../document/selection.helper.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
-import { readScreenLayout } from "../layout/screen.helper.ts";
+import { readGuideList } from "../guide/change.helper.ts";
+import { findGuide } from "../guide/guide.helper.ts";
+import { findRuler } from "../guide/place.helper.ts";
 import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helper.ts";
-import { findTextDrawsAt } from "../stage/hit.helper.ts";
 import { getPlatform } from "../utils/platform.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
 import { readViewMode } from "../view/mode.helper.ts";
 import { createDrawDrag, DRAW_CURSOR, placeTextDraw } from "./draw-drag.helper.ts";
 import { createEdgePan } from "./edge-pan.helper.ts";
+import { createGuideDrag, GUIDE_CURSORS } from "./guide-drag.helper.ts";
+import { findGuideAt } from "./guide-pick.helper.ts";
 import { createMarqueeDrag } from "./marquee-drag.helper.ts";
 import { createMoveDrag } from "./move-drag.helper.ts";
-import { isSecondClick, pickOnClick, pickOnPress } from "./pick.helper.ts";
+import { isSamePlace, isSecondClick, pickOnClick, pickOnPress } from "./pick.helper.ts";
 import { createResizeDrag } from "./resize-drag.helper.ts";
 import { createScaleDrag } from "./scale-drag.helper.ts";
+import { findStack } from "./stack.helper.ts";
 import { readHandled, readHeld } from "./subject.helper.ts";
 
 
@@ -66,6 +73,24 @@ interface IPress {
    * The handle it pressed, or null when it pressed none
    */
   readonly handle: TNullable<THandle>;
+
+  /**
+   * @description
+   * The axis the guides are on that come out of the ruler it pressed, or null when it pressed none
+   */
+  readonly ruler: TNullable<TAxis>;
+
+  /**
+   * @description
+   * The guide it pressed, or null when it pressed none
+   */
+  readonly guide: TNullable<IGuide>;
+
+  /**
+   * @description
+   * The guide that was selected before it, or null when none was
+   */
+  readonly previousGuide: TNullable<string>;
 
   /**
    * @description
@@ -135,23 +160,6 @@ function readKeys(event: Pick<MouseEvent, "shiftKey" | "altKey" | "ctrlKey" | "m
 
 /**
  * @description
- * Find every TextDraw a place of the stage is over that the pointer may take, from the one on top down:
- * not those that are hidden, which are not there, nor those that are locked, which it passes through
- *
- * @param place - The place, in CSS pixels from the corner of the stage
- * @returns The ids of the TextDraws
- */
-export function findStack(place: IPoint): Array<string> {
-  const { camera, options } = useViewStore.getState();
-  const { history, hidden, locked } = useDocumentStore.getState();
-
-  return isUnderRuler(place, options)
-    ? []
-    : findTextDrawsAt(readScreenLayout(), history.present.state.textdraws, screenToWorld(camera, place), HOVER_SLACK / camera.zoom, id => hidden.has(id) || locked.has(id));
-}
-
-/**
- * @description
  * Find the handle a place of the stage is on, of the ones around what is selected
  *
  * @param place - The place, in CSS pixels from the corner of the stage
@@ -163,6 +171,37 @@ function findHandle(place: IPoint, reach: number): TNullable<THandle> {
   const handled = isUnderRuler(place, options) ? null : readHandled();
 
   return handled === null ? null : findHandleAt(toStageRect(handled.rect, readViewMode(), camera), handled.handles, place, reach);
+}
+
+/**
+ * @description
+ * Find what a press takes that lies over the TextDraws and is none of theirs: a ruler, which a guide comes out of, or a guide.
+ * A finger takes either from further away, a ruler only where it is on nothing else. A press that adds to what is selected is for a TextDraw
+ * wherever there is one.
+ *
+ * @param place - The place, in CSS pixels from the corner of the stage
+ * @param isTouch - Whether a finger presses there
+ * @param adds - Whether a key that adds to what is selected is held
+ * @returns The axis of the ruler and the guide, each null when the press is on none
+ */
+function findOver(place: IPoint, isTouch: boolean, adds: boolean): Pick<IPress, "guide" | "ruler"> {
+  const { options } = useViewStore.getState();
+  const isDrawing = useToolStore.getState().tool !== null;
+  const ruler = findRuler(place, options);
+
+  if (ruler !== null || isDrawing || findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) !== null) {
+    return { ruler, guide: null };
+  }
+
+  const near = isTouch ? findRuler(place, options, RULER_TOUCH_SLACK) : null;
+
+  if (near !== null && findStack(place).length === 0) {
+    return { ruler: near, guide: null };
+  }
+
+  const guide = findGuideAt(place, isTouch ? GUIDE_TOUCH_REACH : GUIDE_REACH);
+
+  return { ruler: null, guide: guide !== null && adds && findStack(place).length > 0 ? null : guide };
 }
 
 /**
@@ -190,6 +229,8 @@ function finishDrawing(kind: TTextDrawKind): void {
  *   the TextDraw or takes it out. A second click right after it in the same place, with nothing in between, reaches the TextDraw below,
  *   and a double click changes what the TextDraw shows: it edits a text, and opens what picks a sprite, a model or the color of a box.
  * - A drag of what is selected moves it, a drag of a handle resizes it, and a drag on nothing draws a rectangle that selects.
+ * - A drag out of a ruler makes a guide, whatever tool is taken up. A drag of a guide moves it, and a click on one selects it. A second click right after it
+ *   reaches the TextDraw below, and a double click has its number typed.
  *   What the keys held with a drag do is told where each drag is made. A key pressed or let go of in the middle counts at once.
  * - Escape gives a drag up, and leaves everything as it was. The other keys do nothing while a drag goes on.
  * - Nothing around the canvas renders while a drag goes on. The numbers it changes are written where they show,
@@ -212,6 +253,7 @@ export function attachPointer(container: HTMLElement): () => void {
   let edge: TNullable<IEdgePan> = null;
   let clicked: TNullable<IPress> = null;
   let picked: TNullable<IPickedPlace> = null;
+  let guided: TNullable<{ readonly id: string; readonly place: IPoint; readonly time: number }> = null;
   let last: IPoint = { x: 0, y: 0 };
   let keys = NO_KEYS;
 
@@ -222,6 +264,13 @@ export function attachPointer(container: HTMLElement): () => void {
   const refresh = (): void => {
     const { point, tool } = useToolStore.getState();
     const { position } = useCursorStore.getState();
+    const ruler = drag !== null || position === null ? null : findRuler(position, useViewStore.getState().options);
+
+    if (ruler !== null) {
+      point(GUIDE_CURSORS[ruler], null);
+
+      return;
+    }
 
     if (drag !== null || tool !== null) {
       point(drag?.cursor(keys) ?? DRAW_CURSOR, null);
@@ -230,9 +279,13 @@ export function attachPointer(container: HTMLElement): () => void {
     }
 
     const handle = position === null ? null : findHandle(position, HANDLE_REACH);
+    const guide = findGuide(readGuideList(), useGuideStore.getState().hovered);
 
     if (handle !== null) {
       point(HANDLE_CURSORS[handle], handle);
+    }
+    else if (position !== null && guide !== null) {
+      point(GUIDE_CURSORS[guide.axis], null);
     }
     else {
       point(position !== null && useHoverStore.getState().id !== null ? keys.alt ? "copy" : "move" : "", null);
@@ -297,8 +350,8 @@ export function attachPointer(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Press what is under the pointer: a handle, a TextDraw or nothing. A tool that draws presses on nothing of it, and what is selected stays so
-   * until something is drawn.
+   * Press what is under the pointer: a ruler, a handle, a guide, a TextDraw or nothing. A tool that draws presses on nothing of it, and what is selected
+   * stays so until something is drawn. So it does as a ruler is pressed, until a guide has come out of it.
    *
    * @param event - The pointer going down
    */
@@ -319,7 +372,14 @@ export function attachPointer(container: HTMLElement): () => void {
     const opensMenu = event.ctrlKey && getPlatform() === EPlatform.APPLE;
     const place = locate(event);
 
-    if (press !== null || event.button !== MAIN_BUTTON || opensMenu || isUnderRuler(place, useViewStore.getState().options) || (isTouch && useViewStore.getState().hand)) {
+    if (press !== null || event.button !== MAIN_BUTTON || opensMenu || (isTouch && useViewStore.getState().hand)) {
+      return;
+    }
+
+    const { guide, ruler } = findOver(place, isTouch, event.shiftKey || event.ctrlKey || event.metaKey);
+
+    // The corner where the rulers meet is there for nothing.
+    if (ruler === null && isUnderRuler(place, useViewStore.getState().options)) {
       return;
     }
 
@@ -334,17 +394,26 @@ export function attachPointer(container: HTMLElement): () => void {
     keys = readKeys(event);
     last = place;
 
-    const { tool: draws } = useToolStore.getState();
-    const handle = draws === null ? findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) : null;
+    const draws = ruler === null ? useToolStore.getState().tool : null;
+    const handle = draws === null && ruler === null ? findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) : null;
     const adds = keys.shift || keys.mod;
-    const isPick = draws === null && handle === null;
+    const isPick = draws === null && handle === null && ruler === null && guide === null;
+    const { select: selectGuide, selected: previousGuide } = useGuideStore.getState();
     const stack = isPick ? findStack(place) : [];
     const pick = isPick ? pickOnPress(stack, selection, adds, readHeld(stack)) : { found: null, wasSelected: true, selection };
 
-    press = { pointer: event.pointerId, place, point: screenToWorld(useViewStore.getState().camera, place), handle, draws, pick, stack, adds, previous: selection };
+    press = { pointer: event.pointerId, place, point: screenToWorld(useViewStore.getState().camera, place), ruler, guide, previousGuide, handle, draws, pick, stack, adds, previous: selection };
     clicked = null;
     container.setPointerCapture(event.pointerId);
-    select(pick.selection);
+
+    if (ruler === null) {
+      selectGuide(guide?.id ?? null);
+    }
+
+    if (guide === null) {
+      select(pick.selection);
+    }
+
     refresh();
   };
 
@@ -359,6 +428,10 @@ export function attachPointer(container: HTMLElement): () => void {
     const { hold } = useToolStore.getState();
 
     hold(useDocumentStore.getState());
+
+    if (from.ruler !== null || from.guide !== null) {
+      return createGuideDrag(from.guide?.axis ?? from.ruler ?? EAxis.X, from.guide?.id ?? null);
+    }
 
     if (from.draws !== null) {
       return createDrawDrag(from.point, from.draws);
@@ -398,8 +471,10 @@ export function attachPointer(container: HTMLElement): () => void {
 
     if (drag === null && Math.hypot(last.x - press.place.x, last.y - press.place.y) >= DRAG_SLOP) {
       picked = null;
+      guided = null;
       drag = begin(press);
-      edge = drag === null ? null : createEdgePan(press.place);
+      // A guide is let go of at the edge to be gone, and the canvas stays where it is under it.
+      edge = drag === null || press.ruler !== null || press.guide !== null ? null : createEdgePan(press.place);
     }
 
     if (drag !== null) {
@@ -441,6 +516,32 @@ export function attachPointer(container: HTMLElement): () => void {
 
   /**
    * @description
+   * Go on from a click on a guide, which its press selected. A second click in the same place reaches the TextDraw below, as it does with TextDraws,
+   * and a double click has the number of the guide typed.
+   *
+   * @param id - The id of the guide
+   * @param place - Where it was clicked, in CSS pixels from the corner of the stage
+   * @param event - The click
+   */
+  const onGuideClick = (id: string, place: IPoint, event: MouseEvent): void => {
+    const isAgain = guided?.id === id && event.timeStamp - guided.time <= SECOND_CLICK_TIME && isSamePlace(guided.place, place);
+    const [below] = isAgain ? findStack(place) : [];
+
+    guided = { id, place, time: event.timeStamp };
+
+    if (isAgain && event.detail === 2) {
+      guided = null;
+      runCommand(ECommand.EDIT_CONTENT);
+    }
+    else if (below !== undefined) {
+      guided = null;
+      useDocumentStore.getState().select([below]);
+      refresh();
+    }
+  };
+
+  /**
+   * @description
    * Put a TextDraw where a tool that draws is clicked, select what a click picks, or change what the TextDraw shows that a double click is on. The browser counts the clicks, by the pace
    * the user has set the system to. The first click of a double click may have reached a TextDraw below
    * the one that was selected, which is the one that was meant.
@@ -452,9 +553,17 @@ export function attachPointer(container: HTMLElement): () => void {
 
     clicked = null;
 
-    if (from === null || from.handle !== null) {
+    if (from === null || from.handle !== null || from.ruler !== null) {
       return;
     }
+
+    if (from.guide !== null) {
+      onGuideClick(from.guide.id, from.place, event);
+
+      return;
+    }
+
+    guided = null;
 
     if (from.draws !== null) {
       placeTextDraw(from.point, from.draws, keys.mod);
@@ -503,6 +612,7 @@ export function attachPointer(container: HTMLElement): () => void {
   const onPressElsewhere = (event: PointerEvent): void => {
     if (event.button !== MAIN_BUTTON || !(event.target instanceof Node) || !container.contains(event.target)) {
       picked = null;
+      guided = null;
     }
   };
 
@@ -574,16 +684,21 @@ export function attachPointer(container: HTMLElement): () => void {
       event.stopImmediatePropagation();
 
       if (event.key === "Escape") {
-        const { previous } = press;
+        const { previous, previousGuide } = press;
 
         release(false);
         useDocumentStore.getState().select(previous);
+
+        if (previous.length === 0) {
+          useGuideStore.getState().select(previousGuide);
+        }
       }
     }
 
     // A key does something, or is typed. Shift and its like only say how the next click is meant.
     if (!DRAG_KEYS.includes(event.key)) {
       picked = null;
+      guided = null;
     }
 
     onModifier(event);
@@ -597,6 +712,7 @@ export function attachPointer(container: HTMLElement): () => void {
   const onBlur = (): void => {
     keys = NO_KEYS;
     picked = null;
+    guided = null;
     follow();
   };
 
@@ -626,11 +742,13 @@ export function attachPointer(container: HTMLElement): () => void {
     useViewStore.subscribe((state, previous) => {
       if (state.camera !== previous.camera || state.stage !== previous.stage) {
         picked = null;
+        guided = null;
         follow();
       }
     }),
     useDocumentStore.subscribe(onDocument),
     useHoverStore.subscribe(() => drag === null && refresh()),
+    useGuideStore.subscribe((state, previous) => drag === null && state.hovered !== previous.hovered && refresh()),
     useCursorStore.subscribe(() => drag === null && refresh()),
     useToolStore.subscribe((state, previous) => state.tool !== previous.tool && refresh()),
   ];
