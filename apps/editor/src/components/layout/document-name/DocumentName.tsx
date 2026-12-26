@@ -3,6 +3,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 import type { IDocumentNameProps } from "../../../core/types/props/document-name.props.type.ts";
 
 import { useRef, useState } from "react";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { Input } from "../../ui/input.tsx";
 
 
@@ -70,7 +71,7 @@ function DocumentName(props: IDocumentNameProps): JSX.Element {
       return;
     }
 
-    if (event.key === "Enter") {
+    if (isFieldEnter(event)) {
       event.preventDefault();
       finish(() => onCommit(value, false));
     }

@@ -10,6 +10,7 @@ import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { findSpriteShelf, listSprites, WEAPON_SHELF } from "../../../core/sprite/shelf.helper.ts";
 import { toSpriteQuery, toSpriteText } from "../../../core/sprite/sprite.helper.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
 import { useLibraryListings } from "../../../hooks/library-listings.hook.ts";
 import { useGameStore } from "../../../state/game.state.ts";
@@ -84,7 +85,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
       event.stopPropagation();
       setTyped("");
     }
-    else if (event.key === "Enter" && query !== "" && found !== undefined) {
+    else if (isFieldEnter(event) && query !== "" && found !== undefined) {
       event.preventDefault();
       onPick(toSpriteText(found[0], found[1].name));
     }

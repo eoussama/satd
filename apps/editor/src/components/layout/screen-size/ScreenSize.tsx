@@ -4,6 +4,7 @@ import type { IScreenSizeProps } from "../../../core/types/props/screen-size.pro
 
 import { useRef, useState } from "react";
 import { parseNumber } from "../../../core/properties/number.helper.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { Input } from "../../ui/input.tsx";
 
 
@@ -70,7 +71,7 @@ function ScreenSize(props: IScreenSizeProps): JSX.Element {
       return;
     }
 
-    if (event.key === "Enter") {
+    if (isFieldEnter(event)) {
       event.preventDefault();
       commit(false);
     }

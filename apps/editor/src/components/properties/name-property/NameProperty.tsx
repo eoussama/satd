@@ -8,6 +8,7 @@ import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { giveName } from "../../../core/document/rename.helper.ts";
 import { checkName } from "../../../core/textdraw/name.helper.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import FieldProblem from "../../generic/field-problem/FieldProblem.tsx";
 import { Input } from "../../ui/input.tsx";
@@ -108,7 +109,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
       return;
     }
 
-    if (event.key === "Enter") {
+    if (isFieldEnter(event)) {
       event.preventDefault();
 
       if (commit()) {

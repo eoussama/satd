@@ -326,6 +326,32 @@ test.describe("the preview", () => {
     }
   });
 
+  test("opens at once from a field for a name or the zoom too, whose Enter ends the typing", async ({ page }) => {
+    await prepare(page);
+
+    const names = async (): Promise<Array<string>> => page.evaluate("window.__SATD__.document.getState().history.present.state.textdraws.map(textdraw => textdraw.name)");
+    const goBack = async (): Promise<void> => {
+      await openPreview(page);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name: "Preview" })).toHaveCount(0);
+    };
+
+    await layer(page, "Sell").click();
+    await page.keyboard.press("F2");
+    await page.keyboard.type("Trade");
+    await goBack();
+    expect(await names()).toContain("Trade");
+
+    await property(page, "Name").fill("Swap");
+    await goBack();
+    expect(await names()).toContain("Swap");
+    await expect(property(page, "Name")).toBeFocused();
+
+    await page.getByRole("textbox", { name: "Zoom" }).fill("77");
+    await goBack();
+    await expect(page.getByRole("textbox", { name: "Zoom" })).toHaveValue("77%");
+  });
+
   test("says that it is in outline without the game's files, and goes on after they were looked for", async ({ page }) => {
     await prepare(page);
 
