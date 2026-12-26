@@ -35,27 +35,25 @@ interface IDraft {
 
 /**
  * @description
- * The field of the name of the selected TextDraw, which is the Pawn variable it is exported as.
+ * The field of the name of the selected TextDraw, which is the Pawn variable it is exported as. It stands at the top of the properties as a heading does,
+ * and shows that it is a field under the pointer and while it is typed in. A name too long for it is whole in its tooltip.
  * A name typed in it is given on Enter and when the field is left, as one step, and Escape gives up on it. Either key leaves the field for the canvas:
  * the key of a tool that is pressed next is not typed over the name.
  * A name the TextDraw cannot take, as one no Pawn variable can have or the name of another TextDraw, is said to be wrong as it is typed, with why:
  * Enter then keeps the field as it is, and leaving it gives up.
  * While nothing is typed in it the field says so, and undo and redo then act on the document from it.
- * With several TextDraws selected the field only says how many: a name is given to one.
  *
  * @param props - The name property props
  * @returns The rendered field
  */
 function NameProperty(props: INamePropertyProps): JSX.Element {
-  const { textdraws } = props;
-  const [textdraw] = textdraws;
-  const single = textdraws.length === 1 && textdraw !== undefined;
+  const { textdraw } = props;
   const [draft, setDraft] = useState<TNullable<IDraft>>(null);
   const draftRef = useRef<TNullable<IDraft>>(null);
   const problemId = useId();
-  const shown = single ? textdraw.name : "";
-  const typed = single && draft !== null && draft.id === textdraw.id ? draft.text : null;
-  const problem = single && typed !== null && typed !== textdraw.name
+  const shown = textdraw.name;
+  const typed = draft !== null && draft.id === textdraw.id ? draft.text : null;
+  const problem = typed !== null && typed !== textdraw.name
     ? checkName(useDocumentStore.getState().history.present.state, textdraw.id, typed)
     : null;
 
@@ -66,7 +64,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
    * @param text - What the field holds while it is typed in, or null once it is not
    */
   const edit = (text: TNullable<string>): void => {
-    const next = text === null || textdraw === undefined ? null : { text, id: textdraw.id };
+    const next = text === null ? null : { text, id: textdraw.id };
 
     draftRef.current = next;
     setDraft(next);
@@ -81,7 +79,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
   const commit = (): boolean => {
     const current = draftRef.current;
 
-    if (current === null || !single || current.id !== textdraw.id) {
+    if (current === null || current.id !== textdraw.id) {
       edit(null);
 
       return true;
@@ -142,11 +140,10 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"
-        disabled={!single}
         data-settled={typed === null ? "" : undefined}
         value={typed ?? shown}
-        placeholder={single ? undefined : `${textdraws.length} TextDraws`}
-        className="h-6 px-2 text-xs"
+        title={shown}
+        className="h-6 truncate border-transparent bg-transparent px-1.5 text-sm font-semibold hover:border-input focus:border-input focus:bg-stage"
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
         onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
         onKeyDown={onKeyDown}

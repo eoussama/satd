@@ -65,7 +65,7 @@ test.describe("the guides", () => {
     await pullGuide(page, "left", { x: 360, y: 60 });
 
     expect(await readGuides(page)).toEqual(["y 60", "x 360"]);
-    await expect(page.getByRole("group", { name: "Properties of the guide" }).getByText("Vertical guide")).toBeVisible();
+    await expect(page.locator("[data-slot=guide-head]").getByText("Vertical guide")).toBeVisible();
     await expect(property(page, "Position X")).toHaveValue("360");
 
     await page.keyboard.press("ControlOrMeta+z");
