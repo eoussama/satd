@@ -204,6 +204,7 @@
 
   --color-screen: var(--screen);
   --color-stage: var(--stage);
+  --color-surround: var(--surround);
   --color-veil: var(--veil);
   --color-veil-deep: var(--veil-deep);
   --color-wire: var(--wire);

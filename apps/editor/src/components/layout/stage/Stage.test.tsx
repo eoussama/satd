@@ -51,6 +51,12 @@ describe("the stage", () => {
     expect(canvas().className).toContain("touch-none");
   });
 
+  it("should have the color its canvases give what surrounds the game's screen, before they have drawn anything", () => {
+    render(<TooltipProvider><Stage /></TooltipProvider>);
+
+    expect(canvas().className).toContain("bg-surround");
+  });
+
   it("should be reached by the Tab key, under a name, and leave its keys to it", () => {
     render(<TooltipProvider><Stage /></TooltipProvider>);
 
