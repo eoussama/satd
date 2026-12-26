@@ -171,7 +171,9 @@ async function write(): Promise<void> {
 
   await Promise.race([settleKeptText(), pause(TEXT_WAIT)]);
 
-  // It may have been taken back by now.
+  // A value may have begun to show meanwhile, and what there was to write may have been taken back.
+  putShownBack();
+
   if (!hasUnkeptChanges()) {
     return;
   }

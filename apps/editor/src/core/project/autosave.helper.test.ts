@@ -377,6 +377,23 @@ describe("keeping the project in the browser", () => {
         expect(kept()?.count).toBe(2);
       });
 
+      it("should have a value that began to show meanwhile put back, and be written without it", async () => {
+        const { background, camera, screen, restore, setBackground } = useViewStore.getState();
+
+        add("b");
+        await vi.advanceTimersByTimeAsync(DELAY);
+        setBackground({ ...background, kind: EBackground.CHECKERBOARD });
+        setOnlyShown(() => {
+          setOnlyShown(null);
+          restore(screen, camera, background);
+        });
+        arrive();
+        await vi.waitFor(() => expect(kept()?.count).toBe(2));
+
+        expect(hasOnlyShown()).toBe(false);
+        expect(parseProject(kept()?.project ?? "")[1]?.editor.background).toEqual(background);
+      });
+
       it("should be written without it when it does not come to an end", async () => {
         add("b");
         await vi.advanceTimersByTimeAsync(DELAY + TEXT_WAIT);
