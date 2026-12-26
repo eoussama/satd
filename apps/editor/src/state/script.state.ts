@@ -4,7 +4,7 @@ import type { IScriptState } from "../core/types/state/script-state.type.ts";
 
 import { create } from "zustand";
 import { EReach } from "../core/enums/reach.enum.ts";
-import { isSameNotes } from "../core/export/script.helper.ts";
+import { isSameNotes } from "../core/export/note.helper.ts";
 
 
 

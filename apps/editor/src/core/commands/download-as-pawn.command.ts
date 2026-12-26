@@ -18,5 +18,5 @@ export const downloadAsPawnCommand: ICommand = {
   whileTyping: true,
   repeats: false,
   isAvailable: hasScript,
-  run: downloadScript,
+  run: () => void downloadScript(),
 };

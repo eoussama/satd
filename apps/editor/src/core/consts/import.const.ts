@@ -18,6 +18,12 @@ export const SCRIPT_MAX_BYTES = 8 * 1024 * 1024;
 
 /**
  * @description
+ * What any code that creates a TextDraw has in it, in the name of the function that does. A text without it need not be read to know that it is none.
+ */
+export const SCRIPT_SIGN = /TextDraw/;
+
+/**
+ * @description
  * How long code has to stay as it is before it is read, in milliseconds, so that it is not read for each letter that is typed
  */
 export const READING_DELAY = 150;

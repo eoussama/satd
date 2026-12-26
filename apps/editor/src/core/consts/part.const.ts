@@ -29,11 +29,32 @@ export const CODE_PART = createPart(async () => import("../../components/generic
 
 /**
  * @description
+ * What keeps the text of the document and the document one
+ */
+export const ENGINE_PART = createPart(async () => import("../sheet/sync.helper.ts"));
+
+/**
+ * @description
+ * What writes the document as Pawn code
+ */
+export const WRITER_PART = createPart(async () => import("../export/live.helper.ts"));
+
+/**
+ * @description
+ * What reads the TextDraws of Pawn code
+ */
+export const READER_PART = createPart(async () => import("../import/reading.helper.ts"));
+
+/**
+ * @description
  * Every part of the editor that is loaded once it is asked for, in the order they are loaded ahead once the editor shows:
  * what is likely to be opened first comes first
  */
 export const PARTS: ReadonlyArray<IPart<object>> = [
+  WRITER_PART,
   SCRIPT_PART,
+  ENGINE_PART,
   TEXT_PART,
+  READER_PART,
   CODE_PART,
 ];

@@ -79,8 +79,8 @@ describe("the export to Pawn", () => {
 
     const { code } = exportPawn(TEXTDRAWS, { functions: true, functionName: "Hud" });
 
-    expect(shown()).toBe(code);
     await vi.waitFor(() => expect(clipboard.text).toBe(code));
+    expect(shown()).toBe(code);
   });
 
   it("should write what is hidden in the editor too, and say so", async () => {
@@ -168,7 +168,7 @@ describe("the export to Pawn", () => {
     await mount();
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
 
-    expect(names).toEqual(["Speedometer.pwn"]);
+    await vi.waitFor(() => expect(names).toEqual(["Speedometer.pwn"]));
     expect(await (create.mock.calls[0]?.[0] as Blob).text()).toBe(exportPawn(TEXTDRAWS).code);
   });
 

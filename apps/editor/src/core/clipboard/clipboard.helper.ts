@@ -176,9 +176,7 @@ export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
   }
 
   if (textdraws.length === 0) {
-    if (!openScriptText(text)) {
-      notify("There are no TextDraws on the clipboard.");
-    }
+    void openScriptText(text).then(isTaken => isTaken || notify("There are no TextDraws on the clipboard."));
 
     return;
   }

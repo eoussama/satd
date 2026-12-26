@@ -181,12 +181,13 @@ describe("the clipboard", () => {
       expect(places().slice(3)).toEqual(["a2 280 280", "c2 480 280", "a3 288 288", "c3 488 288"]);
     });
 
-    it("should take a document alone, and leave everything as it is for any other text", () => {
+    it("should take a document alone, and leave everything as it is for any other text", async () => {
       const { history } = useDocumentStore.getState();
 
       pasteText("Hello", null);
       pasteText("{}", null);
       pasteText(serializeDocument(createDocument({ name: "Empty" })), null);
+      await vi.waitFor(() => expect(toasts.toasts).toHaveLength(3));
 
       expect(useDocumentStore.getState().history).toBe(history);
       expect(toasts.toasts.map(toast => toast.description)).toEqual(Array.from({ length: 3 }).fill("There are no TextDraws on the clipboard."));
@@ -197,12 +198,12 @@ describe("the clipboard", () => {
       expect(readTextDraws("nothing")).toEqual([null, []]);
     });
 
-    it("should show Pawn code that creates TextDraws in the dialog that imports, and change nothing", () => {
+    it("should show Pawn code that creates TextDraws in the dialog that imports, and change nothing", async () => {
       const { history } = useDocumentStore.getState();
 
       pasteText("a = TextDrawCreate(1.0, 2.0, \"hi\");", null);
 
-      expect(useDialogStore.getState().dialog).toBe(EDialog.IMPORT_PAWN);
+      await vi.waitFor(() => expect(useDialogStore.getState().dialog).toBe(EDialog.IMPORT_PAWN));
       expect(useDocumentStore.getState().history).toBe(history);
       expect(toasts.toasts).toEqual([]);
     });

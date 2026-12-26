@@ -6,7 +6,9 @@ import { useDialogStore } from "../../state/dialog.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { SCRIPT_ACCEPT, SCRIPT_MAX_BYTES } from "../consts/import.const.ts";
+import { READER_PART } from "../consts/part.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
+import { PartError } from "../errors/part.error.ts";
 import { isScriptFile, openScriptFile, openScriptText, pickScript } from "./source.helper.ts";
 
 
@@ -93,14 +95,22 @@ describe("the code that is to be imported", () => {
   });
 
   describe("from a text", () => {
-    it("should show in the dialog that imports when it creates a TextDraw, and be left alone otherwise", () => {
-      expect(openScriptText("hello")).toBe(false);
-      expect(openScriptText("TextDrawFont(a, 1);")).toBe(false);
+    it("should show in the dialog that imports when it creates a TextDraw, and be left alone otherwise", async () => {
+      expect(await openScriptText("hello")).toBe(false);
+      expect(await openScriptText("TextDrawFont(a, 1);")).toBe(false);
       expect(useDialogStore.getState().dialog).toBeNull();
 
-      expect(openScriptText("a = TextDrawCreate(1.0, 2.0, \"hi\");")).toBe(true);
+      expect(await openScriptText("a = TextDrawCreate(1.0, 2.0, \"hi\");")).toBe(true);
       expect(useDialogStore.getState().dialog).toBe(EDialog.IMPORT_PAWN);
       expect(useImportStore.getState().source).toBe("a = TextDrawCreate(1.0, 2.0, \"hi\");");
+    });
+
+    it("should say that what reads it could not be loaded, and nothing more of the text", async () => {
+      vi.spyOn(READER_PART, "load").mockResolvedValueOnce([new PartError(false), null]);
+
+      expect(await openScriptText("a = TextDrawCreate(1.0, 2.0, \"hi\");")).toBe(true);
+      expect(useDialogStore.getState().dialog).toBeNull();
+      expect(toasts.map(toast => toast.description)).toEqual(["The Pawn import could not be loaded. Check the connection and try again."]);
     });
   });
 });

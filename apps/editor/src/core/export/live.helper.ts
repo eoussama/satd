@@ -10,7 +10,8 @@ import { readSettledDocument, subscribeToSettledDocument } from "../../state/sto
 import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES, WRITING_SHARE, WRITING_SLICE, WRITING_SLICE_SHORT } from "../consts/export.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { EReach } from "../enums/reach.enum.ts";
-import { toNotes, writeScript } from "./script.helper.ts";
+import { toNotes } from "./note.helper.ts";
+import { toScriptContent, writeScript } from "./script.helper.ts";
 
 
 
@@ -270,4 +271,16 @@ export function readScript(): ILiveScript {
   const { script } = useScriptStore.getState();
 
   return isCurrent(script, source) ? script : { ...writeScript(source.textdraws, source.settings), ...source };
+}
+
+/**
+ * @description
+ * Get what a file of the code holds, as the document and its options are now: the code, in the bytes its letters need
+ *
+ * @returns What the file holds
+ */
+export function readScriptContent(): BlobPart {
+  const { code, settings } = readScript();
+
+  return toScriptContent(code, settings.pawn.accents);
 }

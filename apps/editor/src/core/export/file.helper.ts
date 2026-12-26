@@ -1,12 +1,18 @@
 import { useDocumentStore } from "../../state/document.state.ts";
+import { askForPart } from "../app/ask.helper.ts";
 import { copyText } from "../clipboard/text.helper.ts";
 import { PAWN_FILE } from "../consts/file.const.ts";
+import { WRITER_PART } from "../consts/part.const.ts";
 import { downloadFile, toFileName } from "../file/file.helper.ts";
 import { formatCount } from "../project/time.helper.ts";
-import { readScript } from "./live.helper.ts";
-import { toScriptContent } from "./script.helper.ts";
 
 
+
+/**
+ * @description
+ * What writes the code, as it is called when it could not be loaded
+ */
+const WRITER = "The Pawn export";
 
 /**
  * @description
@@ -25,17 +31,25 @@ export function hasScript(): boolean {
  * @returns A promise that settles once the clipboard has it, or the user was told that it does not
  */
 export async function copyScript(): Promise<void> {
-  const { code, textdraws } = readScript();
+  const writer = await askForPart(WRITER_PART, WRITER);
 
-  return copyText(code, `Copied the code of ${formatCount(textdraws.length)}`);
+  if (writer !== null) {
+    const { code, textdraws } = writer.readScript();
+
+    await copyText(code, `Copied the code of ${formatCount(textdraws.length)}`);
+  }
 }
 
 /**
  * @description
  * Download the Pawn code as everything is now, as a script named after the project, in the bytes its letters need
+ *
+ * @returns A promise that settles once the browser has it, or the user was told that it could not be written
  */
-export function downloadScript(): void {
-  const { code, settings } = readScript();
+export async function downloadScript(): Promise<void> {
+  const writer = await askForPart(WRITER_PART, WRITER);
 
-  downloadFile(PAWN_FILE, toFileName(useDocumentStore.getState().history.present.state.name, PAWN_FILE), toScriptContent(code, settings.pawn.accents));
+  if (writer !== null) {
+    downloadFile(PAWN_FILE, toFileName(useDocumentStore.getState().history.present.state.name, PAWN_FILE), writer.readScriptContent());
+  }
 }

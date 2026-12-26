@@ -8,7 +8,7 @@ import { downloadAsPawnCommand } from "./download-as-pawn.command.ts";
 
 
 describe("the download as Pawn command", () => {
-  it("should download the code of the document, whatever has the focus, once there is some", () => {
+  it("should download the code of the document, whatever has the focus, once there is some", async () => {
     const download = vi.spyOn(files, "downloadFile").mockReturnValue();
 
     expect(downloadAsPawnCommand.isAvailable()).toBe(false);
@@ -20,6 +20,7 @@ describe("the download as Pawn command", () => {
 
     downloadAsPawnCommand.run();
 
+    await vi.waitFor(() => expect(download).toHaveBeenCalled());
     expect(download).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ extension: ".pwn" }), "Bank.pwn", expect.stringContaining("a = TextDrawCreate("));
     download.mockRestore();
   });

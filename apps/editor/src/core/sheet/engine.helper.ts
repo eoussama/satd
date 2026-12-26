@@ -1,12 +1,11 @@
 import type { TNullable } from "@eoussama/core";
 
-import { tryCatch } from "@eoussama/core";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
+import { askForPart } from "../app/ask.helper.ts";
+import { ENGINE_PART } from "../consts/part.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
-import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
-import { notify } from "../toast/toast.helper.ts";
 
 
 
@@ -23,28 +22,12 @@ type TEngine = typeof import("./sync.helper.ts");
 
 /**
  * @description
- * The engine once it is loaded, or null until then
- */
-let engine: TNullable<TEngine> = null;
-
-/**
- * @description
  * Load what keeps the text and the document one, unless it is loaded already
  *
  * @returns A promise that settles with it, or with null when the browser could not get it, which is said
  */
 export async function loadEngine(): Promise<TNullable<TEngine>> {
-  const [error, loaded] = await tryCatch<Error, TEngine>(async () => import("./sync.helper.ts"));
-
-  if (error !== null) {
-    notify("The text of the document could not be loaded. Check the connection and open it again.", { tone: EToastTone.ERROR });
-
-    return null;
-  }
-
-  engine = loaded;
-
-  return loaded;
+  return askForPart(ENGINE_PART, "The text of the document");
 }
 
 /**
@@ -63,7 +46,7 @@ export function hasTyping(): boolean {
  */
 export function settleTyping(): void {
   if (hasTyping()) {
-    engine?.settleSheet();
+    ENGINE_PART.get()?.settleSheet();
   }
 }
 
@@ -76,6 +59,7 @@ export function settleTyping(): void {
  */
 export function readKeptText(): TNullable<string> {
   const { kept, said } = useSheetStore.getState();
+  const engine = ENGINE_PART.get();
 
   if (kept === null && engine?.isTyped() !== true) {
     return null;

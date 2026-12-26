@@ -1,8 +1,9 @@
 import { tryCatch } from "@eoussama/core";
-import { importPawn } from "@satd/pawn";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
-import { SCRIPT_ACCEPT, SCRIPT_EXTENSIONS, SCRIPT_MAX_BYTES } from "../consts/import.const.ts";
+import { askForPart } from "../app/ask.helper.ts";
+import { SCRIPT_ACCEPT, SCRIPT_EXTENSIONS, SCRIPT_MAX_BYTES, SCRIPT_SIGN } from "../consts/import.const.ts";
+import { READER_PART } from "../consts/part.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { decodeText } from "../file/decode.helper.ts";
@@ -93,13 +94,24 @@ export async function openScriptFile(file: File): Promise<boolean> {
 
 /**
  * @description
- * Show a text in the dialog that imports, when it is code that creates a TextDraw
+ * Show a text in the dialog that imports, when it is code that creates a TextDraw. What reads code is loaded only for a text that may be some.
  *
  * @param text - The text, such as one that was pasted on the canvas
- * @returns True if it was, and the dialog shows it, false when it is any other text
+ * @returns A promise that settles with whether there is nothing more to say of the text: the dialog shows it, or the user was told
+ * that what reads code could not be loaded. It is false when it is any other text.
  */
-export function openScriptText(text: string): boolean {
-  if (importPawn(text).textdraws.length === 0) {
+export async function openScriptText(text: string): Promise<boolean> {
+  if (!SCRIPT_SIGN.test(text)) {
+    return false;
+  }
+
+  const reader = await askForPart(READER_PART, "The Pawn import");
+
+  if (reader === null) {
+    return true;
+  }
+
+  if (!reader.createsTextDraws(text)) {
     return false;
   }
 

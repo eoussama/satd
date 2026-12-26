@@ -84,6 +84,17 @@ export function readScript(source: string): IReading {
 
 /**
  * @description
+ * Check if some text is Pawn code that creates a TextDraw
+ *
+ * @param source - The text
+ * @returns True if it is, false for any other text
+ */
+export function createsTextDraws(source: string): boolean {
+  return importPawn(source).textdraws.length > 0;
+}
+
+/**
+ * @description
  * Count the TextDraws that were read under a name a TextDraw of a document has. Added to the document, each gets another.
  *
  * @param reading - What was read

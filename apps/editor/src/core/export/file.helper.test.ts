@@ -63,7 +63,7 @@ describe("the code as it leaves the editor", () => {
       names.push(this.download);
     });
     useExportStore.getState().setPawn({ accents: "raw" });
-    downloadScript();
+    await downloadScript();
 
     const bytes = new Uint8Array(await (create.mock.calls[0]?.[0] as Blob).arrayBuffer());
 
