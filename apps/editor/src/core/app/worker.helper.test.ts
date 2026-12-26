@@ -4,7 +4,7 @@ import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
 import type { IToastRecording } from "../../test/toasts.ts";
 import type { FakeWorker } from "../../test/workers.ts";
 
-import { createTextDraw } from "@satd/model";
+import { createDocument, createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAppStore } from "../../state/app.state.ts";
@@ -13,6 +13,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { leaveFor } from "../../test/tabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { FakeContainer } from "../../test/workers.ts";
 import { HELD_MESSAGE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, UPDATE_LOOK_INTERVAL } from "../consts/worker.const.ts";
@@ -489,6 +490,18 @@ describe("the service worker of the editor", () => {
       expect(waiting.messages).toEqual([]);
       expect(reload).not.toHaveBeenCalled();
       expect(recording.toasts.at(-1)).toMatchObject({ description: "SATD was not reloaded. This browser could not keep the project: save it to a file first.", type: "error", actionProps: { children: "Save to a file" } });
+    });
+
+    it("should not reload over one that is on another tab either, and say which it is", async () => {
+      const waiting = await wait();
+
+      fake.full = true;
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
+      leaveFor(createDocument({ name: "Menu" }));
+      await reloadIntoUpdate();
+
+      expect(waiting.messages).toEqual([]);
+      expect(recording.toasts.at(-1)?.description).toBe("SATD was not reloaded. This browser could not keep Untitled: save it to a file first.");
     });
 
     it("should reload over a project the browser could not keep once a file has it as it is", async () => {
