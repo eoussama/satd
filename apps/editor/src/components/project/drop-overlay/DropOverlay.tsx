@@ -24,7 +24,7 @@ function DropOverlay(props: IDropOverlayProps): JSX.Element | null {
     <div data-slot="drop-overlay" role="status" className="pointer-events-none fixed inset-0 z-50 bg-veil-deep p-3">
       <div className="flex size-full items-center justify-center rounded-lg border-2 border-dashed border-primary">
         <div className="flex max-w-sm flex-col items-center gap-1 rounded-md border border-edge bg-popover px-5 py-4 text-center shadow-md">
-          <FileDown className="mb-1 size-6 text-primary" />
+          <FileDown className="mb-1 size-6 text-muted-foreground" />
           <p className="text-sm font-semibold text-balance">Drop project files, a script, a picture or your game folder</p>
           <p className="text-xs text-pretty text-muted-foreground">The first project file, or text of TextDraws, opens and the others join your projects, and the one you are editing stays in this browser. A Pawn script shows what can be imported of it, and a picture goes behind the TextDraws. A game folder is read here, and nothing of it leaves this computer.</p>
         </div>
