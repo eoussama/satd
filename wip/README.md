@@ -13,6 +13,6 @@ Its files are those of the part that is merged last. Every other unfinished part
 Projects in tabs are on master.
 
 1. The panels in their new order and colors with a search over the layers, the preview as in the game, and guides dragged out of the rulers: built, each still to be reviewed and merged.
-2. The game's HUD and SA-MP's chat over the screen, with the five backgrounds: not begun, the rules and the pictures are here.
-3. The top bar, the strip with tabs that can be pinned, the toolbox, the code at the right, a tooltip on every button that shows only an icon: not begun, see `design.md`.
+2. The game's HUD and SA-MP's chat over the screen, with the five backgrounds: begun, the rules and the pictures are here.
+3. The top bar, the strip with tabs that can be pinned, the toolbox, the code at the right, a tooltip on every button that shows only an icon: begun on top of the panels, see `design.md`.
 4. A short first-use tour, groups, prefabs.

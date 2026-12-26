@@ -16,7 +16,7 @@ import { readAlignTarget } from "./arrange.helper.ts";
 export const toggleAlignTargetCommand: ICommand = {
   id: ECommand.TOGGLE_ALIGN_TARGET,
   title: "Align to the screen",
-  words: "arrange, align to the selection",
+  words: "arrange, align to the selection, to each other",
   group: ECommandGroup.ARRANGE,
   shortcuts: [],
   whileTyping: false,

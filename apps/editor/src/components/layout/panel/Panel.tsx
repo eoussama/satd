@@ -78,7 +78,7 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
         <div className="flex items-center gap-0.5">
           {actions}
 
-          <div className={cn("flex", bare && "sm:hidden")}>
+          <div className={cn("flex", bare && "ml-1 sm:hidden")}>
             <CommandButton command={command} small toggles={false} align={side}>
               {side === ESide.LEFT ? <PanelLeftClose /> : <PanelRightClose />}
             </CommandButton>
