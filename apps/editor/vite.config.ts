@@ -21,6 +21,11 @@ export default defineConfig({
   },
   // Relative asset URLs, so the build works from any path, such as a GitHub Pages project site.
   base: "./",
+  build: {
+    // What is loaded with the editor is React, the primitives of the interface and the canvas. Whatever shows only once it is opened
+    // is in files of its own (core/consts/part.const.ts). Past this many kilobytes, before compression, something of that came back in.
+    chunkSizeWarningLimit: 950,
+  },
   define: {
     __APP_VERSION__: JSON.stringify(manifest.version),
   },
