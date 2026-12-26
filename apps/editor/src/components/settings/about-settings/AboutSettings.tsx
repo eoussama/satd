@@ -12,7 +12,7 @@ import SettingGroup from "../setting-group/SettingGroup.tsx";
  * @description
  * What a link of the section is styled with: the text of the interface, underlined, with a ring while it has the focus
  */
-const LINK_CLASS = "inline-flex w-fit items-center gap-1 rounded-sm underline decoration-muted-foreground/50 underline-offset-3 hover:decoration-foreground focus-frame [&_svg]:size-3 [&_svg]:text-muted-foreground";
+const LINK_CLASS = "relative inline-flex w-fit items-center gap-1 rounded-sm underline decoration-muted-foreground/50 underline-offset-3 hover:decoration-foreground focus-frame after:absolute after:inset-x-0 after:-inset-y-1 [&_svg]:size-3 [&_svg]:text-muted-foreground";
 
 /**
  * @description
