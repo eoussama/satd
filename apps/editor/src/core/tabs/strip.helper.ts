@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
+import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { TAB_MIN_WIDTH } from "../consts/tab.const.ts";
@@ -7,6 +8,7 @@ import { findCanvas } from "../utils/focus.ts";
 import { closeTab } from "./closing.helper.ts";
 import { goToTab } from "./going.helper.ts";
 import { toTabId } from "./mark.helper.ts";
+import { isPinned } from "./pin.helper.ts";
 
 
 
@@ -36,7 +38,8 @@ export async function renameTab(id: string): Promise<void> {
 
 /**
  * @description
- * Close a tab from the keyboard while it has the focus, which goes to the tab that is in its place then, to the one before the last, and to the canvas once there is no strip
+ * Close a tab from the keyboard while it has the focus, which goes to the tab that is in its place then, or to the one before the last.
+ * One that is pinned stays, which a screen reader is told.
  *
  * @param id - The id of the project
  * @returns A promise that settles once the tab is closed, or is to stay
@@ -44,7 +47,10 @@ export async function renameTab(id: string): Promise<void> {
 export async function closeFocused(id: string): Promise<void> {
   const index = useTabsStore.getState().tabs.findIndex(tab => tab.id === id);
 
-  if (await closeTab(id)) {
+  if (isPinned(id)) {
+    useAnnounceStore.getState().say("It is pinned, and unpinned first");
+  }
+  else if (await closeTab(id)) {
     const { tabs } = useTabsStore.getState();
     const heir = tabs[Math.min(index, tabs.length - 1)];
 
@@ -59,10 +65,12 @@ export async function closeFocused(id: string): Promise<void> {
  * @param scroller - What the strip scrolls in
  */
 export function revealTab(scroller: HTMLElement): void {
-  const { tabs } = useTabsStore.getState();
   const { id } = useProjectStore.getState();
-  const width = scroller.scrollWidth / tabs.length;
-  const left = tabs.findIndex(tab => tab.id === id) * width;
+  const tabs = [...scroller.querySelectorAll<HTMLElement>("[data-tab]")];
+  const place = tabs.findIndex(tab => tab.dataset.tab === id);
+  const width = tabs[place]?.offsetWidth ?? 0;
+  // It is counted by those before it: the one that is on stays at an edge of the strip rather than leave it, and says it is there.
+  const left = tabs.slice(0, Math.max(0, place)).reduce((sum, tab) => sum + tab.offsetWidth, 0);
   const peek = TAB_MIN_WIDTH / 2;
 
   scroller.scrollLeft = Math.min(left - peek, Math.max(scroller.scrollLeft, left + width + peek - scroller.clientWidth));

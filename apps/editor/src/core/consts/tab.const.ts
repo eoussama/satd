@@ -14,15 +14,16 @@ export const CLOSED_TABS_KEPT = 10;
 
 /**
  * @description
- * The least width of a tab, in pixels: its name still has the room of a short word beside the cross. The strip scrolls once they have less.
+ * The least width of a tab, in pixels: its name still has the room of a short word beside the pin or the cross. The strip scrolls once they have less.
+ * It is that of the classes of a tab, whose greatest width the names of most projects do not reach.
  */
-export const TAB_MIN_WIDTH = 104;
+export const TAB_MIN_WIDTH = 80;
 
 /**
  * @description
- * The greatest width of a tab, in pixels
+ * The least width of the field a project is renamed in on its tab, in pixels
  */
-export const TAB_MAX_WIDTH = 180;
+export const TAB_FIELD_WIDTH = 120;
 
 /**
  * @description
