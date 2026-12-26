@@ -185,6 +185,22 @@ describe("the color field", () => {
       expect(document.activeElement).not.toBe(input);
     });
 
+    it("should keep an Escape that gives up on something typed to itself, and let one through when nothing was typed", () => {
+      const input = field();
+      const heard = vi.fn();
+
+      document.addEventListener("keydown", heard);
+      type(input, "0x00000000");
+      fireEvent.keyDown(input, { key: "Escape" });
+
+      expect(heard).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(input, { key: "Escape" });
+      document.removeEventListener("keydown", heard);
+
+      expect(heard).toHaveBeenCalledOnce();
+    });
+
     it("should give up on what was typed when the color changes under it, as it does when something else is selected", () => {
       const props = { title: "Color", onSet, onDragStart, onDrag, onDragEnd };
       const { rerender } = render(<ColorField {...props} value={0xE1E1E1FF} />);
