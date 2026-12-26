@@ -79,6 +79,19 @@ describe("what lies over a project another window has", () => {
     expect(document.activeElement?.textContent).toBe("Go on here");
   });
 
+  it("should offer to unpin a pinned tab and close it, which nothing closes otherwise", async () => {
+    const [on] = useTabsStore.getState().tabs;
+
+    render(<AwayNotice />);
+    act(() => {
+      useTabsStore.getState().arrange([{ ...on!, isPinned: true }, { ...on!, id: "other", isNew: true }]);
+      useProjectStore.getState().leave(EAway.TAKEN);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Unpin and close tab" }));
+
+    await vi.waitFor(() => expect(useTabsStore.getState().tabs.map(tab => tab.id)).toEqual(["other"]));
+  });
+
   it("should close what was open over the project", () => {
     render(<AwayNotice />);
     useDialogStore.getState().openDialog(EDialog.EXPORT_PAWN);
