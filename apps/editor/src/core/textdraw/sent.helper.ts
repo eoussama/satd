@@ -56,16 +56,25 @@ export function toSentText(text: string): string {
     return text;
   }
 
-  const characters = Array.from(text);
+  let end = text.length;
   let unsent = "";
-  let character = characters.pop();
 
-  while (character !== undefined && (character === " " || encodeText(character).bytes.length === 0)) {
-    unsent = character === " " ? unsent : `${character}${unsent}`;
-    character = characters.pop();
+  // This is asked for every TextDraw on every frame of a drag, so only the end of the text is looked at. A character is one unit of it or two.
+  while (end > 0) {
+    const character = Array.from(text.slice(Math.max(0, end - 2), end)).at(-1) ?? "";
+
+    if (character !== " ") {
+      if (encodeText(character).bytes.length > 0) {
+        break;
+      }
+
+      unsent = `${character}${unsent}`;
+    }
+
+    end -= character.length;
   }
 
-  return `${characters.join("")}${character ?? BLANK}${unsent}`;
+  return `${end === 0 ? BLANK : text.slice(0, end)}${unsent}`;
 }
 
 /**
@@ -76,13 +85,19 @@ export function toSentText(text: string): string {
  * @returns The TextDraw with its text as it is written, which is the same one when that is how it was typed
  */
 export function toSentTextDraw(textdraw: ITextDraw): ITextDraw {
+  const made = known.get(textdraw);
+
+  if (made !== undefined) {
+    return made;
+  }
+
   const text = toSentText(textdraw.text);
 
   if (text === textdraw.text) {
     return textdraw;
   }
 
-  const sent = known.get(textdraw) ?? { ...textdraw, text };
+  const sent = { ...textdraw, text };
 
   known.set(textdraw, sent);
 
