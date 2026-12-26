@@ -99,6 +99,15 @@ describe("what is read of Pawn code", () => {
     ]);
   });
 
+  it("should tell a text whose letters no byte stands for from one the code computes, and what to do about it", () => {
+    const { unread } = readScript("a = TextDrawCreate(1.0, 2.0, \"\u041F\u0440\u0438\u0432\u0435\u0442\");\nb = TextDrawCreate(1.0, 2.0, GetTitle());");
+
+    expect(unread.map(note => note.message)).toEqual([
+      "A script has no byte for \u041F, \u0440, \u0438, \u0432 and 2 more, so this text is not read, and is kept as it is written. Save the script in the code page of its language, such as Windows-1251 for Russian, and open the file.",
+      expect.stringContaining("GetTitle()"),
+    ]);
+  });
+
   it("should have nothing to say of a text the code computes, which is written back as it is", () => {
     const { textdraws, guessed } = readScript("a = TextDrawCreate(1.0, 2.0, \"Score: %d \", score);");
 

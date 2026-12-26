@@ -5,7 +5,8 @@ import type { IReadArgument, IReadTextDraw } from "../types/export.type.ts";
 import type { IReading, IReadNote } from "../types/reading.type.ts";
 
 import { ESeverity, isPreviewFont, isSpriteFont } from "@satd/model";
-import { EPawnArgument, getArgumentValue, importPawn } from "@satd/pawn";
+import { EPawnArgument, EPawnIssueCode, getArgumentValue, importPawn } from "@satd/pawn";
+import { describeUnwritten, showHidden } from "../character/describe.helper.ts";
 import { findLineStarts, toLineRange } from "../code/code.helper.ts";
 import { toSeverities } from "../issues/issue.helper.ts";
 import { countSentBytes, toSentText } from "../textdraw/sent.helper.ts";
@@ -35,6 +36,22 @@ function toRead(imported: IPawnImported): IReadTextDraw {
   });
 
   return { setters: explicit, arguments: Object.fromEntries(known) };
+}
+
+/**
+ * @description
+ * Say what the pawn package says of some code, so that a character that does not show is named, and one a script has no byte for
+ * is told from a value the code computes
+ *
+ * @param issue - What the package says
+ * @param source - The code
+ * @returns The same, in those words
+ */
+function toSaid(issue: IPawnLocatedIssue, source: string): TSaid {
+  const written = source.slice(issue.range.start, issue.range.end);
+  const isText = issue.code === EPawnIssueCode.COMPUTED_ARGUMENT && /^[!\\]*"[^"]*"$/.test(written);
+
+  return { ...issue, message: (isText ? describeUnwritten(written) : null) ?? showHidden(issue.message) };
 }
 
 /**
@@ -71,7 +88,7 @@ function findUnsent(imported: IPawnImported): Array<TSaid> {
  */
 export function readScript(source: string): IReading {
   const { textdraws, issues: found } = importPawn(source);
-  const issues: ReadonlyArray<TSaid> = [...found, ...textdraws.flatMap(findUnsent)];
+  const issues: ReadonlyArray<TSaid> = [...found.map(issue => toSaid(issue, source)), ...textdraws.flatMap(findUnsent)];
   const starts = findLineStarts(source);
   const severities = toSeverities(issues);
   const names = new Map(textdraws.map(({ textdraw }) => [textdraw.id, textdraw.name]));
