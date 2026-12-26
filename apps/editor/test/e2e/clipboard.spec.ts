@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { EFont } from "@satd/model";
 
 import { canvasToWindow, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
-import { toast } from "./helpers/project.helper.ts";
+import { pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
 import { clickCanvas, readPlaces } from "./helpers/tool.helper.ts";
 
 
@@ -108,6 +108,23 @@ test.describe("the clipboard", () => {
 
     await expect(page.getByRole("status")).toHaveText("3 TextDraws, 1 selected");
     expect((await readPlaces(page)).at(-1)).toBe("A2 400 300");
+  });
+
+  test("pastes the text of a document on the canvas of another project, where it was written", async ({ page }) => {
+    const before = await readPlaces(page);
+
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("copy as text");
+    await page.keyboard.press("Enter");
+    await expect(toast(page, /^Copied/)).toBeVisible();
+
+    await pickFromDocumentMenu(page, /^New project/);
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    await page.keyboard.press("ControlOrMeta+v");
+
+    await expect.poll(async () => readPlaces(page)).toEqual(before);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
   });
 
   test("leaves the fields their own copy and paste, and says when it holds no TextDraw", async ({ page }) => {

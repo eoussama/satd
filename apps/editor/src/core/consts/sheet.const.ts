@@ -66,3 +66,9 @@ export const SHEET_MANY = 300;
  * How long the text of a file can be, in characters. It is twenty times what a server full of TextDraws takes.
  */
 export const SHEET_MAX_LENGTH = 8_000_000;
+
+/**
+ * @description
+ * What the text of a TextDraw has in it: a brace, and a property hardly any TextDraw goes without. Text without it is not read as one.
+ */
+export const SHEET_SIGN = /\{[^{}]*\b(?:text|position|letter-size|text-size|font)\s*:/;

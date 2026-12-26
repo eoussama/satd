@@ -246,6 +246,36 @@ describe("the clipboard", () => {
       expect(toasts.toasts).toEqual([]);
     });
 
+    it("should add the TextDraws of the text of a document where they were written, as one step, also from the answer of a chat", async () => {
+      const { history } = useDocumentStore.getState();
+      const before = places().length;
+
+      pasteText("Here it is:\n\n```text\n$left: 30;\n\n@group bank {\n  origin: 10 20;\n  title { text: \"Bank\"; position: $left 5; }\n}\nlogo { font: 4; }\n```\nTell me more.", { x: 500, y: 300 });
+      await vi.waitFor(() => expect(places()).toHaveLength(before + 2));
+
+      expect(places().slice(before)).toEqual(["title 40 25", "logo 0 0"]);
+      expect(useDocumentStore.getState().selection).toHaveLength(2);
+      expect(toasts.toasts).toEqual([]);
+
+      useDocumentStore.getState().undo();
+
+      expect(useDocumentStore.getState().history.present).toBe(history.present);
+    });
+
+    it("should tell that some of the text could not be read, and take no other text with braces for one", async () => {
+      const before = places().length;
+
+      pasteText("title { text: \"Bank\"; width: 30; }", null);
+      await vi.waitFor(() => expect(places()).toHaveLength(before + 1));
+
+      expect(toasts.toasts.map(toast => toast.description)).toEqual(["Some of the text could not be read. Paste it in the Text panel to see what is wrong with it."]);
+
+      pasteText("switch (a) { case 1: b(); }", null);
+      await vi.waitFor(() => expect(toasts.toasts).toHaveLength(2));
+
+      expect(places()).toHaveLength(before + 1);
+    });
+
     it("should say why a project or a document it cannot read is not pasted, such as one of another version", async () => {
       await copySelection();
 

@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ISheetChange } from "@satd/dsl";
 import type { IDocument, ITextDraw } from "@satd/model";
 
-import type { ISheetReading, ISheetSaid, ISheetTyping, ISheetWritten } from "../types/sheet.type.ts";
+import type { IReadSheet, ISheetReading, ISheetSaid, ISheetTyping, ISheetWritten } from "../types/sheet.type.ts";
 
 import { printSheet } from "@satd/dsl";
 import { ESeverity } from "@satd/model";
@@ -738,6 +738,20 @@ export function readDocument(source: string, name: string): TNullable<IDocument>
   const reading = readSheet(source);
 
   return reading.rules.length === 0 && reading.faults.some(fault => fault.severity === ESeverity.ERROR) ? null : toDocument(reading, name)[0];
+}
+
+/**
+ * @description
+ * Read the TextDraws of a text that was copied. The document and its own text stay as they are.
+ *
+ * @param source - The text
+ * @returns What was read, or null when it makes no TextDraw
+ */
+export function readCopied(source: string): TNullable<IReadSheet> {
+  const reading = readSheet(source);
+  const { textdraws } = toDocument(reading, "")[0];
+
+  return textdraws.length === 0 ? null : { textdraws, isPartial: reading.faults.some(fault => fault.severity === ESeverity.ERROR) };
 }
 
 /**

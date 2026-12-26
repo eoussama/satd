@@ -2,12 +2,13 @@ import type { TResult } from "@eoussama/core";
 
 import type { IOpenedFile } from "../types/file.type.ts";
 import type { IProject } from "../types/project.type.ts";
+import type { IReadSheet } from "../types/sheet.type.ts";
 
 import { toPlainSheet } from "../character/code.helper.ts";
 import { toUnfenced } from "../character/fence.helper.ts";
 import { toPlainName } from "../character/plain.helper.ts";
 import { SHEET_FILE } from "../consts/file.const.ts";
-import { SHEET_MAX_LENGTH } from "../consts/sheet.const.ts";
+import { SHEET_MAX_LENGTH, SHEET_SIGN } from "../consts/sheet.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { showSheet } from "../panel/sheet.helper.ts";
 import { createProject } from "../project/project.helper.ts";
@@ -68,6 +69,35 @@ export async function readSheetFile(file: Pick<IOpenedFile, "name" | "text">): P
   const document = engine.readDocument(source, toPlainName(file.name.slice(0, -SHEET_FILE.extension.length)));
 
   return document === null ? [new Error("There is no TextDraw in it that can be read."), null] : [null, createProject(document, { sheet: source })];
+}
+
+/**
+ * @description
+ * Hand over the TextDraws of a text that was copied, when it is the text of a document. What reads one is loaded only for a text that may be one.
+ *
+ * @param text - The text
+ * @param take - Takes what was read
+ * @returns A promise that settles with whether there is nothing more to say of the text: its TextDraws were handed over, or the user was told
+ * that what reads it could not be loaded. It is false when it is any other text.
+ */
+export async function takeSheetText(text: string, take: (read: IReadSheet) => void): Promise<boolean> {
+  if (!SHEET_SIGN.test(text) || text.length > SHEET_MAX_LENGTH) {
+    return false;
+  }
+
+  const engine = await loadEngine();
+
+  if (engine === null) {
+    return true;
+  }
+
+  const read = engine.readCopied(toSource(text));
+
+  if (read !== null) {
+    take(read);
+  }
+
+  return read !== null;
 }
 
 /**

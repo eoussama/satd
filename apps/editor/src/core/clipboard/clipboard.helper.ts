@@ -24,6 +24,7 @@ import { openScriptText } from "../import/source.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
 import { createProject, readDocumentValue, readProjectValue, serializeProject } from "../project/project.helper.ts";
+import { takeSheetText } from "../sheet/open.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { readStep } from "../tool/subject.helper.ts";
@@ -185,34 +186,15 @@ function toPlace(textdraws: ReadonlyArray<ITextDraw>, place: IPoint): IPoint {
 
 /**
  * @description
- * Paste the TextDraws a text of the clipboard holds, as one step, and select them.
- * They go with their middle to a place when there is one, and where they were copied otherwise.
- * Either way they are moved on a little for as long as one of them would lie right on a TextDraw that is there.
- * What was copied last in this tab is pasted in place of the text when the clipboard does not have it.
- * Pasted in the project they were copied from, they have what their code computed as far as it is still true of them.
- * A text that is Pawn code which creates TextDraws is shown in the dialog that imports, for the user to see what is in it first.
+ * Add TextDraws that were on the clipboard to the document, as one step, and select them
  *
- * @param clipboard - The text the clipboard holds
- * @param place - The place, in canvas units, or null for where they were copied
+ * @param textdraws - The TextDraws, at least one
+ * @param text - The text they were read from
+ * @param place - The place their middle goes to, in canvas units, or null for where they were copied
  */
-export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
-  const text = isWritten ? clipboard : copied?.text ?? clipboard;
-  const [error, textdraws] = readTextDraws(text);
+function insertPasted(textdraws: ReadonlyArray<ITextDraw>, text: string, place: TNullable<IPoint>): void {
   const { history, change } = useDocumentStore.getState();
   const document = history.present.state;
-
-  if (error !== null) {
-    notify(`The TextDraws on the clipboard could not be pasted. ${error.message}`, { tone: EToastTone.ERROR });
-
-    return;
-  }
-
-  if (textdraws.length === 0) {
-    void openScriptText(text).then(isTaken => isTaken || notify("There are no TextDraws on the clipboard."));
-
-    return;
-  }
-
   const offset = place === null ? { x: 0, y: 0 } : toPlace(textdraws, place);
   const moved = textdraws.map(textdraw => shiftTextDraw(textdraw, offset));
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
@@ -223,6 +205,60 @@ export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
 
   copyTraces(ids.flatMap(id => made.get(id) ?? []), textdraws.map(textdraw => textdraw.id), isOwn && copied !== null ? copied.read : {});
   change("Paste", () => next, null, ids);
+}
+
+/**
+ * @description
+ * Paste a text of the clipboard that holds no TextDraws as they are copied on the canvas: Pawn code that creates some is shown in the dialog
+ * that imports, and the ones of the text of a document are added where they were written, since a screen that was written is one of places.
+ * The user is told of any other text, and of a text of which something could not be read.
+ *
+ * @param text - The text
+ * @returns A promise that settles once it is pasted, or the user was told why it is not
+ */
+async function pasteWritten(text: string): Promise<void> {
+  const isTaken = await openScriptText(text) || await takeSheetText(text, ({ textdraws, isPartial }) => {
+    insertPasted(textdraws, text, null);
+
+    if (isPartial) {
+      notify("Some of the text could not be read. Paste it in the Text panel to see what is wrong with it.");
+    }
+  });
+
+  if (!isTaken) {
+    notify("There are no TextDraws on the clipboard.");
+  }
+}
+
+/**
+ * @description
+ * Paste the TextDraws a text of the clipboard holds, as one step, and select them.
+ * They go with their middle to a place when there is one, and where they were copied otherwise.
+ * Either way they are moved on a little for as long as one of them would lie right on a TextDraw that is there.
+ * What was copied last in this tab is pasted in place of the text when the clipboard does not have it.
+ * Pasted in the project they were copied from, they have what their code computed as far as it is still true of them.
+ * What was written, as Pawn code or as the text of a document, is taken for what it is.
+ *
+ * @param clipboard - The text the clipboard holds
+ * @param place - The place, in canvas units, or null for where they were copied
+ */
+export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
+  const text = isWritten ? clipboard : copied?.text ?? clipboard;
+  const [error, textdraws] = readTextDraws(text);
+
+  if (error !== null) {
+    notify(`The TextDraws on the clipboard could not be pasted. ${error.message}`, { tone: EToastTone.ERROR });
+
+    return;
+  }
+
+  if (textdraws.length === 0) {
+    void pasteWritten(text);
+
+    return;
+  }
+
+  insertPasted(textdraws, text, place);
 }
 
 /**

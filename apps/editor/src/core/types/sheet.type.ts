@@ -725,6 +725,25 @@ export interface ISheetListeners {
 
 /**
  * @description
+ * What was read of the text of a document that was copied
+ */
+export interface IReadSheet {
+
+  /**
+   * @description
+   * The TextDraws it makes, at least one
+   */
+  readonly textdraws: ReadonlyArray<ITextDraw>;
+
+  /**
+   * @description
+   * Whether something in it is wrong, and was left out
+   */
+  readonly isPartial: boolean;
+}
+
+/**
+ * @description
  * A field that shows the text of the document, and in which it is typed
  */
 export interface ISheetView {
