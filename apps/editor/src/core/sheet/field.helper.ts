@@ -7,6 +7,7 @@ import { indentLess, indentMore } from "@codemirror/commands";
 import { codeFolding, foldGutter, foldKeymap, indentOnInput, indentUnit } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
+import { createBraces } from "./brace.helper.ts";
 import { createColors } from "./colors.helper.ts";
 import { closeComments } from "./comment.helper.ts";
 import { createCompletion } from "./completion.helper.ts";
@@ -94,6 +95,7 @@ export function createSheetField(options: ISheetFieldOptions): Extension {
     TIPS,
     SAMPLE,
     closeComments,
+    createBraces(readLast),
     createCompletion(readKnowledge, readLast),
     EditorState.languageData.of(() => [{
       closeBrackets: { brackets: ["(", "{", "\""] },
