@@ -7,3 +7,11 @@ Its files are those of the part that is merged last. Every other unfinished part
 - `design.md`: how 0.2.0 is arranged and what it looks like
 - `hud/`: where the game and the SA-MP client put their own HUD and the chat on a screen of any size, checked against pictures of the game
 - `backgrounds/`: five backgrounds, see the note there
+
+## What is left
+
+1. Projects in tabs: merged onto master's state here, goes to master once every check passes.
+2. The panels in their new order and colors with a search over the layers, the preview as in the game, and guides dragged out of the rulers: built, each still to be reviewed and merged.
+3. The game's HUD and SA-MP's chat over the screen, with the five backgrounds: not begun, the rules and the pictures are here.
+4. The top bar, the strip with tabs that can be pinned, the toolbox, the code at the right, a tooltip on every button that shows only an icon: not begun, see `design.md`.
+5. A short first-use tour, groups, prefabs.
