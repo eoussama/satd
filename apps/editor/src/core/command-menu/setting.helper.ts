@@ -2,12 +2,14 @@ import type { TPanel } from "../enums/panel.enum.ts";
 import type { IMenuChoice, IMenuNumbers, IMenuOption, IMenuSwitch, TMenuControl } from "../types/menu.type.ts";
 import type { INumberLimits } from "../types/number.type.ts";
 import type { ISelectOption } from "../types/props/select-property.props.type.ts";
-import type { ICanvasSettings, IEditorSettings } from "../types/settings.type.ts";
+import type { ICanvasSettings, IEditorSettings, IHudSettings } from "../types/settings.type.ts";
 import type { IViewOptions } from "../types/view.type.ts";
 
+import { CHAT_PAGE_MAX, CHAT_PAGE_MIN } from "@satd/hud";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { findCommand, runCommand } from "../commands/command.helper.ts";
+import { HUD_CLIENT_OPTIONS, HUD_OFFERS } from "../consts/hud.const.ts";
 import { SCOPE_OPTIONS } from "../consts/options.const.ts";
 import { PANELS } from "../consts/panel.const.ts";
 import { ALIGN_TARGET_OPTIONS, CONFIRMATION_TITLES, RULER_UNIT_OPTIONS, SNAP_TARGET_TITLES, THEME_OPTIONS, WHEEL_ACTION_OPTIONS } from "../consts/setting-options.const.ts";
@@ -20,6 +22,7 @@ import { EPanel } from "../enums/panel.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
+import { showHudPart } from "../hud/parts.helper.ts";
 import { askSheetKeys, showSheet } from "../panel/sheet.helper.ts";
 import { formatNumber } from "../properties/number.helper.ts";
 import { readOutlineReason } from "../view/mode.helper.ts";
@@ -85,7 +88,7 @@ function toNumber(id: string, init: Pick<IMenuNumbers, "offers" | "trial"> & TSe
     example: "8",
     read: () => [read()],
     write: ([value = read()]) => write(value),
-    format: ([value = 0]) => `${formatNumber(value)} ${unit}${unit === "unit" && value !== 1 ? "s" : ""}`,
+    format: ([value = 0]) => `${formatNumber(value)} ${unit}${unit !== "px" && value !== 1 ? "s" : ""}`,
   };
 }
 
@@ -254,6 +257,18 @@ export const EDITOR_CONTROLS: Readonly<Record<keyof IEditorSettings, ReadonlyArr
 
     return toSwitch(`editor.confirmations.${confirmation}`, { title: label, place: PLACES.editor, words: "confirm, question, warning" }, () => read()[confirmation], isOn => setEditor({ confirmations: { ...read(), [confirmation]: isOn } }));
   }),
+};
+
+/**
+ * @description
+ * What sets what shows of the HUD of the game and of SA-MP over the screen. Whoever adds a setting is told by the type checker
+ * that it is to be set from the command menu too. The view menu has the parts as well.
+ */
+export const HUD_CONTROLS: Readonly<Record<keyof IHudSettings, ReadonlyArray<TMenuControl>>> = {
+  parts: HUD_OFFERS.map(({ part, title, words }) => toSwitch(`hud.parts.${part}`, { title, place: "What the game shows", words: `hud, ${words}`, twin: `hud.${part}` }, () => readMenuSettings().hud.parts[part], isOn => showHudPart(part, isOn))),
+  client: [toChoice("hud.client", { title: "HUD client", place: "What the game shows", words: "client, version, radar, map, hudscalefix, stretched", trial: beginSettingsTrial }, HUD_CLIENT_OPTIONS, () => readMenuSettings().hud.client, client => useSettingsStore.getState().setHud({ client }))],
+  chatLines: [toNumber("hud.chatLines", { title: "Chat lines", place: "What the game shows", words: "pagesize, page size, number of lines", unit: "line", trial: beginSettingsTrial }, { min: CHAT_PAGE_MIN, max: CHAT_PAGE_MAX, integer: true }, () => readMenuSettings().hud.chatLines, chatLines => useSettingsStore.getState().setHud({ chatLines }))],
+  typing: [toSwitch("hud.typing", { title: "Typing line", place: "What the game shows", words: "chat input, line one types in" }, () => readMenuSettings().hud.typing, typing => useSettingsStore.getState().setHud({ typing }))],
 };
 
 /**

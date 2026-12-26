@@ -1,7 +1,7 @@
 import type { TOverrides } from "@satd/keymap";
 
 import type { TPanel } from "../../enums/panel.enum.ts";
-import type { ICanvasSettings, IEditorSettings, ISettings } from "../settings.type.ts";
+import type { ICanvasSettings, IEditorSettings, IHudSettings, ISettings } from "../settings.type.ts";
 import type { IViewOptions } from "../view.type.ts";
 
 
@@ -65,6 +65,14 @@ export interface ISettingsState {
    * @param change - What of the editor changes
    */
   setEditor: (change: Partial<IEditorSettings>) => void;
+
+  /**
+   * @description
+   * Change what shows of the HUD and of SA-MP. A chat of a number of lines it cannot have is brought to the nearest one it can.
+   *
+   * @param change - What of it changes
+   */
+  setHud: (change: Partial<IHudSettings>) => void;
 
   /**
    * @description

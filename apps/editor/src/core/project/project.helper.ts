@@ -12,6 +12,7 @@ import { createCamera } from "@satd/viewport";
 import { CAMERA_REACH, PROJECT_VERSION } from "../consts/project.const.ts";
 import { MADE_NEWER } from "../consts/version.const.ts";
 import { readCustomEntries } from "../custom/entry.helper.ts";
+import { SCENE_NAME_MAX } from "../consts/scene.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { isDefaultExportSettings, readExportSettings } from "../export/settings.helper.ts";
 import { parseJson } from "../file/json.helper.ts";
@@ -93,7 +94,8 @@ function readCamera(value: unknown): TNullable<ICamera> {
  * Read what the game's screen shows behind the TextDraws from a value that is not trusted
  *
  * @param value - The value to read
- * @returns What the screen shows, or null if the value does not say one of the things a screen can show with a color
+ * @returns What the screen shows, or null if the value does not say one of the things a screen can show with a color.
+ * The name of a picture is taken as it is: a later version of the editor may have one this version does not.
  */
 function readBackground(value: unknown): TNullable<IBackground> {
   const kinds: ReadonlyArray<unknown> = Object.values(EBackground);
@@ -104,7 +106,9 @@ function readBackground(value: unknown): TNullable<IBackground> {
 
   const kind = Object.values(EBackground).find(known => known === value.kind) ?? EBackground.BLACK;
 
-  return Number.isInteger(value.color) && value.color >= 0 && value.color <= 0xFFFFFFFF ? { kind, color: value.color } : null;
+  const scene = typeof value.scene === "string" && value.scene !== "" && value.scene.length <= SCENE_NAME_MAX ? { scene: value.scene } : {};
+
+  return Number.isInteger(value.color) && value.color >= 0 && value.color <= 0xFFFFFFFF ? { kind, color: value.color, ...scene } : null;
 }
 
 /**
