@@ -207,6 +207,21 @@ describe("the text property", () => {
     expect(texts()[1]).toBe("Line one~n~Line two~n~Line three");
   });
 
+  it("should type no line break in the name of a texture, which Enter selects whole, and leave out one that is pasted with it", () => {
+    const input = field(["s"]);
+
+    act(() => input.focus());
+    input.setSelectionRange(3, 3);
+
+    expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
+    expect(texts()[2]).toBe("hud:radardisc");
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 13]);
+
+    fireEvent.change(input, { target: { value: "LD_SPAC:white\r\n" } });
+
+    expect(texts()[2]).toBe("LD_SPAC:white");
+  });
+
   it("should leave Enter to an input method that is composing what is typed", () => {
     const input = field(["b"]);
 
@@ -254,10 +269,15 @@ describe("the text property", () => {
     expect(screen.getByText("4 / 799")).toBeDefined();
   });
 
-  it("should say what Enter does", () => {
+  it("should say what Enter does, and of a sprite how a texture is named", () => {
     field(["a"]);
 
     expect(screen.getByText("Enter types ~n~, a new line")).toBeDefined();
+
+    cleanup();
+    field(["s"]);
+
+    expect(screen.getByText("Write it as library:texture")).toBeDefined();
   });
 
   describe("the sprites of a game whose files are known", () => {

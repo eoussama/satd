@@ -38,7 +38,8 @@ let stays = 0;
  * and everything typed in one stay in the field is one step.
  *
  * The game has no line break but its own token, so Enter types ~n~, and a line break that is pasted becomes one.
- * The name of a texture has no lines, and Enter types nothing in it.
+ * The text of a sprite has no lines: it names a texture. Enter selects it whole there, as in any field of one line,
+ * and a line break that is pasted along with a name is left out.
  * Under the field stands how many bytes the server is given of the text, of how many the game takes: 799, or 63 for the text of a sprite,
  * which names a texture. The count is shown as an error once it is over.
  * Texts that differ show as Mixed, and typing then gives one text to all.
@@ -84,12 +85,12 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
    * @param typed - The text as the field holds it
    */
   const apply = (typed: string): void => {
-    changeSelection(TEXT_FIELD.action, toSetEdit(TEXT_FIELD, typed.replace(/\r?\n/g, LINE_BREAK)), stayRef.current);
+    changeSelection(TEXT_FIELD.action, toSetEdit(TEXT_FIELD, typed.replace(/\r?\n/g, sprites ? "" : LINE_BREAK)), stayRef.current);
   };
 
   /**
    * @description
-   * Type the token of a line break on Enter, where the caret is, in place of what is selected, unless the text names textures,
+   * Type the token of a line break on Enter, where the caret is, in place of what is selected, or select the whole name of a texture,
    * and leave the field on Escape
    *
    * @param event - The key press
@@ -114,6 +115,8 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
     event.preventDefault();
 
     if (sprites) {
+      field.select();
+
       return;
     }
 
