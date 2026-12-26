@@ -61,6 +61,21 @@ test.describe("the game's files", () => {
       }
     });
 
+    test("the notice of the stage is one line in a low window, so that it leaves the stage to the TextDraws", async ({ page }) => {
+      const notice = page.getByRole("note", { name: "Outline view" });
+
+      for (const width of [1440, 1024, 720]) {
+        await page.setViewportSize({ width, height: 450 });
+        await expect.poll(async () => (await notice.boundingBox())!.height).toBeLessThan(32);
+        await expect(notice.getByRole("button", { name: "Game files" })).toBeInViewport({ ratio: 1 });
+        await expect(notice.getByRole("button", { name: "Dismiss" })).toBeInViewport({ ratio: 1 });
+
+        // Nothing of its line is cut off, on the narrowest stage as well.
+        await expect(notice.locator("p:visible")).toContainText("Outline view.");
+        expect(await notice.locator("p:visible").evaluate(words => words.scrollWidth <= words.clientWidth)).toBe(true);
+      }
+    });
+
     test("the settings say why the files are asked for, and offer every way to give them", async ({ page }) => {
       const dialog = await openSettings(page, "Game files");
 

@@ -261,6 +261,9 @@
    the editor gives the focus to by itself, so a nudge would frame the canvas. A field shows one whenever it is typed in. */
 @custom-variant focus-visible (&:focus-visible:is(:where(input, textarea), :where([data-keyboard] *)));
 
+/* A window with little height to give away, as one of a laptop at a zoom of 200% */
+@custom-variant low (@media (max-height: 35rem));
+
 /* Where the frame of the focus lies and what color it has are for the one thing they are set on, and not for what is in it */
 @property --frame-offset {
   syntax: "<length>";

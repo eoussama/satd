@@ -29,6 +29,12 @@ describe("the notice of the stage", () => {
     expect(screen.getByRole("note").textContent).toContain("This is the outline view. SATD ships nothing of the game's");
   });
 
+  it("should have it in few words as well, for a low window", () => {
+    mount();
+
+    expect(screen.getByRole("note").textContent).toContain("Outline view. The game view needs your game files.");
+  });
+
   it("should offer the way to hand the game's files over, which opens the settings on them", () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Game files" }));

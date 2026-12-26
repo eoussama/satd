@@ -24,9 +24,19 @@ const TEXTS = {
 
 /**
  * @description
+ * The same in the few words a low window has the room for, after the name of the view
+ */
+const SHORT_TEXTS = {
+  [EOutlineReason.NO_GAME]: "The game view needs your game files.",
+  [EOutlineReason.NO_WEBGL]: "The game view needs WebGL2.",
+} as const;
+
+/**
+ * @description
  * What the stage says, once, when it shows the document in outline and the user did not choose that:
  * why, and for want of the game's files the way to hand them over. It lies over the top of the stage, under the ruler,
  * since the toasts come up at the bottom. On a stage too narrow for one row the button goes under the words.
+ * In a low window, where that would hide half the stage, it is one line of few words, and the one word the status bar has for it on a stage too narrow for them.
  * Sent away, it does not come back, on this visit or the next: the status bar goes on saying which view shows.
  * It says nothing when the user chose the outline view, nothing in the game view, and nothing while the graphics card
  * paints nothing for a moment, which the status bar says.
@@ -42,15 +52,20 @@ function StageNotice(): JSX.Element | null {
   }
 
   return (
-    <div data-slot="stage-notice" role="note" aria-label="Outline view" className="absolute top-8 left-1/2 z-10 grid w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-edge bg-popover py-1.5 pr-1.5 pl-3 text-xs shadow-md @md:grid-cols-[minmax(0,1fr)_auto_auto]">
-      <p className="max-w-104 text-pretty">{TEXTS[reason]}</p>
+    <div data-slot="stage-notice" role="note" aria-label="Outline view" className="absolute top-8 left-1/2 z-10 grid w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-edge bg-popover py-1.5 pr-1.5 pl-3 text-xs shadow-md @md:grid-cols-[minmax(0,1fr)_auto_auto] low:flex low:max-w-[calc(100%-0.5rem)] low:gap-1 low:py-0.5 low:pr-0.5 low:pl-2">
+      <p className="max-w-104 text-pretty low:hidden">{TEXTS[reason]}</p>
+
+      <p className="hidden min-w-0 truncate low:block">
+        Outline
+        <span className="sr-only @md:not-sr-only">{` view. ${SHORT_TEXTS[reason]}`}</span>
+      </p>
 
       {reason === EOutlineReason.NO_GAME && (
         <Button size="sm" className="row-start-2 justify-self-start @md:row-start-auto" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>Game files</Button>
       )}
 
       <Tooltip>
-        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Dismiss" className="col-start-2 row-start-1 self-start @md:col-start-auto @md:row-start-auto @md:self-center" onClick={() => useNoticeStore.getState().dismiss(reason)} />}>
+        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Dismiss" className="col-start-2 row-start-1 self-start low:self-center @md:col-start-auto @md:row-start-auto @md:self-center" onClick={() => useNoticeStore.getState().dismiss(reason)} />}>
           <X className="size-3.5" />
         </TooltipTrigger>
 
