@@ -59,7 +59,8 @@ interface IMenuChange {
  * It is as tall as the headers of the panels, and stands in line with them. It is only there while several projects are open:
  * for one the name in the top bar says it all, and the canvas has the room.
  *
- * The tabs share the room there is, down to a least width, and then the strip scrolls. The one that is on never leaves it.
+ * The tabs share the room there is, down to a least width, and then the strip scrolls. The one that is on never leaves it, and is all of it
+ * where that is narrower than a tab, so that its cross is there to press.
  *
  * - A press goes to a tab, and a drag takes it to another place. A finger scrolls the strip, and goes to the tab it taps.
  * - The cross and the middle button close a tab, and the widths wait for the pointer to leave then, so that the next cross is where the last one was.
@@ -363,7 +364,7 @@ function TabStrip(): JSX.Element {
             <div
               ref={scrollerRef}
               data-slot="tab-scroller"
-              className="relative min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="@container relative min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               style={{ width: tabs.length * TAB_MAX_WIDTH }}
               onWheel={onWheel}
               onContextMenuCapture={onContextMenu}
@@ -371,7 +372,7 @@ function TabStrip(): JSX.Element {
             />
           )}
         >
-          <div className="relative h-full" style={{ minWidth: tabs.length * TAB_MIN_WIDTH }}>
+          <div className="relative h-full" style={{ minWidth: `calc(${tabs.length} * min(${TAB_MIN_WIDTH}px, 100cqw))` }}>
             <div
               ref={listRef}
               role="tablist"
