@@ -41,16 +41,27 @@ test.describe("the panels", () => {
     await expect(page.getByRole("status")).toBeVisible();
   });
 
-  test("collapse from the button in their header, and leave their room to the stage", async ({ page }) => {
+  test("collapse from the top bar, and leave their room to the stage", async ({ page }) => {
     const layers = page.getByRole("complementary", { name: "Layers" });
     const stage = page.getByRole("main");
     const before = await widthOf(stage);
 
-    await layers.getByRole("button", { name: "Toggle layers panel" }).click();
+    // The top bar has the button. One in the panel is only there where the panel lies over the stage.
+    await expect(layers.getByRole("button", { name: "Toggle layers panel" })).toBeHidden();
+    await page.getByRole("banner").getByRole("button", { name: "Toggle layers panel" }).click();
 
     await expect(layers).toBeHidden();
     expect(await widthOf(stage)).toBe(before + 264);
     expect((await stage.boundingBox())!.x).toBe(0);
+  });
+
+  test("have a button of their own to collapse them in a window so narrow that they lie over the stage", async ({ page }) => {
+    await page.setViewportSize({ width: 600, height: 700 });
+
+    const properties = page.getByRole("complementary", { name: "Properties" });
+
+    await properties.getByRole("button", { name: "Toggle properties panel" }).click();
+    await expect(properties).toBeHidden();
   });
 
   test("collapse and open again from the top bar, where the button shows whether the panel is open", async ({ page }) => {
@@ -74,8 +85,8 @@ test.describe("the panels", () => {
     const layers = page.getByRole("complementary", { name: "Layers" });
     const toggle = page.getByRole("banner").getByRole("button", { name: "Toggle layers panel" });
 
-    await layers.getByRole("button", { name: "Toggle layers panel" }).focus();
-    await page.keyboard.press("Enter");
+    await layers.getByRole("tab", { name: "Layers" }).focus();
+    await page.keyboard.press("ControlOrMeta+Shift+1");
 
     await expect(layers).toBeHidden();
     await expect(toggle).toBeFocused();
