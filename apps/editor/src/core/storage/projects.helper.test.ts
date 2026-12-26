@@ -8,7 +8,7 @@ import { DATABASE_NAME, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { createProject, serializeProject } from "../project/project.helper.ts";
 import { closeDatabase, openDatabase } from "./database.helper.ts";
-import { deleteProject, listProjects, parseAsideProject, parseProjectRecord, readProject, readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "./projects.helper.ts";
+import { deleteProject, hasProject, listProjects, parseAsideProject, parseProjectRecord, readProject, readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "./projects.helper.ts";
 
 
 
@@ -281,6 +281,23 @@ describe("the projects the browser keeps", () => {
       fake.refused = new DOMException("The operation is insecure.", "SecurityError");
 
       expect((await listProjects())[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
+    });
+  });
+
+  describe("looking for a project", () => {
+    it("should find what is kept under its id, whether it can be read or not", async () => {
+      await writeProject("one", SPEEDOMETER, 1000);
+      await plant("two", { ...toProjectRecord("two", MENU, 2000), version: 9 });
+
+      expect(await hasProject("one")).toEqual([null, true]);
+      expect(await hasProject("two")).toEqual([null, true]);
+      expect(await hasProject("three")).toEqual([null, false]);
+    });
+
+    it("should say that the browser keeps nothing when it does", async () => {
+      fake.refused = new DOMException("The operation is insecure.", "SecurityError");
+
+      expect((await hasProject("one"))[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
     });
   });
 

@@ -11,7 +11,7 @@ import { GAME_INDEX_VERSION } from "../consts/game.const.ts";
 import { DATABASE_NAME, GAME_STORE } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { closeDatabase } from "./database.helper.ts";
-import { addGameFiles, clearGame, parseGameIndex, readGameFile, readGameFolder, readGameIndex, toKeptFile, writeGameFiles, writeGameFolder } from "./game.helper.ts";
+import { addGameFiles, clearGame, parseGameIndex, readGameFile, readGameFolder, readGameIndex, removeGameFiles, toKeptFile, writeGameFiles, writeGameFolder } from "./game.helper.ts";
 
 
 
@@ -165,6 +165,23 @@ describe("the game as the browser keeps it", () => {
       expect(await addGameFiles([MODEL])).toEqual([null, null]);
       expect(await readGameIndex()).toEqual([null, null]);
       expect((await readGameFile(MODEL.path))[1]).toBeUndefined();
+    });
+  });
+
+  describe("files that are let go of", () => {
+    it("should be gone with what the index tells of them, and leave the others as they were", async () => {
+      await writeGameFiles(INDEX, [DATA, SHEETS], true);
+      await addGameFiles([MODEL]);
+      expect(await removeGameFiles([MODEL.path, "models/none.dff"])).toEqual([null, null]);
+
+      expect(await readGameIndex()).toEqual([null, INDEX]);
+      expect((await readGameFile(MODEL.path))[1]).toBeUndefined();
+      expect((await readGameFile(DATA.path))[1]).toBeDefined();
+    });
+
+    it("should be no failure when nothing is kept of the game", async () => {
+      expect(await removeGameFiles([MODEL.path])).toEqual([null, null]);
+      expect(await readGameIndex()).toEqual([null, null]);
     });
   });
 
