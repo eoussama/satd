@@ -29,7 +29,7 @@ function Stage(): JSX.Element {
   const id = useId();
 
   return (
-    <main data-area="stage" className="@container relative flex min-w-0 flex-1">
+    <main data-area="stage" className="@container relative flex min-w-0 flex-1 max-sm:focus-within:z-30">
       <ContextMenu onOpenChange={noteCanvasMenu}>
         <ContextMenuTrigger
           render={(

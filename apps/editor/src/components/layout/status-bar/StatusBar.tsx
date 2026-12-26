@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { revealFocused } from "../../../core/utils/reveal.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import IssueCount from "../../issues/issue-count/IssueCount.tsx";
 import SaveStatus from "../../project/save-status/SaveStatus.tsx";
@@ -26,7 +27,7 @@ function StatusBar(): JSX.Element {
   const textdraws = `${count} ${count === 1 ? "TextDraw" : "TextDraws"}`;
 
   return (
-    <footer data-area="status-bar" className="box-content flex h-6 shrink-0 items-center justify-between gap-4 border-t bg-panel px-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums max-sm:h-auto max-sm:min-h-6 max-sm:overflow-x-auto max-sm:*:shrink-0 max-sm:[scrollbar-width:thin]">
+    <footer data-area="status-bar" onFocus={revealFocused} className="box-content flex h-6 shrink-0 items-center justify-between gap-4 border-t bg-panel px-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums max-sm:h-auto max-sm:min-h-6 max-sm:overflow-x-auto max-sm:*:shrink-0 max-sm:scroll-px-2 max-sm:[scrollbar-width:thin]">
       <div className="flex min-w-0 items-center gap-2">
         {/* What is selected is told by the announcer, in more words than how many. */}
         <span role="status" aria-live="off">{selected > 0 ? `${textdraws}, ${selected} selected` : textdraws}</span>

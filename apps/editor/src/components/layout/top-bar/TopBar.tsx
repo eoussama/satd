@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import { Braces, Hand, PanelLeft, PanelRight, Redo2, Settings, Undo2 } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
+import { revealFocused } from "../../../core/utils/reveal.ts";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
 import { Separator } from "../../ui/separator.tsx";
 import DocumentMenu from "../document-menu/DocumentMenu.tsx";
@@ -31,7 +32,7 @@ import ZoomControl from "../zoom-control/ZoomControl.tsx";
  */
 function TopBar(): JSX.Element {
   return (
-    <header data-area="top-bar" className="box-content grid h-10 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-panel px-1.5 max-sm:flex max-sm:h-auto max-sm:min-h-10 max-sm:overflow-x-auto max-sm:*:shrink-0 max-sm:[scrollbar-width:thin]">
+    <header data-area="top-bar" onFocus={revealFocused} className="box-content grid h-10 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-panel px-1.5 max-sm:flex max-sm:h-auto max-sm:min-h-10 max-sm:overflow-x-auto max-sm:*:shrink-0 max-sm:scroll-px-2 max-sm:[scrollbar-width:thin]">
       <div className="flex min-w-0 items-center gap-1">
         <div className="flex shrink-0 items-center gap-2 pr-2 pl-1.5">
           <img className="block size-5" src="./favicon.svg" alt="" width="20" height="20" draggable={false} />

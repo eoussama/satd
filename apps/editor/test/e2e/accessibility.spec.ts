@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import type { ITextDraw } from "@satd/model";
 
 import { expect, test } from "@playwright/test";
@@ -5,7 +6,7 @@ import { createTextDraw, EFont } from "@satd/model";
 
 import { buildGameFiles } from "../../src/test/game.ts";
 import { buildModelFiles } from "../../src/test/models.ts";
-import { expectAccessible } from "./helpers/access.helper.ts";
+import { expectAccessible, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openPawn, openText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
@@ -29,6 +30,21 @@ const KINDS: ReadonlyArray<ITextDraw> = [
  * Every screen and every dialog of the editor, read by axe: a control with no name, a role that is not what a thing does, a state that is not said
  * and words that do not stand out from what they are on fail here. What is on the canvas itself is a picture, which axe cannot read.
  */
+
+/**
+ * @description
+ * Read whether a dialog has to be scrolled sideways, and whether it is in the window
+ *
+ * @param dialog - The dialog
+ * @returns How many pixels of it lie beside what shows, and whether the window holds all of its frame
+ */
+async function readOverflow(dialog: Locator): Promise<{ readonly sideways: number; readonly isInWindow: boolean }> {
+  const sideways = await dialog.evaluate(element => element.scrollWidth - element.clientWidth);
+  const { x, y, width, height } = (await dialog.boundingBox())!;
+  const window = dialog.page().viewportSize()!;
+
+  return { sideways, isInWindow: x >= 0 && y >= 0 && x + width <= window.width && y + height <= window.height };
+}
 
 test.describe("every screen, for everybody", () => {
   test.beforeEach(async ({ page }) => {
@@ -235,4 +251,73 @@ test.describe("every screen, for everybody", () => {
     await expectAccessible(page, "the game's files, once they were read");
     await removeFolder(game);
   });
+
+  test("holds with the colors of a contrast theme, where what is selected, on and gone to is still told apart", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active", colorScheme: "dark" });
+    await setTextDraws(page, KINDS);
+    await layer(page, "Title").click();
+
+    const background = (locator: Locator): Promise<string> => locator.evaluate(element => element.ownerDocument.defaultView!.getComputedStyle(element).backgroundColor);
+    const panel = page.getByRole("complementary", { name: "Properties" });
+
+    expect(await background(layer(page, "Title"))).not.toBe(await background(layer(page, "Panel")));
+    expect(await background(page.getByRole("tab", { name: "Layers" }))).not.toBe(await background(page.getByRole("tab", { name: /^Issues/ })));
+    expect(await background(panel.getByRole("switch", { name: "Proportional" }))).not.toBe(await background(panel.getByRole("switch", { name: "Use box" })));
+
+    // A color that is content is still the color it is.
+    await expect(panel.getByRole("button", { name: "Pick the color", exact: true }).locator("span")).toHaveCSS("background-color", "rgb(225, 225, 225)");
+
+    await page.keyboard.press("Tab");
+    expect((await readStop(page))?.isFramed).toBe(true);
+    await expectAccessible(page, "the editor in a contrast theme");
+  });
+
+  test("holds in a window zoomed to four times its size, where nothing is lost or lies over something else", async ({ page }) => {
+    await setTextDraws(page, KINDS);
+    await page.getByRole("note", { name: "Outline view" }).getByRole("button", { name: "Dismiss" }).click();
+    await page.setViewportSize({ width: 320, height: 256 });
+
+    await page.getByRole("button", { name: /^Document/ }).focus();
+
+    // The bars scroll along with the keyboard, and the panel it is in lies over the other.
+    const stops = await walk(page);
+
+    expect(stops.filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
+    expect(stops.map(stop => stop.name)).toEqual(expect.arrayContaining([expect.stringMatching(/^button Settings/), expect.stringMatching(/^application Canvas/), expect.stringMatching(/^listbox Layers/)]));
+
+    const dialog = await openSettings(page);
+
+    for (const name of ["Shortcuts", "Canvas", "Editor", "Game files", "About"]) {
+      await dialog.getByRole("tab", { name }).press("Enter");
+      await expect(dialog.getByRole("tabpanel", { name })).toBeVisible();
+      expect(await readOverflow(dialog), name).toEqual({ sideways: 0, isInWindow: true });
+    }
+
+    await page.keyboard.press("Escape");
+
+    for (const [shortcut, name] of [["ControlOrMeta+e", "Export to Pawn"], ["ControlOrMeta+i", "Import from Pawn"], ["ControlOrMeta+Shift+e", "Export as a picture"]] as const) {
+      await page.keyboard.press(shortcut);
+      await expect(page.getByRole("dialog", { name })).toBeVisible();
+      expect(await readOverflow(page.getByRole("dialog", { name })), name).toEqual({ sideways: 0, isInWindow: true });
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name })).toBeHidden();
+    }
+  });
+
+  for (const [width, height] of [[1024, 700], [720, 450]] as const) {
+    test(`keeps a toast off the dialog under it in a window of ${width} by ${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+
+      const dialog = await openSettings(page, "Canvas");
+
+      await dialog.getByRole("button", { name: "Reset settings" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: /^Reset/ }).click();
+      await expect(toast(page, "Settings reset")).toBeVisible();
+
+      const [under, over] = [(await dialog.boundingBox())!, (await toast(page, "Settings reset").boundingBox())!];
+
+      expect(over.y).toBeGreaterThanOrEqual(under.y + under.height);
+      expect(over.y + over.height).toBeLessThanOrEqual(height);
+    });
+  }
 });
