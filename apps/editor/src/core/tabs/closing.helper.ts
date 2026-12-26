@@ -29,6 +29,12 @@ const closing = new Set<string>();
 
 /**
  * @description
+ * What settles once the tabs that were asked for to be opened again are
+ */
+let reopening: Promise<boolean> = Promise.resolve(false);
+
+/**
+ * @description
  * Get ready to let go of a project that is open: what the browser has yet to keep of it is kept,
  * and its file is settled, which the user may stop at. Changes the browser could not keep, and no file has, would be lost
  * with its tab: the user is asked to save them to a file first, whatever the settings say of asking.
@@ -221,7 +227,7 @@ export async function openClosed(tab: IClosedTab, index?: number): Promise<boole
  *
  * @returns A promise that settles with whether its project shows
  */
-export async function reopenTab(): Promise<boolean> {
+async function reopenLast(): Promise<boolean> {
   const { closed, shelve } = useTabsStore.getState();
   const tab = closed.at(-1);
 
@@ -237,4 +243,17 @@ export async function reopenTab(): Promise<boolean> {
   }
 
   return isShown;
+}
+
+/**
+ * @description
+ * Open the tab that was closed last again, after those that were asked for before it: whoever asks twice in a row has two of them back,
+ * however long the first takes to be read
+ *
+ * @returns A promise that settles with whether its project shows
+ */
+export async function reopenTab(): Promise<boolean> {
+  reopening = reopening.then(reopenLast, reopenLast);
+
+  return reopening;
 }

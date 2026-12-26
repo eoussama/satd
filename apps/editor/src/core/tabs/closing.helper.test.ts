@@ -277,6 +277,15 @@ describe("closing a tab", () => {
       expect(await reopenTab()).toBe(false);
     });
 
+    it("should have two back for two that are asked for at once", async () => {
+      await closeTab("two");
+      await closeTab("three");
+
+      expect(await Promise.all([reopenTab(), reopenTab(), reopenTab()])).toEqual([true, true, false]);
+      expect(readTabNames()).toEqual(["one", "two", "three"]);
+      expect(readOnTab()).toBe("two");
+    });
+
     it("should have it as the browser keeps it when another window changed it since", async () => {
       addToTab("b");
       await closeTab();
