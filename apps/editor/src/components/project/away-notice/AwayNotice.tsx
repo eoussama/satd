@@ -7,6 +7,7 @@ import { useEffect, useId, useRef } from "react";
 import { EAway } from "../../../core/enums/away.enum.ts";
 import { goOnHere, saveLeftover } from "../../../core/project/handover.helper.ts";
 import { closeTab } from "../../../core/tabs/closing.helper.ts";
+import { pinTab } from "../../../core/tabs/pin.helper.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
@@ -50,6 +51,7 @@ function AwayNotice(): TNullable<JSX.Element> {
   const id = useProjectStore(state => state.id);
   const name = useDocumentStore(state => state.history.present.state.name);
   const isTabbed = useTabsStore(state => state.tabs.length > 1);
+  const isPinned = useTabsStore(state => state.tabs.some(tab => tab.id === id && tab.isPinned));
   const goRef = useRef<HTMLButtonElement>(null);
   const textId = useId();
 
@@ -64,6 +66,15 @@ function AwayNotice(): TNullable<JSX.Element> {
       goRef.current?.focus();
     }
   }, [away, id]);
+
+  /**
+   * @description
+   * Leave the project to the other window, with its tab. One that is pinned is unpinned first, which the button says.
+   */
+  const onClose = (): void => {
+    pinTab(id, false);
+    void closeTab();
+  };
 
   if (away === null) {
     return null;
@@ -95,7 +106,7 @@ function AwayNotice(): TNullable<JSX.Element> {
               )
             : (
                 <>
-                  <Button variant="outline" onClick={() => void closeTab()}>{isTabbed ? "Close tab" : "New project"}</Button>
+                  <Button variant="outline" onClick={onClose}>{isPinned ? "Unpin and close tab" : isTabbed ? "Close tab" : "New project"}</Button>
                   <Button ref={goRef} onClick={() => void goOnHere()}>Go on here</Button>
                 </>
               )}

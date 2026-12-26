@@ -8,7 +8,7 @@ import { codeField, openText, readCode, readText, TEXT_FIELD } from "./helpers/c
 import { addTextDraw, property, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { beOnSystem, compose, paste, pressKey, typeAs } from "./helpers/keyboard.helper.ts";
 import { activeRow, command, menuField, openMenu } from "./helpers/menu.helper.ts";
-import { openEditor, openSettings, pickFromDocumentMenu, renameDocument, withoutFilePickers } from "./helpers/project.helper.ts";
+import { onTab, openEditor, openSettings, pickFromMenu, renameDocument, withoutFilePickers } from "./helpers/project.helper.ts";
 
 
 
@@ -57,7 +57,7 @@ async function readFirst(page: Page): Promise<string | undefined> {
  * @returns A promise that settles once the button was clicked
  */
 async function togglePanel(page: Page): Promise<void> {
-  await page.getByRole("banner").getByRole("button", { name: "Toggle text panel" }).click();
+  await page.getByRole("button", { name: "Code", exact: true }).click();
 }
 
 /**
@@ -287,12 +287,12 @@ test.describe("what is pasted", () => {
   });
 
   test("is a name of a project with its quotes, its dashes and its letters, and plain spaces", async ({ page }) => {
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await page.getByRole("menuitem", { name: /^Rename/ }).click();
     await paste(page, "\u201CE\u0301cran\u201D\u00A0\u2014 v2\u200B");
     await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("button", { name: "Document \u201C\u00C9cran\u201D \u2014 v2" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("\u201C\u00C9cran\u201D \u2014 v2");
 
     // It is the same name where it is given in the command menu, which takes a straight quote for a curly one everywhere else.
     await command(page, "rename the project", /^Rename the project/);
@@ -300,9 +300,9 @@ test.describe("what is pasted", () => {
     await paste(page, "L\u2019\u00E9cran\u00A0\u2013 v3\u200B");
     await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("button", { name: "Document L\u2019\u00E9cran \u2013 v3" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("L\u2019\u00E9cran \u2013 v3");
 
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await openMenu(page);
     await paste(page, "l\u2019\u00E9cran");
     await expect(activeRow(page)).toHaveAccessibleName(/^L\u2019\u00E9cran \u2013 v3/);
@@ -322,7 +322,7 @@ test.describe("what is pasted", () => {
   });
 
   test("is a script that was copied from a page, and one with the bytes of the game's letters is left as it is", async ({ page }) => {
-    await pickFromDocumentMenu(page, /^Import from Pawn/);
+    await pickFromMenu(page, /^Import from Pawn/);
     await expect(codeField(page)).toBeFocused();
     await paste(page, "a\u00A0= TextDrawCreate(1.0,\u00A02.0, \u201CIt\u2019s\u00A0on\u201D);");
 
@@ -344,14 +344,14 @@ test.describe("what a file holds", () => {
   });
 
   test("is the text it was written as, for one that PowerShell saved and that a Mac named", async ({ page }) => {
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
 
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: /^Open file/ }).click()]);
 
     await chooser.setFiles({ name: "E\u0301cran.tds", mimeType: "text/plain", buffer: Buffer.from("\uFEFFtitle {\r\n  text: \"\u00C9t\u00E9\";\r\n}\r\n", "utf16le") });
 
     await expect.poll(async () => readTextDraws(page)).toMatchObject([{ name: "title", text: "\u00C9t\u00E9" }]);
-    await expect(page.getByRole("button", { name: "Document \u00C9cran" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("\u00C9cran");
     expect(await readText(page)).toBe("title {\n  text: \"\u00C9t\u00E9\";\n}\n");
   });
 
