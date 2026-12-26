@@ -29,6 +29,12 @@ interface IPlace {
    * Whether it is in a part of the editor, and not in something that opens over it and gives the focus back by itself
    */
   readonly isInArea: boolean;
+
+  /**
+   * @description
+   * The dialog it is in, or null when it is in none
+   */
+  readonly dialog: TNullable<Element>;
 }
 
 /**
@@ -56,7 +62,9 @@ function toPlace(element: Element): IPlace {
     root = root === bound ? null : root.parentElement;
   }
 
-  return { element, path, isInArea: bound?.matches("[data-area]") === true };
+  const isInArea = bound?.matches("[data-area]") === true;
+
+  return { element, path, isInArea, dialog: isInArea ? null : bound };
 }
 
 /**
@@ -104,7 +112,7 @@ export function keepFocus(): () => void {
    */
   const onFocus = (event: FocusEvent): void => {
     // What a dialog takes from something that just went away in it is not where the focus was.
-    if (place !== null && !isReachable(place.element) && place.path.some(({ root }) => root === event.target)) {
+    if (place !== null && place.dialog === event.target && !isReachable(place.element)) {
       return;
     }
 
@@ -120,7 +128,7 @@ export function keepFocus(): () => void {
     const { activeElement } = document;
 
     // A dialog takes the focus itself where something in it loses it, which is no better than the page: its keyboard starts over as well.
-    const isLost = activeElement === null || activeElement === document.body || activeElement === lost.element || lost.path.some(({ root }) => root === activeElement);
+    const isLost = activeElement === null || activeElement === document.body || activeElement === lost.element || activeElement === lost.dialog;
 
     place = null;
 
