@@ -251,6 +251,18 @@ describe("placeTextDraws", () => {
       expect(place(textdraws, homes)).toEqual([["td", null], ["td", "In the script it is in another td, new PlayerText:td. Only new Text:td is declared."]]);
     });
 
+    it("should say how each is declared, and nothing where they differ in what they start with alone", () => {
+      const shared = (declaration: string): string | null | undefined => {
+        const one = read("new Text:td;\ntd = TextDrawCreate(1.0, 2.0, \"A\");", "a");
+        const other = read(`${declaration};\nMake() { td = TextDrawCreate(1.0, 2.0, "B"); }`, "b");
+
+        return place([...one.textdraws, ...other.textdraws], { ...one.homes, b1: { ...other.homes.b1 as IPawnHome, turn: 1 } })[1]?.[1];
+      };
+
+      expect(shared("static Text:td = Text:-1")).toBe("In the script it is in another td, static Text:td. Only new Text:td is declared.");
+      expect(shared("new Text:td = Text:-1")).toBe("The script creates another TextDraw in td before this one, which takes its place there.");
+    });
+
     it("should be two where they do not have the same places, the second for the player of its own function", () => {
       const { homes, textdraws } = read("new PlayerText:hud[MAX_PLAYERS][9];\nA(id) { new Text:td = TextDrawCreate(1.0, 2.0, \"A\"); hud[id][0] = CreatePlayerTextDraw(id, 1.0, 2.0, \"C\"); }\nB(pid) { new PlayerText:td[2]; td[1] = CreatePlayerTextDraw(pid, 1.0, 2.0, \"B\"); }");
 

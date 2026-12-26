@@ -35,8 +35,8 @@ export const EPawnIssueCode = {
 
   /**
    * @description
-   * Code is written under the names of a script, and the script has none for the TextDraw: it was made since, it is a copy,
-   * or it is no longer of the kind the script keeps. It is kept in a free place of an array of the script,
+   * Code is written under the names of a script, and the TextDraw cannot have one: it was made since, it is a copy,
+   * it is no longer of the kind the script keeps, or its variable is another one of a name the code can declare only once. It is kept in a free place of an array of the script,
    * or in a variable of its own. Which it is, is told in the message.
    */
   ADDED_TEXTDRAW: "added-textdraw",
@@ -50,7 +50,8 @@ export const EPawnIssueCode = {
 
   /**
    * @description
-   * A script keeps several TextDraws in one variable, one after the other. The variable holds the last one that is created.
+   * A script keeps several TextDraws in one variable, one after the other, or in several variables of one name, of which the code declares one.
+   * The variable holds the last one that is created.
    */
   SHARED_VARIABLE: "shared-variable",
 

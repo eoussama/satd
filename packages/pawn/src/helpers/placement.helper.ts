@@ -197,15 +197,24 @@ function findKnown(design: ReadonlyArray<ITextDraw>, homes: Readonly<Record<stri
 
 /**
  * @description
+ * Leave out of a declaration what it gives its variable to start with
+ *
+ * @param declaration - The declaration, such as new Text:td = Text:INVALID_TEXT_DRAW
+ * @returns What stands before that, such as new Text:td
+ */
+function toBare(declaration: string): string {
+  return declaration.replace(/\s*=[\s\S]*$/, "");
+}
+
+/**
+ * @description
  * Tell how many places a declaration gives its variable, which is all that code that names one of them has to agree with
  *
  * @param declaration - The declaration
  * @returns The sizes with their brackets and without their spaces, an empty text for a plain variable
  */
 function toSizes(declaration: string): string {
-  const [declared = ""] = declaration.split("=", 1);
-
-  return declared.replace(/^[^[]*/, "").replaceAll(/\s/g, "");
+  return toBare(declaration).replace(/^[^[]*/, "").replaceAll(/\s/g, "");
 }
 
 /**
@@ -417,8 +426,10 @@ function explain(one: IKept | undefined, declaration: TNullable<string>): string
 function tellShared(one: IKept, isTaken: boolean, declaration: TNullable<string>): TNullable<IPawnIssue> {
   const { home, parts: { variable }, textdraw: { id } } = one;
 
-  if (home.declaration !== null && declaration !== null && home.declaration !== declaration) {
-    return createPawnIssue(EPawnIssueCode.SHARED_VARIABLE, `In the script it is in another ${variable}, ${home.declaration}. Only ${declaration} is declared.`, id);
+  const [own, written] = [toBare(home.declaration ?? ""), toBare(declaration ?? "")];
+
+  if (own !== "" && written !== "" && own !== written) {
+    return createPawnIssue(EPawnIssueCode.SHARED_VARIABLE, `In the script it is in another ${variable}, ${own}. Only ${written} is declared.`, id);
   }
 
   return isTaken ? createPawnIssue(EPawnIssueCode.SHARED_VARIABLE, `The script creates another TextDraw in ${home.handle} before this one, which takes its place there.`, id) : null;
