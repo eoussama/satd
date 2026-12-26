@@ -34,6 +34,14 @@ describe("a project", () => {
       expect(project.editor).toEqual({ hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 }, background, hoverColor: 0xFF000080, customs: [], export: null, sheet: null });
     });
 
+    it("should keep the name of the picture of San Andreas it is laid over, one this version does not have included, and no name that is none", () => {
+      const read = (scene: unknown): unknown => parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { background: { kind: "picture", color: 255, scene } } }))[1]?.editor.background;
+
+      expect(read("desert")).toEqual({ kind: EBackground.PICTURE, color: 0xFF, scene: "desert" });
+      expect(read("liberty-city")).toEqual({ kind: EBackground.PICTURE, color: 0xFF, scene: "liberty-city" });
+      expect([read(""), read(7), read("x".repeat(65)), read(null)]).toEqual(Array.from({ length: 4 }).fill({ kind: EBackground.PICTURE, color: 0xFF }));
+    });
+
     it("should have nothing hidden, nothing locked, no screen, no camera, no background, no hover color, no custom model and nothing said of how it is exported unless told", () => {
       expect(createProject(DOCUMENT).editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, hoverColor: null, customs: [], export: null, sheet: null });
     });

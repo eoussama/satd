@@ -70,6 +70,35 @@ SOFTWARE.`,
 
 /**
  * @description
+ * Where the licenses lie of what is in the repository and comes with a text of its own: the letters the chat is written with,
+ * and the pictures of San Andreas, which are gone from the notices once their folder is
+ */
+const LICENSE_PLACES = { letters: "node_modules/@satd/hud/LICENSE-letters.txt", pictures: "public/backgrounds/licenses" } as const;
+
+/**
+ * @description
+ * Read the licenses of what is in the repository under a license of its own
+ *
+ * @param root - The folder of the app
+ * @returns A promise that settles with a notice for each. The first line of a text says what it is of.
+ */
+export async function readOwnNotices(root: string): Promise<ReadonlyArray<INotice>> {
+  const pictures = await readdir(join(root, LICENSE_PLACES.pictures)).catch(() => []);
+  const texts = await Promise.all(pictures.toSorted().map(async file => readFile(join(root, LICENSE_PLACES.pictures, file), "utf8")));
+  const letters = await readFile(join(root, LICENSE_PLACES.letters), "utf8");
+
+  return [
+    { name: "The letters of the chat", license: "OFL-1.1", text: letters.trim() },
+    ...texts.map((text) => {
+      const [name = "", ...rest] = text.split("\n");
+
+      return { name, license: "", text: rest.join("\n").trim() };
+    }),
+  ];
+}
+
+/**
+ * @description
  * Find the folder of the package a file belongs to, the innermost one: pnpm keeps a package in a folder of packages of its own
  *
  * @param file - The path of the file, with whatever a bundler puts before or after it
@@ -136,7 +165,7 @@ export function notices(): Plugin {
       const files = Object.values(bundle).flatMap(output => output.type === "chunk" ? Object.keys(output.modules) : output.originalFileNames.map(file => join(root, file)));
       const folders = new Set([...files.flatMap(file => findPackage(file) ?? []), ...HIDDEN_PACKAGES.map(name => join(root, "node_modules", name))]);
 
-      this.emitFile({ type: "asset", fileName: NOTICES_FILE, source: writeNotices([...await Promise.all(Array.from(folders, readNotice)), ...COPIED]) });
+      this.emitFile({ type: "asset", fileName: NOTICES_FILE, source: writeNotices([...await Promise.all(Array.from(folders, readNotice)), ...await readOwnNotices(root), ...COPIED]) });
     },
   };
 }

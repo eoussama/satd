@@ -94,7 +94,7 @@ describe("the export as a picture", () => {
 
     act(() => usePictureStore.getState().show({} as IBackdropPicture));
 
-    expect(screen.getByText(/^Your picture lies behind/)).toBeDefined();
+    expect(screen.getByText(/^The picture lies behind/)).toBeDefined();
   });
 
   it("should offer the target screen of the project first, whatever it is", async () => {
