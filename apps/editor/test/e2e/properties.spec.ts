@@ -186,6 +186,23 @@ test.describe("the properties", () => {
     expect(await readSteps(page)).toBe(1);
   });
 
+  test("bring what is wrong with a color into view, where its field is at the lower edge of the panel", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await addTextDraw(page, "Model preview");
+
+    const color = property(page, "Color");
+    const panel = page.getByRole("complementary", { name: "Properties" });
+
+    await color.fill("red");
+    await page.keyboard.press("Enter");
+
+    await expect.poll(async () => {
+      const [said, around] = [await page.getByRole("alert").boundingBox(), await panel.boundingBox()];
+
+      return said !== null && around !== null && said.y + said.height <= around.y + around.height;
+    }).toBe(true);
+  });
+
   test("step a number with the arrow keys, more with Shift and less with Alt, a run of presses one step", async ({ page }) => {
     await addTextDraw(page, "Text");
     await property(page, "Letter size Y").focus();
