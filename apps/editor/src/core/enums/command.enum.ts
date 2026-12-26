@@ -553,6 +553,24 @@ export const ECommand = {
 
   /**
    * @description
+   * Have the editor as light or as dark as the system is
+   */
+  THEME_AUTO: "view.theme-auto",
+
+  /**
+   * @description
+   * Have the editor dark
+   */
+  THEME_DARK: "view.theme-dark",
+
+  /**
+   * @description
+   * Have the editor light
+   */
+  THEME_LIGHT: "view.theme-light",
+
+  /**
+   * @description
    * Turn the hand tool on or off, with which a drag pans the canvas
    */
   HAND_TOOL: "tool.hand",

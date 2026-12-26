@@ -42,6 +42,7 @@ import { SELECT_STEP_COMMANDS } from "../commands/select-step.command.ts";
 import { sendBackwardCommand } from "../commands/send-backward.command.ts";
 import { sendToBackCommand } from "../commands/send-to-back.command.ts";
 import { settingsCommand } from "../commands/settings.command.ts";
+import { THEME_COMMANDS } from "../commands/theme.command.ts";
 import { toggleAlignTargetCommand } from "../commands/toggle-align-target.command.ts";
 import { toggleGridCommand } from "../commands/toggle-grid.command.ts";
 import { TOGGLE_HIDDEN_SCOPE_COMMANDS } from "../commands/toggle-hidden-scope.command.ts";
@@ -131,5 +132,6 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   toggleGridCommand,
   toggleRulersCommand,
   toggleSnappingCommand,
+  ...THEME_COMMANDS,
   handToolCommand,
 ];
