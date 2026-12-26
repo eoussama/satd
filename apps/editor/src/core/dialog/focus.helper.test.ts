@@ -18,6 +18,12 @@ describe("what a dialog gives the focus to first", () => {
     expect(findFirstFocus()).toBe(document.querySelector("textarea"));
   });
 
+  it("should be what is marked in what opens beside a field too", () => {
+    document.body.innerHTML = "<div data-slot=\"popover-content\" data-open><button>None</button><button data-first-focus>3</button></div>";
+
+    expect(findFirstFocus()).toBe(document.querySelector("[data-first-focus]"));
+  });
+
   it("should be left to the dialog when nothing is marked, or what is cannot have the focus", () => {
     expect(findFirstFocus()).toBe(true);
 

@@ -332,6 +332,18 @@ test.describe("the editor without a mouse", () => {
     expect((await readStop(page))?.name).not.toContain("Text of the document");
   });
 
+  test("opens the colors of a vehicle at the one it has, and goes through them with the arrow keys", async ({ page }) => {
+    await setTextDraws(page, [createTextDraw({ id: "Car", name: "Car", font: EFont.PREVIEW, text: "_", textSize: { x: 96, y: 96 }, preview: { model: 411, vehicleColors: [3, -1] } })]);
+    await press(page, "n");
+    await page.getByRole("button", { name: "Pick vehicle color 1" }).focus();
+    await press(page, "Enter");
+    await expect(page.getByRole("option", { name: "3", exact: true })).toBeFocused();
+    await press(page, "ArrowDown", "ArrowRight", "Enter");
+    expect((await readTextDraw(page, "Car")).preview.vehicleColors).toEqual([20, -1]);
+    await press(page, "Escape");
+    await expect(page.getByRole("button", { name: "Pick vehicle color 1" })).toBeFocused();
+  });
+
   test("turns a list of choices, a switch and a slider with the keys the pattern of each has", async ({ page }) => {
     await setTextDraws(page, [createTextDraw({ id: "Title", name: "Title", text: "Hi" })]);
     await press(page, "n");

@@ -19,7 +19,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * The palette of the 256 colors SA-MP and open.mp paint vehicles with, each with its number on it, in the order of the numbers
  * and sixteen to a row, with the way to set none beside what the color under the pointer or the focus is.
  * The color that is set is marked. A click sets one and leaves the palette open, so that several can be tried on the model.
- * It is one stop of the Tab key, and the arrow keys go through the colors.
+ * It is one stop of the Tab key, which has the focus first where a color is set, and the arrow keys go through the colors.
  *
  * @param props - The vehicle palette props
  * @returns The rendered palette
@@ -83,6 +83,7 @@ function VehiclePalette(props: IVehiclePaletteProps): JSX.Element {
             type="button"
             role="option"
             data-color={number}
+            data-first-focus={number === marked || undefined}
             aria-selected={number === marked}
             aria-description={formatVehicleColor(shown)}
             tabIndex={number === focused ? 0 : -1}
