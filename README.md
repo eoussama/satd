@@ -30,7 +30,7 @@ Version 0.1.0 is a rewrite. The concept it replaces, from when the project was c
 - **Every property** a TextDraw has on either server, with pickers for the models, by name and with their pictures, the sprites and the vehicle colors.
 - **Pawn code** for SA-MP and for open.mp, live beside the canvas, copied, or downloaded as a script. The code of an existing script is read back, with what it computes kept as it was written, and goes out again under the script's own variables.
 - **Text.** A screen can be [written as text](docs/dsl.md) beside the canvas, and each follows the other. A [guide](docs/ai.md), which the panel of the text copies, has an AI chat write screens in it, and its answer is pasted back as it is.
-- **One search for everything.** Ctrl+K, or ⌘K on a Mac, finds whatever the editor does and sets by typing what it is called, and does it from there.
+- **One search for everything.** Ctrl+K, or ⌘K on a Mac, finds whatever the editor does and sets by typing what it is called, and does it from there. Ctrl+F, or ⌘F, finds a layer by its name, by what it says, or by what it is.
 - **What would go wrong**, said while you work: a text the client refuses, a limit of the server, a name that does not compile.
 - **Projects** kept in the browser and saved to files, several of them open at once on tabs of their own, pictures of a screen, shortcuts of your own, a dark look and a light one. It can be installed as an app, and once opened it works with no network.
 
