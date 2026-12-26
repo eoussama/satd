@@ -21,6 +21,7 @@ import StageNotice from "../stage-notice/StageNotice.tsx";
  * A right click opens its menu, which is about the TextDraw it is on, or about the place where there is none.
  * Beside it, over its top, stands what the stage has to say once: that it shows the document in outline, and why.
  * That is no part of the canvas, so that a click on it is not a click on the canvas.
+ * In a window so narrow that the panels lie over it, it lies over them once the keyboard goes to it, and not for a click on what shows of it.
  *
  * @returns The rendered stage
  */
@@ -29,7 +30,7 @@ function Stage(): JSX.Element {
   const id = useId();
 
   return (
-    <main data-area="stage" className="@container relative flex min-w-0 flex-1 max-sm:focus-within:z-30">
+    <main data-area="stage" className="@container relative flex min-w-0 flex-1 max-md:in-data-keyboard:focus-within:z-30">
       <ContextMenu onOpenChange={noteCanvasMenu}>
         <ContextMenuTrigger
           render={(

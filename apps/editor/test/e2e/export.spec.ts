@@ -8,7 +8,7 @@ import { EAccentStyle, EFloatStyle, EPawnTarget, ESetterPolicy, EVariableShape, 
 
 import { codeField, SCRIPT_FIELD } from "./helpers/code.helper.ts";
 import { layer, readSelection, setTextDraws } from "./helpers/document.helper.ts";
-import { closeSettings, openEditor, openSettings, pickFromDocumentMenu, recordShortcut, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { closeSettings, openEditor, openSettings, pickFromMenu, recordShortcut, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
 
@@ -22,13 +22,13 @@ const TEXTDRAWS = VALUES.map(value => createTextDraw({ id: value.name, ...value 
 
 /**
  * @description
- * Open the dialog that writes the project as Pawn code, from the document menu
+ * Open the dialog that writes the project as Pawn code, from the File menu
  *
  * @param page - The page the editor is on
  * @returns A promise that settles once the dialog shows
  */
 async function openExport(page: Page): Promise<void> {
-  await pickFromDocumentMenu(page, /^Export to Pawn/);
+  await pickFromMenu(page, /^Export to Pawn/, "Export");
   await expect(page.getByRole("dialog", { name: "Export to Pawn" })).toBeVisible();
 }
 
@@ -96,7 +96,7 @@ test.describe("the export to Pawn", () => {
 
     // Another project is written as every new one is.
     await page.keyboard.press("Escape");
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await setTextDraws(page, VALUES);
     await openExport(page);
 

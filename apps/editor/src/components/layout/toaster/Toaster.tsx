@@ -4,6 +4,7 @@ import { Toast as ToastPrimitive } from "@base-ui/react/toast";
 import { CircleAlert } from "lucide-react";
 import { EToastTone } from "../../../core/enums/toast-tone.enum.ts";
 import { Toast, ToastAction, ToastClose, ToastDescription, ToastViewport } from "../../ui/toast.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 
 
@@ -44,7 +45,11 @@ function Toaster(): JSX.Element {
           {toast.type === EToastTone.ERROR && <CircleAlert className="text-destructive" />}
           <ToastDescription />
           <ToastAction />
-          <ToastClose />
+
+          <Tooltip>
+            <TooltipTrigger render={<ToastClose />} />
+            <TooltipContent side="top">Dismiss</TooltipContent>
+          </Tooltip>
         </Toast>
       ))}
     </ToastViewport>

@@ -11,7 +11,7 @@ import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.t
 import { paste } from "./helpers/keyboard.helper.ts";
 import { expectPainted, SCREEN, show } from "./helpers/paint.helper.ts";
 import { waitForDrawing } from "./helpers/pixels.helper.ts";
-import { openEditor, pickFromDocumentMenu } from "./helpers/project.helper.ts";
+import { openEditor, pickFromMenu } from "./helpers/project.helper.ts";
 import { paintReference } from "./helpers/reference.helper.ts";
 import { readStage } from "./helpers/stores.helper.ts";
 
@@ -123,7 +123,7 @@ test.describe("a text that ends in a space", () => {
 
   test("is exported without the space for either server, and one with nothing in it as an underscore", async ({ page }) => {
     await setTextDraws(page, [{ name: "A", text: "Hello " }, { name: "B", text: "" }, { name: "C", text: "   " }]);
-    await pickFromDocumentMenu(page, /^Export to Pawn/);
+    await pickFromMenu(page, /^Export to Pawn/, "Export");
 
     const dialog = page.getByRole("dialog", { name: "Export to Pawn" });
 
@@ -139,7 +139,7 @@ test.describe("a text that ends in a space", () => {
   });
 
   test("is told of when it is imported, and keeps the space it has in the code", async ({ page }) => {
-    await pickFromDocumentMenu(page, /^Import from Pawn/);
+    await pickFromMenu(page, /^Import from Pawn/);
     await expect(codeField(page)).toBeFocused();
     await paste(page, "a = TextDrawCreate(1.0, 2.0, \"Hello \");");
 

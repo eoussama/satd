@@ -5,7 +5,7 @@ import type { IPoint } from "@satd/viewport";
 import type { TTextDrawKind } from "../core/enums/textdraw-kind.enum.ts";
 import type { IDocumentState } from "../core/types/state/document-state.type.ts";
 import type { IToolState } from "../core/types/state/tool-state.type.ts";
-import type { IDragView } from "../core/types/tool.type.ts";
+import type { ICarried, IDragView, IPicked, TPickedKind } from "../core/types/tool.type.ts";
 
 import { create } from "zustand";
 
@@ -23,6 +23,24 @@ export const useToolStore = create<IToolState>((set, get) => ({
    * The kind of TextDraw the next drag or click on the canvas draws, or null while a press selects, moves and resizes
    */
   tool: null,
+
+  /**
+   * @description
+   * What was picked last for the tools that draw a sprite and a model preview
+   */
+  picked: { sprite: null, preview: null },
+
+  /**
+   * @description
+   * The kind whose picker is open beside the toolbox, or null while none is
+   */
+  picker: null,
+
+  /**
+   * @description
+   * What the pointer carries from the toolbox or out of a picker, or null while it carries nothing
+   */
+  carried: null,
 
   /**
    * @description
@@ -68,14 +86,48 @@ export const useToolStore = create<IToolState>((set, get) => ({
 
   /**
    * @description
-   * Take up a tool that draws, or put it down
+   * Take up a tool that draws, or put it down. The picker of any other closes with that.
    *
    * @param tool - The kind of TextDraw it draws, or null to put down the one that is taken up
    */
   take(tool: TNullable<TTextDrawKind>): void {
-    if (tool !== get().tool) {
-      set({ tool });
+    const { picker, tool: before } = get();
+
+    if (tool !== before) {
+      set({ tool, picker: picker === tool ? picker : null });
     }
+  },
+
+  /**
+   * @description
+   * Take what was picked for a tool, which it draws from then on
+   *
+   * @param picked - What was picked
+   */
+  pick(picked: Partial<IPicked>): void {
+    set({ picked: { ...get().picked, ...picked } });
+  },
+
+  /**
+   * @description
+   * Open the picker of a tool beside the toolbox, or close the one that is open
+   *
+   * @param kind - The kind it picks for, or null to close it
+   */
+  openPicker(kind: TNullable<TPickedKind>): void {
+    if (kind !== get().picker) {
+      set({ picker: kind });
+    }
+  },
+
+  /**
+   * @description
+   * Take what the pointer carries, or that it carries nothing anymore
+   *
+   * @param carried - What it carries, or null
+   */
+  carry(carried: TNullable<ICarried>): void {
+    set({ carried });
   },
 
   /**
