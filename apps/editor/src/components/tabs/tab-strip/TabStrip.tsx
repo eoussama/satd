@@ -36,6 +36,25 @@ const MIDDLE_BUTTON = 1;
 
 /**
  * @description
+ * What the menu tells of itself as it is about to open or close
+ */
+interface IMenuChange {
+
+  /**
+   * @description
+   * What it does so for
+   */
+  readonly event: Event;
+
+  /**
+   * @description
+   * Keeps it as it is
+   */
+  readonly cancel: () => void;
+}
+
+/**
+ * @description
  * The strip of tabs over the stage: a tab for each project that is open, and the button that starts a new one.
  * It is as tall as the headers of the panels, and stands in line with them. It is only there while several projects are open:
  * for one the name in the top bar says it all, and the canvas has the room.
@@ -45,7 +64,7 @@ const MIDDLE_BUTTON = 1;
  * - A press goes to a tab, and a drag takes it to another place. A finger scrolls the strip, and goes to the tab it taps.
  * - The cross and the middle button close a tab, and the widths wait for the pointer to leave then, so that the next cross is where the last one was.
  * - A double click renames the project, in place.
- * - A right click opens the menu of the tab, once its project is on.
+ * - A right click opens the menu of the tab, once its project is on, and so does a finger that rests on it.
  * - By keyboard it is a list of tabs as WAI-ARIA has it: the arrow keys, Home and End go through them, Enter and the space bar go to the project,
  *   Delete closes it and F2 renames it.
  *
@@ -180,8 +199,6 @@ function TabStrip(): JSX.Element {
     }
   };
 
-
-
   /**
    * @description
    * Rename the project whose tab is double-clicked. Two clicks on the cross close two tabs.
@@ -201,27 +218,58 @@ function TabStrip(): JSX.Element {
    * Go to the tab a menu is asked for on, before it opens: what is in it is done to the project that is on.
    * A project that is still to be read has its menu asked for again once it is there. Beside the tabs there is none.
    *
+   * @param target - What the menu is asked for on
+   * @param x - How far from the left of the window it is asked for, in CSS pixels
+   * @param y - How far from its top
+   * @returns True if the menu can open right away, false when it is not to
+   */
+  const prepareMenu = (target: TNullable<EventTarget>, x: number, y: number): boolean => {
+    const tab = findTab(target);
+
+    if (tab === null) {
+      return false;
+    }
+
+    const going = goToTab(tab.dataset.tab ?? "");
+    const isThere = tab.dataset.tab === useProjectStore.getState().id;
+
+    if (!isThere) {
+      void going.then(isShown => isShown && tab.dispatchEvent(new window.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y })));
+    }
+
+    return isThere;
+  };
+
+  /**
+   * @description
+   * Hear of a menu being asked for with the mouse or a key, before the menu does
+   *
    * @param event - What asks for the menu
    */
   const onContextMenu = (event: MouseEvent<HTMLDivElement>): void => {
-    const { clientX, clientY } = event;
-    const tab = findTab(event.target);
-    const id = tab?.dataset.tab ?? "";
-
-    if (tab === null) {
+    if (!prepareMenu(event.target, event.clientX, event.clientY)) {
       event.preventDefault();
       event.stopPropagation();
-
-      return;
     }
+  };
 
-    if (id === useProjectStore.getState().id) {
-      return;
+  /**
+   * @description
+   * Hear of the menu opening for a finger that rests on the strip, which nothing asks for that is heard before
+   *
+   * @param isOpen - Whether it opens
+   * @param details - What it opens for, and what keeps it from opening
+   */
+  const onMenuChange = (isOpen: boolean, details: IMenuChange): void => {
+    const { event } = details;
+
+    if (isOpen && "touches" in event) {
+      const [{ clientX, clientY } = { clientX: 0, clientY: 0 }] = Array.from((event as TouchEvent).touches);
+
+      if (!prepareMenu(event.target, clientX, clientY)) {
+        details.cancel();
+      }
     }
-
-    event.preventDefault();
-    event.stopPropagation();
-    void goToTab(id).then(isShown => isShown && tab.dispatchEvent(new window.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX, clientY })));
   };
 
   /**
@@ -304,7 +352,7 @@ function TabStrip(): JSX.Element {
 
   return (
     <div data-area="tabs" className={cn("flex h-8.25 shrink-0 bg-panel shadow-[inset_0_-1px_0_var(--border)]", away !== null && "relative z-50")}>
-      <ContextMenu>
+      <ContextMenu onOpenChange={onMenuChange}>
         <ContextMenuTrigger
           render={(
             <div
@@ -329,8 +377,6 @@ function TabStrip(): JSX.Element {
               onMouseDown={onMouseDown}
               onMouseUp={onMouseUp}
               onClick={onClick}
-
-
               onDoubleClick={onDoubleClick}
               onKeyDown={onKeyDown}
             >
