@@ -42,4 +42,11 @@ export interface ICommandButtonProps {
    * The tooltip is centered under the button unless given.
    */
   align?: TSide;
+
+  /**
+   * @description
+   * Whether it shows that what its command toggles is on, which it does unless told not to.
+   * A button that is only there while that is on, as the one that closes a panel is, has nothing to show.
+   */
+  toggles?: boolean;
 }

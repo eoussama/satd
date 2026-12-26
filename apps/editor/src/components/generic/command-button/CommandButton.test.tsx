@@ -107,6 +107,12 @@ describe("the command button", () => {
     expect(tool.getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("should not say that what it toggles is on when it is told not to", () => {
+    render(<CommandButton command={ECommand.TOGGLE_LAYERS} toggles={false}><Undo2 /></CommandButton>);
+
+    expect(screen.getByRole("button", { name: "Toggle layers panel" }).hasAttribute("aria-pressed")).toBe(false);
+  });
+
   it("should be the smaller button when asked", () => {
     render(
       <>
