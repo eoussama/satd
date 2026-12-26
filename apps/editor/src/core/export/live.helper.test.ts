@@ -1,0 +1,322 @@
+import type { ITextDraw } from "@satd/model";
+
+import { createDocument, createTextDraw } from "@satd/model";
+import { EPawnTarget, exportPawn } from "@satd/pawn";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useScriptStore } from "../../state/script.state.ts";
+import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES } from "../consts/export.const.ts";
+import { EReach } from "../enums/reach.enum.ts";
+import { holdScript, readScript } from "./live.helper.ts";
+
+
+
+/**
+ * @description
+ * How long a frame is, in milliseconds
+ */
+const FRAME = 17;
+
+let releases: Array<() => void> = [];
+
+/**
+ * @description
+ * Show the code, for the length of a test
+ *
+ * @returns Shows it no more
+ */
+function hold(): () => void {
+  const release = holdScript();
+
+  releases.push(release);
+
+  return release;
+}
+
+/**
+ * @description
+ * Read the TextDraws of the document as it is now
+ *
+ * @returns The TextDraws
+ */
+function textdraws(): ReadonlyArray<ITextDraw> {
+  return useDocumentStore.getState().history.present.state.textdraws;
+}
+
+/**
+ * @description
+ * Read the code that shows
+ *
+ * @returns The code, or null while none does
+ */
+function shown(): string | null {
+  return useScriptStore.getState().script?.code ?? null;
+}
+
+/**
+ * @description
+ * Give the document some TextDraws
+ *
+ * @param count - How many
+ */
+function fill(count: number): void {
+  useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: Array.from({ length: count }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}` })) }));
+}
+
+/**
+ * @description
+ * Move every TextDraw in the drag that goes on
+ *
+ * @param x - Where to, across the canvas
+ */
+function drag(x: number): void {
+  useDocumentStore.getState().updateGesture(document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, position: { ...textdraw.position, x } })) }));
+}
+
+/**
+ * @description
+ * Have everything take longer than the canvas may wait, as in a long script or on a slow machine
+ *
+ * @returns Has things take no time again
+ */
+function slowDown(): () => void {
+  let time = performance.now();
+  const clock = vi.spyOn(performance, "now").mockImplementation(() => time += 20);
+
+  return () => clock.mockRestore();
+}
+
+describe("the code that follows the document", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    fill(3);
+  });
+
+  afterEach(() => {
+    releases.forEach(release => release());
+    releases = [];
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("should be there at once where it is shown, and be written nowhere else", () => {
+    expect(shown()).toBeNull();
+
+    hold();
+
+    expect(shown()).toBe(exportPawn(textdraws()).code);
+  });
+
+  it("should be written for as long as anybody shows it, and no longer", () => {
+    const [first, second] = [hold(), hold()];
+
+    first();
+    first();
+    fill(4);
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toBe(exportPawn(textdraws()).code);
+
+    fill(5);
+    second();
+    vi.advanceTimersByTime(WRITING_DELAY);
+
+    expect(shown()).toBeNull();
+  });
+
+  it("should follow a drag with every frame, and be what it was when the drag is given up", () => {
+    hold();
+
+    const before = shown();
+
+    useDocumentStore.getState().beginGesture("Move");
+    drag(12);
+    drag(14);
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toContain("t2 = TextDrawCreate(14.0, 0.0,");
+
+    useDocumentStore.getState().cancelGesture();
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toBe(before);
+  });
+
+  it("should follow an undo, an option and another project", () => {
+    hold();
+    fill(4);
+    useDocumentStore.getState().undo();
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toBe(exportPawn(textdraws()).code);
+
+    useExportStore.getState().setPawn({ target: EPawnTarget.SAMP, functions: true });
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toBe(exportPawn(textdraws(), { target: EPawnTarget.SAMP, functions: true }).code);
+
+    useProjectStore.getState().open("other");
+    useDocumentStore.getState().open(createDocument({ name: "Other", textdraws: [createTextDraw({ id: "a", name: "a" })] }));
+    useExportStore.getState().open(null);
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toBe(exportPawn(textdraws()).code);
+    expect(useScriptStore.getState().script?.project).toBe("other");
+  });
+
+  it("should not be written again for what changes nothing of it, such as a name of the document or what is selected", () => {
+    hold();
+
+    const { script } = useScriptStore.getState();
+
+    useDocumentStore.getState().change("Rename", document => ({ ...document, name: "Bank" }));
+    useDocumentStore.getState().select(["t1"]);
+    useExportStore.getState().setPicture({ scale: 2 });
+    vi.advanceTimersByTime(WRITING_DELAY);
+
+    expect(useScriptStore.getState().script).toBe(script);
+  });
+
+  it("should be of what is selected alone when that is asked for, and of all while nothing is", () => {
+    hold();
+    useScriptStore.getState().setReach(EReach.SELECTED);
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toBe(exportPawn(textdraws()).code);
+    expect(useScriptStore.getState().script?.picked).toBeNull();
+
+    useDocumentStore.getState().select(["t2", "t0"]);
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toBe(exportPawn([textdraws()[0]!, textdraws()[2]!]).code);
+    expect(useScriptStore.getState().script?.picked).toEqual(["t2", "t0"]);
+  });
+
+  it("should list what could not be written under what the TextDraw is called", () => {
+    useDocumentStore.getState().change("Rename", document => ({ ...document, textdraws: [createTextDraw({ id: "a", name: "my td" })] }));
+    hold();
+
+    expect(useScriptStore.getState().notes).toMatchObject([{ id: "a", name: "my td", message: expect.stringContaining("exported as my_td") }]);
+  });
+
+  describe("that takes a while to write", () => {
+    it("should wait for the drag to end, and say that it is behind until then", () => {
+      fill(LONG_SCRIPT + 1);
+
+      const restore = slowDown();
+
+      hold();
+      restore();
+
+      const before = shown();
+
+      useDocumentStore.getState().beginGesture("Move");
+      drag(12);
+      vi.advanceTimersByTime(WRITING_DELAY * 4);
+
+      expect(shown()).toBe(before);
+      expect(useScriptStore.getState().isBehind).toBe(true);
+
+      useDocumentStore.getState().commitGesture();
+
+      expect(shown()).toBe(before);
+
+      vi.advanceTimersByTime(WRITING_DELAY);
+
+      expect(shown()).toBe(exportPawn(textdraws()).code);
+      expect(useScriptStore.getState().isBehind).toBe(false);
+    });
+
+    it("should be behind no more once the drag is given up, with nothing to write", () => {
+      fill(LONG_SCRIPT + 1);
+
+      const restore = slowDown();
+
+      hold();
+      restore();
+
+      const { script } = useScriptStore.getState();
+
+      useDocumentStore.getState().beginGesture("Move");
+      drag(12);
+      useDocumentStore.getState().cancelGesture();
+
+      expect(useScriptStore.getState().isBehind).toBe(false);
+
+      vi.advanceTimersByTime(WRITING_DELAY);
+
+      expect(useScriptStore.getState().script).toBe(script);
+    });
+
+    it("should be written once nothing is typed for a moment, and be live again once it turns out to be quick", () => {
+      fill(LONG_SCRIPT + 1);
+
+      const restore = slowDown();
+
+      hold();
+      restore();
+      useExportStore.getState().setPawn({ functions: true });
+      vi.advanceTimersByTime(WRITING_DELAY - 1);
+      useExportStore.getState().setPawn({ functionName: "Hud" });
+      vi.advanceTimersByTime(WRITING_DELAY - 1);
+
+      expect(shown()).toBe(exportPawn(textdraws()).code);
+
+      vi.advanceTimersByTime(1);
+
+      expect(shown()).toContain("CreateGlobalHud()");
+
+      useExportStore.getState().setPawn({ functionName: "Menu" });
+      vi.advanceTimersByTime(FRAME);
+
+      expect(shown()).toContain("CreateGlobalMenu()");
+    });
+
+    it("should stay live in a short script the first times it is slow, and wait when it goes on being so", () => {
+      const restore = slowDown();
+
+      hold();
+      useDocumentStore.getState().beginGesture("Move");
+
+      for (let count = 1; count < WRITING_MISSES; count++) {
+        drag(count);
+        vi.advanceTimersByTime(FRAME * 12);
+
+        expect(shown()).toContain(`TextDrawCreate(${count}.0, 0.0,`);
+      }
+
+      drag(100);
+      vi.advanceTimersByTime(FRAME * 12);
+
+      expect(shown()).not.toContain("TextDrawCreate(100.0, 0.0,");
+      expect(useScriptStore.getState().isBehind).toBe(true);
+
+      useDocumentStore.getState().commitGesture();
+      vi.advanceTimersByTime(WRITING_DELAY);
+      restore();
+
+      expect(shown()).toContain("TextDrawCreate(100.0, 0.0,");
+    });
+  });
+
+  describe("that is copied or downloaded", () => {
+    it("should be the code as everything is now, though it shows nowhere", () => {
+      expect(readScript().code).toBe(exportPawn(textdraws()).code);
+      expect(shown()).toBeNull();
+    });
+
+    it("should bring the code that shows up to date with it", () => {
+      hold();
+      useExportStore.getState().setPawn({ target: EPawnTarget.SAMP });
+
+      const { code } = readScript();
+
+      expect(code).toBe(exportPawn(textdraws(), { target: EPawnTarget.SAMP }).code);
+      expect(shown()).toBe(code);
+      expect(readScript()).toBe(useScriptStore.getState().script);
+    });
+  });
+});

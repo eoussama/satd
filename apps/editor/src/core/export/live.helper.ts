@@ -1,0 +1,239 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { ILiveScript, IScriptSource } from "../types/script.type.ts";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useScriptStore } from "../../state/script.state.ts";
+import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES, WRITING_SHARE, WRITING_SLICE } from "../consts/export.const.ts";
+import { getSelectedTextDraws } from "../document/selection.helper.ts";
+import { EReach } from "../enums/reach.enum.ts";
+import { toNotes, writeScript } from "./script.helper.ts";
+
+
+
+/*
+ * How the Pawn code stays what the document is.
+ *
+ * It is written here and nowhere else, for whoever shows it: the panel beside the canvas and the dialog that exports it say the same,
+ * and what is copied and downloaded is what they say. While it shows nowhere nothing is written.
+ *
+ * - A change is written in the next frame, while a drag goes on too. The time that takes is kept to a tenth of what there is,
+ *   so a screen of 60 TextDraws has its code with every frame, and one of a few hundred several times a second.
+ * - Code that takes longer than the canvas may wait, time after time, is written once the change is over: a drag has ended,
+ *   and nothing was typed for a moment. Until then the store says that the code is behind.
+ */
+
+/**
+ * @description
+ * How many show the code now
+ */
+let holders = 0;
+
+/**
+ * @description
+ * Stops the listening, while somebody shows the code
+ */
+let stop: TNullable<() => void> = null;
+
+/**
+ * @description
+ * The frame the code is written in next, or null while none waits
+ */
+let frame: TNullable<number> = null;
+
+/**
+ * @description
+ * The wait for a change to be over, while there is one
+ */
+let resting: TNullable<ReturnType<typeof setTimeout>> = null;
+
+/**
+ * @description
+ * When the code may be written again, in the time of the page
+ */
+let ready = 0;
+
+/**
+ * @description
+ * How long the code took to write last for each of its TextDraws, in milliseconds
+ */
+let pace = 0;
+
+/**
+ * @description
+ * How many times in a row the code took longer to write than the canvas may wait
+ */
+let misses = 0;
+
+/**
+ * @description
+ * Read what the code is to be written from now
+ *
+ * @returns The TextDraws and how they are written
+ */
+function readSource(): IScriptSource {
+  const state = useDocumentStore.getState();
+  const { settings } = useExportStore.getState();
+  const { id: project } = useProjectStore.getState();
+  const selected = useScriptStore.getState().reach === EReach.SELECTED ? getSelectedTextDraws(state) : [];
+
+  return selected.length === 0
+    ? { textdraws: state.history.present.state.textdraws, settings, project, picked: null }
+    : { textdraws: selected, settings, project, picked: state.selection };
+}
+
+/**
+ * @description
+ * Check if some code is what would be written now
+ *
+ * @param script - The code, or null for none
+ * @param source - What it would be written from
+ * @returns True if it is, false otherwise
+ */
+function isCurrent(script: TNullable<ILiveScript>, source: IScriptSource): script is ILiveScript {
+  return script !== null
+    && script.textdraws === source.textdraws
+    && script.project === source.project
+    && script.settings.pawn === source.settings.pawn
+    && script.settings.read === source.settings.read;
+}
+
+/**
+ * @description
+ * Give up on whatever waits to be written
+ */
+function giveUp(): void {
+  if (frame !== null) {
+    cancelAnimationFrame(frame);
+    frame = null;
+  }
+
+  if (resting !== null) {
+    clearTimeout(resting);
+    resting = null;
+  }
+}
+
+/**
+ * @description
+ * Write the code as the document is now, show it, and take note of how long that took
+ *
+ * @param source - What it is written from
+ */
+function write(source: IScriptSource): void {
+  const { length } = source.textdraws;
+  const start = performance.now();
+
+  giveUp();
+
+  const script = writeScript(source.textdraws, source.settings);
+
+  useScriptStore.getState().take({ ...script, ...source }, toNotes(script.issues, source.textdraws, useDocumentStore.getState().history.present.state.name));
+
+  const now = performance.now();
+  const spent = now - start;
+
+  ready = now + Math.min(spent * WRITING_SHARE, WRITING_DELAY);
+  pace = spent / Math.max(1, length);
+  misses = spent <= WRITING_SLICE ? 0 : length > LONG_SCRIPT ? WRITING_MISSES : misses + 1;
+}
+
+/**
+ * @description
+ * Have the code written, unless it says the document already: in the next frame there is time for it in, or once the change is over
+ */
+function writeSoon(): void {
+  const { script, wait } = useScriptStore.getState();
+  const source = readSource();
+
+  if (isCurrent(script, source)) {
+    giveUp();
+    wait(false);
+
+    return;
+  }
+
+  if (misses >= WRITING_MISSES && pace * source.textdraws.length > WRITING_SLICE) {
+    giveUp();
+    wait(true);
+
+    resting = setTimeout(() => {
+      resting = null;
+
+      // A drag that rests is not over. It is heard of once it is.
+      if (useDocumentStore.getState().history.gesture === null) {
+        write(readSource());
+      }
+    }, WRITING_DELAY);
+
+    return;
+  }
+
+  const onFrame = (): void => {
+    frame = null;
+
+    if (performance.now() < ready) {
+      frame = requestAnimationFrame(onFrame);
+    }
+    else {
+      write(readSource());
+    }
+  };
+
+  frame ??= requestAnimationFrame(onFrame);
+}
+
+/**
+ * @description
+ * Have the code written and kept up to date for as long as somebody shows it. It is there at once.
+ *
+ * @returns Says that it is not shown there anymore
+ */
+export function holdScript(): () => void {
+  let isHeld = true;
+
+  holders++;
+
+  if (stop === null) {
+    const unsubscribes = [
+      useDocumentStore.subscribe((state, previous) => (state.history !== previous.history || state.selection !== previous.selection) && writeSoon()),
+      useExportStore.subscribe(writeSoon),
+      useScriptStore.subscribe((state, previous) => state.reach !== previous.reach && writeSoon()),
+    ];
+
+    stop = () => unsubscribes.forEach(unsubscribe => unsubscribe());
+    write(readSource());
+  }
+
+  return () => {
+    holders -= isHeld ? 1 : 0;
+    isHeld = false;
+
+    if (holders === 0) {
+      stop?.();
+      stop = null;
+      giveUp();
+      useScriptStore.getState().drop();
+    }
+  };
+}
+
+/**
+ * @description
+ * Get the code as the document and its options are now, which the code that shows may be a moment behind of. It is brought up to date with it.
+ *
+ * @returns The code, with what it was written from
+ */
+export function readScript(): ILiveScript {
+  const source = readSource();
+
+  if (stop !== null && !isCurrent(useScriptStore.getState().script, source)) {
+    write(source);
+  }
+
+  const { script } = useScriptStore.getState();
+
+  return isCurrent(script, source) ? script : { ...writeScript(source.textdraws, source.settings), ...source };
+}

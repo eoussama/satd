@@ -33,13 +33,33 @@ export const PICTURE_SCALE_MAX = 8;
 
 /**
  * @description
- * How many TextDraws a script has to have for it to take a while to write. The 2304 a player can be shown take a third of a second.
+ * How many TextDraws a script has to have for it to take a while to write. The 2304 a player can be shown take a tenth of a second at worst.
  */
 export const LONG_SCRIPT = 500;
 
 /**
  * @description
- * How long the options have to stay as they are before a script that takes a while is written again, in milliseconds,
- * so that it is not written for each letter of a name that is typed
+ * How long a change has to rest before a script that takes a while is written again, in milliseconds,
+ * so that it is not written for each letter that is typed or for each move of a drag
  */
 export const WRITING_DELAY = 150;
+
+/**
+ * @description
+ * How long the canvas may be kept waiting for the code to be written at once, in milliseconds
+ */
+export const WRITING_SLICE = 8;
+
+/**
+ * @description
+ * How much of the time may go into writing the code while a change goes on, as one part in so many:
+ * after each time it is written, it is left alone for this many times as long as that took
+ */
+export const WRITING_SHARE = 10;
+
+/**
+ * @description
+ * How many times in a row a short script may take longer to write than the canvas waits, before its changes are written only once they are over.
+ * Once says nothing: the first of anything is slow. A long script is told by the first.
+ */
+export const WRITING_MISSES = 3;

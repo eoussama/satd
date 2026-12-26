@@ -6,6 +6,7 @@ import { useHoverStore } from "../../state/hover.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { useScriptStore } from "../../state/script.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -30,6 +31,7 @@ export function exposeStores(): void {
     layers: useLayersStore,
     settings: useSettingsStore,
     sheet: useSheetStore,
+    script: useScriptStore,
     project: useProjectStore,
     dialog: useDialogStore,
     game: useGameStore,
