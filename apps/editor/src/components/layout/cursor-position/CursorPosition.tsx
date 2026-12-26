@@ -14,7 +14,8 @@ import { useViewStore } from "../../../state/view.state.ts";
  * and in pixels of the target screen. It follows the pointer and the camera, and is gone while the pointer is off the stage.
  * It renders as the pointer comes over the stage and as it leaves. In between the numbers change with every move,
  * and are written where they show without rendering.
- * Both are written the same way, and each takes the room its numbers need and no more, so that the two of it stay together.
+ * Each names what it counts in, a line parts the two, and the pixels are fainter: on a screen of 640 by 480 the numbers are nearly the same.
+ * Each takes the room its numbers need and no more, so that the two of it stay together.
  * A window too narrow for all of the status bar goes without the pixels first, then without the units.
  *
  * @returns The rendered position, or null while the pointer is not over the stage
@@ -70,19 +71,24 @@ function CursorPosition(): TNullable<JSX.Element> {
           {"Y "}
           <span ref={yRef} className="text-foreground" />
         </span>
+
+        <span>{" units"}</span>
       </p>
+
+      <span aria-hidden="true" className="-mx-1 h-3.5 w-px bg-border max-xl:hidden" />
 
       <p title="Cursor position, in pixels of the target screen" className="flex gap-2 max-xl:hidden">
         <span>
           {"X "}
-          <span ref={pixelXRef} className="text-foreground" />
+          <span ref={pixelXRef} />
         </span>
 
         <span>
           {"Y "}
-          <span ref={pixelYRef} className="text-foreground" />
-          {" px"}
+          <span ref={pixelYRef} />
         </span>
+
+        <span>{" px"}</span>
       </p>
     </>
   );

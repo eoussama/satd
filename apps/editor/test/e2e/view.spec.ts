@@ -385,7 +385,7 @@ test.describe("the view", () => {
 
       await page.mouse.move(corner.x - 20, corner.y - 20);
 
-      await expect(units).toHaveText(/^X -\d+(\.\d+)?Y -\d+(\.\d+)?$/);
+      await expect(units).toHaveText(/^X -\d+(\.\d+)?Y -\d+(\.\d+)? units$/);
       await expect(pixels).toHaveText(/^X -\d+Y -\d+ px$/);
 
       await page.mouse.move(100, 400);
@@ -456,7 +456,7 @@ test.describe("the view", () => {
       await page.mouse.wheel(-400_000, -400_000);
 
       await expect(page.getByRole("textbox", { name: "Zoom" })).toHaveValue("6400%");
-      await expect(units).toHaveText(/^X -\d{4}\.\d{3}Y -\d{4}\.\d{3}$/);
+      await expect(units).toHaveText(/^X -\d{4}\.\d{3}Y -\d{4}\.\d{3} units$/);
 
       const bar = await page.getByRole("contentinfo").boundingBox();
 

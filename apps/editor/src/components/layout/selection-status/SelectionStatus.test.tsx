@@ -29,7 +29,7 @@ describe("the selection in the status bar", () => {
     render(<SelectionStatus />);
 
     expect(screen.getByTitle("Selection").textContent).toBe("Radar");
-    expect(screen.getByTitle("Size of the selection, in canvas units").textContent).toBe("40 × 20.5");
+    expect(screen.getByTitle("Size of the selection, in canvas units").textContent).toBe("40 × 20.5 units");
     expect(screen.getByTitle("Size of the selection, in pixels of the target screen").textContent).toBe("120 × 61.5 px");
   });
 
@@ -38,7 +38,7 @@ describe("the selection in the status bar", () => {
     render(<SelectionStatus />);
 
     expect(screen.queryByTitle("Selection")).toBeNull();
-    expect(screen.getByTitle("Size of the selection, in canvas units").textContent).toBe("130 × 80");
+    expect(screen.getByTitle("Size of the selection, in canvas units").textContent).toBe("130 × 80 units");
 
     act(() => useViewStore.getState().setScreen({ width: 640, height: 448 }));
 
@@ -54,7 +54,7 @@ describe("the selection in the status bar", () => {
 
     // It is 96 by 18 units, which are 288 by 54 pixels here, and the box reaches four pixels past them on every side.
     expect(screen.getByTitle("Size of the selection, in pixels of the target screen").textContent).toBe("296 × 62 px");
-    expect(screen.getByTitle("Size of the selection, in canvas units").textContent).toBe("98.67 × 20.67");
+    expect(screen.getByTitle("Size of the selection, in canvas units").textContent).toBe("98.67 × 20.67 units");
   });
 
   it("should go along with a drag on the canvas", () => {
@@ -70,11 +70,11 @@ describe("the selection in the status bar", () => {
       textdraws: document.textdraws.map(textdraw => ({ ...textdraw, textSize: { x: 60, y: 30 } })),
     }));
 
-    expect(size.textContent).toBe("60 × 30");
+    expect(size.textContent).toBe("60 × 30 units");
 
     useDocumentStore.getState().cancelGesture();
     useToolStore.getState().hold(null);
 
-    expect(size.textContent).toBe("40 × 20.5");
+    expect(size.textContent).toBe("40 × 20.5 units");
   });
 });

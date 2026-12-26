@@ -397,7 +397,7 @@ test.describe("the tools of the canvas", () => {
       await page.keyboard.press("ControlOrMeta+a");
       await dragCanvas(page, { x: 300, y: 280 }, { x: 350, y: 320 }, { keys: ["ControlOrMeta"], holds: true });
 
-      await expect(page.getByTitle("Size of the selection, in canvas units")).toHaveText("150 × 120");
+      await expect(page.getByTitle("Size of the selection, in canvas units")).toHaveText("150 × 120 units");
 
       await page.mouse.up();
       await page.keyboard.up("ControlOrMeta");
@@ -559,7 +559,7 @@ test.describe("the tools of the canvas", () => {
     expect(await over(220, 200)).toBe("ns-resize");
 
     await expect(page.getByTitle("Selection", { exact: true })).toHaveText("Icon");
-    await expect(page.getByTitle("Size of the selection, in canvas units")).toHaveText("40 × 40");
+    await expect(page.getByTitle("Size of the selection, in canvas units")).toHaveText("40 × 40 units");
     await expect(page.getByTitle("Size of the selection, in pixels of the target screen")).toHaveText("40 × 40 px");
   });
 });

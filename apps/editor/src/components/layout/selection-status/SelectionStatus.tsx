@@ -40,13 +40,13 @@ function describeSize(textdraws: ReadonlyArray<ITextDraw>, layout: IScreenLayout
 
   const units = worldToCanvasRect(bounds, layout.screen);
 
-  return { units: formatSize(units.width, units.height, 2), pixels: `${formatSize(bounds.width, bounds.height, 1)} px` };
+  return { units: `${formatSize(units.width, units.height, 2)} units`, pixels: `${formatSize(bounds.width, bounds.height, 1)} px` };
 }
 
 /**
  * @description
  * What is selected, in the status bar: the kind and the name of the one TextDraw that is, and how large it is on the game's screen,
- * in canvas units and in pixels of the target screen. Of several it is the size of the rectangle around them all.
+ * in canvas units and in pixels of the target screen, told apart as where the pointer is. Of several it is the size of the rectangle around them all.
  * The size goes along with a drag on the canvas, without rendering.
  * In a narrow window the pixels go first, as those of the pointer do, so that the name stays one that can be read, and then the whole of it.
  *
@@ -82,7 +82,8 @@ function SelectionStatus(): TNullable<JSX.Element> {
         </p>
       )}
 
-      <p ref={unitsRef} title="Size of the selection, in canvas units" className="shrink-0">{size.units}</p>
+      <p ref={unitsRef} title="Size of the selection, in canvas units" className="shrink-0 text-foreground">{size.units}</p>
+      <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-border max-xl:hidden" />
       <p ref={pixelsRef} title="Size of the selection, in pixels of the target screen" className="shrink-0 max-xl:hidden">{size.pixels}</p>
     </div>
   );

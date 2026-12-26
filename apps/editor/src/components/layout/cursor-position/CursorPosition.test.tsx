@@ -12,7 +12,7 @@ import CursorPosition from "./CursorPosition.tsx";
  * @description
  * Read the position shown in canvas units
  *
- * @returns Its text, as "X 320.0Y 224.0"
+ * @returns Its text, as "X 320.0Y 224.0 units"
  */
 function units(): string {
   return screen.getByTitle("Cursor position, in canvas units").textContent ?? "";
@@ -41,7 +41,7 @@ describe("the cursor position", () => {
     // At 100%, with the corner of the game's screen at the corner of the stage, a pixel of the stage is one of the screen.
     act(() => useCursorStore.getState().move({ x: 960, y: 540 }));
 
-    expect(units()).toBe("X 320.0Y 224.0");
+    expect(units()).toBe("X 320.0Y 224.0 units");
     expect(pixels()).toBe("X 960Y 540 px");
   });
 
@@ -51,7 +51,7 @@ describe("the cursor position", () => {
     act(() => useCursorStore.getState().move({ x: 960, y: 540 }));
     act(() => useCursorStore.getState().move({ x: 30, y: 0 }));
 
-    expect(units()).toBe("X 10.0Y 0.0");
+    expect(units()).toBe("X 10.0Y 0.0 units");
     expect(pixels()).toBe("X 30Y 0 px");
 
     act(() => useCursorStore.getState().move(null));
@@ -79,7 +79,7 @@ describe("the cursor position", () => {
     act(() => useViewStore.getState().panBy({ x: -200, y: -141 }));
 
     expect(pixels()).toBe("X 300Y 241 px");
-    expect(units()).toBe("X 100.0Y 100.0");
+    expect(units()).toBe("X 100.0Y 100.0 units");
   });
 
   it("should count in the units of the target screen in use", () => {
@@ -88,7 +88,7 @@ describe("the cursor position", () => {
     act(() => useViewStore.getState().setScreen({ width: 640, height: 480 }));
     act(() => useCursorStore.getState().move({ x: 320, y: 240 }));
 
-    expect(units()).toBe("X 320.0Y 224.0");
+    expect(units()).toBe("X 320.0Y 224.0 units");
     expect(pixels()).toBe("X 320Y 240 px");
   });
 
@@ -98,11 +98,11 @@ describe("the cursor position", () => {
     act(() => useCursorStore.getState().move({ x: 0, y: 0 }));
     act(() => useViewStore.getState().zoomBy(0.25, { x: 0, y: 0 }));
 
-    expect(units()).toBe("X 0Y 0");
+    expect(units()).toBe("X 0Y 0 units");
 
     act(() => useViewStore.getState().zoomBy(32, { x: 0, y: 0 }));
 
-    expect(units()).toBe("X 0.00Y 0.00");
+    expect(units()).toBe("X 0.00Y 0.00 units");
   });
 
   it("should show a pointer off the game's screen below zero", () => {
@@ -111,7 +111,7 @@ describe("the cursor position", () => {
     act(() => useViewStore.getState().panBy({ x: 300, y: 0 }));
     act(() => useCursorStore.getState().move({ x: 0, y: 0 }));
 
-    expect(units()).toBe("X -100.0Y 0.0");
+    expect(units()).toBe("X -100.0Y 0.0 units");
     expect(pixels()).toBe("X -300Y 0 px");
   });
 });
