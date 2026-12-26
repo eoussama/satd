@@ -1,7 +1,7 @@
 import type { ITextDraw } from "@satd/model";
 
 import { createDocument, createTextDraw } from "@satd/model";
-import { EPawnTarget, exportPawn } from "@satd/pawn";
+import { EPawnArgument, EPawnTarget, exportPawn } from "@satd/pawn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -166,6 +166,20 @@ describe("the code that follows the document", () => {
 
     expect(shown()).toBe(exportPawn(textdraws()).code);
     expect(useScriptStore.getState().script?.project).toBe("other");
+  });
+
+  it("should follow what is remembered of imported code, and be told which project it is of, though the TextDraws stay the same", () => {
+    hold();
+    useExportStore.getState().remember({ t0: { setters: [], arguments: { [EPawnArgument.X]: { source: "HUD_X", value: 0 } } } });
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toContain("t0 = TextDrawCreate(HUD_X, 0.0,");
+
+    useProjectStore.getState().open("copy");
+    useDocumentStore.getState().open({ ...useDocumentStore.getState().history.present.state });
+    vi.advanceTimersByTime(FRAME);
+
+    expect(useScriptStore.getState().script?.project).toBe("copy");
   });
 
   it("should not be written again for what changes nothing of it, such as a name of the document or what is selected", () => {

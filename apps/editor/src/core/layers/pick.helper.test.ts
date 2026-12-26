@@ -2,6 +2,7 @@ import { createTextDraw, EScope } from "@satd/model";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useLayersStore } from "../../state/layers.state.ts";
 import { pickTextDraw } from "./pick.helper.ts";
 
 
@@ -55,6 +56,13 @@ describe("a pick outside the list of layers", () => {
     pickTextDraw("a", { range: true, toggle: false });
 
     expect(selected()).toEqual(["c", "a"]);
+  });
+
+  it("should be what the next pick counts from in the list too", () => {
+    pickTextDraw("d", { range: false, toggle: false });
+    pickTextDraw("c", { range: false, toggle: true });
+
+    expect(useLayersStore.getState()).toMatchObject({ anchor: "c", active: "c" });
   });
 
   it("should leave everything as it is for what is no TextDraw of the document", () => {

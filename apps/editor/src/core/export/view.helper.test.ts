@@ -297,7 +297,7 @@ describe("the field of the exported code", () => {
 
       expect(useDocumentStore.getState().selection).toEqual(["b"]);
 
-      view().dispatch({ selection: { anchor: 0, head: shown().length }, userEvent: "select" });
+      view().dispatch({ selection: { anchor: 0, head: at("Clock = ") + 3 }, userEvent: "select" });
 
       expect(useDocumentStore.getState().selection).toEqual(["b"]);
     });

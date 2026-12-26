@@ -137,6 +137,20 @@ test.describe("the Pawn code beside the canvas", () => {
     await expect(codeField(page, SCRIPT_FIELD)).toBeVisible();
   });
 
+  test("loads what it is made of once it shows first, and nothing of what the text is made of", async ({ page }) => {
+    const loaded: Array<string> = [];
+
+    page.on("request", request => loaded.push(new URL(request.url()).pathname));
+    await openPawn(page);
+    expect(loaded.filter(path => path.includes("ScriptField"))).toHaveLength(1);
+
+    await page.keyboard.press("ControlOrMeta+.");
+    await openPawn(page);
+    await expect(codeField(page, SCRIPT_FIELD)).toContainText("new Text:gTd0;");
+    expect(loaded.filter(path => path.includes("ScriptField"))).toHaveLength(1);
+    expect(loaded.filter(path => /SheetField|sync/.test(path))).toEqual([]);
+  });
+
   test("follows a drag and a scrub while they go on, an undo, a new TextDraw and another project", async ({ page }) => {
     await openPawn(page);
     await dragCanvas(page, { x: 14, y: 16 }, { x: 64, y: 76 }, { holds: true });
