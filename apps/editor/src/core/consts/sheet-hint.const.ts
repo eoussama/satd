@@ -9,7 +9,7 @@ import { ESheetAtWord, ESheetProperty } from "@satd/dsl";
 /**
  * @description
  * What each property of the text means and what it takes, each in a line. What the text size means depends on the TextDraw,
- * which describePropertyOf of core/sheet/hint.helper.ts knows.
+ * which describeProperty of core/sheet/hint.helper.ts knows.
  */
 export const SHEET_HINTS: Readonly<Record<TSheetProperty, ISheetHint>> = {
   [ESheetProperty.ID]: { takes: "\"text\"", means: "What tells it from the others in the editor. It is only needed where the name does not." },
