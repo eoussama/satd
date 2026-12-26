@@ -36,7 +36,7 @@ function VehicleColorProperty(props: INumberPropertyProps): JSX.Element {
   const label = `Pick ${field.title.toLowerCase()}`;
 
   return (
-    <div data-slot="vehicle-color" className="flex min-w-0 flex-1 items-center gap-1.5">
+    <div data-slot="vehicle-color" className="flex min-w-17 flex-1 items-center gap-1.5">
       <Popover>
         <Tooltip>
           <TooltipTrigger

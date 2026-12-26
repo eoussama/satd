@@ -30,8 +30,11 @@ function ArrangeSection(): JSX.Element {
 
       <PropertyRow label="Space out">
         <ArrangeGroup commands={DISTRIBUTE_IDS} fills={false} />
-        <span className="min-w-0 flex-1 truncate text-right text-xs text-muted-foreground">Mirror</span>
-        <ArrangeGroup commands={FLIP_IDS} fills={false} />
+
+        <div className="flex flex-1 items-center justify-end gap-1.5">
+          <span className="text-xs text-muted-foreground">Mirror</span>
+          <ArrangeGroup commands={FLIP_IDS} fills={false} />
+        </div>
       </PropertyRow>
     </PropertySection>
   );
