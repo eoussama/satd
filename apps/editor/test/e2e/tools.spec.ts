@@ -279,6 +279,23 @@ test.describe("the tools of the canvas", () => {
       await expect.poll(async () => (await readPawn(page)).match(/^\w+(?= = TextDrawCreate)/gm)).toEqual(["Picture", "Price", "Picture2", "Price2", "Arrow"]);
     });
 
+    test("goes as far again when a copy that was moved is duplicated, by a drag with Alt or by the keys", async ({ page }) => {
+      await setTextDraws(page, [sprite("Icon", 20, 100)]);
+      await dragCanvas(page, { x: 40, y: 120 }, { x: 110, y: 120 }, { keys: ["Alt", "ControlOrMeta"] });
+      await page.keyboard.press("ControlOrMeta+d");
+      await page.keyboard.press("ControlOrMeta+d");
+
+      expect(await readPlaces(page)).toEqual(["Icon 20 100", "Icon2 90 100", "Icon3 160 100", "Icon4 230 100"]);
+
+      await layer(page, "Icon").click();
+      await page.keyboard.press("ControlOrMeta+d");
+      await page.keyboard.press("Shift+ArrowDown");
+      await page.keyboard.press("Shift+ArrowDown");
+      await page.keyboard.press("ControlOrMeta+d");
+
+      expect(await readPlaces(page)).toEqual(["Icon 20 100", "Icon5 28 128", "Icon6 36 156", "Icon2 90 100", "Icon3 160 100", "Icon4 230 100"]);
+    });
+
     test("goes on when another button is pressed in the middle, and opens no menu over it", async ({ page }) => {
       await dragCanvas(page, { x: 120, y: 120 }, { x: 177, y: 157 }, { holds: true });
 

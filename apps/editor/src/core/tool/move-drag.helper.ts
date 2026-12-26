@@ -9,6 +9,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { duplicateTextDraws } from "../document/document.helper.ts";
+import { noteCopies } from "../document/repeat.helper.ts";
 import { copyTraces } from "../document/trace.helper.ts";
 import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
@@ -40,7 +41,8 @@ const COPY_LABEL = "Duplicate";
  *   those of them that show. With Control or Command held they catch on nothing.
  * - With Shift held they keep to one axis.
  * - With Alt held a copy of them is dragged and they stay where they were. Alt can be pressed and let go of at any moment
- *   of the drag. The copies are what is selected then, and the ones left behind are something to catch on.
+ *   of the drag. The copies are what is selected then, and the ones left behind are something to catch on. Duplicated again,
+ *   they go as far once more.
  *
  * @param start - Where the pointer took hold of them, in world units
  * @param leadId - The id of the TextDraw it took hold of
@@ -132,6 +134,10 @@ export function createMoveDrag(start: IPoint, leadId: string): TNullable<IToolDr
       }
       else {
         useDocumentStore.getState().commitGesture();
+
+        if (copying) {
+          noteCopies(origin.textdraws, readCopies(), null);
+        }
       }
 
       useToolStore.getState().show(null);

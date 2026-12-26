@@ -13,9 +13,11 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { addSprite, key, mountStage } from "../../test/pointer.ts";
+import { runCommand } from "../commands/command.helper.ts";
 import { SECOND_CLICK_TIME } from "../consts/stage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAsk } from "../enums/ask.enum.ts";
+import { ECommand } from "../enums/command.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
@@ -487,6 +489,14 @@ describe("the pointer on the canvas", () => {
       stage.drag([150, 150], [190, 150], { altKey: true });
 
       expect(textdraws().map(textdraw => textdraw.name)).toEqual(["a", "a2", "b", "over"]);
+    });
+
+    it("should have the next copy go as far again once it is duplicated", () => {
+      stage.drag([150, 150], [190, 160], { altKey: true });
+      runCommand(ECommand.DUPLICATE);
+      runCommand(ECommand.DUPLICATE);
+
+      expect(textdraws().slice(0, 4).map(textdraw => textdraw.position)).toEqual([{ x: 100, y: 100 }, { x: 140, y: 110 }, { x: 180, y: 120 }, { x: 220, y: 130 }]);
     });
 
     it("should change its mind with Alt in the middle, and make no more than one copy", () => {
