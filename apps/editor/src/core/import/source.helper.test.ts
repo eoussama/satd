@@ -8,6 +8,7 @@ import { recordToasts } from "../../test/toasts.ts";
 import { SCRIPT_ACCEPT, SCRIPT_MAX_BYTES } from "../consts/import.const.ts";
 import { READER_PART } from "../consts/part.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
+import { EPartFailure } from "../enums/part-failure.enum.ts";
 import { PartError } from "../errors/part.error.ts";
 import { isScriptFile, openScriptFile, openScriptText, pickScript } from "./source.helper.ts";
 
@@ -126,7 +127,7 @@ describe("the code that is to be imported", () => {
     });
 
     it("should say that what reads it could not be loaded, and nothing more of the text", async () => {
-      vi.spyOn(READER_PART, "load").mockResolvedValueOnce([new PartError(false), null]);
+      vi.spyOn(READER_PART, "load").mockResolvedValueOnce([new PartError(EPartFailure.UNREACHED), null]);
 
       expect(await openScriptText("a = TextDrawCreate(1.0, 2.0, \"hi\");")).toBe(true);
       expect(useDialogStore.getState().dialog).toBeNull();

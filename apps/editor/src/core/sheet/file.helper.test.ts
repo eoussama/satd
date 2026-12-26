@@ -8,6 +8,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { giveClipboard } from "../../test/clipboard.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { GUIDE_PART } from "../consts/part.const.ts";
+import { EPartFailure } from "../enums/part-failure.enum.ts";
 import { PartError } from "../errors/part.error.ts";
 import * as files from "../file/file.helper.ts";
 import { copyAsText, copyGuide, saveAsText } from "./file.helper.ts";
@@ -70,7 +71,7 @@ describe("the text of the document on its way out", () => {
     });
 
     it("should copy nothing when the guide could not be loaded, which is said", async () => {
-      vi.spyOn(GUIDE_PART, "load").mockResolvedValueOnce([new PartError(false), null]);
+      vi.spyOn(GUIDE_PART, "load").mockResolvedValueOnce([new PartError(EPartFailure.UNREACHED), null]);
       await copyGuide();
 
       expect(clipboard.text).toBe("");

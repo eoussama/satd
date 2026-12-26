@@ -12,6 +12,12 @@ export interface IPart<T> {
 
   /**
    * @description
+   * Settles with the part once it is there, whoever asked for it. It goes on waiting for as long as the part could not be loaded.
+   */
+  readonly arrival: Promise<T>;
+
+  /**
+   * @description
    * Get the part without waiting for it
    *
    * @returns The part, or null while it is not there

@@ -51,6 +51,23 @@ describe("a part of the editor", () => {
     expect(load).toHaveBeenCalledOnce();
   });
 
+  it("should tell of its arrival, whoever asked for it and however often it could not be loaded before", async () => {
+    serve("https://satd.test/assets/index-a1.js", null);
+
+    const told = vi.fn();
+    const part = createPart(vi.fn(async () => ({ name: "settings" })).mockRejectedValueOnce(new TypeError("Failed to fetch")));
+
+    void part.arrival.then(told);
+    await part.load();
+
+    expect(told).not.toHaveBeenCalled();
+
+    await part.load();
+    await part.arrival;
+
+    expect(told).toHaveBeenCalledExactlyOnceWith({ name: "settings" });
+  });
+
   describe("that cannot be loaded", () => {
     const load = async (): Promise<object> => {
       throw new TypeError("Failed to fetch dynamically imported module");
@@ -62,15 +79,29 @@ describe("a part of the editor", () => {
       const retried = vi.fn(async () => ({ name: "settings" })).mockRejectedValueOnce(new TypeError("Failed to fetch"));
       const part = createPart(retried);
 
-      expect(await part.load()).toMatchObject([{ isReplaced: false, message: "Check the connection and try again." }, null]);
+      expect(await part.load()).toMatchObject([{ needsReload: false, message: "Check the connection and try again." }, null]);
       expect(await part.load()).toEqual([null, { name: "settings" }]);
     });
 
     it("should say the same while the server still has the version that shows", async () => {
       serve("https://satd.test/assets/index-a1.js", "const URLS = [\"./assets/index-a1.js\"];");
 
-      expect((await createPart(load).load())[0]?.isReplaced).toBe(false);
+      expect((await createPart(load).load())[0]?.needsReload).toBe(false);
       expect(window.fetch).toHaveBeenCalledExactlyOnceWith("./sw.js", { cache: "no-store" });
+    });
+
+    it("should say to reload once it fails again though the server has it: some browsers never ask for it a second time", async () => {
+      serve("https://satd.test/assets/index-a1.js", null);
+
+      const part = createPart(load);
+
+      await part.load();
+
+      expect((await part.load())[0]?.needsReload).toBe(false);
+
+      serve("https://satd.test/assets/index-a1.js", "const URLS = [\"./assets/index-a1.js\"];");
+
+      expect((await part.load())[0]).toMatchObject({ needsReload: true, message: "Reload SATD to try again: your project is kept." });
     });
 
     it("should say that a new version took its place once the server has another", async () => {
@@ -78,7 +109,7 @@ describe("a part of the editor", () => {
 
       const [error] = await createPart(load).load();
 
-      expect(error?.isReplaced).toBe(true);
+      expect(error?.needsReload).toBe(true);
       expect(error?.message).toContain("SATD was updated since this window was opened.");
     });
 
@@ -86,7 +117,7 @@ describe("a part of the editor", () => {
       serve("https://satd.test/assets/index-a1.js", null);
       vi.spyOn(window, "fetch").mockResolvedValue(new Response("Not found", { status: 404 }));
 
-      expect((await createPart(load).load())[0]?.isReplaced).toBe(false);
+      expect((await createPart(load).load())[0]?.needsReload).toBe(false);
     });
   });
 

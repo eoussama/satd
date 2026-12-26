@@ -1,14 +1,18 @@
-/**
- * @description
- * What is said of a part that is gone because a new version of the editor took the place of the one that shows
- */
-const REPLACED = "SATD was updated since this window was opened. Reload to go on in the new version: your project is kept.";
+import type { TPartFailure } from "../enums/part-failure.enum.ts";
+
+import { EPartFailure } from "../enums/part-failure.enum.ts";
+
+
 
 /**
  * @description
- * What is said of a part that did not arrive
+ * What is said of each failure, after what could not be loaded: why, or what to do about it
  */
-const UNREACHED = "Check the connection and try again.";
+const MESSAGES: Readonly<Record<TPartFailure, string>> = {
+  [EPartFailure.UNREACHED]: "Check the connection and try again.",
+  [EPartFailure.HELD]: "Reload SATD to try again: your project is kept.",
+  [EPartFailure.REPLACED]: "SATD was updated since this window was opened. Reload to go on in the new version: your project is kept.",
+};
 
 /**
  * @description
@@ -19,19 +23,18 @@ export class PartError extends Error {
 
   /**
    * @description
-   * Whether the part is gone for good: a new version of the editor was published since this one was opened,
-   * and only opening the editor again gets it
+   * Whether asking for the part again is of no use, and only opening the editor again gets it
    */
-  readonly isReplaced: boolean;
+  readonly needsReload: boolean;
 
   /**
    * @description
    * Create a part error
    *
-   * @param isReplaced - Whether a new version of the editor took the place of the one that shows
+   * @param failure - Why the part could not be loaded
    */
-  constructor(isReplaced: boolean) {
-    super(isReplaced ? REPLACED : UNREACHED);
-    this.isReplaced = isReplaced;
+  constructor(failure: TPartFailure) {
+    super(MESSAGES[failure]);
+    this.needsReload = failure !== EPartFailure.UNREACHED;
   }
 }
