@@ -134,6 +134,7 @@ function MenuPanel(props: IMenuPanelProps): JSX.Element {
           aria-activedescendant={active === -1 ? undefined : `${id}-${active}`}
           spellCheck={false}
           autoComplete="off"
+          data-free-name={page.isFreeName === true ? "" : undefined}
           readOnly={page.press !== undefined}
           value={text}
           placeholder={page.placeholder}

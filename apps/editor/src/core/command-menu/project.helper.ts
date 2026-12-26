@@ -27,6 +27,7 @@ export const PROJECT_NAME_CONTROL: IMenuText = {
   place: "Document menu",
   words: "project name, document name, title",
   kind: EMenuControl.TEXT,
+  isFreeName: true,
   read: () => useDocumentStore.getState().history.present.state.name,
   check: name => name.trim() === "" ? "A project needs a name" : null,
   write: name => useDocumentStore.getState().change("Rename document", document => renameDocument(document, name)),

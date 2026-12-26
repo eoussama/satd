@@ -116,6 +116,25 @@ describe("what the command menu holds", () => {
     expect(field).toMatchObject({ value: "120 km/h", selectionStart: 0, selectionEnd: 8 });
   });
 
+  it("should have only the level of a project's name take a name that is free to be anything, with its own quotes and dashes", () => {
+    fillDocument({ id: "Speedo", text: "120 km/h" });
+
+    const { field } = open("rename the project");
+
+    expect(field.hasAttribute("data-free-name")).toBe(false);
+
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(field.hasAttribute("data-free-name")).toBe(true);
+
+    fireEvent.keyDown(field, { key: "Escape" });
+    fireEvent.change(field, { target: { value: "text" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(field).toHaveProperty("value", "120 km/h");
+    expect(field.hasAttribute("data-free-name")).toBe(false);
+  });
+
   it("should make room for what a level shows on the canvas, and be in the middle again after it", () => {
     useViewStore.getState().resizeStage({ x: 264, y: 40, width: 500, height: 600 });
 

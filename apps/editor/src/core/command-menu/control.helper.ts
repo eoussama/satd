@@ -526,6 +526,7 @@ export function toControlPage(control: Exclude<TMenuControl, IMenuSwitch>): IMen
     placeholder: toPlaceholder(control),
     start: control.kind === EMenuControl.TEXT ? control.read() ?? "" : undefined,
     isReplaced: true,
+    isFreeName: control.kind === EMenuControl.TEXT && control.isFreeName === true,
     list,
     chosen: () => findChosen(control),
     trial: control.trial,

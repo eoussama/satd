@@ -260,6 +260,13 @@ export interface IMenuPage {
 
   /**
    * @description
+   * Whether what is typed is a name that is free to be anything, as that of a project is: its quotes and its dashes are what they are.
+   * Anything else is of the game or of Pawn, and what only looks like a plain character is that character.
+   */
+  readonly isFreeName?: boolean;
+
+  /**
+   * @description
    * List what the level has for what is typed in its field, as everything is now
    *
    * @param text - What is typed
@@ -653,6 +660,12 @@ export interface IMenuText extends IMenuControlBase {
    * @returns What is wrong with it, in a sentence, or null when nothing is
    */
   readonly check?: (text: string) => TNullable<string>;
+
+  /**
+   * @description
+   * Whether it is a name that is free to be anything, as that of a project is
+   */
+  readonly isFreeName?: boolean;
 }
 
 /**
