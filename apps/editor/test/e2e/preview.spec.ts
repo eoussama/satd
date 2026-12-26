@@ -326,6 +326,86 @@ test.describe("the preview", () => {
     }
   });
 
+  test("opens at once from a field for a name or the zoom too, whose Enter ends the typing", async ({ page }) => {
+    await prepare(page);
+
+    const names = async (): Promise<Array<string>> => page.evaluate("window.__SATD__.document.getState().history.present.state.textdraws.map(textdraw => textdraw.name)");
+    const goBack = async (): Promise<void> => {
+      await openPreview(page);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name: "Preview" })).toHaveCount(0);
+    };
+
+    await layer(page, "Sell").click();
+    await page.keyboard.press("F2");
+    await page.keyboard.type("Trade");
+    await goBack();
+    expect(await names()).toContain("Trade");
+
+    await property(page, "Name").fill("Swap");
+    await goBack();
+    expect(await names()).toContain("Swap");
+    await expect(property(page, "Name")).toBeFocused();
+
+    await page.getByRole("textbox", { name: "Zoom" }).fill("77");
+    await goBack();
+    await expect(page.getByRole("textbox", { name: "Zoom" })).toHaveValue("77%");
+  });
+
+  test("leaves a dialog that is open as it is, with what was typed in it", async ({ page }) => {
+    await prepare(page);
+    await page.keyboard.press("ControlOrMeta+i");
+
+    const dialog = page.getByRole("dialog", { name: "Import from Pawn" });
+    const code = dialog.getByRole("textbox", { name: "Pawn code" });
+
+    await code.fill("new Text:Kept;");
+    await dialog.getByRole("button", { name: "Close" }).focus();
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByRole("dialog", { name: "Preview" })).toHaveCount(0);
+    await expect(code).toContainText("new Text:Kept;");
+  });
+
+  test("keeps a hover color that is typed as its shortcut closes it, and comes back with it from what lies over it", async ({ page }) => {
+    await prepare(page);
+
+    const preview = await openPreview(page);
+    const field = preview.getByRole("textbox", { name: "Hover color" });
+
+    await field.fill("#00ff00");
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(preview).toHaveCount(0);
+
+    await openPreview(page);
+    await expect(field).toHaveValue("0x00FF00FF");
+
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(page.getByRole("dialog", { name: "Command menu" })).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByRole("dialog", { name: "Command menu" })).toHaveCount(0);
+    await expect(preview.getByRole("group", { name: "The game's screen" })).toBeVisible();
+  });
+
+  test("has nothing in its bar over anything else at any width", async ({ page }) => {
+    await prepare(page);
+
+    const preview = await openPreview(page);
+
+    for (const width of [1440, 1024, 900, 860, 780, 640, 360]) {
+      await page.setViewportSize({ width, height: 700 });
+
+      const [title, switches, back] = await Promise.all([
+        preview.getByText(`${SCREEN.width} × ${SCREEN.height}`).boundingBox(),
+        preview.locator("[data-slot=play-switches]").boundingBox(),
+        preview.getByRole("button", { name: "Back to editing" }).boundingBox(),
+      ]);
+      const isApart = (first: IRect, second: IRect): boolean => first.x + first.width <= second.x || second.x + second.width <= first.x || first.y + first.height <= second.y || second.y + second.height <= first.y;
+
+      expect([isApart(title!, switches!), isApart(switches!, back!), isApart(title!, back!)], `at ${width}`).toEqual([true, true, true]);
+      expect(back!.x + back!.width).toBeLessThanOrEqual(width);
+    }
+  });
+
   test("says that it is in outline without the game's files, and goes on after they were looked for", async ({ page }) => {
     await prepare(page);
 

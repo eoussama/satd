@@ -13,6 +13,7 @@ import { buildShelves, findShelf, searchShelves } from "../../../core/model/shel
 import { toModelNumber } from "../../../core/preview/command.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
@@ -118,7 +119,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
       event.stopPropagation();
       search("");
     }
-    else if (event.key === "Enter" && query !== "" && typed.trim() === query) {
+    else if (isFieldEnter(event) && query !== "" && typed.trim() === query) {
       // A whole number is the model it names, before every other model whose number only starts with it.
       const first = active?.models.find(model => model.id === number)?.id ?? active?.models[0]?.id ?? number;
 

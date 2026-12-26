@@ -12,6 +12,7 @@ import { renameDocument } from "../../../core/document/document.helper.ts";
 import { EViewOption } from "../../../core/enums/view-option.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
 import { useScreenLayout } from "../../../hooks/screen-layout.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
@@ -99,7 +100,7 @@ function DocumentProperties(): JSX.Element {
       return;
     }
 
-    if (event.key === "Enter") {
+    if (isFieldEnter(event)) {
       event.preventDefault();
       commit();
       leaveField(event.currentTarget);
