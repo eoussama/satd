@@ -48,10 +48,20 @@ export async function loadEngine(): Promise<TNullable<TEngine>> {
 
 /**
  * @description
+ * Check if something was typed in the text that the document does not say yet, which is the last thing the user did
+ *
+ * @returns True if there is, false while the two say the same
+ */
+export function hasTyping(): boolean {
+  return useSheetStore.getState().draft !== null;
+}
+
+/**
+ * @description
  * Take what was typed in the text and the document does not say yet, before something else goes by the document
  */
 export function settleTyping(): void {
-  if (useSheetStore.getState().draft !== null) {
+  if (hasTyping()) {
     engine?.settleSheet();
   }
 }
