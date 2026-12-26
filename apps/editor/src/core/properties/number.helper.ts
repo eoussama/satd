@@ -4,6 +4,7 @@ import type { INumberLimits, IStepKeys } from "../types/number.type.ts";
 
 import { formatFloat32, toFloat32 } from "@satd/model";
 import { tidy } from "@satd/snap";
+import { toPlainNumber } from "../character/plain.helper.ts";
 
 
 
@@ -44,13 +45,13 @@ export function formatNumber(value: number): string {
 /**
  * @description
  * Read a number from what is typed in a field: digits with an optional sign and an optional decimal point,
- * which a comma stands for too. Spaces around it are ignored.
+ * which a comma stands for too. Spaces around it are ignored, and so are the ones between its thousands.
  *
  * @param text - The text to read
  * @returns The number, or null when the text is not one
  */
 export function parseNumber(text: string): TNullable<number> {
-  const trimmed = text.trim().replace(",", ".");
+  const trimmed = toPlainNumber(text).trim().replace(",", ".");
 
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) {
     return null;

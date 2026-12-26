@@ -55,6 +55,15 @@ describe("a number in a field", () => {
 
     it("should ignore the spaces around it", () => {
       expect(parseNumber("  42 ")).toBe(42);
+      expect(parseNumber("\u00A00,5\u202F")).toBe(0.5);
+    });
+
+    it("should read a number as other keyboards and pages write it: with a minus sign, full width digits, or a space between its thousands", () => {
+      expect(parseNumber("\u221212,5")).toBe(-12.5);
+      expect(parseNumber("\uFF13\uFF12\uFF10")).toBe(320);
+      expect(parseNumber("\u0663\u0662\u0660")).toBe(320);
+      expect(parseNumber("1\u202F920")).toBe(1920);
+      expect(parseNumber("1 2")).toBeNull();
     });
 
     it("should be nothing for what is not a number", () => {

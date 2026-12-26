@@ -4,6 +4,7 @@ import type { TColor } from "@satd/model";
 import type { IHsvColor } from "../types/color.type.ts";
 
 import { parseColor, toChannels, toColor } from "@satd/model";
+import { toPlainText } from "../character/plain.helper.ts";
 
 
 
@@ -23,7 +24,7 @@ import { parseColor, toChannels, toColor } from "@satd/model";
  * @returns The color, or an error if the text is not one
  */
 export function readColor(text: string): TResult<Error, TColor> {
-  const trimmed = text.trim();
+  const trimmed = toPlainText(text).trim();
   const [, sign = "", written = ""] = /^(0x|#)?([\da-f]+)$/i.exec(trimmed) ?? [];
   const digits = sign === "#" && written.length < 6 ? written.replace(/./g, "$&$&") : written;
   const isWhole = digits.length === 6 || digits.length === 8;

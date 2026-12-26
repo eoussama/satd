@@ -58,6 +58,11 @@ describe("a color", () => {
       expect(readColor("  0x000000FF ")).toEqual([null, 0x000000FF]);
     });
 
+    it("should read one that a page or another keyboard wrote", () => {
+      expect(readColor("\u00A0\uFF030f8\u200B")).toEqual([null, 0x00FF88FF]);
+      expect(readColor("\uFEFF0xFF0000FF\u202F")).toEqual([null, 0xFF0000FF]);
+    });
+
     it("should refuse what is not a color", () => {
       for (const text of ["", "red", "0x", "#", "0xGG0000FF", "0x123456789", "12.5", "99999999999", "#12345G"]) {
         const [error, color] = readColor(text);

@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
+import { toPlainNumber } from "../character/plain.helper.ts";
+
 
 
 /**
@@ -22,7 +24,7 @@ export function formatZoom(zoom: number): string {
  * @returns The zoom, where 1 is 100%, or null when what was typed is not a percentage above zero
  */
 export function parseZoom(text: string): TNullable<number> {
-  const match = /^(\d+(?:[.,]\d+)?|[.,]\d+)\s*%?$/.exec(text.trim());
+  const match = /^(\d+(?:[.,]\d+)?|[.,]\d+)\s*%?$/.exec(toPlainNumber(text).trim());
   const percent = Number(match?.[1]?.replace(",", ".") ?? Number.NaN);
 
   return Number.isFinite(percent) && percent > 0 ? percent / 100 : null;

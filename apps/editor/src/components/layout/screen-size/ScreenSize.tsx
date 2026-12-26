@@ -3,6 +3,7 @@ import type { FocusEvent, JSX, KeyboardEvent } from "react";
 import type { IScreenSizeProps } from "../../../core/types/props/screen-size.props.type.ts";
 
 import { useRef, useState } from "react";
+import { parseNumber } from "../../../core/properties/number.helper.ts";
 import { Input } from "../../ui/input.tsx";
 
 
@@ -16,9 +17,7 @@ import { Input } from "../../ui/input.tsx";
  * @returns The length, in pixels
  */
 function readLength(text: string, fallback: number): number {
-  const length = Number(text.trim());
-
-  return text.trim() !== "" && Number.isFinite(length) ? length : fallback;
+  return parseNumber(text) ?? fallback;
 }
 
 /**

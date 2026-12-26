@@ -20,6 +20,12 @@ describe("the zoom helpers", () => {
   });
 
   describe("parseZoom", () => {
+    it("should read one as a French or a Japanese keyboard writes it", () => {
+      expect(parseZoom("150\u202F%")).toBe(1.5);
+      expect(parseZoom("12,5\u00A0%")).toBe(0.125);
+      expect(parseZoom("\uFF11\uFF15\uFF10\uFF05")).toBe(1.5);
+    });
+
     it("should read a percentage, with or without its sign", () => {
       expect(parseZoom("150")).toBe(1.5);
       expect(parseZoom("150%")).toBe(1.5);
