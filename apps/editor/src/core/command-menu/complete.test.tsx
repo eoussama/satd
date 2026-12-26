@@ -8,6 +8,7 @@ import { cleanup, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import PawnOptions from "../../components/export/pawn-options/PawnOptions.tsx";
+import PlayBar from "../../components/play/play-bar/PlayBar.tsx";
 import DocumentProperties from "../../components/properties/document-properties/DocumentProperties.tsx";
 import SelectionProperties from "../../components/properties/selection-properties/SelectionProperties.tsx";
 import CanvasSettings from "../../components/settings/canvas-settings/CanvasSettings.tsx";
@@ -132,6 +133,14 @@ describe("everything the editor does and sets, in the command menu", () => {
     expect(findMissing(Object.values(EViewOption).map(option => `setting:view.${option}`))).toEqual([]);
     expect(findMissing(BACKGROUND_OPTIONS.map(option => `view:background=${option.value}`)), "add its words to core/command-menu/view.helper.ts").toEqual([]);
     expect(findMissing(["view:screen", "view:zoom", "view:background", "view:background-color", "view:background-picture"])).toEqual([]);
+  });
+
+  it("should have everything that is set in the preview, by the name it has there", () => {
+    const labels = readLabels(<PlayBar />, "label, [data-slot=play-switches] > :last-child");
+
+    expect(labels).toEqual(["Selecting", "Click areas", "Hover color"]);
+    expect(findUntitled(labels, EMenuGroup.VIEW), "add these to core/command-menu/play.helper.ts").toEqual([]);
+    expect(findMissing(["view:copy-select"])).toEqual([]);
   });
 
   it("should have every option of the exports", () => {
