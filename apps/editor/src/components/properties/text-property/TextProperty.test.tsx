@@ -277,7 +277,7 @@ describe("the text property", () => {
     cleanup();
     field(["s"]);
 
-    expect(screen.getByText("Write it as library:texture")).toBeDefined();
+    expect(screen.getByText("Its library and texture, as LD_SPAC:white")).toBeDefined();
   });
 
   describe("the sprites of a game whose files are known", () => {
