@@ -126,7 +126,9 @@ test.describe("the properties", () => {
     await addTextDraw(page, "Text");
     await property(page, "Color").fill("0xFF0000FF");
     await page.keyboard.press("Enter");
-    await property(page, "Color").pressSequentially("#00FF00");
+    await property(page, "Color").focus();
+    // In one go: what is typed with pauses, as on a slow machine, the browser takes back in several steps.
+    await page.keyboard.insertText("#00FF00");
     await page.keyboard.press("ControlOrMeta+z");
 
     await expect(property(page, "Color")).toHaveValue("0xFF0000FF");
