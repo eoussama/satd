@@ -43,7 +43,7 @@ function VehicleColorProperty(props: INumberPropertyProps): JSX.Element {
                 ref={ref}
                 aria-label={label}
                 className={cn(
-                  "flex size-6 shrink-0 items-center justify-center rounded-md border border-input text-muted-foreground transition-colors hover:border-muted-foreground focus-frame data-popup-open:border-ring",
+                  "flex size-6 shrink-0 forced-color-adjust-none items-center justify-center rounded-md border border-input text-muted-foreground transition-colors hover:border-muted-foreground focus-frame data-popup-open:border-ring",
                   color === null && "border-dashed",
                   isMixed(value) && "bg-[repeating-linear-gradient(135deg,var(--muted-foreground)_0_2px,transparent_2px_5px)]",
                 )}

@@ -156,6 +156,7 @@
 /* What shows through a color that is not solid: the squares of two shades a transparent picture is laid on */
 @utility bg-checker {
   background: repeating-conic-gradient(var(--edge) 0 25%, var(--stage) 0 50%) 0 0 / 8px 8px;
+  forced-color-adjust: none;
 }
 
 /* What says that something is on its way: it shows only once that takes long enough to wonder, so that it never flashes */
@@ -228,6 +229,79 @@
     ::after {
       transition-duration: 0s !important;
       animation-duration: 0s !important;
+    }
+  }
+}
+
+/*
+ * A system set to colors of its own, as Windows is by its contrast themes, puts them in the place of every color of the interface,
+ * and leaves out what only a fill or a shadow says. What is selected, pressed, on or gone to by the keys is said here with the colors it has
+ * for that. What is a color itself, such as a swatch, is marked where it is rendered, and stays what it is. So does the canvas, which is a picture.
+ * It is in no layer, so that it holds over the utilities.
+ */
+@media (forced-colors: active) {
+  :root {
+    --ring: Highlight;
+  }
+
+  /* An icon goes with the words it stands beside */
+  svg {
+    color: inherit;
+  }
+
+  :is([role="tab"], [role="option"]:not([data-color]), [role="treeitem"])[aria-selected="true"],
+  button:not([role="switch"], .bg-checker):is([aria-pressed="true"], [aria-current]),
+  [data-highlighted] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    border-color: Highlight;
+
+    &,
+    & * {
+      color: HighlightText;
+    }
+  }
+
+  /* The frame of the focus lies inside these, on that color */
+  [role="option"][aria-selected="true"],
+  [data-highlighted] {
+    --ring: HighlightText;
+  }
+
+  [role="switch"] {
+    forced-color-adjust: none;
+    background-color: ButtonFace;
+    border-color: ButtonText;
+
+    & > span {
+      background-color: ButtonText;
+    }
+
+    &[aria-checked="true"] {
+      background-color: Highlight;
+
+      & > span {
+        background-color: HighlightText;
+      }
+    }
+  }
+
+  [role="separator"]:is(:hover, :focus-visible)::after {
+    background-color: Highlight;
+  }
+
+  .cm-editor .cm-selectionBackground {
+    forced-color-adjust: none;
+    background-color: color-mix(in srgb, Highlight 40%, Canvas) !important;
+  }
+
+  .cm-editor .cm-picked {
+    forced-color-adjust: none;
+    background-color: color-mix(in srgb, Highlight 25%, Canvas);
+
+    &,
+    & * {
+      color: CanvasText;
     }
   }
 }

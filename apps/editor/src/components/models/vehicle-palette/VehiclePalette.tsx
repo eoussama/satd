@@ -75,7 +75,7 @@ function VehiclePalette(props: IVehiclePaletteProps): JSX.Element {
         </Tooltip>
       </div>
 
-      <div ref={ref} role="listbox" aria-label={title} className="grid grid-cols-16 gap-px" onKeyDown={onKeyDown} onPointerLeave={() => setPointed(null)} onBlur={() => setPointed(null)}>
+      <div ref={ref} role="listbox" aria-label={title} className="grid grid-cols-16 gap-px forced-color-adjust-none" onKeyDown={onKeyDown} onPointerLeave={() => setPointed(null)} onBlur={() => setPointed(null)}>
         {VEHICLE_COLORS.map((shown, number) => (
           <button
             // Two numbers can have one color: the number is what tells them apart.

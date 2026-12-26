@@ -122,7 +122,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
   const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
   return (
-    <div className="flex w-58 flex-col gap-2" data-slot="color-picker">
+    <div className="flex w-58 flex-col gap-2 forced-color-adjust-none" data-slot="color-picker">
       <div
         role="slider"
         tabIndex={0}
