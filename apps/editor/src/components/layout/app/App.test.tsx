@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ETheme } from "../../../core/enums/theme.enum.ts";
 import { notify } from "../../../core/toast/toast.helper.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { FakeContainer } from "../../../test/workers.ts";
 import App from "./App.tsx";
@@ -26,6 +28,7 @@ describe("the app", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+    document.documentElement.removeAttribute("data-look");
   });
 
   it("should name the editor and say which version it is", () => {
@@ -33,6 +36,17 @@ describe("the app", () => {
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("SATD");
     expect(screen.getByText(/^v\d+\.\d+\.\d+$/)).toBeDefined();
+  });
+
+  it("should have the look the settings ask for, and take another as they change", () => {
+    useSettingsStore.getState().setEditor({ theme: ETheme.LIGHT });
+    render(<App />);
+
+    expect(document.documentElement.dataset.look).toBe("light");
+
+    act(() => useSettingsStore.getState().setEditor({ theme: ETheme.DARK }));
+
+    expect(document.documentElement.dataset.look).toBe("dark");
   });
 
   it("should lay out its frame: the top bar, the two panels around the stage, and the status bar", () => {

@@ -18,11 +18,12 @@ import CommandMenuRadioItem from "./CommandMenuRadioItem.tsx";
  *
  * @param props - The props of the menu
  * @param props.children - The items of the group
+ * @param props.onOpenChange - What is called as the menu is to close
  * @returns The rendered menu
  */
-function Menu(props: { children: ReactNode }): JSX.Element {
+function Menu(props: { children: ReactNode; onOpenChange?: (open: boolean) => void }): JSX.Element {
   return (
-    <DropdownMenu open>
+    <DropdownMenu open onOpenChange={props.onOpenChange}>
       <DropdownMenuContent>
         <DropdownMenuRadioGroup value={ETheme.DARK}>{props.children}</DropdownMenuRadioGroup>
       </DropdownMenuContent>
@@ -57,10 +58,13 @@ describe("the command menu radio item", () => {
     expect(screen.getByRole("menuitemradio").textContent).toBe("LightAlt+L");
   });
 
-  it("should run its command when it is clicked", () => {
-    render(<Menu><CommandMenuRadioItem command={ECommand.THEME_LIGHT} value={ETheme.LIGHT} /></Menu>);
+  it("should run its command when it is clicked, and close the menu", () => {
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+
+    render(<Menu onOpenChange={onOpenChange}><CommandMenuRadioItem command={ECommand.THEME_LIGHT} value={ETheme.LIGHT} /></Menu>);
     fireEvent.click(screen.getByRole("menuitemradio"));
 
     expect(useSettingsStore.getState().settings.editor.theme).toBe(ETheme.LIGHT);
+    expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([false]);
   });
 });

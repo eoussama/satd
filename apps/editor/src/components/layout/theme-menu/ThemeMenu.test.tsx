@@ -1,3 +1,5 @@
+import type { TTheme } from "../../../core/enums/theme.enum.ts";
+
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -28,10 +30,15 @@ describe("the menu of the themes", () => {
     expect(screen.getAllByRole("menuitemradio").map(item => [item.textContent, item.getAttribute("aria-checked")])).toEqual([["Auto", "true"], ["Dark", "false"], ["Light", "false"]]);
   });
 
-  it("should give the editor the one that is picked", () => {
+  it.each<readonly [string, TTheme]>([
+    ["Auto", ETheme.AUTO],
+    ["Dark", ETheme.DARK],
+    ["Light", ETheme.LIGHT],
+  ])("should give the editor the theme that is picked, %s", (name, theme) => {
+    useSettingsStore.getState().setEditor({ theme: theme === ETheme.DARK ? ETheme.LIGHT : ETheme.DARK });
     open();
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "Light" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name }));
 
-    expect(useSettingsStore.getState().settings.editor.theme).toBe(ETheme.LIGHT);
+    expect(useSettingsStore.getState().settings.editor.theme).toBe(theme);
   });
 });
