@@ -7,7 +7,7 @@ import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { readSettledDocument, subscribeToSettledDocument } from "../../state/stores.helper.ts";
-import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES, WRITING_SHARE, WRITING_SLICE } from "../consts/export.const.ts";
+import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES, WRITING_SHARE, WRITING_SLICE, WRITING_SLICE_SHORT } from "../consts/export.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { EReach } from "../enums/reach.enum.ts";
 import { toNotes, writeScript } from "./script.helper.ts";
@@ -21,7 +21,7 @@ import { toNotes, writeScript } from "./script.helper.ts";
  * and what is copied and downloaded is what they say. While it shows nowhere nothing is written.
  *
  * - A change is written in the next frame, while a drag goes on too. The time that takes is kept to a tenth of what there is,
- *   so a screen of 60 TextDraws has its code with every frame, and one of a few hundred several times a second.
+ *   so a screen of 60 TextDraws has its code with every other frame, and one of a few hundred several times a second.
  * - Code that takes longer than the canvas may wait, time after time, is written once the change is over: a drag has ended,
  *   and nothing was typed for a moment. Until then the store says that the code is behind.
  */
@@ -52,9 +52,9 @@ let resting: TNullable<ReturnType<typeof setTimeout>> = null;
 
 /**
  * @description
- * When the code may be written again, in the time of the page
+ * When the code was written last, in the time of the page
  */
-let ready = 0;
+let written = Number.NEGATIVE_INFINITY;
 
 /**
  * @description
@@ -67,6 +67,18 @@ let pace = 0;
  * How many times in a row the code took longer to write than the canvas may wait
  */
 let misses = 0;
+
+/**
+ * @description
+ * Check if some code takes longer to write than the canvas may wait
+ *
+ * @param spent - How long it takes, in milliseconds
+ * @param count - How many TextDraws it is of
+ * @returns True if it does, false otherwise
+ */
+function isSlow(spent: number, count: number): boolean {
+  return spent > (count > LONG_SCRIPT ? WRITING_SLICE : WRITING_SLICE_SHORT);
+}
 
 /**
  * @description
@@ -135,12 +147,12 @@ function write(source: IScriptSource): void {
 
   useScriptStore.getState().take({ ...script, ...source }, toNotes(script.issues, source.textdraws, useDocumentStore.getState().history.present.state.name));
 
-  const now = performance.now();
-  const spent = now - start;
+  written = performance.now();
 
-  ready = now + Math.min(spent * WRITING_SHARE, WRITING_DELAY);
+  const spent = written - start;
+
   pace = spent / Math.max(1, length);
-  misses = spent <= WRITING_SLICE ? 0 : length > LONG_SCRIPT ? WRITING_MISSES : misses + 1;
+  misses = !isSlow(spent, length) ? 0 : length > LONG_SCRIPT ? WRITING_MISSES : misses + 1;
 }
 
 /**
@@ -150,6 +162,7 @@ function write(source: IScriptSource): void {
 function writeSoon(): void {
   const { script, wait } = useScriptStore.getState();
   const source = readSource();
+  const expected = pace * source.textdraws.length;
 
   if (isCurrent(script, source)) {
     giveUp();
@@ -158,7 +171,7 @@ function writeSoon(): void {
     return;
   }
 
-  if (misses >= WRITING_MISSES && pace * source.textdraws.length > WRITING_SLICE) {
+  if (misses >= WRITING_MISSES && isSlow(expected, source.textdraws.length)) {
     giveUp();
     wait(true);
 
@@ -177,7 +190,7 @@ function writeSoon(): void {
   const onFrame = (): void => {
     frame = null;
 
-    if (performance.now() < ready) {
+    if (performance.now() < written + expected * WRITING_SHARE) {
       frame = requestAnimationFrame(onFrame);
     }
     else {

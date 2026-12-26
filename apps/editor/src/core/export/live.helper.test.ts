@@ -85,7 +85,7 @@ function drag(x: number): void {
  */
 function slowDown(): () => void {
   let time = performance.now();
-  const clock = vi.spyOn(performance, "now").mockImplementation(() => time += 20);
+  const clock = vi.spyOn(performance, "now").mockImplementation(() => time += 40);
 
   return () => clock.mockRestore();
 }

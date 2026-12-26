@@ -46,9 +46,15 @@ export const WRITING_DELAY = 150;
 
 /**
  * @description
- * How long the canvas may be kept waiting for the code to be written at once, in milliseconds
+ * How long the canvas may be kept waiting for the code of a long script to be written at once, in milliseconds
  */
 export const WRITING_SLICE = 8;
+
+/**
+ * @description
+ * How long it may be for the code of a short one, which a computer has to be slow for: seeing it go along is worth a frame now and then
+ */
+export const WRITING_SLICE_SHORT = 32;
 
 /**
  * @description
