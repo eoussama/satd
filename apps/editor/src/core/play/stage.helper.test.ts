@@ -311,6 +311,20 @@ describe("the stage of the preview", () => {
     expect(pointed()).toEqual([]);
   });
 
+  it("should paint what a player sees alone: no name of a TextDraw, and nothing that is hidden in the editor", () => {
+    const { calls } = getRecording(host.querySelector<HTMLCanvasElement>("canvas[data-layer=lines]")!);
+    const words = (from: number): Array<unknown> => calls.slice(from).filter(call => call.method === "fillText").map(call => call.args[0]);
+
+    expect(words(0)).toEqual(["hud:radardisc", "hud:radardisc", "hud:radardisc", "hud:radardisc"]);
+
+    const before = calls.length;
+
+    useDocumentStore.getState().setHidden(["over", "still"], true);
+    vi.advanceTimersToNextFrame();
+
+    expect(words(before)).toEqual(["hud:radardisc", "hud:radardisc"]);
+  });
+
   it("should give another screen its own size", () => {
     useViewStore.getState().setScreen({ width: 1280, height: 720 });
 
