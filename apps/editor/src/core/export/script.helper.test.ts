@@ -1,3 +1,5 @@
+import type { ITextDraw } from "@satd/model";
+
 import type { IExportSettings } from "../types/export.type.ts";
 
 import { createTextDraw, EScope } from "@satd/model";
@@ -90,7 +92,20 @@ describe("a script", () => {
     const { code, issues } = writeScript([createTextDraw({ id: "m", name: "main" })], settings({ variables: EVariableShape.ARRAY, globalArray: "random" }));
 
     expect(code).toContain("new Text:random_[1];");
-    expect(issues).toEqual([]);
+    expect(issues.map(issue => [issue.code, issue.textdrawId, issue.message])).toEqual([[EPawnIssueCode.NAME_CHANGED, null, "\"random\" is a name the includes of a script have already. The array is exported as random_."]]);
+  });
+
+  it("should name the functions what the includes do not have, all of them alike, where one of those it has would be theirs", () => {
+    const pawn = { functions: true, functionName: "Dialog" };
+    const [clock, logo] = TEXTDRAWS as [ITextDraw, ITextDraw];
+    const { code, issues } = writeScript([clock, logo], settings(pawn));
+
+    expect([...code.matchAll(/^stock (\w+)/gm)].map(([, name]) => name)).toEqual(["CreateGlobalDialog_", "ShowGlobalDialog_", "HideGlobalDialog_", "CreatePlayerDialog_", "ShowPlayerDialog_", "HidePlayerDialog_"]);
+    expect(issues.map(issue => issue.message)).toEqual(["\"ShowPlayerDialog\" is a name the includes of a script have already. The functions are named after Dialog_."]);
+
+    // With no per-player TextDraw there is no function by that name.
+    expect(writeScript([logo], settings(pawn))).toMatchObject({ code: expect.stringContaining("stock CreateGlobalDialog()"), issues: [] });
+    expect(writeScript([logo], settings({ ...pawn, functions: false })).issues).toEqual([]);
   });
 
   it("should write no text with spaces at its end and none that is empty, for either server", () => {

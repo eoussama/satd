@@ -7,7 +7,7 @@ import type { IScript } from "../types/script.type.ts";
 import { EAccentStyle, encodeCp1252, EPawnIssueCode, EVariableShape, exportPawn } from "@satd/pawn";
 import { describeUnknown, showHidden } from "../character/describe.helper.ts";
 import { toSentTextDraw } from "../textdraw/sent.helper.ts";
-import { toOwnName, withOwnNames } from "./include-name.helper.ts";
+import { withOwnNames, withOwnOptions } from "./include-name.helper.ts";
 import { toExportOptions } from "./options.helper.ts";
 
 
@@ -35,23 +35,19 @@ function toSaid(issues: ReadonlyArray<IPawnIssue>, textdraws: ReadonlyArray<ITex
  * @description
  * Write TextDraws as Pawn code, the way a project is exported. A text is written as what a player is to see of it,
  * for SA-MP and for open.mp alike: with no spaces at its end, and never empty.
- * A variable whose name the includes of a script have is written under another, which is told.
+ * A variable or a function whose name the includes of a script have is written under another, which is told.
  *
  * @param textdraws - The TextDraws, in the order of the document
  * @param settings - How the project is exported
  * @returns The code, what could not be written as the TextDraws have it, and where each TextDraw is in the code
  */
 export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExportSettings): IScript {
-  const { globalArray, playerArray, variables } = settings.pawn;
   const sent = textdraws.map(toSentTextDraw);
-  const named = variables === EVariableShape.NAMED ? withOwnNames(sent) : { textdraws: sent, issues: [] };
-  const { code, places, issues } = exportPawn(named.textdraws, {
-    ...toExportOptions(settings, textdraws),
-    globalArray: toOwnName(globalArray),
-    playerArray: toOwnName(playerArray),
-  });
+  const named = settings.pawn.variables === EVariableShape.NAMED ? withOwnNames(sent) : { textdraws: sent, issues: [] };
+  const own = withOwnOptions(settings.pawn, sent);
+  const { code, places, issues } = exportPawn(named.textdraws, { ...toExportOptions(settings, textdraws), ...own.names });
 
-  return { code, issues: [...named.issues, ...toSaid(issues, textdraws)], places: new Map(places.map(({ textdrawId, lines }) => [textdrawId, lines])) };
+  return { code, issues: [...own.issues, ...named.issues, ...toSaid(issues, textdraws)], places: new Map(places.map(({ textdrawId, lines }) => [textdrawId, lines])) };
 }
 
 /**

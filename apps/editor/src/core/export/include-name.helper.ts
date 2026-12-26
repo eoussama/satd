@@ -1,8 +1,10 @@
-import type { IIssue, ITextDraw } from "@satd/model";
+import type { IIssue, ITextDraw, TScope } from "@satd/model";
 import type { IPawnIssue } from "@satd/pawn";
 
-import { EIssueCode, ESeverity } from "@satd/model";
-import { createPawnIssue, EPawnIssueCode, MAX_NAME_LENGTH, toFreePawnName, toPawnName } from "@satd/pawn";
+import type { IPawnSettings } from "../types/export.type.ts";
+
+import { EIssueCode, EScope, ESeverity } from "@satd/model";
+import { createPawnIssue, EPawnIssueCode, EVariableShape, MAX_NAME_LENGTH, toFreePawnName, toPawnName } from "@satd/pawn";
 import { INCLUDE_NAMES } from "../consts/include-name.const.ts";
 
 
@@ -10,8 +12,18 @@ import { INCLUDE_NAMES } from "../consts/include-name.const.ts";
 /*
  * What @satd/model leaves out of the names a TextDraw cannot be exported as: it reserves the words and the constants of the compiler (RESERVED_NAMES),
  * and none of the names the includes of a script have, such as main, printf, min and random. A TextDraw called one of them would be exported
- * as code that does not compile. This is the one place that makes up for it: once the package has the names, it goes, with what asks it.
+ * as code that does not compile. @satd/pawn leaves the same names out of those it keeps the arrays and the functions of an export clear of.
+ * This is the one place that makes up for it: once the packages have the names, it goes, with what asks it.
  */
+
+/**
+ * @description
+ * What the names of the functions of an export start with in each scope, before what the user has them named after
+ */
+const FUNCTION_STARTS: Readonly<Record<TScope, ReadonlyArray<string>>> = {
+  [EScope.GLOBAL]: ["CreateGlobal", "ShowGlobal", "HideGlobal"],
+  [EScope.PLAYER]: ["CreatePlayer", "ShowPlayer", "HidePlayer"],
+};
 
 /**
  * @description
@@ -85,6 +97,81 @@ export function withOwnNames(textdraws: ReadonlyArray<ITextDraw>): IOwnNames {
   });
 
   return { textdraws: named, issues };
+}
+
+/**
+ * @description
+ * The names of an export that are of no TextDraw, as its code compiles with them
+ */
+export interface IOwnOptions {
+
+  /**
+   * @description
+   * What the arrays are called, and what the functions are named after
+   */
+  readonly names: Pick<IPawnSettings, "functionName" | "globalArray" | "playerArray">;
+
+  /**
+   * @description
+   * What is to be told of the ones that had to give way, of those the code has
+   */
+  readonly issues: ReadonlyArray<IPawnIssue>;
+}
+
+/**
+ * @description
+ * Name the arrays and the functions of an export so that its code compiles, those of the scopes it has a TextDraw in.
+ * The functions keep one name between them: where the includes have one of them, as they have ShowPlayerDialog
+ * for functions named after Dialog, all of them are named after Dialog_.
+ *
+ * @param pawn - How the project is written as Pawn code
+ * @param textdraws - The TextDraws to export
+ * @returns The names, and what is to be told of them
+ */
+export function withOwnOptions(pawn: IPawnSettings, textdraws: ReadonlyArray<ITextDraw>): IOwnOptions {
+  const scopes = Object.values(EScope).filter(scope => textdraws.some(textdraw => textdraw.scope === scope));
+  const base = toPawnName(pawn.functionName);
+  const taken = pawn.functions ? scopes.flatMap(scope => FUNCTION_STARTS[scope]).map(start => `${start}${base}`).find(isIncludeName) : undefined;
+  const issues: Array<IPawnIssue> = [];
+
+  /**
+   * @description
+   * Take note of a name the includes have
+   *
+   * @param name - The name
+   * @param instead - What becomes of it
+   */
+  const tell = (name: string, instead: string): void => {
+    issues.push(createPawnIssue(EPawnIssueCode.NAME_CHANGED, `${JSON.stringify(name)} is a name the includes of a script have already. ${instead}`));
+  };
+
+  /**
+   * @description
+   * Name the array of a scope
+   *
+   * @param name - What the user calls it
+   * @param scope - The scope
+   * @returns The name it is exported under
+   */
+  const nameArray = (name: string, scope: TScope): string => {
+    if (pawn.variables !== EVariableShape.ARRAY || !scopes.includes(scope) || !isIncludeName(name)) {
+      return name;
+    }
+
+    const own = toOwnName(name);
+
+    tell(name, `The array is exported as ${own}.`);
+
+    return own;
+  };
+
+  const [globalArray, playerArray] = [nameArray(pawn.globalArray, EScope.GLOBAL), nameArray(pawn.playerArray, EScope.PLAYER)];
+
+  if (taken !== undefined) {
+    tell(taken, `The functions are named after ${base}_.`);
+  }
+
+  return { names: { functionName: taken === undefined ? pawn.functionName : `${base}_`, globalArray, playerArray }, issues };
 }
 
 /**
