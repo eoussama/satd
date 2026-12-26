@@ -1,8 +1,10 @@
 import type { JSX } from "react";
 
+import { useId } from "react";
 import { noteCanvasMenu, openCanvasMenu } from "../../../core/tool/menu.helper.ts";
 import { useCanvas } from "../../../hooks/canvas.hook.ts";
 import { ContextMenu, ContextMenuTrigger } from "../../ui/context-menu.tsx";
+import CanvasDescription from "../canvas-description/CanvasDescription.tsx";
 import CanvasMenu from "../canvas-menu/CanvasMenu.tsx";
 import StageNotice from "../stage-notice/StageNotice.tsx";
 
@@ -15,7 +17,7 @@ import StageNotice from "../stage-notice/StageNotice.tsx";
  * and the wheel, the pointer and the keys move the view without a component rendering.
  * It takes every gesture of a finger for itself, so that none scrolls or zooms the page.
  * The Tab key reaches it, so that the arrow keys move what is selected without a pointer. It is an application to a screen reader,
- * which otherwise keeps those keys to itself.
+ * which otherwise keeps those keys to itself, and it is told in words what is on it.
  * A right click opens its menu, which is about the TextDraw it is on, or about the place where there is none.
  * Beside it, over its top, stands what the stage has to say once: that it shows the document in outline, and why.
  * That is no part of the canvas, so that a click on it is not a click on the canvas.
@@ -24,6 +26,7 @@ import StageNotice from "../stage-notice/StageNotice.tsx";
  */
 function Stage(): JSX.Element {
   const ref = useCanvas<HTMLDivElement>();
+  const id = useId();
 
   return (
     <main data-area="stage" className="@container relative flex min-w-0 flex-1">
@@ -34,6 +37,7 @@ function Stage(): JSX.Element {
               ref={ref}
               role="application"
               aria-label="Canvas"
+              aria-describedby={id}
               data-slot="canvas"
               tabIndex={0}
               onContextMenuCapture={event => openCanvasMenu(event.currentTarget, event.nativeEvent)}
@@ -45,6 +49,7 @@ function Stage(): JSX.Element {
         <CanvasMenu />
       </ContextMenu>
 
+      <CanvasDescription id={id} />
       <StageNotice />
     </main>
   );
