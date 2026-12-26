@@ -1,6 +1,12 @@
+import type { IPoint } from "@satd/viewport";
+
+import { worldToScreen } from "@satd/viewport";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
-import { isFromPointer } from "../utils/menu.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { getSelectionBounds } from "../document/selection.helper.ts";
+import { readScreenLayout } from "../layout/screen.helper.ts";
+import { isFromPointer, placeMenu } from "../utils/menu.ts";
 import { pickOnPress } from "./pick.helper.ts";
 import { findStack } from "./pointer.helper.ts";
 import { readHeld } from "./subject.helper.ts";
@@ -9,22 +15,43 @@ import { readHeld } from "./subject.helper.ts";
 
 /**
  * @description
+ * Tell where a menu that is asked for from the keyboard opens: under the left corner of what is selected, as far as that is in view,
+ * and in the middle of the stage while nothing is selected
+ *
+ * @param bounds - Where the stage is in the window
+ * @returns The place, in CSS pixels from the window's top left corner
+ */
+function getKeyPlace(bounds: DOMRect): IPoint {
+  const { history, selection } = useDocumentStore.getState();
+  const selected = getSelectionBounds(selection, history.present.state, readScreenLayout());
+
+  if (selected === null) {
+    return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  }
+
+  const { x, y } = worldToScreen(useViewStore.getState().camera, { x: selected.x, y: selected.y + selected.height });
+
+  return { x: bounds.x + Math.min(bounds.width, Math.max(0, x)), y: bounds.y + Math.min(bounds.height, Math.max(0, y)) };
+}
+
+/**
+ * @description
  * Make the menu of the canvas about what is under the pointer as it opens, which is what a press there would take hold of.
  * A TextDraw that is not selected is selected alone first, and one that is keeps the others with it.
  * On nothing nothing is selected, and the menu is about the place.
- * A menu asked for from the keyboard is about what is selected.
+ * A menu asked for from the keyboard is about what is selected, and opens beside it.
  *
  * @param container - The stage
  * @param event - The right click, or whatever else asked for the menu
  */
 export function openCanvasMenu(container: HTMLElement, event: MouseEvent): void {
   const { selection, select } = useDocumentStore.getState();
+  const bounds = container.getBoundingClientRect();
 
-  if (!isFromPointer(event)) {
+  if (placeMenu(event, getKeyPlace(bounds)) || !isFromPointer(event)) {
     return;
   }
 
-  const bounds = container.getBoundingClientRect();
   const place = { x: event.clientX - bounds.x, y: event.clientY - bounds.y };
   const stack = findStack(place);
 

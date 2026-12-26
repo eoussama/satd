@@ -106,6 +106,31 @@ describe("the menu of the canvas", () => {
     expect(useToolStore.getState().menu).toBeNull();
   });
 
+  it("should open under what is selected when a key asks for it, and in the middle of the stage while nothing is", () => {
+    const heard: Array<{ x: number; y: number }> = [];
+
+    /**
+     * @description
+     * Ask for the menu with a key, as a browser tells of one
+     */
+    const ask = (): void => {
+      const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+
+      Object.defineProperties(event, { isTrusted: { value: true }, target: { value: stage.container } });
+      openCanvasMenu(stage.container, event);
+    };
+
+    stage.container.addEventListener("contextmenu", event => heard.push({ x: event.clientX, y: event.clientY }));
+    useDocumentStore.getState().select(["a"]);
+    ask();
+    useDocumentStore.getState().select([]);
+    ask();
+
+    const { width, height } = stage.container.getBoundingClientRect();
+
+    expect(heard).toEqual([{ x: 100, y: 200 }, { x: width / 2, y: height / 2 }]);
+  });
+
   it("should be about what a finger is held on, or what is clicked with Control held", () => {
     open(350, 150, { button: 0, pointerType: "touch" });
 
