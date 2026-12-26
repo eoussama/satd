@@ -10,7 +10,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useNoticeStore } from "../../state/notice.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
-import { FakeFileHandle } from "../../test/file.ts";
+import { createProjectFile, FakeFileHandle } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
 import { recordToasts } from "../../test/toasts.ts";
@@ -19,6 +19,7 @@ import { SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
 import { DATABASE_NAME, NOTICES_STORAGE_KEY, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { PROJECT_LOCK_PREFIX, WINDOW_CHANNEL } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { EAnswer } from "../enums/answer.enum.ts";
 import { EAway } from "../enums/away.enum.ts";
 import { EOutlineReason } from "../enums/outline-reason.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
@@ -35,7 +36,7 @@ import { isHeld, releaseOthers } from "../window/hold.helper.ts";
 import { hasUnkeptChanges, isLeavingUnsafe, keepProject } from "./autosave.helper.ts";
 import { goOnHere, saveLeftover, watchWindows } from "./handover.helper.ts";
 import { createProject } from "./project.helper.ts";
-import { restoreSession, startProject, switchProject } from "./session.helper.ts";
+import { leaveProject, restoreSession, startProject, switchProject } from "./session.helper.ts";
 import { isFileBehind, snapshotProject } from "./snapshot.helper.ts";
 import { keepTie, toFileTie } from "./tie.helper.ts";
 
@@ -179,6 +180,13 @@ describe("a window beside others", () => {
 
       expect(isLeavingUnsafe()).toBe(true);
 
+      // What is only here is asked about too before anything else is opened in this window, as a file that is dropped on it.
+      const leaving = leaveProject();
+
+      await vi.waitFor(() => expect(useDialogStore.getState().question?.title).toBe("Save Hud to a file first?"));
+      useDialogStore.getState().answer(EAnswer.CANCEL);
+      expect(await leaving).toBe(false);
+
       const file = new FakeFileHandle("Hud.satd.json");
 
       vi.stubGlobal("showOpenFilePicker", vi.fn());
@@ -190,6 +198,15 @@ describe("a window beside others", () => {
       expect(isLeavingUnsafe()).toBe(false);
       fake.full = false;
     });
+  });
+
+  it("should leave the file of its project to the window that has it, which may have changed the project since", async () => {
+    useProjectStore.getState().attach(createProjectFile());
+    add("b");
+    await takeOver();
+
+    expect(await leaveProject()).toBe(true);
+    expect(useDialogStore.getState().question).toBeNull();
   });
 
   describe("going on with its project again", () => {

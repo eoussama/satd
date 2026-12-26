@@ -136,14 +136,15 @@ export async function saveProjectFile(anew: boolean = false): Promise<boolean> {
  * saving goes on once the file is written, not saving goes on at once, and canceling stays.
  * One who chose not to save it is not asked again until the project changes.
  * Whatever the answer, the browser keeps the project as it is: only the file is at stake.
+ * A window that does not edit the project leaves the file to the one that does, which may have changed the project since.
  *
  * @returns A promise that settles with whether the project can be left
  */
 export async function settleFile(): Promise<boolean> {
-  const { file } = useProjectStore.getState();
+  const { file, away } = useProjectStore.getState();
   const { confirmations } = useSettingsStore.getState().settings.editor;
 
-  if (file === null || !isFileUnsettled() || !confirmations[EConfirmation.LEAVE_FILE]) {
+  if (file === null || away !== null || !isFileUnsettled() || !confirmations[EConfirmation.LEAVE_FILE]) {
     return true;
   }
 
