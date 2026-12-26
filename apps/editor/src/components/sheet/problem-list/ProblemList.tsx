@@ -35,9 +35,13 @@ function ProblemList(props: IProblemListProps): JSX.Element {
   const [open, setOpen] = useState(true);
   const notes = useMemo(() => problems.map(({ line, message, name, severity }, index) => ({ key: String(index), severity, title: `Line ${line}`, place: name, message })), [problems]);
   const count = problems.length;
+  const said = count === 0 ? "No problems" : `${count} ${count === 1 ? "problem" : "problems"}`;
 
   return (
-    <section aria-label="Problems" className="flex shrink-0 flex-col border-t">
+    <section aria-label="Problems" className="relative flex shrink-0 flex-col border-t">
+      {/* It stands beside the button: what tells of itself inside one leaves the button without a name. */}
+      <p role="status" className="sr-only">{said}</p>
+
       <button
         type="button"
         aria-expanded={open && count > 0}
@@ -45,7 +49,7 @@ function ProblemList(props: IProblemListProps): JSX.Element {
         className="flex h-7 items-center justify-between px-3 text-xs font-medium outline-none not-disabled:hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default disabled:font-normal disabled:text-muted-foreground"
         onClick={() => setOpen(!open)}
       >
-        <span role="status">{count === 0 ? "No problems" : `${count} ${count === 1 ? "problem" : "problems"}`}</span>
+        {said}
         {count > 0 && (open ? <ChevronDown className="size-3.5 text-muted-foreground" /> : <ChevronUp className="size-3.5 text-muted-foreground" />)}
       </button>
 

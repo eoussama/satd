@@ -19,7 +19,8 @@ describe("the list of what is wrong with the text", () => {
     render(<ProblemList problems={[]} onPick={() => {}} />);
 
     expect(screen.getByRole("status").textContent).toBe("No problems");
-    expect(screen.getByRole<HTMLButtonElement>("button").disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "No problems" }).disabled).toBe(true);
+    expect(screen.getByRole("button").contains(screen.getByRole("status"))).toBe(false);
     expect(screen.queryByRole("list")).toBeNull();
   });
 
