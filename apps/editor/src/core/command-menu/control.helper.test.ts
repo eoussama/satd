@@ -223,6 +223,10 @@ describe("what the command menu sets", () => {
       expect(toRows(page.list("goldenr")).map(row => row.title)).toContain("Goldenrod");
     });
 
+    it("should be taken for no name while its digits are typed", () => {
+      expect(["#", "#F", "#F2C14", "0x"].map(text => toControlPage(control).list(text))).toEqual(Array.from({ length: 4 }, () => ({ sections: [], note: "Type a color, as in #F2C14E or 0xF2C14EFF" })));
+    });
+
     it("should have the color that is set first among those that are listed", () => {
       const page = toControlPage(control);
 

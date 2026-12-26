@@ -427,7 +427,14 @@ function listDocumentColors(): ReadonlyArray<number> {
 
 /**
  * @description
- * List what something set to a color has for what is typed: the color that is typed, those of the document, and those that have a name
+ * What is said on the level of a color of what can be typed there
+ */
+const COLOR_NOTE = "Type a color, as in #F2C14E or 0xF2C14EFF";
+
+/**
+ * @description
+ * List what something set to a color has for what is typed: the color that is typed, those of the document, and those that have a name.
+ * What is typed after # or 0x is a color that is not whole yet, and no name.
  *
  * @param control - What is set
  * @param text - What is typed
@@ -442,12 +449,16 @@ function listColors(control: IMenuColor, text: string): IMenuListing {
     return { sections: [{ title: null, rows: [toColorItem(control, TYPED, `Set it to ${formatHexColor(typed)}`, typed)] }], note: null };
   }
 
+  if (/^\s*(?:#|0x)/i.test(text)) {
+    return { sections: [], note: COLOR_NOTE };
+  }
+
   const listing = filterSections([
     { title: "In the document", rows: known.map(color => toColorItem(control, formatHexColor(color), formatHexColor(color), color)) },
     { title: "By name", rows: NAMED.map(([name, color]) => toColorItem(control, name, `${name.charAt(0).toUpperCase()}${name.slice(1)}`, color)) },
   ], text);
 
-  return text.trim() === "" ? { ...listing, note: "Type a color, as in #F2C14E or 0xF2C14EFF, or pick one" } : listing;
+  return text.trim() === "" ? { ...listing, note: `${COLOR_NOTE}, or pick one` } : listing;
 }
 
 /**
