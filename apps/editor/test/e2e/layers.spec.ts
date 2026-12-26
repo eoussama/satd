@@ -283,15 +283,15 @@ test.describe("the layers", () => {
     await page.evaluate("window.__SATD__.document.getState().change('Scope', document => ({ ...document, textdraws: document.textdraws.map((textdraw, index) => index === 0 ? { ...textdraw, scope: 1 } : textdraw) }))");
 
     const list = page.getByRole("listbox", { name: "Layers" });
-    const button = list.getByRole("button", { name: "Hide all global TextDraws" });
+    const button = list.locator("[data-scope='0'] [data-row-action=hide-scope]");
     const selected = await list.getByRole("option", { selected: true }).count();
 
     await button.click();
 
-    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(button).toHaveAttribute("data-shown", "true");
     await expect(list.locator("[role=option][data-hidden]")).toHaveCount(1);
     await expect(list.getByRole("option", { selected: true })).toHaveCount(selected);
-    await expect(list.getByRole("button", { name: "Hide all per-player TextDraws" })).toHaveAttribute("aria-pressed", "false");
+    await expect(list.locator("[data-scope='1'] [data-row-action=hide-scope]")).not.toHaveAttribute("data-shown");
 
     await button.click();
 

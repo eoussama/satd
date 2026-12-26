@@ -20,7 +20,7 @@ describe("what the sprite picker opens", () => {
     TEST_SERVICE.current = { library: async () => ({ textures: [{ name: "chit", width: 32, height: 32, hasAlpha: true }], problems: [] }), thumbnail: async () => null } as unknown as IGameService;
     useCustomStore.getState().open([createCustom(-2000)]);
     render(<TooltipProvider><SpriteShelves text="_" onPick={onPick} /></TooltipProvider>);
-    fireEvent.click(await screen.findByRole("button", { name: "mdl-2000:chit, 32 × 32" }));
+    fireEvent.click(await screen.findByRole("button", { name: "mdl-2000:chit 32 × 32" }));
 
     expect(onPick).toHaveBeenCalledExactlyOnceWith("mdl-2000:chit");
   });

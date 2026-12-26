@@ -59,25 +59,24 @@ describe("the layer group", () => {
     expect((container.querySelector("[data-scope]") as HTMLElement).style.top).toBe("84px");
   });
 
-  it("should hide all of its scope with its button and show them again, and say which it does", () => {
+  it("should hide all of its scope with its mark and show them again, and say which it does", () => {
     for (const [id, scope] of [["a", EScope.GLOBAL], ["b", EScope.PLAYER], ["c", EScope.GLOBAL]] as const) {
       useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id, name: id, scope })));
     }
 
-    render(<LayerGroup scope={EScope.GLOBAL} count={2} top={0} />);
+    const { container } = render(<LayerGroup scope={EScope.GLOBAL} count={2} top={0} />);
+    const button = container.querySelector("[data-row-action=hide-scope]")!;
 
-    const button = screen.getByRole("button", { name: "Hide all global TextDraws" });
-
-    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(button.hasAttribute("data-shown")).toBe(false);
 
     fireEvent.click(button);
 
     expect([...useDocumentStore.getState().hidden]).toEqual(["a", "c"]);
-    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(button.hasAttribute("data-shown")).toBe(true);
 
     act(() => useDocumentStore.getState().setHidden(["a"], false));
 
-    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(button.hasAttribute("data-shown")).toBe(false);
 
     fireEvent.click(button);
     fireEvent.click(button);
@@ -86,9 +85,9 @@ describe("the layer group", () => {
   });
 
   it("should have nothing to hide in a scope with no TextDraws", () => {
-    render(<LayerGroup scope={EScope.PLAYER} count={0} top={0} />);
+    const { container } = render(<LayerGroup scope={EScope.PLAYER} count={0} top={0} />);
 
-    expect(screen.getByRole("button", { name: "Hide all per-player TextDraws" }).hasAttribute("data-disabled")).toBe(true);
+    expect(container.querySelector("[data-row-action]")).toBeNull();
   });
 
   it("should be no row to select", () => {
