@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { EFont } from "@satd/model";
 
+import { codeField, openText, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { canvasToWindow, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { command } from "./helpers/menu.helper.ts";
 import { pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
 import { clickCanvas, readPlaces } from "./helpers/tool.helper.ts";
 
@@ -110,12 +112,23 @@ test.describe("the clipboard", () => {
     expect((await readPlaces(page)).at(-1)).toBe("A2 400 300");
   });
 
+  test("pastes on the canvas alone when the caret was in the text of the document before", async ({ page }) => {
+    await openText(page);
+    await codeField(page, TEXT_FIELD).click();
+    await clickCanvas(page, { x: 120, y: 120 });
+    await page.keyboard.press("ControlOrMeta+c");
+    await page.mouse.move(8, 8);
+    await page.keyboard.press("ControlOrMeta+v");
+
+    await expect(page.getByRole("status").filter({ hasText: "TextDraws" })).toHaveText("3 TextDraws, 1 selected");
+    await expect(page.getByRole("region", { name: "Problems" }).getByRole("status")).toHaveText("No problems");
+    expect(await readPlaces(page)).toEqual(["A 100 100", "B 200 150", "A2 108 108"]);
+  });
+
   test("pastes the text of a document on the canvas of another project, where it was written", async ({ page }) => {
     const before = await readPlaces(page);
 
-    await page.keyboard.press("ControlOrMeta+k");
-    await page.keyboard.type("copy as text");
-    await page.keyboard.press("Enter");
+    await command(page, "copy as text", /^Copy as text/);
     await expect(toast(page, /^Copied/)).toBeVisible();
 
     await pickFromDocumentMenu(page, /^New project/);

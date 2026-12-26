@@ -151,6 +151,19 @@ const OWN_ESCAPE = ViewPlugin.define((view) => {
 
 /**
  * @description
+ * Check if what is done with the clipboard is meant for something else than the field. A browser tells of a paste where the caret was last,
+ * which stays in the field when the canvas takes the focus: a TextDraw that is pasted on the canvas would be typed in the field as well.
+ *
+ * @param _event - The event, as the browser tells of it
+ * @param view - The field
+ * @returns True if the field does not have the focus, for the event to do nothing to it, false otherwise
+ */
+function isElsewhere(_event: ClipboardEvent, view: EditorView): boolean {
+  return view.root.activeElement !== view.contentDOM;
+}
+
+/**
+ * @description
  * Make what every field of code has: its look, the numbers of its lines, brackets that close and match, more than one caret,
  * a search, and the keys of an editor of code. The Tab key is left to whoever makes the field, and Escape and Tab always leave it.
  *
@@ -187,6 +200,6 @@ export function createCodeField(options: ICodeFieldOptions): Extension {
       ...isSettled && { "data-settled": "" },
     }),
     // A file that is dropped on the field is dropped on the window, which knows what to do with it. Here its bytes would be typed.
-    EditorView.domEventHandlers({ drop: event => (event.dataTransfer?.files.length ?? 0) > 0 }),
+    EditorView.domEventHandlers({ drop: event => (event.dataTransfer?.files.length ?? 0) > 0, cut: isElsewhere, paste: isElsewhere }),
   ];
 }

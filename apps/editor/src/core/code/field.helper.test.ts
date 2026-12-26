@@ -49,4 +49,27 @@ describe("the editor of code", () => {
 
     expect(onKeyDown).toHaveBeenCalledOnce();
   });
+
+  it("should take what is pasted and cut while it has the focus alone, wherever the browser says that is done", () => {
+    const clipboardData = { getData: () => "pasted", setData: vi.fn(), clearData: vi.fn(), files: [] };
+    const send = (type: string): Event => {
+      const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clipboardData });
+
+      view.contentDOM.dispatchEvent(event);
+
+      return event;
+    };
+
+    expect(send("paste").defaultPrevented).toBe(true);
+    expect(send("cut").defaultPrevented).toBe(true);
+    expect(view.state.doc.toString()).toBe("a\nb\n");
+
+    view.focus();
+
+    const dispatch = vi.spyOn(view, "dispatch").mockImplementation(() => {});
+
+    send("paste");
+
+    expect(dispatch).toHaveBeenCalledOnce();
+  });
 });
