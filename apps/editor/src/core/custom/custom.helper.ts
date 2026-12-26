@@ -7,6 +7,7 @@ import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { toPlainName } from "../character/plain.helper.ts";
 import { holdUntilGone, pauseCleaning } from "../cleaning/clean.helper.ts";
 import { listUses } from "../cleaning/uses.helper.ts";
 import { CUSTOM_ACCEPT } from "../consts/file.const.ts";
@@ -132,7 +133,8 @@ export async function openCustoms(customs: ReadonlyArray<ICustomEntry>): Promise
 export async function addCustom(custom: ICustomModel, shape: File, textures: File): Promise<readonly [taken: boolean, problems: ReadonlyArray<string>]> {
   const { id } = useProjectStore.getState();
   const resume = pauseCleaning();
-  const [error, taking] = await tryCatch(async () => getGameClient().takeCustom(custom, { name: shape.name, file: shape }, { name: textures.name, file: textures }));
+  // The names are kept and searched, and a Mac gives a letter and its accent in two pieces.
+  const [error, taking] = await tryCatch(async () => getGameClient().takeCustom(custom, { name: toPlainName(shape.name), file: shape }, { name: toPlainName(textures.name), file: textures }));
 
   resume();
 

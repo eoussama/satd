@@ -115,6 +115,15 @@ describe("the custom models of a project", () => {
       expect(useCustomStore.getState().statuses.get(-2000)?.isMissing).toBe(false);
     });
 
+    it("should be under the names of its files as they are typed, where a Mac names them in pieces", async () => {
+      const [shape, textures] = [new File([], "ta\u0301ble\u00A01.dff"), new File([], "ta\u0301ble.txd")];
+
+      takeCustom.mockResolvedValue({ entry: CHAIR, problems: [] });
+      await addCustom({ model: -2000, base: 1500 }, shape, textures);
+
+      expect(takeCustom).toHaveBeenCalledWith({ model: -2000, base: 1500 }, { name: "t\u00E1ble 1.dff", file: shape }, { name: "t\u00E1ble.txd", file: textures });
+    });
+
     it("should not be when the game would refuse a file, and say why", async () => {
       takeCustom.mockResolvedValue({ entry: null, problems: ["The model file is not one the game reads."] });
 
