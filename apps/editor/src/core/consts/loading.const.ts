@@ -9,3 +9,11 @@ export const IDLE_LIMIT = 2000;
  * How long the editor waits before it loads the next of its parts, in a browser that does not tell when it has nothing else to do, in milliseconds
  */
 export const IDLE_WAIT = 100;
+
+/**
+ * @description
+ * How long the editor waits, before it shows, for what the browser kept of the game and for the parts that are to show at once, in milliseconds.
+ * The worker starts, reads the index and the two font files in a small part of that, and the parts come from what the browser kept of the editor.
+ * What takes longer is not waited for: the editor shows in outline and without them, and takes each when it arrives.
+ */
+export const START_WAIT = 1500;

@@ -1,0 +1,54 @@
+import type { IPart } from "../types/part.type.ts";
+
+import { wait } from "@eoussama/core";
+import { isPreviewFont } from "@satd/model";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { START_WAIT } from "../consts/loading.const.ts";
+import { CATALOG_PART, ENGINE_PART, GAME_VIEW_PART, SCRIPT_PART, TEXT_PART } from "../consts/part.const.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
+import { restoreGame } from "../game/game.helper.ts";
+import { isSheetShown } from "../panel/sheet.helper.ts";
+import { restoreSession } from "../project/session.helper.ts";
+
+
+
+/**
+ * @description
+ * List the parts of the editor that show as soon as it does, as the user left it: the game view once there is a game to draw with,
+ * the names of the models of a document that has a preview, and the field of the panel of the text when that is open
+ *
+ * @returns The parts
+ */
+function listShown(): ReadonlyArray<IPart<object>> {
+  const { settings } = useSettingsStore.getState();
+
+  return [
+    ...useGameStore.getState().game === null ? [] : [GAME_VIEW_PART],
+    ...useDocumentStore.getState().history.present.state.textdraws.some(textdraw => isPreviewFont(textdraw.font)) ? [CATALOG_PART] : [],
+    ...isSheetShown(settings, ESheetTab.TEXT) ? [ENGINE_PART, TEXT_PART] : [],
+    ...isSheetShown(settings, ESheetTab.PAWN) ? [SCRIPT_PART] : [],
+  ];
+}
+
+/**
+ * @description
+ * Bring everything back the editor is to show from the start, so that nothing of it changes under the eye a moment after it shows:
+ *
+ * - The project that was open, so that the editor never shows another one first. It is waited for however long it takes.
+ * - What the browser kept of the user's game, so that the document never shows in outline first.
+ * - The parts of the editor that show with those two, and are not loaded with the rest.
+ *
+ * The last two only take the time they are given. A browser that keeps nothing, or does not answer, has the editor show all the same,
+ * and what arrives later is taken when it does.
+ *
+ * @returns A promise that settles once the editor can show
+ */
+export async function prepareEditor(): Promise<void> {
+  const late = wait(START_WAIT);
+  const game = restoreGame();
+
+  await restoreSession();
+  await Promise.race([game.then(async () => Promise.all(listShown().map(async part => part.load()))), late]);
+}

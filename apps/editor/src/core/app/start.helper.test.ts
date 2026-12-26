@@ -1,0 +1,103 @@
+import type { IPart } from "../types/part.type.ts";
+
+import { createDocument, createTextDraw, EFont } from "@satd/model";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { TEST_REPORT } from "../../test/report.ts";
+import { START_WAIT } from "../consts/loading.const.ts";
+import { PARTS } from "../consts/part.const.ts";
+import * as parts from "../consts/part.const.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
+import { restoreGame } from "../game/game.helper.ts";
+import { showSheet } from "../panel/sheet.helper.ts";
+import { restoreSession } from "../project/session.helper.ts";
+import { prepareEditor } from "./start.helper.ts";
+
+
+
+let loaded: Array<string>;
+
+vi.mock("../game/game.helper.ts", () => ({ restoreGame: vi.fn(async () => {}) }));
+vi.mock("../project/session.helper.ts", () => ({ restoreSession: vi.fn(async () => {}) }));
+
+/**
+ * @description
+ * Tell what a part is called among those there are
+ *
+ * @param part - The part
+ * @returns Its name
+ */
+function nameOf(part: IPart<object>): string {
+  return Object.entries(parts).find(([, other]) => other === part)?.[0] ?? "";
+}
+
+describe("the editor before it shows", () => {
+  beforeEach(() => {
+    loaded = [];
+
+    for (const part of PARTS) {
+      vi.spyOn(part, "load").mockImplementation(async () => {
+        loaded.push(nameOf(part));
+
+        return [null, {}];
+      });
+    }
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("should load no part of itself for an empty document, no game and no panel of the text", async () => {
+    await prepareEditor();
+
+    expect(loaded).toEqual([]);
+  });
+
+  it("should have what draws the game view once the game is back, and the names of the models once the project is", async () => {
+    vi.mocked(restoreGame).mockImplementationOnce(async () => useGameStore.getState().take(TEST_REPORT));
+    vi.mocked(restoreSession).mockImplementationOnce(async () => {
+      useDocumentStore.getState().open(createDocument({ name: "Bank", textdraws: [createTextDraw({ id: "a", name: "a", font: EFont.PREVIEW })] }));
+    });
+
+    await prepareEditor();
+
+    expect(loaded).toEqual(["GAME_VIEW_PART", "CATALOG_PART"]);
+  });
+
+  it("should have the field of the tab the panel of the text was left on", async () => {
+    showSheet(ESheetTab.TEXT);
+    await prepareEditor();
+
+    expect(loaded).toEqual(["ENGINE_PART", "TEXT_PART"]);
+
+    loaded.length = 0;
+    useSettingsStore.getState().setEditor({ sheetTab: ESheetTab.PAWN });
+    await prepareEditor();
+
+    expect(loaded).toEqual(["SCRIPT_PART"]);
+  });
+
+  it("should not wait for a game that does not come back, and wait for the project however long it takes", async () => {
+    let arrive: () => void = () => {};
+    let isReady = false;
+
+    vi.useFakeTimers();
+    vi.mocked(restoreGame).mockReturnValueOnce(new Promise(() => {}));
+    vi.mocked(restoreSession).mockReturnValueOnce(new Promise(resolve => void (arrive = resolve)));
+    void prepareEditor().then(() => void (isReady = true));
+
+    await vi.advanceTimersByTimeAsync(START_WAIT * 2);
+
+    expect(isReady).toBe(false);
+
+    arrive();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(isReady).toBe(true);
+  });
+});
