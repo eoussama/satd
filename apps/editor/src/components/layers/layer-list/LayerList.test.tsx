@@ -817,6 +817,30 @@ describe("the layer list", () => {
       expect(document.activeElement).toBe(field);
     });
 
+    it("should have the canvas frame no longer what the pointer was over once that is not found, whether anything is or not", () => {
+      const field = search("");
+
+      for (const text of ["price", "speedometer"]) {
+        fireEvent.change(field, { target: { value: "" } });
+        fireEvent.pointerOver(row("buy_text"));
+
+        expect(useHoverStore.getState().id).toBe("buy_text");
+
+        fireEvent.change(field, { target: { value: text } });
+
+        expect(useHoverStore.getState().id, text).toBeNull();
+      }
+    });
+
+    it("should leave the frame of what the pointer is over on the canvas while something else is searched for", () => {
+      const field = search("");
+
+      act(() => useHoverStore.getState().hover("buy_text"));
+      fireEvent.change(field, { target: { value: "price" } });
+
+      expect(useHoverStore.getState().id).toBe("buy_text");
+    });
+
     it("should keep what is typed and what is selected while something is selected or changed, in the list or elsewhere", () => {
       const field = search("buy");
 
