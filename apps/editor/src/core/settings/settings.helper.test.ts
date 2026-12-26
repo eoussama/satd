@@ -11,6 +11,7 @@ import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
+import { ETheme } from "../enums/theme.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
 import { createProject, serializeProject } from "../project/project.helper.ts";
 import {
@@ -55,6 +56,7 @@ const KEPT = {
     wheel: "zoom",
   },
   editor: {
+    theme: "light",
     screen: { width: 1024, height: 768 },
     scope: 1,
     showIgnored: true,
@@ -72,7 +74,7 @@ const HELD: ISettings = {
   ...KEPT,
   version: 1,
   canvas: { ...KEPT.canvas, alignTo: EAlignTarget.SCREEN, rulerUnit: ERulerUnit.PIXELS, wheel: EWheelAction.ZOOM },
-  editor: { ...KEPT.editor, scope: EScope.PLAYER, sheetTab: ESheetTab.PAWN },
+  editor: { ...KEPT.editor, theme: ETheme.LIGHT, scope: EScope.PLAYER, sheetTab: ESheetTab.PAWN },
   shortcuts: {
     "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }, { mod: false, alt: true, shift: false, key: "backspace" }],
     "edit.redo": [],
@@ -256,15 +258,20 @@ describe("the settings", () => {
     });
 
     it("should read each setting of the editor by itself, and give one that is not what the format expects its default", () => {
-      const settings = readSettings({ version: 1, editor: { scope: 7, showIgnored: "yes", sheetTab: "code", confirmations: { deleteProject: true, leaveFile: "no", other: true } } });
+      const settings = readSettings({ version: 1, editor: { theme: "solarized", scope: 7, showIgnored: "yes", sheetTab: "code", confirmations: { deleteProject: true, leaveFile: "no", other: true } } });
 
       expect(settings.editor).toEqual({
+        theme: DEFAULT_EDITOR_SETTINGS.theme,
         screen: DEFAULT_SCREEN,
         scope: DEFAULT_EDITOR_SETTINGS.scope,
         showIgnored: DEFAULT_EDITOR_SETTINGS.showIgnored,
         sheetTab: DEFAULT_EDITOR_SETTINGS.sheetTab,
         confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, deleteProject: true },
       });
+    });
+
+    it("should go by the system for settings kept before the theme could be chosen", () => {
+      expect(readSettings({ version: 1, editor: { scope: 1 } }).editor.theme).toBe(ETheme.AUTO);
     });
 
     it("should leave out what the game ignores for settings kept before that could be chosen", () => {

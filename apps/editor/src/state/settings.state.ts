@@ -89,7 +89,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
 
     /**
      * @description
-     * Change what the editor starts new things with, or what it asks before doing
+     * Change what the editor looks like, what it starts new things with, what its panels show, or what it asks before doing
      *
      * @param change - What of the editor changes
      */

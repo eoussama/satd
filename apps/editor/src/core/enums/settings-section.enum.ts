@@ -18,7 +18,7 @@ export const ESettingsSection = {
 
   /**
    * @description
-   * What the editor starts new things with, and what it asks before doing
+   * What the editor looks like, what it starts new things with, and what it asks before doing
    */
   EDITOR: "editor",
 

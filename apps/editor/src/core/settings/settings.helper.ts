@@ -19,6 +19,7 @@ import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
+import { ETheme } from "../enums/theme.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
 import { isNewer } from "../utils/version.ts";
@@ -221,11 +222,11 @@ function readCanvas(value: unknown, fallback: ICanvasSettings): ICanvasSettings 
 
 /**
  * @description
- * Read what the editor starts new things with, what its panels show and what it asks, taking the fallback for whatever is not what the format expects
+ * Read what the editor looks like, what it starts new things with, what its panels show and what it asks, taking the fallback for whatever is not what the format expects
  *
  * @param value - The value to read
  * @param fallback - What the editor does when nothing says otherwise
- * @returns What the editor starts new things with, what its panels show, and what it asks
+ * @returns What the editor looks like, what it starts new things with, what its panels show, and what it asks
  */
 function readEditor(value: unknown, fallback: IEditorSettings): IEditorSettings {
   if (!isObject(value)) {
@@ -233,6 +234,7 @@ function readEditor(value: unknown, fallback: IEditorSettings): IEditorSettings 
   }
 
   return {
+    theme: readValueOf(ETheme, value.theme, fallback.theme),
     screen: readScreen(value.screen, fallback.screen),
     scope: readValueOf(EScope, value.scope, fallback.scope),
     showIgnored: readBoolean(value.showIgnored, fallback.showIgnored),
@@ -440,7 +442,7 @@ export function changeCanvas(settings: ISettings, change: Partial<ICanvasSetting
 
 /**
  * @description
- * Change what the editor starts new things with or what it asks, keeping everything else in the settings.
+ * Change what the editor looks like, what it starts new things with, what its panels show or what it asks, keeping everything else in the settings.
  * The screen is brought to a size a screen can have.
  *
  * @param settings - The settings to change

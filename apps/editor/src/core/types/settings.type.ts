@@ -8,6 +8,7 @@ import type { TPanel } from "../enums/panel.enum.ts";
 import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
 import type { TSheetTab } from "../enums/sheet-tab.enum.ts";
 import type { TSnapTarget } from "../enums/snap-target.enum.ts";
+import type { TTheme } from "../enums/theme.enum.ts";
 import type { TWheelAction } from "../enums/wheel-action.enum.ts";
 import type { IViewOptions } from "./view.type.ts";
 
@@ -97,9 +98,15 @@ export interface ICanvasSettings {
 
 /**
  * @description
- * What the editor starts new things with, what its panels show, and what it asks before doing
+ * What the editor looks like, what it starts new things with, what its panels show, and what it asks before doing
  */
 export interface IEditorSettings {
+
+  /**
+   * @description
+   * The colors the editor has: dark, light, or the ones of the system. What the game shows has none of them.
+   */
+  readonly theme: TTheme;
 
   /**
    * @description
@@ -167,7 +174,7 @@ export interface ISettings {
 
   /**
    * @description
-   * What the editor starts new things with, and what it asks before doing
+   * What the editor looks like, what it starts new things with, what its panels show, and what it asks before doing
    */
   readonly editor: IEditorSettings;
 
