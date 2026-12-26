@@ -9,8 +9,10 @@ import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { leaveFor } from "../../test/tabs.ts";
 import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES } from "../consts/export.const.ts";
 import { EReach } from "../enums/reach.enum.ts";
+import { goToTab } from "../tabs/going.helper.ts";
 import { holdScript, readScript } from "./live.helper.ts";
 
 
@@ -413,5 +415,26 @@ describe("the code that follows the document", () => {
       expect(shown()).toBe(code);
       expect(readScript()).toBe(useScriptStore.getState().script);
     });
+  });
+
+  it("should be that of a project at once as it is gone back to, and never that of another for longer than a frame", () => {
+    leaveFor(createDocument({ name: "one", textdraws: [createTextDraw({ id: "a", name: "Clock" })] }));
+    hold();
+
+    const { script } = useScriptStore.getState();
+
+    leaveFor(createDocument({ name: "two", textdraws: [createTextDraw({ id: "a", name: "Bank" })] }));
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toContain("Bank");
+    expect(shown()).not.toContain("Clock");
+
+    void goToTab("one");
+
+    expect(useScriptStore.getState().script).toBe(script);
+
+    vi.advanceTimersByTime(FRAME * 3);
+
+    expect(useScriptStore.getState().script).toBe(script);
   });
 });

@@ -10,6 +10,8 @@ import { readSettledDocument, subscribeToSettledDocument } from "../../state/sto
 import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES, WRITING_SHARE, WRITING_SLICE, WRITING_SLICE_SHORT } from "../consts/export.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { EReach } from "../enums/reach.enum.ts";
+import { keepWithTab } from "../tabs/keeper.helper.ts";
+import { onceChanged } from "../utils/at-once.ts";
 import { toNotes } from "./note.helper.ts";
 import { toScriptContent, writeScript } from "./script.helper.ts";
 
@@ -26,6 +28,7 @@ import { toScriptContent, writeScript } from "./script.helper.ts";
  * - Code that takes longer than the canvas may wait, time after time, is written once the change is over: a drag has ended,
  *   and nothing was typed for a moment. Until then the store says that the code is behind. The code of a short script is also written
  *   as a drag rests: it is slow only where the computer was for a moment, and goes along again from there.
+ * - The code of a project goes with its tab, and is there at once as the project is gone back to.
  */
 
 /**
@@ -236,11 +239,23 @@ export function holdScript(): () => void {
   holders++;
 
   if (stop === null) {
+    const told = onceChanged(writeSoon);
     const unsubscribes = [
-      useDocumentStore.subscribe((state, previous) => state.history !== previous.history && writeSoon()),
+      useDocumentStore.subscribe((state, previous) => state.history !== previous.history && told()),
       subscribeToSettledDocument(writeSoon),
-      useExportStore.subscribe(writeSoon),
+      useExportStore.subscribe(told),
       useScriptStore.subscribe((state, previous) => state.reach !== previous.reach && writeSoon()),
+      keepWithTab("script", {
+        read: () => ({ script: useScriptStore.getState().script, notes: useScriptStore.getState().notes }),
+        take: (kept) => {
+          // The code of the project that was left is none to wait behind.
+          written = Number.NEGATIVE_INFINITY;
+
+          if (kept !== null && isCurrent(kept.script, readSource())) {
+            useScriptStore.getState().take(kept.script, kept.notes);
+          }
+        },
+      }),
     ];
 
     stop = () => unsubscribes.forEach(unsubscribe => unsubscribe());
