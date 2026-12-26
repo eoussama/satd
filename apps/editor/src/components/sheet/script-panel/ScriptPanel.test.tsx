@@ -47,14 +47,30 @@ describe("the Pawn code beside the canvas", () => {
     expect(button.getAttribute("aria-pressed")).toBe("true");
     await waitFor(() => expect(readCode("Exported code")).toBe(exportPawn(TEXTDRAWS.slice(1)).code));
 
-    act(() => useDocumentStore.getState().select([]));
+    fireEvent.click(button);
 
     expect(button.getAttribute("aria-pressed")).toBe("false");
     await waitFor(() => expect(readCode("Exported code")).toBe(exportPawn(TEXTDRAWS).code));
+  });
 
-    act(() => useDocumentStore.getState().select(["a"]));
+  it("should stay so while nothing is selected and all of it shows, and say it, for it to be turned off then too", async () => {
+    const button = screen.getByRole("button", { name: "Selected only" });
+
+    act(() => useDocumentStore.getState().select(["b"]));
+    fireEvent.click(button);
+    act(() => useDocumentStore.getState().select([]));
+
+    await waitFor(() => expect(readCode("Exported code")).toBe(exportPawn(TEXTDRAWS).code));
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(button.hasAttribute("data-disabled")).toBe(false);
+
     fireEvent.click(button);
 
-    expect(useScriptStore.getState().reach).toBe(EReach.ALL);
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(button.hasAttribute("data-disabled")).toBe(true);
+
+    act(() => useDocumentStore.getState().select(["a"]));
+
+    expect(readCode("Exported code")).toBe(exportPawn(TEXTDRAWS).code);
   });
 });

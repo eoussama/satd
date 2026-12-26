@@ -17,6 +17,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 /**
  * @description
  * The Pawn code beside the canvas: over it the server it is written for, which is changed most, and whether it is of what is selected alone.
+ * That stays on while nothing is selected and all of the code shows. The button says so and turns it off then too.
  * The code follows every change of the document and shares its selection with the canvas. Behind the other tab of the panel it is not written.
  *
  * @returns The rendered options and code
@@ -26,7 +27,7 @@ function ScriptPanel(): JSX.Element {
   const target = useExportStore(state => state.settings.pawn.target);
   const reach = useScriptStore(state => state.reach);
   const isPicked = useSettledDocument(state => state.selection.length > 0);
-  const isPart = isPicked && reach === EReach.SELECTED;
+  const isPart = reach === EReach.SELECTED;
 
   return (
     <>
@@ -57,7 +58,7 @@ function ScriptPanel(): JSX.Element {
                 variant="outline"
                 size="sm"
                 aria-pressed={isPart}
-                disabled={!isPicked}
+                disabled={!isPicked && !isPart}
                 focusableWhenDisabled
                 className="text-muted-foreground not-data-disabled:hover:text-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground"
                 onClick={() => useScriptStore.getState().setReach(isPart ? EReach.ALL : EReach.SELECTED)}
@@ -67,7 +68,9 @@ function ScriptPanel(): JSX.Element {
             Selected only
           </TooltipTrigger>
 
-          <TooltipContent align="end">Only what is selected, in the order of the document</TooltipContent>
+          <TooltipContent align="end">
+            {isPart && !isPicked ? "Nothing is selected, so all of the document shows" : "Only what is selected, in the order of the document"}
+          </TooltipContent>
         </Tooltip>
       </div>
 
