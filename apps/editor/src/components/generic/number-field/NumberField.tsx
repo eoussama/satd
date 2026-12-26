@@ -415,7 +415,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         id={id}
         role="spinbutton"
         aria-label={title}
-        aria-valuenow={isMixed(value) ? undefined : value}
+        aria-valuenow={isMixed(value) ? undefined : Number(formatNumber(value))}
         aria-valuetext={isMixed(value) ? "Mixed" : undefined}
         aria-valuemin={min}
         aria-valuemax={max}

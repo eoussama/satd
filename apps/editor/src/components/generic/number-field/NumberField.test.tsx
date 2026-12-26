@@ -234,6 +234,13 @@ describe("the number field", () => {
       expect(["aria-valuenow", "aria-valuemin", "aria-valuemax", "aria-valuetext"].map(name => input.getAttribute(name))).toEqual(["320", "0", "640", null]);
     });
 
+    it("should tell a screen reader the number it shows, and not the longer one a float of the game holds", () => {
+      const input = field({ value: Math.fround(0.48) });
+
+      expect(input.value).toBe("0.48");
+      expect(input.getAttribute("aria-valuenow")).toBe("0.48");
+    });
+
     it("should stop a number beyond the limits at them, and round where only whole numbers are kept", () => {
       const input = field({ value: 2, min: -128, max: 127, integer: true });
 
