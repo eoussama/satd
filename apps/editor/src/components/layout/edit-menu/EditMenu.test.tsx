@@ -46,4 +46,27 @@ describe("the edit menu", () => {
 
     expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
   });
+
+  it("should have what the clipboard does first, then what selects, and then what changes the selected ones", () => {
+    open();
+
+    expect(screen.getAllByRole("menuitem").map(item => item.textContent?.replace(/(?<=[a-z])(Ctrl|Shift|Alt|Del|Esc|Enter|F2).*$/, ""))).toEqual([
+      "Cut",
+      "Copy",
+      "Paste",
+      "Duplicate",
+      "Delete",
+      "Select all",
+      "Deselect all",
+      "Find a layer",
+      "Edit content",
+      "Rename",
+      "Order",
+      "Align",
+      "Flip",
+      "Make per-player",
+      "Hide",
+      "Lock",
+    ]);
+  });
 });

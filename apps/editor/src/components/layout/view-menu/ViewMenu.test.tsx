@@ -30,18 +30,20 @@ describe("the view menu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("should list the panel of the text, the grid, the rulers and snapping, each checked while it is on", () => {
+  it("should list what is shown over the canvas and the panels, each checked while it is on", () => {
     open();
 
     const items = screen.getAllByRole("menuitemcheckbox");
 
-    expect(items.map(item => item.textContent?.replace(/(Ctrl|Shift|⌘|⇧).*$/, ""))).toEqual(["Text panel", "Pawn code", "Grid", "Rulers", "Snapping"]);
+    expect(items.map(item => item.textContent?.replace(/(Ctrl|Shift|⌘|⇧).*$/, ""))).toEqual(["Grid", "Rulers", "Snapping", "Layers", "Properties", "Text", "Pawn code"]);
     expect(items.map(item => item.getAttribute("aria-checked"))).toEqual([
-      "false",
-      "false",
       String(DEFAULT_VIEW_OPTIONS.grid),
       String(DEFAULT_VIEW_OPTIONS.rulers),
       String(DEFAULT_VIEW_OPTIONS.snapping),
+      "true",
+      "true",
+      "false",
+      "false",
     ]);
   });
 
