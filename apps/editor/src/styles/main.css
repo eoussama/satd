@@ -105,11 +105,14 @@
   --code-number: #ecc274;
   --code-string: #a3d49a;
 
-  /* Lines: what parts one part of the editor from another, the edge of what floats, and the edge of a control,
-     which is what a control is seen by and stands out from every surface by three to one */
+  /* Lines: what parts one part of the editor from another, the edge of what floats, and the edge of a field and of a button that is on.
+     That one is soft, two to one, so that a panel full of fields stays calm: the ground of a field and the words in it show where it is as well. */
   --border: #252f49;
   --edge: #303c5c;
-  --input: #626f96;
+  --input: #465379;
+
+  /* The groove of a switch that is off, which nothing but its color shows. It stands out by three to one. */
+  --track: #626f96;
 
   /* The frame of what has the focus: a lighter periwinkle, seen on every surface and beside what is selected */
   --ring: #8f8bff;
@@ -178,8 +181,16 @@
 
   --border: #dce0eb;
   --edge: #c6ccdb;
-  --input: #8188a2;
+  --input: #aab1c5;
+  --track: #8188a2;
   --ring: #4a44d8;
+}
+
+/* Somebody whose system asks for more contrast has the edge of every control as clear as that of a switch, in both looks */
+@media (prefers-contrast: more) {
+  :root {
+    --input: var(--track);
+  }
 }
 
 @theme inline {
@@ -241,6 +252,7 @@
   --color-border: var(--border);
   --color-edge: var(--edge);
   --color-input: var(--input);
+  --color-track: var(--track);
   --color-ring: var(--ring);
 }
 

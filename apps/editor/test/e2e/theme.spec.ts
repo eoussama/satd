@@ -222,6 +222,22 @@ test.describe("the theme", () => {
     expect(await readPage()).toEqual([LIGHT.bars, "light", LIGHT.browser]);
   });
 
+  test("has a soft edge around a field, and one as clear as a switch for somebody whose system asks for more contrast", async ({ page }) => {
+    const readEdge = async (): Promise<string> => page.evaluate<string>("getComputedStyle(document.querySelector('aside input[aria-label=Name]')).borderTopColor");
+    const readTrack = async (): Promise<string> => page.evaluate<string>("getComputedStyle(document.querySelector('aside [role=switch][aria-label=Grid]')).backgroundColor");
+
+    await openEditor(page);
+
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme, contrast: "no-preference", reducedMotion: "reduce" });
+      await expect.poll(async () => (await see(page)).look).toBe(colorScheme);
+      expect(await readEdge()).not.toBe(await readTrack());
+
+      await page.emulateMedia({ colorScheme, contrast: "more", reducedMotion: "reduce" });
+      await expect.poll(readEdge).toBe(await readTrack());
+    }
+  });
+
   test("changes all at once, with nothing fading from one look to the other", async ({ page }) => {
     await openEditor(page);
     await addTextDraw(page);

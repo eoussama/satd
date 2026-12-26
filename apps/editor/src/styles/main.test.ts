@@ -138,7 +138,7 @@ describe("the colors of the design system", () => {
   });
 
   it.each(["stage", "panel", "popover"])("should have controls, what is on and the focus seen on the %s", (surface) => {
-    for (const line of ["input", "primary", "primary-fill", "ring"]) {
+    for (const line of ["track", "primary", "primary-fill", "ring"]) {
       expect(getContrast(token(line), token(surface)), line).toBeGreaterThanOrEqual(SHAPES);
     }
   });

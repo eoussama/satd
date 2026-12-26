@@ -20,6 +20,13 @@ const SHAPES = 3;
 
 /**
  * @description
+ * How far the edge of a field and of a button that is on stands out. It is soft on purpose, so that a panel full of fields stays calm.
+ * Whoever asks the system for more contrast has it as far as every other shape.
+ */
+const EDGES = 2;
+
+/**
+ * @description
  * How far words that cannot be used now stand out. Nothing is asked of them, and they are to be made out all the same.
  */
 const DISABLED = 2;
@@ -172,14 +179,15 @@ describe("the tokens of the style sheet", () => {
     it("should have controls, what is on and the focus seen on what they lie on, the edge of a field under the pointer too", () => {
       expectSeen(look, (measure) => {
         for (const surface of ["panel", "popover"]) {
-          for (const line of ["input", "primary", "primary-fill", "ring"]) {
+          for (const line of ["track", "primary", "primary-fill", "ring"]) {
             measure(`${line} on ${surface}`, on(line), on(surface), SHAPES);
           }
 
+          measure(`the edge of a field on ${surface}`, on("input"), on(surface), EDGES);
           measure(`the edge of a field under the pointer on ${surface}`, lay(on("muted-foreground", share("dim-60")), on("stage")), on(surface), SHAPES);
         }
 
-        measure("knob on input", on("knob"), on("input"), SHAPES);
+        measure("knob on track", on("knob"), on("track"), SHAPES);
         measure("primary-foreground on primary", on("primary-foreground"), on("primary"), SHAPES);
         measure("primary on accent", on("primary"), on("accent"), SHAPES);
       });
