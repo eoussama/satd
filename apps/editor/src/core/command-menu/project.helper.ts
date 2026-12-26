@@ -3,9 +3,12 @@ import type { IMenuItem, IMenuText } from "../types/menu.type.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { SCRIPT_ACCEPT } from "../consts/import.const.ts";
 import { renameDocument } from "../document/document.helper.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
+import { pickFile } from "../file/file.helper.ts";
+import { openScriptFile } from "../import/source.helper.ts";
 import { duplicateProject, removeProject, switchProject } from "../project/session.helper.ts";
 import { formatAge, formatCount } from "../project/time.helper.ts";
 import { exportSettings, importSettings, resetSettings, resetShortcuts } from "../settings/file.helper.ts";
@@ -31,11 +34,26 @@ export const PROJECT_NAME_CONTROL: IMenuText = {
 
 /**
  * @description
+ * Ask the user for a script, and show what can be imported of it
+ *
+ * @returns A promise that settles once the dialog that imports shows it, the file was refused, or the user gave up
+ */
+async function importScript(): Promise<void> {
+  const file = await pickFile(SCRIPT_ACCEPT);
+
+  if (file !== null) {
+    await openScriptFile(file);
+  }
+}
+
+/**
+ * @description
  * What is done with the project that is open, beside what has a command
  */
 export const PROJECT_ITEMS: ReadonlyArray<IMenuItem> = [
   { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: "Duplicate the project", place: "Document menu", words: "copy, clone", run: () => void duplicateProject() },
   { id: "project:delete", group: EMenuGroup.COMMANDS, title: "Delete the project", place: "Document menu", words: "remove, erase, trash", run: () => void removeProject() },
+  { id: "project:script", group: EMenuGroup.COMMANDS, title: "Import a script file…", place: "Import from Pawn", words: "open script, pwn, inc, read code", run: () => void importScript() },
 ];
 
 /**

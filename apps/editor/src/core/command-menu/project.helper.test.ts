@@ -5,6 +5,8 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { findRow, toRows } from "../../test/menu.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { pickFile } from "../file/file.helper.ts";
+import { openScriptFile } from "../import/source.helper.ts";
 import { duplicateProject, removeProject, switchProject } from "../project/session.helper.ts";
 import { resetSettings, resetShortcuts } from "../settings/file.helper.ts";
 import { toControlPage } from "./control.helper.ts";
@@ -12,6 +14,8 @@ import { listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONT
 
 
 
+vi.mock(import("../file/file.helper.ts"), async original => ({ ...await original(), pickFile: vi.fn() }));
+vi.mock(import("../import/source.helper.ts"), async original => ({ ...await original(), openScriptFile: vi.fn() }));
 vi.mock(import("../project/session.helper.ts"), async original => ({ ...await original(), duplicateProject: vi.fn(), removeProject: vi.fn(), switchProject: vi.fn() }));
 vi.mock(import("../settings/file.helper.ts"), async original => ({ ...await original(), resetSettings: vi.fn(), resetShortcuts: vi.fn() }));
 
@@ -36,6 +40,21 @@ describe("the projects in the command menu", () => {
 
     expect(duplicateProject).toHaveBeenCalledTimes(1);
     expect(removeProject).toHaveBeenCalledTimes(1);
+  });
+
+  it("should show what can be imported of a script that is picked, and nothing when none is", async () => {
+    const script = new File(["new Text:gTime;"], "hud.pwn");
+
+    vi.mocked(pickFile).mockResolvedValueOnce(null);
+    PROJECT_ITEMS.find(item => item.id === "project:script")?.run?.();
+    await Promise.resolve();
+
+    expect(openScriptFile).not.toHaveBeenCalled();
+
+    vi.mocked(pickFile).mockResolvedValueOnce(script);
+    PROJECT_ITEMS.find(item => item.id === "project:script")?.run?.();
+
+    await vi.waitFor(() => expect(openScriptFile).toHaveBeenCalledWith(script));
   });
 
   it("should list the others and open one the way the document menu does", () => {

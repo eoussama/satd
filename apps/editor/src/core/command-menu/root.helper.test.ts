@@ -222,6 +222,16 @@ describe("the first level of the command menu", () => {
       expect(titles(text)[0]).toBe(title);
     });
 
+    it("should be the number of a model no list has, as the picker takes one", () => {
+      fillDocument({ id: "Car", font: EFont.PREVIEW });
+
+      const model = toRows(ROOT_PAGE.list("model 19999")).find(row => (row.problem ?? null) === null);
+
+      model?.run?.();
+
+      expect(readTextDraw().preview.model).toBe(19999);
+    });
+
     it("should be set", () => {
       fillDocument({ id: "Speedo" });
       toRows(ROOT_PAGE.list("x 320"))[0]?.run?.();
