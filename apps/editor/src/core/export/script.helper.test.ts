@@ -76,6 +76,23 @@ describe("a script", () => {
     expect(issues.map(issue => [issue.code, issue.textdrawId])).toEqual([[EPawnIssueCode.INEXACT_FLOAT, "score"]]);
   });
 
+  it("should compile whatever a TextDraw is called: a name the includes of a script have is written as another, which is told", () => {
+    const textdraws = [createTextDraw({ id: "m", name: "main" }), createTextDraw({ id: "p", name: "printf", scope: EScope.PLAYER })];
+    const { code, issues, places } = writeScript(textdraws, settings());
+
+    expect(code).toContain("new Text:main_;\nnew PlayerText:printf_[MAX_PLAYERS];");
+    expect(code).toContain("main_ = TextDrawCreate(");
+    expect(issues.map(issue => [issue.code, issue.textdrawId])).toEqual([[EPawnIssueCode.NAME_CHANGED, "m"], [EPawnIssueCode.NAME_CHANGED, "p"]]);
+    expect([...places.keys()]).toEqual(["m", "p"]);
+  });
+
+  it("should name an array what the includes do not have, and ask nothing of the names no variable is given", () => {
+    const { code, issues } = writeScript([createTextDraw({ id: "m", name: "main" })], settings({ variables: EVariableShape.ARRAY, globalArray: "random" }));
+
+    expect(code).toContain("new Text:random_[1];");
+    expect(issues).toEqual([]);
+  });
+
   it("should be empty with no TextDraw", () => {
     const { code, issues, places } = writeScript([], settings({ functions: true }));
 

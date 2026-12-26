@@ -53,6 +53,17 @@ describe("watching the document for issues", () => {
     expect(codes()).toEqual([EIssueCode.EMPTY_TEXT]);
   });
 
+  it("should find what the includes of a script have already too, as soon as those names are there", async () => {
+    add("main", "Bank");
+    stop = watchIssues(150);
+    await vi.waitFor(() => expect(codes()).toEqual([EIssueCode.INVALID_NAME]));
+
+    useDocumentStore.getState().change("Rename", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, name: "title" })) }));
+    vi.advanceTimersByTime(150);
+
+    expect(codes()).toEqual([]);
+  });
+
   it("should validate a moment after the document changes, and not as it changes", () => {
     stop = watchIssues(150);
     add("a", "");

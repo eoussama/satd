@@ -107,6 +107,12 @@ export const WRITER_PART = createPart(async () => import("../export/live.helper.
 
 /**
  * @description
+ * What tells the names the includes of a script have already, which are more than a thousand
+ */
+export const NAMES_PART = createPart(async () => import("../export/include-name.helper.ts"));
+
+/**
+ * @description
  * What reads the TextDraws of Pawn code
  */
 export const READER_PART = createPart(async () => import("../import/reading.helper.ts"));
@@ -118,6 +124,7 @@ export const READER_PART = createPart(async () => import("../import/reading.help
  */
 export const PARTS: ReadonlyArray<IPart<object>> = [
   CATALOG_PART,
+  NAMES_PART,
   SETTINGS_PART,
   GAME_VIEW_PART,
   MODELS_PART,

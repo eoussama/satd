@@ -8,6 +8,7 @@ import { usePreviewStore } from "../../state/preview.state.ts";
 import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { VALIDATION_DELAY } from "../consts/issue.const.ts";
+import { NAMES_PART } from "../consts/part.const.ts";
 import { findLostCustoms } from "../custom/entry.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { findLayoutIssues } from "./layout.helper.ts";
@@ -20,7 +21,8 @@ import { findPreviewIssues } from "./preview.helper.ts";
  * Keep the issues store told of what is wrong with the document, with no component in between.
  * The document is validated by the model a moment after it last changed, and not as it changes:
  * a letter typed only starts the wait anew, and a drag on the canvas is waited out, so nothing is validated in the middle of either.
- * After what the model says comes what only the layout of the document knows: which pictures the game has no texture
+ * After what the model says come the names the includes of a script have already, which it does not know of,
+ * and then what only the layout of the document knows: which pictures the game has no texture
  * slot left for. That depends on which TextDraws are shown, so hiding one or showing it again validates as a change does.
  * Last comes what the user's own game has to say of the model previews, which is known a moment after each is rendered.
  * The document as it is when the watching starts is validated at once.
@@ -30,6 +32,7 @@ import { findPreviewIssues } from "./preview.helper.ts";
  */
 export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
   let timer: TNullable<ReturnType<typeof setTimeout>> = null;
+  let isStopped = false;
   let known = { document: useDocumentStore.getState(), notes: usePreviewStore.getState().notes };
 
   /**
@@ -43,6 +46,7 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
 
     useIssuesStore.getState().report([
       ...validateDocument(document),
+      ...NAMES_PART.get()?.findNameIssues(document.textdraws) ?? [],
       ...findLayoutIssues(readScreenLayout(), document.textdraws.map(textdraw => textdraw.id)),
       ...findPreviewIssues(document.textdraws, usePreviewStore.getState().notes, findLostCustoms(useCustomStore.getState().statuses)),
     ]);
@@ -78,7 +82,15 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
 
   validate();
 
+  // They are loaded apart from the editor. The document as it is by then is validated with them.
+  void NAMES_PART.load().then(([error]) => {
+    if (error === null && !isStopped && timer === null && useToolStore.getState().held === null) {
+      validate();
+    }
+  });
+
   return () => {
+    isStopped = true;
     unsubscribes.forEach(unsubscribe => unsubscribe());
 
     if (timer !== null) {

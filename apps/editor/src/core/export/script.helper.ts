@@ -4,23 +4,30 @@ import type { TAccentStyle } from "@satd/pawn";
 import type { IExportSettings } from "../types/export.type.ts";
 import type { IScript } from "../types/script.type.ts";
 
-import { EAccentStyle, encodeCp1252, exportPawn } from "@satd/pawn";
+import { EAccentStyle, encodeCp1252, EVariableShape, exportPawn } from "@satd/pawn";
+import { toOwnName, withOwnNames } from "./include-name.helper.ts";
 import { toExportOptions } from "./options.helper.ts";
 
 
 
 /**
  * @description
- * Write TextDraws as Pawn code, the way a project is exported
+ * Write TextDraws as Pawn code, the way a project is exported. A variable whose name the includes of a script have is written under another, which is told.
  *
  * @param textdraws - The TextDraws, in the order of the document
  * @param settings - How the project is exported
  * @returns The code, what could not be written as the TextDraws have it, and where each TextDraw is in the code
  */
 export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExportSettings): IScript {
-  const { code, places, issues } = exportPawn(textdraws, toExportOptions(settings, textdraws));
+  const { globalArray, playerArray, variables } = settings.pawn;
+  const named = variables === EVariableShape.NAMED ? withOwnNames(textdraws) : { textdraws, issues: [] };
+  const { code, places, issues } = exportPawn(named.textdraws, {
+    ...toExportOptions(settings, textdraws),
+    globalArray: toOwnName(globalArray),
+    playerArray: toOwnName(playerArray),
+  });
 
-  return { code, issues, places: new Map(places.map(({ textdrawId, lines }) => [textdrawId, lines])) };
+  return { code, issues: [...named.issues, ...issues], places: new Map(places.map(({ textdrawId, lines }) => [textdrawId, lines])) };
 }
 
 /**
