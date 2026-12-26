@@ -46,6 +46,17 @@ function toExtension(kind: IFileKind): string {
 
 /**
  * @description
+ * Tell what the names end with of the files that are opened where those of a kind are
+ *
+ * @param kind - The kind of file
+ * @returns The extensions, none when nothing else is opened there
+ */
+function toOtherExtensions(kind: IFileKind): ReadonlyArray<string> {
+  return kind.also === undefined ? [] : [toExtension(kind.also), ...kind.also.loose === undefined ? [] : [kind.also.loose]];
+}
+
+/**
+ * @description
  * Tell a picker of a kind of file. A picker goes by the last extension of a name alone, so it is told of that one.
  * One that opens is told of the files that are opened in the same place too.
  *
@@ -55,7 +66,7 @@ function toExtension(kind: IFileKind): string {
  */
 function toPickerOptions(kind: IFileKind, name?: string): IFilePickerOptions {
   const other = name === undefined ? kind.also : undefined;
-  const accept = { [kind.mime]: [toExtension(kind)], ...other !== undefined && { [other.mime]: [toExtension(other)] } };
+  const accept = { [kind.mime]: [toExtension(kind)], ...other !== undefined && { [other.mime]: toOtherExtensions(kind) } };
 
   return { types: [{ description: kind.description, accept }], suggestedName: name };
 }
@@ -68,7 +79,7 @@ function toPickerOptions(kind: IFileKind, name?: string): IFilePickerOptions {
  * @returns What the input is told
  */
 function toAccept(kind: IFileKind): string {
-  return [kind.extension, kind.mime, ...kind.also === undefined ? [] : [kind.also.extension]].join(",");
+  return [kind.extension, kind.mime, ...toOtherExtensions(kind)].join(",");
 }
 
 /**

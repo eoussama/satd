@@ -72,9 +72,3 @@ export const SHEET_MAX_LENGTH = 8_000_000;
  * What the text of a TextDraw has in it: a brace, and a property hardly any TextDraw goes without. Text without it is not read as one.
  */
 export const SHEET_SIGN = /\{[^{}]*\b(?:text|position|letter-size|text-size|font)\s*:/;
-
-/**
- * @description
- * What the name of a file of any text ends with. One that went through a chat has it, whatever the text is.
- */
-export const PLAIN_EXTENSION = ".txt";

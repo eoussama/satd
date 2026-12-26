@@ -139,7 +139,7 @@ describe("the files of the editor", () => {
       stubPickers(open, vi.fn());
 
       expect(await openFile(PROJECT_FILE)).toEqual([null, { name: "hud.satd.json", text: "{\"version\":1}", modifiedAt: ANY_TIME, handle }]);
-      expect(open).toHaveBeenCalledExactlyOnceWith({ types: [{ description: "SATD project", accept: { "application/json": [".json"], "text/plain": [".tds"] } }], suggestedName: undefined });
+      expect(open).toHaveBeenCalledExactlyOnceWith({ types: [{ description: "SATD project", accept: { "application/json": [".json"], "text/plain": [".tds", ".txt"] } }], suggestedName: undefined });
     });
 
     it("should open nothing, and fail at nothing, when the user gives up", async () => {
@@ -186,7 +186,7 @@ describe("the files of the editor", () => {
       expect(await openFile(PROJECT_FILE)).toEqual([null, { name: "hud.satd.json", text: "{\"version\":1}", modifiedAt: ANY_TIME, handle: null }]);
       expect(clicked).toHaveLength(1);
       expect(clicked[0]?.type).toBe("file");
-      expect(clicked[0]?.accept).toBe(".satd.json,application/json,.tds");
+      expect(clicked[0]?.accept).toBe(".satd.json,application/json,.tds,.txt");
     });
 
     it("should keep the input in the page while the user picks, where the browser cannot lose it, and no longer", async () => {

@@ -28,6 +28,12 @@ export interface IFileKind {
 
   /**
    * @description
+   * What the name of a file of the kind ends with too when it comes from elsewhere, such as ".txt", if anything. None is saved under it.
+   */
+  readonly loose?: string;
+
+  /**
+   * @description
    * The other kind of file that is opened where one of this kind is, if any. None is saved as it there.
    */
   readonly also?: IFileKind;

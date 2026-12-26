@@ -4,9 +4,15 @@ import type { IFileKind } from "../types/file.type.ts";
 
 /**
  * @description
+ * What the name of a file of any text ends with. One that went through a chat has it, whatever the text is.
+ */
+export const PLAIN_EXTENSION = ".txt";
+
+/**
+ * @description
  * The files a document is written as text in (docs/dsl.md)
  */
-export const SHEET_FILE: IFileKind = { description: "TextDraws as text", extension: ".tds", mime: "text/plain" };
+export const SHEET_FILE: IFileKind = { description: "TextDraws as text", extension: ".tds", mime: "text/plain", loose: PLAIN_EXTENSION };
 
 /**
  * @description
