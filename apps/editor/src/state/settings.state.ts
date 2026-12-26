@@ -7,6 +7,7 @@ import type { IViewOptions } from "../core/types/view.type.ts";
 
 import { create } from "zustand";
 import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
+import { isOnlyShown, putShownBack } from "../core/project/shown.helper.ts";
 import { changeCanvas, changeEditor, changeShortcuts, keepViewOptions, readSettings, resizePanel, togglePanel, toSettingsRecord } from "../core/settings/settings.helper.ts";
 import { readStorage, writeStorage } from "../core/storage/storage.helper.ts";
 
@@ -20,23 +21,32 @@ import { readStorage, writeStorage } from "../core/storage/storage.helper.ts";
 export const useSettingsStore = create<ISettingsState>((set, get) => {
   /**
    * @description
-   * Take new settings as the current ones and keep them in the browser, unless they are the ones already there
+   * Change the settings and keep them in the browser, unless they are the ones already there. Values that only show while they are gone through
+   * in the command menu are not kept, which every other window would go by, and are put back before anything else is.
    *
-   * @param settings - The settings after a change
+   * @param change - Makes the settings after the change of the ones before it
    */
-  const apply = (settings: ISettings): void => {
-    if (settings === get().settings) {
+  const apply = (change: (settings: ISettings) => ISettings): void => {
+    if (isOnlyShown()) {
+      set({ settings: change(get().settings) });
+
       return;
     }
 
-    set({ settings, isKept: writeStorage(SETTINGS_STORAGE_KEY, toSettingsRecord(settings)) });
+    putShownBack();
+
+    const settings = change(get().settings);
+
+    if (settings !== get().settings) {
+      set({ settings, isKept: writeStorage(SETTINGS_STORAGE_KEY, toSettingsRecord(settings)) });
+    }
   };
 
   return {
 
     /**
      * @description
-     * The settings as they are now, which are what the browser keeps
+     * The settings as they are now, which are what the browser keeps but for a value that only shows
      */
     settings: readStorage(SETTINGS_STORAGE_KEY, readSettings),
 
@@ -54,7 +64,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * @param width - The width asked for, in CSS pixels
      */
     resizePanel(panel: TPanel, width: number): void {
-      apply(resizePanel(get().settings, panel, width));
+      apply(settings => resizePanel(settings, panel, width));
     },
 
     /**
@@ -64,7 +74,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * @param panel - The panel to toggle
      */
     togglePanel(panel: TPanel): void {
-      apply(togglePanel(get().settings, panel));
+      apply(settings => togglePanel(settings, panel));
     },
 
     /**
@@ -74,7 +84,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * @param options - The view options
      */
     keepViewOptions(options: IViewOptions): void {
-      apply(keepViewOptions(get().settings, options));
+      apply(settings => keepViewOptions(settings, options));
     },
 
     /**
@@ -84,7 +94,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * @param change - What of the canvas changes
      */
     setCanvas(change: Partial<ICanvasSettings>): void {
-      apply(changeCanvas(get().settings, change));
+      apply(settings => changeCanvas(settings, change));
     },
 
     /**
@@ -94,7 +104,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * @param change - What of the editor changes
      */
     setEditor(change: Partial<IEditorSettings>): void {
-      apply(changeEditor(get().settings, change));
+      apply(settings => changeEditor(settings, change));
     },
 
     /**
@@ -104,7 +114,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * @param shortcuts - The user's own shortcuts
      */
     setShortcuts(shortcuts: TOverrides): void {
-      apply(changeShortcuts(get().settings, shortcuts));
+      apply(settings => changeShortcuts(settings, shortcuts));
     },
 
     /**
@@ -114,7 +124,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * @param settings - The settings to take
      */
     replace(settings: ISettings): void {
-      apply(settings);
+      apply(() => settings);
     },
 
     /**
@@ -122,7 +132,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * Put every setting back to its default
      */
     reset(): void {
-      apply(DEFAULT_SETTINGS);
+      apply(() => DEFAULT_SETTINGS);
     },
 
     /**
@@ -130,6 +140,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * Take the settings as another window of the editor has just kept them
      */
     follow(): void {
+      putShownBack();
       set({ settings: readStorage(SETTINGS_STORAGE_KEY, readSettings) });
     },
 
@@ -138,6 +149,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * Have the browser keep the settings as they are, in place of whatever it has
      */
     keep(): void {
+      putShownBack();
       set({ isKept: writeStorage(SETTINGS_STORAGE_KEY, toSettingsRecord(get().settings)) });
     },
   };

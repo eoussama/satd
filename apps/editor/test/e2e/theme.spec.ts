@@ -9,6 +9,7 @@ import { expect, test } from "@playwright/test";
 import { openText } from "./helpers/code.helper.ts";
 import { addTextDraw, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
+import { activeRow, command, openMenu } from "./helpers/menu.helper.ts";
 import { findScreen, readPixels } from "./helpers/pixels.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromDocumentMenu, recordShortcut } from "./helpers/project.helper.ts";
 import { EVERYTHING } from "./helpers/reference.helper.ts";
@@ -142,6 +143,41 @@ test.describe("the theme", () => {
     expect(await see(other)).toEqual(DARK);
 
     await choose(page, "Light");
+    await expect.poll(() => see(other)).toEqual(LIGHT);
+  });
+
+  test("shows in the other windows once it is chosen in the command menu, and not as it is gone through", async ({ page, context }) => {
+    const other = await context.newPage();
+
+    await openEditor(other);
+    await openEditor(page);
+    await other.evaluate("window.looks = []; new MutationObserver(() => window.looks.push(document.documentElement.dataset.look)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look'] })");
+
+    await openMenu(page);
+    await page.keyboard.type("theme");
+    await expect(activeRow(page)).toHaveAccessibleName(/^Theme/);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(() => see(page)).toEqual(LIGHT);
+
+    // What is set in the other window meanwhile is there after, and so is what is changed here.
+    await other.keyboard.press("ControlOrMeta+Shift+2");
+    await expect(page.getByRole("complementary", { name: "Properties" })).toBeHidden();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(() => see(page)).toEqual(LIGHT);
+    await page.keyboard.press("ControlOrMeta+Shift+1");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+
+    await expect.poll(() => see(page)).toEqual(DARK);
+    await expect(page.getByRole("complementary", { name: "Properties" })).toBeHidden();
+    await expect(page.getByRole("complementary", { name: "Layers" })).toBeHidden();
+    await expect(other.getByRole("complementary", { name: "Layers" })).toBeHidden();
+    expect(await other.evaluate("window.looks")).toEqual([]);
+
+    await command(page, "theme light", /^Theme: Light/);
     await expect.poll(() => see(other)).toEqual(LIGHT);
   });
 

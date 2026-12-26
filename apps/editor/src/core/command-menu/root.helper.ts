@@ -27,6 +27,7 @@ import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { EProperty } from "../enums/property.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { isOnlyShown } from "../project/shown.helper.ts";
 import { getShared, isMixed } from "../properties/mixed.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { listCommandItems, listShortcutItems } from "./command.helper.ts";
@@ -41,7 +42,7 @@ import { listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONT
 import { toPropertyControls } from "./property.helper.ts";
 import { describeNothing, filterSections, findItems, findNearest, groupBy, scoreItems, sortItems } from "./search.helper.ts";
 import { CANVAS_CONTROLS, EDITOR_CONTROLS, PANEL_CONTROLS, VIEW_CONTROLS } from "./setting.helper.ts";
-import { isOnlyShown, readSelected } from "./trial.helper.ts";
+import { readSelected } from "./trial.helper.ts";
 import { isWrittenColor } from "./value.helper.ts";
 import { LOOK_CONTROLS, toPictureItem } from "./view.helper.ts";
 

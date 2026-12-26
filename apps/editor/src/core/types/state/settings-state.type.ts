@@ -15,7 +15,7 @@ export interface ISettingsState {
 
   /**
    * @description
-   * The settings as they are now, which are what the browser keeps
+   * The settings as they are now, which are what the browser keeps but for a value that only shows
    */
   settings: ISettings;
 

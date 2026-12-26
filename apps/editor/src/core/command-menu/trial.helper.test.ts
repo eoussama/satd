@@ -4,10 +4,14 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { countSteps, fillDocument, readTextDraw } from "../../test/menu.ts";
+import { SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
-import { hasOnlyShown } from "../project/shown.helper.ts";
+import { EPanel } from "../enums/panel.enum.ts";
+import { ETheme } from "../enums/theme.enum.ts";
+import { hasOnlyShown, isOnlyShown } from "../project/shown.helper.ts";
 import { updateSelectionGesture } from "../properties/edit.helper.ts";
-import { beginSettingsTrial, beginViewTrial, isOnlyShown, openTrial, readMenuSettings, readSelected, readView, toDocumentTrial } from "./trial.helper.ts";
+import { toSettingsRecord } from "../settings/settings.helper.ts";
+import { beginSettingsTrial, beginViewTrial, openTrial, readMenuSettings, readSelected, readView, toDocumentTrial } from "./trial.helper.ts";
 
 
 
@@ -166,5 +170,49 @@ describe("the values that are gone through", () => {
     putBack();
 
     expect(useSettingsStore.getState().settings).toBe(settings);
+  });
+
+  describe("of a setting", () => {
+    it("should never be the browser's, which every other window goes by", () => {
+      useSettingsStore.getState().setEditor({ theme: ETheme.DARK });
+
+      const kept = localStorage.getItem(SETTINGS_STORAGE_KEY);
+      const trial = openTrial(beginSettingsTrial);
+
+      trial.show(() => useSettingsStore.getState().setEditor({ theme: ETheme.LIGHT }));
+      vi.advanceTimersToNextFrame();
+
+      expect(useSettingsStore.getState().settings.editor.theme).toBe(ETheme.LIGHT);
+      expect(localStorage.getItem(SETTINGS_STORAGE_KEY)).toBe(kept);
+
+      trial.stop();
+
+      expect(useSettingsStore.getState().settings.editor.theme).toBe(ETheme.DARK);
+      expect(localStorage.getItem(SETTINGS_STORAGE_KEY)).toBe(kept);
+    });
+
+    it("should leave alone what is changed meanwhile, here and in another window", () => {
+      const trial = openTrial(beginSettingsTrial);
+      const show = (): void => {
+        trial.show(() => useSettingsStore.getState().setEditor({ theme: ETheme.LIGHT }));
+        vi.advanceTimersToNextFrame();
+      };
+
+      show();
+      useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+
+      const { settings } = useSettingsStore.getState();
+
+      expect(settings).toMatchObject({ editor: { theme: ETheme.AUTO }, panels: { layers: { collapsed: true } } });
+      expect(readMenuSettings()).toBe(settings);
+
+      show();
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(toSettingsRecord({ ...settings, canvas: { ...settings.canvas, nudge: 3 } })));
+      useSettingsStore.getState().follow();
+      show();
+      trial.stop();
+
+      expect(useSettingsStore.getState().settings).toMatchObject({ editor: { theme: ETheme.AUTO }, panels: { layers: { collapsed: true } }, canvas: { nudge: 3 } });
+    });
   });
 });

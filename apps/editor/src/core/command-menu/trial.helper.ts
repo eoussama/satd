@@ -9,7 +9,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
-import { setOnlyShown } from "../project/shown.helper.ts";
+import { setOnlyShown, showOnly } from "../project/shown.helper.ts";
 
 
 
@@ -18,7 +18,7 @@ import { setOnlyShown } from "../project/shown.helper.ts";
  * - A property of what is selected is shown in a gesture, as a color is while it is dragged over the picker. The gesture is always
  *   given up in the end, and a value that is chosen is then set the way the properties set it, as one step of the history.
  * - The screen, the zoom and the background are put back as they were, with where the document was looked at from.
- * - The settings are put back whole.
+ * - The settings are put back whole. The browser never has the ones that only show.
  * What the menu says is set now is read from here, so that a value that only shows is not taken for it.
  */
 
@@ -96,22 +96,6 @@ export function beginSettingsTrial(): () => void {
 
 /**
  * @description
- * Whether a value is being shown or put back at this very moment, which changes the stores and nothing the menu lists
- */
-let isTrying = false;
-
-/**
- * @description
- * Check if the change of a store that is told of right now is only of a value being shown or put back
- *
- * @returns True if it is, false for every other change
- */
-export function isOnlyShown(): boolean {
-  return isTrying;
-}
-
-/**
- * @description
  * Values that are gone through on a level of the menu
  */
 export interface IOpenTrial {
@@ -145,18 +129,6 @@ export function openTrial(trial: TMenuTrial): IOpenTrial {
 
   /**
    * @description
-   * Change the stores for something that only shows
-   *
-   * @param change - Changes them
-   */
-  const quietly = (change: () => void): void => {
-    isTrying = true;
-    change();
-    isTrying = false;
-  };
-
-  /**
-   * @description
    * Put everything back as it was, if something else shows
    */
   const end = (): void => {
@@ -166,7 +138,7 @@ export function openTrial(trial: TMenuTrial): IOpenTrial {
 
     if (back !== null) {
       setOnlyShown(null);
-      quietly(back);
+      showOnly(back);
     }
   };
 
@@ -179,7 +151,7 @@ export function openTrial(trial: TMenuTrial): IOpenTrial {
         }
         else {
           setOnlyShown(end);
-          quietly(() => {
+          showOnly(() => {
             putBack ??= trial();
             show();
           });
