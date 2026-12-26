@@ -68,7 +68,7 @@ const LOOK: Extension = EditorView.theme({
   ".cm-lineNumbers .cm-gutterElement": { minWidth: "32px", padding: "0 4px 0 8px", fontVariantNumeric: "tabular-nums" },
   ".cm-activeLineGutter": { backgroundColor: "transparent", color: "var(--foreground)" },
 
-  ".cm-tooltip": { zIndex: "60", overflow: "hidden", backgroundColor: "var(--popover)", color: "var(--popover-foreground)", border: "1px solid var(--edge)", borderRadius: "var(--radius)", boxShadow: "0 8px 24px rgb(0 0 0 / 45%), 0 1px 2px rgb(0 0 0 / 30%)" },
+  ".cm-tooltip": { zIndex: "60", overflow: "hidden", backgroundColor: "var(--popover)", color: "var(--popover-foreground)", border: "1px solid var(--edge)", borderRadius: "var(--radius)", boxShadow: "var(--float)" },
   ".cm-tooltip.cm-tooltip-autocomplete > ul": { maxHeight: "15em", padding: "4px", fontFamily: "var(--font-mono)", fontSize: "12px" },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li": { display: "flex", alignItems: "center", gap: "8px", minHeight: "24px", padding: "0 8px", borderRadius: "calc(var(--radius) - 2px)", lineHeight: "24px" },
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--accent)", color: "var(--accent-foreground)", outline: "2px solid var(--ring)", outlineOffset: "-2px" },
