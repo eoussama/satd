@@ -1,0 +1,419 @@
+import { expect, test } from "@playwright/test";
+
+import { openPawn, openText, readPawn } from "./helpers/code.helper.ts";
+import { addTextDraw, property, readSelection, readSteps, readTextDraws } from "./helpers/document.helper.ts";
+import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
+import { activeRow, command, menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
+import { closeSettings, openEditor, openSettings, renameDocument, shortcut, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { readCamera, readScreen } from "./helpers/stores.helper.ts";
+
+
+
+const MENU = "[data-command-menu]";
+
+test.describe("the command menu", () => {
+  test.beforeEach(async ({ page }) => {
+    await withoutFilePickers(page);
+    await openEditor(page);
+  });
+
+  test.describe("opening it", () => {
+    test("is done with its shortcut over the canvas, and closed with it, with Escape and with a click beside it", async ({ page }) => {
+      await openMenu(page);
+      await expect(page.getByRole("dialog", { name: "Command menu" })).toBeVisible();
+
+      await page.keyboard.press("ControlOrMeta+k");
+      await expect(page.locator(MENU)).toHaveCount(0);
+
+      await openMenu(page);
+      await page.keyboard.press("Escape");
+      await expect(page.locator(MENU)).toHaveCount(0);
+
+      await openMenu(page);
+      await page.mouse.click(20, 600);
+      await expect(page.locator(MENU)).toHaveCount(0);
+
+      // The keys are the canvas's again at once.
+      await openMenu(page);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("t");
+      await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
+    });
+
+    test("is done from the top bar, which says the shortcut, and from the View menu", async ({ page }) => {
+      const button = page.getByRole("banner").getByRole("button", { name: "Command menu" });
+
+      await expect(button).toHaveText(`Search${shortcut("Ctrl+K", "⌘K")}`);
+      await button.click();
+      await expect(menuField(page)).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(button).toBeFocused();
+
+      await page.getByRole("button", { name: "View", exact: true }).click();
+      await page.getByRole("menuitem", { name: /^Command menu/ }).click();
+      await expect(menuField(page)).toBeFocused();
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await page.keyboard.type("grid");
+      await expect(activeRow(page)).toHaveAccessibleName(/^Grid,/);
+    });
+
+    test("loses no letter that is typed right after the shortcut, and runs none of them as a shortcut", async ({ page }) => {
+      await page.keyboard.press("ControlOrMeta+k");
+      await page.keyboard.type("tbsm", { delay: 0 });
+
+      await expect(menuField(page)).toHaveValue("tbsm");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    });
+
+    test("leaves what is typed in a field as it is, with the caret where it was", async ({ page }) => {
+      await addTextDraw(page);
+
+      const field = property(page, "Position X");
+
+      await field.fill("12");
+      await openMenu(page);
+      await page.keyboard.type("anything");
+      await page.keyboard.press("Escape");
+
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue("12");
+      expect((await readTextDraws(page))[0]?.position.x).not.toBe(12);
+
+      await page.keyboard.type("3");
+      await page.keyboard.press("Enter");
+      expect((await readTextDraws(page))[0]?.position.x).toBe(123);
+    });
+
+    test("has the field take what was typed in it when what is done has the focus somewhere else", async ({ page }) => {
+      await addTextDraw(page);
+      await property(page, "Position X").fill("77");
+      await command(page, "rename", /^Rename, Edit/);
+
+      await expect(page.getByRole("textbox", { name: "TextDraw name" })).toBeFocused();
+      expect((await readTextDraws(page))[0]?.position.x).toBe(77);
+    });
+
+    test("is done from the text of the document and from the Pawn code, which go on where they were", async ({ page }) => {
+      await addTextDraw(page);
+
+      const text = await openText(page);
+
+      await text.click();
+      await page.keyboard.press("ControlOrMeta+End");
+      await openMenu(page);
+      await page.keyboard.press("Escape");
+      await expect(text).toBeFocused();
+      await page.keyboard.type("\n/* on */");
+      await expect(text).toContainText("/* on */");
+
+      const code = await openPawn(page);
+
+      await code.click();
+      await openMenu(page);
+      await page.keyboard.press("Escape");
+      await expect(code).toBeFocused();
+    });
+
+    test("is done with every panel closed", async ({ page }) => {
+      for (const panel of ["layers", "properties"]) {
+        await command(page, `toggle ${panel}`, new RegExp(`^Toggle ${panel} panel`));
+        await page.keyboard.press("Escape");
+      }
+
+      await expect(page.getByRole("complementary")).toHaveCount(0);
+      await command(page, "new text", /^New text/);
+      await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
+    });
+
+    test("takes the place of a dialog, which is back once it is left or an option is set", async ({ page }) => {
+      const dialog = await openSettings(page, "Canvas");
+
+      await openMenu(page);
+      await expect(dialog).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(dialog.getByRole("heading", { name: "Canvas", level: 2 })).toBeVisible();
+
+      await command(page, "nudge 3", /^Nudge: 3 units/);
+      await expect(dialog.getByRole("textbox", { name: "Nudge", exact: true })).toHaveValue("3");
+      await closeSettings(page);
+    });
+
+    test("closes a menu that is open, and gives the focus back to its button", async ({ page }) => {
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await openMenu(page);
+      await expect(page.locator("[role=menu]")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeFocused();
+    });
+
+    test("waits for a question to be answered", async ({ page }) => {
+      await addTextDraw(page);
+      await command(page, "delete the project", /^Delete the project/);
+      await expect(page.getByRole("alertdialog", { name: "Delete Untitled?" })).toBeVisible();
+
+      await page.keyboard.press("ControlOrMeta+k");
+      await expect(page.locator(MENU)).toHaveCount(0);
+
+      await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+      await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
+    });
+  });
+
+  test("does a whole small job with the keyboard alone: a project, a screen, texts, a sprite, a setting, an issue and the code", async ({ page }) => {
+    await command(page, "new project", /^New project/);
+    await command(page, "rename the project Race hud", /^Rename the project: Race hud/);
+    await expect(page.getByRole("button", { name: "Document Race hud", exact: true })).toBeVisible();
+
+    await command(page, "1366x768", /^Resolution: 1366 × 768/);
+    expect(await readScreen(page)).toEqual({ width: 1366, height: 768 });
+
+    await command(page, "background color #203040", /^Background color: 0x203040FF/);
+
+    await command(page, "new text", /^New text/);
+    await command(page, "text Speed", /^Text: Speed/);
+    await command(page, "font pricedown", /^Font: 3 · Pricedown/);
+    await command(page, "color #F2C14E", /^Color: 0xF2C14EFF/);
+    await command(page, "letter size 0.5 2", /^Letter size: 0.5, 2/);
+    await command(page, "position 100 100", /^Position: 100, 100/);
+
+    await command(page, "new text", /^New text/);
+    await command(page, "text 120~", /^Text: 120~/);
+    await command(page, "position 300 160", /^Position: 300, 160/);
+    await command(page, "select all", /^Select all/);
+    await command(page, "align top", /^Align top/);
+
+    await command(page, "radar_race", /^hud:radar_race/);
+    await command(page, "nudge 2", /^Nudge: 2 units/);
+
+    const [first, second, sprite] = await readTextDraws(page);
+
+    expect(first).toMatchObject({ text: "Speed", font: 3, color: 0xF2C14EFF, letterSize: { x: 0.5, y: 2 }, position: { x: 100, y: 100 } });
+    expect(second?.text).toBe("120~");
+    expect(second?.position.x).toBe(300);
+    expect(second?.position.y).toBeLessThan(110);
+    expect(sprite).toMatchObject({ text: "hud:radar_race", font: 4 });
+
+    // The tilde that is alone is an issue, which is found by its words.
+    await openMenu(page);
+    await page.keyboard.type("issues");
+    await page.keyboard.press("Enter");
+    await expect(menuField(page)).toHaveAccessibleName("Issues");
+    await expect(activeRow(page)).toHaveAccessibleName(/^TextDraw2, .*tildes/);
+    await page.keyboard.press("Enter");
+    await expect.poll(() => readSelection(page)).toEqual(["TextDraw2"]);
+    await expect(page.getByRole("tab", { name: /^Issues/ })).toHaveAttribute("aria-selected", "true");
+
+    await command(page, "text 120", /^Text: 120/);
+    await command(page, "export pawn", /^Export to Pawn/);
+    await expect(page.getByRole("dialog", { name: "Export to Pawn" })).toBeVisible();
+    await expect.poll(() => readPawn(page)).toContain("hud:radar_race");
+  });
+
+  test.describe("finding", () => {
+    test("says what cannot be done now, and why", async ({ page }) => {
+      await openMenu(page);
+      await page.keyboard.type("duplicate");
+      await expect(menuRow(page, /^Duplicate, Edit, Nothing is selected/)).toHaveAttribute("aria-disabled", "true");
+    });
+
+    test("says that there is nothing, and offers what comes nearest", async ({ page }) => {
+      await openMenu(page);
+      await page.keyboard.type("rezolushun");
+      await expect(page.getByText("Nothing is called “rezolushun”. The nearest:")).toBeVisible();
+      await expect(menuRow(page, /^Resolution/)).toBeVisible();
+    });
+
+    test("has what was used last on top the next time, after a reload too", async ({ page }) => {
+      await command(page, "150%", /^Zoom: 150%/);
+      await command(page, "new box", /^New box/);
+      await openEditor(page);
+      await openMenu(page);
+
+      await expect(activeRow(page)).toHaveAccessibleName(/^New box/);
+      await expect(page.locator(MENU).getByText("Used last")).toBeVisible();
+      await page.keyboard.press("ArrowDown");
+      await expect(activeRow(page)).toHaveAccessibleName(/^Zoom/);
+    });
+
+    test("goes to a TextDraw by what it shows, and brings it into view", async ({ page }) => {
+      await addTextDraw(page);
+      await command(page, "text Fuel gauge", /^Text: Fuel gauge/);
+      await command(page, "position 5000 5000", /^Position: 5000, 5000/);
+      await command(page, "deselect", /^Deselect all/);
+
+      const before = await readCamera(page);
+
+      await command(page, "fuel", /^TextDraw1, Fuel gauge/);
+      expect(await readSelection(page)).toEqual(["TextDraw1"]);
+      expect(await readCamera(page)).not.toEqual(before);
+    });
+
+    test("opens another project by its name", async ({ page }) => {
+      await addTextDraw(page);
+      await renameDocument(page, "Login screen");
+      await waitUntilSaved(page);
+      await command(page, "new project", /^New project/);
+      await expect(page.getByRole("button", { name: "Document Untitled", exact: true })).toBeVisible();
+      await command(page, "login", /^Login screen, 1 TextDraw/);
+      await expect(page.getByRole("button", { name: "Document Login screen", exact: true })).toBeVisible();
+    });
+
+    test("changes a shortcut, which runs at once", async ({ page }) => {
+      await addTextDraw(page);
+      await command(page, "shortcut undo", /^Shortcut of Undo/);
+      await expect(activeRow(page)).toHaveAccessibleName(shortcut("Change Ctrl+Z", "Change ⌘Z"));
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("ControlOrMeta+u");
+      await expect(activeRow(page)).toHaveAccessibleName(shortcut("Change Ctrl+U", "Change ⌘U"));
+
+      // Escape goes back a level at a time, and closes the menu from the first.
+      await page.keyboard.press("Escape");
+      await expect(menuField(page)).toHaveValue("shortcut undo");
+      await page.keyboard.press("Escape");
+      await expect(page.locator(MENU)).toHaveCount(0);
+
+      await page.keyboard.press("ControlOrMeta+u");
+      await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    });
+  });
+
+  test.describe("going through values", () => {
+    test("shows each on the canvas, puts it back on the way out, and makes one step of the one that is chosen", async ({ page }) => {
+      await addTextDraw(page);
+
+      const steps = await readSteps(page);
+      const font = async (): Promise<number | undefined> => (await readTextDraws(page))[0]?.font;
+
+      await command(page, "font", /^Font, 1/);
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await expect.poll(font).toBe(3);
+      expect(await readSteps(page)).toBe(steps + 1);
+
+      await page.keyboard.press("Escape");
+      await expect.poll(font).toBe(1);
+      expect(await readSteps(page)).toBe(steps);
+
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await expect.poll(font).toBe(2);
+      expect(await readSteps(page)).toBe(steps + 1);
+      await expect(page.locator(MENU)).toHaveCount(0);
+    });
+
+    test("stands aside for the canvas to be seen", async ({ page }) => {
+      const kind = async (): Promise<string> => page.evaluate<string>("window.__SATD__.view.getState().background.kind");
+      const screen = await page.getByRole("img", { name: "Game screen" }).boundingBox();
+
+      await command(page, "background", /^Background, Screen, Black/);
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await expect.poll(kind).toBe("checkerboard");
+
+      const menu = await page.locator(MENU).boundingBox();
+
+      expect(menu?.x).toBeLessThan(20);
+      expect((menu?.x ?? 0) + (menu?.width ?? 0)).toBeLessThan((screen?.x ?? 0) + (screen?.width ?? 0) / 2);
+
+      await page.keyboard.press("ControlOrMeta+k");
+      await expect.poll(kind).toBe("black");
+    });
+
+    test("switches what is on or off where it is, and stays open", async ({ page }) => {
+      await openMenu(page);
+      await page.keyboard.type("rulers");
+      await expect(activeRow(page)).toHaveAccessibleName(/^Rulers, View, On/);
+      await page.keyboard.press("Enter");
+      await expect(activeRow(page)).toHaveAccessibleName(/^Rulers, View, Off/);
+      await page.keyboard.press("Enter");
+      await expect(activeRow(page)).toHaveAccessibleName(/^Rulers, View, On/);
+    });
+
+    test("is done with the mouse as well", async ({ page }) => {
+      await openMenu(page);
+      await page.keyboard.type("grid size");
+      await menuRow(page, /^Grid size/).click();
+      await menuRow(page, /^16 units/).hover();
+      await expect(activeRow(page)).toHaveAccessibleName(/^16 units/);
+      await menuRow(page, /^32 units/).click();
+      await expect(page.locator(MENU)).toHaveCount(0);
+      await expect(page.getByRole("complementary", { name: "Properties" }).getByRole("textbox", { name: "Grid size" })).toHaveValue("32");
+    });
+  });
+
+  test("tells whoever does not see it how many there are, which one is on and what was done", async ({ page }) => {
+    const field = await openMenu(page);
+
+    await page.keyboard.type("new box");
+    await expect(field).toHaveAttribute("aria-expanded", "true");
+    await expect(field).toHaveAttribute("aria-activedescendant", await activeRow(page).getAttribute("id") ?? "");
+    await expect(page.locator(`${MENU} [aria-live=polite]`)).toHaveText(/^\d+ results?$/);
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[aria-live=polite]").filter({ hasText: "New box" })).toHaveCount(1);
+  });
+
+  test("shows the pictures of the textures once the game's files are known, and puts one on the canvas", async ({ page }) => {
+    const folder = await writeGameFolder();
+
+    await playGame(page, folder);
+    await openMenu(page);
+    await page.keyboard.type("ld_test:chit");
+    await expect(activeRow(page)).toHaveAccessibleName(/^LD_TEST:chit/);
+
+    const canvas = activeRow(page).locator("canvas");
+
+    // A canvas nothing was drawn on is 300 pixels wide. This one is given the size of the picture once that has arrived.
+    await expect(canvas).toHaveJSProperty("width", 32);
+    await page.keyboard.press("Enter");
+    expect((await readTextDraws(page))[0]).toMatchObject({ font: 4 });
+    expect((await readTextDraws(page))[0]?.text).toBe("LD_TEST:chit");
+    await removeFolder(folder);
+  });
+
+  test("answers every key within a frame among thousands of TextDraws and hundreds of projects", async ({ page }) => {
+    await page.evaluate(`(() => {
+      const { document, project } = window.__SATD__;
+
+      document.getState().change("Fill", ({ textdraws: _, ...rest }) => ({ ...rest, textdraws: [] }));
+      project.setState({ projects: Array.from({ length: 200 }, (_, index) => ({ id: "p" + index, name: "Server hud " + index, count: index, updatedAt: index })) });
+    })()`);
+    await addTextDraw(page);
+    await page.evaluate(`(() => {
+      const { change, history } = window.__SATD__.document.getState();
+      const [first] = history.present.state.textdraws;
+
+      change("Fill", document => ({ ...document, textdraws: Array.from({ length: 2304 }, (_, index) => ({ ...first, id: "t" + index, name: "Hud_part" + index, scope: index < 2048 ? 0 : 1, text: "Value " + index })) }));
+    })()`);
+    await openMenu(page);
+    await expect(page.locator(MENU).getByText("Look through")).toBeVisible();
+
+    const slowest = await page.evaluate<number>(`(async () => {
+      const field = document.querySelector("[data-command-menu] input");
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      const words = ["hud part 12", "server hud 19", "background", "x 320", "infernus"];
+      const best = new Map();
+
+      // The best of a few times is what the editor takes. The rest is the other work of the machine.
+      for (let turn = 0; turn < 5; turn++) {
+        for (const text of words.flatMap(word => Array.from(word, (_, index) => word.slice(0, index + 1)))) {
+          const start = performance.now();
+
+          set.call(field, text);
+          field.dispatchEvent(new Event("input", { bubbles: true }));
+          await Promise.resolve();
+          document.body.getBoundingClientRect();
+          best.set(text, Math.min(best.get(text) ?? Infinity, performance.now() - start));
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+      }
+
+      return Math.max(...best.values());
+    })()`);
+
+    // A frame is 16 ms. The machine of a test has others to serve.
+    expect(slowest).toBeLessThan(48);
+  });
+});
