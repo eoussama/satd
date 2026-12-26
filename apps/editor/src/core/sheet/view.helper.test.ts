@@ -174,6 +174,19 @@ describe("the field of the text of the document", () => {
     expect(parent.contains(document.activeElement)).toBe(false);
   });
 
+  it("should stay as it is while the focus is in it, whatever is selected elsewhere, and only mark it", () => {
+    view().dispatch({ selection: { anchor: SOURCE.indexOf("title") } });
+    foldCode(view());
+    view().focus();
+    useDocumentStore.getState().select(["back"]);
+    useDocumentStore.getState().select(["title"]);
+    vi.runAllTimers();
+
+    expect(view().hasFocus).toBe(true);
+    expect(foldedRanges(view().state).size).toBe(1);
+    expect(marked()[0]).toContain("title {");
+  });
+
   it("should fold a rule and a group where they open", () => {
     const { state } = view();
     const fold = (find: string): { from: number; to: number } | null => {
