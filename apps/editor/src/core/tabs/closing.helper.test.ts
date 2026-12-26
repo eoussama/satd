@@ -9,7 +9,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
-import { createProjectFile } from "../../test/file.ts";
+import { createProjectFile, FakeFileHandle } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
 import { addToTab, openTabs, readKeptCount, readOnTab, readTabIds, readTabNames } from "../../test/tabs.ts";
@@ -23,6 +23,7 @@ import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { keepProject } from "../project/autosave.helper.ts";
 import { createProject } from "../project/project.helper.ts";
 import { restoreSession, startProject } from "../project/session.helper.ts";
+import { keepTie, toProjectFile } from "../project/tie.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { writeProject } from "../storage/projects.helper.ts";
 import { isHeld, releaseProject } from "../window/hold.helper.ts";
@@ -301,6 +302,19 @@ describe("closing a tab", () => {
       expect(readTabIds()).toEqual(["a", "b"]);
 
       fake.full = false;
+    });
+
+    it("should have it without the file it was saved to when another project was saved to that meanwhile", async () => {
+      const file = { name: "hud.satd.json", handle: new FakeFileHandle("hud.satd.json").asHandle(), modifiedAt: 1, text: "", content: "" };
+
+      useProjectStore.getState().attach(toProjectFile(file));
+      await keepTie("one", file);
+      await closeTab();
+      await keepTie("two", file);
+      await reopenTab();
+
+      expect(readOnTab()).toBe("one");
+      expect(useProjectStore.getState().file).toBeNull();
     });
 
     it("should be possible after a reload, without the history", async () => {

@@ -21,7 +21,7 @@ import { changeAtOnce } from "../utils/at-once.ts";
 import { fitView } from "../view/camera.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
 import { keepWithTab } from "./keeper.helper.ts";
-import { changeWork, findWork, giveWork, readWork, takeWork } from "./work.helper.ts";
+import { changeWork, findAnyWork, findWork, giveWork, readWork, takeWork } from "./work.helper.ts";
 
 
 
@@ -204,6 +204,14 @@ describe("what the window has of a project", () => {
       changeWork("other", change);
 
       expect(findWork("other")?.picture).toBe(PICTURE);
+    });
+
+    it("should be changed as well once its tab was closed, for when that is opened again", () => {
+      useTabsStore.getState().shelve([{ id: "closed", name: "Closed", work: takeWork(), index: 0, keptAt: 0 }]);
+      changeWork("closed", work => ({ ...work, picture: PICTURE }));
+
+      expect(findAnyWork("closed")?.picture).toBe(PICTURE);
+      expect(findWork("closed")).toBeNull();
     });
   });
 });

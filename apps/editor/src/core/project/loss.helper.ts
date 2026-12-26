@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { ITab, ITabWork } from "../types/tab.type.ts";
+import type { ITab } from "../types/tab.type.ts";
 
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
@@ -14,7 +14,7 @@ import { followGame } from "../game/game.helper.ts";
 import { watchDatabase } from "../storage/database.helper.ts";
 import { countProjects, listProjects, writeProject } from "../storage/projects.helper.ts";
 import { keepTabs } from "../tabs/record.helper.ts";
-import { findWork, noteKept } from "../tabs/work.helper.ts";
+import { findAnyWork, findWork, noteKept } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { joinNames } from "../utils/names.ts";
 import { listHeldElsewhere } from "../window/hold.helper.ts";
@@ -28,24 +28,13 @@ import { keepTie } from "./tie.helper.ts";
 
 /**
  * @description
- * Find what this window has of a project, whether it is open or its tab was closed and can be opened again
- *
- * @param id - The id of the project
- * @returns What it has of the project, or null when it has nothing
- */
-function findAny(id: string): TNullable<ITabWork> {
-  return findWork(id) ?? useTabsStore.getState().closed.find(tab => tab.id === id)?.work ?? null;
-}
-
-/**
- * @description
  * Keep what this window has of a project again, in a browser whose storage was cleared: the project as it is here, and what ties it to its file
  *
  * @param id - The id of the project
  * @returns A promise that settles with whether the project was kept
  */
 async function keepAgain(id: string): Promise<boolean> {
-  const work = findAny(id);
+  const work = findAnyWork(id);
 
   if (work === null) {
     return false;
@@ -115,7 +104,7 @@ async function look(): Promise<void> {
     return;
   }
 
-  const again = gone.filter(project => findAny(project.id) !== null);
+  const again = gone.filter(project => findAnyWork(project.id) !== null);
   const names = gone.filter(project => !again.includes(project)).map(project => project.name);
   const lost = [
     ...(names.length === 0 ? [] : [`${names.length === 1 ? "the project" : "the projects"} ${joinNames(names)}`]),
@@ -129,7 +118,7 @@ async function look(): Promise<void> {
 
   for (const { id } of again) {
     if (await keepAgain(id)) {
-      kept.push(findAny(id)?.document.history.present.state.name ?? "");
+      kept.push(findAnyWork(id)?.document.history.present.state.name ?? "");
     }
   }
 

@@ -64,24 +64,42 @@ export function findWork(id: string): TNullable<ITabWork> {
 
 /**
  * @description
- * Change what the window has of a project whose tab is not on, as when something of it was written meanwhile.
- * One that is on is changed in the stores, and one that is not open or was not read yet has nothing to change.
+ * Find what the window has of a project, whether it is open or its tab was closed and can be opened again
+ *
+ * @param id - The id of the project
+ * @returns What it has of the project, or null when it has nothing
+ */
+export function findAnyWork(id: string): TNullable<ITabWork> {
+  return findWork(id) ?? useTabsStore.getState().closed.find(tab => tab.id === id)?.work ?? null;
+}
+
+/**
+ * @description
+ * Change what the window has of a project whose tab is not on, as when something of it was written meanwhile. So it is with one whose tab was closed,
+ * for when that is opened again. One that is on is changed in the stores, and one the window has nothing of has nothing to change.
  *
  * @param id - The id of the project
  * @param change - Makes what it has after the change of what it has
  */
 export function changeWork(id: string, change: (work: ITabWork) => ITabWork): void {
-  const { tabs, change: changeTab } = useTabsStore.getState();
-  const work = id === useProjectStore.getState().id ? null : tabs.find(tab => tab.id === id)?.work ?? null;
+  const { change: changeTab, closed, shelve } = useTabsStore.getState();
+  const work = id === useProjectStore.getState().id ? null : findAnyWork(id);
 
   if (work !== null) {
-    changeTab(id, { work: change(work) });
+    const next = change(work);
+
+    // Only one of the two has it.
+    changeTab(id, { work: next });
+
+    if (closed.some(tab => tab.id === id)) {
+      shelve(closed.map(tab => tab.id === id ? { ...tab, work: next } : tab));
+    }
   }
 }
 
 /**
  * @description
- * Change how a project that is open is kept, or what file it is tied to, whether its tab is on or not. One that is not open has nothing to change.
+ * Change how a project is kept, or what file it is tied to, whether its tab is on or not. One the window has nothing of has nothing to change.
  *
  * @param id - The id of the project
  * @param change - What changes

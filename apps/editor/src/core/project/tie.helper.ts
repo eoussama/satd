@@ -5,8 +5,9 @@ import type { IFileTie } from "../types/tie.type.ts";
 
 import { tryCatch } from "@eoussama/core";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { deleteTie, listTies, writeTie } from "../storage/ties.helper.ts";
-import { changeKeeping, findWork, listLoaded, readWork } from "../tabs/work.helper.ts";
+import { changeKeeping, findAnyWork, listLoaded, readWork } from "../tabs/work.helper.ts";
 import { hashContent, hashText } from "./content.helper.ts";
 import { readProjectMark, toOtherMark } from "./mark.helper.ts";
 import { snapshotProject } from "./snapshot.helper.ts";
@@ -68,7 +69,7 @@ export async function isSameFile(first: IFileTie, second: IFileTie): Promise<boo
 /**
  * @description
  * Have the browser keep what ties a project to its file, for the next time the project or the file is opened.
- * A file holds one project: another one that was tied to the same file no longer is, one that is open included.
+ * A file holds one project: another one that was tied to the same file no longer is, one that is open or whose tab can be opened again included.
  * A browser that keeps nothing keeps none of it, and the project itself is said not to be kept.
  *
  * @param id - The id of the project
@@ -76,8 +77,10 @@ export async function isSameFile(first: IFileTie, second: IFileTie): Promise<boo
  * @returns A promise that settles once it is kept
  */
 export async function keepTie(id: string, tie: IFileTie): Promise<void> {
-  for (const other of listLoaded().filter(loaded => loaded !== id)) {
-    const file = findWork(other)?.project.file ?? null;
+  const shelved = useTabsStore.getState().closed.map(tab => tab.id);
+
+  for (const other of [...listLoaded(), ...shelved].filter(known => known !== id)) {
+    const file = findAnyWork(other)?.project.file ?? null;
 
     if (file !== null && await isSameFile(file, tie)) {
       changeKeeping(other, { file: null });
