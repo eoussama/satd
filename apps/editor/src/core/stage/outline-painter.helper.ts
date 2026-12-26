@@ -18,6 +18,7 @@ import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
 import { getLayoutBounds, toPaintedRect, toRect } from "../textdraw/bounds.helper.ts";
 import { getTextExtent } from "../textdraw/extent.helper.ts";
+import { getScreenRect } from "../view/units.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 import { createTaken } from "./taken.helper.ts";
 
@@ -151,6 +152,31 @@ interface IOutline {
 
 /**
  * @description
+ * The colors a TextDraw is drawn in outline with
+ */
+interface IOutlineColors {
+
+  /**
+   * @description
+   * The color of the lines
+   */
+  readonly outline: string;
+
+  /**
+   * @description
+   * The color of its name, and of what a picture is of
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * The color of what a text says
+   */
+  readonly text: string;
+}
+
+/**
+ * @description
  * What ends a name that is too long for the room it has
  */
 const ELLIPSIS = "…";
@@ -211,6 +237,9 @@ const ALIGNS: Record<TAlignment, CanvasTextAlign> = {
  * - A TextDraw the game draws nothing of, as a dot where it is.
  * - Its name, over the corner of the rectangle it takes. One that would lie on the words of another TextDraw, or on another name,
  *   is left out: neither could be read.
+ *
+ * What lies over the game's screen has the colors that are seen on it, whatever the look of the editor is. What lies beyond its edge lies on
+ * what surrounds the screen, and has the colors of the look: a TextDraw that crosses the edge has the ones on one side and the others on the other.
  *
  * A frame is painted in a time that does not grow with what it took to work out. What is kept of a TextDraw is worked out
  * once for each layout it has. One that is nowhere on the canvas is skipped, and so is one that is hidden in the editor.
@@ -411,6 +440,21 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
   /**
    * @description
+   * Draw nowhere but in some rectangles, one within the other: in the first, and in none of what the second takes of it.
+   * It lasts until the context is restored.
+   *
+   * @param context - The context to draw on
+   * @param rects - The rectangles, in whole device pixels
+   */
+  const clip = (context: CanvasRenderingContext2D, rects: ReadonlyArray<IRect>): void => {
+    context.save();
+    context.beginPath();
+    rects.forEach(({ x, y, width, height }) => context.rect(x, y, width, height));
+    context.clip("evenodd");
+  };
+
+  /**
+   * @description
    * Add the two diagonals of a rectangle to the path of a context
    *
    * @param context - The context to draw on
@@ -468,11 +512,11 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
     paint(context: CanvasRenderingContext2D, frame: IContentFrame, isOutlined: (id: string) => boolean = () => true): void {
       const { pixels, ratio } = frame;
       const camera = snapCamera(frame.camera, ratio);
-      // Black alone is sure to be dark. Anything else, and what the game view painted, may be as light as the lines are.
-      const isShaded = frame.mode === EViewMode.GAME || frame.background.kind !== EBackground.BLACK;
+      const board = worldToDevicePixelRect(camera, ratio, getScreenRect(frame.screen));
       const line = getLineWidth(ratio);
       const label = toDevicePixels(STAGE_SMALL_TEXT + STAGE_LABEL_GAP, ratio);
       let count = 0;
+      let isBeyond = false;
 
       /**
        * @description
@@ -498,6 +542,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
           shown[count] = outline;
           places[count] = place;
           count++;
+          isBeyond ||= place.x < board.x || place.y - label < board.y || place.x + place.width > board.x + board.width || place.y + place.height > board.y + board.height;
         }
       }
 
@@ -509,130 +554,160 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         return;
       }
 
-      if (isShaded) {
-        shade(context, locate, line);
-      }
-
-      context.globalAlpha = 1;
-      context.fillStyle = isShaded ? theme.text : theme.outline;
-
-      for (const outline of shown) {
-        if (outline.frame !== null) {
-          strokeRect(context, locate(outline.frame), line);
-        }
-      }
-
-      // The rectangle around a line of text is quieter than a box, and so are the diagonals of a picture.
-      context.globalAlpha = QUIET_ALPHA;
-      context.strokeStyle = isShaded ? theme.text : theme.outline;
-      context.lineWidth = line;
-      context.beginPath();
-
-      for (const outline of shown) {
-        for (const text of outline.lines) {
-          strokeRect(context, locate(text.rect), line);
+      /**
+       * @description
+       * Draw what the frame shows of the TextDraws in some colors
+       *
+       * @param colors - The colors
+       * @param isShaded - Whether what lies behind may be as light as they are, and is to be shaded
+       */
+      const draw = (colors: IOutlineColors, isShaded: boolean): void => {
+        if (isShaded) {
+          shade(context, locate, line);
         }
 
-        if (outline.isPicture && outline.frame !== null) {
-          crossRect(context, locate(outline.frame));
+        context.globalAlpha = 1;
+        context.fillStyle = isShaded ? colors.text : colors.outline;
+
+        for (const outline of shown) {
+          if (outline.frame !== null) {
+            strokeRect(context, locate(outline.frame), line);
+          }
         }
-      }
 
-      context.stroke();
-      context.globalAlpha = 1;
+        // The rectangle around a line of text is quieter than a box, and so are the diagonals of a picture.
+        context.globalAlpha = QUIET_ALPHA;
+        context.strokeStyle = isShaded ? colors.text : colors.outline;
+        context.lineWidth = line;
+        context.beginPath();
 
-      // Every line is set in the one size the letters were measured at, with the canvas scaled to the size it shows at:
-      // a browser lays a text out anew for each size of font it is asked for, and a zoom asks for another with every frame.
-      let side: TNullable<CanvasTextAlign> = null;
+        for (const outline of shown) {
+          for (const text of outline.lines) {
+            strokeRect(context, locate(text.rect), line);
+          }
 
-      taken.clear(pixels, TAKEN_CELL * ratio);
-      context.strokeStyle = theme.shade;
-      context.lineJoin = "round";
-      context.font = textFont;
-      context.fillStyle = theme.text;
-      context.textBaseline = "middle";
+          if (outline.isPicture && outline.frame !== null) {
+            crossRect(context, locate(outline.frame));
+          }
+        }
 
-      for (const outline of shown) {
-        for (const text of outline.lines) {
-          const { x, y, width, height } = locate(text.rect);
-          const size = height * OUTLINE_TEXT_FILL;
+        context.stroke();
+        context.globalAlpha = 1;
 
-          // Nothing is drawn once the letters would be specks.
-          if (size < OUTLINE_MIN_TEXT * ratio || text.width === 0 || width <= 0) {
+        // Every line is set in the one size the letters were measured at, with the canvas scaled to the size it shows at:
+        // a browser lays a text out anew for each size of font it is asked for, and a zoom asks for another with every frame.
+        let side: TNullable<CanvasTextAlign> = null;
+
+        taken.clear(pixels, TAKEN_CELL * ratio);
+        context.strokeStyle = theme.shade;
+        context.lineJoin = "round";
+        context.font = textFont;
+        context.fillStyle = colors.text;
+        context.textBaseline = "middle";
+
+        for (const outline of shown) {
+          for (const text of outline.lines) {
+            const { x, y, width, height } = locate(text.rect);
+            const size = height * OUTLINE_TEXT_FILL;
+
+            // Nothing is drawn once the letters would be specks.
+            if (size < OUTLINE_MIN_TEXT * ratio || text.width === 0 || width <= 0) {
+              continue;
+            }
+
+            // The canvas is told the side only when it changes, which it rarely does from one line to the next.
+            if (outline.align !== side) {
+              side = outline.align;
+              context.textAlign = side;
+            }
+
+            // A line that is wider in the interface font than the game makes it is squeezed into the rectangle of the line.
+            const scale = size / MEASURE_SIZE;
+            const squeeze = Math.min(1, width / (text.width * size));
+            const anchor = side === "left" ? x : side === "center" ? x + width / 2 : x + width;
+
+            taken.take({ x, y, width, height });
+            context.setTransform(scale * squeeze, 0, 0, scale, anchor, y + height / 2);
+            context.lineWidth = STAGE_SHADE_WIDTH * ratio / scale;
+            write(context, text.text, 0, 0, isShaded);
+          }
+        }
+
+        context.setTransform(1, 0, 0, 1, 0, 0);
+
+        const small = STAGE_SMALL_TEXT * ratio;
+        const margin = toDevicePixels(CAPTION_MARGIN, ratio);
+
+        // With an edge around them the letters are as light as the lines of the texts are: a quieter color is lost in the edge.
+        context.lineWidth = STAGE_SHADE_WIDTH * ratio;
+        context.font = `${small}px ${theme.font}`;
+        context.fillStyle = isShaded ? colors.text : colors.name;
+        context.textAlign = "center";
+
+        for (const [index, outline] of shown.entries()) {
+          const place = places[index];
+
+          // A picture says what it is of where it has the room to, and as much of it as it has the room for.
+          if (place === undefined || outline.caption === "" || small + margin * 2 > place.height) {
             continue;
           }
 
-          // The canvas is told the side only when it changes, which it rarely does from one line to the next.
-          if (outline.align !== side) {
-            side = outline.align;
-            context.textAlign = side;
+          const room = (place.width - margin * 2) / small;
+          const caption = outline.captionWidth <= room ? outline.caption : outline.shortCaptionWidth <= room ? outline.shortCaption : "";
+
+          if (caption !== "") {
+            const width = (caption === outline.caption ? outline.captionWidth : outline.shortCaptionWidth) * small;
+
+            taken.take({ x: place.x + (place.width - width) / 2, y: place.y + (place.height - small) / 2, width, height: small });
+            write(context, caption, place.x + place.width / 2, place.y + place.height / 2, isShaded);
+          }
+        }
+
+        const rise = toDevicePixels(STAGE_LABEL_GAP - 2, ratio);
+        const ellipsis = measure(context, ELLIPSIS, nameFont, nameAdvances);
+
+        context.font = `500 ${small}px ${theme.font}`;
+        context.textAlign = "left";
+        context.textBaseline = "alphabetic";
+
+        for (const [index, outline] of shown.entries()) {
+          const place = places[index];
+
+          // One too narrow for its name to say anything is not named.
+          if (place === undefined || place.width < OUTLINE_MIN_NAME_ROOM * ratio) {
+            continue;
           }
 
-          // A line that is wider in the interface font than the game makes it is squeezed into the rectangle of the line.
-          const scale = size / MEASURE_SIZE;
-          const squeeze = Math.min(1, width / (text.width * size));
-          const anchor = side === "left" ? x : side === "center" ? x + width / 2 : x + width;
+          const name = outline.nameWidth * small <= place.width ? outline.name : shorten(outline, place.width / small, ellipsis);
+          const room = { x: place.x, y: place.y - rise - small, width: Math.min(outline.nameWidth * small, place.width), height: small };
 
-          taken.take({ x, y, width, height });
-          context.setTransform(scale * squeeze, 0, 0, scale, anchor, y + height / 2);
-          context.lineWidth = STAGE_SHADE_WIDTH * ratio / scale;
-          write(context, text.text, 0, 0, isShaded);
+          if (name !== "" && !taken.isTaken(room)) {
+            taken.take(room);
+            write(context, name, place.x, place.y - rise, isShaded);
+          }
         }
+      };
+
+      // Black alone is sure to be dark. Anything else, and what the game view painted, may be as light as the lines are.
+      const isShaded = frame.mode === EViewMode.GAME || frame.background.kind !== EBackground.BLACK;
+
+      const inner = { outline: theme.outline, name: theme.name, text: theme.text };
+      const outer = { outline: theme.outerOutline, name: theme.outerOutline, text: theme.outerText };
+
+      // Nothing tells the two sides of the edge apart where nothing lies beyond it, or where what surrounds the screen is as dark as it is.
+      if (!isBeyond || (inner.outline === outer.outline && inner.text === outer.text)) {
+        draw(inner, isShaded);
+
+        return;
       }
 
-      context.setTransform(1, 0, 0, 1, 0, 0);
-
-      const small = STAGE_SMALL_TEXT * ratio;
-      const margin = toDevicePixels(CAPTION_MARGIN, ratio);
-
-      // With an edge around them the letters are as light as the lines of the texts are: a quieter color is lost in the edge.
-      context.lineWidth = STAGE_SHADE_WIDTH * ratio;
-      context.font = `${small}px ${theme.font}`;
-      context.fillStyle = isShaded ? theme.text : theme.label;
-      context.textAlign = "center";
-
-      for (const [index, outline] of shown.entries()) {
-        const place = places[index];
-
-        // A picture says what it is of where it has the room to, and as much of it as it has the room for.
-        if (place === undefined || outline.caption === "" || small + margin * 2 > place.height) {
-          continue;
-        }
-
-        const room = (place.width - margin * 2) / small;
-        const caption = outline.captionWidth <= room ? outline.caption : outline.shortCaptionWidth <= room ? outline.shortCaption : "";
-
-        if (caption !== "") {
-          const width = (caption === outline.caption ? outline.captionWidth : outline.shortCaptionWidth) * small;
-
-          taken.take({ x: place.x + (place.width - width) / 2, y: place.y + (place.height - small) / 2, width, height: small });
-          write(context, caption, place.x + place.width / 2, place.y + place.height / 2, isShaded);
-        }
-      }
-
-      const rise = toDevicePixels(STAGE_LABEL_GAP - 2, ratio);
-      const ellipsis = measure(context, ELLIPSIS, nameFont, nameAdvances);
-
-      context.font = `500 ${small}px ${theme.font}`;
-      context.textAlign = "left";
-      context.textBaseline = "alphabetic";
-
-      for (const [index, outline] of shown.entries()) {
-        const place = places[index];
-
-        // One too narrow for its name to say anything is not named.
-        if (place === undefined || place.width < OUTLINE_MIN_NAME_ROOM * ratio) {
-          continue;
-        }
-
-        const name = outline.nameWidth * small <= place.width ? outline.name : shorten(outline, place.width / small, ellipsis);
-        const room = { x: place.x, y: place.y - rise - small, width: Math.min(outline.nameWidth * small, place.width), height: small };
-
-        if (name !== "" && !taken.isTaken(room)) {
-          taken.take(room);
-          write(context, name, place.x, place.y - rise, isShaded);
-        }
-      }
+      // What crosses the edge of the screen is drawn on both sides of it, each time with the colors that are seen there.
+      clip(context, [board]);
+      draw(inner, isShaded);
+      context.restore();
+      clip(context, [{ x: 0, y: 0, ...pixels }, board]);
+      draw(outer, false);
+      context.restore();
     },
   };
 }

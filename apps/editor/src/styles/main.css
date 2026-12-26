@@ -22,6 +22,20 @@
   --checker-light: #3d455a;
   --checker-dark: #2c3345;
 
+  /* What the canvas draws over the game's screen: the wireframes and the words of the outline view, the shade under them, and the grid.
+     It goes by the screen, which is as dark in the light look as it is in this one. */
+  --wire: #8f99b5;
+  --wire-text: #e8ebf5;
+  --wire-shade: #0e131f;
+
+  /* The two shades of the squares behind what is see-through: a sprite, a model, a color that is not solid. The game's pictures are made to lie
+     on something dark, so they lie on the same two in both looks. */
+  --clear-light: #303c5c;
+  --clear-dark: #0e131f;
+
+  /* What surrounds the game's screen on the canvas */
+  --surround: #0e131f;
+
   --background: #161d2e;
   --foreground: #e8ebf5;
   --panel: #161d2e;
@@ -191,7 +205,7 @@
 
 /* What shows through a color that is not solid: the squares of two shades a transparent picture is laid on */
 @utility bg-checker {
-  background: repeating-conic-gradient(var(--edge) 0 25%, var(--stage) 0 50%) 0 0 / 8px 8px;
+  background: repeating-conic-gradient(var(--clear-light) 0 25%, var(--clear-dark) 0 50%) 0 0 / 8px 8px;
   forced-color-adjust: none;
 }
 

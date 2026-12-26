@@ -80,7 +80,7 @@ function rects(calls: ReadonlyArray<IContextCall>, alpha: number = 1): Array<Rea
  * Pick the texts a painting drew in one color
  *
  * @param calls - The calls of the painting
- * @param fillStyle - The color: "text" for what a line says, "label" for a name or for what a picture is of
+ * @param fillStyle - The color: "text" for what a line says, "name" for a name or for what a picture is of
  * @returns The calls that drew them
  */
 function texts(calls: ReadonlyArray<IContextCall>, fillStyle: string): Array<IContextCall> {
@@ -104,7 +104,7 @@ const TEXT = createTextDraw({ id: "t", name: "Title", text: "Hello", position: {
 
 describe("the outline painter", () => {
   describe("words where there are words already", () => {
-    const names = (...textdraws: ReadonlyArray<ITextDraw>): Array<unknown> => texts(paint(frame(textdraws)), "label").map(call => call.args[0]).filter(word => word !== SPRITE.text);
+    const names = (...textdraws: ReadonlyArray<ITextDraw>): Array<unknown> => texts(paint(frame(textdraws)), "name").map(call => call.args[0]).filter(word => word !== SPRITE.text);
 
     it("should leave out a name that would lie on another, and keep the first", () => {
       expect(names(BOX, { ...BOX, id: "c", name: "Header" }, { ...BOX, id: "d", name: "Apart", position: { x: 100, y: 300 } })).toEqual(["Panel", "Apart"]);
@@ -119,6 +119,57 @@ describe("the outline painter", () => {
 
     it("should not take the words of a text for in the way of its own name", () => {
       expect(names(TEXT)).toEqual(["Title"]);
+    });
+  });
+
+  describe("beyond the edge of the game's screen", () => {
+    const LOOK = { ...TEST_THEME, outerOutline: "outer-outline", outerText: "outer-text" };
+    const ACROSS = { ...TEXT, name: "Over", position: { x: 600, y: 100 } };
+
+    /**
+     * @description
+     * Paint some TextDraws in a look that is not as dark as the game's screen
+     *
+     * @param textdraws - The TextDraws
+     * @param change - What differs from the frame of the tests
+     * @returns Every call the painting made, in order
+     */
+    const paintLight = (textdraws: ReadonlyArray<ITextDraw>, change?: Partial<IContentFrame>): Array<IContextCall> => {
+      const { context, calls } = createRecordingContext();
+
+      createOutlinePainter(LOOK).paint(context, frame(textdraws, change));
+
+      return calls;
+    };
+
+    it("should draw with the colors of the look there, and with those of the screen on it", () => {
+      const calls = paintLight([ACROSS]);
+      const written = calls.filter(call => call.method === "fillText").map(call => [call.args[0], call.state.fillStyle]);
+      const clips = calls.filter(call => call.method === "clip");
+
+      expect(written).toEqual([["Hello", "text"], ["Over", "name"], ["Hello", "outer-text"], ["Over", "outer-outline"]]);
+      expect(clips.map(call => call.args)).toEqual([["evenodd"], ["evenodd"]]);
+
+      // The first is the screen, 640 by 448 from the corner of the canvas, and the second all of the canvas but that.
+      const [on, beyond] = clips.map(call => calls.slice(0, calls.indexOf(call)).filter(({ method }) => method === "rect").map(({ args }) => args));
+
+      expect(on).toEqual([[0, 0, 640, 448]]);
+      expect(beyond?.slice(-2)).toEqual([[0, 0, 1000, 700], [0, 0, 640, 448]]);
+      expect(calls.filter(call => call.method === "save")).toHaveLength(2);
+      expect(calls.filter(call => call.method === "restore")).toHaveLength(2);
+    });
+
+    it("should shade what lies on a screen that may be light, and nothing beyond it", () => {
+      const calls = paintLight([ACROSS], { background: { kind: EBackground.COLOR, color: 0xFFFFFFFF } });
+
+      expect(calls.filter(call => call.method === "strokeText").map(call => call.args[0])).toEqual(["Hello", "Over"]);
+      expect(calls.filter(call => call.method === "fillText").map(call => call.state.fillStyle)).toEqual(["text", "text", "outer-text", "outer-outline"]);
+    });
+
+    it("should draw once where nothing lies beyond it, a name over the top edge included, and where both sides have the same colors", () => {
+      expect(paintLight([TEXT]).some(call => call.method === "clip")).toBe(false);
+      expect(paintLight([{ ...TEXT, position: { x: 100, y: 4 } }]).some(call => call.method === "clip")).toBe(true);
+      expect(paint(frame([ACROSS])).some(call => call.method === "clip")).toBe(false);
     });
   });
 
@@ -194,7 +245,7 @@ describe("the outline painter", () => {
     });
 
     it("should say what a sprite is of in its middle, where there is room", () => {
-      const [caption] = texts(paint(frame([{ ...SPRITE, textSize: { x: 200, y: 64 } }])), "label");
+      const [caption] = texts(paint(frame([{ ...SPRITE, textSize: { x: 200, y: 64 } }])), "name");
 
       expect(caption?.args).toEqual(["hud:radardisc", 200, 132]);
       expect(caption?.state).toMatchObject({ font: "10px Inter", textAlign: "center", textBaseline: "middle" });
@@ -204,7 +255,7 @@ describe("the outline painter", () => {
       const show = (model: number, width: number): unknown => {
         const preview = createTextDraw({ id: "p", name: "Car", font: EFont.PREVIEW, position: { x: 100, y: 100 }, textSize: { x: width, y: 64 }, preview: { model } });
 
-        return texts(paint(frame([preview])), "label")[0]?.args[0];
+        return texts(paint(frame([preview])), "name")[0]?.args[0];
       };
 
       expect(show(411, 200)).toBe("Infernus (411)");
@@ -221,7 +272,7 @@ describe("the outline painter", () => {
 
         painter.paint(context, painted);
 
-        return texts(calls, "label")[0]?.args[0];
+        return texts(calls, "name")[0]?.args[0];
       };
 
       expect(read()).toBe("Model 1500");
@@ -230,7 +281,7 @@ describe("the outline painter", () => {
     });
 
     it("should leave out what it is of where that does not fit", () => {
-      const captions = texts(paint(frame([{ ...SPRITE, textSize: { x: 40, y: 64 } }])), "label").map(call => call.args[0]);
+      const captions = texts(paint(frame([{ ...SPRITE, textSize: { x: 40, y: 64 } }])), "name").map(call => call.args[0]);
 
       expect(captions).not.toContain("hud:radardisc");
     });
@@ -330,7 +381,7 @@ describe("the outline painter", () => {
 
       expect(texts(calls, "text")).toEqual([]);
       expect(rects(calls, 0.5)).toHaveLength(4);
-      expect(texts(calls, "label").map(call => call.args[0])).toEqual(["Title"]);
+      expect(texts(calls, "name").map(call => call.args[0])).toEqual(["Title"]);
     });
 
     it("should be a dot where it is when the game draws nothing of it", () => {
@@ -342,7 +393,7 @@ describe("the outline painter", () => {
 
   describe("a name", () => {
     it("should stand over the corner of the rectangle the TextDraw takes, whole while that is as wide as the name", () => {
-      const [name] = texts(paint(frame([SPRITE])), "label");
+      const [name] = texts(paint(frame([SPRITE])), "name");
 
       expect(name?.args).toEqual(["Logo", 100, 96]);
       expect(name?.state).toMatchObject({ font: "500 10px Inter", textAlign: "left", textBaseline: "alphabetic" });
@@ -350,7 +401,7 @@ describe("the outline painter", () => {
 
     it("should be shortened to the letters that fit before an ellipsis where the rectangle is narrower than it", () => {
       const long = { ...SPRITE, name: "A name that is far too long", textSize: { x: 60, y: 64 } };
-      const [name] = texts(paint(frame([long])), "label");
+      const [name] = texts(paint(frame([long])), "name");
 
       expect(String(name?.args[0])).toMatch(/^A name.*…$/);
       expect(String(name?.args[0]).length).toBeLessThan(long.name.length);
@@ -366,13 +417,13 @@ describe("the outline painter", () => {
       painter.paint(context, { ...near, camera: { x: 0, y: 0, zoom: 2 } });
 
       // At twice the zoom the rectangle has room for what the sprite is of too, which is said before its name.
-      const [first, , second] = texts(calls, "label").map(call => String(call.args[0]));
+      const [first, , second] = texts(calls, "name").map(call => String(call.args[0]));
 
       expect(second?.length).toBeGreaterThan(first?.length ?? 0);
     });
 
     it("should be left out once the rectangle is too narrow for it to say anything", () => {
-      expect(texts(paint(frame([{ ...SPRITE, textSize: { x: 20, y: 64 } }])), "label")).toEqual([]);
+      expect(texts(paint(frame([{ ...SPRITE, textSize: { x: 20, y: 64 } }])), "name")).toEqual([]);
     });
   });
 
@@ -385,7 +436,7 @@ describe("the outline painter", () => {
       const calls = paint(frame([SPRITE, { ...TEXT, position: { x: 300, y: 300 } }]), id => id === "t");
 
       expect(rects(calls)).toEqual([]);
-      expect(texts(calls, "label").map(call => call.args[0])).toEqual(["Title"]);
+      expect(texts(calls, "name").map(call => call.args[0])).toEqual(["Title"]);
     });
 
     it("should be nothing of a TextDraw that is nowhere on the canvas, which is only measured", () => {
@@ -422,7 +473,7 @@ describe("the outline painter", () => {
       expect(stroke).toBeLessThan(said);
       expect(said).toBeLessThan(caption);
       expect(caption).toBeLessThan(name);
-      expect(texts(calls, "label").map(call => call.args[0])).toEqual(["hud:radardisc", "Logo", "Title", "Panel"]);
+      expect(texts(calls, "name").map(call => call.args[0])).toEqual(["hud:radardisc", "Logo", "Title", "Panel"]);
     });
   });
 
@@ -431,7 +482,7 @@ describe("the outline painter", () => {
       const calls = paint(frame([SPRITE], { ratio: 2, pixels: { width: 2000, height: 1400 } }));
 
       expect(rects(calls)[0]).toEqual([200, 200, 128, 2]);
-      expect(texts(calls, "label")[0]?.state.font).toBe("500 20px Inter");
+      expect(texts(calls, "name")[0]?.state.font).toBe("500 20px Inter");
     });
 
     it("should keep lines one device pixel thick where a pixel takes one and a half, as the borders of the interface are", () => {
@@ -493,7 +544,7 @@ describe("the outline painter", () => {
 
       painter.paint(context, frame([SPRITE]));
 
-      expect(texts(calls.slice(before), "label").map(call => call.args[0])).toEqual(["Logo"]);
+      expect(texts(calls.slice(before), "name").map(call => call.args[0])).toEqual(["Logo"]);
     });
   });
 });

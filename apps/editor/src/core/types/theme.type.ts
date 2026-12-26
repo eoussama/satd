@@ -1,7 +1,12 @@
 /**
  * @description
  * The colors and the font the stage is drawn with. A canvas cannot name a design token,
- * so each is read once from the tokens of the interface, and nothing on the stage has a color of its own.
+ * so each is read from the tokens of the interface, and again when the look of the editor changes: nothing on the stage has a color of its own.
+ *
+ * What the game's screen shows is the game's, and is as dark whatever the look of the editor is. So what is drawn over the screen goes by the screen,
+ * with colors that are the same in both looks: the wireframes and the words of the outline view, the shade under them and the grid.
+ * What lies around the screen is the editor's, and goes by its look: the surround, the rulers, the label of the screen,
+ * and what the outline view draws of a TextDraw beyond the edge of the screen.
  */
 export interface IStageTheme {
 
@@ -37,21 +42,39 @@ export interface IStageTheme {
 
   /**
    * @description
-   * The color of what names something: the label of the game's screen, the names of the TextDraws, the numbers of the rulers
+   * The color of what names something around the game's screen: the label of the screen and the numbers of the rulers
    */
   readonly label: string;
 
   /**
    * @description
-   * The color of the lines the outline view draws a TextDraw with
+   * The color of the lines the outline view draws a TextDraw with, over the game's screen
    */
   readonly outline: string;
 
   /**
    * @description
-   * The color of the text of a TextDraw in the outline view
+   * The color of the name of a TextDraw in the outline view, and of what a picture is of, over the game's screen
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * The color of the text of a TextDraw in the outline view, over the game's screen
    */
   readonly text: string;
+
+  /**
+   * @description
+   * The color of the lines, of the name and of what a picture is of, as far as a TextDraw lies beyond the edge of the game's screen
+   */
+  readonly outerOutline: string;
+
+  /**
+   * @description
+   * The color of the text of a TextDraw, as far as it lies beyond the edge of the game's screen
+   */
+  readonly outerText: string;
 
   /**
    * @description

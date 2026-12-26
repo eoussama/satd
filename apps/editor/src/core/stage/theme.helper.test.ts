@@ -5,20 +5,23 @@ import { readStageTheme } from "./theme.helper.ts";
 
 
 const TOKENS: Record<string, string> = {
-  "--stage": "#0e131f",
+  "--surround": "#dfe3ee",
   "--screen": "#000000",
-  "--input": "#303c5c",
-  "--muted-foreground": "#8f99b5",
-  "--foreground": "#e8ebf5",
-  "--panel": "#161d2e",
-  "--border": "#252f49",
-  "--primary": "#736fee",
-  "--primary-fill": "#6863e6",
+  "--wire": "#8f99b5",
+  "--wire-text": "#e8ebf5",
+  "--wire-shade": "#0e131f",
+  "--input": "#868da6",
+  "--muted-foreground": "#4a5169",
+  "--foreground": "#1a2033",
+  "--panel": "#f7f8fc",
+  "--border": "#dde1ec",
+  "--primary": "#3d37d2",
+  "--primary-foreground": "#ffffff",
+  "--primary-fill": "#3b35d0",
   "--select": "#a5a2ff",
   "--casing": "#000000",
-  "--primary-foreground": "#ffffff",
-  "--guide": "#ff7ab8",
-  "--guide-foreground": "#1b0a13",
+  "--guide": "#d3237c",
+  "--guide-foreground": "#fffffe",
 };
 
 describe("the theme of the stage", () => {
@@ -33,28 +36,33 @@ describe("the theme of the stage", () => {
     }
 
     expect(readStageTheme()).toMatchObject({
-      surround: "#0e131f",
+      surround: "#dfe3ee",
       screen: "#000000",
-      frame: "#303c5c",
-      label: "#8f99b5",
-      outline: "#8f99b5",
-      text: "#e8ebf5",
-      shade: "#0e131f",
-      grid: "#e8ebf5",
-      ruler: "#161d2e",
-      edge: "#252f49",
-      mark: "#736fee",
+      frame: "#868da6",
+      label: "#4a5169",
+      ruler: "#f7f8fc",
+      edge: "#dde1ec",
+      mark: "#3d37d2",
       select: "#a5a2ff",
       casing: "#000000",
-      readout: "#6863e6",
+      readout: "#3b35d0",
       onSelect: "#ffffff",
-      guide: "#ff7ab8",
-      onGuide: "#1b0a13",
+      guide: "#d3237c",
+      onGuide: "#fffffe",
     });
   });
 
+  it("should draw over the game's screen with colors of their own, and beyond its edge with those of the interface", () => {
+    for (const [name, value] of Object.entries(TOKENS)) {
+      document.documentElement.style.setProperty(name, value);
+    }
+
+    expect(readStageTheme()).toMatchObject({ outline: "#8f99b5", name: "#8f99b5", text: "#e8ebf5", shade: "#0e131f", grid: "#e8ebf5" });
+    expect(readStageTheme()).toMatchObject({ outerOutline: "#4a5169", outerText: "#1a2033" });
+  });
+
   it("should read a token whatever space is written around its value", () => {
-    document.documentElement.style.setProperty("--stage", "  #0e131f ");
+    document.documentElement.style.setProperty("--surround", "  #0e131f ");
 
     expect(readStageTheme().surround).toBe("#0e131f");
   });
