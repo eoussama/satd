@@ -28,7 +28,7 @@ function PlayZone(props: IPlayZoneProps): JSX.Element | null {
   };
   const className = cn(
     "pointer-events-none absolute block bg-transparent forced-color-adjust-none",
-    isShown && (isHit ? "border border-(--select) outline-1 -outline-offset-2 outline-(--casing)" : "border border-dashed border-warning"),
+    isShown && (isHit ? "border border-(--select) after:absolute after:inset-0 after:border after:border-(--casing)" : "border border-dashed border-warning"),
   );
 
   if (isLive && place !== null) {
