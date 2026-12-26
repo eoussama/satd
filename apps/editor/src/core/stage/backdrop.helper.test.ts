@@ -45,6 +45,10 @@ function fills(calls: ReadonlyArray<IContextCall>): Array<ReadonlyArray<unknown>
 }
 
 describe("what the game's screen shows behind the TextDraws", () => {
+  it("should be white for white, whatever color is kept", () => {
+    expect(fills(paint({ kind: EBackground.WHITE, color: 0x736FEEFF }))).toEqual([["rgb(255 255 255 / 1)", 20, 30, 320, 224]]);
+  });
+
   it("should be the black of the screen for black", () => {
     expect(fills(paint({ kind: EBackground.BLACK, color: 0x736FEEFF }))).toEqual([["screen", 20, 30, 320, 224]]);
   });

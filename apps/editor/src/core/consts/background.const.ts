@@ -19,6 +19,7 @@ export const DEFAULT_BACKGROUND: IBackground = { kind: EBackground.BLACK, color:
  */
 export const BACKGROUND_OPTIONS: ReadonlyArray<ISelectOption<TBackground>> = [
   { value: EBackground.BLACK, label: "Black" },
+  { value: EBackground.WHITE, label: "White" },
   { value: EBackground.COLOR, label: "Color" },
   { value: EBackground.CHECKERBOARD, label: "Checkerboard" },
   { value: EBackground.PICTURE, label: "Picture" },

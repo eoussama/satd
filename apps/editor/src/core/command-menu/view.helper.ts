@@ -64,6 +64,7 @@ const ZOOMS: ReadonlyArray<number> = [25, 50, 75, 100, 150, 200, 300, 400];
  */
 const BACKGROUND_WORDS: Readonly<Record<TBackground, string>> = {
   [EBackground.BLACK]: "dark, none, empty",
+  [EBackground.WHITE]: "bright, light, blank, paper",
   [EBackground.COLOR]: "one color, fill, solid",
   [EBackground.CHECKERBOARD]: "transparent, squares, checkered",
   [EBackground.PICTURE]: "image, wallpaper, screenshot, photo, preview",

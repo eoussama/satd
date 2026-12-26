@@ -14,6 +14,12 @@ const SOLID = 0xFF;
 
 /**
  * @description
+ * White, which hides all of what lies behind it
+ */
+const WHITE = 0xFFFFFFFF;
+
+/**
+ * @description
  * Check if two backgrounds are the same: the same thing shown, and the same color kept
  *
  * @param first - A background
@@ -27,7 +33,7 @@ export function isSameBackground(first: IBackground, second: IBackground): boole
 /**
  * @description
  * Tell the color the game's screen starts from before the TextDraws are painted on it, the way the game view takes it.
- * Black and a color hide all of what lies behind the screen, as a frame of the game does, so the TextDraws are painted
+ * Black, white and a color hide all of what lies behind the screen, as a frame of the game does, so the TextDraws are painted
  * over them exactly as the game paints over its frame. A checkerboard and a picture are drawn under the screen,
  * which starts with nothing, so that they show through wherever the TextDraws do not hide them.
  *
@@ -38,6 +44,9 @@ export function getScreenColor(background: IBackground): TColor {
   switch (background.kind) {
     case EBackground.BLACK:
       return SOLID;
+
+    case EBackground.WHITE:
+      return WHITE;
 
     case EBackground.COLOR:
       return ((background.color & ~SOLID) | SOLID) >>> 0;

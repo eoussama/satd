@@ -81,7 +81,9 @@ export function paintBackdrop(context: CanvasRenderingContext2D, board: IRect, p
     return;
   }
 
-  context.fillStyle = background.kind === EBackground.COLOR ? toCssColor(getScreenColor(background)) : theme.screen;
+  const isColored = background.kind === EBackground.COLOR || background.kind === EBackground.WHITE;
+
+  context.fillStyle = isColored ? toCssColor(getScreenColor(background)) : theme.screen;
   context.fillRect(shown.x, shown.y, shown.width, shown.height);
 
   if (background.kind === EBackground.PICTURE && picture !== null) {

@@ -54,11 +54,11 @@ describe("the background of the project in the properties", () => {
     expect(screen.queryByText("Picture")).toBeNull();
   });
 
-  it("should offer black, a color, a checkerboard and a picture", () => {
+  it("should offer black, white, a color, a checkerboard and a picture", () => {
     mount();
     fireEvent.click(screen.getByRole("combobox", { name: "Background" }));
 
-    expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual(["Black", "Color", "Checkerboard", "Picture"]);
+    expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual(["Black", "White", "Color", "Checkerboard", "Picture"]);
   });
 
   it("should set what the screen shows, and keep the color it has", () => {

@@ -23,6 +23,10 @@ describe("what the game's screen shows behind the TextDraws", () => {
   });
 
   describe("the color the screen starts from", () => {
+    it("should be solid white for white, whatever color is kept", () => {
+      expect(getScreenColor({ kind: EBackground.WHITE, color: 0x736FEEFF })).toBe(0xFFFFFFFF);
+    });
+
     it("should be solid black for black, whatever color is kept", () => {
       expect(getScreenColor({ kind: EBackground.BLACK, color: 0x736FEEFF })).toBe(0x000000FF);
     });

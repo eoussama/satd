@@ -12,6 +12,12 @@ export const EBackground = {
 
   /**
    * @description
+   * White, on which it shows how a TextDraw is read in front of a bright sky or a wall
+   */
+  WHITE: "white",
+
+  /**
+   * @description
    * One color throughout
    */
   COLOR: "color",

@@ -82,7 +82,8 @@ async function readBackdrop(): Promise<IShotBackdrop> {
 
   return {
     kind: background.kind,
-    color: background.kind === EBackground.COLOR ? getScreenColor(background) : getScreenColor({ ...background, kind: EBackground.BLACK }),
+    // What starts with nothing under the TextDraws is over black where it shows nothing itself.
+    color: getScreenColor(background) || getScreenColor({ ...background, kind: EBackground.BLACK }),
     squares: [light ?? 0, dark ?? 0],
     image: background.kind === EBackground.PICTURE && picture !== null ? await createImageBitmap(picture.image as ImageBitmapSource) : null,
   };

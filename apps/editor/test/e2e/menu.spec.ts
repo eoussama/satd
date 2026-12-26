@@ -423,6 +423,8 @@ test.describe("the command menu", () => {
 
       await command(page, "background", /^Background, Screen, Black/);
       await page.keyboard.press("ArrowDown");
+      await expect.poll(kind).toBe("white");
+      await page.keyboard.press("ArrowDown");
       await page.keyboard.press("ArrowDown");
       await expect.poll(kind).toBe("checkerboard");
 

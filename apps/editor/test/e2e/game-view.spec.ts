@@ -197,13 +197,16 @@ test.describe("the game view", () => {
       await expect(select).toHaveText(name);
     }
 
-    test("is black, a color or a checkerboard, as the project says, and stays with the project", async ({ page }) => {
+    test("is black, white, a color or a checkerboard, as the project says, and stays with the project", async ({ page }) => {
       const panel = page.getByRole("complementary", { name: "Properties" });
       const stage = await readStage(page);
       const board = await findScreen(page, { x: Math.round(stage.width / 2), y: Math.round(stage.height / 2) });
 
       await expect(panel.getByRole("combobox", { name: "Background" })).toHaveText("Black");
       expect(await pixel(page, board, 10, 10)).toEqual([0, 0, 0]);
+
+      await choose(page, "White");
+      expect(await pixel(page, board, 10, 10)).toEqual([255, 255, 255]);
 
       await choose(page, "Color");
       await panel.getByRole("textbox", { name: "Background color" }).fill("2A5580");

@@ -194,6 +194,13 @@ describe("a picture of the game's screen", () => {
       expect(asked[1]?.backdrop).toMatchObject({ kind: EBackground.CHECKERBOARD, squares: [0x3D455AFF, 0x2C3345FF] });
     });
 
+    it("should be white for a project that is laid over white", async () => {
+      useViewStore.getState().setBackground({ kind: EBackground.WHITE, color: 0x112233FF });
+      await take();
+
+      expect(asked[0]?.backdrop).toMatchObject({ kind: EBackground.WHITE, color: 0xFFFFFFFF, image: null });
+    });
+
     it("should be a copy of the picture of the project, and black when this browser has none", async () => {
       const [original, copy] = [{} as CanvasImageSource, {} as ImageBitmap];
       const copyImage = vi.fn(async () => copy);
