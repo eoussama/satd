@@ -125,14 +125,14 @@ describe("the selection properties", () => {
         "Position Y",
         "Letter size X",
         "Letter size Y",
-        "Text size X",
-        "Text size Y",
+        "Right edge, text size X",
+        "Click height, text size Y",
         "Color",
         "Box color",
         "Outline",
         "Shadow",
         "Background color",
-        "Model",
+        "Model number",
         "Rotation X",
         "Rotation Y",
         "Rotation Z",
@@ -270,7 +270,7 @@ describe("the selection properties", () => {
     it("should leave out the vehicle colors of a model that is no vehicle", () => {
       properties({ id: "a", font: EFont.PREVIEW, preview: { model: 0 } });
 
-      expect(screen.getByRole("spinbutton", { name: "Model" })).toBeDefined();
+      expect(screen.getByRole("spinbutton", { name: "Model number" })).toBeDefined();
       expect(screen.queryByRole("spinbutton", { name: "Vehicle color 1" })).toBeNull();
     });
 

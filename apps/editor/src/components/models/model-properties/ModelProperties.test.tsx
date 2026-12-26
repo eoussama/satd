@@ -18,7 +18,7 @@ function fields(): Array<string | null> {
   return screen.getAllByRole("spinbutton").map(field => field.getAttribute("aria-label"));
 }
 
-const BASE = ["Model", "Rotation X", "Rotation Y", "Rotation Z", "Zoom"];
+const BASE = ["Model number", "Rotation X", "Rotation Y", "Rotation Z", "Zoom"];
 
 describe("the properties of a model preview", () => {
   it("should be its model, its rotation and its zoom", () => {

@@ -73,8 +73,8 @@ async function readModels(page: Page): Promise<Array<string>> {
  */
 async function startWith(page: Page, name: string, model: number, file: string): Promise<void> {
   await addTextDraw(page, "Model preview");
-  await property(page, "Model").fill(String(model));
-  await property(page, "Model").press("Enter");
+  await property(page, "Model number").fill(String(model));
+  await property(page, "Model number").press("Enter");
   await renameDocument(page, name);
   await waitUntilSaved(page);
   await expect.poll(async () => readModels(page)).toContain(file);
@@ -170,8 +170,8 @@ test.describe("what the browser keeps beside the projects", () => {
 
     // With the folder still at hand the model goes on showing, and is kept again once it is read anew.
     await closeSettings(page);
-    await property(page, "Model").fill("400");
-    await property(page, "Model").press("Enter");
+    await property(page, "Model number").fill("400");
+    await property(page, "Model number").press("Enter");
     await expect.poll(async () => readModels(page)).toContain("landstal.dff");
   });
 

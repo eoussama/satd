@@ -67,6 +67,18 @@ export function getTextSizeMeaning(textdraw: ITextDraw): ITextSizeMeaning {
 
 /**
  * @description
+ * Name a value of the text size by what it means and by what a script calls it, so that whoever goes by the words beside its field finds it, and a scripter too
+ *
+ * @param label - What the value means, as its row says it
+ * @param axis - Which of the two values it is
+ * @returns The name, such as "Right edge, text size X"
+ */
+export function nameTextSize(label: string, axis: "X" | "Y"): string {
+  return label === axis ? `Text size ${axis}` : `${label}, text size ${axis}`;
+}
+
+/**
+ * @description
  * Tell what the text size means for several TextDraws: what it means for each when it means the same for all,
  * and that it does not otherwise, under the plain names of its two values
  *

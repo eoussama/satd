@@ -80,6 +80,26 @@ test.describe("every screen, for everybody", () => {
     await expectAccessible(page, "a locked layer, one pointed at, and what the game ignores");
   });
 
+  test("calls every field of the properties by the words that stand beside it", async ({ page }) => {
+    await setTextDraws(page, KINDS);
+    await page.evaluate("window.__SATD__.settings.getState().setEditor({ showIgnored: true })");
+
+    for (const { name } of KINDS) {
+      await layer(page, name).click();
+
+      const others = await page.evaluate<Array<string>>(`[...document.querySelectorAll("[data-slot=property-row]")].flatMap((row) => {
+        const label = row.querySelector("span").textContent.toLowerCase();
+
+        return [...row.querySelectorAll("input:not([aria-hidden]), textarea, [role=switch], [role=combobox]")]
+          .map(field => field.getAttribute("aria-label"))
+          .filter(called => !called.toLowerCase().includes(label))
+          .map(called => label + ": " + called);
+      })`);
+
+      expect(others, name).toEqual([]);
+    }
+  });
+
   test("holds for every menu, from the top bar, the canvas and the layers", async ({ page }) => {
     await addTextDraw(page);
 

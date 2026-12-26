@@ -18,7 +18,7 @@ import { ESide } from "../../../core/enums/side.enum.ts";
 import { setScope } from "../../../core/layers/reorder.helper.ts";
 import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { getSharedIgnoredReason } from "../../../core/properties/ignored.helper.ts";
-import { describeEdge, getSharedTextSizeMeaning } from "../../../core/properties/meaning.helper.ts";
+import { describeEdge, getSharedTextSizeMeaning, nameTextSize } from "../../../core/properties/meaning.helper.ts";
 import { getShared, isMixed } from "../../../core/properties/mixed.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
@@ -163,11 +163,11 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
 
       <PropertySection title="Text size">
         <PropertyRow label={size.x.label}>
-          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.sizeX} hint={size.x.hint} />
+          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.sizeX} title={nameTextSize(size.x.label, "X")} hint={size.x.hint} />
         </PropertyRow>
 
         <PropertyRow label={size.y.label}>
-          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.sizeY} hint={size.y.hint} />
+          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.sizeY} title={nameTextSize(size.y.label, "Y")} hint={size.y.hint} />
         </PropertyRow>
 
         <PropertyRow label="Selectable">

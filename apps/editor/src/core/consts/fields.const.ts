@@ -118,7 +118,7 @@ export const NUMBER_FIELDS = {
   },
   model: {
     label: "ID",
-    title: "Model",
+    title: "Model number",
     action: "Change model",
     step: 1,
     ...WORD,

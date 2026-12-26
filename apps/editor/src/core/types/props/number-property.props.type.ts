@@ -24,6 +24,12 @@ export interface INumberPropertyProps {
 
   /**
    * @description
+   * What the field is called, where its row does not go by the name of the number, which is what it is called unless given
+   */
+  title?: string;
+
+  /**
+   * @description
    * What the number is for, in a sentence, for the tooltip of its label. Nothing unless given.
    */
   hint?: string;

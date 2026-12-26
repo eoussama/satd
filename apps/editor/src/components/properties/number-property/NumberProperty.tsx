@@ -31,8 +31,8 @@ import NumberField from "../../generic/number-field/NumberField.tsx";
  * @returns The rendered field
  */
 function NumberProperty(props: INumberPropertyProps): JSX.Element {
-  const { textdraws, field, hint } = props;
-  const { label, title, action, step, min, max, integer, read } = field;
+  const { textdraws, field, title = field.title, hint } = props;
+  const { label, action, step, min, max, integer, read } = field;
 
   const follow = useCallback((show: (value: TShared<number>) => void) => {
     return followDrag(state => show(getShared(getSelectedTextDraws(state), read)));
@@ -59,7 +59,7 @@ function NumberProperty(props: INumberPropertyProps): JSX.Element {
       max={max}
       integer={integer}
       onSet={value => changeSelection(action, toSetEdit(field, holdNumber(value, field)))}
-      onStep={(delta, burst) => changeSelection(action, add(delta), `${title}:${burst}`)}
+      onStep={(delta, burst) => changeSelection(action, add(delta), `${field.title}:${burst}`)}
       onScrubStart={() => useDocumentStore.getState().beginGesture(action)}
       onScrub={delta => updateSelectionGesture(add(delta))}
       onScrubEnd={keep => keep ? useDocumentStore.getState().commitGesture() : useDocumentStore.getState().cancelGesture()}

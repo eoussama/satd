@@ -362,7 +362,7 @@ test.describe("the tools of the canvas", () => {
       expect(narrower.letterSize).toEqual(first!.letterSize);
       expect(narrower.position).toEqual(first!.position);
 
-      await expect(property(page, "Text size X")).toHaveValue(String(narrower.textSize.x));
+      await expect(property(page, "Right edge, text size X")).toHaveValue(String(narrower.textSize.x));
 
       const bottom = await findCursor(page, { x: 168, y: 110 }, "ns-resize");
 

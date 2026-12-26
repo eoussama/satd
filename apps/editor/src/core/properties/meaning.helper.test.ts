@@ -2,7 +2,7 @@ import { createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { EEdge } from "../enums/edge.enum.ts";
-import { describeEdge, getEdge, getSharedTextSizeMeaning, getTextSizeMeaning } from "./meaning.helper.ts";
+import { describeEdge, getEdge, getSharedTextSizeMeaning, getTextSizeMeaning, nameTextSize } from "./meaning.helper.ts";
 
 
 
@@ -69,6 +69,11 @@ describe("what the text size means", () => {
       expect(x.label).toBe("X");
       expect(y.label).toBe("Y");
       expect(x.hint).toBe("It means something else for each of the selected TextDraws.");
+    });
+
+    it("should be called by what they mean and by what a script calls them", () => {
+      expect(nameTextSize(getTextSizeMeaning(LEFT).x.label, "X")).toBe("Right edge, text size X");
+      expect(nameTextSize(getSharedTextSizeMeaning([LEFT, CENTER]).y.label, "Y")).toBe("Text size Y");
     });
   });
 });

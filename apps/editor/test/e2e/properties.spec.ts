@@ -69,7 +69,7 @@ test.describe("the properties", () => {
 
     await expect(property(page, "Name")).toHaveValue("TextDraw1");
     await expect(property(page, "Position X")).toHaveValue(String(sprite!.position.x));
-    await expect(property(page, "Text size X")).toHaveValue("64");
+    await expect(property(page, "Width, text size X")).toHaveValue("64");
     await expect(property(page, "Color")).toHaveValue("0xFFFFFFFF");
 
     await page.keyboard.press("Escape");
@@ -453,15 +453,15 @@ test.describe("the properties", () => {
 
     await expect(property(page, "Letter size X")).toBeHidden();
     await expect(property(page, "Box color")).toBeHidden();
-    await expect(property(page, "Model")).toBeVisible();
+    await expect(property(page, "Model number")).toBeVisible();
 
-    await property(page, "Model").fill("411");
+    await property(page, "Model number").fill("411");
     await page.keyboard.press("Enter");
 
     await expect(property(page, "Vehicle color 1")).toBeVisible();
     await expect(panel.getByRole("button", { name: /ignored by the game/ })).toHaveCount(0);
 
-    await property(page, "Model").fill("0");
+    await property(page, "Model number").fill("0");
     await page.keyboard.press("Enter");
 
     await expect(property(page, "Vehicle color 1")).toBeHidden();

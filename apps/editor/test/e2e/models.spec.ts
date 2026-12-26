@@ -240,7 +240,7 @@ test.describe("the models of the game", () => {
     expect((await readTextDraws(page))[0]?.preview.model).toBe(1500);
 
     // What is no vehicle has no colors to choose, once none is set.
-    await property(page, "Model").fill("400");
+    await property(page, "Model number").fill("400");
     await page.keyboard.press("Enter");
     expect((await readTextDraws(page))[0]?.preview.model).toBe(400);
     await expect(page.getByRole("button", { name: /^Pick a model: Landstalker/ })).toBeVisible();
@@ -285,7 +285,7 @@ test.describe("the models of the game", () => {
 
     await layer(page, "Car").click();
 
-    const field = property(page, "Model");
+    const field = property(page, "Model number");
 
     await field.fill("400");
     await field.press("Enter");
