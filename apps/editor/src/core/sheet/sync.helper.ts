@@ -370,7 +370,7 @@ function write(budget: number): boolean {
   }
 
   // Only its guides are others, which the text says nothing of: it is the text of this document as well, with whatever is typed and still waits.
-  if (said.document.textdraws === document.textdraws && said.document.name === document.name) {
+  if (said.document.textdraws === document.textdraws && said.document.groups === document.groups && said.document.name === document.name) {
     const own = texts.get(said.document);
 
     if (own !== undefined) {
