@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
@@ -30,6 +31,8 @@ describe("the hook of the end-to-end tests", () => {
     expect(window.__SATD__?.cursor).toBe(useCursorStore);
     expect(window.__SATD__?.settings).toBe(useSettingsStore);
     expect(window.__SATD__?.hover).toBe(useHoverStore);
+    expect(window.__SATD__?.guide).toBe(useGuideStore);
+    expect(window.__SATD__?.readGuides()).toEqual([]);
     expect(window.__SATD__?.issues).toBe(useIssuesStore);
     expect(window.__SATD__?.layers).toBe(useLayersStore);
     expect(window.__SATD__?.project).toBe(useProjectStore);

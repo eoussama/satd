@@ -10,6 +10,7 @@ import { expectAccessible, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openPawn, openText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
+import { pullGuide } from "./helpers/guide.helper.ts";
 import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { openEditor, openSettings, pickFromDocumentMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
@@ -88,6 +89,10 @@ test.describe("every screen, for everybody", () => {
 
     await page.keyboard.press("ControlOrMeta+a");
     await expectAccessible(page, "everything selected");
+
+    await pullGuide(page, "left", { x: 360, y: 60 });
+    await expect(page.getByRole("group", { name: "Properties of the guide" })).toBeVisible();
+    await expectAccessible(page, "a guide selected");
 
     await page.getByRole("tab", { name: /^Issues/ }).click();
     await expect(page.getByRole("list", { name: "Issues" })).toBeVisible();
