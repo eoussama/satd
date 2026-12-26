@@ -5,6 +5,7 @@ import type { IContentFrame } from "../types/frame.type.ts";
 import type { IGamePainter } from "../types/painter.type.ts";
 
 import { EFontSheet } from "@satd/fonts";
+import { EHudPart } from "@satd/hud";
 import { createDocument, createTextDraw, EFont } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -56,6 +57,7 @@ function frame(textdraws: ReadonlyArray<ITextDraw> = [], change: Partial<IConten
     revision: 0,
     background: DEFAULT_BACKGROUND,
     picture: null,
+    hud: [],
     camera: { x: 0, y: 0, zoom: 1 },
     screen: { width: 640, height: 448 },
     pixels: { width: 1000, height: 700 },
@@ -184,6 +186,26 @@ describe("the painter of the game view", () => {
       fake.calls.length = 0;
       painter.paint(frame([TEXT], { background: { kind: EBackground.CHECKERBOARD, color: 0xFF0000FF } }));
 
+      expect(fake.calls.find(call => call.name === "clearColor")?.args).toEqual([0, 0, 0, 0]);
+    });
+
+    it("should start the screen with nothing while something of the HUD of the game shows under it, and not for what SA-MP shows over it", () => {
+      const painter = create();
+      const first = frame([TEXT]);
+      const image = { rect: { x: 0, y: 0, width: 1, height: 1 }, image: document.createElement("canvas") };
+
+      painter.paint(first);
+
+      const painted = count("drawArraysInstanced");
+
+      painter.paint({ ...first, hud: [{ ...image, part: EHudPart.CHAT, isOver: true }] });
+
+      expect(count("drawArraysInstanced")).toBe(painted);
+
+      fake.calls.length = 0;
+      painter.paint({ ...first, hud: [{ ...image, part: EHudPart.MAP, isOver: false }] });
+
+      expect(count("drawArraysInstanced")).toBeGreaterThan(0);
       expect(fake.calls.find(call => call.name === "clearColor")?.args).toEqual([0, 0, 0, 0]);
     });
 

@@ -3,6 +3,7 @@ import type { ITextDraw } from "@satd/model";
 import type { IContextCall } from "../../test/context.ts";
 import type { IContentFrame } from "../types/frame.type.ts";
 
+import { EHudPart } from "@satd/hud";
 import { createDocument, createTextDraw, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
@@ -33,6 +34,7 @@ function frame(textdraws: ReadonlyArray<ITextDraw> = [], change: Partial<IConten
     revision: 0,
     background: DEFAULT_BACKGROUND,
     picture: null,
+    hud: [],
     camera: { x: -40, y: -60, zoom: 0.5 },
     screen: { width: 1920, height: 1080 },
     pixels: { width: 1000, height: 700 },
@@ -106,6 +108,18 @@ describe("the content painter", () => {
       const calls = paint(frame([], { background: { kind: EBackground.PICTURE, color: 0 }, picture }));
 
       expect(calls.find(call => call.method === "drawImage")?.args).toEqual([picture.image, 20, 30, 960, 540]);
+    });
+
+    it("should draw what shows of the HUD of the game over what lies behind the TextDraws, and leave what SA-MP shows to its own canvas", () => {
+      const picture = { name: "server.png", width: 800, height: 600, image: {} as CanvasImageSource };
+      const [health, chat] = [{} as HTMLCanvasElement, {} as HTMLCanvasElement];
+      const hud = [
+        { part: EHudPart.HEALTH, isOver: false, rect: { x: 1600, y: 100, width: 200, height: 20 }, image: health },
+        { part: EHudPart.CHAT, isOver: true, rect: { x: 40, y: 10, width: 900, height: 200 }, image: chat },
+      ];
+      const drawn = paint(frame([], { background: { kind: EBackground.PICTURE, color: 0 }, picture, hud })).filter(call => call.method === "drawImage");
+
+      expect(drawn.map(call => call.args)).toEqual([[picture.image, 20, 30, 960, 540], [health, 820, 80, 100, 10]]);
     });
 
     it("should draw a frame of one pixel around the screen, which covers none of it", () => {

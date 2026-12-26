@@ -32,6 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "../../ui/dropdown-menu.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+import HudMenu from "../hud-menu/HudMenu.tsx";
 import ThemeMenu from "../theme-menu/ThemeMenu.tsx";
 
 
@@ -48,6 +49,7 @@ import ThemeMenu from "../theme-menu/ThemeMenu.tsx";
  * The grid, the rulers, the guides and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
  * A guide is made at a place that is typed in the command menu, and all of them are removed in one go.
  * The layers and the properties are opened here, beside their buttons and their shortcuts, and so are the text and the Pawn code of the panel of the code.
+ * What the game and SA-MP show over the screen is turned on and off in a menu of its own.
  * The theme of the editor is picked in a menu of its own, and so is another project to go to while several are open.
  * Under all of it is the command menu, which has everything these menus have.
  *
@@ -153,6 +155,7 @@ function ViewMenu(): JSX.Element {
 
         <DropdownMenuSeparator />
 
+        <HudMenu />
         <ProjectsMenu />
         <ThemeMenu />
 

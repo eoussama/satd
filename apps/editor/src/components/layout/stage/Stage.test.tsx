@@ -32,7 +32,7 @@ describe("the stage", () => {
 
     expect(game.tagName).toBe("CANVAS");
     expect(canvas().firstElementChild).toBe(game);
-    expect(Array.from(canvas().querySelectorAll("canvas"), canvas => canvas.dataset.layer)).toEqual(["content", "game", "overlay"]);
+    expect(Array.from(canvas().querySelectorAll("canvas"), canvas => canvas.dataset.layer)).toEqual(["content", "game", "client", "overlay"]);
   });
 
   it("should say once, beside the canvases and not on them, that it shows the document in outline", () => {
