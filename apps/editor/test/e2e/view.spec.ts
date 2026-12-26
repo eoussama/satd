@@ -77,7 +77,7 @@ test.describe("the view", () => {
       expect(await readCamera(page)).toEqual(before);
     });
 
-    test("mark where the pointer is, in the color of the accent", async ({ page }) => {
+    test("mark where the pointer is, in the color of the words, since the violet is for what is on and selected", async ({ page }) => {
       const stage = await readStage(page);
 
       await page.mouse.move(stage.x + 400, stage.y + 300);
@@ -85,7 +85,7 @@ test.describe("the view", () => {
       const [red, green, blue, alpha] = await readPixels(page, "overlay", { x: 400, y: 5, width: 1, height: 1 });
       const [, , , beside] = await readPixels(page, "overlay", { x: 5, y: 300, width: 1, height: 1 });
 
-      expect([red, green, blue, alpha]).toEqual([0x73, 0x6F, 0xEE, 255]);
+      expect([red, green, blue, alpha]).toEqual([0xE8, 0xEB, 0xF5, 255]);
       expect(beside).toBe(255);
     });
   });
@@ -483,7 +483,7 @@ test.describe("the view", () => {
       await expect.poll(async () => (await readStage(page)).x).toBe(0);
 
       await expect(pixels).toHaveText(before ?? "");
-      expect(await readPixels(page, "overlay", { x: 640, y: 5, width: 1, height: 1 })).toEqual([0x73, 0x6F, 0xEE, 255]);
+      expect(await readPixels(page, "overlay", { x: 640, y: 5, width: 1, height: 1 })).toEqual([0xE8, 0xEB, 0xF5, 255]);
     });
   });
 
