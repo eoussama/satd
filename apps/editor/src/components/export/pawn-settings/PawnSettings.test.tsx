@@ -1,4 +1,5 @@
 import { createDocument, createTextDraw } from "@satd/model";
+import { EPawnTarget } from "@satd/pawn";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -24,6 +25,18 @@ describe("the options of the project", () => {
 
     expect(useExportStore.getState().settings.pawn).toEqual(DEFAULT_PAWN_SETTINGS);
     expect(screen.queryByRole("button", { name: "Reset the options" })).toBeNull();
+  });
+
+  it("should leave the server as it is, which is picked elsewhere and is none of the options that are put back", () => {
+    useExportStore.getState().setPawn({ target: EPawnTarget.SAMP });
+    render(<TooltipProvider><PawnSettings /></TooltipProvider>);
+
+    expect(screen.queryByRole("button", { name: "Reset the options" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("switch", { name: "Functions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset the options" }));
+
+    expect(useExportStore.getState().settings.pawn).toEqual({ ...DEFAULT_PAWN_SETTINGS, target: EPawnTarget.SAMP });
   });
 
   it("should have what is about imported code once a TextDraw of the document was imported", () => {
