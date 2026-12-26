@@ -29,4 +29,13 @@ export interface ISpriteBrowserProps {
    * @param text - The text a sprite names the texture with: its library, a colon, and the texture
    */
   onPick: (text: string) => void;
+
+  /**
+   * @description
+   * Called when a texture is pressed, which can be dragged out of the picker from there. None is dragged unless given.
+   *
+   * @param text - The text a sprite names the texture with
+   * @param press - The press
+   */
+  onHold?: (text: string, press: PointerEvent) => void;
 }

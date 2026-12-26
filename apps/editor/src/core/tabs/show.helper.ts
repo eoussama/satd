@@ -11,8 +11,8 @@ import { putShownBack } from "../project/shown.helper.ts";
 import { isProjectKept } from "../project/snapshot.helper.ts";
 import { settleTyping } from "../sheet/engine.helper.ts";
 import { changeAtOnce } from "../utils/at-once.ts";
-import { keepFitted } from "../view/fitted.helper.ts";
 import { releaseProject } from "../window/hold.helper.ts";
+import { isPinned } from "./pin.helper.ts";
 import { keepTabs } from "./record.helper.ts";
 import { readWork, takeWork } from "./work.helper.ts";
 
@@ -47,6 +47,16 @@ export function isUntouched(): boolean {
 
 /**
  * @description
+ * Check if the project that is on gives its tab to another one that is opened, as an empty one nobody touched does unless its tab is pinned
+ *
+ * @returns True if it does, false otherwise
+ */
+export function isGivingWay(): boolean {
+  return isUntouched() && !isPinned();
+}
+
+/**
+ * @description
  * End whatever is being done with the project that is on, as it is about to be left: a drag, a value that only shows,
  * and what is typed in a field or in the text of the document, which is taken as typed
  */
@@ -62,7 +72,7 @@ export function endWork(): void {
 /**
  * @description
  * Show a project, on the tab it has or on one of its own. What the window has of the one that is on goes with the tab of that one,
- * and nobody is told of anything until all of the other is there. An empty project nobody touched gives its tab to one that has none.
+ * and nobody is told of anything until all of the other is there. An empty project nobody touched gives its tab to one that has none, unless it is pinned.
  *
  * @param id - The id of the project
  * @param fill - Puts the project in the stores, which hold the other one until then
@@ -74,9 +84,11 @@ export function showOnTab(id: string, fill: () => void, index?: number): void {
 
   endWork();
 
-  const isOpen = before.some(tab => tab.id === id);
-  const isGiven = !isOpen && isUntouched();
-  const own: ITab = { id, name: "", work: null, isBehind: false, isAway: false, isNew: false };
+  const opened = before.find(tab => tab.id === id);
+  const isGiven = opened === undefined && isGivingWay();
+  const own: ITab = { id, name: "", work: null, isBehind: false, isAway: false, isNew: false, isPinned: opened?.isPinned === true };
+  // One that comes behind the pinned ones at the soonest leaves them before all others.
+  const place = Math.max(index ?? before.length, before.filter(tab => tab.isPinned).length);
   // One that is shown in its own place, as another version of it is, has nothing to keep of the one before.
   const left = on === id || isGiven ? null : { name: readName(), work: takeWork() };
   const tabs = before.map(tab => tab.id === id || (isGiven && tab.id === on) ? own : tab.id === on && left !== null ? { ...tab, ...left } : tab);
@@ -84,7 +96,7 @@ export function showOnTab(id: string, fill: () => void, index?: number): void {
   changeAtOnce(() => {
     open(id);
     useTabsStore.setState({
-      tabs: tabs.includes(own) ? tabs : tabs.toSpliced(index ?? tabs.length, 0, own),
+      tabs: tabs.includes(own) ? tabs : tabs.toSpliced(place, 0, own),
       closed: closed.filter(tab => tab.id !== id),
       going: null,
       renaming: false,
@@ -98,6 +110,4 @@ export function showOnTab(id: string, fill: () => void, index?: number): void {
   }
 
   keepTabs();
-  // The strip of tabs takes its room from the stage as it comes.
-  keepFitted();
 }

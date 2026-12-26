@@ -37,7 +37,7 @@ import { listStorage, readStorage, removeStorage } from "../storage/storage.help
 import { readTie } from "../storage/ties.helper.ts";
 import { handBack } from "../tabs/keeper.helper.ts";
 import { readTabs } from "../tabs/record.helper.ts";
-import { isUntouched, readName, showOnTab } from "../tabs/show.helper.ts";
+import { isGivingWay, readName, showOnTab } from "../tabs/show.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
 import { joinWindows } from "../window/company.helper.ts";
@@ -125,8 +125,8 @@ function findNewName(id: string, isInstead: boolean): string {
     return own.name;
   }
 
-  // One nobody touched gives its place to the new one, and its name with it.
-  const taken = new Set([...tabs.filter(tab => tab.id !== on).map(tab => tab.name), ...isInstead || isUntouched() ? [] : [readName()]]);
+  // One that gives way to the new one leaves it its name.
+  const taken = new Set([...tabs.filter(tab => tab.id !== on).map(tab => tab.name), ...isInstead || isGivingWay() ? [] : [readName()]]);
   let name = DEFAULT_DOCUMENT_NAME;
 
   for (let count = 2; taken.has(name); count++) {
@@ -359,7 +359,7 @@ export async function restoreSession(): Promise<void> {
   const id = readStorage(PROJECT_STORAGE_KEY, readId, EStorageArea.WINDOW) ?? readStorage(PROJECT_STORAGE_KEY, readId);
   const { closed, tabs: records } = readTabs();
   // A window of an editor that had no tabs yet had one project open.
-  const known: ReadonlyArray<ITabRecord> = id === null || records.some(record => record.id === id) ? records : [...records, { id, name: DEFAULT_DOCUMENT_NAME, isAway: false, isBehind: false, isNew: true }];
+  const known: ReadonlyArray<ITabRecord> = id === null || records.some(record => record.id === id) ? records : [...records, { id, name: DEFAULT_DOCUMENT_NAME, isAway: false, isBehind: false, isNew: true, isPinned: false }];
   const held = new Map(await Promise.all(known.map(async record => [record.id, await holdProject(record.id, { wait: HOLD_WAIT })] as const)));
   const isOurs = id === null || held.get(id) === true;
   const asides = await takeAsides();

@@ -35,4 +35,14 @@ export interface IModelGridProps {
    * @param model - The number of the model
    */
   onPick: (model: number) => void;
+
+  /**
+   * @description
+   * Called when a model is pressed, which can be dragged out of the picker from there. None is dragged unless given.
+   *
+   * @param model - The number of the model
+   * @param name - What it is called
+   * @param press - The press
+   */
+  onHold?: (model: number, name: string, press: PointerEvent) => void;
 }

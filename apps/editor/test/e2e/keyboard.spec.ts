@@ -9,7 +9,7 @@ import { readEdges, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openText, readText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
-import { openEditor, openSettings, pickFromDocumentMenu, renameDocument, tab, toast } from "./helpers/project.helper.ts";
+import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
 
@@ -117,7 +117,7 @@ test.describe("the editor without a mouse", () => {
 
     const stops = await walk(page);
     const names = stops.map(stop => stop.name);
-    const places = [/^button Document|^button .*Untitled/, /^tab Layers/, /^listbox Layers/, /^separator Resize layers/, /^application Canvas/, /^input Name/, /^spinbutton Position X/, /^separator Resize properties/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
+    const places = [/^button File/, /^tab Layers/, /^listbox Layers/, /^separator Resize layers/, /^tab Untitled/, /^button Code/, /^button Select/, /^application Canvas/, /^input Name/, /^spinbutton Position X/, /^separator Resize properties/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
 
     expect(stops.length).toBeGreaterThan(30);
     expect(places).not.toContain(-1);
@@ -141,11 +141,11 @@ test.describe("the editor without a mouse", () => {
     await setTextDraws(page, ICONS);
     await openText(page);
     await page.getByRole("application", { name: "Canvas" }).focus();
-    await press(page, "Shift+F6");
+    await press(page, "F6");
     await expect(codeField(page, "Text of the document")).toBeFocused();
     expect(new Set(await readEdges(page.locator(".cm-editor")))).toEqual(new Set(["143, 139, 255"]));
 
-    await press(page, "F6");
+    await press(page, "Shift+F6");
     expect(new Set(await readEdges(page.getByRole("application", { name: "Canvas" })))).toEqual(new Set(["143, 139, 255"]));
 
     // The colors of a light contrast theme are dark ones on white, and the canvas is dark itself.
@@ -160,21 +160,23 @@ test.describe("the editor without a mouse", () => {
 
     const names: Array<string | undefined> = [];
 
-    for (let step = 0; step < 6; step++) {
+    for (let step = 0; step < 8; step++) {
       await press(page, "F6");
       names.push((await readStop(page))?.name);
     }
 
     expect(names).toEqual([
+      expect.stringMatching(/^textbox Text of the document/),
       expect.stringMatching(/^textarea Text$/),
       expect.stringMatching(/^button No issues/),
-      expect.stringMatching(/^button Document/),
+      expect.stringMatching(/^button File/),
       expect.stringMatching(/^listbox Layers/),
-      expect.stringMatching(/^textbox Text of the document/),
+      expect.stringMatching(/^tab Untitled/),
+      expect.stringMatching(/^button Select/),
       expect.stringMatching(/^application Canvas/),
     ]);
 
-    await press(page, "Shift+F6");
+    await press(page, "F6");
     await expect(codeField(page, "Text of the document")).toBeFocused();
 
     // A toast is a part as well, for as long as there is one, and gives the focus back to the canvas once it is dismissed.
@@ -194,14 +196,14 @@ test.describe("the editor without a mouse", () => {
     await renameDocument(page, "First");
 
     for (const name of ["Second", "Third"]) {
-      await pickFromDocumentMenu(page, /^New project/);
+      await pickFromMenu(page, /^New project/);
       await addTextDraw(page);
       await renameDocument(page, name);
     }
 
-    // The tabs are a part of the editor, right before the canvas.
+    // The bar over the canvas is a part of the editor, before the toolbox and the canvas, and starts at the tab that is on.
     await page.getByRole("application", { name: "Canvas" }).focus();
-    await press(page, "Shift+F6");
+    await press(page, "Shift+F6", "Shift+F6");
     await expect(tab(page, "Third")).toBeFocused();
     expect((await readStop(page))?.isFramed).toBe(true);
 
@@ -222,10 +224,11 @@ test.describe("the editor without a mouse", () => {
     await expect(tab(page, "Radar")).toHaveCount(0);
     await expect(tab(page, "Third")).toBeFocused();
 
-    // Once there is one left there are no tabs, and the canvas has the keys.
+    // The last one leaves an empty project in its place, whose tab has the keys then.
     await press(page, "Delete");
-    await expect(page.locator("[data-area=tabs]")).toHaveCount(0);
-    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+    await expect(page.locator("[data-tab]")).toHaveCount(1);
+    await press(page, "Delete");
+    await expect(tab(page, "Untitled")).toBeFocused();
   });
 
   test("keeps the focus in a menu and in a list of choices until they are closed, which F6 would leave open behind it", async ({ page }) => {

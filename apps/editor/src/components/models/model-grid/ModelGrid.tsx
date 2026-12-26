@@ -22,7 +22,7 @@ import ModelTile from "../model-tile/ModelTile.tsx";
  * @returns The rendered grid
  */
 function ModelGrid(props: IModelGridProps): JSX.Element {
-  const { title, models, value, onPick } = props;
+  const { title, models, value, onPick, onHold } = props;
   const isPictured = useGameStore(state => state.game !== null);
   const rowHeight = isPictured ? MODEL_ROW_HEIGHTS.pictures : MODEL_ROW_HEIGHTS.names;
   const { ref, window, height, reveal, columns } = useVirtualGrid<HTMLDivElement>(models.length, MODEL_TILE_WIDTH, rowHeight);
@@ -96,6 +96,7 @@ function ModelGrid(props: IModelGridProps): JSX.Element {
                 isStop={isStopShown ? index === current : index === window.start * columns}
                 isPictured={isPictured}
                 onPick={() => onPick(model.id)}
+                onHold={onHold === undefined ? undefined : press => onHold(model.id, model.name, press)}
               />
             );
           })}

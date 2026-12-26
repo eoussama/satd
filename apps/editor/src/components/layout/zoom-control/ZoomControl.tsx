@@ -17,7 +17,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 /**
  * @description
- * The zoom control of the top bar: a field that shows the zoom as a percentage, and a menu of the ways to zoom.
+ * The zoom control of the bar over the stage: a field that shows the zoom as a percentage, and a menu of the ways to zoom.
  * A percentage typed in the field is zoomed to on Enter or when the field is left, around the middle of the view,
  * and Escape gives up on it. What cannot be read as a percentage changes nothing.
  * The field renders again only when the percentage it shows changes, not with every move of the camera.
@@ -98,7 +98,7 @@ function ZoomControl(): JSX.Element {
               spellCheck={false}
               autoComplete="off"
               value={draft ?? zoom}
-              className="relative w-16 rounded-r-none px-1.5 text-right tabular-nums focus-visible:z-10"
+              className="relative h-6 w-12 rounded-r-none border-transparent bg-transparent pr-0.5 pl-1 text-right text-xs tabular-nums hover:bg-muted focus:bg-stage focus-visible:z-10"
               onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}
               onFocus={onFocus}
               onKeyDown={onKeyDown}
@@ -115,7 +115,7 @@ function ZoomControl(): JSX.Element {
           <TooltipTrigger
             render={(
               <DropdownMenuTrigger
-                render={<Button variant="outline" aria-label="Zoom menu" className="relative -ml-px w-6 rounded-l-none px-0 text-muted-foreground focus-visible:z-10" />}
+                render={<Button variant="ghost" size="icon-sm" aria-label="Zoom menu" className="relative -ml-px rounded-l-none focus-visible:z-10" />}
               />
             )}
           >

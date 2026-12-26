@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { openText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, readTextDraws } from "./helpers/document.helper.ts";
 import { command, menuField, openMenu } from "./helpers/menu.helper.ts";
-import { openEditor, openRecent, pickFromDocumentMenu, readTabs, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { onTab, openEditor, openRecent, pickFromMenu, readTabs, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 
 
@@ -21,7 +21,7 @@ import { readCamera } from "./helpers/stores.helper.ts";
 async function openProjects(page: Page, ...names: ReadonlyArray<string>): Promise<void> {
   for (const [index, name] of names.entries()) {
     if (index > 0) {
-      await pickFromDocumentMenu(page, /^New project/);
+      await pickFromMenu(page, /^New project/);
     }
 
     for (let count = 0; count <= index; count++) {
@@ -53,7 +53,7 @@ test.describe("the tabs of the open projects", () => {
       await page.setViewportSize(viewport);
       await openEditor(page);
       await addTextDraw(page, "Text");
-      await expect(page.locator("[data-area=tabs]")).toHaveCount(0);
+      await expect(page.locator("[data-tab]")).toHaveCount(1);
 
       const zoom = page.getByRole("textbox", { name: "Zoom" });
       const before = await zoom.inputValue();
@@ -61,7 +61,7 @@ test.describe("the tabs of the open projects", () => {
       const alone = await canvas.boundingBox();
       const camera = await readCamera(page);
 
-      await pickFromDocumentMenu(page, /^New project/);
+      await pickFromMenu(page, /^New project/);
       await expect(page.locator("[data-tab]")).toHaveCount(2);
       await expect(zoom).toHaveValue(before);
       expect((alone?.height ?? 0) - ((await canvas.boundingBox())?.height ?? 0)).toBe(33);
@@ -70,7 +70,7 @@ test.describe("the tabs of the open projects", () => {
       await expect(zoom).toHaveValue(before);
 
       await tab(page, "Untitled 2").click({ button: "middle" });
-      await expect(page.locator("[data-area=tabs]")).toHaveCount(0);
+      await expect(page.locator("[data-tab]")).toHaveCount(1);
       expect(await canvas.boundingBox()).toEqual(alone);
       await expect.poll(async () => readCamera(page)).toEqual(camera);
     });
@@ -79,7 +79,7 @@ test.describe("the tabs of the open projects", () => {
   test("each have the project as it was left: its history, what is selected, the camera, and undo never reaches into another", async ({ page }) => {
     await openProjects(page, "First", "Second");
     await tab(page, "First").click();
-    await expect(page.getByRole("button", { name: "Document First" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("First");
     await layer(page, "TextDraw1").click();
     await page.mouse.move(640, 420);
     await page.mouse.wheel(90, 60);
@@ -142,13 +142,13 @@ test.describe("the tabs of the open projects", () => {
     await openRecent(page, "First");
     expect(await readTabs(page)).toEqual(["First", "Second"]);
 
-    await pickFromDocumentMenu(page, "Duplicate");
-    await expect(page.getByRole("button", { name: "Document First copy" })).toBeVisible();
+    await pickFromMenu(page, "Duplicate project");
+    await expect(onTab(page)).toHaveText("First copy");
     expect(await readTabs(page)).toEqual(["First", "First copy", "Second"]);
 
     await waitUntilSaved(page);
     await tab(page, "First copy").click({ button: "middle" });
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     expect(await readTabs(page)).toEqual(["First", "Second", "Untitled"]);
     await openRecent(page, "First copy");
     expect(await readTabs(page)).toEqual(["First", "Second", "First copy"]);
@@ -161,8 +161,8 @@ test.describe("the tabs of the open projects", () => {
     await expect.poll(async () => readTabs(page)).toEqual(["First", "Third"]);
     expect(await readOn(page)).toBe("Third");
 
-    await pickFromDocumentMenu(page, /^Reopen closed project/);
-    await expect(page.getByRole("button", { name: "Document Second" })).toBeVisible();
+    await pickFromMenu(page, /^Reopen closed project/);
+    await expect(onTab(page)).toHaveText("Second");
     expect(await readTabs(page)).toEqual(["First", "Second", "Third"]);
     await page.keyboard.press("ControlOrMeta+z");
     await page.keyboard.press("ControlOrMeta+z");
@@ -173,9 +173,9 @@ test.describe("the tabs of the open projects", () => {
       await expect(tab(page, name)).toHaveCount(0);
     }
 
-    await pickFromDocumentMenu(page, /^Close project/);
+    await pickFromMenu(page, /^Close project/);
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: /^Close project/ })).toBeDisabled();
   });
 
@@ -184,7 +184,7 @@ test.describe("the tabs of the open projects", () => {
     await waitUntilSaved(page);
     await tab(page, "Second").click();
     await page.reload();
-    await expect(page.getByRole("button", { name: "Document Second" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Second");
 
     expect(await readTabs(page)).toEqual(["First", "Second", "Third"]);
     expect(await page.evaluate("window.__SATD__.tabs.getState().tabs.map(tab => tab.work)")).toEqual([null, null, null]);
@@ -197,27 +197,27 @@ test.describe("the tabs of the open projects", () => {
     await tab(page, "First").click({ button: "middle" });
     await expect(tab(page, "First")).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole("button", { name: "Document Third" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Third");
     await page.keyboard.press("Alt+Shift+z");
-    await expect(page.getByRole("button", { name: "Document First" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("First");
     expect(await readTabs(page)).toEqual(["First", "Second", "Third"]);
   });
 
   test("are gone through, closed and opened again from the keyboard, wherever the focus is but in a field", async ({ page }) => {
     await openProjects(page, "First", "Second", "Third");
     await page.keyboard.press("Alt+Shift+ArrowRight");
-    await expect(page.getByRole("button", { name: "Document First" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("First");
     await page.keyboard.press("Alt+Shift+ArrowLeft");
-    await expect(page.getByRole("button", { name: "Document Third" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Third");
     await page.keyboard.press("Alt+Shift+Digit2");
-    await expect(page.getByRole("button", { name: "Document Second" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Second");
     await page.keyboard.press("Alt+Shift+Digit9");
-    await expect(page.getByRole("button", { name: "Document Third" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Third");
     await page.keyboard.press("Alt+Shift+w");
-    await expect(page.getByRole("button", { name: "Document Second" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Second");
     expect(await readTabs(page)).toEqual(["First", "Second"]);
     await page.keyboard.press("Alt+Shift+z");
-    await expect(page.getByRole("button", { name: "Document Third" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Third");
 
     // Two that were closed are both there for two presses, however quick they are.
     await page.keyboard.press("Alt+Shift+w");
@@ -261,7 +261,7 @@ test.describe("the tabs of the open projects", () => {
     await page.keyboard.type("Speedometer");
     await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     expect(await readOn(page)).toBe("Speedometer");
     await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
 
@@ -279,7 +279,7 @@ test.describe("the tabs of the open projects", () => {
 
     for (const [index, name] of names.entries()) {
       if (index > 0) {
-        await pickFromDocumentMenu(page, /^New project/);
+        await pickFromMenu(page, /^New project/);
       }
 
       await renameDocument(page, name);
@@ -302,7 +302,7 @@ test.describe("the tabs of the open projects", () => {
     expect(on.x + on.width).toBeCloseTo(x + width, 0);
 
     await page.keyboard.press("Alt+Shift+Digit6");
-    await expect(page.getByRole("button", { name: "Document Project 6" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Project 6");
 
     const { x: left } = (await tab(page, "Project 6").boundingBox())!;
 
@@ -336,7 +336,7 @@ test.describe("the tabs of the open projects", () => {
     await openMenu(page);
     await expect(page.getByRole("listbox").getByRole("option").first()).toHaveText(/^First.*Open, 1 TextDraw/);
     await menuField(page).press("Enter");
-    await expect(page.getByRole("button", { name: "Document First" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("First");
 
     await command(page, "move tab right", /^Move tab right/);
     expect(await readTabs(page)).toEqual(["Second", "First", "Third"]);
@@ -369,11 +369,11 @@ test.describe("the tabs of the open projects", () => {
     await expect(notice.getByRole("button", { name: "Go on here" })).toBeFocused();
     await page.keyboard.press("Alt+Shift+ArrowLeft");
     await expect(notice).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Document First" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("First");
 
     await tab(page, "Second").click();
     await notice.getByRole("button", { name: "Close tab" }).click();
-    await expect(page.locator("[data-area=tabs]")).toHaveCount(0);
+    await expect(page.locator("[data-tab]")).toHaveCount(1);
     await expect(page.getByRole("status")).toHaveText(/^2 TextDraws/);
   });
 
@@ -381,13 +381,13 @@ test.describe("the tabs of the open projects", () => {
     await openProjects(page, "First", "Second", "Third");
     await waitUntilSaved(page);
     await tab(page, "Second").click();
-    await pickFromDocumentMenu(page, "Delete");
+    await pickFromMenu(page, "Delete project");
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
-    await expect(page.getByRole("button", { name: "Document Third" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Third");
     expect(await readTabs(page)).toEqual(["First", "Third"]);
 
     await toast(page, "Deleted Second").getByRole("button", { name: "Undo" }).click();
-    await expect(page.getByRole("button", { name: "Document Second" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Second");
     expect(await readTabs(page)).toEqual(["First", "Second", "Third"]);
   });
 });
