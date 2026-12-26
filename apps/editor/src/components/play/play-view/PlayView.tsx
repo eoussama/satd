@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { usePlay } from "../../../hooks/play.hook.ts";
 import PlayBar from "../play-bar/PlayBar.tsx";
 import PlayNotice from "../play-notice/PlayNotice.tsx";
 import PlayScreen from "../play-screen/PlayScreen.tsx";
@@ -15,11 +16,13 @@ import PlayWords from "../play-words/PlayWords.tsx";
  * @returns The rendered preview
  */
 function PlayView(): JSX.Element {
+  const refs = usePlay();
+
   return (
     <>
       <PlayBar />
       <PlayNotice />
-      <PlayScreen />
+      <PlayScreen {...refs} />
       <PlayWords />
     </>
   );

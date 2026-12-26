@@ -1,8 +1,11 @@
+import type { JSX } from "react";
+
 import { createTextDraw, EFont } from "@satd/model";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Profiler } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { usePlay } from "../../../hooks/play.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { usePlayStore } from "../../../state/play.state.ts";
 import PlayScreen from "./PlayScreen.tsx";
@@ -21,18 +24,37 @@ function put(...names: ReadonlyArray<string>): void {
   useDocumentStore.getState().change("Set", document => ({ ...document, textdraws }));
 }
 
+/**
+ * @description
+ * The screen with the preview run in it
+ *
+ * @returns The rendered screen
+ */
+function Subject(): JSX.Element {
+  return <PlayScreen {...usePlay()} />;
+}
+
 describe("the screen of the preview", () => {
   it("should have a stop of the Tab key for each thing that can be clicked, in the order of the screen", () => {
     put("third", "second", "first");
-    render(<PlayScreen />);
+    render(<Subject />);
 
     expect(screen.getAllByRole("button").map(stop => stop.getAttribute("aria-label"))).toEqual(["first, hud:radardisc", "second, hud:radardisc", "third, hud:radardisc"]);
     expect(screen.getByRole("group", { name: "The game's screen", description: /^3 TextDraws on it can be clicked/ })).toBeDefined();
   });
 
+  it("should have them from the start, before anything of the preview was painted", () => {
+    const counts: Array<number> = [];
+
+    put("one", "two");
+    render(<Profiler id="screen" onRender={() => counts.push(document.querySelectorAll("[data-zone]").length)}><Subject /></Profiler>);
+
+    expect(counts.slice(0, 2)).toEqual([0, 2]);
+  });
+
   it("should have none while the player does not select, or nothing can be clicked", () => {
     put("one");
-    render(<PlayScreen />);
+    render(<Subject />);
     act(() => usePlayStore.getState().setSelecting(false));
 
     expect(screen.queryAllByRole("button")).toEqual([]);
@@ -43,7 +65,7 @@ describe("the screen of the preview", () => {
     const onRender = vi.fn();
 
     put("one", "two");
-    render(<Profiler id="screen" onRender={onRender}><PlayScreen /></Profiler>);
+    render(<Profiler id="screen" onRender={onRender}><Subject /></Profiler>);
     onRender.mockClear();
 
     act(() => usePlayStore.getState().point(["one"]));
@@ -54,7 +76,7 @@ describe("the screen of the preview", () => {
 
   it("should tell the script of what is pressed", () => {
     put("one");
-    render(<PlayScreen />);
+    render(<Subject />);
     fireEvent.click(screen.getByRole("button", { name: /^one/ }));
 
     expect(usePlayStore.getState().click?.call).toBe("OnPlayerClickTextDraw(playerid, Text:one)");
