@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { TColor } from "@satd/model";
 import type { ICamera, IRect, ISize } from "@satd/viewport";
 
 import type { IBackdropPicture, IBackground } from "./background.type.ts";
@@ -35,6 +36,12 @@ export interface ITabView {
    * What the game's screen shows behind the TextDraws
    */
   readonly background: IBackground;
+
+  /**
+   * @description
+   * The color what a player points at takes
+   */
+  readonly hoverColor: TColor;
 
   /**
    * @description

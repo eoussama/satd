@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_BACKGROUND } from "../core/consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS } from "../core/consts/export.const.ts";
+import { DEFAULT_HOVER_COLOR } from "../core/consts/play.const.ts";
 import { EAway } from "../core/enums/away.enum.ts";
 import { ESaveStatus } from "../core/enums/save-status.enum.ts";
 import { EStorageFailure } from "../core/enums/storage-failure.enum.ts";
@@ -20,6 +21,7 @@ const MARK: IProjectMark = {
   screen: { width: 1920, height: 1080 },
   camera: { x: 0, y: 0, zoom: 1 },
   background: DEFAULT_BACKGROUND,
+  hoverColor: DEFAULT_HOVER_COLOR,
   customs: [],
   export: DEFAULT_EXPORT_SETTINGS,
 };

@@ -21,6 +21,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { loadPicture } from "../background/picture.helper.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
+import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { RECOVERED_SUFFIX } from "../consts/project.const.ts";
 import { PENDING_STORAGE_KEY, PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
 import { HOLD_WAIT } from "../consts/window.const.ts";
@@ -64,8 +65,8 @@ function readId(value: unknown): TNullable<string> {
 /**
  * @description
  * Show a project on a tab of its own, or on the one it has: its document with a history that starts anew,
- * what it has hidden and locked, its target screen, its camera, what its screen shows behind the TextDraws, its custom models, how it is exported
- * and the text it is written as. What the window has of the one that was on goes with the tab of that one.
+ * what it has hidden and locked, its target screen, its camera, what its screen shows behind the TextDraws, the color what a player points at takes,
+ * its custom models, how it is exported and the text it is written as. What the window has of the one that was on goes with the tab of that one.
  * A project that says no screen is laid out at the one the settings start a project with, one that says no camera
  * is shown whole, and one that says nothing of what is behind its TextDraws is shown over black.
  * Other windows are kept from editing it. Whoever shows a project that another window may have claims it first.
@@ -89,7 +90,12 @@ export function showProject(id: string, project: IProject, tie: TNullable<IFileT
     // The text is there before the document, which is told of as soon as it is another.
     useSheetStore.getState().open(editor.sheet);
     useDocumentStore.getState().open(document, editor.hidden, editor.locked);
-    useViewStore.getState().restore(editor.screen ?? useSettingsStore.getState().settings.editor.screen, editor.camera, editor.background ?? DEFAULT_BACKGROUND);
+    useViewStore.getState().restore(
+      editor.screen ?? useSettingsStore.getState().settings.editor.screen,
+      editor.camera,
+      editor.background ?? DEFAULT_BACKGROUND,
+      editor.hoverColor ?? DEFAULT_HOVER_COLOR,
+    );
     useExportStore.getState().open(editor.export);
     // The picture a project is laid over is not in the project: it is read from the browser, and shows when it arrives.
     usePictureStore.getState().show(null);
