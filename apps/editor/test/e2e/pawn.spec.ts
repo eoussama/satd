@@ -399,6 +399,22 @@ test.describe("the Pawn code beside the canvas", () => {
     await expect(page.getByRole("button", { name: "Everything is written as it is" })).toBeDisabled();
   });
 
+  test("keeps more room for the code than for what could not be written, in a window that is zoomed to twice its size too", async ({ page }) => {
+    await setTextDraws(page, Array.from({ length: 6 }, (_, index) => ({ name: `my td ${index}` })));
+    await page.setViewportSize({ width: 720, height: 450 });
+    await openPawn(page);
+
+    const list = page.getByRole("list", { name: "Could not be written as it is" });
+    const [code, notes] = await Promise.all([page.locator("[data-slot=script-field]").boundingBox(), list.boundingBox()]);
+
+    expect(code!.height).toBeGreaterThan(notes!.height);
+
+    // The last of the notes is still scrolled to.
+    await list.hover();
+    await page.mouse.wheel(0, 2000);
+    await expect(list.getByRole("button", { name: /my td 5/ })).toBeInViewport({ ratio: 0.9 });
+  });
+
   test("lights nothing for whoever asked for less motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openPawn(page);

@@ -23,6 +23,12 @@ const NOTES_SHOWN = 3;
 
 /**
  * @description
+ * How much of the window the list takes at most, as CSS. In a low one, or one that is zoomed in, three notes would leave no more than a few lines of code.
+ */
+const LIST_MAX = "30vh";
+
+/**
+ * @description
  * What there is to say of the code over it, in a list under a bar that tells how many notes there are. The bar stays where it is
  * when there are none, so that the code does not move as they come and go under what changes. A click on it puts the list away.
  *
@@ -52,7 +58,7 @@ function NoteDrawer(props: INoteDrawerProps): JSX.Element {
       </button>
 
       {open && !isEmpty && (
-        <div className="border-t" style={{ height: Math.min(notes.length, NOTES_SHOWN) * getNoteHeight(NOTE_LINES) }}>
+        <div className="border-t" style={{ height: `min(${Math.min(notes.length, NOTES_SHOWN) * getNoteHeight(NOTE_LINES)}px, ${LIST_MAX})` }}>
           <NoteList label={listLabel} notes={notes} lines={NOTE_LINES} picked={picked} onPick={onPick} />
         </div>
       )}
