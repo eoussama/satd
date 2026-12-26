@@ -108,6 +108,13 @@ describe("closing a tab", () => {
     expect(readTabIds()).toEqual([]);
     expect(canCloseTab()).toBe(false);
     expect(await closeTab()).toBe(false);
+
+    // The one that goes leaves its name to the one that comes.
+    addToTab("b");
+    await closeTab();
+
+    expect(readTabNames()).toEqual(["Untitled"]);
+    expect(readTabIds()).toEqual([]);
   });
 
   it("should close an empty project nobody touched without a trace", async () => {

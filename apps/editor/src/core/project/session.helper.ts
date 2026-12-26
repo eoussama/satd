@@ -113,9 +113,10 @@ export function showProject(id: string, project: IProject, tie: TNullable<IFileT
  * so that the tabs of the two are told apart. One that has a tab, as after a reload, is called what that says.
  *
  * @param id - The id of the project
+ * @param isInstead - Whether it comes in place of the project that is on, which goes and leaves it its name
  * @returns The name
  */
-function findNewName(id: string): string {
+function findNewName(id: string, isInstead: boolean): string {
   const { id: on } = useProjectStore.getState();
   const { tabs } = useTabsStore.getState();
   const own = tabs.find(tab => tab.id === id);
@@ -125,7 +126,7 @@ function findNewName(id: string): string {
   }
 
   // One nobody touched gives its place to the new one, and its name with it.
-  const taken = new Set([...tabs.filter(tab => tab.id !== on).map(tab => tab.name), ...isUntouched() ? [] : [readName()]]);
+  const taken = new Set([...tabs.filter(tab => tab.id !== on).map(tab => tab.name), ...isInstead || isUntouched() ? [] : [readName()]]);
   let name = DEFAULT_DOCUMENT_NAME;
 
   for (let count = 2; taken.has(name); count++) {
@@ -141,10 +142,10 @@ function findNewName(id: string): string {
  * The browser keeps nothing of it until it is changed.
  *
  * @param id - The id of the project, one of its own unless given
- * @param index - How many tabs are to stand before its own when it has none yet, all of them unless given
+ * @param index - How many tabs are to stand before its own when it comes in place of the one that is on, which goes then. It stands after all of them unless given.
  */
 export function startProject(id: string = createId(), index?: number): void {
-  showProject(id, createProject(createDocument({ name: findNewName(id) })), null, index);
+  showProject(id, createProject(createDocument({ name: findNewName(id, index !== undefined) })), null, index);
 }
 
 /**
