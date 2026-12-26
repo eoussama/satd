@@ -145,6 +145,13 @@ export interface IStageTheme {
 
   /**
    * @description
+   * The color of the guides that were dragged out of the rulers, which lie over anything there is and have no dark line beside them:
+   * it stands out from black and from white, and from the two colors above by its hue
+   */
+  readonly guideline: string;
+
+  /**
+   * @description
    * The font family of the interface, which is what every word on the stage is set in outside the game's own fonts
    */
   readonly font: string;

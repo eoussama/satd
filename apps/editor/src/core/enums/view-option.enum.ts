@@ -18,7 +18,13 @@ export const EViewOption = {
 
   /**
    * @description
-   * Whether what is moved or resized catches on the grid, the screen and the other TextDraws
+   * The guides that were dragged out of the rulers. Hidden ones catch nothing.
+   */
+  GUIDES: "guides",
+
+  /**
+   * @description
+   * Whether what is moved or resized catches on the guides, the grid, the screen and the other TextDraws
    */
   SNAPPING: "snapping",
 

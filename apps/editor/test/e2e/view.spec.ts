@@ -511,7 +511,7 @@ test.describe("the view", () => {
 
       await expect(page.getByRole("button", { name: /^Target screen/ })).toHaveText("Target screen2560 × 108021:9");
       expect(await readScreen(page)).toEqual({ width: 2560, height: 1080 });
-      expect(await readOptions(page)).toEqual({ grid: true, rulers: false, snapping: true, outline: false, gridSize: 16 });
+      expect(await readOptions(page)).toEqual({ grid: true, rulers: false, guides: true, snapping: true, outline: false, gridSize: 16 });
       expect(await readCamera(page)).toEqual(camera);
     });
   });

@@ -35,6 +35,7 @@ import { filterSections } from "./search.helper.ts";
 const TWINS: Readonly<Partial<Record<string, string>>> = {
   [ECommand.TOGGLE_GRID]: "view.grid",
   [ECommand.TOGGLE_RULERS]: "view.rulers",
+  [ECommand.TOGGLE_GUIDES]: "view.guides",
   [ECommand.TOGGLE_SNAPPING]: "view.snapping",
 };
 

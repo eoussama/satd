@@ -4,6 +4,7 @@ import { useAppStore } from "./app.state.ts";
 import { useDialogStore } from "./dialog.state.ts";
 import { useDocumentStore } from "./document.state.ts";
 import { useGameStore } from "./game.state.ts";
+import { useGuideStore } from "./guide.state.ts";
 import { useSettingsStore } from "./settings.state.ts";
 import { useToolStore } from "./tool.state.ts";
 import { useViewStore } from "./view.state.ts";
@@ -70,7 +71,7 @@ export function followDrag(follow: (state: IDocumentState) => void): () => void 
  * and what is known of the user's game.
  * It is for what reads more than one of them, as a command does to tell whether it is available.
  * A drag on the canvas is told of once it ends, as nothing around the canvas renders during one, and of what the pointer does there
- * only that a tool is taken up to draw, or put down.
+ * only that a tool is taken up to draw, or put down, and that another guide is selected.
  * The store of the cursor is left out, which changes with every move of the pointer and decides nothing.
  * The store of the editor as an app is among them: a command can depend on what the browser offers.
  *
@@ -84,6 +85,7 @@ export function subscribeToStores(listener: () => void): () => void {
     useSettingsStore.subscribe(listener),
     useViewStore.subscribe(listener),
     useToolStore.subscribe(({ tool }, previous) => tool !== previous.tool && listener()),
+    useGuideStore.subscribe(({ selected }, previous) => selected !== previous.selected && listener()),
     useDialogStore.subscribe(listener),
     useGameStore.subscribe(listener),
   ];

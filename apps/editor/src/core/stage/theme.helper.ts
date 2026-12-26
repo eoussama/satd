@@ -36,6 +36,7 @@ export function readStageTheme(): IStageTheme {
     onSelect: token("--primary-foreground"),
     guide: token("--guide"),
     onGuide: token("--guide-foreground"),
+    guideline: token("--guideline"),
     font: getComputedStyle(document.body).fontFamily,
   };
 }

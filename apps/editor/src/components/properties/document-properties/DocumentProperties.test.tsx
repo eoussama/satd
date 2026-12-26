@@ -235,18 +235,20 @@ describe("the document properties", () => {
   });
 
   describe("the view", () => {
-    it("should show and toggle the grid, the rulers and snapping", () => {
+    it("should show and toggle the grid, the rulers, the guides and snapping", () => {
       settings();
 
       expect(screen.getByRole("switch", { name: "Grid" }).getAttribute("aria-checked")).toBe("false");
       expect(screen.getByRole("switch", { name: "Rulers" }).getAttribute("aria-checked")).toBe("true");
+      expect(screen.getByRole("switch", { name: "Guides" }).getAttribute("aria-checked")).toBe("true");
       expect(screen.getByRole("switch", { name: "Snapping" }).getAttribute("aria-checked")).toBe("true");
 
       fireEvent.click(screen.getByRole("switch", { name: "Grid" }));
       fireEvent.click(screen.getByRole("switch", { name: "Rulers" }));
+      fireEvent.click(screen.getByRole("switch", { name: "Guides" }));
       fireEvent.click(screen.getByRole("switch", { name: "Snapping" }));
 
-      expect(useViewStore.getState().options).toMatchObject({ grid: true, rulers: false, snapping: false });
+      expect(useViewStore.getState().options).toMatchObject({ grid: true, rulers: false, guides: false, snapping: false });
       expect(screen.getByRole("switch", { name: "Grid" }).getAttribute("aria-checked")).toBe("true");
     });
 

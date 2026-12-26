@@ -59,7 +59,7 @@ describe("the view store", () => {
     });
 
     it("should start with the screen a new project has and the view options the browser kept", async () => {
-      const view = { grid: true, rulers: false, snapping: false, outline: false, gridSize: 16 };
+      const view = { grid: true, rulers: false, guides: true, snapping: false, outline: false, gridSize: 16 };
 
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 1, editor: { screen: { width: 1024, height: 768 } }, view }));
       vi.resetModules();
@@ -248,7 +248,7 @@ describe("the view store", () => {
 
   describe("settings that are replaced", () => {
     it("should take the view options of the settings whenever something else changes them there", () => {
-      const view = { grid: true, rulers: false, snapping: false, outline: false, gridSize: 32 };
+      const view = { grid: true, rulers: false, guides: true, snapping: false, outline: false, gridSize: 32 };
 
       useSettingsStore.getState().replace({ ...DEFAULT_SETTINGS, view });
 

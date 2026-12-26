@@ -75,6 +75,10 @@
   --guide: #ff85be;
   --guide-foreground: #1b0a13;
 
+  /* The guides that are dragged out of the rulers: a line of one device pixel with nothing beside it, over the screen and around it. So it stands halfway
+     between black and white, three to one from both and from what surrounds the screen in either look, and is told from the two above by its hue. */
+  --guideline: #0a8aa0;
+
   /* Fills of what is hovered, pressed or on, each a step lighter than the panels */
   --secondary: #1e2740;
   --secondary-foreground: #e8ebf5;

@@ -26,10 +26,10 @@ import SettingRow from "../setting-row/SettingRow.tsx";
  * - Snapping: whether things snap, from how near, and to what.
  * - Moving: how far an arrow key moves what is selected, alone and with Shift, what a dragged position is rounded to,
  *   and what several TextDraws are aligned to.
- * - Rulers: whether they show, and what they count in.
+ * - Rulers and guides: whether each show, and what the rulers count in.
  * - Wheel: whether it pans or zooms by itself.
  *
- * Every change is in force at once and kept in the settings. The grid, the rulers and snapping are the view options,
+ * Every change is in force at once and kept in the settings. The grid, the rulers, the guides and snapping are the view options,
  * the very ones the view menu and their shortcuts toggle.
  *
  * @returns The rendered section
@@ -101,7 +101,7 @@ function CanvasSettings(): JSX.Element {
         </SettingRow>
       </SettingGroup>
 
-      <SettingGroup title="Rulers">
+      <SettingGroup title="Rulers and guides">
         <SettingRow label="Show the rulers">
           <Switch aria-label="Show the rulers" checked={options.rulers} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.RULERS)} />
         </SettingRow>
@@ -110,6 +110,10 @@ function CanvasSettings(): JSX.Element {
           <div className="flex w-32">
             <SelectProperty title="Ruler units" value={canvas.rulerUnit} options={RULER_UNIT_OPTIONS} onChange={rulerUnit => set({ rulerUnit })} />
           </div>
+        </SettingRow>
+
+        <SettingRow label="Show the guides" hint="Drag a guide out of a ruler to line things up on it, and back onto the ruler to delete it. Guides are saved with the project, and are in no code and no picture.">
+          <Switch aria-label="Show the guides" checked={options.guides} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GUIDES)} />
         </SettingRow>
       </SettingGroup>
 
