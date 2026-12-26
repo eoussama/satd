@@ -7,8 +7,10 @@ import type { ICodeMark, ILineRange, IPawnFieldOptions, IPawnFieldView } from ".
 import { history, historyKeymap } from "@codemirror/commands";
 import { EditorSelection, EditorState, RangeSet, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, EditorView, gutter, keymap } from "@codemirror/view";
+import { toPlainScript } from "../character/code.helper.ts";
 import { createCodeField } from "./field.helper.ts";
 import { LineMark, PAWN_COLORS } from "./pawn-look.helper.ts";
+import { createPlainInput } from "./plain.helper.ts";
 
 
 
@@ -85,6 +87,7 @@ export function attachPawn(parent: HTMLElement, options: IPawnFieldOptions): IPa
     extensions: [
       gutter({ class: "w-5 pl-1.5", markers: view => view.state.field(marksField) }),
       marksField,
+      createPlainInput({ toPasted: toPlainScript }),
       createCodeField({ label, hint, isFirst: true }),
       EditorState.tabSize.of(4),
       history(),

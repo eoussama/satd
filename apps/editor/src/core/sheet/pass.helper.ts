@@ -1,4 +1,4 @@
-import type { Extension } from "@codemirror/state";
+import type { EditorState, Extension } from "@codemirror/state";
 
 import { EditorView } from "@codemirror/view";
 import { commentsField } from "./field-state.helper.ts";
@@ -16,6 +16,20 @@ const PLAIN = /^(?:[^"/]|"(?:\\.|[^"\\])*"|\/(?![/*])|\/\*.*?\*\/)*$/;
  * What a line holds up to a place in a text, after a backslash or not
  */
 const IN_TEXT = /^(?:[^"/]|"(?:\\.|[^"\\])*"|\/(?![/*])|\/\*.*?\*\/)*"(?:\\.|[^"\\])*$/;
+
+/**
+ * @description
+ * Check if the caret of a field stands in a text of the document, between its quotes
+ *
+ * @param state - The field
+ * @returns True if it does, false otherwise
+ */
+export function isInText(state: EditorState): boolean {
+  const { from } = state.selection.main;
+  const line = state.doc.lineAt(from);
+
+  return IN_TEXT.test(line.text.slice(0, from - line.from));
+}
 
 /**
  * @description
