@@ -2,16 +2,16 @@ import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
 import { useProjectStore } from "../../state/project.state.ts";
-import { useTabsStore } from "../../state/tabs.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { moveTab, readPlace } from "../tabs/going.helper.ts";
+import { readPlace } from "../tabs/going.helper.ts";
+import { moveTab, readZone } from "../tabs/pin.helper.ts";
 
 
 
 /**
  * @description
- * Make a command that puts the tab that is on one place further, as a drag of it does
+ * Make a command that puts the tab that is on one place further, as a drag of it does: a pinned one among the pinned, any other among those behind them
  *
  * @param id - The id of the command
  * @param title - What it is called
@@ -28,7 +28,12 @@ function createMove(id: TCommand, title: string, step: 1 | -1): ICommand {
     whileTyping: false,
     whileAway: true,
     repeats: true,
-    isAvailable: () => useTabsStore.getState().tabs[readPlace() + step] !== undefined,
+    isAvailable: () => {
+      const [first, last] = readZone(useProjectStore.getState().id);
+      const place = readPlace() + step;
+
+      return place >= first && place <= last;
+    },
     run: () => moveTab(useProjectStore.getState().id, readPlace() + step),
   };
 }

@@ -136,25 +136,40 @@ export async function saveProjectFile(anew: boolean = false, id: string = usePro
 
 /**
  * @description
+ * Check if closing a project asks about its file: it is behind, the user did not choose to leave it so, and the settings have the editor ask.
+ * A window that does not edit the project leaves the file to the one that does, which may have changed the project since.
+ *
+ * @param id - The id of the project
+ * @returns True if it does, false otherwise, as for a project that was not read since the window opened
+ */
+export function isFileAsked(id: string): boolean {
+  const work = findWork(id);
+
+  return work !== null
+    && work.project.file !== null
+    && work.project.away === null
+    && isFileUnsettled(work)
+    && useSettingsStore.getState().settings.editor.confirmations[EConfirmation.LEAVE_FILE];
+}
+
+/**
+ * @description
  * Make sure the file of a project that is open is not left behind without the user knowing, before the project is closed.
  * When the file is behind and the settings have the editor ask, the user is asked whether to save it first:
  * saving goes on once the file is written, not saving goes on at once, and canceling stays.
  * One who chose not to save it is not asked again until the project changes.
  * Whatever the answer, the browser keeps the project as it is: only the file is at stake.
- * A window that does not edit the project leaves the file to the one that does, which may have changed the project since.
  *
  * @param id - The id of the project, which is the one being edited unless given
  * @returns A promise that settles with whether the project can be closed
  */
 export async function settleFile(id: string = useProjectStore.getState().id): Promise<boolean> {
   const work = findWork(id);
-  const { confirmations } = useSettingsStore.getState().settings.editor;
+  const file = work?.project.file ?? null;
 
-  if (work === null || work.project.file === null || work.project.away !== null || !isFileUnsettled(work) || !confirmations[EConfirmation.LEAVE_FILE]) {
+  if (work === null || file === null || !isFileAsked(id)) {
     return true;
   }
-
-  const { file } = work.project;
 
   const answer = await useDialogStore.getState().ask({
     title: `Save the changes to ${file.name}?`,

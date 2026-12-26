@@ -76,7 +76,7 @@ describe("what is said when the browser does not keep the project", () => {
 
   it("should be said once for several projects, say which it is about, save that one, and go once the browser keeps that one", () => {
     const close = vi.spyOn(toastManager, "close");
-    const tab = { id: "menu", name: "Menu", work: { ...takeWork(), document: { ...takeWork().document, history: createHistory(createDocument({ name: "Menu" })) } }, isBehind: false, isAway: false, isNew: false };
+    const tab = { id: "menu", name: "Menu", work: { ...takeWork(), document: { ...takeWork().document, history: createHistory(createDocument({ name: "Menu" })) } }, isBehind: false, isAway: false, isNew: false, isPinned: false };
 
     vi.mocked(saveProjectFile).mockClear();
     useTabsStore.getState().arrange([...useTabsStore.getState().tabs, tab]);

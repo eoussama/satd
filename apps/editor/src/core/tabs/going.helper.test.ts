@@ -21,7 +21,8 @@ import { closeDatabase } from "../storage/database.helper.ts";
 import { writePicture } from "../storage/pictures.helper.ts";
 import { isHeld, releaseProject } from "../window/hold.helper.ts";
 import { closeTab, reopenTab } from "./closing.helper.ts";
-import { addTab, goToPlace, goToTab, moveTab, readPlace, stepTab } from "./going.helper.ts";
+import { addTab, goToPlace, goToTab, readPlace, stepTab } from "./going.helper.ts";
+import { moveTab } from "./pin.helper.ts";
 import { readTabs } from "./record.helper.ts";
 import { findWork } from "./work.helper.ts";
 
@@ -251,7 +252,7 @@ describe("going from tab to tab", () => {
     const id = readOnTab();
 
     await goToTab("one");
-    useTabsStore.getState().change(id, { work: null, isNew: true });
+    useTabsStore.getState().change(id, { work: null, isNew: true, isPinned: false });
     await goToTab(id);
 
     expect(readTabNames().at(-1)).toBe("Untitled");

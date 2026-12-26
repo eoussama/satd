@@ -1,16 +1,36 @@
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { TAB_DRAG_THRESHOLD, TAB_EDGE, TAB_SCROLL_STEP } from "../consts/tab.const.ts";
-import { moveTab } from "./going.helper.ts";
+import { moveTab, readZone } from "./pin.helper.ts";
 
 
 
 /**
  * @description
+ * Where a tab is in the list, in pixels
+ */
+interface ISpan {
+
+  /**
+   * @description
+   * How far its left edge is from that of the list
+   */
+  readonly left: number;
+
+  /**
+   * @description
+   * How wide it is
+   */
+  readonly width: number;
+}
+
+/**
+ * @description
  * Follow a press of the pointer on a tab, and take the tab along once it moves: the tab stays under the pointer, those it passes make room,
  * and the strip scrolls while it is held at an end. Letting go puts it where it is, and Escape puts it back.
+ * A pinned tab goes among the pinned ones alone, and any other among those behind them.
  * Nothing is rendered until then: what moves is moved on the page itself.
  *
- * @param list - The list the tabs are in, one beside the other and all as wide
+ * @param list - The list the tabs are in, one beside the other, each as wide as its name
  * @param scroller - What the list scrolls in
  * @param tab - The tab that is pressed
  * @param press - The press
@@ -19,27 +39,56 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
   const { pointerId } = press;
   const following = new AbortController();
   const { signal } = following;
-  const tabs = Array.from(list.querySelectorAll<HTMLElement>("[data-tab]"));
-  const from = tabs.indexOf(tab);
-  const { left: start, width } = tab.getBoundingClientRect();
-  const grab = press.clientX - start;
+  const [first, last] = readZone(tab.dataset.tab ?? "");
+  const grab = press.clientX - tab.getBoundingClientRect().left;
+  let tabs: ReadonlyArray<HTMLElement> = [];
+  let spans: ReadonlyArray<ISpan> = [];
+  let from = 0;
+  let to = 0;
   let x = press.clientX;
-  let to = from;
   let frame = 0;
   let isDragging = false;
+
+  /**
+   * @description
+   * Take note of where each tab is, once the press has become a drag: the one that is pressed is on by then, and wider for it
+   */
+  const measure = (): void => {
+    const { left: start } = list.getBoundingClientRect();
+
+    tabs = Array.from(list.querySelectorAll<HTMLElement>("[data-tab]"));
+    spans = tabs.map((other) => {
+      const { left, width } = other.getBoundingClientRect();
+
+      return { left: left - start, width };
+    });
+    from = to = tabs.indexOf(tab);
+  };
 
   /**
    * @description
    * Put the tab under the pointer, and the others beside the place it would have
    */
   const place = (): void => {
-    const left = Math.min((tabs.length - 1) * width, Math.max(0, x - list.getBoundingClientRect().left - grab));
+    const own = spans[from];
+    const [low, high] = [spans[first], spans[last]];
 
-    to = Math.round(left / width);
-    tab.style.transform = `translateX(${left - from * width}px)`;
+    if (own === undefined || low === undefined || high === undefined) {
+      return;
+    }
+
+    const left = Math.min(high.left + high.width - own.width, Math.max(low.left, x - list.getBoundingClientRect().left - grab));
+
+    // It passes another one once it covers half of it.
+    const isPassed = ({ left: start, width }: ISpan, index: number): boolean => index > from ? left + own.width > start + width / 2 : left < start + width / 2;
+
+    const passed = spans.map((span, index) => index !== from && index >= first && index <= last && isPassed(span, index));
+
+    to = from + passed.reduce((sum, isOver, index) => sum + (isOver ? Math.sign(index - from) : 0), 0);
+    tab.style.transform = `translateX(${left - own.left}px)`;
     tabs.forEach((other, index) => {
       if (other !== tab) {
-        other.style.transform = index > from && index <= to ? `translateX(${-width}px)` : index < from && index >= to ? `translateX(${width}px)` : "";
+        other.style.transform = passed[index] === true ? `translateX(${index > from ? -own.width : own.width}px)` : "";
       }
     });
   };
@@ -95,6 +144,7 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
 
     if (!isDragging && Math.abs(x - press.clientX) >= TAB_DRAG_THRESHOLD) {
       isDragging = true;
+      measure();
       list.dataset.dragging = "";
       tab.dataset.dragged = "";
       frame = requestAnimationFrame(scroll);
