@@ -292,6 +292,21 @@ describe("readSheetStatements", () => {
       expect(problems("12 34\n: x\n( )")).toEqual(["invalid-statement:12 34", "invalid-statement:: x", "invalid-statement:( )"]);
     });
 
+    it("should tell a name that stands alone what makes a TextDraw of it, as while it is typed", () => {
+      const advice = (name: string): string => `This is only a name. For a TextDraw of that name write ${name} { }, with its properties between the braces.`;
+
+      expect(read("title").problems.map(problem => problem.message)).toEqual([advice("title")]);
+      expect(read("my title\nback { }").problems.map(problem => problem.message)).toEqual([advice("\"my title\"")]);
+      expect(read("\"my title\"").problems.map(problem => problem.message)).toEqual([advice("\"my title\"")]);
+      expect(read("title 12").problems.map(problem => problem.message)).toEqual(["This line starts nothing a sheet has, and was skipped."]);
+    });
+
+    it("should tell the same of a name in a group, and what is missing after a property there", () => {
+      expect(read("@group a {\n  title\n}").problems.map(problem => problem.message)).toEqual(["This is only a name. For a TextDraw of that name write title { }, with its properties between the braces."]);
+      expect(read("@group a {\n  shadow\n}").problems.map(problem => problem.message)).toEqual(["A colon is missing after shadow. Its line was skipped."]);
+      expect(read("@group a {\n  title 1;\n}").problems.map(problem => problem.message)).toEqual(["A colon is missing after title. Its line was skipped."]);
+    });
+
     it("should tell a custom property of CSS what a named value is written as", () => {
       expect(read("--gold: #fff;").problems.map(problem => [problem.code, problem.message])).toEqual([
         ["invalid-statement", "This line starts nothing a sheet has, and was skipped. A named value is written $name: value; outside every block."],

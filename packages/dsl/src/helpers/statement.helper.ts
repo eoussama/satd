@@ -18,6 +18,7 @@ import { isDefined, isNil } from "@eoussama/core";
 import { MAX_SHEET_DEPTH } from "../consts/index.ts";
 import { ESheetAtWord, ESheetProblemCode, ESheetStatementKind, ESheetTokenKind, ESheetValueKind } from "../enums/index.ts";
 import { describeUnknownAtWord, describeUnknownFunction } from "./hint.helper.ts";
+import { findSheetProperty } from "./name.helper.ts";
 import { createSheetProblem, sortSheetProblems } from "./problem.helper.ts";
 
 
@@ -652,6 +653,37 @@ function openBlock(reader: IReader, brace: number): void {
 
 /**
  * @description
+ * Tell of a line that is a name and nothing else, as it is while a rule is begun, what makes a TextDraw of it
+ *
+ * @param reader - The reading, at the first piece of the line
+ * @returns What to say, or null when the line is more than a name
+ */
+function describeName(reader: IReader): TNullable<string> {
+  const first = at(reader, reader.index);
+  let last = first;
+
+  for (let index = reader.index; index < reader.tokens.length; index++) {
+    const token = at(reader, index);
+
+    if (index > reader.index && token.breaks) {
+      break;
+    }
+
+    if (token.kind !== ESheetTokenKind.WORD && (token.kind !== ESheetTokenKind.TEXT || index > reader.index)) {
+      return null;
+    }
+
+    last = token;
+  }
+
+  const said = reader.source.slice(first.start, last.end);
+  const name = first === last ? said : `"${said}"`;
+
+  return `This is only a name. For a TextDraw of that name write ${name} { }, with its properties between the braces.`;
+}
+
+/**
+ * @description
  * Read the statement at the piece the reading has got to, which is one that opens no block:
  * a declaration, a definition, the name of the document, or a line that is none of them
  *
@@ -704,12 +736,15 @@ function readLine(reader: IReader): void {
     report(reader, ESheetProblemCode.UNKNOWN_AT_RULE, `${describeUnknownAtWord(written)} Its line was skipped.`, token, skipLine(reader));
   }
   else if (token.kind === ESheetTokenKind.VARIABLE || (isDefined(block) && token.kind === ESheetTokenKind.WORD)) {
-    report(reader, ESheetProblemCode.EXPECTED_COLON, `A colon is missing after ${written}. Its line was skipped.`, token, skipLine(reader));
+    const name = block?.kind === ESheetStatementKind.GROUP && findSheetProperty(written) === null ? describeName(reader) : null;
+
+    report(reader, ESheetProblemCode.EXPECTED_COLON, name ?? `A colon is missing after ${written}. Its line was skipped.`, token, skipLine(reader));
   }
   else {
+    const name = isNil(block) ? describeName(reader) : null;
     const advice = reader.source.startsWith("--", token.start) ? " A named value is written $name: value; outside every block." : "";
 
-    report(reader, ESheetProblemCode.INVALID_STATEMENT, `This line starts nothing a sheet has, and was skipped.${advice}`, token, skipLine(reader));
+    report(reader, ESheetProblemCode.INVALID_STATEMENT, name ?? `This line starts nothing a sheet has, and was skipped.${advice}`, token, skipLine(reader));
   }
 }
 
