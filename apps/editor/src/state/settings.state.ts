@@ -1,14 +1,14 @@
 import type { TOverrides } from "@satd/keymap";
 
 import type { TPanel } from "../core/enums/panel.enum.ts";
-import type { ICanvasSettings, IEditorSettings, ISettings } from "../core/types/settings.type.ts";
+import type { ICanvasSettings, IEditorSettings, IHudSettings, ISettings } from "../core/types/settings.type.ts";
 import type { ISettingsState } from "../core/types/state/settings-state.type.ts";
 import type { IViewOptions } from "../core/types/view.type.ts";
 
 import { create } from "zustand";
 import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
 import { isOnlyShown, putShownBack } from "../core/project/shown.helper.ts";
-import { changeCanvas, changeEditor, changeShortcuts, keepViewOptions, readSettings, resizePanel, togglePanel, toSettingsRecord } from "../core/settings/settings.helper.ts";
+import { changeCanvas, changeEditor, changeHud, changeShortcuts, keepViewOptions, readSettings, resizePanel, togglePanel, toSettingsRecord } from "../core/settings/settings.helper.ts";
 import { readStorage, writeStorage } from "../core/storage/storage.helper.ts";
 
 
@@ -105,6 +105,16 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      */
     setEditor(change: Partial<IEditorSettings>): void {
       apply(settings => changeEditor(settings, change));
+    },
+
+    /**
+     * @description
+     * Change what shows of the HUD and of SA-MP
+     *
+     * @param change - What of it changes
+     */
+    setHud(change: Partial<IHudSettings>): void {
+      apply(settings => changeHud(settings, change));
     },
 
     /**

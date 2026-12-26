@@ -1,0 +1,61 @@
+import type { THudClient } from "@satd/hud";
+
+import type { IHudGroup, IHudOffer } from "../types/hud.type.ts";
+import type { ISelectOption } from "../types/props/select-property.props.type.ts";
+
+import { EHudClient, EHudPart } from "@satd/hud";
+import { ECommand } from "../enums/command.enum.ts";
+
+
+
+/**
+ * @description
+ * The parts the game and SA-MP show over a screen, in the order they are offered, by which of the two shows them.
+ * Whatever offers them, as a menu, a panel or a bar, lists them from here and runs their commands.
+ */
+export const HUD_GROUPS: ReadonlyArray<IHudGroup> = [
+  {
+    name: "The game",
+    offers: [
+      { part: EHudPart.MAP, title: "Map", label: "Map", words: "radar, minimap", command: ECommand.TOGGLE_HUD_MAP },
+      { part: EHudPart.HEALTH, title: "Health and armour", label: "Health", words: "health bar, armor", command: ECommand.TOGGLE_HUD_HEALTH },
+      { part: EHudPart.MONEY, title: "Money", label: "Money", words: "cash, dollars", command: ECommand.TOGGLE_HUD_MONEY },
+      { part: EHudPart.WEAPON, title: "Weapon", label: "Weapon", words: "gun, ammunition, ammo, fist", command: ECommand.TOGGLE_HUD_WEAPON },
+      { part: EHudPart.CLOCK, title: "Clock", label: "Clock", words: "time", command: ECommand.TOGGLE_HUD_CLOCK },
+      { part: EHudPart.STARS, title: "Wanted stars", label: "Stars", words: "wanted level, police", command: ECommand.TOGGLE_HUD_STARS },
+    ],
+  },
+  {
+    name: "SA-MP",
+    offers: [
+      { part: EHudPart.CHAT, title: "Chat", label: "Chat", words: "messages, chat box", command: ECommand.TOGGLE_HUD_CHAT },
+      { part: EHudPart.KILLS, title: "Kill list", label: "Kills", words: "death list, deaths, kill feed", command: ECommand.TOGGLE_HUD_KILLS },
+    ],
+  },
+];
+
+/**
+ * @description
+ * All the parts, in the order they are offered
+ */
+export const HUD_OFFERS: ReadonlyArray<IHudOffer> = HUD_GROUPS.flatMap(group => group.offers);
+
+/**
+ * @description
+ * The clients the parts can be shown as, in the order they are offered
+ */
+export const HUD_CLIENT_OPTIONS: ReadonlyArray<ISelectOption<THudClient>> = [
+  { value: EHudClient.CURRENT, label: "SA-MP 0.3.7" },
+  { value: EHudClient.DL, label: "SA-MP 0.3.DL" },
+  { value: EHudClient.STRETCHED, label: "Map stretched" },
+];
+
+/**
+ * @description
+ * Which client each of those is, in a line. They differ in the shape of the map alone.
+ */
+export const HUD_CLIENT_HINTS: Readonly<Record<THudClient, string>> = {
+  [EHudClient.CURRENT]: "0.3.7-R3 to R5. The map keeps its shape on wide screens.",
+  [EHudClient.DL]: "The map keeps its shape on wide screens, and is a little smaller.",
+  [EHudClient.STRETCHED]: "The game alone, 0.3.7-R1 and R2, or /hudscalefix off.",
+};
