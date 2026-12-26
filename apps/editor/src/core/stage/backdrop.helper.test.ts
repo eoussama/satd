@@ -125,4 +125,13 @@ describe("what the game's screen shows behind the TextDraws", () => {
       expect(paint({ kind: EBackground.COLOR, color: 0xFF }, { picture: PICTURE }).some(call => call.method === "drawImage")).toBe(false);
     });
   });
+
+  it("should cover the screen with the middle of a picture of San Andreas, where one of the user's own is stretched over it", () => {
+    const board = { x: 10, y: 20, width: 800, height: 600 };
+    const background = { kind: EBackground.PICTURE, color: 0xFF, scene: "desert" };
+    const [cover, stretched] = [{ ...PICTURE, isCover: true }, PICTURE].map(picture => paint(background, { board, picture }).find(call => call.method === "drawImage")?.args);
+
+    expect(cover).toEqual([PICTURE.image, 240, 0, 1440, 1080, 10, 20, 800, 600]);
+    expect(stretched).toEqual([PICTURE.image, 10, 20, 800, 600]);
+  });
 });

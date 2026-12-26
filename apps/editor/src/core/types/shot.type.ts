@@ -36,9 +36,15 @@ export interface IShotBackdrop {
 
   /**
    * @description
-   * The picture when it shows one, which is stretched over the whole screen, or null when there is none
+   * The picture when it shows one, or null when there is none
    */
   readonly image: TNullable<ImageBitmap>;
+
+  /**
+   * @description
+   * Whether the picture covers the screen with its middle, cut where the screen has another shape, or is stretched over all of it
+   */
+  readonly isCover: boolean;
 }
 
 /**

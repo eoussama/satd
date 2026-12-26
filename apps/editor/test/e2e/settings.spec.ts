@@ -294,23 +294,24 @@ test.describe("the settings", () => {
     expect((await readTextDraws(page))[0]?.scope).toBe(1);
   });
 
-  test("say in the about section that nothing of the game's is shipped, where the references are and how the author is supported", async ({ page }) => {
+  test("say in the about section that no file of the game is shipped, where the references are and how the author is supported", async ({ page }) => {
     const dialog = await openSettings(page, "About");
 
-    await expect(dialog.getByText("SATD ships nothing of the game's.")).toBeVisible();
+    await expect(dialog.getByText("SATD ships no file of the game.")).toBeVisible();
     await expect(dialog.getByText(/it reads from your own copy of the game's files, in your browser/)).toBeVisible();
     await expect(dialog.getByRole("link", { name: "Repository" })).toHaveAttribute("href", "https://github.com/eoussama/satd");
     await expect(dialog.getByRole("link", { name: "MIT License" })).toBeVisible();
+    await expect(dialog.getByRole("link", { name: "Who made them" })).toHaveAttribute("href", "https://github.com/eoussama/satd/tree/master/apps/editor/public/backgrounds");
     await expect(dialog.getByRole("link", { name: "Leave a tip" })).toHaveAttribute("href", "https://to.ouss.es/tip");
     await expect(dialog.getByRole("link", { name: "Sponsor on GitHub" })).toHaveAttribute("href", "https://github.com/sponsors/eoussama");
     await expect(dialog.getByRole("link", { name: "TextDraws written as text" })).toBeVisible();
-    await expect(dialog.getByRole("link")).toHaveCount(9);
+    await expect(dialog.getByRole("link")).toHaveCount(10);
 
     // The licenses of what the editor is made with are a file of the build.
     const response = await page.request.get(await dialog.getByRole("link", { name: "Third-party notices" }).getAttribute("href") ?? "");
 
     expect(response.ok()).toBe(true);
-    expect(await response.text()).toMatch(/^@fontsource-variable\/inter [\s\S]+^react \d/m);
+    expect(await response.text()).toMatch(/^@fontsource-variable\/inter [\s\S]+^react \d[\s\S]+^The background of the desert, by the Libre-SAMP contributors/m);
   });
 
   test("are exported to a file, reset, and imported back from the file", async ({ page }, testInfo) => {
