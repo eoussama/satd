@@ -29,6 +29,18 @@ export const CODE_PART = createPart(async () => import("../../components/generic
 
 /**
  * @description
+ * The catalog of the models people have a name for, which the model store is handed as it arrives
+ */
+export const CATALOG_PART = createPart(async () => {
+  const catalog = await import("../model/catalog.helper.ts");
+
+  catalog.shareCatalog();
+
+  return catalog;
+});
+
+/**
+ * @description
  * What the sections of the settings show
  */
 export const SETTINGS_PART = createPart(async () => import("../../components/settings/settings-section/SettingsSection.tsx"));
@@ -81,6 +93,7 @@ export const READER_PART = createPart(async () => import("../import/reading.help
  * what is likely to be opened first comes first
  */
 export const PARTS: ReadonlyArray<IPart<object>> = [
+  CATALOG_PART,
   SETTINGS_PART,
   WRITER_PART,
   PAWN_EXPORT_PART,

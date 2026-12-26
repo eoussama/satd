@@ -5,9 +5,10 @@ import type { IPreview } from "@satd/model";
 import type { TWork } from "../preview/work.helper.ts";
 import type { IThumbnail } from "../types/game.type.ts";
 
-import { EModelGroup, findCatalogModel } from "@satd/catalog";
+import { EModelGroup } from "@satd/catalog";
 import { ECommandKind } from "@satd/layout";
 import { useGameStore } from "../../state/game.state.ts";
+import { useModelStore } from "../../state/model.state.ts";
 import { VIEWS } from "../consts/model-view.const.ts";
 import { PORTRAIT_LIMIT, PORTRAIT_SIZE } from "../consts/shelf.const.ts";
 import { EModelView } from "../enums/model-view.enum.ts";
@@ -74,7 +75,7 @@ function checkOrigin(): void {
  * @returns The command
  */
 export function toPortraitCommand(model: number): IPreviewCommand {
-  const look = LOOKS[findCatalogModel(model)?.group ?? ""] ?? { rotation: VIEWS[EModelView.QUARTER], zoom: 1 };
+  const look = LOOKS[useModelStore.getState().find?.(model)?.group ?? ""] ?? { rotation: VIEWS[EModelView.QUARTER], zoom: 1 };
 
   return {
     kind: ECommandKind.PREVIEW,

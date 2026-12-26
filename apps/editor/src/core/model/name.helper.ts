@@ -1,6 +1,5 @@
 import type { TNullable } from "@eoussama/core";
 
-import { findCatalogModel } from "@satd/catalog";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useModelStore } from "../../state/model.state.ts";
@@ -20,7 +19,8 @@ let asked: TNullable<number> = null;
 /**
  * @description
  * Tell what a model is called: a custom model of the project by its file, any other by the name people know it by,
- * and otherwise by the one the definition files of the user's game give it, as far as those are known by now
+ * and otherwise by the one the definition files of the user's game give it, as far as those are known by now.
+ * The catalog of the names people know is loaded a moment after the editor shows.
  *
  * @param model - The model number, as a script gives it
  * @returns Its name, or null when nothing names it
@@ -28,8 +28,9 @@ let asked: TNullable<number> = null;
 export function getModelName(model: number): TNullable<string> {
   const id = toModelNumber(model);
   const custom = useCustomStore.getState().customs.find(entry => entry.model === id);
+  const { find, names } = useModelStore.getState();
 
-  return custom === undefined ? findCatalogModel(id)?.name ?? useModelStore.getState().names.get(id) ?? null : getCustomName(custom);
+  return custom === undefined ? find?.(id)?.name ?? names.get(id) ?? null : getCustomName(custom);
 }
 
 /**

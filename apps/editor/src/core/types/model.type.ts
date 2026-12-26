@@ -1,6 +1,13 @@
+import type { TNullable } from "@eoussama/core";
 import type { ICatalogModel } from "@satd/catalog";
 
 
+
+/**
+ * @description
+ * Finds a model in the catalog of those people have a name for, by its number. It gives null for one the catalog does not have.
+ */
+export type TFindModel = (model: number) => TNullable<ICatalogModel>;
 
 /**
  * @description
