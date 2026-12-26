@@ -9,9 +9,9 @@ import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { EProperty } from "../../../core/enums/property.enum.ts";
 import { isVehicleNumber } from "../../../core/model/number.helper.ts";
 import { toModelNumber } from "../../../core/preview/command.helper.ts";
-import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
+import { toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { getSharedIgnoredReason } from "../../../core/properties/ignored.helper.ts";
-import { getShared } from "../../../core/properties/mixed.helper.ts";
+import { changeField, getSharedField } from "../../../core/properties/readers.helper.ts";
 import NumberProperty from "../../properties/number-property/NumberProperty.tsx";
 import PropertyRow from "../../properties/property-row/PropertyRow.tsx";
 import PropertySection from "../../properties/property-section/PropertySection.tsx";
@@ -29,6 +29,7 @@ import VehicleColorProperty from "../vehicle-color-property/VehicleColorProperty
  *
  * Only a vehicle has colors, so their fields show while one of the models is a vehicle, and while a TextDraw has a color set
  * that nothing uses, which is then marked. The game wants both: with only one of them set, or none, it is said what it does.
+ * What is selected beside the previews has no part in it: the model of a card is that of its picture, whatever its texts keep.
  * A TextDraw that is no preview has all of this too, and the game reads none of it, which is marked beside the heading.
  *
  * @param props - The selected TextDraws
@@ -48,7 +49,7 @@ function ModelProperties(props: ITextDrawsProps): JSX.Element {
       {shown !== undefined && <ModelView textdraw={shown} />}
 
       <PropertyRow label="Model">
-        <ModelPicker value={getShared(textdraws, NUMBER_FIELDS.model.read)} asks={EAsk.MODEL} onPick={model => changeSelection(NUMBER_FIELDS.model.action, toSetEdit(NUMBER_FIELDS.model, model))} />
+        <ModelPicker value={getSharedField(textdraws, NUMBER_FIELDS.model)} asks={EAsk.MODEL} onPick={model => changeField(NUMBER_FIELDS.model, toSetEdit(NUMBER_FIELDS.model, model))} />
       </PropertyRow>
 
       <PropertyRow label="Number">

@@ -1,13 +1,14 @@
 import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 
-import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
+import type { ITextPropertyProps } from "../../../core/types/props/text-property.props.type.ts";
 
 import { isSpriteFont, MAX_SPRITE_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/model";
 import { useLayoutEffect, useRef } from "react";
 import { TEXT_FIELD } from "../../../core/consts/fields.const.ts";
 import { EAsk } from "../../../core/enums/ask.enum.ts";
-import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
-import { getShared, isMixed } from "../../../core/properties/mixed.helper.ts";
+import { toSetEdit } from "../../../core/properties/edit.helper.ts";
+import { isMixed } from "../../../core/properties/mixed.helper.ts";
+import { changeField, getSharedField, listReaders } from "../../../core/properties/readers.helper.ts";
 import { countSentBytes } from "../../../core/textdraw/sent.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
@@ -33,7 +34,7 @@ let stays = 0;
 
 /**
  * @description
- * The field of the text of the selected TextDraws: several lines tall, and written as a script passes the text,
+ * The field of what the selected texts say, or of the texture the selected sprites name: several lines tall, and written as a script passes the text,
  * so that tokens such as ~r~ stay visible. What is typed applies at once, to every selected TextDraw,
  * and everything typed in one stay in the field is one step.
  *
@@ -56,10 +57,10 @@ let stays = 0;
  * @param props - The text property props
  * @returns The rendered field and its count
  */
-function TextProperty(props: ITextDrawsProps): JSX.Element {
-  const { textdraws } = props;
-  const text = getShared(textdraws, TEXT_FIELD.read);
-  const sprites = textdraws.every(textdraw => isSpriteFont(textdraw.font));
+function TextProperty(props: ITextPropertyProps): JSX.Element {
+  const { textdraws, field: edited = TEXT_FIELD } = props;
+  const text = getSharedField(textdraws, edited);
+  const sprites = listReaders(edited, textdraws).every(textdraw => isSpriteFont(textdraw.font));
   const pickable = useSpriteShelves().length > 0 && sprites;
   const limit = sprites ? MAX_SPRITE_TEXT_LENGTH : MAX_TEXT_LENGTH;
   const length = isMixed(text) ? null : countSentBytes(text);
@@ -85,7 +86,7 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
    * @param typed - The text as the field holds it
    */
   const apply = (typed: string): void => {
-    changeSelection(TEXT_FIELD.action, toSetEdit(TEXT_FIELD, typed.replace(/\r?\n/g, sprites ? "" : LINE_BREAK)), stayRef.current);
+    changeField(edited, toSetEdit(edited, typed.replace(/\r?\n/g, sprites ? "" : LINE_BREAK)), stayRef.current);
   };
 
   /**
@@ -128,7 +129,7 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
     <div className="flex flex-col gap-1">
       <Textarea
         ref={ref}
-        aria-label="Text"
+        aria-label={edited.title}
         spellCheck={false}
         autoComplete="off"
         autoCorrect="off"
@@ -146,7 +147,7 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
 
       <div className="flex items-center justify-between gap-2 text-[0.6875rem] leading-4 text-muted-foreground">
         {pickable
-          ? <SpritePicker text={text} onPick={picked => changeSelection(TEXT_FIELD.action, toSetEdit(TEXT_FIELD, picked))} />
+          ? <SpritePicker text={text} onPick={picked => changeField(edited, toSetEdit(edited, picked))} />
           : <span>{sprites ? "Its library and texture, as LD_SPAC:white" : "Enter types ~n~, a new line"}</span>}
 
         <span data-slot="text-length" className={cn("shrink-0 tabular-nums", length !== null && length > limit && "text-destructive")}>

@@ -6,9 +6,9 @@ import type { INumberPropertyProps } from "../../../core/types/props/number-prop
 
 import { useCallback } from "react";
 import { getSelectedTextDraws } from "../../../core/document/selection.helper.ts";
-import { changeSelection, toSetEdit, updateSelectionGesture } from "../../../core/properties/edit.helper.ts";
-import { getShared } from "../../../core/properties/mixed.helper.ts";
+import { toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { holdNumber, stepNumber } from "../../../core/properties/number.helper.ts";
+import { changeField, getSharedField, updateFieldGesture } from "../../../core/properties/readers.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { followDrag } from "../../../state/stores.helper.ts";
 import NumberField from "../../generic/number-field/NumberField.tsx";
@@ -17,7 +17,7 @@ import NumberField from "../../generic/number-field/NumberField.tsx";
 
 /**
  * @description
- * The field of a number of the selected TextDraws. It shows the number they share, or that they differ,
+ * The field of a number of the selected TextDraws, of those the game reads it for. It shows the number they share, or that they differ,
  * and applies every edit to all of them:
  *
  * - a number that is typed is set on each, as the game holds it, as one step;
@@ -35,8 +35,8 @@ function NumberProperty(props: INumberPropertyProps): JSX.Element {
   const { label, action, step, min, max, integer, read } = field;
 
   const follow = useCallback((show: (value: TShared<number>) => void) => {
-    return followDrag(state => show(getShared(getSelectedTextDraws(state), read)));
-  }, [read]);
+    return followDrag(state => show(getSharedField(getSelectedTextDraws(state), field)));
+  }, [field]);
 
   /**
    * @description
@@ -52,16 +52,16 @@ function NumberProperty(props: INumberPropertyProps): JSX.Element {
       label={label}
       title={title}
       hint={hint}
-      value={getShared(textdraws, read)}
+      value={getSharedField(textdraws, field)}
       follow={follow}
       step={step}
       min={min}
       max={max}
       integer={integer}
-      onSet={value => changeSelection(action, toSetEdit(field, holdNumber(value, field)))}
-      onStep={(delta, burst) => changeSelection(action, add(delta), `${field.title}:${burst}`)}
+      onSet={value => changeField(field, toSetEdit(field, holdNumber(value, field)))}
+      onStep={(delta, burst) => changeField(field, add(delta), `${field.title}:${burst}`)}
       onScrubStart={() => useDocumentStore.getState().beginGesture(action)}
-      onScrub={delta => updateSelectionGesture(add(delta))}
+      onScrub={delta => updateFieldGesture(field, add(delta))}
       onScrubEnd={keep => keep ? useDocumentStore.getState().commitGesture() : useDocumentStore.getState().cancelGesture()}
     />
   );

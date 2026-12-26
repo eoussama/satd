@@ -8,8 +8,9 @@ import { toCssColor } from "../../../core/color/color.helper.ts";
 import { NO_COLOR_HINT } from "../../../core/consts/vehicle.const.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { getPaletteOffset, getVehicleColor } from "../../../core/model/vehicle-color.helper.ts";
-import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
-import { getShared, isMixed } from "../../../core/properties/mixed.helper.ts";
+import { toSetEdit } from "../../../core/properties/edit.helper.ts";
+import { isMixed } from "../../../core/properties/mixed.helper.ts";
+import { changeField, getSharedField } from "../../../core/properties/readers.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import NumberProperty from "../../properties/number-property/NumberProperty.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover.tsx";
@@ -29,7 +30,7 @@ import VehiclePalette from "../vehicle-palette/VehiclePalette.tsx";
  */
 function VehicleColorProperty(props: INumberPropertyProps): JSX.Element {
   const { textdraws, field } = props;
-  const value = getShared(textdraws, field.read);
+  const value = getSharedField(textdraws, field);
   const color = isMixed(value) ? null : getVehicleColor(value);
   const ref = useRef<HTMLButtonElement>(null);
   const label = `Pick ${field.title.toLowerCase()}`;
@@ -59,7 +60,7 @@ function VehicleColorProperty(props: INumberPropertyProps): JSX.Element {
         </Tooltip>
 
         <PopoverContent aria-label={field.title} initialFocus={findFirstFocus} side="left" align="start" sideOffset={({ positioner }) => getPaletteOffset(ref.current?.getBoundingClientRect().left ?? 0, positioner.width)}>
-          <VehiclePalette title={field.title} value={value} onPick={number => changeSelection(field.action, toSetEdit(field, number))} />
+          <VehiclePalette title={field.title} value={value} onPick={number => changeField(field, toSetEdit(field, number))} />
         </PopoverContent>
       </Popover>
 

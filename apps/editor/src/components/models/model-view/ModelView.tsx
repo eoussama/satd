@@ -10,8 +10,8 @@ import { DEGREES_PER_PIXEL, SCROLL_REST, TURN_STEPS, VIEW_OPTIONS } from "../../
 import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
 import { formatModel } from "../../../core/model/number.helper.ts";
 import { countZoomSteps, isView, toTurnEdit, toViewEdit, toZoomEdit } from "../../../core/model/turn.helper.ts";
-import { changeSelection, updateSelectionGesture } from "../../../core/properties/edit.helper.ts";
 import { formatNumber } from "../../../core/properties/number.helper.ts";
+import { changeField, updateFieldGesture } from "../../../core/properties/readers.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { useModelName } from "../../../hooks/model-name.hook.ts";
 import { usePreviewPicture } from "../../../hooks/preview-picture.hook.ts";
@@ -218,7 +218,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
       rest = left;
 
       if (steps !== 0) {
-        changeSelection(NUMBER_FIELDS.zoom.action, toZoomEdit(steps), toRun("zoom", event.timeStamp));
+        changeField(NUMBER_FIELDS.zoom, toZoomEdit(steps), toRun("zoom", event.timeStamp));
       }
     };
 
@@ -276,7 +276,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
 
     const turn: ITurn = event.shiftKey ? { across: 0, down: 0, roll: across } : { across, down, roll: 0 };
 
-    updateSelectionGesture(toTurnEdit(turn));
+    updateFieldGesture(NUMBER_FIELDS.rotationX, toTurnEdit(turn));
   };
 
   /**
@@ -313,10 +313,10 @@ function ModelView(props: IModelViewProps): JSX.Element {
     if (arrow !== undefined) {
       const size = TURN_STEPS[event.shiftKey ? 1 : 0];
 
-      changeSelection(action, toTurnEdit({ across: arrow[0] * size, down: arrow[1] * size, roll: 0 }), toRun("turn", event.timeStamp));
+      changeField(NUMBER_FIELDS.rotationX, toTurnEdit({ across: arrow[0] * size, down: arrow[1] * size, roll: 0 }), toRun("turn", event.timeStamp));
     }
     else if (steps !== undefined) {
-      changeSelection(NUMBER_FIELDS.zoom.action, toZoomEdit(steps), toRun("zoom", event.timeStamp));
+      changeField(NUMBER_FIELDS.zoom, toZoomEdit(steps), toRun("zoom", event.timeStamp));
     }
   };
 
@@ -383,7 +383,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
                   aria-label={`${label}, ${title.toLowerCase()}`}
                   aria-pressed={isView(rotation, view)}
                   className="w-full px-1 aria-pressed:border-primary aria-pressed:bg-accent"
-                  onClick={() => changeSelection(action, toViewEdit(view))}
+                  onClick={() => changeField(NUMBER_FIELDS.rotationX, toViewEdit(view))}
                 />
               )}
             >

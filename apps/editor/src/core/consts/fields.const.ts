@@ -2,7 +2,8 @@ import type { ITextDraw, TAlignment, TFont } from "@satd/model";
 
 import type { IField, INumberField, TColorField, TToggleField } from "../types/property.type.ts";
 
-import { EFont } from "@satd/model";
+import { EFont, isSpriteFont, isTextFont } from "@satd/model";
+import { EProperty } from "../enums/property.enum.ts";
 
 
 
@@ -51,6 +52,7 @@ function withPreview(textdraw: ITextDraw, preview: Partial<ITextDraw["preview"]>
  */
 export const NUMBER_FIELDS = {
   positionX: {
+    property: EProperty.POSITION,
     label: "X",
     title: "Position X",
     action: "Move",
@@ -59,6 +61,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, x) => ({ ...textdraw, position: { ...textdraw.position, x } }),
   },
   positionY: {
+    property: EProperty.POSITION,
     label: "Y",
     title: "Position Y",
     action: "Move",
@@ -67,6 +70,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, y) => ({ ...textdraw, position: { ...textdraw.position, y } }),
   },
   letterX: {
+    property: EProperty.LETTER_SIZE,
     label: "X",
     title: "Letter size X",
     action: "Change letter size",
@@ -75,6 +79,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, x) => ({ ...textdraw, letterSize: { ...textdraw.letterSize, x } }),
   },
   letterY: {
+    property: EProperty.LETTER_SIZE,
     label: "Y",
     title: "Letter size Y",
     action: "Change letter size",
@@ -83,6 +88,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, y) => ({ ...textdraw, letterSize: { ...textdraw.letterSize, y } }),
   },
   sizeX: {
+    property: EProperty.TEXT_SIZE,
     label: "X",
     title: "Text size X",
     action: "Change text size",
@@ -91,6 +97,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, x) => ({ ...textdraw, textSize: { ...textdraw.textSize, x } }),
   },
   sizeY: {
+    property: EProperty.TEXT_SIZE,
     label: "Y",
     title: "Text size Y",
     action: "Change text size",
@@ -99,6 +106,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, y) => ({ ...textdraw, textSize: { ...textdraw.textSize, y } }),
   },
   outline: {
+    property: EProperty.OUTLINE,
     label: "O",
     title: "Outline",
     action: "Change outline",
@@ -108,6 +116,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, outline) => ({ ...textdraw, outline }),
   },
   shadow: {
+    property: EProperty.SHADOW,
     label: "S",
     title: "Shadow",
     action: "Change shadow",
@@ -117,6 +126,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, shadow) => ({ ...textdraw, shadow }),
   },
   model: {
+    property: EProperty.PREVIEW,
     label: "ID",
     title: "Model number",
     action: "Change model",
@@ -126,6 +136,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, model) => withPreview(textdraw, { model }),
   },
   rotationX: {
+    property: EProperty.PREVIEW,
     label: "X",
     title: "Rotation X",
     action: "Rotate model",
@@ -134,6 +145,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, x) => withPreview(textdraw, { rotation: { ...textdraw.preview.rotation, x } }),
   },
   rotationY: {
+    property: EProperty.PREVIEW,
     label: "Y",
     title: "Rotation Y",
     action: "Rotate model",
@@ -142,6 +154,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, y) => withPreview(textdraw, { rotation: { ...textdraw.preview.rotation, y } }),
   },
   rotationZ: {
+    property: EProperty.PREVIEW,
     label: "Z",
     title: "Rotation Z",
     action: "Rotate model",
@@ -150,6 +163,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, z) => withPreview(textdraw, { rotation: { ...textdraw.preview.rotation, z } }),
   },
   zoom: {
+    property: EProperty.PREVIEW,
     label: "×",
     title: "Zoom",
     action: "Zoom model",
@@ -158,6 +172,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, zoom) => withPreview(textdraw, { zoom }),
   },
   vehicleColor1: {
+    property: EProperty.VEHICLE_COLORS,
     label: "1",
     title: "Vehicle color 1",
     action: "Change vehicle color",
@@ -167,6 +182,7 @@ export const NUMBER_FIELDS = {
     write: (textdraw, color) => withPreview(textdraw, { vehicleColors: [color, textdraw.preview.vehicleColors[1]] }),
   },
   vehicleColor2: {
+    property: EProperty.VEHICLE_COLORS,
     label: "2",
     title: "Vehicle color 2",
     action: "Change vehicle color",
@@ -183,18 +199,21 @@ export const NUMBER_FIELDS = {
  */
 export const COLOR_FIELDS = {
   color: {
+    property: EProperty.COLOR,
     title: "Color",
     action: "Change color",
     read: textdraw => textdraw.color,
     write: (textdraw, color) => ({ ...textdraw, color }),
   },
   boxColor: {
+    property: EProperty.BOX_COLOR,
     title: "Box color",
     action: "Change box color",
     read: textdraw => textdraw.boxColor,
     write: (textdraw, boxColor) => ({ ...textdraw, boxColor }),
   },
   backgroundColor: {
+    property: EProperty.BACKGROUND_COLOR,
     title: "Background color",
     action: "Change background color",
     read: textdraw => textdraw.backgroundColor,
@@ -208,18 +227,21 @@ export const COLOR_FIELDS = {
  */
 export const TOGGLE_FIELDS = {
   useBox: {
+    property: EProperty.USE_BOX,
     title: "Use box",
     action: "Toggle box",
     read: textdraw => textdraw.useBox,
     write: (textdraw, useBox) => ({ ...textdraw, useBox }),
   },
   proportional: {
+    property: EProperty.PROPORTIONAL,
     title: "Proportional",
     action: "Toggle proportional",
     read: textdraw => textdraw.proportional,
     write: (textdraw, proportional) => ({ ...textdraw, proportional }),
   },
   selectable: {
+    property: EProperty.SELECTABLE,
     title: "Selectable",
     action: "Toggle selectable",
     read: textdraw => textdraw.selectable,
@@ -229,9 +251,11 @@ export const TOGGLE_FIELDS = {
 
 /**
  * @description
- * The text of a TextDraw, as the panel edits it
+ * What a text says, as the panel edits it. While nothing but sprites is selected it is the texture they name, which is their text.
  */
 export const TEXT_FIELD: IField<string> = {
+  property: EProperty.TEXT,
+  isOf: textdraw => isTextFont(textdraw.font),
   title: "Text",
   action: "Edit text",
   read: textdraw => textdraw.text,
@@ -240,9 +264,21 @@ export const TEXT_FIELD: IField<string> = {
 
 /**
  * @description
+ * The texture a sprite names with its text, as the panel edits it beside what the texts selected with it say
+ */
+export const TEXTURE_FIELD: IField<string> = {
+  ...TEXT_FIELD,
+  isOf: textdraw => isSpriteFont(textdraw.font),
+  title: "Texture",
+  action: "Change sprite",
+};
+
+/**
+ * @description
  * The font of a TextDraw, as the panel edits it
  */
 export const FONT_FIELD: IField<TFont> = {
+  property: EProperty.FONT,
   title: "Font",
   action: "Change font",
   read: textdraw => textdraw.font,
@@ -254,6 +290,7 @@ export const FONT_FIELD: IField<TFont> = {
  * The alignment of a TextDraw, as the panel edits it
  */
 export const ALIGNMENT_FIELD: IField<TAlignment> = {
+  property: EProperty.ALIGNMENT,
   title: "Alignment",
   action: "Align",
   read: textdraw => textdraw.alignment,

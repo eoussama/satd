@@ -195,6 +195,47 @@ describe("the selection properties", () => {
     });
   });
 
+  describe("a card of a model preview, a sprite and its texts", () => {
+    const CARD = [
+      { id: "car", font: EFont.PREVIEW, preview: { model: 411, rotation: { x: -15, y: 0, z: -35 }, vehicleColors: [3, 1] as const } },
+      { id: "icon", font: EFont.SPRITE, text: "hud:radardisc" },
+      { id: "name", text: "Infernus", letterSize: { x: 0.3, y: 1.2 } },
+      { id: "price", text: "$95,000", letterSize: { x: 0.3, y: 1.2 } },
+    ];
+
+    it("should have the values each kind has alone be those of that kind, and only what differs in it Mixed", () => {
+      properties(...CARD);
+
+      const value = (name: string): string => screen.getByRole<HTMLInputElement>("spinbutton", { name }).value;
+
+      expect(["Model number", "Rotation X", "Rotation Z", "Vehicle color 1", "Vehicle color 2"].map(value)).toEqual(["411", "-15", "-35", "3", "1"]);
+      expect(["Letter size X", "Letter size Y"].map(value)).toEqual(["0.3", "1.2"]);
+      expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Text" }).placeholder).toBe("Mixed");
+      expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Texture" }).value).toBe("hud:radardisc");
+    });
+
+    it("should change the ones that have the value alone", () => {
+      properties(...CARD);
+
+      const model = screen.getByRole("spinbutton", { name: "Model number" });
+
+      fireEvent.change(model, { target: { value: "415" } });
+      fireEvent.keyDown(model, { key: "Enter" });
+      fireEvent.change(screen.getByRole("textbox", { name: "Texture" }), { target: { value: "hud:radar_race" } });
+      fireEvent.change(screen.getByRole("textbox", { name: "Text" }), { target: { value: "Sold" } });
+
+      expect(textdraws().map(textdraw => textdraw.preview.model)).toEqual([415, 0, 0, 0]);
+      expect(textdraws().slice(1).map(textdraw => textdraw.text)).toEqual(["hud:radar_race", "Sold", "Sold"]);
+    });
+
+    it("should have no texture of its own beside the text while only sprites are selected", () => {
+      properties({ id: "icon", font: EFont.SPRITE, text: "hud:radardisc" });
+
+      expect(screen.queryByRole("textbox", { name: "Texture" })).toBeNull();
+      expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Text" }).value).toBe("hud:radardisc");
+    });
+  });
+
   describe("the text size", () => {
     it("should be a right edge and the height of a click for text aligned to the left", () => {
       properties({ id: "a" });

@@ -7,8 +7,8 @@ import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.
 import { EAlignment } from "@satd/model";
 import { TextAlignCenter, TextAlignEnd, TextAlignStart } from "lucide-react";
 import { ALIGNMENT_FIELD } from "../../../core/consts/fields.const.ts";
-import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
-import { getShared } from "../../../core/properties/mixed.helper.ts";
+import { toSetEdit } from "../../../core/properties/edit.helper.ts";
+import { changeField, getSharedField } from "../../../core/properties/readers.helper.ts";
 import { ToggleGroup, ToggleGroupItem } from "../../ui/toggle-group.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
@@ -26,7 +26,7 @@ const ALIGNMENTS: ReadonlyArray<readonly [TAlignment, string, LucideIcon]> = [
 
 /**
  * @description
- * The alignment of the selected TextDraws: three buttons, of which the one of the side they are all aligned to is pressed.
+ * The alignment of the selected TextDraws that are text: three buttons, of which the one of the side they are all aligned to is pressed.
  * None is pressed when they differ. A click on a side aligns them all to it, as one step,
  * and a click on the side that is pressed changes nothing: text is always aligned to a side.
  *
@@ -34,7 +34,7 @@ const ALIGNMENTS: ReadonlyArray<readonly [TAlignment, string, LucideIcon]> = [
  * @returns The rendered buttons
  */
 function AlignmentProperty(props: ITextDrawsProps): JSX.Element {
-  const alignment = getShared(props.textdraws, ALIGNMENT_FIELD.read);
+  const alignment = getSharedField(props.textdraws, ALIGNMENT_FIELD);
 
   /**
    * @description
@@ -46,7 +46,7 @@ function AlignmentProperty(props: ITextDrawsProps): JSX.Element {
     const [value] = ALIGNMENTS.find(([side]) => String(side) === pressed[0]) ?? [];
 
     if (value !== undefined) {
-      changeSelection(ALIGNMENT_FIELD.action, toSetEdit(ALIGNMENT_FIELD, value));
+      changeField(ALIGNMENT_FIELD, toSetEdit(ALIGNMENT_FIELD, value));
     }
   };
 

@@ -1,5 +1,6 @@
 import type { ITextDraw, TColor } from "@satd/model";
 
+import type { TProperty } from "../enums/property.enum.ts";
 import type { INumberLimits } from "./number.type.ts";
 
 
@@ -9,6 +10,22 @@ import type { INumberLimits } from "./number.type.ts";
  * One value of a TextDraw as a field edits it: what the field is called, what a change of it is called, and how it is read and written
  */
 export interface IField<T> {
+
+  /**
+   * @description
+   * The property the value is of, which says whether the game reads it for a TextDraw
+   */
+  readonly property: TProperty;
+
+  /**
+   * @description
+   * Check if the value is one of a TextDraw of this kind, where the property is two things: what a text says, and the texture a sprite names.
+   * It is one of every kind that reads the property unless given.
+   *
+   * @param textdraw - The TextDraw
+   * @returns True if it is, false otherwise
+   */
+  readonly isOf?: (textdraw: ITextDraw) => boolean;
 
   /**
    * @description

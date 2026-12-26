@@ -262,4 +262,23 @@ describe("the properties in the command menu", () => {
     expect(Object.keys(toPropertyControls()).sort()).toEqual(Object.values(EProperty).sort());
     expect(Object.values(toPropertyControls()).every(controls => controls.length > 0)).toBe(true);
   });
+
+  describe("of a picture and its texts together", () => {
+    beforeEach(() => fillDocument({ id: "car", font: EFont.PREVIEW, preview: { model: 411 } }, { id: "icon", font: EFont.SPRITE, text: "hud:radardisc" }, { id: "name", text: "Infernus" }));
+
+    it("should be what those have that the game reads it for, and be set on them alone", () => {
+      useDocumentStore.getState().select(["car", "icon", "name"]);
+
+      expect(toControlItem(control("model")).value).toMatch(/411/);
+      expect(toControlItem(control("texture"))).toMatchObject({ value: "hud:radardisc", problem: null });
+      expect(toControlItem(control("text")).value).toBe("Infernus");
+
+      set("model", "415");
+      set("texture", "hud:radar_race");
+      set("text", "Cheetah");
+
+      expect(["car", "icon", "name"].map(id => readTextDraw(id).preview.model)).toEqual([415, 0, 0]);
+      expect(["icon", "name"].map(id => readTextDraw(id).text)).toEqual(["hud:radar_race", "Cheetah"]);
+    });
+  });
 });

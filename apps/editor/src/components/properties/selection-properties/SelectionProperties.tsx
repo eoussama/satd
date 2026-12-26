@@ -5,9 +5,9 @@ import type { JSX } from "react";
 import type { TProperty } from "../../../core/enums/property.enum.ts";
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
-import { isPreviewFont, isTextFont } from "@satd/model";
+import { isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { CopyPlus, Trash2 } from "lucide-react";
-import { COLOR_FIELDS, FONT_FIELD, NUMBER_FIELDS, TOGGLE_FIELDS } from "../../../core/consts/fields.const.ts";
+import { COLOR_FIELDS, FONT_FIELD, NUMBER_FIELDS, TEXTURE_FIELD, TOGGLE_FIELDS } from "../../../core/consts/fields.const.ts";
 import { KINDS } from "../../../core/consts/kind.const.ts";
 import { FONT_OPTIONS, SCOPE_OPTIONS } from "../../../core/consts/options.const.ts";
 import { SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
@@ -46,7 +46,7 @@ import ToggleProperty from "../toggle-property/ToggleProperty.tsx";
  *   A name too long for the panel is cut, and whole in its tooltip, and the kind stays beside it.
  * - Under it, while several are selected, the bar that arranges them.
  * - Identity: the name, the scope, and the font, which is also the kind.
- * - Text: the text as a script passes it.
+ * - Text: the text as a script passes it, and beside it, while texts and sprites are selected together, the texture the sprites name with theirs.
  * - Layout: the position, the letter size and the alignment.
  * - Text size: its two values, each called by what it means for the alignment and the font of what is selected,
  *   a right edge, a width or a height, and whether a click is taken, which the text size places.
@@ -56,6 +56,7 @@ import ToggleProperty from "../toggle-property/ToggleProperty.tsx";
  *   It comes right after the identity for a model preview, which is about nothing else, and last for anything else.
  *
  * A value several TextDraws share shows, values that differ show as Mixed, and an edit applies to all of them.
+ * A property the game reads for some of what is selected and not for the rest is that of those alone: the letter size is the one of the texts.
  * A property the game does not read for what is selected is left out, or marked as ignored, with why, when the settings
  * have it shown. It can then still be edited.
  *
@@ -68,6 +69,7 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
   const kind = getShared(textdraws, getTextDrawKind);
   const size = getSharedTextSizeMeaning(textdraws);
   const hasText = textdraws.some(textdraw => isTextFont(textdraw.font));
+  const hasSprites = textdraws.some(textdraw => isSpriteFont(textdraw.font));
   // What a model preview is about comes first where there is one, and last where nothing reads it.
   const isPreview = textdraws.some(textdraw => isPreviewFont(textdraw.font));
   const subject = textdraws.length === 1 && first !== undefined ? first.name : `${textdraws.length} TextDraws`;
@@ -144,6 +146,12 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
       <PropertySection title="Text" ignored={ignored(EProperty.TEXT)}>
         <TextProperty textdraws={textdraws} />
       </PropertySection>
+
+      {hasText && hasSprites && (
+        <PropertySection title="Texture">
+          <TextProperty textdraws={textdraws} field={TEXTURE_FIELD} />
+        </PropertySection>
+      )}
 
       <PropertySection title="Layout">
         <PropertyRow label="Position">

@@ -1,5 +1,4 @@
 import type { TNullable } from "@eoussama/core";
-import type { ITextDraw } from "@satd/model";
 
 import type { TProperty } from "../enums/property.enum.ts";
 import type { TTextDrawEdit } from "../properties/edit.helper.ts";
@@ -11,7 +10,7 @@ import { VEHICLE_COLORS } from "@satd/catalog";
 import { EAlignment, isSpriteFont } from "@satd/model";
 
 import { useDocumentStore } from "../../state/document.state.ts";
-import { ALIGNMENT_FIELD, COLOR_FIELDS, FONT_FIELD, NUMBER_FIELDS, TEXT_FIELD, TOGGLE_FIELDS } from "../consts/fields.const.ts";
+import { ALIGNMENT_FIELD, COLOR_FIELDS, FONT_FIELD, NUMBER_FIELDS, TEXT_FIELD, TEXTURE_FIELD, TOGGLE_FIELDS } from "../consts/fields.const.ts";
 import { VIEW_OPTIONS } from "../consts/model-view.const.ts";
 import { FONT_OPTIONS, SCOPE_OPTIONS } from "../consts/options.const.ts";
 import { SCOPE_TITLES } from "../consts/scope.const.ts";
@@ -26,11 +25,12 @@ import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
 import { isView, toViewEdit } from "../model/turn.helper.ts";
 import { getVehicleColor } from "../model/vehicle-color.helper.ts";
-import { changeSelection, toSetEdit, updateSelectionGesture } from "../properties/edit.helper.ts";
+import { toSetEdit } from "../properties/edit.helper.ts";
 import { getSharedIgnoredReason } from "../properties/ignored.helper.ts";
 import { getSharedTextSizeMeaning } from "../properties/meaning.helper.ts";
-import { getShared, isMixed } from "../properties/mixed.helper.ts";
+import { isMixed } from "../properties/mixed.helper.ts";
 import { clampNumber, holdNumber } from "../properties/number.helper.ts";
+import { changeField, getSharedField, updateFieldGesture } from "../properties/readers.helper.ts";
 import { checkName } from "../textdraw/name.helper.ts";
 import { toModelOptions, toSpriteOptions } from "./library.helper.ts";
 import { readMenuSettings, readSelected, toDocumentTrial } from "./trial.helper.ts";
@@ -58,13 +58,13 @@ type TPropertyInit = Pick<TMenuControl, "rare" | "title" | "words">;
 
 /**
  * @description
- * Read a value the selected TextDraws share
+ * Read a value the selected TextDraws share, of those the game reads it for, as the properties show it
  *
- * @param read - Reads the value from a TextDraw
+ * @param field - The value, as the properties edit it
  * @returns The value, or null when it differs among them or nothing is selected
  */
-function readShared<T>(read: (textdraw: ITextDraw) => T): TNullable<T> {
-  const value = getShared(readSelected(), read);
+function readShared<T>(field: Pick<IField<T>, "isOf" | "property" | "read">): TNullable<T> {
+  const value = getSharedField(readSelected(), field);
 
   return isMixed(value) ? null : value;
 }
@@ -73,11 +73,11 @@ function readShared<T>(read: (textdraw: ITextDraw) => T): TNullable<T> {
  * @description
  * Read which of the values of a choice the selected TextDraws share
  *
- * @param read - Reads the value from a TextDraw
+ * @param field - The value, as the properties edit it
  * @returns What tells the value from the others, or null when it differs among them or nothing is selected
  */
-function readOption(read: (textdraw: ITextDraw) => number | string): TNullable<string> {
-  const value = readShared(read);
+function readOption(field: Pick<IField<number | string>, "isOf" | "property" | "read">): TNullable<string> {
+  const value = readShared(field);
 
   return value === null ? null : String(value);
 }
@@ -149,9 +149,9 @@ function toNumbers(property: TProperty, id: string, init: TPropertyInit & Pick<I
     example: init.example,
     parts: fields.map(([label, field]) => ({ label, limits: field })),
     offers: offers.map(value => ({ values: [value] })),
-    read: () => fields.map(([, field]) => readShared(field.read)),
-    write: values => changeSelection(first[1].action, toEdit(values)),
-    show: values => updateSelectionGesture(toEdit(values)),
+    read: () => fields.map(([, field]) => readShared(field)),
+    write: values => changeField(first[1], toEdit(values)),
+    show: values => updateFieldGesture(first[1], toEdit(values)),
     trial: toDocumentTrial(first[1].action),
   };
 }
@@ -169,9 +169,9 @@ function toColor(property: TProperty, field: TColorField, words: string): IMenuC
   return {
     ...toBase(property, property, { title: field.title, words }),
     kind: EMenuControl.COLOR,
-    read: () => readShared(field.read),
-    write: color => changeSelection(field.action, toSetEdit(field, color)),
-    show: color => updateSelectionGesture(toSetEdit(field, color)),
+    read: () => readShared(field),
+    write: color => changeField(field, toSetEdit(field, color)),
+    show: color => updateFieldGesture(field, toSetEdit(field, color)),
     trial: toDocumentTrial(field.action),
   };
 }
@@ -190,8 +190,8 @@ function toSwitch(property: TProperty, field: TToggleField, title: string, words
   return {
     ...toBase(property, property, { title, words }),
     kind: EMenuControl.SWITCH,
-    read: () => readShared(field.read),
-    write: isOn => changeSelection(field.action, toSetEdit(field, isOn)),
+    read: () => readShared(field),
+    write: isOn => changeField(field, toSetEdit(field, isOn)),
   };
 }
 
@@ -208,8 +208,8 @@ function toOption<T extends number | string>(field: IField<T>, value: T, option:
   return {
     id: String(value),
     ...option,
-    set: () => changeSelection(field.action, toSetEdit(field, value)),
-    show: () => updateSelectionGesture(toSetEdit(field, value)),
+    set: () => changeField(field, toSetEdit(field, value)),
+    show: () => updateFieldGesture(field, toSetEdit(field, value)),
   };
 }
 
@@ -279,9 +279,9 @@ function toVehicleColor(field: INumberField): IMenuChoice {
     kind: EMenuControl.CHOICE,
     placeholder: "Search by number",
     options: () => options,
-    read: () => readOption(field.read),
+    read: () => readOption(field),
     describe: () => {
-      const number = readShared(field.read);
+      const number = readShared(field);
 
       return number === null ? "Mixed" : number === NO_VEHICLE_COLOR ? "None" : String(number);
     },
@@ -305,12 +305,12 @@ const MODEL_CONTROL: IMenuChoice = {
   kind: EMenuControl.CHOICE,
   placeholder: "Search by name or number",
   options: toModelOptions(
-    model => changeSelection(NUMBER_FIELDS.model.action, toSetEdit(NUMBER_FIELDS.model, model)),
-    model => updateSelectionGesture(toSetEdit(NUMBER_FIELDS.model, model)),
+    model => changeField(NUMBER_FIELDS.model, toSetEdit(NUMBER_FIELDS.model, model)),
+    model => updateFieldGesture(NUMBER_FIELDS.model, toSetEdit(NUMBER_FIELDS.model, model)),
   ),
-  read: () => readOption(NUMBER_FIELDS.model.read),
+  read: () => readOption(NUMBER_FIELDS.model),
   describe: () => {
-    const model = readShared(NUMBER_FIELDS.model.read);
+    const model = readShared(NUMBER_FIELDS.model);
 
     return model === null ? "Mixed" : formatModel(model, getModelName(model));
   },
@@ -329,16 +329,16 @@ const TEXTURE_CONTROL: IMenuChoice = {
   problem: () => {
     const textdraws = readSelected();
 
-    return textdraws.length === 0 ? NOTHING_SELECTED : textdraws.every(textdraw => isSpriteFont(textdraw.font)) ? null : "Only a sprite has a texture";
+    return textdraws.length === 0 ? NOTHING_SELECTED : textdraws.some(textdraw => isSpriteFont(textdraw.font)) ? null : "Only a sprite has a texture";
   },
   options: toSpriteOptions(
-    text => changeSelection(TEXT_FIELD.action, toSetEdit(TEXT_FIELD, text)),
-    text => updateSelectionGesture(toSetEdit(TEXT_FIELD, text)),
+    text => changeField(TEXTURE_FIELD, toSetEdit(TEXTURE_FIELD, text)),
+    text => updateFieldGesture(TEXTURE_FIELD, toSetEdit(TEXTURE_FIELD, text)),
   ),
-  read: () => readShared(TEXT_FIELD.read),
-  describe: () => readShared(TEXT_FIELD.read) ?? "Mixed",
-  take: text => /^\s*[^\s:]+:[^\s:]+\s*$/.test(text) ? toOption(TEXT_FIELD, text.trim(), { label: text.trim() }) : null,
-  trial: toDocumentTrial(TEXT_FIELD.action),
+  read: () => readShared(TEXTURE_FIELD),
+  describe: () => readShared(TEXTURE_FIELD) ?? "Mixed",
+  take: text => /^\s*[^\s:]+:[^\s:]+\s*$/.test(text) ? toOption(TEXTURE_FIELD, text.trim(), { label: text.trim() }) : null,
+  trial: toDocumentTrial(TEXTURE_FIELD.action),
 };
 
 /**
@@ -351,10 +351,10 @@ const VIEW_CONTROL: IMenuChoice = {
   options: () => VIEW_OPTIONS.map(([view, label]) => ({
     id: view,
     label,
-    set: () => changeSelection(NUMBER_FIELDS.rotationX.action, toViewEdit(view)),
-    show: () => updateSelectionGesture(toViewEdit(view)),
+    set: () => changeField(NUMBER_FIELDS.rotationX, toViewEdit(view)),
+    show: () => updateFieldGesture(NUMBER_FIELDS.rotationX, toViewEdit(view)),
   })),
-  read: () => VIEW_OPTIONS.find(([view]) => readShared(textdraw => isView(textdraw.preview.rotation, view)) === true)?.[0] ?? null,
+  read: () => VIEW_OPTIONS.find(([view]) => readShared({ property: EProperty.PREVIEW, read: textdraw => isView(textdraw.preview.rotation, view) }) === true)?.[0] ?? null,
   describe: () => "",
   trial: toDocumentTrial(NUMBER_FIELDS.rotationX.action),
 };
@@ -371,7 +371,7 @@ const NAME_CONTROL: IMenuText = {
 
     return length === 0 ? NOTHING_SELECTED : length > 1 ? "A name is given to one TextDraw" : null;
   },
-  read: () => readShared(textdraw => textdraw.name),
+  read: () => readShared({ property: EProperty.NAME, read: textdraw => textdraw.name }),
   check: (name) => {
     const [textdraw] = readSelected();
 
@@ -402,7 +402,7 @@ const SCOPE_CONTROL: IMenuChoice = {
       change(`Make ${SCOPE_TITLES[value].toLowerCase()}`, document => setScope(document, selection, value));
     },
   })),
-  read: () => readOption(textdraw => textdraw.scope),
+  read: () => readOption({ property: EProperty.SCOPE, read: textdraw => textdraw.scope }),
 };
 
 /**
@@ -412,9 +412,9 @@ const SCOPE_CONTROL: IMenuChoice = {
 const TEXT_CONTROL: IMenuText = {
   ...toBase(EProperty.TEXT, EProperty.TEXT, { title: "Text", words: "string, content, words, letters" }),
   kind: EMenuControl.TEXT,
-  read: () => readShared(TEXT_FIELD.read),
-  write: text => changeSelection(TEXT_FIELD.action, toSetEdit(TEXT_FIELD, text)),
-  show: text => updateSelectionGesture(toSetEdit(TEXT_FIELD, text)),
+  read: () => readShared(TEXT_FIELD),
+  write: text => changeField(TEXT_FIELD, toSetEdit(TEXT_FIELD, text)),
+  show: text => updateFieldGesture(TEXT_FIELD, toSetEdit(TEXT_FIELD, text)),
   trial: toDocumentTrial(TEXT_FIELD.action),
 };
 
@@ -438,7 +438,7 @@ export function toPropertyControls(): Readonly<Record<TProperty, ReadonlyArray<T
       kind: EMenuControl.CHOICE,
       placeholder: "Search the fonts",
       options: () => FONTS,
-      read: () => readOption(FONT_FIELD.read),
+      read: () => readOption(FONT_FIELD),
       trial: toDocumentTrial(FONT_FIELD.action),
     }],
     [EProperty.TEXT]: [TEXT_CONTROL, TEXTURE_CONTROL],
@@ -461,7 +461,7 @@ export function toPropertyControls(): Readonly<Record<TProperty, ReadonlyArray<T
       ...toBase(EProperty.ALIGNMENT, EProperty.ALIGNMENT, { title: ALIGNMENT_FIELD.title, words: "align the text, justify" }),
       kind: EMenuControl.CHOICE,
       options: () => ALIGNMENTS,
-      read: () => readOption(ALIGNMENT_FIELD.read),
+      read: () => readOption(ALIGNMENT_FIELD),
       trial: toDocumentTrial(ALIGNMENT_FIELD.action),
     }],
     [EProperty.COLOR]: [toColor(EProperty.COLOR, COLOR_FIELDS.color, "text color, tint, fill")],
