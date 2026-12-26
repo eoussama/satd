@@ -50,7 +50,7 @@ function SaveStatus(): JSX.Element {
         <TooltipTrigger
           render={actionable
             ? <Button variant="ghost" size="sm" aria-description={`${hint} Click to save a file.`} className={cn("gap-1 px-1.5 font-normal", color)} onClick={() => void runCommand(ECommand.SAVE_FILE)} />
-            : <p role="note" tabIndex={0} aria-label={text} aria-description={hint} className="flex h-6 items-center gap-1 rounded-md px-1.5 focus-frame" />}
+            : <span role="note" tabIndex={0} aria-label={text} aria-description={hint} className="flex h-6 items-center gap-1 rounded-md px-1.5 focus-frame" />}
         >
           <Icon className={cn("size-3.5 shrink-0", tone === ESaveTone.BUSY && "animate-spin")} />
           <span data-slot="save-status" data-tone={tone} className="max-w-72 truncate">{text}</span>

@@ -98,7 +98,7 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
       <div className="flex h-9 shrink-0 items-center gap-2 border-b pr-2 pl-3">
         {!isMixed(kind) && <KindIcon kind={kind} className="size-3.5 shrink-0 text-muted-foreground" />}
 
-        <p className="flex min-w-0 flex-1 items-baseline text-xs font-medium">
+        <div className="flex min-w-0 flex-1 items-baseline text-xs font-medium">
           <span className="truncate" title={subject}>{subject}</span>
 
           {!isMixed(kind) && (
@@ -107,7 +107,7 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
               <span className="ml-1.5 shrink-0 font-normal text-muted-foreground">{KINDS[kind].title}</span>
             </>
           )}
-        </p>
+        </div>
 
         <CommandButton command={ECommand.DUPLICATE} small align={ESide.RIGHT}>
           <CopyPlus />

@@ -25,8 +25,8 @@ import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 function SelectionStatus(): TNullable<JSX.Element> {
   const textdraws = useSelectedTextDraws();
   const layout = useScreenLayout();
-  const unitsRef = useRef<HTMLParagraphElement>(null);
-  const pixelsRef = useRef<HTMLParagraphElement>(null);
+  const unitsRef = useRef<HTMLSpanElement>(null);
+  const pixelsRef = useRef<HTMLSpanElement>(null);
   const size = describeSize(textdraws, layout);
   const [first] = textdraws;
 
@@ -46,15 +46,15 @@ function SelectionStatus(): TNullable<JSX.Element> {
   return (
     <div className="ml-2 flex min-w-0 items-center gap-3 max-md:hidden">
       {textdraws.length === 1 && (
-        <p title="Selection" className="flex min-w-0 items-center gap-1.5 text-foreground">
+        <span title="Selection" className="flex min-w-0 items-center gap-1.5 text-foreground">
           <KindIcon kind={getTextDrawKind(first)} className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="max-w-32 truncate">{first.name}</span>
-        </p>
+        </span>
       )}
 
-      <p ref={unitsRef} title="Size of the selection, in canvas units" className="shrink-0 text-foreground">{`${size.units} units`}</p>
+      <span ref={unitsRef} title="Size of the selection, in canvas units" className="shrink-0 text-foreground">{`${size.units} units`}</span>
       <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-border max-xl:hidden" />
-      <p ref={pixelsRef} title="Size of the selection, in pixels of the target screen" className="shrink-0 max-xl:hidden">{size.pixels}</p>
+      <span ref={pixelsRef} title="Size of the selection, in pixels of the target screen" className="shrink-0 max-xl:hidden">{size.pixels}</span>
     </div>
   );
 }

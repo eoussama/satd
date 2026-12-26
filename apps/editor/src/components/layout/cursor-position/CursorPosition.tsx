@@ -61,7 +61,7 @@ function CursorPosition(): TNullable<JSX.Element> {
 
   return (
     <>
-      <p title="Cursor position, in canvas units" className="flex gap-2 max-md:hidden">
+      <span title="Cursor position, in canvas units" className="flex gap-2 max-md:hidden">
         <span>
           {"X "}
           <span ref={xRef} className="text-foreground" />
@@ -73,11 +73,11 @@ function CursorPosition(): TNullable<JSX.Element> {
         </span>
 
         <span>{" units"}</span>
-      </p>
+      </span>
 
       <span aria-hidden="true" className="-mx-1 h-3.5 w-px bg-border max-xl:hidden" />
 
-      <p title="Cursor position, in pixels of the target screen" className="flex gap-2 max-xl:hidden">
+      <span title="Cursor position, in pixels of the target screen" className="flex gap-2 max-xl:hidden">
         <span>
           {"X "}
           <span ref={pixelXRef} />
@@ -89,7 +89,7 @@ function CursorPosition(): TNullable<JSX.Element> {
         </span>
 
         <span>{" px"}</span>
-      </p>
+      </span>
     </>
   );
 }

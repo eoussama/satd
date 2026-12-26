@@ -15,6 +15,7 @@ import ViewStatus from "../view-status/ViewStatus.tsx";
  * and how many of them are selected, how many issues it has, whether everything is saved, and what is selected and how large it is,
  * and at its other end where the pointer is on the game's screen, which view the stage shows, and the version of the editor.
  * The zoom is not among them: the top bar shows it, where it is changed too.
+ * What it says is no paragraph, so that whoever has the browser put more room between those still has the words within the bar.
  * Nothing in it breaks onto a second line, however long a number gets. In a narrow window it scrolls sideways.
  *
  * @returns The rendered status bar
@@ -28,7 +29,7 @@ function StatusBar(): JSX.Element {
     <footer data-area="status-bar" className="box-content flex h-6 shrink-0 items-center justify-between gap-4 border-t bg-panel px-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums max-sm:h-auto max-sm:min-h-6 max-sm:overflow-x-auto max-sm:*:shrink-0 max-sm:[scrollbar-width:thin]">
       <div className="flex min-w-0 items-center gap-2">
         {/* What is selected is told by the announcer, in more words than how many. */}
-        <p role="status" aria-live="off">{selected > 0 ? `${textdraws}, ${selected} selected` : textdraws}</p>
+        <span role="status" aria-live="off">{selected > 0 ? `${textdraws}, ${selected} selected` : textdraws}</span>
         <IssueCount />
         <SaveStatus />
         <SelectionStatus />

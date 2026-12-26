@@ -99,7 +99,7 @@ function SettingsDialog(): JSX.Element {
             <TabsContent key={id} value={id} className="flex min-w-0 flex-col">
               <div className="flex min-h-12 shrink-0 flex-col justify-center border-b py-1 pr-12 pl-4">
                 <h2 className="font-semibold">{title}</h2>
-                <p className="text-xs text-muted-foreground sm:truncate">{hint}</p>
+                <p className="text-xs text-muted-foreground">{hint}</p>
               </div>
 
               <LoadedPart part={SETTINGS_PART} what="The settings" props={{ section: id }} />
