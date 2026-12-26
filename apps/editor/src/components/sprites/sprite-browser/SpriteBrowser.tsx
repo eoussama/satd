@@ -9,7 +9,7 @@ import { useMemo, useRef, useState } from "react";
 import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { findSpriteShelf, listSprites, WEAPON_SHELF } from "../../../core/sprite/shelf.helper.ts";
-import { toSpriteQuery } from "../../../core/sprite/sprite.helper.ts";
+import { toSpriteQuery, toSpriteText } from "../../../core/sprite/sprite.helper.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
 import { useLibraryListings } from "../../../hooks/library-listings.hook.ts";
 import { useGameStore } from "../../../state/game.state.ts";
@@ -34,6 +34,7 @@ import SpriteGrid from "../sprite-grid/SpriteGrid.tsx";
  * - What is typed is looked for in the text a sprite names a texture with, whatever its letter case:
  *   the name of a library finds all of its textures, and the name of a texture finds it in every library.
  *   Searching reads every library, one after another, and lists each that has a match as soon as it is known to.
+ *   Enter picks the first texture that shows.
  * - A library that could not be read says why, in the words of the game package.
  * - A screen reader is told how many textures there are of the library that shows, or that none matches, once it is known.
  *
@@ -66,15 +67,26 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
 
   /**
    * @description
-   * Clear what was typed on Escape, and keep the key from closing the dialog the field is in. The arrow down goes to the textures.
+   * Clear what was typed on Escape, and keep the key from closing the dialog the field is in. Pick what was found first on Enter,
+   * and go to the textures with the down arrow.
    *
    * @param event - The key press
    */
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    const [found] = sprites;
+
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
+
     if (event.key === "Escape" && typed !== "") {
       event.preventDefault();
       event.stopPropagation();
       setTyped("");
+    }
+    else if (event.key === "Enter" && query !== "" && found !== undefined) {
+      event.preventDefault();
+      onPick(toSpriteText(found[0], found[1].name));
     }
     else if (event.key === "ArrowDown") {
       event.preventDefault();

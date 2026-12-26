@@ -372,7 +372,7 @@ test.describe("the editor without a mouse", () => {
     await expect(page.getByRole("button", { name: "Pick vehicle color 1" })).toBeFocused();
   });
 
-  test("picks a sprite with the arrow keys, from the search down to the pictures", async ({ page }) => {
+  test("picks a sprite with the arrow keys, from the search down to the pictures, and the first one a search finds with Enter", async ({ page }) => {
     const folder = await writeGameFolder();
 
     await playGame(page, folder);
@@ -384,6 +384,15 @@ test.describe("the editor without a mouse", () => {
     await press(page, "Enter");
     await expect(page.getByRole("dialog", { name: "Pick a sprite" })).toBeHidden();
     expect((await readTextDraw(page, "TextDraw1")).text).toBe("hud:radar_centre");
+
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await press(page, "Enter");
+    await expect(page.getByRole("searchbox", { name: "Search sprites" })).toBeFocused();
+    await page.keyboard.type("chit");
+    await expect(page.getByRole("button", { name: /^LD_TEST:chit/ })).toBeVisible();
+    await press(page, "Enter");
+    await expect(page.getByRole("dialog", { name: "Pick a sprite" })).toBeHidden();
+    expect((await readTextDraw(page, "TextDraw1")).text).toBe("LD_TEST:chit");
     await removeFolder(folder);
   });
 

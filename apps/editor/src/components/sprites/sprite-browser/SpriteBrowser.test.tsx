@@ -241,6 +241,25 @@ describe("the sprite browser", () => {
       expect(tiles()).toHaveLength(2);
     });
 
+    it("should pick the first that was found on Enter, and nothing while nothing is searched for or found", async () => {
+      const enter = (): boolean => fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
+
+      mount();
+      await waitFor(() => expect(tiles()).toHaveLength(2));
+      enter();
+      search("nothing of the kind");
+      await screen.findByText("No library and no texture matches.");
+      enter();
+
+      expect(onPick).not.toHaveBeenCalled();
+
+      search("cring");
+      await waitFor(() => expect(tiles()).toEqual(["LD_BEAT:cring 64 × 64"]));
+      enter();
+
+      expect(onPick).toHaveBeenCalledExactlyOnceWith("LD_BEAT:cring");
+    });
+
     it("should tell a screen reader how many textures there are once they are known, and that none matches", async () => {
       mount("LD_BEAT:chit");
 
