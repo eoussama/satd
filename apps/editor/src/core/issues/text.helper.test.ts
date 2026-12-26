@@ -1,0 +1,50 @@
+import type { ITextDraw } from "@satd/model";
+
+import { createTextDraw, EFont } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { ETextIssue } from "../enums/text-issue.enum.ts";
+import { findTextIssues } from "./text.helper.ts";
+
+
+
+/**
+ * @description
+ * Read what is said of a TextDraw with a text
+ *
+ * @param text - The text
+ * @param init - What else the TextDraw has
+ * @returns What is said, each with its code
+ */
+function say(text: string, init: Partial<ITextDraw> = {}): Array<readonly [code: string, severity: number | null, message: string]> {
+  return findTextIssues([createTextDraw({ id: "a", name: "a", text, ...init })]).map(({ code, message, severity }) => [code, severity, message]);
+}
+
+describe("what is said of a text", () => {
+  it("should be a note where it ends in a space, for a script that sets it itself", () => {
+    expect(say("Hello ")).toEqual([[ETextIssue.SPACE_AT_END, null, "The space at its end is left out of the code. A script that sets this text itself has to leave it out too, or the game does not draw the last line."]]);
+    expect(say("Hello   ")).toEqual([[ETextIssue.SPACE_AT_END, null, "The spaces at its end are left out of the code. A script that sets this text itself has to leave them out too, or the game does not draw the last line."]]);
+    expect(say("LD_SPAC:white ", { font: EFont.SPRITE })[0]?.[2]).toContain("or the game does not find the texture.");
+  });
+
+  it("should be a note where there is nothing in it, which is written as a blank line", () => {
+    for (const text of ["", " ", "   "]) {
+      expect(say(text)).toEqual([[ETextIssue.NOTHING_IN_IT, null, "There is nothing in its text, so it is written as _, a blank line. An empty text would show nothing, not even its box."]]);
+    }
+  });
+
+  it("should be nothing for a text that is written as it was typed, and for a model preview, which shows none", () => {
+    for (const text of ["Hello", " Hello", "Hello ~n~", "Hello ~w~", "_"]) {
+      expect(say(text), text).toEqual([]);
+    }
+
+    expect(say("Hello ", { font: EFont.PREVIEW })).toEqual([]);
+    expect(say("", { font: EFont.PREVIEW })).toEqual([]);
+  });
+
+  it("should be told in the order of the document, each with its TextDraw", () => {
+    const textdraws = ["a ", "b", ""].map((text, index) => createTextDraw({ id: `t${index}`, name: `t${index}`, text }));
+
+    expect(findTextIssues(textdraws).map(issue => issue.textdrawId)).toEqual(["t0", "t2"]);
+  });
+});

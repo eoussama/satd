@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import { CircleCheck } from "lucide-react";
 import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
-import { formatIssueCount, getWorstSeverity } from "../../../core/issues/issue.helper.ts";
+import { countIssues, formatIssueCount, getWorstSeverity } from "../../../core/issues/issue.helper.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
@@ -22,7 +22,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * @returns The rendered count
  */
 function IssueCount(): JSX.Element {
-  const count = useIssuesStore(state => state.issues.length);
+  const count = useIssuesStore(state => countIssues(state.issues));
   const severity = useIssuesStore(state => getWorstSeverity(state.issues));
 
   /**

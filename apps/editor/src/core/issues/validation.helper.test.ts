@@ -1,4 +1,4 @@
-import { createTextDraw, EFont, EIssueCode, MAX_TEXTURES } from "@satd/model";
+import { createTextDraw, EFont, EIssueCode, ESeverity, MAX_TEXT_LENGTH, MAX_TEXTURES } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -8,6 +8,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EPreviewIssue } from "../enums/preview-issue.enum.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
+import { ETextIssue } from "../enums/text-issue.enum.ts";
 import { watchIssues } from "./validation.helper.ts";
 
 
@@ -47,10 +48,10 @@ describe("watching the document for issues", () => {
   });
 
   it("should validate the document as it is when the watching starts, at once", () => {
-    add("a", "");
+    add("a", "*");
     stop = watchIssues(150);
 
-    expect(codes()).toEqual([EIssueCode.EMPTY_TEXT]);
+    expect(codes()).toEqual([EIssueCode.LEADING_ASTERISK]);
   });
 
   it("should find what the includes of a script have already too, as soon as those names are there", async () => {
@@ -66,7 +67,7 @@ describe("watching the document for issues", () => {
 
   it("should validate a moment after the document changes, and not as it changes", () => {
     stop = watchIssues(150);
-    add("a", "");
+    add("a", "*");
 
     expect(codes()).toEqual([]);
 
@@ -76,13 +77,13 @@ describe("watching the document for issues", () => {
 
     vi.advanceTimersByTime(1);
 
-    expect(codes()).toEqual([EIssueCode.EMPTY_TEXT]);
+    expect(codes()).toEqual([EIssueCode.LEADING_ASTERISK]);
   });
 
   it("should wait a drag on the canvas out, however long it rests", () => {
     stop = watchIssues(150);
     useToolStore.getState().hold(useDocumentStore.getState());
-    add("a", "");
+    add("a", "*");
     vi.advanceTimersByTime(1000);
 
     expect(codes()).toEqual([]);
@@ -90,7 +91,7 @@ describe("watching the document for issues", () => {
     useToolStore.getState().hold(null);
     vi.advanceTimersByTime(150);
 
-    expect(codes()).toEqual([EIssueCode.EMPTY_TEXT]);
+    expect(codes()).toEqual([EIssueCode.LEADING_ASTERISK]);
   });
 
   it("should start the wait anew with every change, and validate once when they stop", () => {
@@ -98,9 +99,9 @@ describe("watching the document for issues", () => {
 
     stop = watchIssues(150);
     report.mockClear();
-    add("a", "");
+    add("a", "*");
     vi.advanceTimersByTime(100);
-    add("b", "*");
+    add("b", "{FF0000}");
     vi.advanceTimersByTime(100);
 
     expect(report).not.toHaveBeenCalled();
@@ -108,12 +109,12 @@ describe("watching the document for issues", () => {
     vi.advanceTimersByTime(50);
 
     expect(report).toHaveBeenCalledTimes(1);
-    expect(codes()).toEqual([EIssueCode.EMPTY_TEXT, EIssueCode.LEADING_ASTERISK]);
+    expect(codes()).toEqual([EIssueCode.LEADING_ASTERISK, EIssueCode.EMBEDDED_COLOR]);
   });
 
   it("should have no issue left once what was wrong is fixed, or undone", () => {
     stop = watchIssues(150);
-    add("a", "");
+    add("a", "*");
     vi.advanceTimersByTime(150);
     useDocumentStore.getState().undo();
     vi.advanceTimersByTime(150);
@@ -134,9 +135,23 @@ describe("watching the document for issues", () => {
     expect(report).not.toHaveBeenCalled();
   });
 
+  it("should validate a text as it is written, and list what is good to know of it after what is wrong", () => {
+    add("long", `${"x".repeat(MAX_TEXT_LENGTH)}   `);
+    add("empty", " ");
+    add("b", "*");
+    stop = watchIssues(150);
+
+    expect(useIssuesStore.getState().issues.map(({ code, severity, textdrawId }) => [textdrawId, code, severity])).toEqual([
+      ["b", EIssueCode.LEADING_ASTERISK, ESeverity.ERROR],
+      ["long", ETextIssue.SPACE_AT_END, null],
+      ["empty", ETextIssue.NOTHING_IN_IT, null],
+    ]);
+    expect([...useIssuesStore.getState().severities]).toEqual([["b", ESeverity.ERROR]]);
+  });
+
   it("should give up on a validation that was waiting once it is stopped", () => {
     stop = watchIssues(150);
-    add("a", "");
+    add("a", "*");
     stop();
     vi.advanceTimersByTime(1000);
 

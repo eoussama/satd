@@ -18,7 +18,7 @@ test.describe("the issues", () => {
     const count = page.getByRole("contentinfo").getByRole("button", { name: /issue/ });
 
     await addTextDraw(page, "Text");
-    await property(page, "Text").fill("");
+    await property(page, "Text").fill("*");
 
     await expect(count).toHaveText("1 issue");
 
@@ -29,7 +29,7 @@ test.describe("the issues", () => {
     await expect(page.getByRole("tab", { name: /Issues/ })).toHaveAttribute("aria-selected", "true");
     await expect(issues.getByRole("button")).toHaveCount(1);
     await expect(issues.getByRole("button")).toContainText("TextDraw1");
-    await expect(issues.getByRole("button")).toContainText("The text is empty");
+    await expect(issues.getByRole("button")).toContainText("The text starts with an asterisk");
     await expect(issues.getByRole("button")).toHaveAttribute("data-severity", "error");
 
     await property(page, "Text").fill("Score");
@@ -66,7 +66,7 @@ test.describe("the issues", () => {
 
   test("are shown from the mark of a row too, and the layers again from their tab", async ({ page }) => {
     await addTextDraw(page, "Text");
-    await property(page, "Text").fill("");
+    await property(page, "Text").fill("*");
     await layerAction(page, "TextDraw1", "issues").click();
 
     await expect(page.getByRole("list", { name: "Issues" })).toBeVisible();
@@ -74,6 +74,23 @@ test.describe("the issues", () => {
     await page.getByRole("tab", { name: "Layers" }).click();
 
     await expect(page.getByRole("listbox", { name: "Layers" })).toBeVisible();
+  });
+
+  test("are none for a text that ends in a space, which has a note among them and no mark anywhere else", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await property(page, "Text").fill("Hello ");
+    await page.getByRole("tab", { name: "Issues" }).click();
+
+    const note = page.getByRole("list", { name: "Issues" }).getByRole("button");
+
+    await expect(note).toContainText("The space at its end is left out of the code.");
+    await expect(note).toHaveAttribute("data-severity", "note");
+    await expect(page.getByRole("contentinfo").getByRole("button", { name: "No issues" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Issues/ })).toHaveText("Issues");
+
+    await page.getByRole("tab", { name: "Layers" }).click();
+
+    await expect(layer(page, "TextDraw1").locator("[data-severity]")).toHaveCount(0);
   });
 
   test("open the layers panel when it is collapsed", async ({ page }) => {

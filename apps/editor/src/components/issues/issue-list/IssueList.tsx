@@ -22,7 +22,8 @@ import GiveButton from "../../models/give-button/GiveButton.tsx";
  * @description
  * The list of issues: what the game or the server would refuse, drop or distort in the document, as the model tells it.
  * Each issue shows the mark of how much it matters, the name of the TextDraw it is with, and what is wrong in plain words,
- * cut after three lines and whole in its tooltip. A click on one selects its TextDraw, so that its properties show
+ * cut after three lines and whole in its tooltip. What is good to know and wrong with nothing comes last, with the mark of a note.
+ * A click on one selects its TextDraw, so that its properties show
  * where to fix it, and the issues of the selected TextDraws are lit. An issue with the document as a whole selects nothing.
  * One that goes away once the user's game folder is back within reach has the button that brings it back,
  * and one with a custom model whose files this browser does not have the one that asks for them.

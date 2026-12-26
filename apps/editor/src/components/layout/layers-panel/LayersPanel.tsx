@@ -5,6 +5,7 @@ import type { TLayersTab } from "../../../core/enums/layers-tab.enum.ts";
 import { useId } from "react";
 import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
+import { countIssues } from "../../../core/issues/issue.helper.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
 import IssueList from "../../issues/issue-list/IssueList.tsx";
@@ -25,7 +26,7 @@ import Panel from "../panel/Panel.tsx";
  */
 function LayersPanel(): JSX.Element {
   const tab = useLayersStore(state => state.tab);
-  const count = useIssuesStore(state => state.issues.length);
+  const count = useIssuesStore(state => countIssues(state.issues));
   const id = useId();
 
   return (

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
+import { ETextIssue } from "../../../core/enums/text-issue.enum.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
@@ -47,6 +48,15 @@ describe("the issue count", () => {
     act(() => useIssuesStore.getState().report([WARNING, ERROR]));
 
     expect(button.textContent).toBe("2 issues");
+  });
+
+  it("should not count a note, nor carry a mark for one", () => {
+    const button = count();
+
+    act(() => useIssuesStore.getState().report([{ code: ETextIssue.SPACE_AT_END, severity: null, textdrawId: "a", message: "It ends in a space." }]));
+
+    expect(button.textContent).toBe("No issues");
+    expect(button.querySelector("[data-severity]")).toBeNull();
   });
 
   it("should carry the mark of the worst issue", () => {

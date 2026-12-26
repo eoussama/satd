@@ -12,13 +12,13 @@ import { ESeverity } from "@satd/model";
  * Find how much the worst issue of each TextDraw matters
  *
  * @param issues - The issues with a document
- * @returns The worst severity of each TextDraw that has an issue, by its id
+ * @returns The worst severity of each TextDraw that has an issue, by its id. A note is none.
  */
 export function toSeverities(issues: ReadonlyArray<Pick<IEditorIssue, "severity" | "textdrawId">>): Map<string, TSeverity> {
   const severities = new Map<string, TSeverity>();
 
   for (const { textdrawId, severity } of issues) {
-    if (textdrawId !== null && severity >= (severities.get(textdrawId) ?? severity)) {
+    if (textdrawId !== null && severity !== null && severity >= (severities.get(textdrawId) ?? severity)) {
       severities.set(textdrawId, severity);
     }
   }
@@ -28,13 +28,24 @@ export function toSeverities(issues: ReadonlyArray<Pick<IEditorIssue, "severity"
 
 /**
  * @description
+ * Count what is wrong among some issues. A note says of nothing that it is wrong, and does not count.
+ *
+ * @param issues - The issues
+ * @returns How many of them are no notes
+ */
+export function countIssues(issues: ReadonlyArray<IEditorIssue>): number {
+  return issues.filter(issue => issue.severity !== null).length;
+}
+
+/**
+ * @description
  * Find how much the worst of some issues matters
  *
  * @param issues - The issues
- * @returns The worst severity among them, or null when there is no issue
+ * @returns The worst severity among them, or null when there is no issue, or nothing but notes
  */
 export function getWorstSeverity(issues: ReadonlyArray<IEditorIssue>): TNullable<TSeverity> {
-  if (issues.length === 0) {
+  if (countIssues(issues) === 0) {
     return null;
   }
 
@@ -72,9 +83,13 @@ export function formatIssueCount(count: number): string {
  * @description
  * Name a severity, as the list of issues tells a reader of the screen
  *
- * @param severity - The severity
- * @returns "Error" or "Warning"
+ * @param severity - The severity, or null for a note
+ * @returns "Error", "Warning" or "Note"
  */
-export function formatSeverity(severity: TSeverity): string {
+export function formatSeverity(severity: TNullable<TSeverity>): string {
+  if (severity === null) {
+    return "Note";
+  }
+
   return severity === ESeverity.ERROR ? "Error" : "Warning";
 }

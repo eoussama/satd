@@ -18,6 +18,13 @@ describe("the issue mark", () => {
     expect(warning?.classList.contains("text-warning")).toBe(true);
   });
 
+  it("should be a quiet one of its own for a note", () => {
+    const note = render(<IssueMark severity={null} />).container.querySelector("svg");
+
+    expect(note?.getAttribute("data-severity")).toBe("note");
+    expect(note?.classList.contains("text-muted-foreground")).toBe(true);
+  });
+
   it("should be hidden from a screen reader, which is told what is wrong in words", () => {
     const { container } = render(<IssueMark severity={ESeverity.ERROR} />);
 

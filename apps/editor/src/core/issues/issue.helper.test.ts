@@ -1,15 +1,19 @@
 import type { IIssue } from "@satd/model";
 
+import type { IEditorIssue } from "../types/issue.type.ts";
+
 import { EIssueCode, ESeverity } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { formatIssueCount, formatSeverity, getWorstSeverity, isSameIssues, toSeverities } from "./issue.helper.ts";
+import { ETextIssue } from "../enums/text-issue.enum.ts";
+import { countIssues, formatIssueCount, formatSeverity, getWorstSeverity, isSameIssues, toSeverities } from "./issue.helper.ts";
 
 
 
 const ERROR: IIssue = { code: EIssueCode.EMPTY_TEXT, severity: ESeverity.ERROR, textdrawId: "a", message: "The text is empty." };
 const WARNING: IIssue = { code: EIssueCode.EMBEDDED_COLOR, severity: ESeverity.WARNING, textdrawId: "a", message: "The text holds a color." };
 const OTHER: IIssue = { code: EIssueCode.NOT_CLICKABLE, severity: ESeverity.WARNING, textdrawId: "b", message: "Nothing to click." };
+const NOTE: IEditorIssue = { code: ETextIssue.SPACE_AT_END, severity: null, textdrawId: "c", message: "It ends in a space." };
 const WHOLE: IIssue = { code: EIssueCode.TOO_MANY_TEXTURES, severity: ESeverity.WARNING, textdrawId: null, message: "Too many textures." };
 
 describe("the issues of a document", () => {
@@ -36,6 +40,13 @@ describe("the issues of a document", () => {
       expect(getWorstSeverity([WARNING, ERROR, OTHER])).toBe(ESeverity.ERROR);
       expect(getWorstSeverity([WARNING, OTHER])).toBe(ESeverity.WARNING);
       expect(getWorstSeverity([])).toBeNull();
+    });
+
+    it("should be nothing for notes, which are not counted and mark no TextDraw", () => {
+      expect(getWorstSeverity([NOTE])).toBeNull();
+      expect(getWorstSeverity([NOTE, WARNING])).toBe(ESeverity.WARNING);
+      expect(countIssues([NOTE, WARNING, NOTE, ERROR])).toBe(2);
+      expect(toSeverities([NOTE]).size).toBe(0);
     });
   });
 

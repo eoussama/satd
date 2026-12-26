@@ -1,18 +1,28 @@
-import type { IIssue, TIssueCode } from "@satd/model";
+import type { TNullable } from "@eoussama/core";
+import type { IIssue, TIssueCode, TSeverity } from "@satd/model";
 
 import type { TPreviewIssue } from "../enums/preview-issue.enum.ts";
+import type { TTextIssue } from "../enums/text-issue.enum.ts";
 
 
 
 /**
  * @description
- * Something wrong with the document as the editor lists it: what the model finds, and what only the user's own game tells
+ * Something to say of the document as the editor lists it: what the model finds wrong, what only the user's own game tells,
+ * and what is good to know of a text
  */
-export interface IEditorIssue extends Omit<IIssue, "code"> {
+export interface IEditorIssue extends Omit<IIssue, "code" | "severity"> {
 
   /**
    * @description
-   * What is wrong: the rule of the model the issue breaks, or what is wrong with a model preview
+   * What is wrong: the rule of the model the issue breaks, or what is wrong with a model preview or with a text
    */
-  readonly code: TIssueCode | TPreviewIssue;
+  readonly code: TIssueCode | TPreviewIssue | TTextIssue;
+
+  /**
+   * @description
+   * How much it matters, or null for a note: nothing is wrong, and something is good to know. A note is listed after the issues,
+   * and is neither counted nor marked anywhere else.
+   */
+  readonly severity: TNullable<TSeverity>;
 }
