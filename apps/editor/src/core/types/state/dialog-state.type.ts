@@ -9,7 +9,13 @@ import type { TQuestion } from "../question.type.ts";
 
 /**
  * @description
- * The state of what the editor shows over itself: the settings dialog, a dialog work goes out or comes in through,
+ * Which dialog was open, as it was, before something took its place
+ */
+export type TDialogBehind = Pick<IDialogState, "customs" | "dialog" | "giving" | "settings">;
+
+/**
+ * @description
+ * The state of what the editor shows over itself: the settings dialog, a dialog work goes out or comes in through, the command menu,
  * and the question it asks before doing something. It is for the session, and nothing of it is kept.
  */
 export interface IDialogState {
@@ -43,6 +49,18 @@ export interface IDialogState {
    * Which of the dialogs that export and import is open, or null while none is
    */
   dialog: TNullable<TDialog>;
+
+  /**
+   * @description
+   * Whether the command menu is open
+   */
+  menu: boolean;
+
+  /**
+   * @description
+   * The dialog the command menu took the place of, which comes back once the menu is left with nothing done, or null when there was none
+   */
+  behind: TNullable<TDialogBehind>;
 
   /**
    * @description
@@ -99,6 +117,20 @@ export interface IDialogState {
    * Close the dialog that exports or imports
    */
   closeDialog: () => void;
+
+  /**
+   * @description
+   * Open the command menu, in place of any other dialog
+   */
+  openMenu: () => void;
+
+  /**
+   * @description
+   * Close the command menu. Closed already, nothing happens.
+   *
+   * @param restores - Whether the dialog it took the place of comes back, which it does unless given
+   */
+  closeMenu: (restores?: boolean) => void;
 
   /**
    * @description
