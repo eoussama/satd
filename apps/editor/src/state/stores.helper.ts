@@ -1,10 +1,12 @@
 import type { IDocumentState } from "../core/types/state/document-state.type.ts";
 
+import { onceChanged } from "../core/utils/at-once.ts";
 import { useAppStore } from "./app.state.ts";
 import { useDialogStore } from "./dialog.state.ts";
 import { useDocumentStore } from "./document.state.ts";
 import { useGameStore } from "./game.state.ts";
 import { useSettingsStore } from "./settings.state.ts";
+import { useTabsStore } from "./tabs.state.ts";
 import { useToolStore } from "./tool.state.ts";
 import { useViewStore } from "./view.state.ts";
 
@@ -26,14 +28,16 @@ export function readSettledDocument(): IDocumentState {
  * Listen for a change of the document being edited, or of what is selected in it, and hear nothing of the many changes
  * a drag on the canvas makes until it ends. It is for everything around the canvas that renders:
  * a drag among thousands of TextDraws would wait for the panels to keep up with it.
+ * As another project is gone to, it is told of once, when all of that is there.
  *
  * @param listener - Called after each change, and once when a drag ends
  * @returns Stops the listening
  */
 export function subscribeToSettledDocument(listener: () => void): () => void {
+  const told = onceChanged(listener);
   const unsubscribes = [
-    useDocumentStore.subscribe(() => useToolStore.getState().held === null && listener()),
-    useToolStore.subscribe((state, previous) => state.held === null && previous.held !== null && listener()),
+    useDocumentStore.subscribe(() => useToolStore.getState().held === null && told()),
+    useToolStore.subscribe((state, previous) => state.held === null && previous.held !== null && told()),
   ];
 
   return () => unsubscribes.forEach(unsubscribe => unsubscribe());
@@ -66,7 +70,7 @@ export function followDrag(follow: (state: IDocumentState) => void): () => void 
 
 /**
  * @description
- * Listen for a change of any store a command reads: the document, the settings, the view, what shows over the editor
+ * Listen for a change of any store a command reads: the document, the settings, the view, what shows over the editor, the projects that are open
  * and what is known of the user's game.
  * It is for what reads more than one of them, as a command does to tell whether it is available.
  * A drag on the canvas is told of once it ends, as nothing around the canvas renders during one, and of what the pointer does there
@@ -78,14 +82,16 @@ export function followDrag(follow: (state: IDocumentState) => void): () => void 
  * @returns Stops the listening
  */
 export function subscribeToStores(listener: () => void): () => void {
+  const told = onceChanged(listener);
   const unsubscribes = [
-    useAppStore.subscribe(listener),
+    useAppStore.subscribe(told),
     subscribeToSettledDocument(listener),
-    useSettingsStore.subscribe(listener),
-    useViewStore.subscribe(listener),
-    useToolStore.subscribe(({ tool }, previous) => tool !== previous.tool && listener()),
-    useDialogStore.subscribe(listener),
-    useGameStore.subscribe(listener),
+    useSettingsStore.subscribe(told),
+    useViewStore.subscribe(told),
+    useToolStore.subscribe(({ tool }, previous) => tool !== previous.tool && told()),
+    useDialogStore.subscribe(told),
+    useGameStore.subscribe(told),
+    useTabsStore.subscribe(told),
   ];
 
   return () => unsubscribes.forEach(unsubscribe => unsubscribe());

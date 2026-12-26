@@ -7,6 +7,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { HOVER_SLACK } from "../consts/stage.const.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
+import { onceChanged } from "../utils/at-once.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
 import { findTextDrawAt } from "./hit.helper.ts";
 
@@ -32,7 +33,7 @@ export function trackHover(): () => void {
    * @description
    * Find the TextDraw under the pointer and tell the hover store
    */
-  const update = (): void => {
+  const update = onceChanged((): void => {
     const { position } = useCursorStore.getState();
     const { drag, handle, tool } = useToolStore.getState();
 
@@ -61,7 +62,7 @@ export function trackHover(): () => void {
 
     over = true;
     useHoverStore.getState().hover(found);
-  };
+  });
 
   const unsubscribes = [
     useCursorStore.subscribe(update),
