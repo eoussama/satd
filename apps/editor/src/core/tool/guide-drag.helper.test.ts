@@ -303,6 +303,21 @@ describe("a guide under the pointer", () => {
     expect(readPlaces()).toEqual(["y 300"]);
   });
 
+  it("should leave the canvas where it is as it is held at the edge, where a TextDraw pans it", async () => {
+    const { camera } = useViewStore.getState();
+
+    stage.pointer("pointerdown", 200, 100);
+    stage.pointer("pointermove", 500, 100);
+    stage.pointer("pointermove", 998, 100);
+    await new Promise(resolve => setTimeout(resolve, 60));
+
+    expect(useViewStore.getState().camera).toBe(camera);
+
+    stage.pointer("pointerup", 998, 100);
+
+    expect(readPlaces()).toEqual(["x 998", "y 300"]);
+  });
+
   it("should be no step where it is let go of right where it was", () => {
     stage.pointer("pointerdown", 200, 100);
     stage.pointer("pointermove", 260, 100);
