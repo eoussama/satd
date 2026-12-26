@@ -274,7 +274,7 @@ test.describe("what the game shows, in one look and in the other", () => {
       await page.getByRole("button", { name: "Pick a sprite" }).click();
 
       const picker = page.getByRole("dialog", { name: "Pick a sprite" });
-      const tile = picker.getByRole("button", { name: "LD_TEST:chit, 32 × 32" });
+      const tile = picker.getByRole("button", { name: "LD_TEST:chit 32 × 32" });
 
       await picker.getByRole("searchbox", { name: "Search sprites" }).fill("chit");
       await expect(tile).toBeVisible();
