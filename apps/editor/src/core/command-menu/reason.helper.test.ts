@@ -1,0 +1,72 @@
+import { EFont } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { fillDocument } from "../../test/menu.ts";
+import { findCommand } from "../commands/command.helper.ts";
+import { COMMANDS } from "../consts/commands.const.ts";
+import { ECommand } from "../enums/command.enum.ts";
+import { explainCommand, NOT_NOW } from "./reason.helper.ts";
+
+
+
+/**
+ * @description
+ * Tell why a command cannot run now
+ *
+ * @param id - The id of the command
+ * @returns The reason, or null when it can
+ */
+function explain(id: string): string | null {
+  const command = findCommand(id);
+
+  return command === null || command.isAvailable() ? null : explainCommand(command);
+}
+
+describe("why a command cannot run", () => {
+  it("should be told for every command that cannot in an empty document", () => {
+    const silent = COMMANDS.filter(command => explain(command.id) === NOT_NOW).map(command => command.title);
+
+    expect(silent, "these commands say nothing of why they cannot run: tell why in reason.helper.ts").toEqual([]);
+  });
+
+  it("should be that nothing is selected, that it is locked, or that it takes one", () => {
+    expect(explain(ECommand.CUT)).toBe("Nothing is selected");
+
+    fillDocument({ id: "One" });
+    useDocumentStore.getState().setLocked(["One"], true);
+
+    expect(explain(ECommand.CUT)).toBe("What is selected is locked");
+    expect(explain(ECommand.COPY)).toBeNull();
+
+    fillDocument({ id: "Two" });
+    useDocumentStore.getState().select(["One", "Two"]);
+
+    expect(explain(ECommand.RENAME)).toBe("A name is given to one TextDraw");
+  });
+
+  it("should be how many it takes, and what kind", () => {
+    fillDocument({ id: "One" });
+
+    expect(explain(ECommand.DISTRIBUTE_HORIZONTALLY)).toBe("It takes three TextDraws that show");
+    expect(explain(ECommand.FLIP_VERTICALLY)).toBe("Only sprites and model previews are mirrored");
+
+    fillDocument({ id: "Icon", font: EFont.SPRITE });
+
+    expect(explain(ECommand.FLIP_VERTICALLY)).toBeNull();
+  });
+
+  it("should be that it is hidden, for what goes by where something is seen", () => {
+    fillDocument({ id: "One" });
+    useDocumentStore.getState().setHidden(["One"], true);
+
+    expect(explain(ECommand.ALIGN_LEFT)).toBe("What is selected is hidden");
+  });
+
+  it("should be how the zoom is", () => {
+    useViewStore.getState().zoomTo(1);
+
+    expect(explain(ECommand.ZOOM_ACTUAL)).toBe("The zoom is at 100%");
+  });
+});

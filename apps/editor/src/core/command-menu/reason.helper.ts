@@ -1,0 +1,104 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { TCommand } from "../enums/command.enum.ts";
+import type { ICommand } from "../types/command.type.ts";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { readAlignTarget } from "../commands/arrange.helper.ts";
+import { readUnlocked } from "../document/locked.helper.ts";
+import { EAlignTarget } from "../enums/align-target.enum.ts";
+import { ECommandGroup } from "../enums/command-group.enum.ts";
+import { ECommand } from "../enums/command.enum.ts";
+import { EOutlineReason } from "../enums/outline-reason.enum.ts";
+import { readOutlineReason } from "../view/mode.helper.ts";
+
+
+
+/**
+ * @description
+ * What is said of a command that cannot run now and whose reason is not known
+ */
+export const NOT_NOW = "Not now";
+
+/**
+ * @description
+ * What is said where there is nothing for a command to act on
+ */
+const NOTHING_SELECTED = "Nothing is selected";
+
+/**
+ * @description
+ * Why the stage cannot switch to the game view, by what it is missing
+ */
+const OUTLINE_REASONS: Readonly<Record<string, string>> = {
+  [EOutlineReason.NO_GAME]: "The game view needs your game files",
+  [EOutlineReason.NO_WEBGL]: "This browser gives no WebGL2",
+  [EOutlineReason.NOT_PAINTED]: "The graphics card paints nothing now",
+};
+
+/**
+ * @description
+ * Tell what keeps a command from acting on what is selected, if anything of that kind does
+ *
+ * @returns The reason, or null when something is selected that is not locked
+ */
+function explainSelection(): TNullable<string> {
+  if (useDocumentStore.getState().selection.length === 0) {
+    return NOTHING_SELECTED;
+  }
+
+  return readUnlocked().length === 0 ? "What is selected is locked" : null;
+}
+
+/**
+ * @description
+ * Why each command cannot run, for those that need more than something to act on
+ */
+const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
+  [ECommand.UNDO]: () => "There is nothing to undo",
+  [ECommand.REDO]: () => "There is nothing to redo",
+  [ECommand.SELECT_ALL]: () => "Everything that can be is selected, or there is nothing",
+  [ECommand.EDIT_CONTENT]: () => useDocumentStore.getState().selection.length === 0 ? NOTHING_SELECTED : "One TextDraw is edited at a time",
+  [ECommand.RENAME]: () => useDocumentStore.getState().selection.length === 0 ? NOTHING_SELECTED : "A name is given to one TextDraw",
+  [ECommand.DISTRIBUTE_HORIZONTALLY]: () => explainSelection() ?? explainDistribute(),
+  [ECommand.DISTRIBUTE_VERTICALLY]: () => explainSelection() ?? explainDistribute(),
+  [ECommand.FLIP_HORIZONTALLY]: () => explainSelection() ?? "Only sprites and model previews are mirrored",
+  [ECommand.FLIP_VERTICALLY]: () => explainSelection() ?? "Only sprites and model previews are mirrored",
+  [ECommand.COPY_AS_PAWN]: () => "There is no TextDraw to write",
+  [ECommand.DOWNLOAD_AS_PAWN]: () => "There is no TextDraw to write",
+  [ECommand.TOGGLE_OUTLINE]: () => OUTLINE_REASONS[readOutlineReason() ?? ""] ?? NOT_NOW,
+  [ECommand.ZOOM_IN]: () => "It is as close as it goes",
+  [ECommand.ZOOM_OUT]: () => "It is as far away as it goes",
+  [ECommand.ZOOM_ACTUAL]: () => "The zoom is at 100%",
+  [ECommand.ZOOM_FIT]: () => "The whole screen is in view",
+  [ECommand.INSTALL]: () => "This browser does not offer to, or it is installed",
+};
+
+/**
+ * @description
+ * Say how many TextDraws it takes to spread them
+ *
+ * @returns What it takes
+ */
+function explainDistribute(): string {
+  return readAlignTarget() === EAlignTarget.SCREEN ? "It takes two TextDraws that show" : "It takes three TextDraws that show";
+}
+
+/**
+ * @description
+ * Tell why a command cannot run now, for whoever looks for it and finds it at rest
+ *
+ * @param command - The command, which is not available
+ * @returns The reason, in a few words
+ */
+export function explainCommand(command: ICommand): string {
+  const reason = REASONS[command.id];
+
+  if (reason !== undefined) {
+    return reason();
+  }
+
+  const isOfSelection = command.group === ECommandGroup.EDIT || command.group === ECommandGroup.ARRANGE || command.id === ECommand.ZOOM_SELECTION;
+
+  return (isOfSelection ? explainSelection() ?? "What is selected is hidden" : null) ?? NOT_NOW;
+}
