@@ -466,9 +466,10 @@ export function placeTextDraws(design: ReadonlyArray<ITextDraw>, homes: Readonly
     }
 
     // A copy goes beside what it is a copy of, wherever it lies in the design, and in no array where that is in none.
+    // So does one that another has the place of, unless the array they are both for is declared with other places than its own.
     const declaration = declarations.get(one?.parts.variable ?? "") ?? null;
-    const isBeside = one !== undefined && isSameScope(one) && fitsDeclaration(one, declaration);
-    const near = isBeside ? [one].find(({ home }) => home.array !== null) : numbered.get(id);
+    const own = one !== undefined && isSameScope(one) ? one : undefined;
+    const near = own === undefined ? numbered.get(id) : [own].find(({ home }) => home.array !== null && fitsDeclaration(own, declaration));
     const taken = near === undefined ? null : takePlace(near);
 
     if (near !== undefined && taken !== null) {
@@ -480,7 +481,7 @@ export function placeTextDraws(design: ReadonlyArray<ITextDraw>, homes: Readonly
       continue;
     }
 
-    const player = nearest.get(id)?.home.player ?? PLAYER_PARAMETER;
+    const player = (own ?? nearest.get(id))?.home.player ?? PLAYER_PARAMETER;
 
     owned.push({
       textdraw,

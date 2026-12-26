@@ -225,7 +225,7 @@ describe("placeTextDraws", () => {
       const other = read("new Text:td[9];\ntd[5] = TextDrawCreate(1.0, 2.0, \"B\");", "b");
       const { placements } = placeTextDraws([...one.textdraws, ...other.textdraws], { ...one.homes, ...other.homes }, []);
 
-      expect([...placements.values()].map(({ declaration, handle }) => [handle, declaration])).toEqual([["td[0]", "new Text:td[2]"], ["td[1]", "new Text:td[2]"]]);
+      expect([...placements.values()].map(({ declaration, handle }) => [handle, declaration])).toEqual([["td[0]", "new Text:td[2]"], ["td_5", "new Text:td_5"]]);
     });
   });
 
@@ -251,10 +251,10 @@ describe("placeTextDraws", () => {
       expect(place(textdraws, homes)).toEqual([["td", null], ["td", "The script has another variable called td for this one, new PlayerText:td, and the code can declare only one of them: new Text:td."]]);
     });
 
-    it("should be two where they do not have the same places", () => {
-      const { homes, textdraws } = read("A() { new Text:td = TextDrawCreate(1.0, 2.0, \"A\"); }\nB(playerid) { new PlayerText:td[2]; td[1] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\"); }");
+    it("should be two where they do not have the same places, the second for the player of its own function", () => {
+      const { homes, textdraws } = read("new PlayerText:hud[MAX_PLAYERS][9];\nA(id) { new Text:td = TextDrawCreate(1.0, 2.0, \"A\"); hud[id][0] = CreatePlayerTextDraw(id, 1.0, 2.0, \"C\"); }\nB(pid) { new PlayerText:td[2]; td[1] = CreatePlayerTextDraw(pid, 1.0, 2.0, \"B\"); }");
 
-      expect(place(textdraws, homes)).toEqual([["td", null], ["td_1[playerid]", "The script has another variable called td for this one, and the code can declare only one of them. It has a variable of its own, td_1."]]);
+      expect(place(textdraws, homes)).toEqual([["td", null], ["hud[id][0]", null], ["td_1[pid]", "The script has another variable called td for this one, and the code can declare only one of them. It has a variable of its own, td_1."]]);
     });
   });
 
