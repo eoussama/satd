@@ -171,7 +171,7 @@ function findHandle(place: IPoint, reach: number): TNullable<THandle> {
  *
  * @param kind - The kind of TextDraw that was drawn, which is selected
  */
-function finishDrawing(kind: TTextDrawKind): void {
+export function finishDrawing(kind: TTextDrawKind): void {
   useToolStore.getState().take(null);
 
   if (kind === ETextDrawKind.TEXT) {

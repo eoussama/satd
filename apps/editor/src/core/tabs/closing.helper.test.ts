@@ -270,7 +270,7 @@ describe("closing a tab", () => {
 
   it("should give one back that was asked for of other windows as its tab was closed", async () => {
     await writeProject("four", createProject(createDocument({ name: "four" })), 2000);
-    useTabsStore.getState().arrange([...useTabsStore.getState().tabs, { id: "four", name: "four", work: null, isAway: true, isBehind: false, isNew: false }]);
+    useTabsStore.getState().arrange([...useTabsStore.getState().tabs, { id: "four", name: "four", work: null, isAway: true, isBehind: false, isNew: false, isPinned: false }]);
 
     const going = goToTab("four");
 

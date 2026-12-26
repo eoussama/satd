@@ -1,50 +1,80 @@
 import type { JSX } from "react";
 
-import { ArrowLeftToLine, ArrowRightToLine, Copy, History, PencilLine, X } from "lucide-react";
+import { ArrowLeftToLine, ArrowRightToLine, Copy, History, PencilLine, Pin, PinOff, X } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { duplicateProject } from "../../../core/project/manage.helper.ts";
+import { useCommand } from "../../../hooks/command.hook.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { useTabsStore } from "../../../state/tabs.state.ts";
 import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
-import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from "../../ui/context-menu.tsx";
+import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuShortcut } from "../../ui/context-menu.tsx";
 
 
 
 /**
  * @description
- * The menu of the strip of tabs, which a right click on a tab opens once its project is on: what can be done with the tab and its project.
+ * The menu of the strip of tabs, which a right click on a tab opens once its project is on: pinning it, what can be done with its project,
+ * where it stands, and what closes it or the others: all of them, those on either side and those that are saved. The pinned ones stay whatever is picked.
  * When it closes to rename the project it leaves the focus to the field.
  *
  * @returns The rendered menu
  */
 function TabMenu(): JSX.Element {
   const isAway = useProjectStore(state => state.away !== null);
+  const isPinned = useCommand(ECommand.PIN_TAB).active === true;
 
   return (
-    <ContextMenuContent aria-label="Open projects" finalFocus={() => !useTabsStore.getState().renaming}>
+    <ContextMenuContent aria-label="Open projects" className="min-w-56" finalFocus={() => !useTabsStore.getState().renaming}>
+      <CommandMenuItem command={ECommand.PIN_TAB} label={isPinned ? "Unpin" : "Pin"}>
+        {isPinned ? <PinOff /> : <Pin />}
+      </CommandMenuItem>
+
       <ContextMenuItem disabled={isAway} onClick={() => useTabsStore.getState().rename(true)}>
         <PencilLine />
         Rename
+        <ContextMenuShortcut>F2</ContextMenuShortcut>
       </ContextMenuItem>
+
       <ContextMenuItem disabled={isAway} onClick={() => void duplicateProject()}>
         <Copy />
         Duplicate
       </ContextMenuItem>
+
       <ContextMenuSeparator />
-      <CommandMenuItem command={ECommand.MOVE_TAB_LEFT}>
+
+      <CommandMenuItem command={ECommand.MOVE_TAB_LEFT} label="Move left">
         <ArrowLeftToLine />
       </CommandMenuItem>
-      <CommandMenuItem command={ECommand.MOVE_TAB_RIGHT}>
+
+      <CommandMenuItem command={ECommand.MOVE_TAB_RIGHT} label="Move right">
         <ArrowRightToLine />
       </CommandMenuItem>
+
       <ContextMenuSeparator />
-      <CommandMenuItem command={ECommand.CLOSE_PROJECT}>
+
+      <CommandMenuItem command={ECommand.CLOSE_PROJECT} label="Close">
         <X />
       </CommandMenuItem>
-      <CommandMenuItem command={ECommand.CLOSE_OTHERS}>
+
+      <CommandMenuItem command={ECommand.CLOSE_OTHERS} label="Close all others">
         <span className="size-4" />
       </CommandMenuItem>
-      <CommandMenuItem command={ECommand.REOPEN_PROJECT}>
+
+      <CommandMenuItem command={ECommand.CLOSE_LEFT} label="Close all to the left">
+        <span className="size-4" />
+      </CommandMenuItem>
+
+      <CommandMenuItem command={ECommand.CLOSE_RIGHT} label="Close all to the right">
+        <span className="size-4" />
+      </CommandMenuItem>
+
+      <CommandMenuItem command={ECommand.CLOSE_SAVED} label="Close all saved">
+        <span className="size-4" />
+      </CommandMenuItem>
+
+      <ContextMenuSeparator />
+
+      <CommandMenuItem command={ECommand.REOPEN_PROJECT} label="Reopen closed">
         <History />
       </CommandMenuItem>
     </ContextMenuContent>

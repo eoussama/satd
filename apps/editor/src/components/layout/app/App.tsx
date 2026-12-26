@@ -26,7 +26,7 @@ import CustomDialog from "../../models/custom-dialog/CustomDialog.tsx";
 import AwayNotice from "../../project/away-notice/AwayNotice.tsx";
 import DropOverlay from "../../project/drop-overlay/DropOverlay.tsx";
 import SettingsDialog from "../../settings/settings-dialog/SettingsDialog.tsx";
-import SheetPanel from "../../sheet/sheet-panel/SheetPanel.tsx";
+import ToolGhost from "../../tools/tool-ghost/ToolGhost.tsx";
 import { ToastProvider } from "../../ui/toast.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import Announcer from "../announcer/Announcer.tsx";
@@ -42,7 +42,7 @@ import TopBar from "../top-bar/TopBar.tsx";
 
 /**
  * @description
- * The editor's frame: the top bar, the stage with the tabs of the open projects between the layers panel, the panel of the text and the properties panel, and the status bar.
+ * The editor's frame: the top bar, the stage with the tabs of the open projects over it between the layers panel and the properties panel, and the status bar.
  * It fills the window, and is where it is given its look, dark or light, where key presses become commands and what is pasted is taken, where what is typed in a field comes in as what is meant by it,
  * where the document is validated and its model previews are rendered,
  * where the document and the text it is written as are kept one, where the project is kept in the browser as it changes,
@@ -53,7 +53,7 @@ import TopBar from "../top-bar/TopBar.tsx";
  * which the browser keeps to open with no network.
  * Over the frame stand what the editor shows over itself: the settings dialog, the custom models of the project,
  * the dialogs work goes out and comes in through, the command menu, the question it asks before doing something, the toasts that say what just happened,
- * and what says a file can be dropped while one is dragged. Out of sight stands what a screen reader is told of what changes on the canvas.
+ * what says a file can be dropped while one is dragged, and what goes with the pointer while it carries a tool. Out of sight stands what a screen reader is told of what changes on the canvas.
  *
  * @returns The rendered editor
  */
@@ -84,10 +84,9 @@ function App(): JSX.Element {
             <TopBar />
           </div>
 
-          <div className="relative flex min-h-0 flex-1 has-[[data-area=tabs]]:[--strip:2.0625rem]">
+          <div className="relative flex min-h-0 flex-1">
             <div inert={isAway} className="contents">
               <LayersPanel />
-              <SheetPanel />
             </div>
             <ProjectArea />
             <div inert={isAway} className="contents">
@@ -112,6 +111,7 @@ function App(): JSX.Element {
         <Toaster />
         <Announcer />
         <DropOverlay dragging={dragging} />
+        <ToolGhost />
       </ToastProvider>
     </TooltipProvider>
   );
