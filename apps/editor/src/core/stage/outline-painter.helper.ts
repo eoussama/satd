@@ -675,6 +675,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         context.strokeStyle = theme.shade;
         context.lineJoin = "round";
         context.font = textFont;
+        // The letters stand as far apart as they were measured, one by one: drawn closer, a wide line would end short of its rectangle.
+        context.fontKerning = "none";
         context.fillStyle = colors.text;
         context.textBaseline = "middle";
 
@@ -713,6 +715,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         }
 
         context.setTransform(1, 0, 0, 1, 0, 0);
+        context.fontKerning = "auto";
 
         const small = STAGE_SMALL_TEXT * ratio;
         const margin = toDevicePixels(CAPTION_MARGIN, ratio);

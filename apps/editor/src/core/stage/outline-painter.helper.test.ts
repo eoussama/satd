@@ -379,6 +379,13 @@ describe("the outline painter", () => {
       }
     });
 
+    it("should draw the letters of a line no closer than they were measured, and a name as the font has it", () => {
+      const calls = paint(frame([TEXT]));
+
+      expect(texts(calls, "text").map(call => call.state.fontKerning)).toEqual(["none"]);
+      expect(texts(calls, "name").map(call => call.state.fontKerning)).toEqual(["auto"]);
+    });
+
     it("should leave the place of a button free, with what stands on each side of it where the game puts it", () => {
       const calls = paint(frame([{ ...TEXT, text: "~r~Go ~u~ up", letterSize: { x: 1, y: 3 } }]));
       const [before, after] = calls.filter(call => call.method === "setTransform").slice(0, 2).map(call => numbers(call));
