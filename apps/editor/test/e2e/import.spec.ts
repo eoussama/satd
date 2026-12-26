@@ -6,7 +6,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { EAlignment, EFont, EScope } from "@satd/model";
 
-import { codeField, readCode } from "./helpers/code.helper.ts";
+import { codeField, readCode, SCRIPT_FIELD } from "./helpers/code.helper.ts";
 import { readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { dropFolder } from "./helpers/game.helper.ts";
 import { openEditor, pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
@@ -236,7 +236,7 @@ test.describe("the import from Pawn", () => {
 
     await page.keyboard.press("ControlOrMeta+e");
     await page.getByRole("button", { name: "All", exact: true }).click();
-    await expect(page.getByRole("region", { name: "Exported code" })).toContainText("TextDrawSetShadow(Needle, 0);");
+    await expect(codeField(page, SCRIPT_FIELD)).toContainText("TextDrawSetShadow(Needle, 0);");
     await page.getByRole("button", { name: "Copy", exact: true }).click();
     await expect.poll(async () => page.evaluate<string>("navigator.clipboard.readText()")).toContain("TextDrawSetShadow(Needle, 0);");
     await page.keyboard.press("Escape");
@@ -254,7 +254,7 @@ test.describe("the import from Pawn", () => {
     await codeField(page).fill("Score = TextDrawCreate(10.0, 20.0, \"Score: %d\", score);");
     await bringIn(page, "Add to the document");
     await page.keyboard.press("ControlOrMeta+e");
-    await expect(page.getByRole("region", { name: "Exported code" })).toContainText("TextDrawCreate(10.0, 20.0, \"Score: %d\", score);");
+    await expect(codeField(page, SCRIPT_FIELD)).toContainText("TextDrawCreate(10.0, 20.0, \"Score: %d\", score);");
     await expect(told).toHaveCount(0);
 
     await page.getByRole("button", { name: "SA-MP", exact: true }).click();
@@ -278,11 +278,11 @@ test.describe("the import from Pawn", () => {
     expect(before[1]?.position).toEqual({ x: 20, y: -1 });
 
     await page.keyboard.press("ControlOrMeta+e");
-    await expect(page.getByRole("region", { name: "Exported code" })).toContainText("TextDrawSetPreviewRot(Car, Float:-6, 5.0, 25.0, 1.0);");
+    await expect(codeField(page, SCRIPT_FIELD)).toContainText("TextDrawSetPreviewRot(Car, Float:-6, 5.0, 25.0, 1.0);");
   });
 
   test("writes what imported code computed back as it was, after the project was opened again too, until the value is changed", async ({ page }) => {
-    const code = page.getByRole("region", { name: "Exported code" });
+    const code = codeField(page, SCRIPT_FIELD);
 
     await page.keyboard.press("ControlOrMeta+i");
     await codeField(page).fill(SCRIPT);
