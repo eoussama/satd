@@ -48,6 +48,7 @@ function work(): void {
   setLocked(["b"], true);
   useViewStore.getState().setScreen({ width: 1280, height: 720 });
   useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0x112233FF });
+  useViewStore.getState().setHoverColor(0x00FF7FFF);
   useViewStore.getState().panBy({ x: 30, y: -20 });
   useCustomStore.getState().put(createCustom(-2000));
   useExportStore.getState().setPawn({ functions: true });
@@ -104,7 +105,7 @@ describe("what the window has of a project", () => {
     expect(selection).toBe(before.document.selection);
     expect(hidden).toBe(before.document.hidden);
     expect(locked).toBe(before.document.locked);
-    expect(useViewStore.getState()).toMatchObject({ camera: before.view.camera, screen: before.view.screen, background: before.view.background });
+    expect(useViewStore.getState()).toMatchObject({ camera: before.view.camera, screen: before.view.screen, background: before.view.background, hoverColor: 0x00FF7FFF });
     expect(useCustomStore.getState().customs).toBe(before.customs.customs);
     expect(useExportStore.getState().settings).toBe(before.exported.settings);
     expect(useSheetStore.getState().kept).toBe("a { }");

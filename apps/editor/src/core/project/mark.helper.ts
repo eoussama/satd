@@ -25,7 +25,7 @@ const ELSE = createDocument({ name: "" });
  */
 export function readProjectMark(work: ITabWork = readWork()): IProjectMark {
   const { history, hidden, locked } = work.document;
-  const { screen, camera, background } = work.view;
+  const { screen, camera, background, hoverColor } = work.view;
 
   return {
     document: history.present.state,
@@ -34,6 +34,7 @@ export function readProjectMark(work: ITabWork = readWork()): IProjectMark {
     screen,
     camera,
     background,
+    hoverColor,
     customs: work.customs.customs,
     export: work.exported.settings,
   };
@@ -70,7 +71,7 @@ function isSameIds(first: ReadonlySet<string>, second: ReadonlySet<string>): boo
  * @description
  * Check if a project holds what it held at another moment, apart from where it is looked at from:
  * the same document, the same TextDraws hidden and locked, the same target screen,
- * the same thing behind the TextDraws, the same custom models, and exported the same way.
+ * the same thing behind the TextDraws, the same hover color, the same custom models, and exported the same way.
  * This is what a file is behind by, and what makes a project that was never kept worth keeping. Panning is not.
  * A document is told by which it is, since a change makes another and undoing it brings the first one back.
  * What is hidden and locked is told by the ids: hidden and shown again, a TextDraw is as it was.
@@ -85,6 +86,7 @@ export function isSameContent(first: IProjectMark, second: IProjectMark): boolea
     && isSameIds(first.locked, second.locked)
     && isSameSize(first.screen, second.screen)
     && isSameBackground(first.background, second.background)
+    && first.hoverColor === second.hoverColor
     && first.customs === second.customs
     && isSameExportSettings(first.export, second.export, first.document);
 }
