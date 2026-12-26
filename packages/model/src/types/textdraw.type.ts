@@ -1,4 +1,4 @@
-import type { TPrettify } from "@eoussama/core";
+import type { TNullable, TPrettify } from "@eoussama/core";
 
 import type { TAlignment, TFont, TScope } from "../enums/index.ts";
 import type { TColor } from "./color.type.ts";
@@ -30,6 +30,12 @@ export interface ITextDraw {
    * The Pawn variable it is exported as, and what the editor lists it under
    */
   readonly name: string;
+
+  /**
+   * @description
+   * The id of the group it is in, or null when it is in none. The game never sees it either.
+   */
+  readonly group: TNullable<string>;
 
   /**
    * @description
