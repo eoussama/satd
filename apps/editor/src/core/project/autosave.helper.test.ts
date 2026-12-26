@@ -26,6 +26,7 @@ import * as engine from "../sheet/engine.helper.ts";
 import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
 import { parseAsideProject, toProjectRecord } from "../storage/projects.helper.ts";
 import { listStorage } from "../storage/storage.helper.ts";
+import { readTabs } from "../tabs/record.helper.ts";
 import { showOnTab } from "../tabs/show.helper.ts";
 import { findWork } from "../tabs/work.helper.ts";
 import { hasOnlyHere, hasUnkeptChanges, isLeavingUnsafe, keepProject, retryKeeping, watchProject } from "./autosave.helper.ts";
@@ -153,6 +154,13 @@ describe("keeping the project in the browser", () => {
       expect(kept()?.count).toBe(1);
       expect(kept("two")?.count).toBe(1);
       expect(listStorage(PENDING_STORAGE_PREFIX)).toEqual([]);
+    });
+
+    it("should be told apart by the name it has as the window is left, for its tab to have it again after a reload", () => {
+      useDocumentStore.getState().change("Rename document", document => ({ ...document, name: "Speedometer" }));
+      window.dispatchEvent(new Event("pagehide"));
+
+      expect(readTabs().tabs.at(-1)?.name).toBe("Speedometer");
     });
 
     it("should say on its own that the browser could not keep it, hold the window for it, and be tried again when there is a reason to", async () => {

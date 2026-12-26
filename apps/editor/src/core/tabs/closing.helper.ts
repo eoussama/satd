@@ -1,5 +1,6 @@
 import type { IClosedTab } from "../types/tab.type.ts";
 
+import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
@@ -88,7 +89,9 @@ async function goAside(): Promise<void> {
  * @returns A promise that settles with whether it is gone, which it is not when something was done meanwhile that is nowhere else
  */
 export async function takeTabOut(id: string, isKept: boolean): Promise<boolean> {
-  if (id === useProjectStore.getState().id) {
+  const isOn = id === useProjectStore.getState().id;
+
+  if (isOn) {
     await goAside();
   }
 
@@ -114,6 +117,11 @@ export async function takeTabOut(id: string, isKept: boolean): Promise<boolean> 
   withdrawFailure(id);
   releaseProject(id);
   keepTabs();
+
+  // The project that shows in the place of the one that was on is told by itself.
+  if (!isOn) {
+    useAnnounceStore.getState().say(`${name} closed`);
+  }
 
   return true;
 }

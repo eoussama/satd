@@ -3,6 +3,7 @@ import type { IAskedToast } from "../../test/toasts.ts";
 
 import { createDocument } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -88,6 +89,13 @@ describe("closing a tab", () => {
     await closeTab();
 
     expect([readOnTab(), ...readTabNames()]).toEqual(["two", "two"]);
+  });
+
+  it("should be told to a screen reader when another project goes on showing", async () => {
+    await openTabs("one", "two");
+    await closeTab("two");
+
+    expect(useAnnounceStore.getState().said.at(-1)?.message).toBe("two closed");
   });
 
   it("should leave an empty project once there is no other, and nothing to close then", async () => {

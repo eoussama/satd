@@ -20,6 +20,7 @@ import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { settleKeptText } from "../sheet/engine.helper.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { removeStorage, writeStorage } from "../storage/storage.helper.ts";
+import { keepTabs } from "../tabs/record.helper.ts";
 import { changeKeeping, findWork, listLoaded, noteKept } from "../tabs/work.helper.ts";
 import { announceFailure, quietFailure, withdrawFailure } from "./failure.helper.ts";
 import { isSameContent, isSameMark, readProjectMark } from "./mark.helper.ts";
@@ -489,6 +490,7 @@ export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
   const onHide = (): void => {
     if (document.visibilityState === "hidden") {
       putAside();
+      keepTabs();
       void keepProjects();
     }
   };
@@ -500,6 +502,7 @@ export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
   const onLeave = (): void => {
     leaveField();
     putAside();
+    keepTabs();
     void keepProjects();
   };
 
