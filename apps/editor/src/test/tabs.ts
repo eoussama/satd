@@ -1,10 +1,11 @@
+import type { IDocument } from "@satd/model";
 import type { IFakeIndexedDb } from "./indexeddb.ts";
 
 import { createDocument, createTextDraw } from "@satd/model";
 import { PROJECT_STORAGE_KEY, TABS_STORAGE_KEY } from "../core/consts/storage.const.ts";
 import { addTextDraw } from "../core/document/document.helper.ts";
 import { createProject } from "../core/project/project.helper.ts";
-import { restoreSession } from "../core/project/session.helper.ts";
+import { restoreSession, showProject } from "../core/project/session.helper.ts";
 import { writeProject } from "../core/storage/projects.helper.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
@@ -28,6 +29,16 @@ export async function openTabs(...ids: ReadonlyArray<string>): Promise<void> {
   localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(ids[0]));
   localStorage.setItem(TABS_STORAGE_KEY, JSON.stringify({ tabs: ids.map(id => ({ id, name: id, isAway: false, isBehind: false, isNew: false })), closed: [] }));
   await restoreSession();
+}
+
+/**
+ * @description
+ * Leave the project that is on for another, which opens on a tab of its own, with nothing the browser keeps in between
+ *
+ * @param document - The document of the other, whose name is the id of the project
+ */
+export function leaveFor(document: IDocument): void {
+  showProject(document.name, createProject(document));
 }
 
 /**
