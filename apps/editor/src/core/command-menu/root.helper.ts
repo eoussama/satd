@@ -1,0 +1,541 @@
+import type { TMenuGroup } from "../enums/menu-group.enum.ts";
+import type { IMenuItem, IMenuListing, IMenuPage, IMenuSection, TMenuControl } from "../types/menu.type.ts";
+import type { ISearch } from "./match.helper.ts";
+import type { IScoredItem } from "./search.helper.ts";
+
+import { isDefined } from "@eoussama/core";
+
+import { useAppStore } from "../../state/app.state.ts";
+import { useCustomStore } from "../../state/custom.state.ts";
+import { useDialogStore } from "../../state/dialog.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
+import { useIssuesStore } from "../../state/issues.state.ts";
+import { useMenuStore } from "../../state/menu.state.ts";
+import { useModelStore } from "../../state/model.state.ts";
+import { usePictureStore } from "../../state/picture.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useScriptStore } from "../../state/script.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { MENU_GROUP_LIMITS, MENU_GROUP_TITLES, MENU_GROUP_WEIGHTS, MENU_RECENT_SHOWN } from "../consts/menu.const.ts";
+import { SETTINGS_SECTIONS } from "../consts/settings-section.const.ts";
+import { ECommand } from "../enums/command.enum.ts";
+import { ELayersTab } from "../enums/layers-tab.enum.ts";
+import { EMenuControl } from "../enums/menu-control.enum.ts";
+import { EMenuGroup } from "../enums/menu-group.enum.ts";
+import { EProperty } from "../enums/property.enum.ts";
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { getShared, isMixed } from "../properties/mixed.helper.ts";
+import { getTextDrawKind } from "../textdraw/kind.helper.ts";
+import { listCommandItems, listShortcutItems } from "./command.helper.ts";
+import { readTypedValue, toChoiceItems, toControlItem } from "./control.helper.ts";
+import { listIssueItems, listTextDrawItems, showLayersTab } from "./document.helper.ts";
+import { PAWN_CONTROLS, PICTURE_CONTROLS, REACH_CONTROL, toResetOptionsItem } from "./export.helper.ts";
+import { listCustomItems, listGameItems, listStorageItems } from "./game.helper.ts";
+import { listHelpItems } from "./help.helper.ts";
+import { listModelItems, listSpriteItems, remember } from "./library.helper.ts";
+import { scoreNames, toSearch } from "./match.helper.ts";
+import { listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONTROL } from "./project.helper.ts";
+import { toPropertyControls } from "./property.helper.ts";
+import { describeNothing, filterSections, findItems, findNearest, groupBy, scoreItems, sortItems } from "./search.helper.ts";
+import { CANVAS_CONTROLS, EDITOR_CONTROLS, PANEL_CONTROLS, VIEW_CONTROLS } from "./setting.helper.ts";
+import { isOnlyShown, readSelected } from "./trial.helper.ts";
+import { isWrittenColor } from "./value.helper.ts";
+import { LOOK_CONTROLS, toPictureItem } from "./view.helper.ts";
+
+
+
+/**
+ * @description
+ * How well something answers that is set to what is typed after its name, with none of the name typed and with all of it.
+ * It comes before what only has the same words in it, and after what is called just what was typed.
+ */
+const TYPED_SCORES = { least: 90, whole: 45 } as const;
+
+/**
+ * @description
+ * The same for a text, which anything can be: whatever else answers to all that is typed comes first
+ */
+const TYPED_TEXT_SCORES = { least: 40, whole: 45 } as const;
+
+/**
+ * @description
+ * How many rows of values are listed for what is typed
+ */
+const TYPED_SHOWN = 6;
+
+/**
+ * @description
+ * How many words the name of something that is set can take up in what is typed
+ */
+const NAME_WORDS = 5;
+
+/**
+ * @description
+ * What is set the most of each kind of TextDraw, which is offered while one is selected and nothing is typed
+ */
+const SUGGESTED: Readonly<Record<string, ReadonlyArray<string>>> = {
+  [ETextDrawKind.TEXT]: [EProperty.TEXT, EProperty.FONT, EProperty.COLOR, EProperty.LETTER_SIZE, EProperty.POSITION].map(property => `property:${property}`),
+  [ETextDrawKind.BOX]: [EProperty.BOX_COLOR, EProperty.TEXT_SIZE, EProperty.LETTER_SIZE, EProperty.POSITION].map(property => `property:${property}`),
+  [ETextDrawKind.SPRITE]: ["property:texture", ...[EProperty.COLOR, EProperty.TEXT_SIZE, EProperty.POSITION].map(property => `property:${property}`)],
+  [ETextDrawKind.PREVIEW]: ["property:model", "property:ready-view", "property:rotation", ...[EProperty.TEXT_SIZE, EProperty.POSITION].map(property => `property:${property}`)],
+  several: [ECommand.ALIGN_LEFT, ECommand.ALIGN_CENTER, ECommand.ALIGN_TOP, ECommand.DISTRIBUTE_VERTICALLY].map(command => `command:${command}`),
+  nothing: [ECommand.NEW_TEXTDRAW, ECommand.NEW_BOX, ECommand.NEW_SPRITE].map((command): string => `command:${command}`).concat("view:screen", "view:background"),
+};
+
+/**
+ * @description
+ * What everything the editor does and sets is read from
+ */
+const STORES = [
+  useAppStore,
+  useCustomStore,
+  useDocumentStore,
+  useExportStore,
+  useGameStore,
+  useIssuesStore,
+  useMenuStore,
+  useModelStore,
+  usePictureStore,
+  useProjectStore,
+  useScriptStore,
+  useSettingsStore,
+  useViewStore,
+] as const;
+
+/**
+ * @description
+ * Read what everything the editor does and sets is read from. Any of it changing has everything read again.
+ *
+ * @returns The state of each store
+ */
+function readStores(): ReadonlyArray<unknown> {
+  return STORES.map(store => store.getState());
+}
+
+/**
+ * @description
+ * Listen for a change of anything the menu lists. A value that only shows on the canvas while it is gone through is none.
+ *
+ * @param listener - Called after each change
+ * @returns Stops the listening
+ */
+export function subscribeToMenu(listener: () => void): () => void {
+  const unsubscribes = STORES.map(store => store.subscribe(() => !isOnlyShown() && listener()));
+
+  return () => unsubscribes.forEach(unsubscribe => unsubscribe());
+}
+
+/**
+ * @description
+ * List everything the menu sets: the properties of what is selected, how the document is looked at, the settings, and how the project is exported
+ */
+export const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () => [
+  ...Object.values(toPropertyControls()).flat(),
+  ...LOOK_CONTROLS,
+  ...Object.values(VIEW_CONTROLS),
+  ...Object.values(CANVAS_CONTROLS).flat(),
+  ...Object.values(EDITOR_CONTROLS).flat(),
+  ...Object.values(PANEL_CONTROLS),
+  ...Object.values(PAWN_CONTROLS),
+  ...Object.values(PICTURE_CONTROLS),
+  REACH_CONTROL,
+  PROJECT_NAME_CONTROL,
+]);
+
+/**
+ * @description
+ * The two lists of the layers panel, each to go to
+ */
+const TAB_ITEMS: ReadonlyArray<IMenuItem> = [
+  { id: "tab:layers", group: EMenuGroup.VIEW, title: "Show the layers", place: "Layers panel", words: "list, tab, go to", run: () => showLayersTab(ELayersTab.LAYERS) },
+  { id: "tab:issues", group: EMenuGroup.VIEW, title: "Show the issues", place: "Layers panel", words: "problems, errors, warnings, tab, go to", run: () => showLayersTab(ELayersTab.ISSUES) },
+];
+
+/**
+ * @description
+ * List the sections of the settings, each to open the settings on
+ *
+ * @returns The items
+ */
+function listSectionItems(): ReadonlyArray<IMenuItem> {
+  return SETTINGS_SECTIONS.map(([section, title, hint]): IMenuItem => ({
+    id: `section:${section}`,
+    group: EMenuGroup.SETTINGS,
+    title,
+    place: "Settings",
+    words: `${title} settings, ${hint.replaceAll(",", " ")}`,
+    run: () => useDialogStore.getState().openSettings(section),
+    said: () => `Opened the settings on ${title}`,
+  }));
+}
+
+/**
+ * @description
+ * Put items under headings, by where in the editor they belong
+ *
+ * @param items - The items
+ * @returns The sections, in the order the places are first met in
+ */
+function sectionByPlace(items: ReadonlyArray<IMenuItem>): ReadonlyArray<IMenuSection> {
+  const places = groupBy(items, item => item.place ?? "");
+
+  return Array.from(places, ([place, rows]) => ({ title: place === "" ? null : place, rows }));
+}
+
+/**
+ * @description
+ * Leave out what is only listed when it is searched for: a part of something else, and what cannot be done now
+ *
+ * @param items - The items
+ * @returns The ones that are listed
+ */
+function omitRare(items: ReadonlyArray<IMenuItem>): ReadonlyArray<IMenuItem> {
+  return items.filter(item => item.rare !== true && (item.problem ?? null) === null);
+}
+
+/**
+ * @description
+ * List the controls of some group as rows
+ *
+ * @param groups - The groups
+ * @returns The items
+ */
+function listControlItems(...groups: ReadonlyArray<TMenuGroup>): ReadonlyArray<IMenuItem> {
+  return listControls().filter(control => groups.includes(control.group)).map(toControlItem);
+}
+
+/**
+ * @description
+ * A list to look through: a level with everything of one kind
+ */
+interface IMenuList extends Pick<IMenuPage, "id" | "placeholder" | "title">, Pick<IMenuItem, "words"> {
+
+  /**
+   * @description
+   * The group the list has all of
+   */
+  readonly group: TMenuGroup;
+
+  /**
+   * @description
+   * List what it has, under its headings
+   *
+   * @returns The sections
+   */
+  readonly read: () => ReadonlyArray<IMenuSection>;
+
+  /**
+   * @description
+   * Count what it has, or null where a count says nothing
+   *
+   * @returns How many there are
+   */
+  readonly count?: () => number;
+
+  /**
+   * @description
+   * What to say while it has nothing
+   */
+  readonly empty?: string;
+}
+
+/**
+ * @description
+ * Make what reads the sections of a list that has no headings
+ *
+ * @param read - Reads the items
+ * @returns What reads the sections
+ */
+function whole(read: () => ReadonlyArray<IMenuItem>): () => ReadonlyArray<IMenuSection> {
+  return () => [{ title: null, rows: read() }];
+}
+
+/**
+ * @description
+ * The lists everything in the menu is found in
+ */
+const LISTS: ReadonlyArray<IMenuList> = [
+  { id: "list:commands", group: EMenuGroup.COMMANDS, title: "Commands", words: "all commands, actions, everything", placeholder: "Search the commands", read: () => sectionByPlace([...listCommandItems(), toControlItem(PROJECT_NAME_CONTROL), ...PROJECT_ITEMS]) },
+  { id: "list:properties", group: EMenuGroup.PROPERTIES, title: "Properties", words: "selection, inspector", placeholder: "Search the properties", read: whole(() => omitRare(listControlItems(EMenuGroup.PROPERTIES))), empty: "Nothing is selected. The properties are those of the selected TextDraws." },
+  { id: "list:textdraws", group: EMenuGroup.TEXTDRAWS, title: "TextDraws", words: "go to, find, select, layers", placeholder: "Search by name or text", read: whole(listTextDrawItems), count: () => listTextDrawItems().length, empty: "The document has no TextDraw yet." },
+  { id: "list:issues", group: EMenuGroup.ISSUES, title: "Issues", words: "problems, errors, warnings, go to", placeholder: "Search the issues", read: whole(listIssueItems), count: () => useIssuesStore.getState().issues.length, empty: "No issues. The game takes the document as it is." },
+  { id: "list:projects", group: EMenuGroup.PROJECTS, title: "Projects", words: "open recent, open project, switch", placeholder: "Search the projects", read: whole(listProjectItems), count: () => listProjectItems().length, empty: "No other project" },
+  { id: "list:models", group: EMenuGroup.MODELS, title: "Models", words: "vehicles, cars, skins, weapons, objects, add a model preview", placeholder: "Search by name or number", read: whole(listModelItems), count: () => listModelItems().length },
+  { id: "list:sprites", group: EMenuGroup.SPRITES, title: "Sprites", words: "textures, images, icons, add a sprite", placeholder: "Search libraries and textures", read: whole(listSpriteItems), count: () => listSpriteItems().length },
+  { id: "list:view", group: EMenuGroup.VIEW, title: "View", words: "screen, zoom, background, panels", placeholder: "Search the options of the view", read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.VIEW), toPictureItem(), ...TAB_ITEMS])) },
+  { id: "list:settings", group: EMenuGroup.SETTINGS, title: "All settings", words: "preferences, options, configuration", placeholder: "Search the settings", read: () => sectionByPlace([...listControlItems(EMenuGroup.SETTINGS), ...listSectionItems(), ...listSettingsActions()]) },
+  { id: "list:shortcuts", group: EMenuGroup.SHORTCUTS, title: "Change a shortcut", words: "shortcuts, keys, hotkeys, bindings, keyboard", placeholder: "Search by command", read: () => sectionByPlace(listShortcutItems()) },
+  { id: "list:export", group: EMenuGroup.EXPORT, title: "Export options", words: "pawn code options, picture options", placeholder: "Search the options", read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.EXPORT), toResetOptionsItem()])) },
+  { id: "list:game", group: EMenuGroup.GAME, title: "Game files and storage", words: "gta, folder, disk, custom models", placeholder: "Search", read: () => sectionByPlace(omitRare([...listGameItems(), ...listStorageItems(), ...listCustomItems()])) },
+  { id: "list:help", group: EMenuGroup.HELP, title: "Help", words: "about, links, support, documentation", placeholder: "Search", read: whole(() => omitRare(listHelpItems())) },
+];
+
+/**
+ * @description
+ * Make the level of a list
+ *
+ * @param list - The list
+ * @param start - What stands in its field as it opens
+ * @returns The level
+ */
+function toListPage(list: IMenuList, start?: string): IMenuPage {
+  const { id, title, placeholder, empty } = list;
+  const read = remember(readStores, list.read);
+
+  return {
+    id,
+    title,
+    placeholder,
+    start,
+    list: (text) => {
+      const sections = read();
+
+      return sections.every(section => section.rows.length === 0) ? { sections: [], note: empty ?? null } : filterSections(sections, text);
+    },
+  };
+}
+
+/**
+ * @description
+ * Make the row that opens a list
+ *
+ * @param list - The list
+ * @returns The item
+ */
+function toListItem(list: IMenuList): IMenuItem {
+  const { id, title, words } = list;
+
+  return { id, title, group: EMenuGroup.LISTS, words, value: list.count?.().toLocaleString("en-US"), open: () => toListPage(list) };
+}
+
+/**
+ * @description
+ * List everything the editor does and sets, each once. It is a few hundred rows, and is read again when any of the stores changes.
+ */
+export const listOwnItems: () => ReadonlyArray<IMenuItem> = remember(readStores, () => [
+  ...listCommandItems(),
+  ...PROJECT_ITEMS,
+  ...listControls().map(toControlItem),
+  toPictureItem(),
+  ...TAB_ITEMS,
+  ...listSectionItems(),
+  ...listSettingsActions(),
+  toResetOptionsItem(),
+  ...listGameItems(),
+  ...listStorageItems(),
+  ...listCustomItems(),
+  ...listHelpItems(),
+  ...LISTS.map(toListItem),
+  ...listControls().flatMap(toChoiceItems),
+  ...listShortcutItems(),
+]);
+
+/**
+ * @description
+ * What a document, a browser or a game has any number of: the TextDraws, the issues, the projects, the models and the textures
+ */
+const LIBRARIES: ReadonlyArray<() => ReadonlyArray<IMenuItem>> = [listTextDrawItems, listIssueItems, listProjectItems, listModelItems, listSpriteItems];
+
+/**
+ * @description
+ * Read what of the menu is searched, ahead of the first letter that is typed
+ *
+ * @returns Every item there is, a list for each thing they are read from
+ */
+export function readEverything(): ReadonlyArray<ReadonlyArray<IMenuItem>> {
+  return [listOwnItems(), ...LIBRARIES.map(read => read())];
+}
+
+/**
+ * @description
+ * Read what is typed as a value that can be of nothing else than of a few things: a size of a screen such as 1366x768,
+ * a percentage, or a color such as #FF0000
+ *
+ * @param text - What is typed
+ * @returns The rows that set it, those that can be set now first, or none when it is no such value
+ */
+function readBare(text: string): ReadonlyArray<IMenuItem> {
+  const trimmed = text.trim();
+  const isSize = /^\d{3,4}\s*[x×*]\s*\d{3,4}$/i.test(trimmed);
+  const isPercent = /^\d+(?:[.,]\d+)?\s*%$/.test(trimmed);
+  const isColor = isWrittenColor(trimmed);
+  const items = listControls()
+    .filter(control => (isSize && control.id === "view:screen") || (isPercent && control.id === "view:zoom") || (isColor && control.kind === EMenuControl.COLOR))
+    // With no name typed, two things of one name are told apart by where they are.
+    .flatMap(control => readTypedValue(control, trimmed).map(item => ({ ...item, place: control.place })));
+
+  return items.toSorted((first, second) => Number((first.problem ?? null) !== null) - Number((second.problem ?? null) !== null));
+}
+
+/**
+ * @description
+ * Read what is typed as the name of something that is set and what it is to be set to, such as "x 320" or "font pricedown"
+ *
+ * @param text - What is typed
+ * @returns The rows that set it, each with how well it answers
+ */
+function readTyped(text: string): Array<IScoredItem> {
+  const trimmed = text.trim();
+  const words = trimmed.split(/\s+/);
+  const found: Array<IScoredItem> = [];
+
+  for (const control of listControls()) {
+    const weight = MENU_GROUP_WEIGHTS[control.group] + (control.weight ?? 0);
+    const scores = control.kind === EMenuControl.TEXT ? TYPED_TEXT_SCORES : TYPED_SCORES;
+
+    for (let count = Math.min(words.length - 1, NAME_WORDS); count > 0; count--) {
+      const share = scoreNames([control.title, ...control.words?.split(/\s*,\s*/) ?? []], toSearch(words.slice(0, count).join(" ")));
+      // What is typed after the name is kept as it is typed, for a text to have its spaces and its capitals.
+      const rest = share === 0 ? "" : trimmed.replace(new RegExp(`^(?:\\S+\\s+){${count}}`), "");
+      const items = rest === "" ? [] : readTypedValue(control, rest);
+
+      if (items.length > 0) {
+        found.push(...items.map((item, index) => ({ item, score: scores.least + scores.whole * share + weight - index })));
+
+        break;
+      }
+    }
+  }
+
+  // Something that cannot be set now comes after everything that can.
+  return sortItems(found.map(({ item, score }) => ({ item, score: (item.problem ?? null) === null ? score : score - TYPED_SCORES.whole }))).slice(0, TYPED_SHOWN);
+}
+
+/**
+ * @description
+ * Find what answers to a search among everything there is
+ *
+ * @param search - What is searched for
+ * @returns What does, each with how well
+ */
+function findEverywhere(search: ISearch): Array<IScoredItem> {
+  const libraries = LIBRARIES.map(read => read());
+  const own = findItems(listOwnItems(), search);
+  const known = libraries.flatMap(items => scoreItems(items, search, false));
+  const held = own.length + known.length > 0 ? known : libraries.flatMap(items => scoreItems(items, search, true));
+
+  return [...own, ...held].map(({ item, score }) => ({ item, score: score + MENU_GROUP_WEIGHTS[item.group] }));
+}
+
+/**
+ * @description
+ * Leave out of what was found, of two things that do the same, the one that answers less well, and what was found twice
+ *
+ * @param found - What was found, the best first
+ * @returns The ones that stay
+ */
+function omitTwins(found: ReadonlyArray<IScoredItem>): ReadonlyArray<IScoredItem> {
+  const seen = new Set<string>();
+
+  return found.filter(({ item }) => {
+    const keys = [item.id, ...item.twin === undefined ? [] : [item.twin]];
+    const isSeen = keys.some(key => seen.has(key));
+
+    keys.forEach(key => seen.add(key));
+
+    return !isSeen;
+  });
+}
+
+/**
+ * @description
+ * List what answers to what is typed under the names of its groups, the group with the best answer first and the best first in each.
+ * A group with more than a few has them all one level down.
+ *
+ * @param text - What is typed
+ * @returns What to list
+ */
+function listFound(text: string): IMenuListing {
+  const bare = readBare(text);
+
+  if (bare.length > 0) {
+    return { sections: [{ title: null, rows: bare }], note: null };
+  }
+
+  const search = toSearch(text);
+  const found = omitTwins(sortItems([...readTyped(text), ...findEverywhere(search)]));
+
+  if (found.length === 0) {
+    const nearest = findNearest(omitRare(listOwnItems()), search);
+
+    return {
+      sections: [nearest.length === 0 ? { title: MENU_GROUP_TITLES[EMenuGroup.LISTS], rows: LISTS.map(toListItem) } : { title: null, rows: nearest }],
+      note: describeNothing(text, nearest.length > 0),
+      isNear: true,
+    };
+  }
+
+  const groups = groupBy(found.map(({ item }) => item), item => item.group);
+
+  return {
+    note: null,
+    sections: Array.from(groups, ([group, items]) => {
+      const list = LISTS.find(candidate => candidate.group === group);
+      const limit = items[0] === found[0]?.item ? MENU_GROUP_LIMITS.first : MENU_GROUP_LIMITS.other;
+      const isCut = items.length > limit + 1 && list !== undefined;
+      const more: IMenuItem | null = isCut
+        ? { id: `more:${group}`, title: `Show all ${items.length.toLocaleString("en-US")}`, group, noted: list.id, open: () => toListPage(list, text) }
+        : null;
+
+      return { title: MENU_GROUP_TITLES[group], rows: more === null ? items : [...items.slice(0, limit), more] };
+    }),
+  };
+}
+
+/**
+ * @description
+ * Tell what is offered while nothing is typed: what is set the most of what is selected, or what one starts with
+ *
+ * @returns What it is called, and the ids of the items
+ */
+function readSuggested(): readonly [title: string, ids: ReadonlyArray<string>] {
+  const textdraws = readSelected();
+  const [first] = textdraws;
+
+  if (first === undefined) {
+    return ["To start with", SUGGESTED.nothing ?? []];
+  }
+
+  const kind = getShared(textdraws, getTextDrawKind);
+  const properties = isMixed(kind) ? [EProperty.POSITION, EProperty.COLOR, EProperty.TEXT_SIZE].map(property => `property:${property}`) : SUGGESTED[kind] ?? [];
+
+  return textdraws.length === 1 ? [first.name, properties] : [`${textdraws.length} TextDraws`, [...SUGGESTED.several ?? [], ...properties.slice(0, 3)]];
+}
+
+/**
+ * @description
+ * List what the menu offers before anything is typed: what was used last, what fits what is selected, and the lists to look through
+ *
+ * @returns What to list
+ */
+function listOffered(): IMenuListing {
+  const known = new Map(listOwnItems().map(item => [item.id, item]));
+  const find = (id: string): IMenuItem | undefined => known.get(id) ?? [listModelItems, listSpriteItems].map(read => read().find(item => item.id === id)).find(isDefined);
+  const isDoable = (item: IMenuItem | undefined): item is IMenuItem => item !== undefined && (item.problem ?? null) === null;
+  const used = useMenuStore.getState().used.map(find).filter(isDoable).slice(0, MENU_RECENT_SHOWN);
+  const [title, ids] = readSuggested();
+  const suggested = ids.filter(id => used.every(item => item.id !== id)).map(id => known.get(id)).filter(isDoable);
+
+  return {
+    note: null,
+    sections: [
+      { title: MENU_GROUP_TITLES[EMenuGroup.RECENT], rows: used },
+      { title, rows: suggested },
+      { title: MENU_GROUP_TITLES[EMenuGroup.LISTS], rows: LISTS.map(toListItem) },
+    ].filter(section => section.rows.length > 0),
+  };
+}
+
+/**
+ * @description
+ * The first level of the command menu, which everything the editor does, sets and has is found from
+ */
+export const ROOT_PAGE: IMenuPage = {
+  id: "root",
+  title: "Command menu",
+  placeholder: "Search or type a command, a setting or a value",
+  list: text => text.trim() === "" ? listOffered() : listFound(text),
+};
