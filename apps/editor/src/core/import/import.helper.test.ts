@@ -11,10 +11,13 @@ import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
+import { readTabNames } from "../../test/tabs.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { writeScript } from "../export/script.helper.ts";
-import { importTextDraws } from "./import.helper.ts";
+import { findWork } from "../tabs/work.helper.ts";
+import { importAsProject, importTextDraws } from "./import.helper.ts";
 import { readScript } from "./reading.helper.ts";
 
 
@@ -227,6 +230,31 @@ describe("importing from Pawn", () => {
       importTextDraws(readScript(code), true);
 
       expect(read()).toEqual(before.map((textdraw, index) => ({ ...textdraw, name: ["hud_0", "hud_1", "playerHud_0", "playerHud_1"][index] })));
+    });
+  });
+
+  describe("as a project of its own", () => {
+    it("should open one on a tab beside the others, called what the file is, with what the code computed remembered there", () => {
+      fill([createTextDraw({ id: "a", name: "Old" })]);
+      useImportStore.getState().take("x;", "bank.main.pwn");
+      importAsProject(readScript("Logo = TextDrawCreate(GetX(), 2.0, \"a\");"));
+
+      expect(readTabNames()).toEqual(["Untitled", "bank.main"]);
+      expect(read().map(({ name }) => name)).toEqual(["Logo"]);
+      expect(Object.keys(useExportStore.getState().settings.read)).toEqual(["Logo"]);
+      expect(findWork(useTabsStore.getState().tabs[0]?.id ?? "")?.exported.settings.read).toEqual({});
+      expect(useDialogStore.getState().dialog).toBeNull();
+    });
+
+    it("should be called what any new one is when the code came from no file, and open none for code that creates nothing", () => {
+      fill([createTextDraw({ id: "a", name: "Old" })]);
+      importAsProject(readScript("main() {}"));
+
+      expect(readTabNames()).toHaveLength(1);
+
+      importAsProject(readScript("Logo = TextDrawCreate(1.0, 2.0, \"a\");"));
+
+      expect(readTabNames()).toEqual(["Untitled", "Untitled 2"]);
     });
   });
 });

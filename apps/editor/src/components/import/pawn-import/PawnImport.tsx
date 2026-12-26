@@ -2,13 +2,13 @@ import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
 import type { ILineRange } from "../../../core/types/code.type.ts";
-import type { IReadNote } from "../../../core/types/reading.type.ts";
+import type { IReading, IReadNote } from "../../../core/types/reading.type.ts";
 
 import { FolderOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { getNoteHeight, mergeMarks } from "../../../core/code/note.helper.ts";
 import { IMPORT_FIELD } from "../../../core/consts/import.const.ts";
-import { importTextDraws } from "../../../core/import/import.helper.ts";
+import { importAsProject, importTextDraws } from "../../../core/import/import.helper.ts";
 import { countTakenNames, readScript } from "../../../core/import/reading.helper.ts";
 import { pickScript } from "../../../core/import/source.helper.ts";
 import { useReading } from "../../../hooks/reading.hook.ts";
@@ -63,8 +63,8 @@ interface IPicked {
  * @description
  * What the import dialog holds: a field the code is pasted in or opened from a file, and beside it what was read of the code
  * before anything changes. That is the TextDraws the code creates, what could not be read with why, and what was guessed.
- * How many there are of each is told to a screen reader, whose focus is in the code. A click on any of them brings its lines into view. Under them all are the two ways in: added over what the document has,
- * or in its place, either as one step. What the document has can only be replaced when it has something.
+ * How many there are of each is told to a screen reader, whose focus is in the code. A click on any of them brings its lines into view. Under them all are the ways in: added over what the document has,
+ * or in its place, either as one step, or as a project of their own on another tab. While the document has nothing there is only the first.
  *
  * @returns The rendered field, lists and buttons
  */
@@ -98,10 +98,10 @@ function PawnImport(): JSX.Element {
    * @description
    * Import the TextDraws of the code as it is now, which what was read last may be a moment behind of
    *
-   * @param replaces - Whether they take the place of what the document has
+   * @param bring - Brings what was read into the editor
    */
-  const onImport = (replaces: boolean): void => {
-    importTextDraws(reading.source === source ? reading : readScript(source), replaces);
+  const onImport = (bring: (found: IReading) => void): void => {
+    bring(reading.source === source ? reading : readScript(source));
   };
 
   return (
@@ -167,10 +167,12 @@ function PawnImport(): JSX.Element {
         </p>
 
         {document.textdraws.length > 0 && (
-          <Button variant="outline" disabled={textdraws.length === 0} onClick={() => onImport(true)}>Replace the document</Button>
+          <>
+            <Button variant="outline" disabled={textdraws.length === 0} onClick={() => onImport(importAsProject)}>As a new project</Button>
+            <Button variant="outline" disabled={textdraws.length === 0} onClick={() => onImport(found => importTextDraws(found, true))}>Replace the document</Button>
+          </>
         )}
-
-        <Button disabled={textdraws.length === 0} onClick={() => onImport(false)}>Add to the document</Button>
+        <Button disabled={textdraws.length === 0} onClick={() => onImport(found => importTextDraws(found, false))}>Add to the document</Button>
       </DialogFooter>
     </>
   );
