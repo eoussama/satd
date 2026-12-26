@@ -104,6 +104,26 @@ test.describe("every screen, for everybody", () => {
     await expectAccessible(page, "a locked layer, one pointed at, and what the game ignores");
   });
 
+  test("holds for the search of the layers, with what is found and with nothing", async ({ page }) => {
+    await setTextDraws(page, [...KINDS, createTextDraw({ id: "Buy", name: "Buy", text: "BUY", selectable: true })]);
+
+    const field = page.getByRole("searchbox", { name: "Find a layer" });
+
+    await field.fill("click");
+    await expect(layer(page, "Buy")).toHaveAccessibleName("Buy BUY, Text, players can click it");
+    await expectAccessible(page, "a search that finds a layer");
+    await field.fill("speedometer");
+    await expect(page.getByRole("button", { name: "Show all" })).toBeVisible();
+    await expectAccessible(page, "a search that finds nothing");
+    expect(await findSmall(page)).toEqual([]);
+
+    await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
+    await field.fill("click");
+    await layer(page, "Buy").click();
+    await expect(layer(page, "Buy").locator("[data-slot=click-mark]")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expectAccessible(page, "a layer that is found and selected in a contrast theme");
+  });
+
   test("calls every field of the properties by the words that stand beside it", async ({ page }) => {
     await setTextDraws(page, KINDS);
     await page.evaluate("window.__SATD__.settings.getState().setEditor({ showIgnored: true })");
@@ -400,7 +420,8 @@ test.describe("every screen, for everybody", () => {
 
     expect(await background(layer(page, "Title"))).not.toBe(await background(layer(page, "Panel")));
     expect(await background(page.getByRole("tab", { name: "Layers" }))).not.toBe(await background(page.getByRole("tab", { name: /^Issues/ })));
-    expect(await background(panel.getByRole("switch", { name: "Proportional" }))).not.toBe(await background(panel.getByRole("switch", { name: "Use box" })));
+    await panel.getByRole("switch", { name: "Players can click it" }).click();
+    expect(await background(panel.getByRole("switch", { name: "Players can click it" }))).not.toBe(await background(panel.getByRole("switch", { name: "Use box" })));
 
     // A color that is content is still the color it is.
     await expect(panel.getByRole("button", { name: "Pick the color", exact: true }).locator("span")).toHaveCSS("background-color", "rgb(225, 225, 225)");
@@ -432,7 +453,7 @@ test.describe("every screen, for everybody", () => {
     // What opens beside a field stays in the window, over the field where there is no room beside it.
     await page.evaluate("window.__SATD__.document.getState().select(['Car'])");
 
-    for (const [name, opened] of [["Pick the color", "Color"], ["Pick vehicle color 1", "Vehicle color 1"]] as const) {
+    for (const [name, opened] of [["Pick the tint of the model", "Tint of the model"], ["Pick vehicle color 1", "Vehicle color 1"]] as const) {
       await page.getByRole("button", { name, exact: true }).press("Enter");
 
       const { x, y, width, height } = (await page.getByRole("dialog", { name: opened }).boundingBox())!;
