@@ -36,7 +36,7 @@ describe("the projects in the command menu", () => {
     expect(useDocumentStore.getState().history.past).toHaveLength(1);
   });
 
-  it("should copy and delete it the way the document menu does, which asks before it deletes", () => {
+  it("should copy and delete it the way the File menu does, which asks before it deletes", () => {
     findRow(PROJECT_ITEMS, "project:duplicate").run?.();
     findRow(PROJECT_ITEMS, "project:delete").run?.();
 
@@ -59,7 +59,7 @@ describe("the projects in the command menu", () => {
     await vi.waitFor(() => expect(openScriptFile).toHaveBeenCalledWith(script));
   });
 
-  it("should list the others and open one the way the document menu does", () => {
+  it("should list the others and open one the way the File menu does", () => {
     const { id } = useProjectStore.getState();
 
     useProjectStore.getState().list([{ id, name: "This one", count: 1, updatedAt: Date.now() }, { id: "other", name: "Login screen", count: 12, updatedAt: Date.now() }]);

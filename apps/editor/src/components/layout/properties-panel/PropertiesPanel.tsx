@@ -67,7 +67,7 @@ function PropertiesPanel(): JSX.Element {
   }
 
   return (
-    <Panel panel={EPanel.PROPERTIES} bare header={header}>
+    <Panel panel={EPanel.PROPERTIES} header={header}>
       <div ref={ref} role="group" aria-label={`Properties of the ${subject}`} tabIndex={-1} className="flex flex-col focus-frame [--frame-offset:-2px]">
         {!empty && <SelectionProperties textdraws={textdraws} />}
         {empty && guide !== null && <GuideProperties guide={guide} />}

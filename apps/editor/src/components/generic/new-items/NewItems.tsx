@@ -10,7 +10,7 @@ import KindIcon from "../kind-icon/KindIcon.tsx";
 /**
  * @description
  * The items of a menu that add a TextDraw of each kind to the document: text, a box, a sprite and a model preview.
- * They are the ones of the New menu, and of the menu of the canvas, which has them put where it was opened.
+ * They are those of the menu of the canvas, which has them put where it was opened.
  *
  * @returns The rendered items
  */

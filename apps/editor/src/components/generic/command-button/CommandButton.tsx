@@ -14,15 +14,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * @description
  * A button that runs a command: an icon, with the command's title as its name
  * and a tooltip that says the title, what the command would act on and its shortcut.
- * It is disabled while the command is not available, and shows as pressed while what the command toggles is on:
- * lit up for most, and filled with the accent for a tool.
+ * It is disabled while the command is not available, and shows as pressed while what the command toggles is on.
  * It carries the id of its command, by which the buttons of one command are found.
  *
  * @param props - The command button props
  * @returns The rendered button
  */
 function CommandButton(props: ICommandButtonProps): JSX.Element {
-  const { command, children, small = false, tool = false, toggles = true, align } = props;
+  const { command, children, small = false, toggles = true, align } = props;
   const { title, detail, shortcut, available, active, run } = useCommand(command);
 
   return (
@@ -30,7 +29,7 @@ function CommandButton(props: ICommandButtonProps): JSX.Element {
       <TooltipTrigger
         render={(
           <Button
-            variant={tool ? "tool" : "ghost"}
+            variant="ghost"
             size={small ? "icon-sm" : "icon"}
             aria-label={title}
             aria-pressed={toggles ? active ?? undefined : undefined}
