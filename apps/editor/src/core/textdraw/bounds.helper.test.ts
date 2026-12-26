@@ -193,5 +193,13 @@ describe("the bounds of a TextDraw", () => {
 
       expect(getTextDrawBounds(text, layOut([]))).toEqual(getTextDrawBounds(text, layOut([text])));
     });
+
+    it("should be the same without the spaces at the end of its text, in the document and out of it", () => {
+      const text = createTextDraw({ id: "a", name: "A", text: "Hello", position: { x: 100, y: 50 }, useBox: true });
+      const spaced = { ...text, text: "Hello  " };
+
+      expect(getTextDrawBounds(spaced, layOut([spaced]))).toEqual(getTextDrawBounds(text, layOut([text])));
+      expect(getTextDrawBounds(spaced, layOut([]))).toEqual(getTextDrawBounds(text, layOut([text])));
+    });
   });
 });
