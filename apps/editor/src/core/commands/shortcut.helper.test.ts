@@ -3,6 +3,7 @@ import type { IShortcut } from "@satd/keymap";
 import { createKeymap, EPlatform, resolveCommand } from "@satd/keymap";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -181,6 +182,19 @@ describe("the shortcuts", () => {
 
       expect(runKeyPress(event, KEYMAP, EPlatform.OTHER)).toBeNull();
       expect(count()).toBe(1);
+    });
+
+    it("should run the command on a control that does nothing now, which keeps every key from the browser and has no use for any", () => {
+      const button = mount("<button aria-disabled='true'>Undo</button>");
+      const item = mount("<div role='menuitem' aria-disabled='true' tabindex='-1'>Select all</div>", mount("<div role='menu'></div>"));
+
+      [button, item].forEach(target => target.addEventListener("keydown", event => event.preventDefault()));
+
+      expect(runKeyPress(press({ key: "k", code: "KeyK", ctrlKey: true }, button), KEYMAP, EPlatform.OTHER)?.id).toBe(ECommand.COMMAND_MENU);
+      useDialogStore.getState().closeMenu();
+      expect(runKeyPress(press({ key: "k", code: "KeyK", ctrlKey: true }, item), KEYMAP, EPlatform.OTHER)?.id).toBe(ECommand.COMMAND_MENU);
+      expect(runKeyPress(press({ key: "t", code: "KeyT" }, button), KEYMAP, EPlatform.OTHER)?.id).toBe(ECommand.NEW_TEXTDRAW);
+      expect(runKeyPress(press({ key: "t", code: "KeyT" }, item), KEYMAP, EPlatform.OTHER)).toBeNull();
     });
 
     it("should run nothing while the editor asks a question, and still keep the press from the browser", () => {

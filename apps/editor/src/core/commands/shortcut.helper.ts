@@ -57,6 +57,12 @@ const HISTORY_INPUTS: ReadonlyArray<string> = ["historyUndo", "historyRedo"];
 
 /**
  * @description
+ * What a control that has the focus and does nothing now says of itself, such as undo once there is nothing left to undo
+ */
+const RESTING_CONTROL = "[aria-disabled='true']";
+
+/**
+ * @description
  * The keys that press the control that has the focus
  */
 const PRESSING_KEYS: ReadonlyArray<string> = [ENamedKey.ENTER, ENamedKey.SPACE];
@@ -154,9 +160,22 @@ export function isPress(shortcut: IShortcut, target: TNullable<EventTarget>, com
 
 /**
  * @description
+ * Check if a key press is on a control that does nothing now. Such a control keeps the focus, so that whoever pressed it last is not lost,
+ * and keeps the browser from doing anything with a key pressed on it. It has no use for the key itself: a shortcut is still a shortcut there.
+ *
+ * @param target - What the key is pressed on
+ * @returns True if it is, false otherwise
+ */
+function isResting(target: TNullable<EventTarget>): boolean {
+  return target instanceof Element && target.matches(RESTING_CONTROL);
+}
+
+/**
+ * @description
  * Run the command a key press stands for, if it stands for one that may run where the key is pressed.
  *
  * - A press something else has already handled, and one that only composes a character, run nothing.
+ *   One a control that does nothing now kept from the browser was handled by nothing.
  * - What AltGr types is what it types, and no shortcut with Control and Alt.
  * - A press on what takes keys for itself runs only a command whose shortcuts run while typing.
  *   Any other is left to what it is pressed on, so mod+z in a field undoes the typing.
@@ -177,7 +196,7 @@ export function isPress(shortcut: IShortcut, target: TNullable<EventTarget>, com
  * @returns The command that ran, or null if the press ran none
  */
 export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPlatform, asking: boolean = false): TNullable<ICommand> {
-  if (event.defaultPrevented || event.isComposing) {
+  if ((event.defaultPrevented && !isResting(event.target)) || event.isComposing) {
     return null;
   }
 
@@ -198,8 +217,8 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
     return null;
   }
 
-  // The browser does this one by itself, and says so in an event that is heard elsewhere.
-  if (command.native === serializeShortcut(shortcut)) {
+  // The browser does this one by itself, and says so in an event that is heard elsewhere, unless it was kept from it.
+  if (command.native === serializeShortcut(shortcut) && !event.defaultPrevented) {
     return null;
   }
 
