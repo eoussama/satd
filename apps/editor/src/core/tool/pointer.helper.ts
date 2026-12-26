@@ -210,7 +210,7 @@ function findOver(place: IPoint, isTouch: boolean, adds: boolean): Pick<IPress, 
  *
  * @param kind - The kind of TextDraw that was drawn, which is selected
  */
-function finishDrawing(kind: TTextDrawKind): void {
+export function finishDrawing(kind: TTextDrawKind): void {
   useToolStore.getState().take(null);
 
   if (kind === ETextDrawKind.TEXT) {
