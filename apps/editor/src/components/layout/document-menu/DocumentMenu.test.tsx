@@ -216,12 +216,17 @@ describe("the document menu", () => {
       expect(useDocumentStore.getState().history).toBe(history);
     });
 
-    it("should give the focus back to the button when the field is closed from the keyboard", () => {
-      render(<DocumentMenu />);
+    it("should give the focus to the canvas once the name is taken, and back to the button when it is given up", () => {
+      render(
+        <>
+          <DocumentMenu />
+          <div data-slot="canvas" data-testid="canvas" tabIndex={0} />
+        </>,
+      );
 
       fireEvent.keyDown(rename(), { key: "Enter" });
 
-      expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Document/ }));
+      expect(document.activeElement).toBe(screen.getByTestId("canvas"));
 
       fireEvent.keyDown(rename(), { key: "Escape" });
 

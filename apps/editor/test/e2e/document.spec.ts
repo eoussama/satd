@@ -130,7 +130,8 @@ test.describe("the document", () => {
     await page.keyboard.press("Enter");
 
     await expect(field).toBeHidden();
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
     await expect(page.getByRole("menu")).toBeHidden();
 
     await page.getByRole("button", { name: "Undo" }).click();
@@ -154,7 +155,7 @@ test.describe("the document", () => {
     await page.keyboard.type("Speedometer");
     await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
   });
 
   test("keeps its name when renaming is given up with Escape, or leaves nothing typed", async ({ page }) => {
@@ -162,7 +163,7 @@ test.describe("the document", () => {
     await page.keyboard.type("Speedometer");
     await page.keyboard.press("Escape");
 
-    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeFocused();
 
     await startRenaming(page);
     await page.keyboard.press("Backspace");

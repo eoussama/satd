@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { renameDocument } from "../../../core/document/document.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { duplicateProject, removeProject } from "../../../core/project/session.helper.ts";
+import { findCanvas } from "../../../core/utils/focus.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useAppStore } from "../../../state/app.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -53,8 +54,8 @@ function DocumentMenu(): JSX.Element {
   /**
    * @description
    * Close the field the document is renamed in.
-   * A field closed from the keyboard had the focus, which goes back to the name.
-   * A field that was left has given the focus to what was clicked, and it stays there.
+   * A field that was given up on had the focus, which goes back to the name.
+   * A field that was left has given the focus to what was clicked, or to the canvas, and it stays there.
    *
    * @param left - Whether the field was left for something else
    */
@@ -86,14 +87,19 @@ function DocumentMenu(): JSX.Element {
 
   /**
    * @description
-   * Rename the document, as one step, and close the field
+   * Rename the document, as one step, and close the field. A name taken with Enter gives the keys back to the canvas.
    *
    * @param next - The name as it was typed
    * @param left - Whether the field was left for something else
    */
   const onCommit = (next: string, left: boolean): void => {
     change("Rename document", document => renameDocument(document, next));
-    onClose(left);
+
+    if (!left) {
+      findCanvas()?.focus({ preventScroll: true });
+    }
+
+    onClose(true);
   };
 
   if (renaming) {
