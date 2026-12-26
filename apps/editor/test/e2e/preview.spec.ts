@@ -386,6 +386,26 @@ test.describe("the preview", () => {
     await expect(preview.getByRole("group", { name: "The game's screen" })).toBeVisible();
   });
 
+  test("has nothing in its bar over anything else at any width", async ({ page }) => {
+    await prepare(page);
+
+    const preview = await openPreview(page);
+
+    for (const width of [1440, 1024, 900, 860, 780, 640, 360]) {
+      await page.setViewportSize({ width, height: 700 });
+
+      const [title, switches, back] = await Promise.all([
+        preview.getByText(`${SCREEN.width} × ${SCREEN.height}`).boundingBox(),
+        preview.locator("[data-slot=play-switches]").boundingBox(),
+        preview.getByRole("button", { name: "Back to editing" }).boundingBox(),
+      ]);
+      const isApart = (first: IRect, second: IRect): boolean => first.x + first.width <= second.x || second.x + second.width <= first.x || first.y + first.height <= second.y || second.y + second.height <= first.y;
+
+      expect([isApart(title!, switches!), isApart(switches!, back!), isApart(title!, back!)], `at ${width}`).toEqual([true, true, true]);
+      expect(back!.x + back!.width).toBeLessThanOrEqual(width);
+    }
+  });
+
   test("says that it is in outline without the game's files, and goes on after they were looked for", async ({ page }) => {
     await prepare(page);
 

@@ -17,7 +17,7 @@ import PlaySwitch from "../play-switch/PlaySwitch.tsx";
  * @description
  * The bar over the preview. At its start is what it is, with the target screen. In its middle stands what is switched in it,
  * one after the other: whether the player selects, whether the rectangles that react show, and the color what is pointed at takes,
- * which is the project's. At its end is the way back.
+ * which is the project's. At its end is the way back. In a window too narrow for the three beside one another, what is switched goes under the others.
  *
  * @returns The rendered bar
  */
@@ -30,14 +30,14 @@ function PlayBar(): JSX.Element {
   const originRef = useRef(hoverColor);
 
   return (
-    <div data-slot="play-bar" className="grid min-h-13 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-5 gap-y-2 px-4 max-md:flex max-md:flex-wrap max-md:justify-between max-md:py-2">
+    <div data-slot="play-bar" className="grid min-h-13 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-5 gap-y-2 px-4 max-[56rem]:flex max-[56rem]:flex-wrap max-[56rem]:justify-between max-[56rem]:py-2">
       <div className="flex min-w-0 items-center gap-2.5 whitespace-nowrap">
         <Play aria-hidden="true" className="size-4 shrink-0" />
         <span className="font-semibold">Preview</span>
         <span className="text-muted-foreground tabular-nums">{formatScreen(screen)}</span>
       </div>
 
-      <div data-slot="play-switches" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground max-md:order-last max-md:w-full">
+      <div data-slot="play-switches" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground max-[56rem]:order-last max-[56rem]:w-full">
         <PlaySwitch label="Selecting" hint="What a player sees once a script calls SelectTextDraw" checked={isSelecting} onChange={usePlayStore.getState().setSelecting} />
         <PlaySwitch label="Click areas" hint="Where each reacts. A dashed one never does." checked={showsAreas} onChange={usePlayStore.getState().setAreas} />
 
