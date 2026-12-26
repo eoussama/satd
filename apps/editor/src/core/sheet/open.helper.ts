@@ -3,6 +3,8 @@ import type { TResult } from "@eoussama/core";
 import type { IOpenedFile } from "../types/file.type.ts";
 import type { IProject } from "../types/project.type.ts";
 
+import { toPlainSheet } from "../character/code.helper.ts";
+import { toPlainName } from "../character/plain.helper.ts";
 import { SHEET_FILE } from "../consts/file.const.ts";
 import { SHEET_MAX_LENGTH } from "../consts/sheet.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
@@ -26,6 +28,7 @@ export function isSheetFile(name: string): boolean {
 /**
  * @description
  * Make a project of a file of text, which keeps the text as it is: its comments, its groups and its named values.
+ * Only characters that look like others or do not show are made the ones that are meant, as when they are pasted.
  * The document is called what the text calls it, or else what the file is. A text with things wrong with it is taken all the same,
  * and what is wrong is told where the text shows. One in which nothing can be read is refused, and so is a file that holds no text.
  *
@@ -48,8 +51,8 @@ export async function readSheetFile(file: Pick<IOpenedFile, "name" | "text">): P
     return [new Error("What reads it could not be loaded."), null];
   }
 
-  const source = file.text.replaceAll(/\r\n?/g, "\n");
-  const document = engine.readDocument(source, file.name.slice(0, -SHEET_FILE.extension.length));
+  const source = toPlainSheet(file.text).replaceAll(/\r\n?/g, "\n");
+  const document = engine.readDocument(source, toPlainName(file.name.slice(0, -SHEET_FILE.extension.length)));
 
   return document === null ? [new Error("There is no TextDraw in it that can be read."), null] : [null, createProject(document, { sheet: source })];
 }

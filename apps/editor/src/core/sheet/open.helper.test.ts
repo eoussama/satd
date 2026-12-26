@@ -24,6 +24,14 @@ describe("a file of text", () => {
     expect(project?.editor.sheet).toBe("// Mine\na { shadow: 1; }\n");
   });
 
+  it("should be read as what is meant where a page, a chat or a Mac put other characters, in the text and in the name of the file", async () => {
+    const [, project] = await readSheetFile({ name: "e\u0301cran\u00A01.tds", text: "a\u00A0{\u200B\n\u00A0 text: \u201CIt\u2019s\u201D\uFF1B\n}\nb { text: \"a\\u{A0}b\"; }" });
+
+    expect(project?.document.name).toBe("\u00E9cran 1");
+    expect(project?.document.textdraws.map(textdraw => textdraw.text)).toEqual(["It's", "a\u00A0b"]);
+    expect(project?.editor.sheet).toBe("a {\n  text: \"It's\";\n}\nb { text: \"a\\u{A0}b\"; }");
+  });
+
   it("should call the document what the text calls it", async () => {
     expect((await readSheetFile({ name: "hud.tds", text: "@name \"Bank\";" }))[1]?.document.name).toBe("Bank");
   });
