@@ -3,6 +3,7 @@ import type { ICommand } from "../types/command.type.ts";
 import { ALIGN_COMMANDS } from "../commands/align.command.ts";
 import { bringForwardCommand } from "../commands/bring-forward.command.ts";
 import { bringToFrontCommand } from "../commands/bring-to-front.command.ts";
+import { commandMenuCommand } from "../commands/command-menu.command.ts";
 import { copyAsPawnCommand } from "../commands/copy-as-pawn.command.ts";
 import { copyAsTextCommand } from "../commands/copy-as-text.command.ts";
 import { copyGuideCommand } from "../commands/copy-guide.command.ts";
@@ -83,6 +84,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   saveAsTextCommand,
   copyGuideCommand,
   settingsCommand,
+  commandMenuCommand,
   installCommand,
   newTextDrawCommand,
   newBoxCommand,

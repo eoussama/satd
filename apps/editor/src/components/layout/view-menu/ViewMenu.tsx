@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { ChevronDown, Grid3x3 } from "lucide-react";
+import { ChevronDown, Grid3x3, Search } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { GRID_SIZES } from "../../../core/consts/view.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -13,6 +13,7 @@ import { useDialogStore } from "../../../state/dialog.state.ts";
 import { subscribeToStores } from "../../../state/stores.helper.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import CommandMenuCheckboxItem from "../../generic/command-menu-checkbox-item/CommandMenuCheckboxItem.tsx";
+import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
 import { Button } from "../../ui/button.tsx";
 import {
   DropdownMenu,
@@ -42,6 +43,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * and the menu says what it is missing: the game's files, with the way to hand them over, WebGL2,
  * or a graphics card that paints.
  * The panel that shows the document as text is opened here, beside its button and its shortcut, and so is the Pawn code in it.
+ * Over all of it is the command menu, which has everything these menus have.
  * The grid, the rulers and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
  *
  * @returns The rendered button and its menu
@@ -64,7 +66,13 @@ function ViewMenu(): JSX.Element {
         <TooltipContent>View menu</TooltipContent>
       </Tooltip>
 
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" finalFocus={() => !useDialogStore.getState().menu}>
+        <CommandMenuItem command={ECommand.COMMAND_MENU} label="Command menu…">
+          <Search />
+        </CommandMenuItem>
+
+        <DropdownMenuSeparator />
+
         <DropdownMenuRadioGroup value={mode} onValueChange={next => next !== mode && outline.run()}>
           <DropdownMenuRadioItem value={EViewMode.GAME} disabled={!outline.available}>Game</DropdownMenuRadioItem>
 

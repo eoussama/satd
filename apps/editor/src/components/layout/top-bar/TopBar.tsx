@@ -4,6 +4,7 @@ import { Braces, Hand, PanelLeft, PanelRight, Redo2, Settings, Undo2 } from "luc
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
 import { revealFocused } from "../../../core/utils/reveal.ts";
+import MenuButton from "../../command-menu/menu-button/MenuButton.tsx";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
 import { Separator } from "../../ui/separator.tsx";
 import DocumentMenu from "../document-menu/DocumentMenu.tsx";
@@ -19,7 +20,7 @@ import ZoomControl from "../zoom-control/ZoomControl.tsx";
  * @description
  * The top bar, along the top of the window. At its start are the editor's logo and name,
  * the document's name with its menu, undo and redo, and the Edit menu. In its middle are the tools, of which the hand is the first,
- * and the menu that adds a TextDraw of each kind.
+ * the menu that adds a TextDraw of each kind, and the button that opens the command menu.
  * At its end is what controls the view, the view menu, the target screen and the zoom, the buttons that toggle the panels,
  * and the button that opens the settings.
  * The middle stays in the middle of the window for as long as the two ends leave it room.
@@ -64,6 +65,7 @@ function TopBar(): JSX.Element {
         <Separator orientation="vertical" className="mx-1 max-lg:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
 
         <NewMenu />
+        <MenuButton />
       </div>
 
       <div className="flex items-center gap-1 justify-self-end">

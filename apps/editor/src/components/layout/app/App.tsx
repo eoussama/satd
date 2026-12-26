@@ -16,6 +16,7 @@ import { useText } from "../../../hooks/text.hook.ts";
 import { useToasts } from "../../../hooks/toasts.hook.ts";
 import { useTyping } from "../../../hooks/typing.hook.ts";
 import { useWindows } from "../../../hooks/windows.hook.ts";
+import CommandMenu from "../../command-menu/command-menu/CommandMenu.tsx";
 import PawnDialog from "../../export/pawn-dialog/PawnDialog.tsx";
 import PictureDialog from "../../export/picture-dialog/PictureDialog.tsx";
 import ImportDialog from "../../import/import-dialog/ImportDialog.tsx";
@@ -48,7 +49,7 @@ import TopBar from "../top-bar/TopBar.tsx";
  * It is also where the panels are kept from leaving the stage no room, and where the editor is run as an app,
  * which the browser keeps to open with no network.
  * Over the frame stand what the editor shows over itself: the settings dialog, the custom models of the project,
- * the dialogs work goes out and comes in through, what says that another window has the project, the question it asks before doing something, the toasts that say what just happened,
+ * the dialogs work goes out and comes in through, the command menu, what says that another window has the project, the question it asks before doing something, the toasts that say what just happened,
  * and what says a file can be dropped while one is dragged. Out of sight stands what a screen reader is told of what changes on the canvas.
  *
  * @returns The rendered editor
@@ -91,6 +92,7 @@ function App(): JSX.Element {
         <ImportDialog />
         <PawnDialog />
         <PictureDialog />
+        <CommandMenu />
         <AwayDialog />
         <QuestionDialog />
         <Toaster />
