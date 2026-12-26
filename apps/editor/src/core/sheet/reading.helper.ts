@@ -7,6 +7,7 @@ import type { ISheetCluster, ISheetFault, ISheetFragment, ISheetHeld, ISheetPart
 import { isDefined, isNil } from "@eoussama/core";
 import { applySheetChanges, ESheetProblemCode, ESheetProperty, findLineEnd, findLineStart, isBlank, isPlaceTextSize, parseSheet, SHEET_PROPERTIES, SHEET_PROPERTY_SPECS, toDerivedId } from "@satd/dsl";
 import { SHEET_LONG } from "../consts/sheet.const.ts";
+import { explainProblem } from "./explain.helper.ts";
 import { createFragment } from "./fragment.helper.ts";
 import { isSameTextDraw } from "./same.helper.ts";
 
@@ -210,13 +211,13 @@ function toClusters(outline: ISheetOutline): Array<ISheetCluster> {
 
 /**
  * @description
- * Take what is wrong with a text
+ * Take what is wrong with a text, in words that say what to do about it
  *
  * @param sheet - The text as the package read it
  * @returns Each problem, where it stands
  */
 function toFaults(sheet: ISheet): Array<ISheetFault> {
-  return sheet.problems.map(({ code, severity, message, offset, length }) => ({ code, severity, message, start: offset, end: offset + length }));
+  return sheet.problems.map(({ code, severity, message, offset, length }) => ({ code, severity, message: explainProblem(code, message), start: offset, end: offset + length }));
 }
 
 /**
