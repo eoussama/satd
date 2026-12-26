@@ -255,7 +255,7 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
         get: (key: IDBValidKey) => ask(() => copy(staged.get(key))),
         getAll: () => ask(() => [...staged.values()].map(copy)),
         getAllKeys: () => ask(() => [...staged.keys()]),
-        count: () => ask(() => staged.size),
+        count: (key?: IDBValidKey) => ask(() => key === undefined ? staged.size : Number(staged.has(key))),
         put: (value: unknown, given?: IDBValidKey) => ask(() => write(() => {
           // A store whose records hold their key reads it from the record, and any other takes the key it is given.
           const path = keyPaths.get(store) ?? null;

@@ -14,7 +14,7 @@ import { listProjectUses } from "../cleaning/uses.helper.ts";
 import { EAdding } from "../enums/adding.enum.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
-import { readProjectRecord, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
+import { hasProject, readProjectRecord, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { dismissToast, notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
 import { claimProject } from "../window/claim.helper.ts";
@@ -28,6 +28,21 @@ import { keepTie, toFileTie, toProjectFile } from "./tie.helper.ts";
 import { createVersionQuestion } from "./versions.helper.ts";
 
 
+
+/**
+ * @description
+ * Tell which id the project of a file goes by that is none of the projects of this browser: the one the file says,
+ * unless something is under it that could not be read, such as the project as a newer version of the editor kept it.
+ * The project is another one then, and what is there stays as it is.
+ *
+ * @param filed - The project the file holds, with the id the file says
+ * @returns A promise that settles with the id
+ */
+async function chooseId(filed: IFiledProject): Promise<string> {
+  const [, isTaken] = filed.id === null ? [null, null] : await hasProject(filed.id);
+
+  return filed.id === null || isTaken === true ? createId() : filed.id;
+}
 
 /**
  * @description
@@ -127,7 +142,8 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
  * Show the project of a file the user handed the editor.
  *
  * - A file of a project this browser does not have opens as a project of its own, tied to the file. It keeps the id the file says,
- *   so that a later version of the file is known to be of it.
+ *   so that a later version of the file is known to be of it,
+ *   unless that id is of a project this version of the editor cannot read, which stays as it is.
  * - A file of a project this browser has goes back to that project when the two hold the same.
  * - When they do not, the user is asked which goes on. Either stays where it is until then, and they can have both.
  *
@@ -142,11 +158,21 @@ export async function showFile(file: IOpenedFile, filed: IFiledProject): Promise
   const tie = toFileTie(file, filed.project);
 
   if (known === null) {
-    if (!await leaveProject()) {
+    const id = await chooseId(filed);
+
+    // Another window may have the project open, new and saved to the file, which the browser keeps nothing of yet.
+    if (!await leaveProject() || !await claimProject(id, filed.project.document.name)) {
       return false;
     }
 
-    await showFiled(filed.id ?? createId(), filed.project, tie);
+    const [, isKept] = await hasProject(id);
+
+    // It was changed there until it was taken over: the project and its file are not the same anymore.
+    if (id === filed.id && isKept === true) {
+      return showFile(file, filed);
+    }
+
+    await showFiled(id, filed.project, tie);
 
     return true;
   }
@@ -204,7 +230,7 @@ export async function addFile(file: IOpenedFile, filed: IFiledProject): Promise<
     return [null, isSameProject(known.project, filed.project) ? EAdding.PRESENT : EAdding.DIFFERENT];
   }
 
-  const id = filed.id ?? createId();
+  const id = await chooseId(filed);
   const [error, summary] = await writeProject(id, filed.project, Date.now());
 
   if (error !== null) {

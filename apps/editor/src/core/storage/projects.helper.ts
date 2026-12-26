@@ -113,6 +113,19 @@ export async function countProjects(): Promise<TResult<StorageError, number>> {
 
 /**
  * @description
+ * Check if the browser keeps something under the id of a project, whether this version of the editor can read it or not
+ *
+ * @param id - The id of the project
+ * @returns A promise that settles with whether it does, or with the error
+ */
+export async function hasProject(id: string): Promise<TResult<StorageError, boolean>> {
+  const [error, count] = await transact(PROJECTS_STORE, "readonly", store => store.count(id));
+
+  return error === null ? [null, count > 0] : [error, null];
+}
+
+/**
+ * @description
  * Read the record of a project as the browser keeps it, without opening the project in it.
  * It is what a project is brought back from after it was deleted.
  *

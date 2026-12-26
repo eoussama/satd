@@ -12,8 +12,10 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createProjectFile, FakeFileHandle } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { FakeLocks } from "../../test/locks.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { DATABASE_NAME, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
@@ -22,6 +24,7 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { writeProject } from "../storage/projects.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
+import { releaseOthers } from "../window/hold.helper.ts";
 import { hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { openFiles, openLaunchedFiles, openProjectFile } from "./batch.helper.ts";
 import { serializeFile } from "./content.helper.ts";
@@ -365,6 +368,53 @@ describe("opening a project file", () => {
 
       expect(useProjectStore.getState().id).toBe("from-a-friend");
       expect(kept("from-a-friend")?.name).toBe("Radar");
+    });
+
+    it("should leave a project this version cannot read as it is, and open its file as another", async () => {
+      await writeProject("newer", RADAR, 1000);
+
+      const newer = { ...kept("newer"), project: serializeProject(RADAR).replace("\"version\": 1", "\"version\": 2") };
+
+      fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.set("newer", newer);
+      await seed();
+
+      pick("radar.satd.json", serializeFile(RADAR, "newer"));
+      await openProjectFile();
+
+      expect(shown()).toBe("Radar");
+      expect(useProjectStore.getState().id).not.toBe("newer");
+      expect(kept("newer")).toEqual(newer);
+
+      await openLaunchedFiles([new FakeFileHandle("hud.satd.json", serializeFile(RADAR, null)).asHandle(), new FakeFileHandle("again.satd.json", serializeFile(MENU, "newer")).asHandle()]);
+
+      expect(kept("newer")).toEqual(newer);
+    });
+
+    it("should ask which goes on when the project of the file was only begun in another window, and changed there until it was taken over", async () => {
+      const locks = new FakeLocks();
+
+      vi.stubGlobal("navigator", { locks });
+      await seed();
+      pick("radar.satd.json", serializeFile(RADAR, "begun"));
+
+      const release = locks.holdElsewhere(`${PROJECT_LOCK_PREFIX}begun`);
+      const opening = openProjectFile();
+
+      await vi.waitFor(() => expect(useDialogStore.getState().question?.title).toBe("Radar is open in another window"));
+
+      const changed = createProject(createDocument({ name: "Radar" }));
+
+      await writeProject("begun", changed, 5000);
+      useProjectStore.getState().keep({ id: "begun", name: "Radar", count: 0, updatedAt: 5000 }, null);
+      release();
+      useDialogStore.getState().answer(EAnswer.CONFIRM);
+      await vi.waitFor(() => expect(useDialogStore.getState().question?.title).toBe("Which Radar do you want to go on with?"));
+      useDialogStore.getState().answer(EAnswer.CANCEL);
+      await opening;
+
+      expect(kept("begun")?.count).toBe(0);
+      expect(shown()).toBe("Speedometer");
+      releaseOthers("");
     });
 
     it("should ask which goes on when the project was changed since the file was, and change neither until it is answered", async () => {
