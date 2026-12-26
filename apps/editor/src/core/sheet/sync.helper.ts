@@ -363,6 +363,20 @@ function write(budget: number): boolean {
     return true;
   }
 
+  // Only its guides are others, which the text says nothing of: it is the text of this document as well, with whatever is typed and still waits.
+  if (said.document.textdraws === document.textdraws && said.document.name === document.name) {
+    const own = texts.get(said.document);
+
+    if (own !== undefined) {
+      texts.set(document, own);
+    }
+
+    job = null;
+    useSheetStore.setState({ said: { ...said, document } });
+
+    return true;
+  }
+
   const text = draft === null ? texts.get(document) : undefined;
 
   if (text !== undefined) {
