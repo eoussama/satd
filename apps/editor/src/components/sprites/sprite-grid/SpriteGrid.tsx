@@ -18,7 +18,7 @@ import SpriteTile from "../sprite-tile/SpriteTile.tsx";
  * @returns The rendered grid
  */
 function SpriteGrid(props: ISpriteGridProps): JSX.Element {
-  const { title, sprites, text, onPick } = props;
+  const { title, sprites, text, onPick, onHold } = props;
   const tiles = keySprites(sprites).map(([key, library, texture]) => ({ key, library, texture, selected: !isMixed(text) && isSpriteText(text, library, texture.name) }));
   const [stop, setStop] = useState<string | null>(null);
   const current = Math.max(0, tiles.findIndex(({ key, selected }) => stop === null ? selected : key === stop));
@@ -50,7 +50,7 @@ function SpriteGrid(props: ISpriteGridProps): JSX.Element {
   return (
     <div role="group" aria-label={title} data-slot="sprite-grid" className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] content-start gap-1" onKeyDown={onKeyDown}>
       {tiles.map(({ key, library, texture, selected }, index) => (
-        <SpriteTile key={key} library={library} texture={texture} selected={selected} isStop={index === current} onPick={() => onPick(toSpriteText(library, texture.name))} />
+        <SpriteTile key={key} library={library} texture={texture} selected={selected} isStop={index === current} onPick={() => onPick(toSpriteText(library, texture.name))} onHold={onHold === undefined ? undefined : press => onHold(toSpriteText(library, texture.name), press)} />
       ))}
     </div>
   );

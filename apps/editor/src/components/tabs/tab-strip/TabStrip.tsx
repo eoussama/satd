@@ -1,18 +1,17 @@
 import type { TNullable } from "@eoussama/core";
-import type { CSSProperties, JSX, KeyboardEvent, MouseEvent, PointerEvent, WheelEvent } from "react";
+import type { JSX, KeyboardEvent, MouseEvent, PointerEvent, WheelEvent } from "react";
 
 import { Plus } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { TAB_MAX_WIDTH, TAB_MIN_WIDTH } from "../../../core/consts/tab.const.ts";
+import { TAB_FIELD_WIDTH, TAB_MIN_WIDTH } from "../../../core/consts/tab.const.ts";
 import { renameDocument } from "../../../core/document/document.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
-import { closeTab } from "../../../core/tabs/closing.helper.ts";
+import { canCloseTab, closeTab } from "../../../core/tabs/closing.helper.ts";
 import { dragTab } from "../../../core/tabs/drag.helper.ts";
 import { goToTab } from "../../../core/tabs/going.helper.ts";
 import { readTabMark, toTabId, toTabMark } from "../../../core/tabs/mark.helper.ts";
 import { closeFocused, findTab, renameTab, revealTab } from "../../../core/tabs/strip.helper.ts";
-import { cn } from "../../../core/utils/cn.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { isKeyboardWorked } from "../../../core/utils/keyboard.ts";
 import { useSaveReport } from "../../../hooks/save-report.hook.ts";
@@ -55,15 +54,14 @@ interface IMenuChange {
 
 /**
  * @description
- * The strip of tabs over the stage: a tab for each project that is open, and the button that starts a new one.
- * It is as tall as the headers of the panels, and stands in line with them. It is only there while several projects are open:
- * for one the name in the top bar says it all, and the canvas has the room.
+ * The strip of tabs over the stage: a tab for each project that is open, also while that is one, and the button that starts a new one.
  *
- * The tabs share the room there is, down to a least width, and then the strip scrolls. The one that is on never leaves it, and is all of it
- * where that is narrower than a tab, so that its cross is there to press.
+ * A tab is as wide as its name. Where there is less room they share it, down to a least width, and then the strip scrolls.
+ * The one that is on never leaves it. The pinned ones stand before all others, with a line behind them.
  *
  * - A press goes to a tab, and a drag takes it to another place. A finger scrolls the strip, and goes to the tab it taps.
- * - The cross and the middle button close a tab, and the widths wait for the pointer to leave then, so that the next cross is where the last one was.
+ * - The cross and the middle button close a tab, and the one that takes its place is as wide as it was until the pointer leaves, so that the next cross
+ *   is where the last one was. A pinned one has no cross and stays: it is unpinned first, from its menu.
  * - A double click renames the project, in place.
  * - A right click opens the menu of the tab, once its project is on, and so does a finger that rests on it.
  * - By keyboard it is a list of tabs as WAI-ARIA has it: the arrow keys, Home and End go through them, Enter and the space bar go to the project,
@@ -80,8 +78,11 @@ function TabStrip(): JSX.Element {
   const name = useSettledDocument(state => state.history.present.state.name);
   const { tone } = useSaveReport();
   const place = tabs.findIndex(tab => tab.id === on);
+  const pinned = tabs.filter(tab => tab.isPinned).length;
   const scrollerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const closedRef = useRef<TNullable<{ readonly place: number; readonly width: number }>>(null);
   const originRef = useRef<TNullable<HTMLElement>>(null);
   const middleRef = useRef<TNullable<HTMLElement>>(null);
   const pressedRef = useRef<TNullable<HTMLElement>>(null);
@@ -91,6 +92,17 @@ function TabStrip(): JSX.Element {
       revealTab(scrollerRef.current);
     }
   }, [on, place, tabs.length]);
+
+  // The one that takes the place of a tab the pointer closed is as wide, for as long as the pointer stays.
+  useLayoutEffect(() => {
+    const closed = closedRef.current;
+
+    closedRef.current = null;
+
+    if (closed !== null) {
+      listRef.current?.querySelectorAll<HTMLElement>("[data-tab]")[closed.place]?.style.setProperty("--tab-width", `${closed.width}px`);
+    }
+  }, [tabs.length]);
 
   // A window that gets narrower leaves the one that is on where it is, which can be past the end by then.
   useEffect(() => {
@@ -107,19 +119,40 @@ function TabStrip(): JSX.Element {
   // The field opens for whoever works from the keyboard on the tab they were on, which has the keys again once it closes. For anyone else the canvas has.
   useLayoutEffect(() => {
     if (renaming) {
-      originRef.current = isKeyboardWorked() ? document.getElementById(toTabId(on)) : null;
+      const tab = document.getElementById(toTabId(on));
+
+      originRef.current = isKeyboardWorked() ? tab : null;
+      fieldRef.current?.style.setProperty("left", `${tab?.offsetLeft ?? 0}px`);
+      fieldRef.current?.style.setProperty("width", `${Math.max(TAB_FIELD_WIDTH, tab?.offsetWidth ?? 0)}px`);
     }
   }, [on, renaming]);
 
   /**
    * @description
-   * Close a tab, and keep the others as wide as they are until the pointer leaves the strip
+   * Close a tab with the pointer, and note where it was and how wide
    *
    * @param tab - The tab
    */
   const close = (tab: HTMLElement): void => {
-    listRef.current?.style.setProperty("--tab-width", `${tab.getBoundingClientRect().width}px`);
-    void closeTab(tab.dataset.tab);
+    const { id } = tab.dataset;
+
+    if (id !== undefined && canCloseTab(id)) {
+      closedRef.current = { place: tabs.findIndex(other => other.id === id), width: tab.getBoundingClientRect().width };
+      void closeTab(id).then((isClosed) => {
+        if (!isClosed) {
+          closedRef.current = null;
+        }
+      });
+    }
+  };
+
+  /**
+   * @description
+   * Have every tab be as wide as its name again, once the pointer is done closing them
+   */
+  const onPointerLeave = (): void => {
+    closedRef.current = null;
+    listRef.current?.querySelectorAll<HTMLElement>("[data-tab]").forEach(tab => tab.style.removeProperty("--tab-width"));
   };
 
   /**
@@ -357,28 +390,26 @@ function TabStrip(): JSX.Element {
   };
 
   return (
-    <div data-area="tabs" className={cn("flex h-8.25 shrink-0 bg-panel shadow-[inset_0_-1px_0_var(--border)]", away !== null && "relative z-50")}>
+    <div className="flex min-w-0">
       <ContextMenu onOpenChange={onMenuChange}>
         <ContextMenuTrigger
           render={(
             <div
               ref={scrollerRef}
               data-slot="tab-scroller"
-              className="@container relative min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              style={{ width: tabs.length * TAB_MAX_WIDTH }}
+              className="relative min-w-20 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               onWheel={onWheel}
               onContextMenuCapture={onContextMenu}
-              onPointerLeave={() => listRef.current?.style.setProperty("--tab-width", `${TAB_MAX_WIDTH}px`)}
+              onPointerLeave={onPointerLeave}
             />
           )}
         >
-          <div className="relative h-full" style={{ minWidth: `calc(${tabs.length} * min(${TAB_MIN_WIDTH}px, 100cqw))` }}>
+          <div className="relative h-full" style={{ minWidth: tabs.length * TAB_MIN_WIDTH }}>
             <div
               ref={listRef}
               role="tablist"
               aria-label="Open projects"
               className="group/tabs flex h-full"
-              style={{ "--tab-width": `${TAB_MAX_WIDTH}px` } as CSSProperties}
               onPointerDown={onPointerDown}
               onMouseDown={onMouseDown}
               onMouseUp={onMouseUp}
@@ -386,24 +417,23 @@ function TabStrip(): JSX.Element {
               onDoubleClick={onDoubleClick}
               onKeyDown={onKeyDown}
             >
-              {tabs.map(tab => (
+              {tabs.map((tab, index) => (
                 <TabItem
                   key={tab.id}
                   id={tab.id}
                   name={tab.id === on ? name : tab.name}
                   mark={tab.id === on ? toTabMark(away, tone) : readTabMark(tab)}
                   on={tab.id === on}
+                  pinned={tab.isPinned}
+                  last={index === pinned - 1 && index < tabs.length - 1}
                   busy={tab.id === going}
                 />
               ))}
             </div>
 
             {renaming && (
-              <div
-                className="absolute inset-y-0 z-20 flex items-center bg-surround px-1.5"
-                style={{ left: `${place / tabs.length * 100}%`, width: `${100 / tabs.length}%`, maxWidth: TAB_MAX_WIDTH }}
-              >
-                <DocumentName name={name} fills onCommit={onRename} onCancel={() => onRenamed(false)} />
+              <div ref={fieldRef} className="absolute inset-y-0 z-20 flex items-center bg-surround px-1.5">
+                <DocumentName name={name} onCommit={onRename} onCancel={() => onRenamed(false)} />
               </div>
             )}
           </div>

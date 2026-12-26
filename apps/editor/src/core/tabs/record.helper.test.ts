@@ -13,7 +13,7 @@ import { takeWork } from "./work.helper.ts";
 
 
 
-const UNREAD: ITab = { id: "two", name: "Menu", work: null, isAway: true, isBehind: true, isNew: false };
+const UNREAD: ITab = { id: "two", name: "Menu", work: null, isAway: true, isBehind: true, isNew: false, isPinned: false };
 
 /**
  * @description
@@ -36,7 +36,7 @@ describe("what the browser keeps of the tabs", () => {
     keepTabs();
 
     const record = {
-      tabs: [{ id: "two", name: "Menu", isAway: true, isBehind: true, isNew: false }, { id, name: "Hud", isAway: false, isBehind: false, isNew: true }],
+      tabs: [{ id: "two", name: "Menu", isAway: true, isBehind: true, isNew: false, isPinned: false }, { id, name: "Hud", isAway: false, isBehind: false, isNew: true, isPinned: false }],
       closed: [{ id: "three", name: "Radar", index: 1 }],
     };
 
@@ -54,7 +54,7 @@ describe("what the browser keeps of the tabs", () => {
     useProjectStore.getState().list([{ id: "two", name: "Menu", count: 0, updatedAt: 1 }]);
     keepTabs();
 
-    expect(readTabs().tabs[1]).toEqual({ id: "two", name: "Untitled", isAway: true, isBehind: true, isNew: false });
+    expect(readTabs().tabs[1]).toEqual({ id: "two", name: "Untitled", isAway: true, isBehind: true, isNew: false, isPinned: false });
   });
 
   it("should be the window's own, and that of the one used last for a window that has none", () => {
@@ -76,7 +76,7 @@ describe("what the browser keeps of the tabs", () => {
       tabs: [{ id: "a", name: "A", isAway: "yes" }, { id: "", name: "B" }, { id: "c" }, null, { id: "a", name: "A again" }, { id: "d", name: "D", isNew: true }],
       closed: [{ id: "e", name: "E", index: -4 }, { id: "f", name: "F", index: "1" }],
     })).toEqual({
-      tabs: [{ id: "a", name: "A", isAway: false, isBehind: false, isNew: false }, { id: "d", name: "D", isAway: false, isBehind: false, isNew: true }],
+      tabs: [{ id: "a", name: "A", isAway: false, isBehind: false, isNew: false, isPinned: false }, { id: "d", name: "D", isAway: false, isBehind: false, isNew: true, isPinned: false }],
       closed: [{ id: "e", name: "E", index: 0 }],
     });
   });

@@ -25,7 +25,7 @@ export interface ICommandButtonProps {
 
   /**
    * @description
-   * Whether the button is the smaller one, for the header of a panel, rather than the one of the top bar
+   * Whether the button is the smaller one, for the header of a panel and the bar over the stage, rather than the one of the top bar
    */
   small?: boolean;
 
