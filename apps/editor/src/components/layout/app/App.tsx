@@ -7,6 +7,7 @@ import { useApp } from "../../../hooks/app.hook.ts";
 import { useClipboard } from "../../../hooks/clipboard.hook.ts";
 import { useFileDrop } from "../../../hooks/file-drop.hook.ts";
 import { useIssues } from "../../../hooks/issues.hook.ts";
+import { useKeptFocus } from "../../../hooks/kept-focus.hook.ts";
 import { usePanelRoom } from "../../../hooks/panel-room.hook.ts";
 import { usePreviews } from "../../../hooks/previews.hook.ts";
 import { useProject } from "../../../hooks/project.hook.ts";
@@ -63,6 +64,7 @@ function App(): JSX.Element {
   useApp();
   useToasts();
   useAnnouncements();
+  useKeptFocus();
 
   const dragging = useFileDrop();
 
