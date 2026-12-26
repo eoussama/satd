@@ -39,6 +39,7 @@ const MARKS: Readonly<Record<TTabMark, readonly [icon: LucideIcon, color: string
 const TabItem = memo((props: ITabItemProps): JSX.Element => {
   const { id, name, mark, on, busy } = props;
   const [Icon, color] = mark === null ? [null, ""] : MARKS[mark];
+  const said = mark === null ? name : `${name}, ${TAB_MARK_WORDS[mark]}`;
 
   return (
     <Tooltip>
@@ -48,6 +49,7 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
             id={toTabId(id)}
             role="tab"
             tabIndex={on ? 0 : -1}
+            aria-label={mark === null ? undefined : said}
             aria-selected={on}
             aria-controls={on ? TAB_PANEL_ID : undefined}
             aria-busy={busy || undefined}
@@ -67,7 +69,7 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
           ? <LoaderCircle aria-hidden="true" className="size-3.5 shrink-0 animate-late" />
           : Icon !== null && <Icon aria-hidden="true" className={cn("size-3.5 shrink-0", color)} />}
         <span data-slot="tab-name" className="min-w-0 flex-1 truncate">{name}</span>
-        {mark !== null && <span className="sr-only">{`, ${TAB_MARK_WORDS[mark]}`}</span>}
+
         <span
           aria-hidden="true"
           data-tab-close=""
@@ -80,7 +82,7 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
         </span>
       </TooltipTrigger>
       <TooltipContent align="start">
-        {mark === null ? name : `${name}, ${TAB_MARK_WORDS[mark]}`}
+        {said}
       </TooltipContent>
     </Tooltip>
   );

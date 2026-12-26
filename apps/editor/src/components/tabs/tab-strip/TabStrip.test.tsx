@@ -108,9 +108,9 @@ describe("the strip of tabs", () => {
     act(() => useTabsStore.getState().change("two", { isBehind: true }));
     act(() => useProjectStore.getState().leave(EAway.TAKEN));
 
-    expect(tab("two").textContent).toBe("two, its file is behind");
+    expect(screen.getByRole("tab", { name: "two, its file is behind" })).toBe(tab("two"));
     expect(tab("two").dataset.mark).toBe("behind");
-    expect(tab("one").textContent).toBe("one, open in another window");
+    expect(screen.getByRole("tab", { name: "one, open in another window" })).toBe(tab("one"));
   });
 
   it("should go to a tab as it is pressed, and leave the focus where it is", async () => {
