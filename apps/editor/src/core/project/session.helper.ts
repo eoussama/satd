@@ -41,7 +41,7 @@ import { createId } from "../utils/id.ts";
 import { claimProject } from "../window/claim.helper.ts";
 import { joinWindows } from "../window/company.helper.ts";
 import { holdProject, isHeld, releaseOthers, releaseProject } from "../window/hold.helper.ts";
-import { hasOnlyHere, keepProject } from "./autosave.helper.ts";
+import { hasOnlyHere, keepEveryChange, keepProject } from "./autosave.helper.ts";
 import { isSameProject } from "./content.helper.ts";
 import { announceFailure, announceUnkept } from "./failure.helper.ts";
 import { saveProjectFile, settleFile } from "./file.helper.ts";
@@ -305,7 +305,7 @@ export async function restoreSession(): Promise<void> {
  * @returns A promise that settles with whether the project can be left
  */
 export async function leaveProject(isFileGiven: boolean = false): Promise<boolean> {
-  await keepProject();
+  await keepEveryChange();
 
   if (!hasOnlyHere()) {
     return isFileGiven || settleFile();

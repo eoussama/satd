@@ -203,6 +203,19 @@ export async function keepProject(): Promise<void> {
 
 /**
  * @description
+ * Keep the project in the browser now, and again for as long as it was changed while it was being kept.
+ * What is not kept after that is what the browser did not take, and nothing that only came too late for it.
+ *
+ * @returns A promise that settles once the browser has kept every change, or has failed to
+ */
+export async function keepEveryChange(): Promise<void> {
+  do {
+    await keepProject();
+  } while (hasUnkeptEdits() && useProjectStore.getState().status !== ESaveStatus.FAILED);
+}
+
+/**
+ * @description
  * Take what is being typed in a field as typed, the way leaving the field does: the project has it only then
  */
 export function leaveField(): void {

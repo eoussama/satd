@@ -7,7 +7,7 @@ import { useAppStore } from "../../state/app.state.ts";
 import { HELD_MESSAGE, SERVE_MESSAGE, TAKE_OVER_MESSAGE, UPDATE_LOOK_INTERVAL, WORKER_FILE } from "../consts/worker.const.ts";
 import { EOfflineStatus } from "../enums/offline-status.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { hasOnlyHere, keepProject } from "../project/autosave.helper.ts";
+import { hasOnlyHere, keepEveryChange } from "../project/autosave.helper.ts";
 import { saveProjectFile, settleFile } from "../project/file.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 
@@ -40,7 +40,7 @@ let reloading = false;
  * @returns A promise that settles once the worker was asked, the page is being reloaded, or the editor stays as it is
  */
 export async function reloadIntoUpdate(): Promise<void> {
-  await keepProject();
+  await keepEveryChange();
 
   if (hasOnlyHere()) {
     notify("SATD was not reloaded. This browser could not keep the project: save it to a file first.", { tone: EToastTone.ERROR, action: { label: "Save to a file", run: () => void saveProjectFile() } });

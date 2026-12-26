@@ -151,6 +151,18 @@ describe("a window beside others", () => {
       expect(keptCount("one")).toBe(2);
     });
 
+    it("should keep what is changed while it is being kept too, before it answers", async () => {
+      fake.onWrite = () => {
+        fake.onWrite = null;
+        add("c");
+      };
+      add("b");
+      await takeOver();
+
+      expect(keptCount("one")).toBe(3);
+      expect(other.heard.at(-1)).toEqual({ kind: EWindowMessage.ANSWER, project: "one", to: "other", isKept: true });
+    });
+
     it("should hold on to it when its last changes cannot be kept, and say so", async () => {
       fake.full = true;
       add("b");
