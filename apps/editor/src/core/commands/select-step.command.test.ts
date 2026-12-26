@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { getViewCenter } from "../view/camera.helper.ts";
 import { findCommand, runCommand } from "./command.helper.ts";
 
 
@@ -47,6 +49,27 @@ describe("the commands that go from one TextDraw to another", () => {
 
     expect(walk(ECommand.SELECT_NEXT, 1)).toEqual([["a"]]);
     expect(useLayersStore.getState().active).toBe("a");
+  });
+
+  it("should bring what is out of view into the middle of it at the same zoom, and leave the view alone for what shows", () => {
+    useViewStore.getState().setScreen({ width: 640, height: 448 });
+    useViewStore.setState({ stage: { x: 0, y: 0, width: 150, height: 150 }, camera: { x: 0, y: 0, zoom: 1 } });
+    runCommand(ECommand.SELECT_PREVIOUS);
+
+    expect(useDocumentStore.getState().selection).toEqual(["a"]);
+    expect(useViewStore.getState().camera).toEqual({ x: 0, y: 0, zoom: 1 });
+
+    runCommand(ECommand.SELECT_PREVIOUS);
+    expect(useViewStore.getState().camera).toEqual({ x: 0, y: 0, zoom: 1 });
+
+    runCommand(ECommand.SELECT_PREVIOUS);
+
+    const { camera, options, stage } = useViewStore.getState();
+    const center = getViewCenter(stage, options);
+
+    expect(useDocumentStore.getState().selection).toEqual(["p"]);
+    expect(camera.zoom).toBe(1);
+    expect([250 - camera.x, 50 - camera.y].map(Math.round)).toEqual([center.x, center.y].map(Math.round));
   });
 
   it("should pass over what is hidden and what is locked, as a click on the canvas does", () => {
