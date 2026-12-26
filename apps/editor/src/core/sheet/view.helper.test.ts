@@ -316,4 +316,74 @@ describe("the field of the text of the document", () => {
     expect(event.defaultPrevented).toBe(true);
     expect(shown()).toBe(SOURCE);
   });
+
+  describe("asked to take the keys", () => {
+    /**
+     * @description
+     * Take the field away and put another in its place, as the panel does when it is closed and opened again
+     *
+     * @param between - What is done in between
+     */
+    const reopen = (between: () => void = () => {}): void => {
+      field.dispose();
+      between();
+      field = attachSheet(parent, { onProblems: () => {}, onColor: () => {} });
+      vi.runAllTimers();
+    };
+
+    it("should leave them where they are unless it is, also with the caret where it was", () => {
+      view().dispatch({ selection: { anchor: 5 } });
+      reopen();
+
+      expect(view().hasFocus).toBe(false);
+      expect(view().state.selection.main.head).toBe(5);
+    });
+
+    it("should have the caret at the end of the text where nobody put it anywhere, and select nothing by that", () => {
+      reopen(() => useSheetStore.getState().ask());
+
+      expect(document.activeElement).toBe(view().contentDOM);
+      expect(view().state.selection.main.head).toBe(SOURCE.length);
+      expect(useDocumentStore.getState().selection).toEqual([]);
+      expect(useSheetStore.getState().asked).toBeNull();
+    });
+
+    it("should have the caret where it was, in what became of the text since", () => {
+      const at = SOURCE.indexOf("color: $gold");
+
+      view().dispatch({ selection: { anchor: at } });
+      reopen(() => {
+        useDocumentStore.getState().change("Delete", document => ({ ...document, textdraws: document.textdraws.slice(1) }));
+        useSheetStore.getState().ask();
+      });
+
+      expect(shown()).not.toContain("back {");
+      expect(shown().slice(view().state.selection.main.head)).toMatch(/^color: \$gold/);
+    });
+
+    it("should go on with what was typed for it while it was on its way, as something that was typed in it", () => {
+      reopen(() => useSheetStore.getState().ask("sign { text: \"Hi\"; }"));
+
+      expect(shown()).toBe(`${SOURCE}sign { text: "Hi"; }`);
+      expect(view().state.selection.main.head).toBe(shown().length);
+      expect(useDocumentStore.getState().history.present.state.textdraws.map(({ name }) => name)).toContain("sign");
+    });
+
+    it("should take them while it shows already, and once the tab it is on shows", () => {
+      useSheetStore.getState().ask();
+
+      expect(document.activeElement).toBe(view().contentDOM);
+
+      view().contentDOM.blur();
+      parent.hidden = true;
+      useSheetStore.getState().ask();
+
+      expect(document.activeElement).not.toBe(view().contentDOM);
+
+      parent.hidden = false;
+      vi.runAllTimers();
+
+      expect(document.activeElement).toBe(view().contentDOM);
+    });
+  });
 });

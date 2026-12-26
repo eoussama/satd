@@ -126,6 +126,21 @@ describe("the panel", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Toggle layers panel" }));
   });
 
+  it("should give the keys to the canvas from a field of code in it, as from any field that is left", () => {
+    render(
+      <>
+        <CommandButton command={ECommand.TOGGLE_LAYERS}><PanelLeft /></CommandButton>
+        <div data-slot="canvas" tabIndex={0} />
+        <Panel panel={EPanel.LAYERS}><textarea data-slot="sheet-place" /></Panel>
+      </>,
+    );
+
+    screen.getByRole("textbox").focus();
+    act(() => useSettingsStore.getState().togglePanel(EPanel.LAYERS));
+
+    expect(document.activeElement).toBe(document.querySelector("[data-slot=canvas]"));
+  });
+
   it("should leave the focus where it is when it collapses without it, or when another panel does", () => {
     render(
       <>

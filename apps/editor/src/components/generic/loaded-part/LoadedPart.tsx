@@ -15,13 +15,13 @@ import LoadFailure from "../load-failure/LoadFailure.tsx";
  * A part of the editor that is not loaded with the rest. It is there with the first render once it was loaded, which is a moment after the editor opened.
  * On a slow line it can be asked for before that: its place is empty until it arrives, and says that it is on its way when that takes long enough to wonder.
  * In a dialog that opened without it, what stands in its place has the focus, so that a key that closes the dialog closes it at once,
- * and hands it to what is first in the dialog as the part arrives.
+ * and hands it to what is first in the dialog as the part arrives. What is given to stand in for the part stands there in place of that.
  *
  * @param props - The loaded part props
  * @returns The rendered part, or what stands in its place
  */
 function LoadedPart<TProps extends object>(props: ILoadedPartProps<TProps>): JSX.Element {
-  const { part, what, props: given } = props;
+  const { part, what, props: given, standIn } = props;
   const { component, error, retry } = useLoadedComponent(part);
   const placeRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<TNullable<HTMLElement>>(null);
@@ -46,8 +46,9 @@ function LoadedPart<TProps extends object>(props: ILoadedPartProps<TProps>): JSX
 
   return (
     <div ref={placeRef} className="flex flex-1 flex-col">
+      {standIn}
       {error === null
-        ? <p data-first-focus tabIndex={0} className="animate-late flex flex-1 items-center justify-center p-5 text-xs text-muted-foreground outline-none">Loading</p>
+        ? standIn === undefined && <p data-first-focus tabIndex={0} className="animate-late flex flex-1 items-center justify-center p-5 text-xs text-muted-foreground outline-none">Loading</p>
         : <LoadFailure what={what} error={error} onRetry={retry} />}
     </div>
   );

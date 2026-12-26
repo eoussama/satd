@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useSheetStore } from "../../state/sheet.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { fillDocument, findRow, toRows } from "../../test/menu.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
@@ -166,5 +167,17 @@ describe("the shortcuts in the command menu", () => {
     press(page, "Change Ctrl+Z", "n");
 
     expect(page.list("").note).toBe("Ctrl+N may never reach the editor. Browsers open a new window.");
+  });
+
+  it("should close the menu for a panel that is typed in, which has the keys then, and say whether it is open", () => {
+    const text = command(ECommand.TOGGLE_SHEET);
+
+    expect(text).toMatchObject({ active: false });
+    expect(text.stays).toBeUndefined();
+
+    text.run?.();
+
+    expect(useSheetStore.getState().asked).toBe("");
+    expect(text.said?.()).toBe("Toggle text panel: On");
   });
 });

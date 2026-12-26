@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, JSX } from "react";
 
 import type { IPart } from "../part.type.ts";
 
@@ -27,4 +27,10 @@ export interface ILoadedPartProps<TProps> {
    * What the part is given
    */
   props: TProps;
+
+  /**
+   * @description
+   * What stands in the place of the part until it is there, such as a field that takes what is typed for it. It says that it is on its way unless given.
+   */
+  standIn?: JSX.Element;
 }

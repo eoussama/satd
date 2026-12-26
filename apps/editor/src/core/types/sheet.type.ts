@@ -744,6 +744,31 @@ export interface IReadSheet {
 
 /**
  * @description
+ * Where the caret was in the text when its field went away
+ */
+export interface ISheetCaret {
+
+  /**
+   * @description
+   * The text then, for the place to be found again in what became of it since
+   */
+  readonly source: string;
+
+  /**
+   * @description
+   * Where what was selected began
+   */
+  readonly anchor: number;
+
+  /**
+   * @description
+   * Where the caret was, which is where that began too while nothing was selected
+   */
+  readonly head: number;
+}
+
+/**
+ * @description
  * A field that shows the text of the document, and in which it is typed
  */
 export interface ISheetView {
@@ -773,7 +798,7 @@ export interface ISheetView {
 
   /**
    * @description
-   * Take the field away
+   * Take the field away, and leave where its caret was for the next one
    */
   readonly dispose: () => void;
 }

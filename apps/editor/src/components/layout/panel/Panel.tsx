@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 import { PANELS } from "../../../core/consts/panel.const.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { findCanvas } from "../../../core/utils/focus.ts";
 import { usePanelWidth } from "../../../hooks/panel-width.hook.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
@@ -17,12 +18,19 @@ import PanelResizer from "../panel-resizer/PanelResizer.tsx";
 
 /**
  * @description
+ * A field of code, and what has the keys for one that is on its way
+ */
+const CODE_FIELD = "[contenteditable='true'], [data-slot=sheet-place]";
+
+/**
+ * @description
  * A panel at a side of the stage: a header with its title, or what it is given in its place, its own buttons and the one that collapses it,
  * what it holds in a part that scrolls by itself, and the edge that resizes it.
  * It is as wide as it was left, or as the window has room for beside the others, and is not rendered at all while it is collapsed.
  * In a window too narrow for the panels beside the stage, as one zoomed to four times its size is, they lie over it,
  * and the one with the focus lies over the others, as the stage does while it has it.
- * When it collapses with the focus in it, the focus goes to the other button that toggles it, which opens it again.
+ * When it collapses with the focus in it, the focus goes to the other button that toggles it, which opens it again,
+ * and to the canvas from a field of code in it, as from any field that is left.
  *
  * @param props - The panel props
  * @returns The rendered panel, or null while it is collapsed
@@ -41,8 +49,9 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
 
     if (collapses && ref.current?.contains(document.activeElement)) {
       const toggles = document.querySelectorAll<HTMLElement>(`[data-command="${command}"]`);
+      const toggle = Array.from(toggles).find(other => !ref.current?.contains(other));
 
-      Array.from(toggles).find(toggle => !ref.current?.contains(toggle))?.focus();
+      (document.activeElement?.matches(CODE_FIELD) === true ? findCanvas() ?? toggle : toggle)?.focus();
     }
   }), [panel, command]);
 

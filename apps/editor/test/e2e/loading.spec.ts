@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { codeField, openText, TEXT_FIELD } from "./helpers/code.helper.ts";
-import { addTextDraw } from "./helpers/document.helper.ts";
+import { addTextDraw, readTextDraws } from "./helpers/document.helper.ts";
 import { openEditor, openSettings, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
@@ -104,6 +104,27 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await page.unroute(WORKER_FILE);
     await dialog.getByRole("button", { name: "Try again" }).click();
     await expect(dialog.getByRole("textbox", { name: "Search commands" })).toBeVisible();
+  });
+
+  test("lose no letter that is typed for the text of the document while it is on its way, and run none of them as a shortcut", async ({ page }) => {
+    let arrive: () => void = () => {};
+    const held = new Promise<void>(resolve => void (arrive = resolve));
+
+    await page.route(TEXT_FILES, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await openEditor(page);
+    await page.keyboard.press("ControlOrMeta+j");
+    await page.keyboard.type("tbsm {", { delay: 0 });
+    await expect(page.getByRole("textbox", { name: TEXT_FIELD })).toHaveValue("tbsm {");
+    await expect(page.locator("[data-slot=tool-status]")).toHaveCount(0);
+
+    arrive();
+    await expect(codeField(page, TEXT_FIELD)).toContainText("tbsm {");
+    await expect(codeField(page, TEXT_FIELD)).toBeFocused();
+    await page.keyboard.type(" text: \"Hi\"");
+    await expect.poll(async () => (await readTextDraws(page)).map(({ name, text }) => [name, text])).toEqual([["tbsm", "Hi"]]);
   });
 
   test("have the text of the document in its panel once the network is back, and say only there that it was missing", async ({ page }) => {

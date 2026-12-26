@@ -95,6 +95,13 @@ export interface ICommand {
    * Do what the command does. It is only called when the command is available.
    */
   readonly run: () => void;
+
+  /**
+   * @description
+   * Take the keys to what the command opened. It is called after the command ran with its shortcut or from the command menu, and not after
+   * a button or an item of a menu: whoever works with the pointer has the keys stay where they are. Only a command that opens something to type in has it.
+   */
+  readonly takeKeys?: () => void;
 }
 
 /**

@@ -73,8 +73,12 @@ function toCommandItem(command: ICommand): IMenuItem {
     shortcut: formatCommandShortcut(getKeymap(useSettingsStore.getState().settings.shortcuts), id, getPlatform()),
     problem: available ? null : explainCommand(command),
     twin: TWINS[id],
-    stays: active === undefined ? undefined : true,
-    run: () => command.run(),
+    // What takes the keys as it opens takes them from the menu.
+    stays: active === undefined || command.takeKeys !== undefined ? undefined : true,
+    run: () => {
+      command.run();
+      command.takeKeys?.();
+    },
     said: active === undefined ? undefined : () => `${title}: ${command.isActive?.() === true ? "On" : "Off"}`,
   };
 }

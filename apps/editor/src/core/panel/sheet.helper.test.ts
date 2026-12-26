@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useSheetStore } from "../../state/sheet.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { fitView, isSameCamera } from "../view/camera.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
-import { isSheetShown, showSheet, toggleSheet } from "./sheet.helper.ts";
+import { askSheetKeys, isSheetShown, showSheet, toggleSheet } from "./sheet.helper.ts";
 
 
 
@@ -89,5 +90,21 @@ describe("the panel of the text", () => {
     resizeStage({ x: 264, y: 40, width: 700, height: 800 });
 
     expect(useViewStore.getState().camera).toEqual(camera);
+  });
+
+  it("should have the text take the keys while it is what shows, and the code leave them where they are", () => {
+    askSheetKeys();
+
+    expect(useSheetStore.getState().asked).toBeNull();
+
+    showSheet(ESheetTab.PAWN);
+    askSheetKeys();
+
+    expect(useSheetStore.getState().asked).toBeNull();
+
+    showSheet(ESheetTab.TEXT);
+    askSheetKeys();
+
+    expect(useSheetStore.getState().asked).toBe("");
   });
 });

@@ -8,6 +8,7 @@ import { expect, test } from "@playwright/test";
 import { codeField, openText, readText, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { layer, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { dropFolder } from "./helpers/game.helper.ts";
+import { command } from "./helpers/menu.helper.ts";
 import { openEditor, pickFromDocumentMenu, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { dragCanvas, readTextDraw } from "./helpers/tool.helper.ts";
 
@@ -104,6 +105,50 @@ async function openFile(page: Page, file: Parameters<FileChooser["setFiles"]>[0]
 async function measure(locator: Locator): Promise<{ readonly width: number }> {
   return (await locator.boundingBox())!;
 }
+
+test.describe("the keys of the text", () => {
+  test.beforeEach(async ({ page }) => {
+    await openEditor(page);
+  });
+
+  test("are the text's as its panel opens with its shortcut, with the caret where it was, and the canvas's once it closes", async ({ page }) => {
+    const canvas = page.getByRole("application", { name: "Canvas" });
+
+    await page.keyboard.press("ControlOrMeta+j");
+    await page.keyboard.type("b { text: \"Hi\"");
+    await expect(codeField(page, TEXT_FIELD)).toBeFocused();
+    await expect.poll(async () => (await readTextDraws(page)).map(({ name, text }) => [name, text])).toEqual([["b", "Hi"]]);
+
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(canvas).toBeFocused();
+
+    // Whatever became of the text on the canvas meanwhile, the caret is between the same two letters.
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ControlOrMeta+j");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.type("!");
+    await expect.poll(async () => (await readTextDraws(page))[0]?.text).toBe("Hi!");
+  });
+
+  test("are the text's when the command menu opens it, and stay where they are when a button does", async ({ page }) => {
+    const button = page.getByRole("banner").getByRole("button", { name: "Toggle text panel" });
+
+    await command(page, "toggle text panel", /^Toggle text panel/);
+    await page.keyboard.type("tbsm {");
+    await expect(codeField(page, TEXT_FIELD)).toBeFocused();
+    await expect.poll(async () => (await readTextDraws(page)).map(({ name }) => name)).toEqual(["tbsm"]);
+
+    await button.click();
+    await expect(panel(page)).toHaveCount(0);
+    await button.click();
+    await expect(codeField(page, TEXT_FIELD)).toContainText("tbsm {");
+    await expect(codeField(page, TEXT_FIELD)).not.toBeFocused();
+    await page.keyboard.press("b");
+    await expect(page.locator("[data-slot=tool-status]")).toHaveText(/^Drag to draw a box/);
+  });
+});
 
 test.describe("the document as text", () => {
   test.beforeEach(async ({ page, context }) => {

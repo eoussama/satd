@@ -20,7 +20,7 @@ import { EPanel } from "../enums/panel.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
-import { showSheet } from "../panel/sheet.helper.ts";
+import { askSheetKeys, showSheet } from "../panel/sheet.helper.ts";
 import { formatNumber } from "../properties/number.helper.ts";
 import { readOutlineReason } from "../view/mode.helper.ts";
 import { formatScreen } from "../view/screen.helper.ts";
@@ -245,7 +245,10 @@ export const EDITOR_CONTROLS: Readonly<Record<keyof IEditorSettings, ReadonlyArr
   }],
   scope: [toChoice("editor.scope", { title: "Scope", place: `${PLACES.editor}, New TextDraws`, words: "default scope, global, player" }, SCOPE_OPTIONS, () => readMenuSettings().editor.scope, scope => setEditor({ scope }))],
   showIgnored: [toSwitch("editor.showIgnored", { title: "Show what the game ignores", place: PLACES.editor, words: "hidden properties, unused" }, () => readMenuSettings().editor.showIgnored, showIgnored => setEditor({ showIgnored }))],
-  sheetTab: [toChoice("editor.sheetTab", { title: "Text panel", place: "View menu", words: "tab" }, [{ value: ESheetTab.TEXT, label: "Text" }, { value: ESheetTab.PAWN, label: "Pawn" }], () => readMenuSettings().editor.sheetTab, showSheet)],
+  sheetTab: [toChoice("editor.sheetTab", { title: "Text panel", place: "View menu", words: "tab" }, [{ value: ESheetTab.TEXT, label: "Text" }, { value: ESheetTab.PAWN, label: "Pawn" }], () => readMenuSettings().editor.sheetTab, (tab) => {
+    showSheet(tab);
+    askSheetKeys();
+  })],
   confirmations: CONFIRMATION_TITLES.map(([confirmation, { label }]) => {
     const read = (): IEditorSettings["confirmations"] => readMenuSettings().editor.confirmations;
 

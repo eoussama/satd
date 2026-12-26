@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { ISheetDraft, ISheetReading, ISheetSaid } from "../sheet.type.ts";
+import type { ISheetCaret, ISheetDraft, ISheetReading, ISheetSaid } from "../sheet.type.ts";
 
 
 
@@ -45,6 +45,19 @@ export interface ISheetState {
 
   /**
    * @description
+   * Where the caret was when the field of the text went away last, or null when nobody has put it anywhere yet
+   */
+  caret: TNullable<ISheetCaret>;
+
+  /**
+   * @description
+   * What was typed for the field of the text that is to take the keys as soon as it is there, an empty text while nothing was,
+   * or null when the keys stay where they are
+   */
+  asked: TNullable<string>;
+
+  /**
+   * @description
    * Begin with the text of a project that is opened, in place of the text there was
    *
    * @param kept - The text the project was kept with, or null for one that was kept with none
@@ -68,4 +81,26 @@ export interface ISheetState {
    * @param draft - What was typed
    */
   hold: (draft: ISheetDraft) => void;
+
+  /**
+   * @description
+   * Take where the caret was as the field of the text goes away
+   *
+   * @param caret - The place, and the text it was in
+   */
+  leave: (caret: ISheetCaret) => void;
+
+  /**
+   * @description
+   * Have the field of the text take the keys as soon as it is there
+   *
+   * @param typed - All that was typed for it while it was on its way, nothing unless given
+   */
+  ask: (typed?: string) => void;
+
+  /**
+   * @description
+   * Take note that the field of the text has the keys, or that they went elsewhere before it was there
+   */
+  answer: () => void;
 }

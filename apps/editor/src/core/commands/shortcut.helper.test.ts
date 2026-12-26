@@ -7,6 +7,7 @@ import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useSheetStore } from "../../state/sheet.state.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
 import { COMMAND_DEFAULTS, KEYMAP } from "../consts/keymap.const.ts";
 import { EAsk } from "../enums/ask.enum.ts";
@@ -528,5 +529,16 @@ describe("the shortcuts", () => {
 
     expect(runKeyPress(inField, keymap, EPlatform.OTHER)).toBeNull();
     expect(inField.defaultPrevented).toBe(false);
+  });
+
+  it("should take the keys to what a command opens to type in, which a button that runs it does not", () => {
+    runCommand(ECommand.TOGGLE_SHEET);
+
+    expect(useSheetStore.getState().asked).toBeNull();
+
+    runCommand(ECommand.TOGGLE_SHEET);
+    runKeyPress(press({ key: "j", code: "KeyJ", ctrlKey: true }), KEYMAP, EPlatform.OTHER);
+
+    expect(useSheetStore.getState().asked).toBe("");
   });
 });

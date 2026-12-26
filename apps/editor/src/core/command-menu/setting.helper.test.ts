@@ -5,6 +5,7 @@ import { EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useSheetStore } from "../../state/sheet.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
@@ -100,6 +101,12 @@ describe("the settings in the command menu", () => {
     expect(useSettingsStore.getState().settings.panels[EPanel.LAYERS].width).toBe(480);
     expect(useSettingsStore.getState().settings.panels[EPanel.SHEET].collapsed).toBe(false);
     expect(useSettingsStore.getState().settings.editor.sheetTab).toBe(ESheetTab.PAWN);
+    expect(useSheetStore.getState().asked).toBeNull();
+
+    // The text is there to be typed in.
+    set("editor.sheetTab", "text");
+
+    expect(useSheetStore.getState().asked).toBe("");
   });
 
   it("should say why there is no game view to switch to", () => {

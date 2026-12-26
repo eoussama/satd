@@ -7,7 +7,7 @@ import type { TColor } from "@satd/model";
 import type { ISheetColorSpot, ISheetFault, ISheetListeners, ISheetReading, ISheetView } from "../types/sheet.type.ts";
 
 import { foldedRanges, unfoldEffect } from "@codemirror/language";
-import { Annotation, EditorSelection, EditorState, Transaction } from "@codemirror/state";
+import { Annotation, ChangeSet, EditorSelection, EditorState, Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
@@ -78,10 +78,31 @@ function readShown(): readonly [source: string, reading: TNullable<ISheetReading
 
 /**
  * @description
+ * Find where the caret was when the last field of the text went away, in what became of the text since
+ *
+ * @param source - The text as it is now
+ * @returns The place, or null when nobody has put the caret anywhere in it
+ */
+function findCaret(source: string): TNullable<ReturnType<typeof EditorSelection.range>> {
+  const { caret } = useSheetStore.getState();
+
+  if (caret === null) {
+    return null;
+  }
+
+  const changes = ChangeSet.of(findChanges(caret.source, source).map(({ end, start, text }) => ({ from: start, to: end, insert: text })), caret.source.length);
+
+  return EditorSelection.range(changes.mapPos(caret.anchor), changes.mapPos(caret.head));
+}
+
+/**
+ * @description
  * Put a field with the text of the document in an element, and keep the two one: what is typed in it is taken as it is typed,
  * and what becomes of the text elsewhere is shown where it changed, with the caret, the scroll and what is folded as they were.
  * The TextDraws of the rules the caret is in are selected, and the rules of what is selected elsewhere are marked and brought into view,
  * without the focus. It is drawn by the editor of code alone, and nothing of it goes through a render of a component.
+ * The caret starts where it was in the last field. One that is asked to take the keys has it there, or at the end of the text where it was nowhere yet,
+ * with what was typed for it meanwhile.
  *
  * @param parent - The element
  * @param listeners - What is told of the field
@@ -98,6 +119,8 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
   let telling: TNullable<ReturnType<typeof setTimeout>> = null;
   let revealing: TNullable<number> = null;
   let lowest = 0;
+  let isPlaced = false;
+  let waiting: TNullable<number> = null;
 
   /**
    * @description
@@ -165,6 +188,8 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
     if (isElsewhere || !(update.docChanged || update.selectionSet)) {
       return;
     }
+
+    isPlaced = true;
 
     if (!update.docChanged) {
       act(() => pickFromSheet(from, to));
@@ -273,6 +298,40 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
 
   /**
    * @description
+   * Take the keys, once there is a text, if the field was asked to: with the caret where it was, or at the end of the text.
+   * What was typed for the field before it was there is typed there then.
+   */
+  const takeKeys = (): void => {
+    const { answer, asked, said } = useSheetStore.getState();
+
+    if (asked === null || said === null) {
+      return;
+    }
+
+    // The tab of the code still shows, and gives way to this one with the next picture.
+    if (parent.closest("[hidden]") !== null) {
+      waiting ??= requestAnimationFrame(() => {
+        waiting = null;
+        takeKeys();
+      });
+
+      return;
+    }
+
+    const caret = findCaret(view.state.doc.toString()) ?? EditorSelection.cursor(view.state.doc.length);
+
+    answer();
+    view.dispatch({ selection: caret, effects: EditorView.scrollIntoView(caret, { y: "nearest", yMargin: KEPT_MARGIN }), annotations: elsewhere.of(true) });
+
+    if (asked !== "") {
+      view.dispatch({ ...view.state.replaceSelection(asked), scrollIntoView: true, userEvent: "input.type" });
+    }
+
+    view.focus();
+  };
+
+  /**
+   * @description
    * Show the text as it is now, changed where it changed, and what it says.
    * With the focus in the field the caret goes to what changed last: it is an undo or a redo that did it.
    */
@@ -317,6 +376,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
 
     if (!isOwn) {
       tell(reading, null);
+      takeKeys();
 
       return;
     }
@@ -363,7 +423,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
 
   BEGINNINGS.forEach(event => parent.addEventListener(event, onBeginning, true));
   view.setState(createState(shown));
-  view.dispatch({ effects: setPicked.of(new Set(picked)), annotations: elsewhere.of(true) });
+  view.dispatch({ effects: setPicked.of(new Set(picked)), selection: findCaret(shown) ?? undefined, annotations: elsewhere.of(true) });
   onSheet();
   reveal();
 
@@ -398,6 +458,12 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
     },
 
     dispose(): void {
+      if (isPlaced) {
+        const { anchor, head } = view.state.selection.main;
+
+        useSheetStore.getState().leave({ source: view.state.doc.toString(), anchor, head });
+      }
+
       unsubscribes.forEach(unsubscribe => unsubscribe());
       BEGINNINGS.forEach(event => parent.removeEventListener(event, onBeginning, true));
 
@@ -407,6 +473,10 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
 
       if (revealing !== null) {
         cancelAnimationFrame(revealing);
+      }
+
+      if (waiting !== null) {
+        cancelAnimationFrame(waiting);
       }
 
       heights.disconnect();

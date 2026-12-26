@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { ISheetDraft, ISheetReading, ISheetSaid } from "../core/types/sheet.type.ts";
+import type { ISheetCaret, ISheetDraft, ISheetReading, ISheetSaid } from "../core/types/sheet.type.ts";
 import type { ISheetState } from "../core/types/state/sheet-state.type.ts";
 
 import { create } from "zustand";
@@ -46,12 +46,24 @@ export const useSheetStore = create<ISheetState>(set => ({
 
   /**
    * @description
+   * Where the caret was when the field of the text went away last
+   */
+  caret: null,
+
+  /**
+   * @description
+   * What was typed for the field of the text that is to take the keys, or null when they stay where they are
+   */
+  asked: null,
+
+  /**
+   * @description
    * Begin with the text of a project that is opened
    *
    * @param kept - The text the project was kept with, or null
    */
   open(kept: TNullable<string>): void {
-    set({ kept, said: null, typed: null, draft: null, note: null });
+    set({ kept, said: null, typed: null, draft: null, note: null, caret: null });
   },
 
   /**
@@ -74,5 +86,33 @@ export const useSheetStore = create<ISheetState>(set => ({
    */
   hold(draft: ISheetDraft): void {
     set({ draft });
+  },
+
+  /**
+   * @description
+   * Take where the caret was as the field of the text goes away
+   *
+   * @param caret - The place, and the text it was in
+   */
+  leave(caret: ISheetCaret): void {
+    set({ caret });
+  },
+
+  /**
+   * @description
+   * Have the field of the text take the keys as soon as it is there
+   *
+   * @param typed - All that was typed for it while it was on its way, nothing unless given
+   */
+  ask(typed: string = ""): void {
+    set({ asked: typed });
+  },
+
+  /**
+   * @description
+   * Take note that the field of the text has the keys, or that they went elsewhere before it was there
+   */
+  answer(): void {
+    set({ asked: null });
   },
 }));

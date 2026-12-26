@@ -34,4 +34,32 @@ describe("the store of the text", () => {
 
     expect(useSheetStore.getState()).toMatchObject({ kept: "b { }", said: null, typed: null, draft: null, note: null });
   });
+
+  it("should take what is typed for a field that is on its way, until the field has the keys", () => {
+    expect(useSheetStore.getState().asked).toBeNull();
+
+    useSheetStore.getState().ask();
+
+    expect(useSheetStore.getState().asked).toBe("");
+
+    useSheetStore.getState().ask("box");
+
+    expect(useSheetStore.getState().asked).toBe("box");
+
+    useSheetStore.getState().answer();
+
+    expect(useSheetStore.getState().asked).toBeNull();
+  });
+
+  it("should keep where the caret was, for as long as the project is open", () => {
+    const caret = { source: "a { }", anchor: 3, head: 3 };
+
+    useSheetStore.getState().leave(caret);
+
+    expect(useSheetStore.getState().caret).toBe(caret);
+
+    useSheetStore.getState().open(null);
+
+    expect(useSheetStore.getState().caret).toBeNull();
+  });
 });

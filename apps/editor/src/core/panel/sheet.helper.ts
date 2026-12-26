@@ -2,8 +2,10 @@ import type { TSheetTab } from "../enums/sheet-tab.enum.ts";
 import type { ISettings } from "../types/settings.type.ts";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useSheetStore } from "../../state/sheet.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { fitView, isSameCamera } from "../view/camera.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
 
@@ -70,5 +72,15 @@ export function showSheet(tab: TSheetTab): void {
 
   if (settings.panels[EPanel.SHEET].collapsed) {
     toggleSheet();
+  }
+}
+
+/**
+ * @description
+ * Have the text take the keys, if it is what the panel shows now. The Pawn code is only read, and leaves them where they are.
+ */
+export function askSheetKeys(): void {
+  if (isSheetShown(useSettingsStore.getState().settings, ESheetTab.TEXT)) {
+    useSheetStore.getState().ask();
   }
 }

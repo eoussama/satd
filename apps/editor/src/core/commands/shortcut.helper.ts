@@ -229,6 +229,7 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
   }
 
   command.run();
+  command.takeKeys?.();
 
   return command;
 }
