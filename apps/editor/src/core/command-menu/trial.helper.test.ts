@@ -141,22 +141,23 @@ describe("the values that are gone through", () => {
     expect(hasOnlyShown()).toBe(false);
   });
 
-  it("should put the screen, the zoom and the background back, with where the document was looked at from", () => {
+  it("should put the screen, the zoom, the background and the hover color back, with where the document was looked at from", () => {
     useViewStore.getState().resizeStage({ x: 0, y: 0, width: 1000, height: 700 });
 
-    const { background, camera, screen } = useViewStore.getState();
+    const { background, camera, hoverColor, screen } = useViewStore.getState();
     const putBack = beginViewTrial();
 
     useViewStore.getState().setScreen({ width: 800, height: 600 });
     useViewStore.getState().zoomTo(3);
     useViewStore.getState().setBackground({ kind: EBackground.CHECKERBOARD, color: 0xFF });
+    useViewStore.getState().setHoverColor(0xFF000080);
 
-    expect(readView()).toEqual({ background, camera, screen });
+    expect(readView()).toEqual({ background, camera, hoverColor, screen });
 
     putBack();
 
-    expect(useViewStore.getState()).toMatchObject({ background, camera, screen });
-    expect(readView()).toMatchObject({ background, camera, screen });
+    expect(useViewStore.getState()).toMatchObject({ background, camera, hoverColor, screen });
+    expect(readView()).toMatchObject({ background, camera, hoverColor, screen });
   });
 
   it("should put the settings back whole", () => {

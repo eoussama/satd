@@ -8,6 +8,7 @@ import { hashBytes } from "@satd/game";
 import { readDocument, serializeDocument } from "@satd/model";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { readProjectValue } from "./project.helper.ts";
 
 
@@ -69,6 +70,8 @@ export function hashText(text: string): string {
  * Write what a project holds as a text that is the same for two projects that hold the same. Where a project is looked at from is left out.
  * What a project does not say is written as what it is shown with: the document is brought to the order the model reads one in,
  * and the custom models to that of their numbers.
+ * The browser keeps the hash of this text for each file it knows. So the hover color, which came after it, is only written when it is another
+ * than a new project has: a project from before has the hash it had.
  *
  * @param project - The project
  * @param screen - The target screen of a project that says none
@@ -83,6 +86,7 @@ function writeContent(project: IProject, screen: ISize): string {
     screen: editor.screen ?? screen,
     camera: null,
     background: editor.background ?? DEFAULT_BACKGROUND,
+    hoverColor: editor.hoverColor === DEFAULT_HOVER_COLOR ? undefined : editor.hoverColor ?? undefined,
     customs: editor.customs.toSorted((first, second) => first.model - second.model),
   }]);
 }

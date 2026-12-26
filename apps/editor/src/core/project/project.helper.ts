@@ -1,5 +1,5 @@
 import type { TNullable, TResult } from "@eoussama/core";
-import type { IDocument } from "@satd/model";
+import type { IDocument, TColor } from "@satd/model";
 import type { ICamera, ISize } from "@satd/viewport";
 
 import type { IBackground } from "../types/background.type.ts";
@@ -90,6 +90,17 @@ function readCamera(value: unknown): TNullable<ICamera> {
 
 /**
  * @description
+ * Check if a value is a color, as the model writes one: a whole number of 32 bits
+ *
+ * @param value - The value to check
+ * @returns True if it is one, false otherwise
+ */
+function isColor(value: unknown): value is TColor {
+  return isFinite(value) && Number.isInteger(value) && value >= 0 && value <= 0xFFFFFFFF;
+}
+
+/**
+ * @description
  * Read what the game's screen shows behind the TextDraws from a value that is not trusted
  *
  * @param value - The value to read
@@ -98,13 +109,11 @@ function readCamera(value: unknown): TNullable<ICamera> {
 function readBackground(value: unknown): TNullable<IBackground> {
   const kinds: ReadonlyArray<unknown> = Object.values(EBackground);
 
-  if (!isObject(value) || !kinds.includes(value.kind) || !isFinite(value.color)) {
+  if (!isObject(value) || !kinds.includes(value.kind) || !isColor(value.color)) {
     return null;
   }
 
-  const kind = Object.values(EBackground).find(known => known === value.kind) ?? EBackground.BLACK;
-
-  return Number.isInteger(value.color) && value.color >= 0 && value.color <= 0xFFFFFFFF ? { kind, color: value.color } : null;
+  return { kind: Object.values(EBackground).find(known => known === value.kind) ?? EBackground.BLACK, color: value.color };
 }
 
 /**
@@ -139,11 +148,12 @@ function toSaidExport(document: IDocument, settings: TNullable<IExportSettings>)
  *
  * @param document - The document
  * @param editor - What the editor keeps beside it: what is hidden and locked, the target screen, the camera,
- * what the screen shows behind the TextDraws, the custom models, how the project is exported and the text it is written as
+ * what the screen shows behind the TextDraws, the color what a player points at takes, the custom models, how the project is exported
+ * and the text it is written as
  * @returns The project, in the current version of the format
  */
 export function createProject(document: IDocument, editor: IEditorInit = {}): IProject {
-  const { hidden = [], locked = [], screen = null, camera = null, background = null, customs = [], export: exported = null, sheet = null } = editor;
+  const { hidden = [], locked = [], screen = null, camera = null, background = null, hoverColor = null, customs = [], export: exported = null, sheet = null } = editor;
 
   return {
     version: PROJECT_VERSION,
@@ -154,6 +164,7 @@ export function createProject(document: IDocument, editor: IEditorInit = {}): IP
       screen,
       camera,
       background,
+      hoverColor,
       customs,
       export: toSaidExport(document, exported),
       sheet,
@@ -204,7 +215,8 @@ export function readDocumentValue(value: unknown): TResult<Error, IDocument> {
  * The value is not trusted. Its document is read by the model, which says everything wrong with it,
  * and a project whose document cannot be read is not read.
  * What the editor keeps beside the document is read leniently: whatever of it is missing or is not what the format expects
- * is taken as nothing hidden, nothing locked, no screen, no camera, no background, no custom model, nothing said of how it is exported and no text,
+ * is taken as nothing hidden, nothing locked, no screen, no camera, no background, no hover color, no custom model,
+ * nothing said of how it is exported and no text,
  * since none of it is worth refusing a project for.
  *
  * @param value - The value to read
@@ -233,6 +245,7 @@ export function readProjectValue(value: unknown): TResult<Error, IProject> {
     screen: readScreen(editor.screen),
     camera: readCamera(editor.camera),
     background: readBackground(editor.background),
+    hoverColor: isColor(editor.hoverColor) ? editor.hoverColor : null,
     customs: readCustomEntries(editor.customs),
     export: readExportSettings(editor.export),
     sheet: typeof editor.sheet === "string" ? editor.sheet.replaceAll(/\r\n?/g, "\n") : null,

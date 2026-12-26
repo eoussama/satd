@@ -17,7 +17,7 @@ import { setOnlyShown, showOnly } from "../project/shown.helper.ts";
  * How values show on the canvas while they are gone through in the command menu, and how everything is put back.
  * - A property of what is selected is shown in a gesture, as a color is while it is dragged over the picker. The gesture is always
  *   given up in the end, and a value that is chosen is then set the way the properties set it, as one step of the history.
- * - The screen, the zoom and the background are put back as they were, with where the document was looked at from.
+ * - The screen, the zoom, the background and the hover color are put back as they were, with where the document was looked at from.
  * - The settings are put back whole. The browser never has the ones that only show.
  * What the menu says is set now is read from here, so that a value that only shows is not taken for it.
  */
@@ -26,7 +26,7 @@ import { setOnlyShown, showOnly } from "../project/shown.helper.ts";
  * @description
  * What of the view is put back
  */
-type TViewBefore = Pick<IViewState, "background" | "camera" | "screen">;
+type TViewBefore = Pick<IViewState, "background" | "camera" | "hoverColor" | "screen">;
 
 /**
  * @description
@@ -57,22 +57,22 @@ export function toDocumentTrial(action: string): TMenuTrial {
 
 /**
  * @description
- * Show values of the view: the target screen, the zoom, and what lies behind the TextDraws
+ * Show values of the view: the target screen, the zoom, what lies behind the TextDraws, and the color what a player points at takes
  *
  * @returns Puts the view back as it was
  */
 export function beginViewTrial(): () => void {
-  const { background, camera, screen } = useViewStore.getState();
+  const { background, camera, hoverColor, screen } = useViewStore.getState();
 
-  view = { background, camera, screen };
+  view = { background, camera, hoverColor, screen };
 
   return () => {
     const now = useViewStore.getState();
 
     view = null;
 
-    if (now.background !== background || now.camera !== camera || now.screen !== screen) {
-      now.restore(screen, camera, background);
+    if (now.background !== background || now.camera !== camera || now.hoverColor !== hoverColor || now.screen !== screen) {
+      now.restore(screen, camera, background, hoverColor);
     }
   };
 }
@@ -181,7 +181,7 @@ export function readSelected(): ReadonlyArray<ITextDraw> {
  * @description
  * Read the view as it is set, whatever only shows on the canvas
  *
- * @returns The target screen, the camera and the background
+ * @returns The target screen, the camera, the background and the hover color
  */
 export function readView(): TViewBefore {
   return view ?? useViewStore.getState();

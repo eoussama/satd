@@ -8,6 +8,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { createCustom } from "../../test/custom.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS } from "../consts/export.const.ts";
+import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { isSameContent, isSameMark, readProjectMark } from "./mark.helper.ts";
@@ -21,6 +22,7 @@ const MARK: IProjectMark = {
   screen: { width: 1920, height: 1080 },
   camera: { x: 10, y: 20, zoom: 2 },
   background: DEFAULT_BACKGROUND,
+  hoverColor: DEFAULT_HOVER_COLOR,
   customs: [],
   export: DEFAULT_EXPORT_SETTINGS,
 };
@@ -58,7 +60,7 @@ describe("the mark of a project", () => {
       expect(isSameMark(MARK, { ...MARK, screen: { ...MARK.screen }, camera: { ...MARK.camera } })).toBe(true);
     });
 
-    it("should differ when the document, what is hidden, what is locked, the screen or a custom model differs", () => {
+    it("should differ when the document, what is hidden, what is locked, the screen, what is behind the TextDraws, the hover color or a custom model differs", () => {
       expect(isSameContent(MARK, { ...MARK, document: { ...MARK.document } })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, hidden: new Set(["b"]) })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, hidden: new Set(["a", "b"]) })).toBe(false);
@@ -66,6 +68,7 @@ describe("the mark of a project", () => {
       expect(isSameContent(MARK, { ...MARK, screen: { width: 1280, height: 720 } })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, background: { ...MARK.background, kind: EBackground.CHECKERBOARD } })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, background: { ...MARK.background, color: 0x010203FF } })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, hoverColor: 0x010203FF })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, customs: [createCustom(-2000)] })).toBe(false);
     });
 

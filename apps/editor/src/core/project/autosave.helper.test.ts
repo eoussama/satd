@@ -163,11 +163,12 @@ describe("keeping the project in the browser", () => {
       expect(kept()?.count).toBe(3);
     });
 
-    it("should keep what is hidden and locked, the screen, the camera and the background beside the document", async () => {
+    it("should keep what is hidden and locked, the screen, the camera, the background and the hover color beside the document", async () => {
       useDocumentStore.getState().setHidden(["a"], true);
       useDocumentStore.getState().setLocked(["a"], true);
       useViewStore.getState().panBy({ x: -25, y: 40 });
       useViewStore.getState().setBackground({ kind: EBackground.CHECKERBOARD, color: 0x112233FF });
+      useViewStore.getState().setHoverColor(0xFF000080);
       await pass();
 
       expect(parseProject(kept()?.project ?? "")[1]?.editor).toEqual({
@@ -176,6 +177,7 @@ describe("keeping the project in the browser", () => {
         screen: useViewStore.getState().screen,
         camera: useViewStore.getState().camera,
         background: { kind: EBackground.CHECKERBOARD, color: 0x112233FF },
+        hoverColor: 0xFF000080,
         customs: [],
         export: null,
         sheet: null,

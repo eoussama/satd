@@ -14,7 +14,8 @@ import { createProject } from "./project.helper.ts";
 /**
  * @description
  * Make the project of what is being edited now: the document, and beside it what is hidden and locked,
- * the target screen, the camera, what the screen shows behind the TextDraws, the custom models, how the project is exported,
+ * the target screen, the camera, what the screen shows behind the TextDraws, the color what a player points at takes, the custom models,
+ * how the project is exported,
  * and the text it is written as.
  * It is what is kept in the browser and saved to a file.
  *
@@ -23,7 +24,7 @@ import { createProject } from "./project.helper.ts";
 export function snapshotProject(): IProject {
   const sheet = readKeptText();
   const { history, hidden, locked } = useDocumentStore.getState();
-  const { screen, camera, background } = useViewStore.getState();
+  const { screen, camera, background, hoverColor } = useViewStore.getState();
 
   return createProject(history.present.state, {
     hidden,
@@ -31,6 +32,7 @@ export function snapshotProject(): IProject {
     screen,
     camera,
     background,
+    hoverColor,
     customs: useCustomStore.getState().customs,
     export: useExportStore.getState().settings,
     sheet,

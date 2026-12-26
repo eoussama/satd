@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument } from "@satd/model";
+import type { IDocument, TColor } from "@satd/model";
 import type { ICamera, ISize } from "@satd/viewport";
 
 import type { IBackground } from "./background.type.ts";
@@ -12,8 +12,8 @@ import type { IFileTie } from "./tie.type.ts";
 /**
  * @description
  * What the editor keeps of a project beside its document: how the user left its TextDraws in the editor,
- * the screen it is laid out for, where it was looked at from, what the screen shows behind the TextDraws, the custom models it uses,
- * how it is exported, and the text it is written as.
+ * the screen it is laid out for, where it was looked at from, what the screen shows behind the TextDraws, the color what a player points at takes,
+ * the custom models it uses, how it is exported, and the text it is written as.
  * None of it is the game's. It is saved with the project and never exported.
  */
 export interface IEditorData {
@@ -50,6 +50,13 @@ export interface IEditorData {
    * A picture is not in the project: it stays in the browser, beside it.
    */
   readonly background: TNullable<IBackground>;
+
+  /**
+   * @description
+   * The color what a player points at takes while they select TextDraws, or null in a project that does not say,
+   * which then has the one a new project has
+   */
+  readonly hoverColor: TNullable<TColor>;
 
   /**
    * @description
@@ -108,6 +115,12 @@ export interface IEditorInit {
    * What the game's screen shows behind the TextDraws
    */
   readonly background?: TNullable<IBackground>;
+
+  /**
+   * @description
+   * The color what a player points at takes while they select TextDraws
+   */
+  readonly hoverColor?: TNullable<TColor>;
 
   /**
    * @description
@@ -196,6 +209,12 @@ export interface IProjectMark {
    * What the game's screen showed behind the TextDraws
    */
   readonly background: IBackground;
+
+  /**
+   * @description
+   * The color what a player pointed at took
+   */
+  readonly hoverColor: TColor;
 
   /**
    * @description

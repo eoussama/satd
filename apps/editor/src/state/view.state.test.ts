@@ -4,6 +4,7 @@ import { screenToWorld, worldToScreen, worldToScreenRect, ZOOM_MAX, ZOOM_MIN } f
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_BACKGROUND } from "../core/consts/background.const.ts";
+import { DEFAULT_HOVER_COLOR } from "../core/consts/play.const.ts";
 import { DEFAULT_SCREEN, SCREEN_MAX, SCREEN_MIN } from "../core/consts/screen.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
 import { DEFAULT_VIEW_OPTIONS, FIT_PADDING, GRID_SIZE_MAX, RULER_SIZE } from "../core/consts/view.const.ts";
@@ -314,6 +315,36 @@ describe("the view store", () => {
 
       expect(useViewStore.getState().camera).toBe(camera);
       expect(useViewStore.getState().screen).toBe(screen);
+    });
+  });
+
+  describe("the color what a player points at takes", () => {
+    it("should be the one that is set, alpha included", () => {
+      expect(useViewStore.getState().hoverColor).toBe(DEFAULT_HOVER_COLOR);
+
+      useViewStore.getState().setHoverColor(0xFF000080);
+
+      expect(useViewStore.getState().hoverColor).toBe(0xFF000080);
+    });
+
+    it("should tell no listener of the color it is already", () => {
+      const listener = vi.fn();
+      const unsubscribe = useViewStore.subscribe(listener);
+
+      useViewStore.getState().setHoverColor(DEFAULT_HOVER_COLOR);
+      unsubscribe();
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it("should be the one of a project that is opened, and the usual one for a project that says none", () => {
+      useViewStore.getState().restore({ width: 1280, height: 720 }, null, DEFAULT_BACKGROUND, 0xFF000080);
+
+      expect(useViewStore.getState().hoverColor).toBe(0xFF000080);
+
+      useViewStore.getState().restore({ width: 1280, height: 720 }, { x: 0, y: 0, zoom: 1 });
+
+      expect(useViewStore.getState().hoverColor).toBe(DEFAULT_HOVER_COLOR);
     });
   });
 

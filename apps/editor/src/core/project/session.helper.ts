@@ -19,6 +19,7 @@ import { holdUntilGone } from "../cleaning/clean.helper.ts";
 import { listProjectUses } from "../cleaning/uses.helper.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
+import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { COPY_SUFFIX, RECOVERED_SUFFIX } from "../consts/project.const.ts";
 import { PENDING_STORAGE_KEY, PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
 import { HOLD_WAIT } from "../consts/window.const.ts";
@@ -66,8 +67,8 @@ function readId(value: unknown): TNullable<string> {
 /**
  * @description
  * Show a project in the editor, in place of the one that is there: its document with a history that starts anew,
- * what it has hidden and locked, its target screen, its camera, what its screen shows behind the TextDraws, its custom models, how it is exported
- * and the text it is written as.
+ * what it has hidden and locked, its target screen, its camera, what its screen shows behind the TextDraws, the color what a player points at takes,
+ * its custom models, how it is exported and the text it is written as.
  * A project that says no screen is laid out at the one the settings start a project with, one that says no camera
  * is shown whole, and one that says nothing of what is behind its TextDraws is shown over black.
  * The browser is told which project is open, so that the editor opens with it the next time, and other windows are kept from editing it.
@@ -93,7 +94,12 @@ export function showProject(id: string, project: IProject, tie: TNullable<IFileT
   // The text is there before the document, which is told of as soon as it is another.
   useSheetStore.getState().open(editor.sheet);
   useDocumentStore.getState().open(document, editor.hidden, editor.locked);
-  useViewStore.getState().restore(editor.screen ?? useSettingsStore.getState().settings.editor.screen, editor.camera, editor.background ?? DEFAULT_BACKGROUND);
+  useViewStore.getState().restore(
+    editor.screen ?? useSettingsStore.getState().settings.editor.screen,
+    editor.camera,
+    editor.background ?? DEFAULT_BACKGROUND,
+    editor.hoverColor ?? DEFAULT_HOVER_COLOR,
+  );
   useExportStore.getState().open(editor.export);
 
   settle(readProjectMark(), tie === null ? null : toProjectFile(tie));

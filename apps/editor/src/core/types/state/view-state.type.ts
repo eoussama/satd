@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { TColor } from "@satd/model";
 import type { ICamera, IPoint, IRect, ISize } from "@satd/viewport";
 
 import type { TViewOption } from "../../enums/view-option.enum.ts";
@@ -43,6 +44,14 @@ export interface IViewState {
    * It is the project's, and is saved with it. A new project starts over black.
    */
   background: IBackground;
+
+  /**
+   * @description
+   * The color what a player points at takes while a script has them select, alpha included. A TextDraw has none of its own:
+   * a script gives one color for all of them each time it calls SelectTextDraw (docs/scripting.md, "Selection").
+   * It is the project's, and is saved with it.
+   */
+  hoverColor: TColor;
 
   /**
    * @description
@@ -99,15 +108,16 @@ export interface IViewState {
 
   /**
    * @description
-   * Take the target screen, the camera and the background of a project that was opened, in place of the ones in use.
+   * Take the target screen, the camera, the background and the hover color of a project that was opened, in place of the ones in use.
    * A project without a camera, as a new one is, has the camera fitted to its screen:
    * at once when the stage has a size, and when it is first measured otherwise.
    *
    * @param screen - The size of the screen of the project, in pixels
    * @param camera - The camera the project was left with, or null when it has none
    * @param background - What the screen of the project shows behind the TextDraws, black unless given
+   * @param hoverColor - The color what a player points at takes in the project, the one a new project has unless given
    */
-  restore: (screen: ISize, camera: TNullable<ICamera>, background?: IBackground) => void;
+  restore: (screen: ISize, camera: TNullable<ICamera>, background?: IBackground, hoverColor?: TColor) => void;
 
   /**
    * @description
@@ -116,6 +126,14 @@ export interface IViewState {
    * @param background - What the screen shows, and the color it keeps for when it shows one
    */
   setBackground: (background: IBackground) => void;
+
+  /**
+   * @description
+   * Set the color what a player points at takes
+   *
+   * @param color - The color, alpha included
+   */
+  setHoverColor: (color: TColor) => void;
 
   /**
    * @description

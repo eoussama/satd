@@ -2,6 +2,7 @@ import { createDocument, createTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
 import { hashContent, hashText, isSameProject, parseFile, serializeFile } from "./content.helper.ts";
 import { createProject } from "./project.helper.ts";
@@ -57,6 +58,17 @@ describe("what a project holds", () => {
 
       expect(isSameProject(createProject(DOCUMENT), said)).toBe(true);
       expect(hashContent(createProject(DOCUMENT))).toBe(hashContent(createProject(DOCUMENT, { screen: DEFAULT_EDITOR_SETTINGS.screen })));
+    });
+
+    it("should have the hash it had before a project said what color a player points with, unless that is another than a new one has", () => {
+      const project = createProject(DOCUMENT);
+      const { hoverColor: _, ...editor } = project.editor;
+      const old = { ...project, editor } as typeof project;
+
+      expect(hashContent(createProject(DOCUMENT, { hoverColor: DEFAULT_HOVER_COLOR }))).toBe(hashContent(old));
+      expect(hashContent(project)).toBe(hashContent(old));
+      expect(hashContent(createProject(DOCUMENT, { hoverColor: 0xFF000080 }))).not.toBe(hashContent(old));
+      expect(isSameProject(project, createProject(DOCUMENT, { hoverColor: 0xFF000080 }))).toBe(false);
     });
 
     it("should differ by the document, what is hidden, the screen and the name", () => {

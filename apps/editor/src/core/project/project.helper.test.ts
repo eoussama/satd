@@ -23,17 +23,17 @@ const DOCUMENT = createDocument({
 
 describe("a project", () => {
   describe("created", () => {
-    it("should hold the document, and beside it what is hidden and locked, the target screen, the camera and the background", () => {
+    it("should hold the document, and beside it what is hidden and locked, the target screen, the camera, the background and the hover color", () => {
       const background = { kind: EBackground.COLOR, color: 0x736FEEFF };
-      const project = createProject(DOCUMENT, { hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 }, background });
+      const project = createProject(DOCUMENT, { hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 }, background, hoverColor: 0xFF000080 });
 
       expect(project.version).toBe(1);
       expect(project.document).toBe(DOCUMENT);
-      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 }, background, customs: [], export: null, sheet: null });
+      expect(project.editor).toEqual({ hidden: ["b"], locked: ["a", "c"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 }, background, hoverColor: 0xFF000080, customs: [], export: null, sheet: null });
     });
 
-    it("should have nothing hidden, nothing locked, no screen, no camera, no background, no custom model and nothing said of how it is exported unless told", () => {
-      expect(createProject(DOCUMENT).editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, customs: [], export: null, sheet: null });
+    it("should have nothing hidden, nothing locked, no screen, no camera, no background, no hover color, no custom model and nothing said of how it is exported unless told", () => {
+      expect(createProject(DOCUMENT).editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, hoverColor: null, customs: [], export: null, sheet: null });
     });
 
     it("should list the ids in the order of the document, each once", () => {
@@ -127,12 +127,12 @@ describe("a project", () => {
       expect(missing?.message).toBe("There is no SATD project in it, or a part of it is missing.");
     });
 
-    it("should take a missing or broken editor's part as nothing hidden, nothing locked, no screen, no camera, no background and nothing said of how it is exported", () => {
+    it("should take a missing or broken editor's part as nothing hidden, nothing locked, no screen, no camera, no background, no hover color and nothing said of how it is exported", () => {
       const [, missing] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT }));
-      const [, broken] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { hidden: "a", locked: 4, screen: "1080p", camera: [0, 0, 1], background: "blue", customs: { a: 1 } } }));
+      const [, broken] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { hidden: "a", locked: 4, screen: "1080p", camera: [0, 0, 1], background: "blue", hoverColor: "red", customs: { a: 1 } } }));
 
-      expect(missing?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, customs: [], export: null, sheet: null });
-      expect(broken?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, customs: [], export: null, sheet: null });
+      expect(missing?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, hoverColor: null, customs: [], export: null, sheet: null });
+      expect(broken?.editor).toEqual({ hidden: [], locked: [], screen: null, camera: null, background: null, hoverColor: null, customs: [], export: null, sheet: null });
     });
 
     it("should read what the screen shows behind the TextDraws, and the color it keeps", () => {
@@ -140,6 +140,20 @@ describe("a project", () => {
       const [, project] = parseProject(serializeProject(createProject(DOCUMENT, { background })));
 
       expect(project?.editor.background).toEqual(background);
+    });
+
+    it("should come back with the color what a player points at takes", () => {
+      const [, project] = parseProject(serializeProject(createProject(DOCUMENT, { hoverColor: 0xFF000080 })));
+
+      expect(project?.editor.hoverColor).toBe(0xFF000080);
+    });
+
+    it("should take a hover color that is no color as none", () => {
+      for (const hoverColor of ["0xFF0000FF", -1, 2 ** 32, 1.5, null, [255]]) {
+        const [, project] = parseProject(JSON.stringify({ version: 1, document: DOCUMENT, editor: { hoverColor } }));
+
+        expect(project?.editor.hoverColor).toBeNull();
+      }
     });
 
     it("should take a background that shows nothing a screen can show, or keeps no color, as none", () => {

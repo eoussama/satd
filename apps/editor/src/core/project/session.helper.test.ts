@@ -22,6 +22,7 @@ import { FakeLocks } from "../../test/locks.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
+import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
 import { DATABASE_NAME, PENDING_STORAGE_KEY, PENDING_STORAGE_PREFIX, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
@@ -198,6 +199,17 @@ describe("the session of the editor", () => {
       showProject("two", MENU);
 
       expect(useViewStore.getState().background).toBe(DEFAULT_BACKGROUND);
+    });
+
+    it("should show the project with the color what a player points at takes in it, and with the usual one when it says none", () => {
+      showProject("one", createProject(SPEEDOMETER.document, { hoverColor: 0xFF000080 }));
+
+      expect(useViewStore.getState().hoverColor).toBe(0xFF000080);
+      expect(isFileBehind()).toBe(false);
+
+      showProject("two", MENU);
+
+      expect(useViewStore.getState().hoverColor).toBe(DEFAULT_HOVER_COLOR);
     });
 
     it("should have the custom models of the project, and none of those of the project before", () => {

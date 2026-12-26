@@ -14,7 +14,7 @@ import { useSettledDocument } from "./settled-document.hook.ts";
  * @description
  * Read what the status bar says of the saving of the project, and keep it up to date: whether the browser keeps the project
  * as it is now, and whether the file it is tied to has it. What uses it renders again when the document, what is hidden
- * or locked, the target screen, what is behind the TextDraws, how the project is exported or the saving changes,
+ * or locked, the target screen, what is behind the TextDraws, the hover color, how the project is exported or the saving changes,
  * and not when the camera moves, which no file is behind by, nor in the middle of a drag on the canvas.
  *
  * @returns What to say of the saving now
@@ -28,8 +28,9 @@ export function useSaveReport(): ISaveReport {
   const locked = useDocumentStore(state => state.locked);
   const screen = useViewStore(state => state.screen);
   const background = useViewStore(state => state.background);
+  const hoverColor = useViewStore(state => state.hoverColor);
   const exported = useExportStore(state => state.settings);
-  const behind = file !== null && !isSameContent({ ...file.mark, document, hidden, locked, screen, background, export: exported }, file.mark);
+  const behind = file !== null && !isSameContent({ ...file.mark, document, hidden, locked, screen, background, hoverColor, export: exported }, file.mark);
 
   return describeSaving(status, failure, file?.name ?? null, behind);
 }
