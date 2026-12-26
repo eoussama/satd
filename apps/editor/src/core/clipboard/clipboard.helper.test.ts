@@ -279,6 +279,20 @@ describe("the clipboard", () => {
       expect(useDocumentStore.getState().history.present).toBe(history.present);
     });
 
+    it("should not add those of a text to another project that is gone to before it is read, and say so", async () => {
+      const before = places();
+      const { id, open } = useProjectStore.getState();
+
+      pasteText("title { text: \"Bank\"; position: 320 100; }", null);
+      open("another");
+      await vi.waitFor(() => expect(toasts.toasts).toHaveLength(1));
+
+      expect(places()).toEqual(before);
+      expect(toasts.toasts[0]?.description).toBe("Nothing was pasted. Another project was gone to before the text was read.");
+
+      open(id);
+    });
+
     it("should tell that some of the text could not be read, and take no other text with braces for one", async () => {
       const before = places().length;
 
