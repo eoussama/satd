@@ -64,9 +64,9 @@ export interface ICodeMark {
 
   /**
    * @description
-   * How much what is to be said matters
+   * How much what is to be said matters, or null for what is only good to know
    */
-  readonly severity: TSeverity;
+  readonly severity: TNullable<TSeverity>;
 
   /**
    * @description
@@ -159,10 +159,10 @@ export interface IPawnFieldOptions {
    * @description
    * Draw the icon of a mark
    *
-   * @param severity - How much what it stands for matters
+   * @param severity - How much what it stands for matters, or null for what is only good to know
    * @returns The icon
    */
-  readonly drawMark: (severity: TSeverity) => Node;
+  readonly drawMark: (severity: TNullable<TSeverity>) => Node;
 
   /**
    * @description

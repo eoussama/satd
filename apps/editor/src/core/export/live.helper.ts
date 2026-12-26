@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { ILiveScript, IScriptSource } from "../types/script.type.ts";
 
+import { EVariableShape } from "@satd/pawn";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -99,11 +100,12 @@ function readSource(): IScriptSource {
   const { selection } = readSettledDocument();
   const { settings } = useExportStore.getState();
   const { id: project } = useProjectStore.getState();
+  const { textdraws: design } = history.present.state;
   const selected = useScriptStore.getState().reach === EReach.SELECTED ? getSelectedTextDraws({ history, selection }) : [];
 
   return selected.length === 0
-    ? { textdraws: history.present.state.textdraws, settings, project, picked: null }
-    : { textdraws: selected, settings, project, picked: selection };
+    ? { textdraws: design, design, settings, project, picked: null }
+    : { textdraws: selected, design, settings, project, picked: selection };
 }
 
 /**
@@ -117,6 +119,7 @@ function readSource(): IScriptSource {
 function isCurrent(script: TNullable<ILiveScript>, source: IScriptSource): script is ILiveScript {
   return script !== null
     && script.textdraws === source.textdraws
+    && (script.design === source.design || source.settings.pawn.variables !== EVariableShape.SCRIPT)
     && script.project === source.project
     && script.settings.pawn === source.settings.pawn
     && script.settings.read === source.settings.read;
@@ -160,7 +163,7 @@ function write(source: IScriptSource): void {
 
   giveUp();
 
-  const script = writeScript(source.textdraws, source.settings);
+  const script = writeScript(source.textdraws, source.settings, source.design);
 
   useScriptStore.getState().take({ ...script, ...source }, toNotes(script.issues, source.textdraws, useDocumentStore.getState().history.present.state.name));
 
@@ -270,7 +273,7 @@ export function readScript(): ILiveScript {
 
   const { script } = useScriptStore.getState();
 
-  return isCurrent(script, source) ? script : { ...writeScript(source.textdraws, source.settings), ...source };
+  return isCurrent(script, source) ? script : { ...writeScript(source.textdraws, source.settings, source.design), ...source };
 }
 
 /**

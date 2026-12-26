@@ -24,6 +24,7 @@ const SEVERITIES: Record<TPawnIssueCode, TSeverity> = {
   [EPawnIssueCode.ARRAY_FULL]: ESeverity.WARNING,
   [EPawnIssueCode.SHARED_VARIABLE]: ESeverity.WARNING,
   [EPawnIssueCode.UNDECLARED_VARIABLE]: ESeverity.WARNING,
+  [EPawnIssueCode.SCRIPT_NAMES]: ESeverity.WARNING,
   [EPawnIssueCode.LINE_TOO_LONG]: ESeverity.ERROR,
   [EPawnIssueCode.FORMAT_ARGUMENTS]: ESeverity.ERROR,
   [EPawnIssueCode.ESCAPE_CHARACTER_CHANGED]: ESeverity.ERROR,

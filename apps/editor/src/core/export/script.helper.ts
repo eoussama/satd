@@ -1,16 +1,28 @@
 import type { ITextDraw } from "@satd/model";
-import type { IPawnIssue, TAccentStyle } from "@satd/pawn";
+import type { IPawnIssue, TAccentStyle, TPawnIssueCode } from "@satd/pawn";
 
 import type { IExportSettings } from "../types/export.type.ts";
-import type { IScript } from "../types/script.type.ts";
+import type { IScript, IScriptIssue } from "../types/script.type.ts";
 
-import { EAccentStyle, encodeCp1252, EPawnIssueCode, EVariableShape, exportPawn } from "@satd/pawn";
-import { describeUnknown, showHidden } from "../character/describe.helper.ts";
+import { createPawnIssue, EAccentStyle, encodeCp1252, EPawnIssueCode, EVariableShape, exportPawn } from "@satd/pawn";
+import { describeUnknown, listThings, showHidden } from "../character/describe.helper.ts";
 import { toSentTextDraw } from "../textdraw/sent.helper.ts";
-import { withOwnNames, withOwnOptions } from "./include-name.helper.ts";
-import { toExportOptions } from "./options.helper.ts";
+import { isIncludeName, withOwnNames, withOwnOptions } from "./include-name.helper.ts";
+import { hasHome, toExportOptions } from "./options.helper.ts";
 
 
+
+/**
+ * @description
+ * What only tells where the code goes by a script and where it leaves it. All of it is written as it is meant.
+ */
+const QUIET_CODES: ReadonlySet<TPawnIssueCode> = new Set([EPawnIssueCode.ADDED_TEXTDRAW, EPawnIssueCode.SHARED_VARIABLE, EPawnIssueCode.UNDECLARED_VARIABLE, EPawnIssueCode.SCRIPT_NAMES]);
+
+/**
+ * @description
+ * What tells of a TextDraw that it is not in the script the others are written under the names of
+ */
+const ADDED_CODES: ReadonlySet<TPawnIssueCode> = new Set([EPawnIssueCode.ADDED_TEXTDRAW, EPawnIssueCode.ARRAY_FULL]);
 
 /**
  * @description
@@ -33,21 +45,44 @@ function toSaid(issues: ReadonlyArray<IPawnIssue>, textdraws: ReadonlyArray<ITex
 
 /**
  * @description
+ * Tell of the names in the code that only the script has it goes back into. Those of the includes are none of them.
+ *
+ * @param names - The names the code has and does not declare
+ * @returns What is to be told, nothing when the code has no such name
+ */
+function tellNames(names: ReadonlyArray<string>): Array<IPawnIssue> {
+  const own = names.filter(name => !isIncludeName(name));
+
+  return own.length === 0 ? [] : [createPawnIssue(EPawnIssueCode.SCRIPT_NAMES, `The code uses ${listThings(own)} of its script, and compiles where ${own.length === 1 ? "that is" : "they are"} declared.`)];
+}
+
+/**
+ * @description
  * Write TextDraws as Pawn code, the way a project is exported. A text is written as what a player is to see of it,
  * for SA-MP and for open.mp alike: with no spaces at its end, and never empty.
  * A variable or a function whose name the includes of a script have is written under another, which is told.
+ * Under the names of a script they are the script's own, and only what was added gets one here.
  *
  * @param textdraws - The TextDraws, in the order of the document
  * @param settings - How the project is exported
- * @returns The code, what could not be written as the TextDraws have it, and where each TextDraw is in the code
+ * @param design - Every TextDraw of the document, when not all of them are written
+ * @returns The code, what there is to say of it, and where each TextDraw is in the code
  */
-export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExportSettings): IScript {
+export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExportSettings, design: ReadonlyArray<ITextDraw> = textdraws): IScript {
+  const { variables } = settings.pawn;
   const sent = textdraws.map(toSentTextDraw);
-  const named = settings.pawn.variables === EVariableShape.NAMED ? withOwnNames(sent) : { textdraws: sent, issues: [] };
+  const isOfScript = variables === EVariableShape.SCRIPT && hasHome(design, settings);
+  const named = variables === EVariableShape.ARRAY || isOfScript ? { textdraws: sent, issues: [] } : withOwnNames(sent);
   const own = withOwnOptions(settings.pawn, sent);
-  const { code, places, issues } = exportPawn(named.textdraws, { ...toExportOptions(settings, textdraws), ...own.names });
+  const { code, issues, names, places } = exportPawn(named.textdraws, { ...toExportOptions(settings, textdraws, isOfScript ? withOwnNames(design).textdraws : textdraws), ...own.names });
+  const said = [...own.issues, ...named.issues, ...isOfScript ? tellNames(names) : [], ...toSaid(issues, textdraws)];
 
-  return { code, issues: [...own.issues, ...named.issues, ...toSaid(issues, textdraws)], places: new Map(places.map(({ textdrawId, lines }) => [textdrawId, lines])) };
+  return {
+    code,
+    issues: said.map((issue): IScriptIssue => QUIET_CODES.has(issue.code) ? { ...issue, severity: null } : issue),
+    added: isOfScript ? issues.filter(issue => ADDED_CODES.has(issue.code)).length : null,
+    places: new Map(places.map(({ textdrawId, lines }) => [textdrawId, lines])),
+  };
 }
 
 /**

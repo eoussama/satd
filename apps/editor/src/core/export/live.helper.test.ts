@@ -1,7 +1,7 @@
 import type { ITextDraw } from "@satd/model";
 
 import { createDocument, createTextDraw } from "@satd/model";
-import { EPawnArgument, EPawnTarget, exportPawn } from "@satd/pawn";
+import { EPawnArgument, EPawnTarget, EVariableShape, exportPawn } from "@satd/pawn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -208,6 +208,23 @@ describe("the code that follows the document", () => {
 
     expect(shown()).toBe(exportPawn([textdraws()[0]!, textdraws()[2]!]).code);
     expect(useScriptStore.getState().script?.picked).toEqual(["t2", "t0"]);
+  });
+
+  it("should name what is selected among all of the document under the names of a script, also when something else is added", () => {
+    const home = { handle: "td[0]", player: null, setter: null, declaration: "new Text:td[9]", turn: 0, isCopy: false, array: { place: 0, size: 9, taken: [] } };
+
+    useExportStore.getState().remember({ t0: { setters: [], arguments: {}, home } });
+    useExportStore.getState().setPawn({ variables: EVariableShape.SCRIPT });
+    useDocumentStore.getState().select(["t2"]);
+    useScriptStore.getState().setReach(EReach.SELECTED);
+    hold();
+
+    expect(shown()).toContain("td[2] = TextDrawCreate(");
+
+    useDocumentStore.getState().change("Add", document => ({ ...document, textdraws: [...document.textdraws.slice(0, 1), createTextDraw({ id: "new", name: "new1" }), ...document.textdraws.slice(1)] }));
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toContain("td[3] = TextDrawCreate(");
   });
 
   it("should be of all again right after one that was selected, however many there are", () => {

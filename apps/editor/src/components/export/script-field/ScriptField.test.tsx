@@ -1,8 +1,10 @@
 import { createDocument, createTextDraw } from "@satd/model";
+import { EVariableShape } from "@satd/pawn";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useExportStore } from "../../../state/export.state.ts";
 import { useScriptStore } from "../../../state/script.state.ts";
 import { readCode } from "../../../test/code.ts";
 import ScriptField from "./ScriptField.tsx";
@@ -47,6 +49,22 @@ describe("the exported code and what is under it", () => {
 
     expect(note().getAttribute("aria-current")).toBeNull();
     expect(useDocumentStore.getState().selection).toEqual(["b"]);
+  });
+
+  it("should say how much is named as in the script, and list quietly what is not", () => {
+    const home = { handle: "td[0]", player: null, setter: null, declaration: "new Text:td[2]", turn: 0, isCopy: false, array: { place: 0, size: 2, taken: [] } };
+
+    useExportStore.getState().remember({ a: { setters: [], arguments: {}, home } });
+    useExportStore.getState().setPawn({ variables: EVariableShape.SCRIPT });
+    render(<ScriptField shown selects />);
+
+    expect(readCode("Exported code")).toContain("td[0] = TextDrawCreate(");
+    expect(screen.getByRole("button", { name: "1 named as in the script, 1 added" })).toBeDefined();
+
+    const note = within(screen.getByRole("list", { name: "What to know of the code" })).getByRole("button", { name: /my td.*td\[1\], the next free place/ });
+
+    expect(note.dataset.severity).toBe("note");
+    expect(document.querySelector("[data-slot=code-mark] [data-severity=note]")).not.toBeNull();
   });
 
   it("should say that the code is behind while it is", () => {

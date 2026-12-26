@@ -53,6 +53,18 @@ export function toCopiedRead(copy: ITextDraw, read: IReadTextDraw): IReadTextDra
 
 /**
  * @description
+ * Check if a script keeps any of some TextDraws, so that they can be written under the names it has
+ *
+ * @param textdraws - The TextDraws
+ * @param settings - How the project is exported, with what is remembered of the code they were imported from
+ * @returns True if one does, false otherwise
+ */
+export function hasHome(textdraws: ReadonlyArray<ITextDraw>, settings: IExportSettings): boolean {
+  return textdraws.some(({ id }) => Object.hasOwn(settings.read, id) && settings.read[id]?.home !== undefined);
+}
+
+/**
+ * @description
  * Tell the pawn package how to write some TextDraws, from how the project is exported.
  * Every option goes over as it is. What is remembered of imported code goes over for each TextDraw it was read for,
  * as far as the settings have it written back.
