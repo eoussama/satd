@@ -257,6 +257,9 @@ importers:
       '@satd/history':
         specifier: workspace:*
         version: link:../../packages/history
+      '@satd/hud':
+        specifier: workspace:*
+        version: link:../../packages/hud
       '@satd/keymap':
         specifier: workspace:*
         version: link:../../packages/keymap
