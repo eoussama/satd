@@ -151,6 +151,18 @@ describe("the field of the text of the document", () => {
     expect(useDocumentStore.getState().history.present.state.textdraws).toMatchObject([{ outline: 2 }, { outline: 2, text: "Banks" }]);
   });
 
+  it("should have the document say what is half typed as well once the focus goes elsewhere", () => {
+    type("title {", "", 1);
+
+    expect(useSheetStore.getState().draft).not.toBeNull();
+    expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
+
+    view().contentDOM.dispatchEvent(new FocusEvent("blur"));
+
+    expect(useSheetStore.getState().draft).toBeNull();
+    expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+  });
+
   it("should show the text of a step that is undone", () => {
     type("Bank", "s");
     useDocumentStore.getState().undo();
