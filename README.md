@@ -32,7 +32,7 @@ Version 0.1.0 is a rewrite. The concept it replaces, from when the project was c
 - **Text.** A screen can be [written as text](docs/dsl.md) beside the canvas, and each follows the other. A [guide](docs/ai.md), which the panel of the text copies, has an AI chat write screens in it, and its answer is pasted back as it is.
 - **One search for everything.** Ctrl+K, or ⌘K on a Mac, finds whatever the editor does and sets by typing what it is called, and does it from there.
 - **What would go wrong**, said while you work: a text the client refuses, a limit of the server, a name that does not compile.
-- **Projects** kept in the browser and saved to files, pictures of a screen, shortcuts of your own, a dark look and a light one. It can be installed as an app, and once opened it works with no network.
+- **Projects** kept in the browser and saved to files, several of them open at once on tabs of their own, pictures of a screen, shortcuts of your own, a dark look and a light one. It can be installed as an app, and once opened it works with no network.
 
 ![The text of the same shop beside the canvas, with the lines of the selected TextDraw marked](assets/text.png)
 

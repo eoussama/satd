@@ -60,7 +60,7 @@ export const SNAP_TARGET_TITLES: ReadonlyArray<readonly [target: TSnapTarget, ti
  */
 export const CONFIRMATION_TITLES: ReadonlyArray<readonly [confirmation: TConfirmation, title: IFlagTitle]> = [
   [EConfirmation.DELETE_PROJECT, { label: "Ask before deleting a project", hint: "A deleted project can be brought back for a moment either way." }],
-  [EConfirmation.LEAVE_FILE, { label: "Ask before leaving unsaved changes", hint: "When a project has changes its file does not, and another is opened or the window is closed." }],
+  [EConfirmation.LEAVE_FILE, { label: "Ask before leaving unsaved changes", hint: "When a project has changes its file does not, and its tab or the window is closed." }],
   [EConfirmation.RESET_SETTINGS, { label: "Ask before resetting", hint: "When the settings, or all the shortcuts, are put back to their defaults." }],
 ];
 
