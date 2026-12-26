@@ -1,0 +1,98 @@
+import type { TNullable, TResult } from "@eoussama/core";
+
+import type { IPart } from "../types/part.type.ts";
+
+import { tryCatch } from "@eoussama/core";
+import { IDLE_LIMIT, IDLE_WAIT } from "../consts/loading.const.ts";
+import { WORKER_FILE } from "../consts/worker.const.ts";
+import { PartError } from "../errors/part.error.ts";
+
+
+
+/**
+ * @description
+ * Check if a new version of the editor was published since this one was opened, which takes the files of this one with it.
+ * The service worker the server has lists every file of the version it is of, and is never kept by the browser:
+ * once it no longer lists the script this page runs, the page is of another version.
+ *
+ * @returns A promise that settles with true if there is a new version, and with false if there is none or the server does not answer
+ */
+async function isReplaced(): Promise<boolean> {
+  const script = document.querySelector<HTMLScriptElement>("script[type=module][src]")?.src.split("/").pop();
+  const [, listed] = await tryCatch<Error, TNullable<string>>(async () => {
+    const response = await fetch(`./${WORKER_FILE}`, { cache: "no-store" });
+
+    return response.ok ? response.text() : null;
+  });
+
+  return script !== undefined && listed !== null && !listed.includes(script);
+}
+
+/**
+ * @description
+ * Make a part of the editor that is loaded the first time it is asked for, and is there at once from then on.
+ * One that could not be loaded is asked for again the next time.
+ *
+ * @param load - Loads it, such as `async () => import("./SettingsBody.tsx")`
+ * @returns The part
+ */
+export function createPart<T extends object>(load: () => Promise<T>): IPart<T> {
+  let loaded: TNullable<T> = null;
+
+  return {
+    get: () => loaded,
+    load: async (): Promise<TResult<PartError, T>> => {
+      if (loaded !== null) {
+        return [null, loaded];
+      }
+
+      const [error, part] = await tryCatch<Error, T>(load);
+
+      if (error !== null) {
+        return [new PartError(await isReplaced()), null];
+      }
+
+      loaded = part;
+
+      return [null, part];
+    },
+  };
+}
+
+/**
+ * @description
+ * Wait for a moment in which the page has nothing else to do. A browser that does not tell of one is given a little while.
+ *
+ * @returns A promise that settles then, or after some time without such a moment
+ */
+async function waitForIdle(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof requestIdleCallback === "function") {
+      requestIdleCallback(() => resolve(), { timeout: IDLE_LIMIT });
+    }
+    else {
+      setTimeout(resolve, IDLE_WAIT);
+    }
+  });
+}
+
+/**
+ * @description
+ * Load parts of the editor before they are asked for, one after another and each in a moment in which the page has nothing else to do,
+ * so that whatever is opened later opens at once. The first that cannot be loaded ends it:
+ * the others would not be either, and each is asked for again once it is opened.
+ *
+ * @param parts - The parts, the ones that are likely to be opened first before the others
+ * @returns A promise that settles once they are loaded, or one could not be
+ */
+export async function loadAhead(parts: ReadonlyArray<IPart<object>>): Promise<void> {
+  for (const part of parts) {
+    await waitForIdle();
+
+    const [error] = await part.load();
+
+    if (error !== null) {
+      return;
+    }
+  }
+}

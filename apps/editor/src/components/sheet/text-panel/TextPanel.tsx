@@ -1,18 +1,9 @@
 import type { JSX } from "react";
 
-import { createElement } from "react";
-import { useLoadedComponent } from "../../../hooks/loaded-component.hook.ts";
-import LoadFailure from "../../generic/load-failure/LoadFailure.tsx";
+import { TEXT_PART } from "../../../core/consts/part.const.ts";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 
 
-
-/**
- * @description
- * Load the field of the text, with the editor of code it is made with
- *
- * @returns A promise that settles with the field
- */
-const loadField = async (): Promise<typeof import("../sheet-field/SheetField.tsx")> => import("../sheet-field/SheetField.tsx");
 
 /**
  * @description
@@ -23,14 +14,7 @@ const loadField = async (): Promise<typeof import("../sheet-field/SheetField.tsx
  * @returns The rendered field
  */
 function TextPanel(): JSX.Element {
-  const { component, failed, retry } = useLoadedComponent(loadField);
-
-  return (
-    <>
-      {component !== null && createElement(component)}
-      {component === null && failed && <LoadFailure what="The text" onRetry={retry} />}
-    </>
-  );
+  return <LoadedPart part={TEXT_PART} what="The text" props={{}} />;
 }
 
 export default TextPanel;

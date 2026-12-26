@@ -121,6 +121,17 @@
   background: repeating-conic-gradient(var(--input) 0 25%, var(--stage) 0 50%) 0 0 / 8px 8px;
 }
 
+/* What says that something is on its way: it shows only once that takes long enough to wonder, so that it never flashes */
+@utility animate-late {
+  animation: late 0.2s 0.4s both;
+}
+
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

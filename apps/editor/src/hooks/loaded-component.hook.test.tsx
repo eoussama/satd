@@ -1,8 +1,9 @@
 import type { JSX } from "react";
 
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createPart } from "../core/app/part.helper.ts";
 import { useLoadedComponent } from "./loaded-component.hook.ts";
 
 
@@ -18,29 +19,37 @@ function Part(): JSX.Element {
 }
 
 describe("a part of the editor that is loaded once it shows", () => {
-  it("should be loaded when it is wanted, and be there at once from then on", async () => {
-    const load = vi.fn(async () => ({ default: Part }));
-    const { rerender, result } = renderHook(({ wanted }) => useLoadedComponent(load, wanted), { initialProps: { wanted: false } });
-
-    expect(load).not.toHaveBeenCalled();
-
-    await act(async () => rerender({ wanted: true }));
-
-    expect(result.current.component).toBe(Part);
-    expect(renderHook(() => useLoadedComponent(load)).result.current.component).toBe(Part);
-    expect(load).toHaveBeenCalledOnce();
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
-  it("should tell that it could not be loaded, and try again when asked to", async () => {
-    const load = vi.fn(async () => ({ default: Part })).mockRejectedValueOnce(new Error("Offline"));
-    const { result } = renderHook(() => useLoadedComponent(load));
+  it("should be loaded when it is to show, and be there at once from then on", async () => {
+    const load = vi.fn(async () => ({ default: Part }));
+    const part = createPart(load);
+    const { result } = renderHook(() => useLoadedComponent(part));
+
+    expect(result.current.component).toBeNull();
 
     await act(async () => {});
 
-    expect(result.current).toMatchObject({ component: null, failed: true });
+    expect(result.current.component).toBe(Part);
+    expect(renderHook(() => useLoadedComponent(part)).result.current.component).toBe(Part);
+    expect(load).toHaveBeenCalledOnce();
+  });
+
+  it("should tell why it could not be loaded, and try again when asked to", async () => {
+    vi.spyOn(window, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+
+    const part = createPart(vi.fn(async () => ({ default: Part })).mockRejectedValueOnce(new Error("Offline")));
+    const { result } = renderHook(() => useLoadedComponent(part));
+
+    await act(async () => {});
+
+    expect(result.current.component).toBeNull();
+    expect(result.current.error?.message).toBe("Check the connection and try again.");
 
     await act(async () => result.current.retry());
 
-    expect(result.current).toMatchObject({ component: Part, failed: false });
+    expect(result.current).toMatchObject({ component: Part, error: null });
   });
 });

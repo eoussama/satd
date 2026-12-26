@@ -1,21 +1,16 @@
 import type { TNullable } from "@eoussama/core";
 import type { ComponentType } from "react";
 
-import { tryCatch } from "@eoussama/core";
+import type { PartError } from "../core/errors/part.error.ts";
+import type { IPart } from "../core/types/part.type.ts";
+
 import { useEffect, useState } from "react";
 
 
 
 /**
  * @description
- * Loads a part of the editor that is not loaded with the rest, such as `() => import("./SheetField.tsx")`.
- * It is a constant of the file that asks for it: what it loaded is kept under it.
- */
-type TLoader<TProps> = () => Promise<{ readonly default: ComponentType<TProps> }>;
-
-/**
- * @description
- * A part of the editor that is loaded once it is asked for
+ * A part of the editor that shows, and is loaded once it is asked for
  */
 export interface ILoadedComponentHook<TProps> {
 
@@ -27,9 +22,9 @@ export interface ILoadedComponentHook<TProps> {
 
   /**
    * @description
-   * Whether it could not be loaded, for a want of the network most of the time
+   * Why it could not be loaded, or null while it was not tried or is on its way
    */
-  readonly failed: boolean;
+  readonly error: TNullable<PartError>;
 
   /**
    * @description
@@ -40,23 +35,17 @@ export interface ILoadedComponentHook<TProps> {
 
 /**
  * @description
- * What was loaded so far, by what loaded it: a part that shows again shows at once
- */
-const loaded = new WeakMap<object, unknown>();
-
-/**
- * @description
- * Load a part of the editor the first time it is to show, so that the editor starts without it
+ * Load a part of the editor the first time it is to show, so that the editor starts without it.
+ * One that was loaded by then, as it is a moment after the editor opens, is there with the first render.
  *
- * @param load - Loads it
- * @param wanted - Whether it is to show, which it is unless told otherwise
+ * @param part - The part
  * @returns The part, and what became of loading it
  */
-export function useLoadedComponent<TProps>(load: TLoader<TProps>, wanted: boolean = true): ILoadedComponentHook<TProps> {
-  const [component, setComponent] = useState<TNullable<ComponentType<TProps>>>(() => (loaded.get(load) ?? null) as TNullable<ComponentType<TProps>>);
+export function useLoadedComponent<TProps>(part: IPart<{ readonly default: ComponentType<TProps> }>): ILoadedComponentHook<TProps> {
+  const [component, setComponent] = useState<TNullable<ComponentType<TProps>>>(() => part.get()?.default ?? null);
+  const [error, setError] = useState<TNullable<PartError>>(null);
   const [asked, setAsked] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const isMissing = wanted && component === null;
+  const isMissing = component === null;
 
   useEffect(() => {
     if (!isMissing) {
@@ -65,21 +54,17 @@ export function useLoadedComponent<TProps>(load: TLoader<TProps>, wanted: boolea
 
     let stopped = false;
 
-    void tryCatch<Error, { readonly default: ComponentType<TProps> }>(load).then(([error, part]) => {
-      if (part !== null) {
-        loaded.set(load, part.default);
-      }
-
+    void part.load().then(([failure, loaded]) => {
       if (!stopped) {
-        setFailed(error !== null);
-        setComponent(() => part?.default ?? null);
+        setError(failure);
+        setComponent(() => loaded?.default ?? null);
       }
     });
 
     return () => {
       stopped = true;
     };
-  }, [isMissing, asked, load]);
+  }, [isMissing, asked, part]);
 
-  return { component, failed, retry: () => setAsked(count => count + 1) };
+  return { component, error, retry: () => setAsked(count => count + 1) };
 }

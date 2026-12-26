@@ -2,19 +2,10 @@ import type { JSX } from "react";
 
 import type { ICodeEditorProps } from "../../../core/types/props/code-editor.props.type.ts";
 
-import { createElement } from "react";
-import { useLoadedComponent } from "../../../hooks/loaded-component.hook.ts";
-import LoadFailure from "../load-failure/LoadFailure.tsx";
+import { CODE_PART } from "../../../core/consts/part.const.ts";
+import LoadedPart from "../loaded-part/LoadedPart.tsx";
 
 
-
-/**
- * @description
- * Load the field, with the editor of code it is made with
- *
- * @returns A promise that settles with the field
- */
-const loadField = async (): Promise<typeof import("../code-field/CodeField.tsx")> => import("../code-field/CodeField.tsx");
 
 /**
  * @description
@@ -26,12 +17,9 @@ const loadField = async (): Promise<typeof import("../code-field/CodeField.tsx")
  * @returns The rendered field
  */
 function CodeEditor(props: ICodeEditorProps): JSX.Element {
-  const { component, failed, retry } = useLoadedComponent(loadField);
-
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-stage">
-      {component !== null && createElement(component, props)}
-      {component === null && failed && <LoadFailure what="The field" onRetry={retry} />}
+      <LoadedPart part={CODE_PART} what="The field" props={props} />
     </div>
   );
 }
