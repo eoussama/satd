@@ -41,7 +41,7 @@ test.describe("the command menu", () => {
     });
 
     test("is done from the top bar, which says the shortcut, and from the View menu", async ({ page }) => {
-      const button = page.getByRole("banner").getByRole("button", { name: "Command menu" });
+      const button = page.getByRole("banner").getByRole("button", { name: "Search" });
 
       await expect(button).toHaveText(`Search${shortcut("Ctrl+K", "⌘K")}`);
       await button.click();

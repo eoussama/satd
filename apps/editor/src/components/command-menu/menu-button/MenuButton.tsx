@@ -26,7 +26,7 @@ function MenuButton(): JSX.Element {
         render={(
           <Button
             variant="outline"
-            aria-label={`Search: ${title.toLowerCase()}`}
+            aria-haspopup="dialog"
             data-command={ECommand.COMMAND_MENU}
             className="w-40 justify-start gap-2 bg-stage px-2 font-normal text-muted-foreground max-xl:w-7 max-xl:justify-center max-xl:border-transparent max-xl:bg-transparent max-xl:px-0"
             onClick={run}
@@ -34,7 +34,7 @@ function MenuButton(): JSX.Element {
         )}
       >
         <Search className="size-3.5 max-xl:size-4" />
-        <span className="max-xl:hidden">Search</span>
+        <span className="max-xl:sr-only">Search</span>
         {shortcut !== null && <Kbd aria-hidden="true" className="ml-auto max-xl:hidden">{shortcut}</Kbd>}
       </TooltipTrigger>
       <TooltipContent>

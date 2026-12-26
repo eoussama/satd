@@ -113,7 +113,7 @@ test.describe("the editor", () => {
     await expect(banner.getByRole("button", { name: "New", exact: true })).toBeFocused();
 
     await page.keyboard.press("Tab");
-    await expect(banner.getByRole("button", { name: "Command menu" })).toBeFocused();
+    await expect(banner.getByRole("button", { name: "Search" })).toBeFocused();
 
     await page.keyboard.press("Tab");
     await expect(banner.getByRole("button", { name: "View" })).toBeFocused();
