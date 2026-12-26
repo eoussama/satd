@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { Braces, Hand, PanelLeft, PanelRight, Redo2, Settings, Undo2 } from "lucide-react";
+import { Hand, Redo2, Settings, Undo2 } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
 import { revealFocused } from "../../../core/utils/reveal.ts";
@@ -10,9 +10,7 @@ import { Separator } from "../../ui/separator.tsx";
 import DocumentMenu from "../document-menu/DocumentMenu.tsx";
 import EditMenu from "../edit-menu/EditMenu.tsx";
 import NewMenu from "../new-menu/NewMenu.tsx";
-import ScreenMenu from "../screen-menu/ScreenMenu.tsx";
 import ViewMenu from "../view-menu/ViewMenu.tsx";
-import ZoomControl from "../zoom-control/ZoomControl.tsx";
 
 
 
@@ -70,22 +68,6 @@ function TopBar(): JSX.Element {
 
       <div className="flex items-center gap-1 justify-self-end">
         <ViewMenu />
-        <ScreenMenu />
-        <ZoomControl />
-
-        <Separator orientation="vertical" className="mx-1 max-lg:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
-
-        <CommandButton command={ECommand.TOGGLE_LAYERS} align={ESide.RIGHT}>
-          <PanelLeft />
-        </CommandButton>
-
-        <CommandButton command={ECommand.TOGGLE_SHEET} align={ESide.RIGHT}>
-          <Braces />
-        </CommandButton>
-
-        <CommandButton command={ECommand.TOGGLE_PROPERTIES} align={ESide.RIGHT}>
-          <PanelRight />
-        </CommandButton>
 
         <Separator orientation="vertical" className="mx-1 max-lg:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
 

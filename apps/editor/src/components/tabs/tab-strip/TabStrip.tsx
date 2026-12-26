@@ -12,7 +12,6 @@ import { dragTab } from "../../../core/tabs/drag.helper.ts";
 import { goToTab } from "../../../core/tabs/going.helper.ts";
 import { readTabMark, toTabId, toTabMark } from "../../../core/tabs/mark.helper.ts";
 import { closeFocused, findTab, renameTab, revealTab } from "../../../core/tabs/strip.helper.ts";
-import { cn } from "../../../core/utils/cn.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { isKeyboardWorked } from "../../../core/utils/keyboard.ts";
 import { useSaveReport } from "../../../hooks/save-report.hook.ts";
@@ -357,7 +356,7 @@ function TabStrip(): JSX.Element {
   };
 
   return (
-    <div data-area="tabs" className={cn("flex h-8.25 shrink-0 bg-panel shadow-[inset_0_-1px_0_var(--border)]", away !== null && "relative z-50")}>
+    <div className="flex min-w-0">
       <ContextMenu onOpenChange={onMenuChange}>
         <ContextMenuTrigger
           render={(

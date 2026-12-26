@@ -22,10 +22,10 @@ function readLength(text: string, fallback: number): number {
 
 /**
  * @description
- * The two fields a screen of any size is asked for in, where the target screen stands in the top bar: its width and its height.
+ * The two fields a screen of any size is asked for in, where the target screen stands in the bar over the stage: its width and its height.
  * They open with the size the screen has and the width selected. Enter in either keeps what was typed,
  * and so does leaving both of them. Escape gives up on it. A field that holds no number keeps the length the screen has.
- * Together they are as wide as they are told to be, which is as wide as the button they stand in for.
+ * They take the room they are told to, which is that of the button they stand in for, and lie over what is before them where that is too little to type in.
  *
  * @param props - The screen size props
  * @returns The rendered fields
@@ -93,33 +93,35 @@ function ScreenSize(props: IScreenSizeProps): JSX.Element {
   };
 
   return (
-    <div role="group" aria-label="Custom screen size" className="flex min-w-36 items-center gap-1.5" style={{ width: room }} onBlur={onBlur}>
-      <Input
-        autoFocus
-        aria-label="Screen width"
-        inputMode="numeric"
-        spellCheck={false}
-        autoComplete="off"
-        value={width}
-        className="min-w-0 flex-1 text-right tabular-nums"
-        onChange={event => setWidth(event.target.value)}
-        onFocus={event => event.target.select()}
-        onKeyDown={onKeyDown}
-      />
+    <div role="group" aria-label="Custom screen size" className="relative h-6 shrink-0" style={{ width: room }} onBlur={onBlur}>
+      <div className="absolute inset-y-0 right-0 z-10 flex min-w-32 items-center gap-1 bg-panel" style={{ width: room }}>
+        <Input
+          autoFocus
+          aria-label="Screen width"
+          inputMode="numeric"
+          spellCheck={false}
+          autoComplete="off"
+          value={width}
+          className="h-6 min-w-0 flex-1 px-1.5 text-right text-xs tabular-nums"
+          onChange={event => setWidth(event.target.value)}
+          onFocus={event => event.target.select()}
+          onKeyDown={onKeyDown}
+        />
 
-      <span aria-hidden="true" className="text-muted-foreground">×</span>
+        <span aria-hidden="true" className="text-muted-foreground">×</span>
 
-      <Input
-        aria-label="Screen height"
-        inputMode="numeric"
-        spellCheck={false}
-        autoComplete="off"
-        value={height}
-        className="min-w-0 flex-1 text-right tabular-nums"
-        onChange={event => setHeight(event.target.value)}
-        onFocus={event => event.target.select()}
-        onKeyDown={onKeyDown}
-      />
+        <Input
+          aria-label="Screen height"
+          inputMode="numeric"
+          spellCheck={false}
+          autoComplete="off"
+          value={height}
+          className="h-6 min-w-0 flex-1 px-1.5 text-right text-xs tabular-nums"
+          onChange={event => setHeight(event.target.value)}
+          onFocus={event => event.target.select()}
+          onKeyDown={onKeyDown}
+        />
+      </div>
     </div>
   );
 }
