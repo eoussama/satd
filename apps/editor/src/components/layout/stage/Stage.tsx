@@ -14,7 +14,8 @@ import StageNotice from "../stage-notice/StageNotice.tsx";
  * It is rendered once, as the element the canvases are put in. What it shows is drawn on them straight from the stores,
  * and the wheel, the pointer and the keys move the view without a component rendering.
  * It takes every gesture of a finger for itself, so that none scrolls or zooms the page.
- * The Tab key reaches it, so that the arrow keys move what is selected without a pointer.
+ * The Tab key reaches it, so that the arrow keys move what is selected without a pointer. It is an application to a screen reader,
+ * which otherwise keeps those keys to itself.
  * A right click opens its menu, which is about the TextDraw it is on, or about the place where there is none.
  * Beside it, over its top, stands what the stage has to say once: that it shows the document in outline, and why.
  * That is no part of the canvas, so that a click on it is not a click on the canvas.
@@ -22,16 +23,18 @@ import StageNotice from "../stage-notice/StageNotice.tsx";
  * @returns The rendered stage
  */
 function Stage(): JSX.Element {
-  const ref = useCanvas<HTMLElement>();
+  const ref = useCanvas<HTMLDivElement>();
 
   return (
-    <div className="@container relative flex min-w-0 flex-1">
+    <main className="@container relative flex min-w-0 flex-1">
       <ContextMenu onOpenChange={noteCanvasMenu}>
         <ContextMenuTrigger
           render={(
-            <main
+            <div
               ref={ref}
+              role="application"
               aria-label="Canvas"
+              data-slot="canvas"
               tabIndex={0}
               onContextMenuCapture={event => openCanvasMenu(event.currentTarget, event.nativeEvent)}
               className="relative min-w-0 flex-1 touch-none overflow-hidden bg-stage outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:border-2 focus-visible:after:border-ring"
@@ -43,7 +46,7 @@ function Stage(): JSX.Element {
       </ContextMenu>
 
       <StageNotice />
-    </div>
+    </main>
   );
 }
 

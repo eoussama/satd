@@ -1,7 +1,19 @@
+import type { TNullable } from "@eoussama/core";
+
 import { useLayersStore } from "../../state/layers.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 
 
+
+/**
+ * @description
+ * Find the canvas, which has the focus while the keys act on what is selected
+ *
+ * @returns The canvas, or null on a page without one
+ */
+export function findCanvas(): TNullable<HTMLElement> {
+  return document.querySelector<HTMLElement>("[data-slot=canvas]");
+}
 
 /**
  * @description

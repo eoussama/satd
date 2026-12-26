@@ -4,6 +4,7 @@ import type { RefObject } from "react";
 import type { TAsk } from "../core/enums/ask.enum.ts";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { findCanvas } from "../core/utils/focus.ts";
 import { usePropertiesStore } from "../state/properties.state.ts";
 
 
@@ -91,7 +92,7 @@ export interface IAskedOpen {
 function findHeld(held: TNullable<Element>): HTMLElement | true {
   const isKept = held instanceof HTMLElement && held !== document.body && held.isConnected && held.closest("[role='menu']") === null;
 
-  return isKept ? held : document.querySelector("main") ?? true;
+  return isKept ? held : findCanvas() ?? true;
 }
 
 /**

@@ -614,7 +614,7 @@ test.describe("the canvas", () => {
       // Twenty turns that come before the next frame are drawn together, in that one frame.
       await page.evaluate(`(() => {
         for (let turn = 0; turn < 20; turn++) {
-          document.querySelector("main").dispatchEvent(new WheelEvent("wheel", { deltaY: 10, clientX: 640, clientY: 360, bubbles: true, cancelable: true }));
+          document.querySelector("[data-slot=canvas]").dispatchEvent(new WheelEvent("wheel", { deltaY: 10, clientX: 640, clientY: 360, bubbles: true, cancelable: true }));
         }
       })()`);
       await expect.poll(() => page.evaluate("window.__frames")).toBe(3);

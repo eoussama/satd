@@ -49,11 +49,11 @@ describe("the hook that opens a picker", () => {
   });
 
   it("should give the focus back to what had it when it was opened from elsewhere, and to the canvas where that is gone", () => {
-    document.body.innerHTML = "<main tabindex='0'></main><div role='listbox' tabindex='0'></div><div role='menu'><div role='menuitem' tabindex='-1'></div></div>";
+    document.body.innerHTML = "<main><div data-slot='canvas' tabindex='0'></div></main><div role='listbox' tabindex='0'></div><div role='menu'><div role='menuitem' tabindex='-1'></div></div>";
 
     const { result } = renderHook(() => useAskedOpen(EAsk.SPRITE));
 
-    const given = ["main", "[role='listbox']", "[role='menuitem']"].map((selector) => {
+    const given = ["[data-slot=canvas]", "[role='listbox']", "[role='menuitem']"].map((selector) => {
       document.querySelector<HTMLElement>(selector)?.focus();
       act(() => usePropertiesStore.getState().ask(EAsk.SPRITE));
       act(() => result.current.setOpen(false));
@@ -61,7 +61,7 @@ describe("the hook that opens a picker", () => {
       return result.current.findFocus();
     });
 
-    expect(given).toEqual([document.querySelector("main"), document.querySelector("[role='listbox']"), document.querySelector("main")]);
+    expect(given).toEqual([document.querySelector("[data-slot=canvas]"), document.querySelector("[role='listbox']"), document.querySelector("[data-slot=canvas]")]);
   });
 
   it("should open it when the panel was asked for it before it was there", () => {

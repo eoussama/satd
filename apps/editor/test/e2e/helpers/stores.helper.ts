@@ -101,5 +101,5 @@ export async function readPosition(page: Page, index: number): Promise<IPoint> {
  * @returns The cursor, as CSS names it
  */
 export async function readStageCursor(page: Page): Promise<string> {
-  return page.evaluate<string>("getComputedStyle(document.querySelector('main')).cursor");
+  return page.evaluate<string>("getComputedStyle(document.querySelector('[data-slot=canvas]')).cursor");
 }

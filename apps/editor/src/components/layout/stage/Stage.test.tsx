@@ -8,11 +8,21 @@ import Stage from "./Stage.tsx";
 
 
 
+/**
+ * @description
+ * Find the canvas of the stage
+ *
+ * @returns The element the keys and the pointer are heard on
+ */
+function canvas(): HTMLElement {
+  return screen.getByRole("application", { name: "Canvas" });
+}
+
 describe("the stage", () => {
   it("should be the main part of the editor", () => {
     render(<TooltipProvider><Stage /></TooltipProvider>);
 
-    expect(screen.getByRole("main")).toBeDefined();
+    expect(screen.getByRole("main").contains(canvas())).toBe(true);
   });
 
   it("should hold the game's screen on a canvas, under the canvas of the game view and the canvas of the overlay", () => {
@@ -21,8 +31,8 @@ describe("the stage", () => {
     const game = screen.getByRole("img", { name: "Game screen" });
 
     expect(game.tagName).toBe("CANVAS");
-    expect(screen.getByRole("main").firstElementChild).toBe(game);
-    expect(Array.from(screen.getByRole("main").querySelectorAll("canvas"), canvas => canvas.dataset.layer)).toEqual(["content", "game", "overlay"]);
+    expect(canvas().firstElementChild).toBe(game);
+    expect(Array.from(canvas().querySelectorAll("canvas"), canvas => canvas.dataset.layer)).toEqual(["content", "game", "overlay"]);
   });
 
   it("should say once, beside the canvases and not on them, that it shows the document in outline", () => {
@@ -30,26 +40,26 @@ describe("the stage", () => {
 
     const notice = screen.getByRole("note", { name: "Outline view" });
 
-    expect(screen.getByRole("main").contains(notice)).toBe(false);
-    expect(screen.getByRole("main").parentElement?.contains(notice)).toBe(true);
+    expect(canvas().contains(notice)).toBe(false);
+    expect(screen.getByRole("main").contains(notice)).toBe(true);
   });
 
   it("should keep what it shows within itself, and every gesture of a finger for itself", () => {
     render(<TooltipProvider><Stage /></TooltipProvider>);
 
-    expect(screen.getByRole("main").className).toContain("overflow-hidden");
-    expect(screen.getByRole("main").className).toContain("touch-none");
+    expect(canvas().className).toContain("overflow-hidden");
+    expect(canvas().className).toContain("touch-none");
   });
 
-  it("should be reached by the Tab key, under a name", () => {
+  it("should be reached by the Tab key, under a name, and leave its keys to it", () => {
     render(<TooltipProvider><Stage /></TooltipProvider>);
 
-    expect(screen.getByRole("main", { name: "Canvas" }).tabIndex).toBe(0);
+    expect(canvas().tabIndex).toBe(0);
   });
 
   it("should open its menu on a right click, and forget where once it is closed", async () => {
     render(<TooltipProvider><Stage /></TooltipProvider>);
-    fireEvent.contextMenu(screen.getByRole("main"), { clientX: 40, clientY: 50, button: 2 });
+    fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 50, button: 2 });
 
     expect(screen.getByRole("menuitem", { name: /^Paste/ })).toBeDefined();
     expect(useToolStore.getState().menu).toEqual({ x: 40, y: 50 });
@@ -63,7 +73,7 @@ describe("the stage", () => {
   it("should be panned by the wheel", () => {
     render(<TooltipProvider><Stage /></TooltipProvider>);
 
-    screen.getByRole("main").dispatchEvent(new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true }));
+    canvas().dispatchEvent(new WheelEvent("wheel", { deltaY: 60, bubbles: true, cancelable: true }));
 
     expect(useViewStore.getState().camera.y).toBe(60);
   });
@@ -71,13 +81,13 @@ describe("the stage", () => {
   it("should not render again when the view changes, which is drawn without it", () => {
     render(<TooltipProvider><Stage /></TooltipProvider>);
 
-    const main = screen.getByRole("main");
+    const stage = canvas();
     const game = screen.getByRole("img", { name: "Game screen" });
 
     useViewStore.getState().panBy({ x: 30, y: 30 });
     useViewStore.getState().zoomIn();
 
-    expect(screen.getByRole("main")).toBe(main);
+    expect(canvas()).toBe(stage);
     expect(screen.getByRole("img", { name: "Game screen" })).toBe(game);
   });
 });

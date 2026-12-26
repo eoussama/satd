@@ -49,7 +49,7 @@ describe("the app", () => {
     render(<App />);
 
     // The stage stands with what it has to say over it, between the two panels.
-    const stage = screen.getByRole("main").parentElement;
+    const stage = screen.getByRole("main");
 
     expect(stage?.previousElementSibling).toBe(screen.getByRole("complementary", { name: "Layers" }));
     expect(stage?.nextElementSibling).toBe(screen.getByRole("complementary", { name: "Properties" }));
@@ -67,7 +67,7 @@ describe("the app", () => {
     fireEvent.click(screen.getByRole("banner").querySelector("[aria-label='Toggle layers panel']")!);
 
     expect(screen.queryByRole("complementary", { name: "Layers" })).toBeNull();
-    expect(screen.getByRole("main").parentElement?.previousElementSibling).toBeNull();
+    expect(screen.getByRole("main").previousElementSibling).toBeNull();
 
     fireEvent.click(screen.getByRole("banner").querySelector("[aria-label='Toggle layers panel']")!);
     fireEvent.click(screen.getByRole("complementary", { name: "Properties" }).querySelector("[aria-label='Toggle properties panel']")!);

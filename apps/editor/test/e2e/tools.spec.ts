@@ -510,20 +510,20 @@ test.describe("the tools of the canvas", () => {
   test("shows the frame of the focus around the canvas where the Tab key brought it there, and not after a click and a key", async ({ page }) => {
     await setTextDraws(page, [sprite("Icon", 200, 200)]);
 
-    const readFrame = async (): Promise<string> => page.evaluate<string>("getComputedStyle(document.querySelector('main'), '::after').borderTopWidth");
+    const readFrame = async (): Promise<string> => page.evaluate<string>("getComputedStyle(document.querySelector('[data-slot=canvas]'), '::after').borderTopWidth");
 
     await clickCanvas(page, { x: 220, y: 220 });
     await page.keyboard.press("ArrowRight");
 
-    await expect(page.getByRole("main")).toBeFocused();
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
     expect((await readTextDraw(page, "Icon")).position.x).toBe(201);
-    expect(await readFrame()).not.toBe("1px");
+    expect(await readFrame()).not.toBe("2px");
 
     await page.keyboard.press("Tab");
     await page.keyboard.press("Shift+Tab");
 
-    await expect(page.getByRole("main")).toBeFocused();
-    expect(await readFrame()).toBe("1px");
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+    expect(await readFrame()).toBe("2px");
   });
 
   test("types into a new text right after it is added, over the words it comes with", async ({ page }) => {
