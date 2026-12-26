@@ -1,0 +1,161 @@
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "@playwright/test";
+
+import { openText } from "./helpers/code.helper.ts";
+import { addTextDraw } from "./helpers/document.helper.ts";
+import { openEditor, openSettings, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+
+
+
+/**
+ * @description
+ * The files of what the sections of the settings show, which is one of the parts that are not loaded with the editor
+ */
+const SETTINGS_FILE = "**/assets/SettingsSection-*.js";
+
+/**
+ * @description
+ * Open the settings without waiting for what they show
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles once they were asked for
+ */
+async function askForSettings(page: Page): Promise<void> {
+  await page.keyboard.press("ControlOrMeta+Comma");
+}
+
+test.describe("the parts of the editor that show only once they are opened", () => {
+  test("are loaded once the editor shows and has nothing else to do, and open at once from then on", async ({ page }) => {
+    const loaded = new Set<string>();
+
+    page.on("response", response => loaded.add(/assets\/(\w+(?:\.\w+)?)-/.exec(response.url())?.[1] ?? ""));
+    await openEditor(page);
+
+    // What draws the settings, the models, the text and the exports, each of which nobody has opened.
+    await expect.poll(() => ["SettingsSection", "ModelBrowser", "SheetField", "PawnExport", "PictureExport", "CustomModels"].filter(part => !loaded.has(part))).toEqual([]);
+
+    // Whatever they are loaded with is in place by then too.
+    await page.waitForLoadState("networkidle");
+    await page.route("**/assets/*.js", async route => route.abort());
+
+    // In the very frame the dialog comes in with, what it shows is in it.
+    const isThere = await page.evaluate<boolean>(`new Promise((resolve) => {
+      new MutationObserver((_, observer) => {
+        const dialog = document.querySelector("[data-slot=dialog-content]");
+
+        if (dialog !== null) {
+          observer.disconnect();
+          resolve(dialog.querySelector("input[aria-label='Search commands']") !== null);
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: ",", code: "Comma", ctrlKey: true, bubbles: true }));
+    })`);
+
+    expect(isThere).toBe(true);
+    await page.keyboard.press("Escape");
+    await openText(page);
+  });
+
+  test("have their dialog open at once on a slow line, and take the focus as they arrive", async ({ page }) => {
+    let arrive: () => void = () => {};
+    const held = new Promise<void>(resolve => void (arrive = resolve));
+
+    await page.route("**/assets/PawnExport-*.js", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await openEditor(page);
+    await addTextDraw(page);
+    await page.keyboard.press("ControlOrMeta+e");
+
+    const dialog = page.getByRole("dialog", { name: "Export to Pawn" });
+
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("Loading")).toBeVisible();
+    arrive();
+    await expect(dialog.getByRole("button", { name: "Copy" })).toBeFocused();
+    await expect(dialog.getByText("Loading")).toHaveCount(0);
+  });
+
+  test("say that they could not be loaded with no network, and are there once it is back", async ({ page }) => {
+    await page.route(SETTINGS_FILE, async route => route.abort());
+    await openEditor(page);
+    await askForSettings(page);
+
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+
+    await expect(dialog.getByRole("alert")).toHaveText(/^The settings could not be loaded\. Check the connection and try again\./);
+    await page.unroute(SETTINGS_FILE);
+    await dialog.getByRole("button", { name: "Try again" }).click();
+    await expect(dialog.getByRole("textbox", { name: "Search commands" })).toBeVisible();
+  });
+
+  test("say that the editor was updated once a new version took their place, and reload into it with nothing lost", async ({ page }) => {
+    // What a server that has another version answers: the files of this one are gone, and its worker lists others.
+    await page.route(SETTINGS_FILE, async route => route.fulfill({ status: 404, body: "Not found" }));
+    await page.route("**/sw.js", async route => route.fulfill({ contentType: "text/javascript", body: "const URLS = [\"./assets/index-another.js\"];" }));
+    await openEditor(page);
+    await addTextDraw(page);
+    await askForSettings(page);
+
+    const dialog = page.getByRole("dialog", { name: "Settings" });
+
+    await expect(dialog.getByRole("alert")).toHaveText(/^The settings could not be loaded\. SATD was updated since this window was opened\. Reload to go on in the new version: your project is kept\./);
+
+    await page.unroute(SETTINGS_FILE);
+    await page.unroute("**/sw.js");
+    await dialog.getByRole("button", { name: "Reload" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+    await expect((await openSettings(page)).getByRole("textbox", { name: "Search commands" })).toBeVisible();
+  });
+
+  test("are said to be missing where nothing shows in their place, as when the code is copied", async ({ page }) => {
+    await page.route("**/assets/live.helper-*.js", async route => route.abort());
+    await openEditor(page);
+    await addTextDraw(page);
+    await page.keyboard.press("ControlOrMeta+Period");
+    await expect(page.getByRole("alert")).toHaveText(/^The code could not be loaded\./);
+    await page.getByRole("button", { name: "Copy as Pawn" }).click();
+    await expect(toast(page, "The Pawn export could not be loaded. Check the connection and try again.")).toBeVisible();
+  });
+
+  test("are there with the first picture where the user left them open", async ({ page }) => {
+    await openEditor(page);
+    await openText(page);
+    await waitUntilSaved(page);
+
+    // The field is there by the time the editor shows: it never shows without it.
+    await page.addInitScript(`new MutationObserver((_, observer) => {
+      if (document.querySelector("header") !== null) {
+        observer.disconnect();
+        window.first = document.querySelector("[data-slot=dialog-content], .cm-editor") !== null;
+      }
+    }).observe(document, { childList: true, subtree: true })`);
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await expect.poll(async () => page.evaluate("window.first")).toBe(true);
+  });
+});
+
+test.describe("the page before the editor shows", () => {
+  test("shows its mark once that takes a while, and lets the editor take its place", async ({ page }) => {
+    let arrive: () => void = () => {};
+    const held = new Promise<void>(resolve => void (arrive = resolve));
+
+    await page.route("**/assets/index-*.js", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "commit" });
+
+    const mark = page.getByRole("img", { name: "Loading SATD" });
+
+    await expect(mark).toHaveCSS("opacity", "1");
+    arrive();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await expect(mark).toHaveCount(0);
+  });
+});
