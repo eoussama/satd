@@ -94,7 +94,7 @@ function ScreenSize(props: IScreenSizeProps): JSX.Element {
 
   return (
     <div role="group" aria-label="Custom screen size" className="relative h-6 shrink-0" style={{ width: room }} onBlur={onBlur}>
-      <div className="absolute inset-y-0 right-0 z-10 flex min-w-32 items-center gap-1 bg-panel" style={{ width: room }}>
+      <div className="absolute inset-y-0 right-0 z-10 flex min-w-30 items-center gap-1 bg-panel" style={{ width: room }}>
         <Input
           autoFocus
           aria-label="Screen width"
