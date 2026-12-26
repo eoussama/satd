@@ -193,6 +193,21 @@ describe("writing a change of the canvas into the text", () => {
     expect(write(source, set("c", { outline: 1 })).reading.source).toBe("a {\n  shadow: 1;\n\nb { }\n\nc {\n  outline: 1;\n\nd { }\n");
   });
 
+  it("should go on telling that an id is taken when another value of its rule is set", () => {
+    const { reading } = write("a { }\nb { id: \"a\"; }\n", set("b", { outline: 1 }));
+
+    expect(reading.source).toBe("a { }\nb { id: \"a\"; outline: 1; }\n");
+    expect(reading.faults).toEqual(readSheet(reading.source).faults);
+    expect(reading.faults).toHaveLength(1);
+  });
+
+  it("should not take a name for written that what stands before the rule keeps from being one", () => {
+    const { reading } = write("a1: 3b { }\n", textdraws => textdraws.map(textdraw => ({ ...textdraw, id: "9lives", name: "9lives" })));
+
+    expect(readSheet(reading.source).textdraws.map(textdraw => textdraw.name)).toEqual(["9lives"]);
+    expect(reading).toEqual(readSheet(reading.source));
+  });
+
   it("should print all of the text anew when a place cannot be written in it", () => {
     const { changes, reading, reprinted } = write("@name \"\"; @group { origin: 320 0; a { } } // note", set("a", { position: { x: 1e-7, y: 0 } }));
 

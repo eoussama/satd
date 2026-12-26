@@ -529,6 +529,7 @@ interface IWork {
 function* rewriteRules(work: IWork): Generator<void, TNullable<ReadonlyArray<ISheetPatch>>> {
   const { changes, isSettled, pairs, reading, staying, textdraws, unit, wanted } = work;
   const patches: Array<ISheetPatch> = [];
+  const refused = reading.faults.filter(fault => fault.code === ESheetProblemCode.DUPLICATE_ID).map(fault => fault.start);
   let isWhole = !reading.faults.some(fault => fault.code === ESheetProblemCode.UNCLOSED_BLOCK);
 
   for (const [index, textdraw] of textdraws.entries()) {
@@ -546,8 +547,10 @@ function* rewriteRules(work: IWork): Generator<void, TNullable<ReadonlyArray<ISh
       return null;
     }
 
+    // That an id is taken elsewhere is not for a rule to tell by itself, nor that what stands before one without a name takes the name it is given.
+    const isTold = !refused.some(start => start >= rule.start && start < rule.end) && (rule.head.end > rule.head.start || rule.name === textdraw.name);
     const { detached, part } = written;
-    const [read, said] = [part?.rules[0], part?.textdraws[0]];
+    const [read, said] = isTold ? [part?.rules[0], part?.textdraws[0]] : [];
 
     work.detached.push(...detached.map(property => ({ name: textdraw.name, property })));
     changes.push(...written.changes.map(change => ({ ...change, start: change.start + rule.start, end: change.end + rule.start })));
