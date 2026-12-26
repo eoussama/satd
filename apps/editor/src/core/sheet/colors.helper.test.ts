@@ -1,7 +1,7 @@
 import type { ISheetColorSpot } from "../types/sheet.type.ts";
 
 import { EditorState } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
+import { EditorView, runScopeHandlers } from "@codemirror/view";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createColors } from "./colors.helper.ts";
@@ -49,6 +49,30 @@ describe("the colors of the text", () => {
     expect(pieces("text-code-string")).toEqual(["\"#FFF\""]);
     expect(pieces("text-code-tag")).toEqual(["a", "b"]);
     expect(pieces("whitespace-nowrap")).not.toContain("\"#FFF\"");
+  });
+
+  it("should pick a color of the line the caret is on with a key, the last one before it or else the first, and leave the key alone on a line without one", () => {
+    const onPick = vi.fn();
+
+    show(onPick);
+
+    /**
+     * @description
+     * Press the key with the caret at a place
+     *
+     * @param place - The place in the text
+     * @returns True if the field took the key
+     */
+    const press = (place: number): boolean => {
+      view.dispatch({ selection: { anchor: place } });
+
+      return runScopeHandlers(view, new KeyboardEvent("keydown", { key: "Enter", altKey: true }), "editor");
+    };
+
+    expect(press(SOURCE.indexOf(" }\nb"))).toBe(true);
+    expect(press(0)).toBe(true);
+    expect(press(SOURCE.indexOf("shadow"))).toBe(false);
+    expect(onPick.mock.calls.map(([spot]) => (spot as ISheetColorSpot).start)).toEqual([SOURCE.indexOf("#112233"), SOURCE.indexOf("gold;")]);
   });
 
   it("should put a square before each color that is written, and tell which one is clicked, where it is by then", () => {

@@ -227,7 +227,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
           });
         },
       }),
-      createCodeField({ label: "Text of the document", description: "Tab indents a line. Escape and then Tab leaves the text.", isSettled: true }),
+      createCodeField({ label: "Text of the document", description: "Tab indents a line. Escape and then Tab leaves the text. Alt and Enter pick the color of a line.", isSettled: true }),
       EditorView.updateListener.of(onUpdate),
       EditorView.domEventHandlers({
         beforeinput: (event) => {

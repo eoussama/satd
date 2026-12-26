@@ -5,7 +5,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TCodeTone } from "../enums/code-tone.enum.ts";
 import type { ISheetColorSpot } from "../types/sheet.type.ts";
 
-import { Decoration, EditorView, ViewPlugin, WidgetType } from "@codemirror/view";
+import { Decoration, EditorView, keymap, ViewPlugin, WidgetType } from "@codemirror/view";
 import { toCssColor } from "../color/color.helper.ts";
 import { CODE_COLORS } from "../consts/code.const.ts";
 import { ECodeTone } from "../enums/code-tone.enum.ts";
@@ -70,7 +70,7 @@ class Swatch extends WidgetType {
     swatch.type = "button";
     swatch.tabIndex = -1;
     swatch.className = "cm-swatch bg-checker";
-    swatch.title = "Pick this color";
+    swatch.title = "Pick this color, or press Alt+Enter on its line";
     swatch.setAttribute("aria-label", "Pick this color");
     fill.style.backgroundColor = toCssColor(this.color);
     swatch.append(fill);
@@ -142,6 +142,7 @@ function hang(line: { readonly from: number; readonly text: string }): TNullable
 /**
  * @description
  * Color the lines that show, put a square before each color that is written in them, and mark the rules of what is selected.
+ * Alt+Enter opens the picker for a color of the line the caret is on, whose square the keyboard does not stop at.
  * Only what shows is looked at, so a text of 40,000 lines is as quick to scroll and to type in as one of 40.
  *
  * @param onPick - Opens the picker for a color of the text
@@ -157,6 +158,26 @@ export function createColors(onPick: (view: EditorView, spot: ISheetColorSpot, e
     if (spot !== undefined) {
       onPick(view, { ...spot, start: line.from + spot.start, end: line.from + spot.end }, element);
     }
+  };
+
+  /**
+   * @description
+   * Open the picker for a color of the line the caret is on, from the keyboard: the last one before the caret, or else the first of the line
+   *
+   * @param view - The field
+   * @returns True if the line has a color, false to leave the key to others
+   */
+  const pickAtCaret = (view: EditorView): boolean => {
+    const { doc, selection } = view.state;
+    const line = doc.lineAt(selection.main.head);
+    const swatches = [...view.contentDOM.querySelectorAll<HTMLElement>(".cm-swatch")].filter(swatch => doc.lineAt(view.posAtDOM(swatch)).number === line.number);
+    const swatch = swatches.findLast(candidate => view.posAtDOM(candidate) <= selection.main.head) ?? swatches[0];
+
+    if (swatch !== undefined) {
+      pick(view, swatch);
+    }
+
+    return swatch !== undefined;
   };
 
   /**
@@ -234,7 +255,7 @@ export function createColors(onPick: (view: EditorView, spot: ISheetColorSpot, e
     return Decoration.set([...lines].map(line => PICKED_LINE.range(line)), true);
   };
 
-  return ViewPlugin.define((view) => {
+  return [keymap.of([{ key: "Alt-Enter", run: pickAtCaret }]), ViewPlugin.define((view) => {
     const plugin = {
       colors: build(view),
       picked: mark(view, Decoration.none),
@@ -257,5 +278,5 @@ export function createColors(onPick: (view: EditorView, spot: ISheetColorSpot, e
       EditorView.decorations.of(view => view.plugin(plugin)?.colors ?? Decoration.none),
       EditorView.decorations.of(view => view.plugin(plugin)?.picked ?? Decoration.none),
     ],
-  });
+  })];
 }
