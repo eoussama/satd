@@ -383,6 +383,20 @@ test.describe("the Pawn code beside the canvas", () => {
     await expectCurrent(page);
   });
 
+  test("is asked for what is selected alone from the button over it, whose tip lets the click through", async ({ page }) => {
+    await openPawn(page);
+    await pick(page, "gTd3");
+
+    const [over, under] = await Promise.all(["Download as Pawn", "Selected only"].map(async name => (await page.getByRole("button", { name }).boundingBox())!));
+
+    await page.mouse.move(over!.x + 8, over!.y + 8);
+    await expect(page.locator("[data-slot=tooltip-content]", { hasText: "Download as Pawn" })).toBeVisible();
+    await page.mouse.move(under!.x + under!.width - 8, under!.y + 12, { steps: 8 });
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page.getByRole("button", { name: "Selected only" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("lists what could not be written, and goes to it", async ({ page }) => {
     await openPawn(page);
 
