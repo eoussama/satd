@@ -368,7 +368,7 @@ test.describe("the command menu", () => {
       await waitUntilSaved(page);
       await command(page, "new project", /^New project/);
       await expect(page.getByRole("button", { name: "Document Untitled", exact: true })).toBeVisible();
-      await command(page, "login", /^Login screen, 1 TextDraw/);
+      await command(page, "login", /^Login screen, Open, 1 TextDraw/);
       await expect(page.getByRole("button", { name: "Document Login screen", exact: true })).toBeVisible();
     });
 

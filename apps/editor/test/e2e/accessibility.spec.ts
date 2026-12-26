@@ -11,7 +11,7 @@ import { codeField, openPawn, openText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
-import { openEditor, openSettings, pickFromDocumentMenu, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { openEditor, openSettings, pickFromDocumentMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
 
@@ -286,6 +286,40 @@ test.describe("every screen, for everybody", () => {
     await other.goto("/");
     await expect(other.getByRole("alertdialog", { name: /is open in another window/ })).toBeVisible();
     await expectAccessible(other, "a project of another window");
+  });
+
+  test("holds for the tabs of several projects, with what each says, a name that is typed, the menu of a tab, and one that another window took", async ({ page }) => {
+    await addTextDraw(page);
+    await renameDocument(page, "Speedometer");
+    await waitUntilSaved(page);
+    await pickFromDocumentMenu(page, /^New project/);
+    await addTextDraw(page);
+    await renameDocument(page, "Menu");
+    await waitUntilSaved(page);
+    await page.evaluate(`(() => {
+      const { change, tabs } = window.__SATD__.tabs.getState();
+
+      change(tabs[0].id, { work: null, isBehind: true });
+    })()`);
+    await expect(page.getByRole("tab", { name: "Speedometer, its file is behind" })).toBeVisible();
+    await expectAccessible(page, "the tabs");
+
+    await tab(page, "Menu").dblclick();
+    await expect(page.getByRole("textbox", { name: "Document name" })).toBeFocused();
+    await expectAccessible(page, "a name that is typed on a tab");
+    await page.keyboard.press("Escape");
+
+    await tab(page, "Menu").click({ button: "right" });
+    await expect(page.getByRole("menuitem", { name: "Move tab left" })).toBeVisible();
+    await expectAccessible(page, "the menu of a tab");
+    await page.keyboard.press("Escape");
+
+    const other = await page.context().newPage();
+
+    await other.goto("/");
+    await other.getByRole("alertdialog", { name: /is open in another window/ }).getByRole("button", { name: "Go on here" }).click();
+    await expect(page.getByRole("tab", { name: "Menu, open in another window" })).toBeVisible();
+    await expectAccessible(page, "a tab another window took");
   });
 
   test("holds for what the game's files bring: the pickers of sprites and models, the model that is turned, and the export as a picture", async ({ page }) => {

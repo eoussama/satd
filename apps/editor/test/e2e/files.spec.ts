@@ -8,7 +8,7 @@ import { createDocument, createTextDraw, readDocument } from "@satd/model";
 
 import { addTextDraw, readSteps, readTextDraws } from "./helpers/document.helper.ts";
 import { buildPng } from "./helpers/game.helper.ts";
-import { nameNextFile, openEditor, openRecent, pickFromDocumentMenu, readPrivateFile, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers, withPrivateFiles, writePrivateFile } from "./helpers/project.helper.ts";
+import { nameNextFile, openEditor, openRecent, pickFromDocumentMenu, readPrivateFile, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers, withPrivateFiles, writePrivateFile } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 
 
@@ -117,7 +117,7 @@ test.describe("the file of a project", () => {
     await openFrom(page, path);
 
     await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
-    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws, 1 selected");
     await expect(saveStatus(page)).toHaveText("Saved to speedometer.satd.json");
     expect(await readTextDraws(page)).toEqual(textdraws);
 
@@ -251,7 +251,7 @@ test.describe("the file of a project", () => {
     await expect(saveStatus(page)).toHaveText("Saved to dropped.satd.json");
   });
 
-  test("is opened with several others at once: the first shows, the others join the projects, and that is said", async ({ page }, testInfo) => {
+  test("is opened with several others at once, each on a tab of its own with the first on, and that is said", async ({ page }, testInfo) => {
     const paths = await Promise.all((["Hud", "Menu", "Radar"] as const).map(async (name, index) => {
       const path = testInfo.outputPath(`${name}.satd.json`);
 
@@ -268,10 +268,14 @@ test.describe("the file of a project", () => {
     await chooser.setFiles(paths);
 
     await expect(page.getByRole("button", { name: "Document Hud" })).toBeVisible();
-    await expect(toast(page, "Added Menu and Radar to your projects. They are under Open recent in the document menu.")).toBeVisible();
+    await expect(page.locator("[data-slot=tab-name]")).toHaveText(["Hud", "Menu", "Radar"]);
 
-    await openRecent(page, "Radar");
+    // One that is open already is gone to, and has no second tab.
+    await tab(page, "Radar").click();
     await expect(page.getByRole("status")).toHaveText("3 TextDraws");
+    await openRecent(page, "Hud");
+    await tab(page, "Radar").click();
+    await expect(page.locator("[data-tab]")).toHaveCount(3);
     await expect(saveStatus(page)).toHaveText("Saved to Radar.satd.json");
   });
 
@@ -288,29 +292,35 @@ test.describe("the file of a project", () => {
     await expect(page.locator("[data-slot=background-picture]")).toHaveCount(0);
   });
 
-  test("is asked about before a project whose file is behind is left", async ({ page }, testInfo) => {
+  test("is asked about before a project whose file is behind is closed, and not as another is opened beside it", async ({ page }, testInfo) => {
     await addTextDraw(page);
     await saveTo(page, testInfo.outputPath("first.satd.json"));
     await addTextDraw(page, "Box");
 
     const question = page.getByRole("alertdialog", { name: "Save the changes to Untitled.satd.json?" });
 
-    await page.getByRole("button", { name: /^Document/ }).click();
-    await page.getByRole("menuitem", { name: /^New project/ }).click();
+    await pickFromDocumentMenu(page, /^New project/);
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    await expect(page.getByRole("tab", { name: "Untitled, its file is behind" })).toBeVisible();
+
+    // The question is about the tab that is closed, whichever is on.
+    await tab(page, "Untitled").click({ button: "middle" });
     await expect(question.getByRole("button")).toHaveText(["Cancel", "Don't save", "Save"]);
 
     await question.getByRole("button", { name: "Cancel" }).click();
     await expect(question).toBeHidden();
-    await expect(page.getByRole("status")).toHaveText(/^2 TextDraws/);
+    await expect(page.locator("[data-tab]")).toHaveCount(2);
 
-    // Saving first writes the file, and then leaves.
-    await page.getByRole("button", { name: /^Document/ }).click();
-    await page.getByRole("menuitem", { name: /^New project/ }).click();
+    // Saving first writes the file, and then closes.
+    await tab(page, "Untitled").click();
+    await expect(page.getByRole("status")).toHaveText(/^2 TextDraws/);
+    await pickFromDocumentMenu(page, /^Close project/);
 
     const [download] = await Promise.all([page.waitForEvent("download"), question.getByRole("button", { name: "Save", exact: true }).click()]);
 
     expect(download.suggestedFilename()).toBe("Untitled.satd.json");
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    await expect(page.locator("[data-area=tabs]")).toHaveCount(0);
     await expect(saveStatus(page)).toHaveText("Saved");
   });
 
@@ -320,8 +330,7 @@ test.describe("the file of a project", () => {
     await saveTo(page, testInfo.outputPath("first.satd.json"));
     await addTextDraw(page, "Box");
 
-    await page.getByRole("button", { name: /^Document/ }).click();
-    await page.getByRole("menuitem", { name: /^New project/ }).click();
+    await pickFromDocumentMenu(page, /^Close project/);
     await page.getByRole("alertdialog").getByRole("button", { name: "Don't save" }).click();
 
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
@@ -504,7 +513,7 @@ test.describe("a file of a project the browser has", () => {
     await expect(saveStatus(page)).toHaveText("Saved to Speedometer.satd.json");
 
     await openRecent(page, "Speedometer");
-    await expect(page.getByRole("status")).toHaveText("3 TextDraws");
+    await expect(page.getByRole("status")).toHaveText("3 TextDraws, 1 selected");
     await expect(saveStatus(page)).toHaveText("Saved");
   });
 

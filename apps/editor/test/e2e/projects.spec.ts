@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { addTextDraw, layer, readTextDraws } from "./helpers/document.helper.ts";
-import { closeSettings, openEditor, openRecent, openSettings, pickFromDocumentMenu, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { closeSettings, openEditor, openRecent, openSettings, pickFromDocumentMenu, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera, readScreen } from "./helpers/stores.helper.ts";
 
 
@@ -100,14 +100,14 @@ test.describe("the projects", () => {
     await waitUntilSaved(page);
 
     await openRecent(page, "First");
-    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws, 1 selected");
     expect((await readTextDraws(page)).map(textdraw => textdraw.font)).toEqual([1, 1]);
 
     await addTextDraw(page, "Model preview");
     await waitUntilSaved(page);
 
     await openRecent(page, "Second");
-    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
     expect((await readTextDraws(page)).map(textdraw => textdraw.font)).toEqual([4]);
 
     await page.reload();
@@ -138,7 +138,16 @@ test.describe("the projects", () => {
     await page.getByRole("button", { name: /^Document/ }).click();
     await page.getByRole("menuitem", { name: "Open recent" }).click();
 
-    await expect(page.getByRole("menuitem", { name: /TextDraws? · / })).toHaveText(["Second2 TextDraws · just now", "First1 TextDraw · just now"]);
+    await expect(page.getByRole("menuitem", { name: /TextDraws? · / })).toHaveText(["Second2 TextDraws · open", "First1 TextDraw · open"]);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await tab(page, "First").click({ button: "middle" });
+    await expect(tab(page, "First")).toHaveCount(0);
+
+    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("menuitem", { name: "Open recent" }).click();
+    await expect(page.getByRole("menuitem", { name: /TextDraws? · / })).toHaveText(["Second2 TextDraws · open", "First1 TextDraw · just now"]);
     await expect(page.getByRole("menuitem", { name: /TextDraws? · / })).toHaveCount(2);
   });
 
@@ -163,8 +172,7 @@ test.describe("the projects", () => {
     await addTextDraw(page, "Box");
     await waitUntilSaved(page);
     await openRecent(page, "Speedometer");
-
-    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw, 1 selected");
   });
 
   test("are deleted, with the one edited before shown in their place, and brought back from the toast", async ({ page }) => {
@@ -334,7 +342,7 @@ test.describe("a browser whose storage gives out", () => {
     await expect(saveStatus(page)).toHaveText("Saved to Untitled.satd.json");
   });
 
-  test("never lets go of what it could not keep as the project is left, unless the user says so", async ({ page, baseURL }) => {
+  test("never lets go of what it could not keep as the project is closed, unless the user says so", async ({ page, baseURL }) => {
     const session = await page.context().newCDPSession(page);
 
     await session.send("Storage.overrideQuotaForOrigin", { origin: new URL(baseURL ?? "").origin, quotaSize: 120_000 });
@@ -348,11 +356,18 @@ test.describe("a browser whose storage gives out", () => {
 
     const question = page.getByRole("alertdialog", { name: "Save Hud to a file first?" });
 
+    // Another project beside it asks nothing: this one stays open, and its tab says what is the matter.
     await pickFromDocumentMenu(page, /^New project/);
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
+    await expect(page.getByRole("tab", { name: "Hud, not saved anywhere" })).toBeVisible();
+    await tab(page, "Hud").click();
+    await expect(page.getByRole("status")).toHaveText(/^400 TextDraws/);
+
+    await pickFromDocumentMenu(page, /^Close project/);
     await question.getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByRole("status")).toHaveText(/^400 TextDraws/);
 
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromDocumentMenu(page, /^Close project/);
 
     const [download] = await Promise.all([page.waitForEvent("download"), question.getByRole("button", { name: "Save to a file" }).click()]);
 
@@ -360,28 +375,31 @@ test.describe("a browser whose storage gives out", () => {
     await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
   });
 
-  test("keeps the project again when it is cleared while the editor is open, and says what is gone", async ({ page, baseURL }) => {
+  test("keeps every open project again when it is cleared while the editor is open, and says what is gone", async ({ page, baseURL }) => {
     const session = await page.context().newCDPSession(page);
 
     await openEditor(page);
     await addTextDraw(page);
     await renameDocument(page, "Menu");
     await waitUntilSaved(page);
+    await pickFromDocumentMenu(page, /^Close project/);
+    await addTextDraw(page);
+    await renameDocument(page, "Radar");
+    await waitUntilSaved(page);
     await pickFromDocumentMenu(page, /^New project/);
     await addTextDraw(page);
     await addTextDraw(page);
     await renameDocument(page, "Hud");
     await waitUntilSaved(page);
-
     await session.send("Storage.clearDataForOrigin", { origin: new URL(baseURL ?? "").origin, storageTypes: "all" });
-    await expect(toast(page, "The storage of this browser was cleared while SATD was open. Hud is kept again, as it is in this window. This is gone: the project Menu.")).toBeVisible();
+    await expect(toast(page, "The storage of this browser was cleared while SATD was open. Hud, Radar and Menu are kept again, as they are in this window.")).toBeVisible();
 
     await page.reload();
     await expect(page.getByRole("button", { name: "Document Hud" })).toBeVisible();
     await expect(page.getByRole("status")).toHaveText("2 TextDraws");
-    await page.getByRole("button", { name: /^Document/ }).click();
-    await page.getByRole("menuitem", { name: "Open recent" }).click();
-    await expect(page.getByRole("menuitem", { name: "No other project" })).toBeVisible();
+    await openRecent(page, "Menu");
+    await openRecent(page, "Radar");
+    await expect(page.getByRole("status")).toHaveText("1 TextDraw");
   });
 
   test("says so when a newer version of the editor has it, with the work still safe in a file", async ({ page }) => {

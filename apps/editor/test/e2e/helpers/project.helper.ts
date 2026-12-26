@@ -164,7 +164,7 @@ export async function openSettings(page: Page, section?: string): Promise<Locato
 export async function closeSettings(page: Page): Promise<void> {
   const dialog = page.getByRole("dialog", { name: "Settings" });
 
-  await dialog.getByRole("button", { name: "Close" }).click();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(dialog).toBeHidden();
 }
 
@@ -201,7 +201,7 @@ export async function pickFromDocumentMenu(page: Page, item: RegExp | string): P
 
 /**
  * @description
- * Open another project the browser keeps, from the submenu of the document menu
+ * Open another project the browser keeps, or go to it when it is open, from the submenu of the document menu
  *
  * @param page - The page the editor is on
  * @param name - What the project is called
@@ -212,6 +212,34 @@ export async function openRecent(page: Page, name: string): Promise<void> {
   await page.getByRole("menuitem", { name: "Open recent" }).click();
   await page.getByRole("menuitem", { name: new RegExp(`^${name}\\s*\\d+ TextDraw`) }).click();
   await expect(page.getByRole("button", { name: `Document ${name}`, exact: true })).toBeVisible();
+}
+
+/**
+ * @description
+ * Find the tab of an open project
+ *
+ * @param page - The page the editor is on
+ * @param name - What the project is called
+ * @returns The tab, which is there while several projects are open
+ */
+export function tab(page: Page, name: string): Locator {
+  return page.locator("[data-tab]").filter({ has: page.getByText(name, { exact: true }) });
+}
+
+/**
+ * @description
+ * Read which projects are open, in the order of their tabs, whether they have tabs to see or there is only one
+ *
+ * @param page - The page the editor is on
+ * @returns What each is called, the one that is on by the name its document has
+ */
+export async function readTabs(page: Page): Promise<Array<string>> {
+  return page.evaluate(`(() => {
+    const on = window.__SATD__.project.getState().id;
+    const name = window.__SATD__.document.getState().history.present.state.name;
+
+    return window.__SATD__.tabs.getState().tabs.map(tab => tab.id === on ? name : tab.name);
+  })()`);
 }
 
 /**
