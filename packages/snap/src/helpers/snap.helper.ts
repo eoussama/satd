@@ -6,7 +6,7 @@ import type { IAxisRect, IPoint, IRect, ISnapCandidate, ISnapGap, ISnapLine, ISn
 import { isDefined } from "@eoussama/core";
 
 import { HANDLE_SIDES, SNAP_TOLERANCE } from "../consts/index.ts";
-import { EAxis } from "../enums/index.ts";
+import { EAxis, ESnapSource } from "../enums/index.ts";
 import { getCrossAxis } from "./axis.helper.ts";
 import { snapToGrid } from "./grid.helper.ts";
 import { getEnd, getSize, getStart, toAxisRect } from "./rect.helper.ts";
@@ -25,6 +25,25 @@ type TSpan = readonly [start: number, size: number];
  * The room a dragged edge has on its axis: the place it has to stay after, and the place it has to stay before
  */
 type TRoom = readonly [floor: number, ceiling: number];
+
+/**
+ * @description
+ * A place something can snap to on an axis
+ */
+interface ISnapPlace {
+
+  /**
+   * @description
+   * Where it is
+   */
+  readonly at: number;
+
+  /**
+   * @description
+   * Whether a guide has it there. The user laid it down to be snapped to, so it goes before whatever else is as near.
+   */
+  readonly isGuide: boolean;
+}
 
 /**
  * @description
@@ -80,10 +99,31 @@ function findIndex(candidates: ReadonlyArray<ISnapCandidate>, position: number):
 
 /**
  * @description
+ * Check if a guide is at the place of a candidate, within the tolerance: the candidate itself, or one of those beside it
+ *
+ * @param candidates - The candidates of one axis, sorted by position
+ * @param index - The index of the candidate
+ * @returns True if there is one, false otherwise
+ */
+function isOnGuide(candidates: ReadonlyArray<ISnapCandidate>, index: number): boolean {
+  const position = candidates[index]!.position;
+  const from = findIndex(candidates, position - SNAP_TOLERANCE);
+
+  for (let candidate = candidates[from], next = from + 1; candidate !== undefined && candidate.position <= position + SNAP_TOLERANCE; candidate = candidates[next++]) {
+    if (candidate.source === ESnapSource.GUIDE) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * @description
  * Find the candidate nearest to one line of a rectangle, and where the rectangle starts once that line is on it.
  * Only a candidate within the threshold counts, and only one after the floor and before the ceiling,
  * which keep a dragged edge on its side of the edge across from it. A candidate the line is on already always counts.
- * Of a candidate before the line and one after it, as near as each other, the one before wins.
+ * Of a candidate before the line and one after it, as near as each other, the one a guide is at wins, and the one before when that is both or neither.
  * Two are as near as each other when how far they are differs by no more than the tolerance, so that the noise of floats picks neither.
  *
  * @param candidates - The candidates of one axis, sorted by position
@@ -94,25 +134,23 @@ function findIndex(candidates: ReadonlyArray<ISnapCandidate>, position: number):
  * @param ceiling - The place a candidate has to be before
  * @returns Where the rectangle starts once its line is on the nearest candidate, or null if none is near
  */
-function findNearest(candidates: ReadonlyArray<ISnapCandidate>, start: number, offset: number, threshold: number, floor: number = -Infinity, ceiling: number = Infinity): TNullable<number> {
+function findNearest(candidates: ReadonlyArray<ISnapCandidate>, start: number, offset: number, threshold: number, floor: number = -Infinity, ceiling: number = Infinity): TNullable<ISnapPlace> {
   const line = start + offset;
   const index = findIndex(candidates, line);
   const before = index > 0 ? candidates[index - 1] : undefined;
   const after = candidates[index];
   const isBeforeNear = before !== undefined && before.position > floor && line - before.position <= threshold;
   const isAfterNear = after !== undefined && (after.position < ceiling || after.position === line) && after.position - line <= threshold;
+  const first = isBeforeNear ? { at: before.position - offset, isGuide: isOnGuide(candidates, index - 1) } : null;
+  const second = isAfterNear ? { at: after.position - offset, isGuide: isOnGuide(candidates, index) } : null;
 
-  if (isBeforeNear && (!isAfterNear || line - before.position <= after.position - line + SNAP_TOLERANCE)) {
-    return before.position - offset;
-  }
-
-  return isAfterNear ? after.position - offset : null;
+  return closer(start, first, second);
 }
 
 /**
  * @description
  * Pick, of two places a rectangle could start at, the one nearer to where it starts now.
- * Of two as near as each other, the one toward the start of the axis wins.
+ * Of two as near as each other, the one of a guide wins, and the one toward the start of the axis when both are or neither is.
  * Two are as near as each other when how far they are differs by no more than the tolerance, so that the noise of floats picks neither.
  *
  * @param start - Where the rectangle starts now
@@ -120,18 +158,22 @@ function findNearest(candidates: ReadonlyArray<ISnapCandidate>, start: number, o
  * @param other - Another place it could start at, or null if there is none
  * @returns The nearer place, or null if there is neither
  */
-function closer(start: number, one: TNullable<number>, other: TNullable<number>): TNullable<number> {
+function closer(start: number, one: TNullable<ISnapPlace>, other: TNullable<ISnapPlace>): TNullable<ISnapPlace> {
   if (one === null || other === null) {
     return one ?? other;
   }
 
-  const lead = Math.abs(one - start) - Math.abs(other - start);
+  const lead = Math.abs(one.at - start) - Math.abs(other.at - start);
 
-  if (Math.abs(lead) <= SNAP_TOLERANCE) {
-    return Math.min(one, other);
+  if (Math.abs(lead) > SNAP_TOLERANCE) {
+    return lead < 0 ? one : other;
   }
 
-  return lead < 0 ? one : other;
+  if (one.isGuide !== other.isGuide) {
+    return one.isGuide ? one : other;
+  }
+
+  return one.at <= other.at ? one : other;
 }
 
 /**
@@ -220,37 +262,38 @@ function readRow(axis: TAxis, neighbors: ReadonlyArray<IAxisRect>, rect: IRect):
  * @param threshold - How near the rectangle has to be to where it is evenly spaced
  * @returns Where the rectangle starts once it is evenly spaced, the nearest place if there are several, or null if none is near
  */
-function findSpacedStart(axis: TAxis, row: IRow, rect: IRect, threshold: number): TNullable<number> {
+function findSpacedStart(axis: TAxis, row: IRow, rect: IRect, threshold: number): TNullable<ISnapPlace> {
   const start = getStart(rect, axis);
   const size = getSize(rect, axis);
   const from = row.before === null ? -Infinity : row.before.end;
   const to = row.after === null ? Infinity : row.after.start;
-  let nearest: TNullable<number> = null;
+  const toPlace = (at: number): ISnapPlace => ({ at, isGuide: false });
+  let nearest: TNullable<ISnapPlace> = null;
 
   for (const gap of row.gaps) {
     const width = gap.end - gap.start;
 
     if (row.before !== null && from + width + size <= to) {
-      nearest = closer(start, nearest, from + width);
+      nearest = closer(start, nearest, toPlace(from + width));
     }
 
     if (row.after !== null && to - width - size >= from) {
-      nearest = closer(start, nearest, to - width - size);
+      nearest = closer(start, nearest, toPlace(to - width - size));
     }
   }
 
   if (row.before !== null && row.after !== null && to - from > size) {
-    nearest = closer(start, nearest, from + (to - from - size) / 2);
+    nearest = closer(start, nearest, toPlace(from + (to - from - size) / 2));
   }
 
-  return nearest !== null && Math.abs(nearest - start) <= threshold ? nearest : null;
+  return nearest !== null && Math.abs(nearest.at - start) <= threshold ? nearest : null;
 }
 
 /**
  * @description
  * Find where a moved rectangle starts on an axis once it has snapped.
  * Its start, its center and its end each look for their nearest candidate, its row for where it is evenly spaced,
- * and the nearest of them all wins.
+ * and the nearest of them all wins, a guide before anything else that is as near.
  * A rectangle within the tolerance of where it would go stays exactly where it is.
  * With nothing near, its start goes to the grid, if there is one.
  *
@@ -272,7 +315,7 @@ function findStart(axis: TAxis, rect: IRect, targets: ISnapTargets, row: IRow, o
   const nearest = closer(start, aligned, findSpacedStart(axis, row, rect, options.threshold));
 
   if (nearest !== null) {
-    return Math.abs(nearest - start) <= SNAP_TOLERANCE ? start : nearest;
+    return Math.abs(nearest.at - start) <= SNAP_TOLERANCE ? start : nearest.at;
   }
 
   return isDefined(options.grid) ? snapToGrid(start, options.grid.size[axis], options.grid.origin[axis]) : start;
@@ -349,8 +392,9 @@ function collectGaps(axis: TAxis, row: IRow, rect: IRect, gaps: Array<ISnapGap>)
  * @description
  * Snap a rectangle that is being moved.
  * On each axis, on its own, the rectangle goes to the nearest place within the threshold where its start, its center
- * or its end lies on a candidate, or where it is evenly spaced with its neighbors. Of two places as near as each other,
- * the one toward the start of the axis wins: the one on the left, or the upper one.
+ * or its end lies on a candidate, or where it is evenly spaced with its neighbors. Of two places as near as each other
+ * that of a guide wins, which the user laid down for this. Otherwise the one toward the start of the axis does:
+ * the one on the left, or the upper one.
  *
  * It is evenly spaced with the neighbors that share a stretch of the other axis with it: where its gap with the one before it,
  * or with the one after it, is as wide as a gap between two of them that follow one another, or where its gaps with the two
@@ -429,7 +473,7 @@ function getRoom(rect: IRect, axis: TAxis, side: number): TRoom {
  * @param options - How near a candidate has to be
  * @returns Where the edge goes, or null if it has no candidate to snap to
  */
-function findEdge(axis: TAxis, rect: IRect, side: number, targets: ISnapTargets, options: ISnapOptions): TNullable<number> {
+function findEdge(axis: TAxis, rect: IRect, side: number, targets: ISnapTargets, options: ISnapOptions): TNullable<ISnapPlace> {
   if (side === 0) {
     return null;
   }
@@ -438,7 +482,7 @@ function findEdge(axis: TAxis, rect: IRect, side: number, targets: ISnapTargets,
   const [floor, ceiling] = getRoom(rect, axis, side);
   const nearest = findNearest(targets.candidates[axis], edge, 0, options.threshold, floor, ceiling);
 
-  return nearest !== null && Math.abs(nearest - edge) <= SNAP_TOLERANCE ? edge : nearest;
+  return nearest !== null && Math.abs(nearest.at - edge) <= SNAP_TOLERANCE ? { ...nearest, at: edge } : nearest;
 }
 
 /**
@@ -452,7 +496,7 @@ function findEdge(axis: TAxis, rect: IRect, side: number, targets: ISnapTargets,
  * @param options - The grid, if there is one
  * @returns Where the edge goes, or null if it has no line of the grid to go to
  */
-function findGridEdge(axis: TAxis, rect: IRect, side: number, options: ISnapOptions): TNullable<number> {
+function findGridEdge(axis: TAxis, rect: IRect, side: number, options: ISnapOptions): TNullable<ISnapPlace> {
   if (side === 0 || !isDefined(options.grid)) {
     return null;
   }
@@ -460,7 +504,7 @@ function findGridEdge(axis: TAxis, rect: IRect, side: number, options: ISnapOpti
   const edge = snapToGrid(getEdge(rect, axis, side), options.grid.size[axis], options.grid.origin[axis]);
   const [floor, ceiling] = getRoom(rect, axis, side);
 
-  return edge > floor && edge < ceiling ? edge : null;
+  return edge > floor && edge < ceiling ? { at: edge, isGuide: false } : null;
 }
 
 /**
@@ -473,7 +517,7 @@ function findGridEdge(axis: TAxis, rect: IRect, side: number, options: ISnapOpti
  * @param edge - Where the edge goes, or null if it stays
  * @returns Where the rectangle starts on the axis and its size, once the edge has moved
  */
-function moveEdge(rect: IRect, axis: TAxis, side: number, edge: TNullable<number>): TSpan {
+function moveEdge(rect: IRect, axis: TAxis, side: number, edge: TNullable<ISnapPlace>): TSpan {
   const start = getStart(rect, axis);
   const size = getSize(rect, axis);
 
@@ -481,7 +525,7 @@ function moveEdge(rect: IRect, axis: TAxis, side: number, edge: TNullable<number
     return [start, size];
   }
 
-  return side < 0 ? [edge, size + (start - edge)] : [start, size + (edge - (start + size))];
+  return side < 0 ? [edge.at, size + (start - edge.at)] : [start, size + (edge.at - (start + size))];
 }
 
 /**
@@ -496,13 +540,13 @@ function moveEdge(rect: IRect, axis: TAxis, side: number, edge: TNullable<number
  * @param edge - Where the edge that leads goes, or null if it has nowhere to go
  * @returns How far the handle goes, which is without end when the edge has nowhere to go
  */
-function getTravel(rect: IRect, sides: IPoint, lead: TAxis, edge: TNullable<number>): number {
+function getTravel(rect: IRect, sides: IPoint, lead: TAxis, edge: TNullable<ISnapPlace>): number {
   if (edge === null) {
     return Infinity;
   }
 
   const follower = getCrossAxis(lead);
-  const reach = Math.abs(edge - getEdge(rect, lead, sides[lead]));
+  const reach = Math.abs(edge.at - getEdge(rect, lead, sides[lead]));
 
   return sides[follower] === 0 ? reach : Math.max(reach, Math.abs(reach * getSize(rect, follower) / getSize(rect, lead)));
 }
@@ -520,7 +564,7 @@ function getTravel(rect: IRect, sides: IPoint, lead: TAxis, edge: TNullable<numb
  * @param options - How near a candidate has to be
  * @returns Where the edge goes, or null if it has no candidate to lead to
  */
-function findLeadEdge(axis: TAxis, rect: IRect, sides: IPoint, targets: ISnapTargets, options: ISnapOptions): TNullable<number> {
+function findLeadEdge(axis: TAxis, rect: IRect, sides: IPoint, targets: ISnapTargets, options: ISnapOptions): TNullable<ISnapPlace> {
   const edge = findEdge(axis, rect, sides[axis], targets, options);
 
   return getTravel(rect, sides, axis, edge) <= options.threshold ? edge : null;
@@ -551,8 +595,8 @@ function resizeFree(rect: IRect, sides: IPoint, targets: ISnapTargets, options: 
  * the way it follows when the pointer resizes the rectangle: it is resizeRect that makes it follow.
  * The edges look at the candidates first, and at the grid only when neither has a candidate near.
  * A candidate is near only if the handle goes no further than the threshold on either axis to bring the edge onto it.
- * Of two edges with somewhere to go, the one that takes the handle the less far leads,
- * and the one of the x axis when they take it as far, within the tolerance.
+ * Of two edges with somewhere to go, the one that takes the handle the less far leads.
+ * When they take it as far, within the tolerance, the one that goes to a guide does, and the one of the x axis when both do or neither does.
  *
  * @param rect - The rectangle, as the pointer has resized it
  * @param handle - The handle the rectangle is resized by
@@ -566,7 +610,9 @@ function resizeLocked(rect: IRect, handle: THandle, targets: ISnapTargets, optio
   const edges = snapped.x === null && snapped.y === null
     ? { x: findGridEdge(EAxis.X, rect, sides.x, options), y: findGridEdge(EAxis.Y, rect, sides.y, options) }
     : snapped;
-  const lead = getTravel(rect, sides, EAxis.Y, edges.y) < getTravel(rect, sides, EAxis.X, edges.x) - SNAP_TOLERANCE ? EAxis.Y : EAxis.X;
+  const further = getTravel(rect, sides, EAxis.Y, edges.y) - getTravel(rect, sides, EAxis.X, edges.x);
+  const isGuideAlone = edges.y?.isGuide === true && edges.x?.isGuide !== true;
+  const lead = further < -SNAP_TOLERANCE || (further <= SNAP_TOLERANCE && isGuideAlone) ? EAxis.Y : EAxis.X;
   const [start, size] = moveEdge(rect, lead, sides[lead], edges[lead]);
 
   // The edge that leads is where the snap put it. The other axis is the one of the rectangle a pointer makes
@@ -604,7 +650,8 @@ function collectEdgeLines(axis: TAxis, rect: IRect, side: number, candidates: Re
  * @description
  * Snap a rectangle that is being resized by one of its handles.
  * Only the edges the handle drags snap: one for a handle on a side, two for a handle on a corner.
- * Each goes, on its own, to the nearest candidate within the threshold, the one toward the start of the axis of two as near.
+ * Each goes, on its own, to the nearest candidate within the threshold. Of two as near it is the one of a guide,
+ * and otherwise the one toward the start of the axis.
  * An edge never snaps onto the edge across from it or past it, so the rectangle keeps a size.
  * A rectangle dragged through itself comes with a negative width or height, and stays so: its edges have traded places,
  * and the dragged one keeps the side of the other it was dragged to.
@@ -614,7 +661,8 @@ function collectEdgeLines(axis: TAxis, rect: IRect, side: number, candidates: Re
  * With its ratio kept, a rectangle that has a width and a height snaps by one edge only, and its other axis follows by the ratio.
  * A corner goes no further than the threshold on either axis: an edge it drags does not snap where the edge that follows
  * would have to go further than that. Of the two edges a corner drags, the one that takes the corner the less far leads,
- * a candidate before the grid, and the one of the x axis when they take it as far. The other edge the corner drags follows.
+ * a candidate before the grid. When they take it as far the one that goes to a guide leads, and otherwise the one of the x axis.
+ * The other edge the corner drags follows.
  * For a handle on a side, both edges of the other axis follow by as much, which leaves the rectangle centered on that axis.
  *
  * A line is given for every candidate a dragged edge lies on where it ends up, whether it had to move there or not.
