@@ -37,4 +37,12 @@ export interface ISpriteTileProps {
    * Called when the texture is picked
    */
   onPick: () => void;
+
+  /**
+   * @description
+   * Called when it is pressed, to be dragged out of the picker from there. It is not dragged unless given.
+   *
+   * @param press - The press
+   */
+  onHold?: (press: PointerEvent) => void;
 }
