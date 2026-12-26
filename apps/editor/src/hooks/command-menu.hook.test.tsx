@@ -233,11 +233,14 @@ describe("the command menu, as it is worked", () => {
       expect(useDialogStore.getState().menu).toBe(false);
     });
 
-    it("should close the menu once a value is chosen", () => {
+    it("should close the menu once a value is chosen, which stays once the menu is gone", () => {
       type("resolution");
       press("Enter", "ArrowUp", "Enter");
 
       expect(useDialogStore.getState().menu).toBe(false);
+
+      hook.unmount();
+
       expect(useViewStore.getState().screen).toEqual({ width: 1366, height: 768 });
     });
   });
@@ -267,15 +270,17 @@ describe("the command menu, as it is worked", () => {
 
     it("should be one step once one is chosen", () => {
       const steps = countSteps();
+      const before = useDocumentStore.getState().history.present.state;
 
       press("ArrowDown", "ArrowDown", "Enter");
+      hook.unmount();
 
       expect(readTextDraw().font).toBe(EFont.PRICEDOWN);
       expect(countSteps()).toBe(steps + 1);
 
       act(() => useDocumentStore.getState().undo());
 
-      expect(readTextDraw().font).toBe(EFont.SUBTITLES);
+      expect(useDocumentStore.getState().history.present.state).toBe(before);
     });
 
     it("should be put back as the menu closes from elsewhere", () => {
