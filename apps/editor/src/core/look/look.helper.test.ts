@@ -1,11 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import html from "../../../index.html?raw";
+import manifest from "../../../public/site.webmanifest?raw";
 import { useLookStore } from "../../state/look.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { readToken } from "../../test/contrast.ts";
 import { giveSystem } from "../../test/system.ts";
-import { SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
+import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
 import { ELook } from "../enums/look.enum.ts";
 import { ETheme } from "../enums/theme.enum.ts";
+import { readSettings, toSettingsRecord } from "../settings/settings.helper.ts";
+import { readStorage } from "../storage/storage.helper.ts";
 import { showLook, toLook, watchLook } from "./look.helper.ts";
 
 
@@ -65,6 +70,79 @@ describe("the look", () => {
 
       expect(seen).toEqual([true]);
       expect("switching" in root.dataset).toBe(false);
+    });
+  });
+
+  describe("on a page that has just begun to load, where index.html gives it", () => {
+    const [, script = ""] = /<script>([\s\S]*?)<\/script>/.exec(html) ?? [];
+
+    /**
+     * @description
+     * Load the head of the page, up to its script, in a browser that kept something
+     *
+     * @param kept - What the browser kept of the settings, or null for nothing
+     * @param isSystemLight - Whether the system is light
+     * @returns The look the page has then, and the color it gives the bar of the browser
+     */
+    const load = (kept: string | null, isSystemLight: boolean): readonly [look: string | undefined, bar: string | undefined] => {
+      root.removeAttribute("data-look");
+      document.head.innerHTML = /<meta name="theme-color"[^>]*>/.exec(html)?.[0] ?? "";
+      localStorage.clear();
+
+      if (kept !== null) {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, kept);
+      }
+
+      giveSystem(isSystemLight);
+      // The script is run as the page runs it: as text of its own, with nothing of the editor within its reach.
+      // eslint-disable-next-line no-new-func
+      new Function(script)();
+
+      return [root.dataset.look, document.querySelector("meta")?.content];
+    };
+
+    it("should be the one the editor then finds in the same settings, whatever was kept", () => {
+      const kept = [
+        null,
+        "",
+        "null",
+        "{",
+        "[]",
+        JSON.stringify({ version: 1 }),
+        JSON.stringify({ version: 2, editor: { theme: "light" } }),
+        JSON.stringify({ version: 1, editor: null }),
+        JSON.stringify({ version: 1, editor: { theme: 1 } }),
+        ...Object.values(ETheme).map(theme => JSON.stringify(toSettingsRecord({ ...DEFAULT_SETTINGS, editor: { ...DEFAULT_SETTINGS.editor, theme } }))),
+      ];
+
+      for (const text of kept) {
+        for (const isSystemLight of [true, false]) {
+          const [look] = load(text, isSystemLight);
+
+          expect(look, `${text}, on a ${isSystemLight ? "light" : "dark"} system`).toBe(toLook(readStorage(SETTINGS_STORAGE_KEY, readSettings).editor.theme, isSystemLight));
+        }
+      }
+    });
+
+    it("should go by the system in a browser that keeps nothing", () => {
+      vi.stubGlobal("localStorage", undefined);
+      giveSystem(true);
+      document.head.innerHTML = "<meta name=\"theme-color\">";
+      // eslint-disable-next-line no-new-func
+      new Function(script)();
+
+      expect(root.dataset.look).toBe("light");
+    });
+
+    it("should give the bar of the browser the color the bars of the editor have in that look", () => {
+      expect(load(null, false)).toEqual(["dark", readToken("dark", "panel")]);
+      expect(load(null, true)).toEqual(["light", readToken("light", "panel")]);
+    });
+
+    it("should have the one color the manifest gives the window of the installed editor before the page is there", () => {
+      const { background_color: background, theme_color: bar } = JSON.parse(manifest) as Record<string, string>;
+
+      expect([background, bar]).toEqual([readToken("dark", "background"), readToken("dark", "panel")]);
     });
   });
 

@@ -5,6 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Lay out TextDraws for SA-MP and open.mp servers on a canvas, see them the way the game draws them, and export them as Pawn code. Free, in the browser, and it works with no network." />
     <meta name="theme-color" content="#161d2e" />
+    <script>
+      // The page has the look that was chosen, or the one of the system, before anything of it is painted: this runs before the style sheet has arrived.
+      // It reads what state/settings.state.ts keeps. From when the editor starts, core/look/look.helper.ts has the page follow the settings and the system.
+      (() => {
+        let theme;
+
+        try {
+          const settings = JSON.parse(localStorage.getItem("satd.settings"));
+
+          theme = settings.version === 1 ? settings.editor.theme : undefined;
+        }
+        catch {
+          // The browser kept nothing, or keeps nothing: the look is the one of the system.
+        }
+
+        const isLight = theme === "light" || (theme !== "dark" && matchMedia("(prefers-color-scheme: light)").matches);
+
+        document.documentElement.dataset.look = isLight ? "light" : "dark";
+        document.querySelector("meta[name=theme-color]").content = isLight ? "#f7f8fc" : "#161d2e";
+      })();
+    </script>
     <title>SATD</title>
     <link rel="canonical" href="https://satd.ouss.es/" />
     <!-- What a link to the editor is shown with elsewhere -->
