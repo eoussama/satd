@@ -116,6 +116,7 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.UNDO]: () => "There is nothing to undo",
   [ECommand.REDO]: () => "There is nothing to redo",
   [ECommand.SELECT_ALL]: () => "Everything that can be is selected, or there is nothing",
+  [ECommand.FIND_LAYER]: () => "There is no TextDraw to find",
   [ECommand.EDIT_CONTENT]: () => explainNothing() ?? "One TextDraw is edited at a time",
   [ECommand.RENAME]: () => explainNothing() ?? "A name is given to one TextDraw",
   [ECommand.DISTRIBUTE_HORIZONTALLY]: () => explainSelection() ?? explainDistribute(),
