@@ -395,10 +395,10 @@ function explain(one: IKept | undefined, declaration: TNullable<string>): string
   if (isSameScope(one)) {
     return fitsDeclaration(one, declaration)
       ? `Another TextDraw is kept in ${handle} already.`
-      : `The script has another variable called ${one.parts.variable} for this one, and the code can declare only one of them.`;
+      : `The script has another ${one.parts.variable}, and only one can be declared.`;
   }
 
-  return `The script keeps it in ${handle} as a ${player === null ? "global" : "per-player"} TextDraw, and it is ${player === null ? "per-player" : "global"} now.`;
+  return `It is ${player === null ? "global" : "per-player"} in the script, in ${handle}, and ${player === null ? "per-player" : "global"} now.`;
 }
 
 /**
@@ -414,7 +414,7 @@ function tellShared(one: IKept, isTaken: boolean, declaration: TNullable<string>
   const { home, parts: { variable }, textdraw: { id } } = one;
 
   if (home.declaration !== null && declaration !== null && home.declaration !== declaration) {
-    return createPawnIssue(EPawnIssueCode.SHARED_VARIABLE, `The script has another variable called ${variable} for this one, ${home.declaration}, and the code can declare only one of them: ${declaration}.`, id);
+    return createPawnIssue(EPawnIssueCode.SHARED_VARIABLE, `In the script it is in another ${variable}, ${home.declaration}. Only ${declaration} is declared.`, id);
   }
 
   return isTaken ? createPawnIssue(EPawnIssueCode.SHARED_VARIABLE, `The script creates another TextDraw in ${home.handle} before this one, which takes its place there.`, id) : null;
@@ -487,7 +487,9 @@ export function placeTextDraws(design: ReadonlyArray<ITextDraw>, homes: Readonly
       textdraw,
       player: scope === EScope.PLAYER ? isPawnName(player) ? player : PLAYER_PARAMETER : null,
       code: near === undefined ? EPawnIssueCode.ADDED_TEXTDRAW : EPawnIssueCode.ARRAY_FULL,
-      said: `${explain(one, declaration)} ${near === undefined ? "It has a variable of its own" : `All ${near.home.array?.size ?? 0} places of ${near.parts.variable} are taken, so it has a variable of its own`}`,
+      said: near === undefined
+        ? `${explain(one, declaration)} It has a variable of its own`
+        : `All ${near.home.array?.size ?? 0} places of ${near.parts.variable} are taken, so it has a variable of its own`,
     });
   }
 

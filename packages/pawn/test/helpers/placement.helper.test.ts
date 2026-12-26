@@ -119,7 +119,7 @@ describe("placeTextDraws", () => {
     expect(place([...textdraws, ...added], homes).slice(2)).toEqual([
       ["hud[playerid][2]", "It is not in the script. It is kept in hud[playerid][2], the next free place of the array."],
       ["hud[playerid][3]", "It is not in the script. It is kept in hud[playerid][3], the next free place of the array."],
-      ["c[playerid]", "It is not in the script. All 4 places of hud are taken, so it has a variable of its own, c."],
+      ["c[playerid]", "All 4 places of hud are taken, so it has a variable of its own, c."],
     ]);
     expect(placeTextDraws([...textdraws, ...added], homes, []).issues.map(issue => issue.code)).toEqual([EPawnIssueCode.ADDED_TEXTDRAW, EPawnIssueCode.ADDED_TEXTDRAW, EPawnIssueCode.ARRAY_FULL]);
   });
@@ -130,7 +130,7 @@ describe("placeTextDraws", () => {
 
     expect(place([...textdraws, make("a"), make("b")], homes).slice(3)).toEqual([
       ["td[4]", "It is not in the script. It is kept in td[4], the next free place of the array."],
-      ["b", "It is not in the script. All 5 places of td are taken, so it has a variable of its own, b."],
+      ["b", "All 5 places of td are taken, so it has a variable of its own, b."],
     ]);
     expect(place([first ?? make("x"), last ?? make("y"), make("a"), make("b")], homes).slice(2)).toEqual([
       ["td[4]", expect.stringContaining("the next free place")],
@@ -196,16 +196,16 @@ describe("placeTextDraws", () => {
       const [first, second, logo] = textdraws as [ITextDraw, ITextDraw, ITextDraw];
 
       expect(place([{ ...first, scope: EScope.GLOBAL, name: "first" }, second, { ...logo, scope: EScope.PLAYER }], homes)).toEqual([
-        ["first", "The script keeps it in hud[playerid][0] as a per-player TextDraw, and it is global now. It has a variable of its own, first."],
+        ["first", "It is per-player in the script, in hud[playerid][0], and global now. It has a variable of its own, first."],
         ["hud[playerid][1]", null],
-        ["hud[playerid][2]", "The script keeps it in gLogo as a global TextDraw, and it is per-player now. It is kept in hud[playerid][2], the next free place of the array."],
+        ["hud[playerid][2]", "It is global in the script, in gLogo, and per-player now. It is kept in hud[playerid][2], the next free place of the array."],
       ]);
     });
 
     it("should not have the name of the variable it left, which the script still has", () => {
       const { homes, textdraws } = read("new PlayerText:pLogo[MAX_PLAYERS];\npLogo[playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");");
 
-      expect(place(textdraws.map(textdraw => ({ ...textdraw, scope: EScope.GLOBAL })), homes)).toEqual([["pLogo_2", "The script keeps it in pLogo[playerid] as a per-player TextDraw, and it is global now. It has a variable of its own, pLogo_2."]]);
+      expect(place(textdraws.map(textdraw => ({ ...textdraw, scope: EScope.GLOBAL })), homes)).toEqual([["pLogo_2", "It is per-player in the script, in pLogo[playerid], and global now. It has a variable of its own, pLogo_2."]]);
     });
 
     it("should give way to the one before it when the same script was read twice", () => {
@@ -248,13 +248,13 @@ describe("placeTextDraws", () => {
     it("should be one where the code can create both in it, and be told of", () => {
       const { homes, textdraws } = read("A() { new Text:td = TextDrawCreate(1.0, 2.0, \"A\"); }\nB(playerid) { new PlayerText:td = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\"); }");
 
-      expect(place(textdraws, homes)).toEqual([["td", null], ["td", "The script has another variable called td for this one, new PlayerText:td, and the code can declare only one of them: new Text:td."]]);
+      expect(place(textdraws, homes)).toEqual([["td", null], ["td", "In the script it is in another td, new PlayerText:td. Only new Text:td is declared."]]);
     });
 
     it("should be two where they do not have the same places, the second for the player of its own function", () => {
       const { homes, textdraws } = read("new PlayerText:hud[MAX_PLAYERS][9];\nA(id) { new Text:td = TextDrawCreate(1.0, 2.0, \"A\"); hud[id][0] = CreatePlayerTextDraw(id, 1.0, 2.0, \"C\"); }\nB(pid) { new PlayerText:td[2]; td[1] = CreatePlayerTextDraw(pid, 1.0, 2.0, \"B\"); }");
 
-      expect(place(textdraws, homes)).toEqual([["td", null], ["hud[id][0]", null], ["td_1[pid]", "The script has another variable called td for this one, and the code can declare only one of them. It has a variable of its own, td_1."]]);
+      expect(place(textdraws, homes)).toEqual([["td", null], ["hud[id][0]", null], ["td_1[pid]", "The script has another td, and only one can be declared. It has a variable of its own, td_1."]]);
     });
   });
 
