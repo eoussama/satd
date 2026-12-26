@@ -28,13 +28,18 @@ const THUMB_CLASS = "pointer-events-none absolute size-4 -translate-x-1/2 -trans
 
 /**
  * @description
- * The steps the arrow keys take along a track: left and down take away, right and up add
+ * The steps the keys take along a track, each a hundredth of it: left and down take away, right and up add, the page keys go ten steps up and down,
+ * and Home and End go to the ends of what lies across
  */
 const KEY_STEPS: Readonly<Record<string, ITrackPoint>> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },
   ArrowUp: { x: 0, y: 1 },
   ArrowDown: { x: 0, y: -1 },
+  PageUp: { x: 0, y: 10 },
+  PageDown: { x: 0, y: -10 },
+  Home: { x: -Infinity, y: 0 },
+  End: { x: Infinity, y: 0 },
 };
 
 /**
@@ -44,7 +49,7 @@ const KEY_STEPS: Readonly<Record<string, ITrackPoint>> = {
  * the ones a TextDraw starts with, and the ones its tokens color text with.
  *
  * A drag over the area or a slider is told as one gesture, so that one undo takes it back.
- * The arrow keys move a track by one step, ten with Shift, and each is told as a color picked in one go, as a click on a color is.
+ * The arrow keys move a track by one step, ten with Shift, Home and End go to its ends, and each is told as a color picked in one go, as a click on a color is.
  * What the user chose is kept for as long as the color is the one it makes: a color holds less than a track tells,
  * so a handle read back from the color would not stay under the pointer, and the hue would jump from one end of its
  * slider to the other, which are the same red. The hue and the saturation are kept through black and the grays too, which have neither.
@@ -80,7 +85,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
 
   /**
    * @description
-   * Step a track with an arrow key, by a hundredth of it or a tenth with Shift
+   * Step a track with a key, by a hundredth of it for an arrow, or a tenth with Shift
    *
    * @param event - The key press
    * @param step - Makes the color a step along each axis away: x to the right, y up
@@ -127,6 +132,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
         role="slider"
         tabIndex={0}
         aria-label="Saturation and brightness"
+        aria-roledescription="2D slider"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(hsv.saturation * 100)}
@@ -146,6 +152,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
         aria-valuemin={0}
         aria-valuemax={360}
         aria-valuenow={Math.round(hsv.hue)}
+        aria-valuetext={`${Math.round(hsv.hue)}°`}
         className={cn("relative h-4 cursor-ew-resize touch-none rounded-full", FOCUS_CLASS)}
         style={{ backgroundImage: "linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)" }}
         onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, hue: Math.min(360, Math.max(0, hsv.hue + (x + y) * 360)) }))}
@@ -161,6 +168,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
         aria-valuemin={0}
         aria-valuemax={255}
         aria-valuenow={hsv.alpha}
+        aria-valuetext={`${Math.round(hsv.alpha / 255 * 100)}%`}
         className={cn("relative h-4 cursor-ew-resize touch-none rounded-full bg-checker", FOCUS_CLASS)}
         onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, alpha: Math.min(255, Math.max(0, Math.round(hsv.alpha + (x + y) * 100))) }))}
         {...alpha}

@@ -196,6 +196,18 @@ describe("the color picker", () => {
       expect(onPick).toHaveBeenCalledExactlyOnceWith(0xE1E1E1FF);
     });
 
+    it("should go to the ends of a track with Home and End, and further at once with the page keys", () => {
+      picker(0xFF000080);
+
+      fireEvent.keyDown(track("Alpha"), { key: "End" });
+      fireEvent.keyDown(track("Alpha"), { key: "Home" });
+      fireEvent.keyDown(track("Alpha"), { key: "PageUp" });
+      fireEvent.keyDown(track("Saturation and brightness"), { key: "Home" });
+
+      expect(onPick.mock.calls).toEqual([[0xFF0000FF], [0xFF000000], [0xFF00008A], [0xFFFFFF80]]);
+      expect(track("Alpha").getAttribute("aria-valuetext")).toBe("50%");
+    });
+
     it("should move through the area with the four arrow keys: across for the saturation, up and down for the brightness", () => {
       picker(0x804040FF);
       fireEvent.keyDown(track("Saturation and brightness"), { key: "ArrowUp", shiftKey: true });
