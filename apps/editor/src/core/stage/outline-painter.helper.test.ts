@@ -379,11 +379,14 @@ describe("the outline painter", () => {
       }
     });
 
-    it("should draw the letters of a line no closer than they were measured, and a name as the font has it", () => {
-      const calls = paint(frame([TEXT]));
+    it("should measure what a line says as a whole, as it is drawn, and only once for as long as it says that", () => {
+      const { context, calls } = createRecordingContext();
+      const painter = createOutlinePainter(TEST_THEME);
 
-      expect(texts(calls, "text").map(call => call.state.fontKerning)).toEqual(["none"]);
-      expect(texts(calls, "name").map(call => call.state.fontKerning)).toEqual(["auto"]);
+      painter.paint(context, frame([TEXT]));
+      painter.paint(context, frame([{ ...TEXT, position: { x: 200, y: 100 } }, { ...TEXT, id: "u", text: "World" }]));
+
+      expect(calls.filter(call => call.method === "measureText").map(call => call.args[0]).filter(text => String(text).length > 1)).toEqual(["Hello", "World"]);
     });
 
     it("should leave the place of a button free, with what stands on each side of it where the game puts it", () => {
@@ -570,7 +573,7 @@ describe("the outline painter", () => {
       expect(tops).toEqual([[100, 100, 64, 1], [200, 100, 128, 1]]);
     });
 
-    it("should measure each letter once, however many TextDraws and frames it is in", () => {
+    it("should measure each letter of a name and each line once, however many TextDraws and frames it is in", () => {
       const painter = createOutlinePainter(TEST_THEME);
       const { context, calls } = createRecordingContext();
       const twins = frame([{ ...TEXT, text: "aaa", name: "bbb" }, { ...TEXT, id: "u", text: "aaa", name: "bbb" }]);
@@ -581,7 +584,7 @@ describe("the outline painter", () => {
       const measured = calls.filter(call => call.method === "measureText").map(call => `${String(call.state.font)} ${String(call.args[0])}`);
 
       expect(measured).toEqual([...new Set(measured)]);
-      expect(measured).toEqual(expect.arrayContaining(["100px Inter a", "500 100px Inter b", "500 100px Inter …"]));
+      expect(measured).toEqual(expect.arrayContaining(["100px Inter aaa", "500 100px Inter b", "500 100px Inter …"]));
     });
 
     it("should show none of an earlier frame in a later one", () => {

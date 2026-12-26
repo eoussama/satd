@@ -197,6 +197,13 @@ const MEASURE_SIZE = 100;
 
 /**
  * @description
+ * How many widths of lines are kept: those of a document that is full, and of what is typed for a good while.
+ * A line that is dragged is measured once, and not with every frame.
+ */
+const LINES_KEPT = 5000;
+
+/**
+ * @description
  * How opaque the quieter lines of a wireframe are: the diagonals of a picture, and the rectangle around a line of text
  */
 const QUIET_ALPHA = 0.5;
@@ -281,8 +288,8 @@ function splitAtButtons(text: string): ReadonlyArray<string> {
  * A frame is painted in a time that does not grow with what it took to work out. What is kept of a TextDraw is worked out
  * once for each layout it has. One that is nowhere on the canvas is skipped, and so is one that is hidden in the editor.
  * What is on it is painted kind by kind, each in the order of the document, so that the canvas is told its color and its font
- * once for all of a kind. The letters are measured once each, and the painter keeps them: one made before the interface
- * font arrived has measured another font, and is to be made anew.
+ * once for all of a kind. The letters of a name are measured once each, and what a line says as a whole, and the painter keeps both:
+ * one made before the interface font arrived has measured another font, and is to be made anew.
  *
  * @param theme - The theme of the stage
  * @returns The painter
@@ -291,6 +298,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
   const outlines = new WeakMap<ITextDraw, IOutline>();
   const textAdvances = new Map<string, number>();
   const nameAdvances = new Map<string, number>();
+  const lineWidths = new Map<string, number>();
   const textFont = `${MEASURE_SIZE}px ${theme.font}`;
   const nameFont = `500 ${MEASURE_SIZE}px ${theme.font}`;
 
@@ -335,6 +343,36 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
   /**
    * @description
+   * Measure how wide what a line says is in the interface font, as a multiple of the size it is set at.
+   * It is measured as a whole and not letter by letter: the font draws some letters closer together, and once it is stretched
+   * the line would end a few pixels short of where the game ends it.
+   *
+   * @param context - The context to measure on
+   * @param text - What the line says
+   * @returns The width, where 1 is the size of the font
+   */
+  const measureLine = (context: CanvasRenderingContext2D, text: string): number => {
+    const known = lineWidths.get(text);
+
+    if (known !== undefined) {
+      return known;
+    }
+
+    if (lineWidths.size >= LINES_KEPT) {
+      lineWidths.clear();
+    }
+
+    context.font = textFont;
+
+    const width = context.measureText(text).width / MEASURE_SIZE;
+
+    lineWidths.set(text, width);
+
+    return width;
+  };
+
+  /**
+   * @description
    * Tell what a line says and where: in one stretch from its first glyph to its last, or in those its buttons part it in
    *
    * @param context - The context to measure on
@@ -356,7 +394,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       const start = before === undefined || pieces.length === 1 ? rect.x : before.x + before.width;
       const end = after === undefined || pieces.length === 1 ? rect.x + rect.width : after.x;
 
-      return text.trim() === "" ? [] : [{ rect: { ...rect, x: start, width: end - start }, text, width: measure(context, text, textFont, textAdvances) }];
+      return text.trim() === "" ? [] : [{ rect: { ...rect, x: start, width: end - start }, text, width: measureLine(context, text) }];
     });
   };
 
@@ -675,8 +713,6 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         context.strokeStyle = theme.shade;
         context.lineJoin = "round";
         context.font = textFont;
-        // The letters stand as far apart as they were measured, one by one: drawn closer, a wide line would end short of its rectangle.
-        context.fontKerning = "none";
         context.fillStyle = colors.text;
         context.textBaseline = "middle";
 
@@ -715,7 +751,6 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         }
 
         context.setTransform(1, 0, 0, 1, 0, 0);
-        context.fontKerning = "auto";
 
         const small = STAGE_SMALL_TEXT * ratio;
         const margin = toDevicePixels(CAPTION_MARGIN, ratio);
