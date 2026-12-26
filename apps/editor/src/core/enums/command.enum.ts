@@ -61,6 +61,18 @@ export const ECommand = {
 
   /**
    * @description
+   * Copy the document as Pawn code
+   */
+  COPY_AS_PAWN: "file.copy-as-pawn",
+
+  /**
+   * @description
+   * Download the document as a file of Pawn code
+   */
+  DOWNLOAD_AS_PAWN: "file.download-as-pawn",
+
+  /**
+   * @description
    * Open the settings dialog, or close it
    */
   SETTINGS: "file.settings",
