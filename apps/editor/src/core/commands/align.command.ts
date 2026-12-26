@@ -21,13 +21,14 @@ import { countArranged, readAlignTarget, readArranged } from "./arrange.helper.t
  * @param title - What it is called
  * @param shortcut - The shortcut it starts with
  * @param alignment - The line it aligns them on
+ * @param words - What else people call it, beside what they call all of them
  * @returns The command
  */
-function createAlign(id: TCommand, title: string, shortcut: string, alignment: TRectAlignment): ICommand {
+function createAlign(id: TCommand, title: string, shortcut: string, alignment: TRectAlignment, words: string = ""): ICommand {
   return {
     id,
     title,
-    words: "arrange, line up, place",
+    words: `arrange, line up, place${words}`,
     group: ECommandGroup.ARRANGE,
     shortcuts: [shortcut],
     whileTyping: false,
@@ -44,9 +45,9 @@ function createAlign(id: TCommand, title: string, shortcut: string, alignment: T
  */
 export const ALIGN_COMMANDS: ReadonlyArray<ICommand> = [
   createAlign(ECommand.ALIGN_LEFT, "Align left", "alt+a", ERectAlignment.LEFT),
-  createAlign(ECommand.ALIGN_CENTER, "Align center", "alt+h", ERectAlignment.CENTER),
+  createAlign(ECommand.ALIGN_CENTER, "Align center", "alt+h", ERectAlignment.CENTER, ", center horizontally, horizontal center"),
   createAlign(ECommand.ALIGN_RIGHT, "Align right", "alt+d", ERectAlignment.RIGHT),
   createAlign(ECommand.ALIGN_TOP, "Align top", "alt+w", ERectAlignment.TOP),
-  createAlign(ECommand.ALIGN_MIDDLE, "Align middle", "alt+v", ERectAlignment.MIDDLE),
+  createAlign(ECommand.ALIGN_MIDDLE, "Align middle", "alt+v", ERectAlignment.MIDDLE, ", center vertically, vertical center"),
   createAlign(ECommand.ALIGN_BOTTOM, "Align bottom", "alt+s", ERectAlignment.BOTTOM),
 ];

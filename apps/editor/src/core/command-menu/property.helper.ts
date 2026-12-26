@@ -443,7 +443,7 @@ export function toPropertyControls(): Readonly<Record<TProperty, ReadonlyArray<T
     }],
     [EProperty.TEXT]: [TEXT_CONTROL, TEXTURE_CONTROL],
     [EProperty.POSITION]: [
-      toNumbers(EProperty.POSITION, EProperty.POSITION, { title: "Position", words: "place, move to, coordinates, xy", example: "320 240" }, [["x", positionX], ["y", positionY]]),
+      toNumbers(EProperty.POSITION, EProperty.POSITION, { title: "Position", words: "place, move, move to, coordinates, xy", example: "320 240" }, [["x", positionX], ["y", positionY]]),
       toNumbers(EProperty.POSITION, "position-x", { title: positionX.title, words: "x, horizontal", rare: true, example: "320" }, [["x", positionX]]),
       toNumbers(EProperty.POSITION, "position-y", { title: positionY.title, words: "y, vertical", rare: true, example: "240" }, [["y", positionY]]),
     ],
@@ -453,7 +453,7 @@ export function toPropertyControls(): Readonly<Record<TProperty, ReadonlyArray<T
       toNumbers(EProperty.LETTER_SIZE, "letter-size-y", { title: letterY.title, words: "letter height", rare: true, example: "1.5" }, [["y", letterY]]),
     ],
     [EProperty.TEXT_SIZE]: [
-      toNumbers(EProperty.TEXT_SIZE, EProperty.TEXT_SIZE, { title: "Text size", words: "size, width and height, box size, dimensions", example: "480 20" }, [["x", sizeX], ["y", sizeY]]),
+      toNumbers(EProperty.TEXT_SIZE, EProperty.TEXT_SIZE, { title: "Text size", words: "size, width, height, box size, dimensions", example: "480 20" }, [["x", sizeX], ["y", sizeY]]),
       toNumbers(EProperty.TEXT_SIZE, "text-size-x", { title: size.x.label.length === 1 ? sizeX.title : size.x.label, words: `${sizeX.title}, size x`, rare: true, example: "480" }, [["x", sizeX]]),
       toNumbers(EProperty.TEXT_SIZE, "text-size-y", { title: size.y.label.length === 1 ? sizeY.title : size.y.label, words: `${sizeY.title}, size y`, rare: true, example: "20" }, [["y", sizeY]]),
     ],
@@ -466,7 +466,7 @@ export function toPropertyControls(): Readonly<Record<TProperty, ReadonlyArray<T
     }],
     [EProperty.COLOR]: [toColor(EProperty.COLOR, COLOR_FIELDS.color, "text color, tint, fill")],
     [EProperty.USE_BOX]: [toSwitch(EProperty.USE_BOX, TOGGLE_FIELDS.useBox, "Box", "use box, rectangle, fill")],
-    [EProperty.BOX_COLOR]: [toColor(EProperty.BOX_COLOR, COLOR_FIELDS.boxColor, "fill, rectangle color")],
+    [EProperty.BOX_COLOR]: [toColor(EProperty.BOX_COLOR, COLOR_FIELDS.boxColor, "fill, rectangle color, box background")],
     [EProperty.OUTLINE]: [toNumbers(EProperty.OUTLINE, EProperty.OUTLINE, { title: NUMBER_FIELDS.outline.title, words: "border, stroke, edge", example: "1" }, [["the size", NUMBER_FIELDS.outline]], [0, 1, 2, 3])],
     [EProperty.SHADOW]: [toNumbers(EProperty.SHADOW, EProperty.SHADOW, { title: NUMBER_FIELDS.shadow.title, words: "drop shadow", example: "2" }, [["the size", NUMBER_FIELDS.shadow]], [0, 1, 2, 3])],
     [EProperty.BACKGROUND_COLOR]: [toColor(EProperty.BACKGROUND_COLOR, COLOR_FIELDS.backgroundColor, "outline color, shadow color")],

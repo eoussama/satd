@@ -711,16 +711,18 @@ function compareWords(first: string, second: string): number {
 /**
  * @description
  * Tell how near something comes to a search it does not answer to: by the words that are found in it,
- * and by how alike the others are to a word of its
+ * and by how alike the others are to a word of its. A word of its title counts more than one of its other names.
  *
  * @param subject - What can be searched for
  * @param search - What is searched for
  * @returns How near it comes, from 0 to 1
  */
 export function scoreNearness(subject: ISearchable, search: ISearch): number {
-  const names = [subject.title, ...subject.words].flatMap(({ letters }) => letters.split(/[^\p{L}\p{N}]+/u)).filter(name => name !== "");
+  const names = [subject.title, ...subject.words].flatMap(({ letters }, index) => {
+    return letters.split(/[^\p{L}\p{N}]+/u).filter(name => name !== "").map(name => ({ name, share: index === 0 ? 0.9 : 0.9 * SHARES.words }));
+  });
   const scores = search.words.filter(forms => !isFiller(forms)).map((forms) => {
-    return Math.max(0, ...forms.flatMap(form => [scoreWord(form, subject, true) / 100, ...names.map(name => 0.9 * compareWords(form.letters, name))]));
+    return Math.max(0, ...forms.flatMap(form => [scoreWord(form, subject, true) / 100, ...names.map(({ name, share }) => share * compareWords(form.letters, name))]));
   });
 
   return scores.length === 0 ? 0 : scores.reduce((sum, score) => sum + score, 0) / scores.length;

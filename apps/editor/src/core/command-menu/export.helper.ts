@@ -209,6 +209,8 @@ export const PICTURE_CONTROLS: Readonly<Record<keyof IPictureSettings, TMenuCont
     place: PLACES.picture,
     title: "Size",
     words: "picture size, image size, scale",
+    // Whoever types size means that of what is selected, where something is.
+    weight: -20,
     kind: EMenuControl.CHOICE,
     options: listSizes,
     // A size is typed as one, and as how many times larger than the canvas it is.

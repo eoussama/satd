@@ -15,7 +15,7 @@ import { bringForward } from "../layers/reorder.helper.ts";
 export const bringForwardCommand: ICommand = {
   id: ECommand.BRING_FORWARD,
   title: "Bring forward",
-  words: "up, over, above, order, layer",
+  words: "up, over, above, z order, layer",
   group: ECommandGroup.ARRANGE,
   shortcuts: ["mod+]"],
   whileTyping: false,

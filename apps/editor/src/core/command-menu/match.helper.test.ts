@@ -161,6 +161,7 @@ describe("the matching of the command menu", () => {
       expect(near("shaddows", "Shadow")).toBeGreaterThan(near("shaddows", "Grid"));
       expect(near("shaddows", "Grid")).toBe(0);
       expect(near("grid zebra", "Grid")).toBeGreaterThan(near("grid zebra", "Font"));
+      expect(near("shaddows", "Shadow")).toBeGreaterThan(scoreNearness(toSearchable("Edge", "shadow"), toSearch("shaddows")));
     });
   });
 });

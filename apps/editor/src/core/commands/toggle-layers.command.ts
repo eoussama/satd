@@ -14,7 +14,7 @@ import { EPanel } from "../enums/panel.enum.ts";
 export const toggleLayersCommand: ICommand = {
   id: ECommand.TOGGLE_LAYERS,
   title: "Toggle layers panel",
-  words: "show, hide, close, open, list, sidebar",
+  words: "show, hide, close, open, list, left panel, sidebar",
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+shift+1"],
   whileTyping: true,

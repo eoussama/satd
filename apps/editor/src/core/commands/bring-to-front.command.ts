@@ -15,7 +15,7 @@ import { bringToFront } from "../layers/reorder.helper.ts";
 export const bringToFrontCommand: ICommand = {
   id: ECommand.BRING_TO_FRONT,
   title: "Bring to front",
-  words: "top, over, above, order, layer",
+  words: "top, over, above, z order, layer",
   group: ECommandGroup.ARRANGE,
   shortcuts: ["]"],
   whileTyping: false,

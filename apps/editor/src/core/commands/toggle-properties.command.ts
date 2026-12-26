@@ -14,7 +14,7 @@ import { EPanel } from "../enums/panel.enum.ts";
 export const togglePropertiesCommand: ICommand = {
   id: ECommand.TOGGLE_PROPERTIES,
   title: "Toggle properties panel",
-  words: "show, hide, close, open, inspector, sidebar",
+  words: "show, hide, close, open, inspector, right panel, sidebar",
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+shift+2"],
   whileTyping: true,

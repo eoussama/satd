@@ -21,7 +21,7 @@ const ABOUT = { group: EMenuGroup.HELP, place: "Settings, About" } as const;
  * The pages on the web the editor leads to, each opened in a tab of its own
  */
 const PAGES: ReadonlyArray<Omit<IMenuItem, "group"> & { readonly url: string }> = [
-  ...REFERENCE_LINKS.map(({ title, hint, url }) => ({ id: `help:${url.slice(url.lastIndexOf("/") + 1)}`, title, words: `help, documentation, reference, manual, ${hint.replaceAll(",", " ")}`, url })),
+  ...REFERENCE_LINKS.map(({ title, hint, url }) => ({ id: `help:${url.slice(url.lastIndexOf("/") + 1)}`, title, words: `help, documentation, docs, reference, manual, ${hint.replaceAll(",", " ")}`, url })),
   { id: "help:repository", title: "Repository", words: "source code, github, report a bug, issues", url: REPOSITORY_URL },
   { id: "help:license", title: LICENSE_NAME, words: "license, copyright", url: LICENSE_URL },
   { id: "help:tip", title: "Leave a tip", words: "support, donate, coffee", url: TIP_URL },

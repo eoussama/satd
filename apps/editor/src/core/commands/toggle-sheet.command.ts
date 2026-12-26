@@ -15,7 +15,7 @@ import { toggleSheet } from "../panel/sheet.helper.ts";
 export const toggleSheetCommand: ICommand = {
   id: ECommand.TOGGLE_SHEET,
   title: "Toggle text panel",
-  words: "show, hide, close, open, source, code, tds",
+  words: "show, hide, close, open, source, code, tds, dsl",
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+j"],
   whileTyping: true,

@@ -158,6 +158,8 @@ function toPanelWidth(panel: TPanel): IMenuNumbers {
       width => useSettingsStore.getState().resizePanel(panel, width),
     ),
     group: EMenuGroup.VIEW,
+    // Whoever types width means that of what is selected, where something is.
+    weight: -20,
     offers: [{ values: [widths.initial], hint: "As it comes" }],
   };
 }
@@ -209,7 +211,7 @@ export const CANVAS_CONTROLS: Readonly<Record<keyof ICanvasSettings, ReadonlyArr
   }),
   nudge: [toNumber("canvas.nudge", { title: "Nudge", place: PLACES.canvas, words: "arrow keys, step", unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.nudge, nudge => setCanvas({ nudge }))],
   bigNudge: [toNumber("canvas.bigNudge", { title: "Big nudge", place: PLACES.canvas, words: "arrow keys with shift, step", unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.bigNudge, bigNudge => setCanvas({ bigNudge }))],
-  round: [toSwitch("canvas.round", { title: "Round positions", place: PLACES.canvas, words: "whole numbers, pixel perfect" }, () => readMenuSettings().canvas.round, round => setCanvas({ round }))],
+  round: [toSwitch("canvas.round", { title: "Round positions", place: PLACES.canvas, words: "whole numbers, integers, pixel perfect" }, () => readMenuSettings().canvas.round, round => setCanvas({ round }))],
   roundStep: [toNumber("canvas.roundStep", { title: "Rounding step", place: PLACES.canvas, words: "whole numbers", unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.roundStep, roundStep => setCanvas({ roundStep }))],
   alignTo: [toChoice("canvas.alignTo", { title: "Align to", place: PLACES.canvas }, ALIGN_TARGET_OPTIONS, () => readMenuSettings().canvas.alignTo, alignTo => setCanvas({ alignTo }))],
   rulerUnit: [toChoice("canvas.rulerUnit", { title: "Ruler units", place: PLACES.canvas, words: "measure, pixels", trial: beginSettingsTrial }, RULER_UNIT_OPTIONS, () => readMenuSettings().canvas.rulerUnit, rulerUnit => setCanvas({ rulerUnit }))],

@@ -109,6 +109,9 @@ describe("the first level of the command menu", () => {
       ["github", "help:repository"],
       ["desktop app", "command:file.install"],
       ["storage", "list:game"],
+      ["docs", "list:help"],
+      ["save as", "command:file.save-as"],
+      ["text panel", "setting:editor.sheetTab"],
     ])("should have %s first among everything", (text, id) => {
       expect(first(text)).toBe(id);
     });
@@ -118,6 +121,29 @@ describe("the first level of the command menu", () => {
 
       expect(first("mirror")).toBe("command:arrange.flip-horizontally");
       expect(toRows(ROOT_PAGE.list("mirror")).map(row => row.id)).toContain("model:19159");
+    });
+
+    it.each([
+      ["size", "property:text-size"],
+      ["width", "property:text-size"],
+      ["move", "property:position"],
+      ["center horizontally", "command:arrange.align-center"],
+      ["center vertically", "command:arrange.align-middle"],
+      ["z order", "command:arrange.bring-forward"],
+      ["box background", "property:box-color"],
+      ["integers", "setting:canvas.round"],
+      ["left panel", "command:view.toggle-layers"],
+      ["right panel", "command:view.toggle-properties"],
+    ])("should have %s first while a TextDraw is selected", (text, id) => {
+      fillDocument({ id: "Speedo", useBox: true }, { id: "Tacho" });
+
+      expect(first(text)).toBe(id);
+    });
+
+    it("should have what goes by a name before a value of what only begins so", () => {
+      fillDocument({ id: "Car", font: EFont.PREVIEW, preview: { model: 411 } });
+
+      expect(titles("vehicle color").slice(0, 2)).toEqual(["Vehicle color 1", "Vehicle color 2"]);
     });
 
     it("should be the same for the same letters, each time", () => {
@@ -181,7 +207,7 @@ describe("the first level of the command menu", () => {
 
     it("should say that there is nothing, with what comes nearest, or the lists where nothing does", () => {
       expect(ROOT_PAGE.list("rezolushun")).toMatchObject({ note: "Nothing is called “rezolushun”. The nearest:", isNear: true });
-      expect(titles("rezolushun")).toContain("Resolution");
+      expect(titles("rezolushun")[0]).toBe("Resolution");
       expect(ROOT_PAGE.list("qwxz").sections[0]?.title).toBe("Look through");
     });
   });

@@ -56,6 +56,13 @@ const TYPED_SCORES = { least: 90, whole: 45 } as const;
 
 /**
  * @description
+ * The same for one of a few values where only a part of the name is typed, such as vehicle for a vehicle color: what follows
+ * is as likely the rest of the name, and whatever is called so comes first
+ */
+const TYPED_PART_SCORES = { least: 60, whole: 45 } as const;
+
+/**
+ * @description
  * The same for a text, which any words can be: whatever else answers to all that is typed comes first
  */
 const TYPED_TEXT_SCORES = { least: 40, whole: 45 } as const;
@@ -271,7 +278,7 @@ const LISTS: ReadonlyArray<IMenuList> = [
   { id: "list:shortcuts", group: EMenuGroup.SHORTCUTS, title: "Change a shortcut", words: "shortcuts, keys, hotkeys, bindings, keyboard", placeholder: "Search by command", read: () => sectionByPlace(listShortcutItems()) },
   { id: "list:export", group: EMenuGroup.EXPORT, title: "Export options", words: "pawn code options, picture options", placeholder: "Search the options", read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.EXPORT), toResetOptionsItem()])) },
   { id: "list:game", group: EMenuGroup.GAME, title: "Game files and storage", words: "gta, folder, disk, custom models", placeholder: "Search", read: () => sectionByPlace(omitRare([...listGameItems(), ...listStorageItems(), ...listCustomItems()])) },
-  { id: "list:help", group: EMenuGroup.HELP, title: "Help", words: "about, links, support, documentation", placeholder: "Search", read: whole(() => omitRare(listHelpItems())) },
+  { id: "list:help", group: EMenuGroup.HELP, title: "Help", words: "about, links, support, documentation, docs", placeholder: "Search", read: whole(() => omitRare(listHelpItems())) },
 ];
 
 /**
@@ -395,7 +402,8 @@ function readTyped(text: string): Array<IScoredItem> {
       if (items.length > 0) {
         // No name goes on with a number or a sign, so that after the whole name of a text one is what the text is to say.
         const isOther = control.kind === EMenuControl.TEXT && (share < 1 || /^\p{L}/u.test(rest));
-        const scores = isOther ? TYPED_TEXT_SCORES : TYPED_SCORES;
+        const isPart = control.kind === EMenuControl.CHOICE && share < 1;
+        const scores = isOther ? TYPED_TEXT_SCORES : isPart ? TYPED_PART_SCORES : TYPED_SCORES;
 
         found.push(...items.map((item, index) => ({ item, score: scores.least + scores.whole * share + weight - index })));
 
