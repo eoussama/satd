@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { EAlignment, EFont, EScope } from "@satd/model";
 
+import { readPawn } from "./helpers/code.helper.ts";
 import { canvasToWindow, layer, layerAction, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, openSettings } from "./helpers/project.helper.ts";
 import { readCamera, readStage, readStageCursor } from "./helpers/stores.helper.ts";
@@ -263,6 +264,19 @@ test.describe("the tools of the canvas", () => {
 
       expect((await readTextDraw(page, "Icon2")).position).toEqual({ x: 157, y: 331 });
       expect(await readSteps(page)).toBe(steps);
+    });
+
+    test("keeps the copies of several together, in the layers and in the exported code", async ({ page }) => {
+      await setTextDraws(page, [sprite("Picture", 100, 100), { name: "Price", text: "$500", position: { x: 100, y: 144 } }, sprite("Arrow", 400, 300)]);
+      await layer(page, "Picture").click();
+      await layer(page, "Price").click({ modifiers: ["Shift"] });
+      await dragCanvas(page, { x: 120, y: 120 }, { x: 220, y: 120 }, { keys: ["Alt"] });
+
+      await expect(page.getByRole("option").filter({ hasText: /^(Picture|Price|Arrow)/ })).toHaveText([/^Arrow/, /^Price2/, /^Picture2/, /^Price/, /^Picture/]);
+      expect(await readSelection(page)).toEqual(["Picture2", "Price2"]);
+
+      await page.keyboard.press("ControlOrMeta+.");
+      await expect.poll(async () => (await readPawn(page)).match(/^\w+(?= = TextDrawCreate)/gm)).toEqual(["Picture", "Price", "Picture2", "Price2", "Arrow"]);
     });
 
     test("goes on when another button is pressed in the middle, and opens no menu over it", async ({ page }) => {

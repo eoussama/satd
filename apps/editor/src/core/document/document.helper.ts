@@ -82,8 +82,10 @@ export function removeTextDraws(document: IDocument, ids: ReadonlyArray<string>)
 
 /**
  * @description
- * Duplicate TextDraws of a document. Each copy comes right after the TextDraw it is a copy of, so it is drawn just over it,
- * a little down and to the right so that it does not hide it, under a name of its own and with the id that name gives.
+ * Duplicate TextDraws of a document. The copies come together, in the order of what they are copies of, right after the last of those:
+ * the copy of a card with a box, a picture and a price is a card of its own, in the layers and in the exported code,
+ * and is drawn over the card it is a copy of. Each is a little down and to the right so that it does not hide what it is a copy of,
+ * under a name of its own and with the id that name gives.
  *
  * @param document - The document to duplicate in
  * @param ids - The ids of the TextDraws to duplicate
@@ -95,24 +97,22 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
   const names = new Set(document.textdraws.map(textdraw => textdraw.name));
   const taken = listIds(document);
   const skips = new Map<string, number>();
-  const copies: Array<string> = [];
-  const sources: Array<string> = [];
+  const originals = document.textdraws.filter(textdraw => duplicated.has(textdraw.id));
+  const end = document.textdraws.findLastIndex(textdraw => duplicated.has(textdraw.id)) + 1;
 
-  const textdraws = document.textdraws.flatMap((textdraw) => {
-    if (!duplicated.has(textdraw.id)) {
-      return [textdraw];
-    }
-
+  const copies = originals.map((textdraw) => {
     const name = findFreeName(names, textdraw.name, skips);
     const copy = { ...moveTextDraw(textdraw, offset), id: toDerivedId(name, taken), name };
 
     names.add(name);
     taken.add(copy.id);
-    copies.push(copy.id);
-    sources.push(textdraw.id);
 
-    return [textdraw, copy];
+    return copy;
   });
 
-  return { document: copies.length === 0 ? document : { ...document, textdraws }, copies, sources };
+  return {
+    document: copies.length === 0 ? document : { ...document, textdraws: document.textdraws.toSpliced(end, 0, ...copies) },
+    copies: copies.map(copy => copy.id),
+    sources: originals.map(textdraw => textdraw.id),
+  };
 }

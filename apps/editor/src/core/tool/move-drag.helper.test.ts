@@ -62,7 +62,7 @@ describe("a drag that moves", () => {
 
     const copied = useDocumentStore.getState().selection;
 
-    expect(places()).toEqual(["a 100 100", "a2 110 100", "b 300 150", "b2 310 150"]);
+    expect(places()).toEqual(["a 100 100", "b 300 150", "a2 110 100", "b2 310 150"]);
     expect(drag?.cursor({ ...FREE, alt: true })).toBe("copy");
 
     drag?.move({ x: 160, y: 150 }, FREE);

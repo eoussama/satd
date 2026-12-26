@@ -115,19 +115,24 @@ describe("a document", () => {
   });
 
   describe("duplicating TextDraws", () => {
-    it("should put each copy right after the TextDraw it is a copy of", () => {
-      const { document, copies, sources } = duplicateTextDraws(documentOf("A", "B", "C"), ["c", "a"]);
+    it("should put a copy right after the TextDraw it is a copy of", () => {
+      const { document } = duplicateTextDraws(documentOf("A", "B", "C"), ["b"]);
 
-      expect(sources).toEqual(["a", "c"]);
+      expect(document.textdraws.map(item => item.id)).toEqual(["a", "b", "B2", "c"]);
+    });
 
-      expect(document.textdraws.map(item => item.id)).toEqual(["a", "A2", "b", "c", "C2"]);
-      expect(copies).toEqual(["A2", "C2"]);
+    it("should keep the copies of several together, in their order, right after the last of what they are copies of", () => {
+      const { document, copies, sources } = duplicateTextDraws(documentOf("Box", "Name", "Price", "Hint"), ["price", "box", "name"]);
+
+      expect(document.textdraws.map(item => item.name)).toEqual(["Box", "Name", "Price", "Box2", "Name2", "Price2", "Hint"]);
+      expect(sources).toEqual(["box", "name", "price"]);
+      expect(copies).toEqual(["Box2", "Name2", "Price2"]);
     });
 
     it("should give each copy a name of its own, after the name it copies", () => {
       const { document } = duplicateTextDraws(documentOf("Speedo", "Fuel1", "Fuel2"), ["speedo", "fuel1", "fuel2"]);
 
-      expect(document.textdraws.map(item => item.name)).toEqual(["Speedo", "Speedo2", "Fuel1", "Fuel3", "Fuel2", "Fuel4"]);
+      expect(document.textdraws.map(item => item.name)).toEqual(["Speedo", "Fuel1", "Fuel2", "Speedo2", "Fuel3", "Fuel4"]);
       expect(validateDocument(document)).toEqual([]);
     });
 
