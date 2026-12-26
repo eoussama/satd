@@ -5,6 +5,7 @@ import { bringForwardCommand } from "../commands/bring-forward.command.ts";
 import { bringToFrontCommand } from "../commands/bring-to-front.command.ts";
 import { copyAsPawnCommand } from "../commands/copy-as-pawn.command.ts";
 import { copyAsTextCommand } from "../commands/copy-as-text.command.ts";
+import { copyGuideCommand } from "../commands/copy-guide.command.ts";
 import { copyCommand } from "../commands/copy.command.ts";
 import { cutCommand } from "../commands/cut.command.ts";
 import { deleteCommand } from "../commands/delete.command.ts";
@@ -76,6 +77,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   exportPictureCommand,
   copyAsTextCommand,
   saveAsTextCommand,
+  copyGuideCommand,
   settingsCommand,
   installCommand,
   newTextDrawCommand,

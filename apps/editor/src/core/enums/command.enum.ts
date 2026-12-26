@@ -55,6 +55,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Copy the guide for AI chats
+   */
+  COPY_GUIDE: "file.copy-guide",
+
+  /**
+   * @description
    * Save the document as a file of text
    */
   SAVE_AS_TEXT: "file.save-as-text",

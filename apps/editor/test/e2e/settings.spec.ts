@@ -56,7 +56,7 @@ test.describe("the settings", () => {
     const dialog = await openSettings(page);
 
     await expect(dialog.getByRole("button", { name: `Change ${UNDO}, a shortcut of Undo` })).toHaveText(UNDO);
-    await expect(dialog.getByRole("region", { name: "File" }).getByRole("listitem")).toHaveText([/^New project/, /^Open file/, /^Save file/, /^Save file as/, /^Import from Pawn/, /^Export to Pawn/, /^Copy as Pawn/, /^Download as Pawn/, /^Export as a picture/, /^Copy as text/, /^Save as text/, /^Settings/]);
+    await expect(dialog.getByRole("region", { name: "File" }).getByRole("listitem")).toHaveText([/^New project/, /^Open file/, /^Save file/, /^Save file as/, /^Import from Pawn/, /^Export to Pawn/, /^Copy as Pawn/, /^Download as Pawn/, /^Export as a picture/, /^Copy as text/, /^Save as text/, /^Copy guide for AI chats/, /^Settings/]);
 
     // T adds a text TextDraw on the canvas. In the dialog it is a letter, and adds nothing.
     await dialog.getByRole("tab", { name: "About" }).focus();

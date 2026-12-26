@@ -46,7 +46,7 @@ describe("the panel of the text", () => {
 
     expect(screen.getByRole("complementary", { name: "Text" })).toBeDefined();
     expect(screen.getByRole("tab", { name: "Text" }).getAttribute("aria-selected")).toBe("true");
-    expect(offered()).toEqual(["Copy as text", "Save as text", "Toggle text panel"]);
+    expect(offered()).toEqual(["Copy guide for AI chats", "Copy as text", "Save as text", "Toggle text panel"]);
 
     const field = await screen.findByRole("textbox", { name: "Text of the document" });
 

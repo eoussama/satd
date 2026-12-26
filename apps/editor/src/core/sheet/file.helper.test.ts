@@ -1,10 +1,17 @@
+import type { ITestClipboard } from "../../test/clipboard.ts";
+import type { IToastRecording } from "../../test/toasts.ts";
+
 import { createDocument, createTextDraw } from "@satd/model";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { giveClipboard } from "../../test/clipboard.ts";
+import { recordToasts } from "../../test/toasts.ts";
+import { GUIDE_PART } from "../consts/part.const.ts";
+import { PartError } from "../errors/part.error.ts";
 import * as files from "../file/file.helper.ts";
-import { copyAsText, saveAsText } from "./file.helper.ts";
+import { copyAsText, copyGuide, saveAsText } from "./file.helper.ts";
+import { buildGuide } from "./guide.helper.ts";
 
 
 
@@ -31,5 +38,43 @@ describe("the text of the document on its way out", () => {
     await saveAsText();
 
     expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ extension: ".tds" }), "Bank- 1.tds", TEXT, null);
+  });
+
+  describe("with the guide for AI chats", () => {
+    let clipboard: ITestClipboard;
+    let toasts: IToastRecording;
+
+    beforeEach(() => {
+      clipboard = giveClipboard();
+      toasts = recordToasts();
+    });
+
+    afterEach(() => {
+      toasts.stop();
+      vi.unstubAllGlobals();
+    });
+
+    it("should be copied behind it, and that is said", async () => {
+      await copyGuide();
+
+      expect(clipboard.text).toBe(buildGuide(TEXT));
+      expect(toasts.toasts.map(toast => toast.description)).toEqual(["Copied the guide with the text of this screen. Paste it into an AI chat, and say what you want."]);
+    });
+
+    it("should be left out while the document has no TextDraw", async () => {
+      useDocumentStore.getState().open(createDocument({ name: "Untitled" }));
+      await copyGuide();
+
+      expect(clipboard.text).toBe(buildGuide(null));
+      expect(toasts.toasts.map(toast => toast.description)).toEqual(["Copied the guide. Paste it into an AI chat, and say what you want."]);
+    });
+
+    it("should copy nothing when the guide could not be loaded, which is said", async () => {
+      vi.spyOn(GUIDE_PART, "load").mockResolvedValueOnce([new PartError(false), null]);
+      await copyGuide();
+
+      expect(clipboard.text).toBe("");
+      expect(toasts.toasts.map(toast => toast.description)).toEqual(["The guide could not be loaded. Check the connection and try again."]);
+    });
   });
 });

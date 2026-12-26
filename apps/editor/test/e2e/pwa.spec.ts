@@ -201,6 +201,8 @@ test.describe("the editor as an app", () => {
   test("works with no network once it is kept: the project that was open, the settings, a new TextDraw and a second project", async ({ page, context }) => {
     const failed: Array<string> = [];
 
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+
     await open(page);
     await addTextDraw(page);
     await renameDocument(page, "Speedometer");
@@ -247,6 +249,8 @@ test.describe("the editor as an app", () => {
 
     // What is loaded the first time it is asked for is kept as well.
     await openText(page);
+    await page.getByRole("button", { name: "Copy guide for AI chats" }).click();
+    await expect(toast(page, "Copied the guide with the text of this screen. Paste it into an AI chat, and say what you want.")).toBeVisible();
     await openPawn(page);
     await page.keyboard.press("ControlOrMeta+j");
 

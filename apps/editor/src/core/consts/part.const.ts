@@ -101,6 +101,12 @@ export const ENGINE_PART = createPart(async () => import("../sheet/sync.helper.t
 
 /**
  * @description
+ * The guide that tells an AI chat how to write a screen as text
+ */
+export const GUIDE_PART = createPart(async () => import("../sheet/guide.helper.ts"));
+
+/**
+ * @description
  * What writes the document as Pawn code
  */
 export const WRITER_PART = createPart(async () => import("../export/live.helper.ts"));
@@ -140,4 +146,5 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   CODE_PART,
   PICTURE_EXPORT_PART,
   CUSTOM_MODELS_PART,
+  GUIDE_PART,
 ];

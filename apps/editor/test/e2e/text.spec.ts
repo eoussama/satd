@@ -439,6 +439,32 @@ test.describe("the document as text", () => {
     expect(await page.evaluate("navigator.clipboard.readText()")).toBe(saved);
   });
 
+  test("copies a guide an AI chat writes screens by, with the text of the screen, and shows what the chat answers once it is pasted", async ({ page }) => {
+    const copies = panel(page).getByRole("button", { name: "Copy guide for AI chats" });
+    const read = async (): Promise<string> => page.evaluate<string>("navigator.clipboard.readText()");
+
+    await openText(page);
+    await copies.click();
+    await expect(toast(page, "Copied the guide. Paste it into an AI chat, and say what you want.")).toBeVisible();
+
+    const guide = await read();
+    const [, answer = ""] = /```text\n(@name "Weapon shop";[\s\S]*?)```/.exec(guide) ?? [];
+
+    expect(guide).toContain("## When you answer");
+    expect(guide).not.toContain("## The screen as it is now");
+
+    await page.evaluate(`navigator.clipboard.writeText(${JSON.stringify(answer)})`);
+    await codeField(page, TEXT_FIELD).click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(page.getByRole("status").filter({ hasText: "TextDraws" })).toHaveText(/^10 TextDraws/);
+    await expect(page.getByRole("region", { name: "Problems" }).getByRole("status")).toHaveText("No problems");
+
+    await copies.click();
+    await expect(toast(page, "Copied the guide with the text of this screen. Paste it into an AI chat, and say what you want.")).toBeVisible();
+    expect(await read()).toContain(`## The screen as it is now\n\nThis is the whole text of the screen the person is working on. Change it as they ask, and answer with all of it.\n\n\`\`\`text\n${answer.trimEnd()}`);
+  });
+
   test("refuses a file that is no text of TextDraws, and leaves the project as it is", async ({ page }) => {
     await setTextDraws(page, [{ name: "title" }]);
 

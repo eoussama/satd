@@ -1,6 +1,8 @@
 import { useDocumentStore } from "../../state/document.state.ts";
+import { askForPart } from "../app/ask.helper.ts";
 import { copyText } from "../clipboard/text.helper.ts";
 import { SHEET_FILE } from "../consts/file.const.ts";
+import { GUIDE_PART } from "../consts/part.const.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { saveFile, toFileName } from "../file/file.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -44,5 +46,22 @@ export async function saveAsText(): Promise<void> {
   }
   else if (saved !== null) {
     notify(`Saved to ${saved.name}`);
+  }
+}
+
+/**
+ * @description
+ * Copy the guide that tells an AI chat how to write a screen as text, to be pasted there as the first thing.
+ * Once the document has a TextDraw its text comes with it, for the chat to change it.
+ *
+ * @returns A promise that settles once the clipboard has it, or the user was told that it does not
+ */
+export async function copyGuide(): Promise<void> {
+  const isEmpty = useDocumentStore.getState().history.present.state.textdraws.length === 0;
+  const guide = await askForPart(GUIDE_PART, "The guide");
+  const engine = guide === null || isEmpty ? null : await loadEngine();
+
+  if (guide !== null && (isEmpty || engine !== null)) {
+    await copyText(guide.buildGuide(engine?.readText() ?? null), isEmpty ? "Copied the guide. Paste it into an AI chat, and say what you want." : "Copied the guide with the text of this screen. Paste it into an AI chat, and say what you want.");
   }
 }
