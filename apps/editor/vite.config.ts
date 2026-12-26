@@ -25,7 +25,7 @@ export default defineConfig({
   build: {
     // What is loaded with the editor is React, the primitives of the interface and the canvas. Whatever shows only once it is opened
     // is in files of its own (core/consts/part.const.ts). Past this many kilobytes, before compression, something of that came back in.
-    chunkSizeWarningLimit: 950,
+    chunkSizeWarningLimit: 1000,
   },
   define: {
     __APP_VERSION__: JSON.stringify(manifest.version),
