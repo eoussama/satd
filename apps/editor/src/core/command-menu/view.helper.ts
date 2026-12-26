@@ -1,0 +1,167 @@
+import type { TBackground } from "../enums/background.enum.ts";
+import type { IMenuColor, IMenuItem, IMenuNumber, IMenuNumbers, IMenuOffer, IMenuOption, TMenuControl } from "../types/menu.type.ts";
+
+import { withAlpha } from "@satd/model";
+import { ZOOM_MAX, ZOOM_MIN } from "@satd/viewport";
+
+import { usePictureStore } from "../../state/picture.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { choosePicture, showBackground } from "../background/picture.helper.ts";
+import { BACKGROUND_OPTIONS } from "../consts/background.const.ts";
+import { SCREEN_GROUPS, SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
+import { EBackground } from "../enums/background.enum.ts";
+import { EMenuControl } from "../enums/menu-control.enum.ts";
+import { EMenuGroup } from "../enums/menu-group.enum.ts";
+import { formatScreen } from "../view/screen.helper.ts";
+import { toControlItem } from "./control.helper.ts";
+import { beginViewTrial, readView } from "./trial.helper.ts";
+
+
+
+/**
+ * @description
+ * The two sides of a screen, as they are typed: its width, then its height
+ */
+export const SCREEN_PARTS: ReadonlyArray<IMenuNumber> = [
+  { label: "a width", limits: { min: SCREEN_MIN.width, max: SCREEN_MAX.width, integer: true } },
+  { label: "a height", limits: { min: SCREEN_MIN.height, max: SCREEN_MAX.height, integer: true } },
+];
+
+/**
+ * @description
+ * The screens the editor offers, each with its shape
+ */
+export const SCREEN_OFFERS: ReadonlyArray<IMenuOffer> = SCREEN_GROUPS.flatMap(({ shape, screens }) => screens.map(({ width, height }) => ({ values: [width, height], hint: shape })));
+
+/**
+ * @description
+ * The zooms the menu offers, in percent
+ */
+const ZOOMS: ReadonlyArray<number> = [25, 50, 75, 100, 150, 200, 300, 400];
+
+/**
+ * @description
+ * What else people call each thing that can lie behind the TextDraws. Whoever adds one is told by the type checker to give it its words.
+ */
+const BACKGROUND_WORDS: Readonly<Record<TBackground, string>> = {
+  [EBackground.BLACK]: "dark, none, empty",
+  [EBackground.COLOR]: "one color, fill, solid",
+  [EBackground.CHECKERBOARD]: "transparent, squares, checkered",
+  [EBackground.PICTURE]: "image, wallpaper, screenshot, photo, preview",
+};
+
+/**
+ * @description
+ * What lies behind the TextDraws, as values to pick
+ */
+const BACKGROUNDS: ReadonlyArray<IMenuOption> = BACKGROUND_OPTIONS.map(({ value, label }) => ({
+  id: value,
+  label,
+  words: BACKGROUND_WORDS[value],
+  set: () => showBackground(value),
+  show: () => showBackground(value),
+}));
+
+/**
+ * @description
+ * The target screen: the resolution the game's screen is laid out at
+ */
+const SCREEN_CONTROL: IMenuNumbers = {
+  id: "view:screen",
+  group: EMenuGroup.VIEW,
+  title: "Resolution",
+  place: "Screen",
+  words: "target screen, screen size, monitor, aspect ratio, 16:9, 4:3",
+  kind: EMenuControl.NUMBERS,
+  parts: SCREEN_PARTS,
+  example: "1366x768",
+  offers: SCREEN_OFFERS,
+  read: () => {
+    const { width, height } = readView().screen;
+
+    return [width, height];
+  },
+  write: ([width = 0, height = 0]) => useViewStore.getState().setScreen({ width, height }),
+  format: ([width = 0, height = 0]) => formatScreen({ width, height }),
+  trial: beginViewTrial,
+};
+
+/**
+ * @description
+ * How close the document is looked at, in percent
+ */
+const ZOOM_CONTROL: IMenuNumbers = {
+  id: "view:zoom",
+  group: EMenuGroup.VIEW,
+  title: "Zoom",
+  place: "View",
+  words: "magnification, scale, percent",
+  kind: EMenuControl.NUMBERS,
+  parts: [{ label: "a percentage", limits: { min: ZOOM_MIN * 100, max: ZOOM_MAX * 100 } }],
+  example: "150%",
+  isPercent: true,
+  offers: ZOOMS.map(value => ({ values: [value] })),
+  read: () => [Math.round(readView().camera.zoom * 100)],
+  write: ([value = 100]) => useViewStore.getState().zoomTo(value / 100),
+  format: ([value = 100]) => `${Number(value.toFixed(2))}%`,
+  trial: beginViewTrial,
+};
+
+/**
+ * @description
+ * The one color behind the TextDraws. It is solid whatever alpha it is given, since a screen hides all of what lies behind it.
+ */
+const BACKGROUND_COLOR_CONTROL: IMenuColor = {
+  id: "view:background-color",
+  group: EMenuGroup.VIEW,
+  title: "Background color",
+  place: "Screen",
+  words: "screen color, color behind the TextDraws, fill",
+  kind: EMenuControl.COLOR,
+  read: () => readView().background.color,
+  write: color => useViewStore.getState().setBackground({ kind: EBackground.COLOR, color: withAlpha(color, 255) }),
+  trial: beginViewTrial,
+};
+
+/**
+ * @description
+ * Make the row that asks for a picture to lay the project over
+ *
+ * @returns The item, which says which picture there is
+ */
+export function toPictureItem(): IMenuItem {
+  const { picture } = usePictureStore.getState();
+
+  return {
+    id: "view:background-picture",
+    group: EMenuGroup.VIEW,
+    title: "Choose a background picture…",
+    place: "Screen",
+    words: "image, wallpaper, screenshot, photo, preview, replace the picture",
+    value: picture?.name,
+    run: () => void choosePicture(),
+  };
+}
+
+/**
+ * @description
+ * What sets how the document is looked at: the screen it is laid out on, how close, and what lies behind the TextDraws
+ */
+export const LOOK_CONTROLS: ReadonlyArray<TMenuControl> = [
+  SCREEN_CONTROL,
+  ZOOM_CONTROL,
+  {
+    id: "view:background",
+    group: EMenuGroup.VIEW,
+    title: "Background",
+    place: "Screen",
+    words: "behind the TextDraws, wallpaper, image, picture",
+    kind: EMenuControl.CHOICE,
+    placeholder: "Search the backgrounds",
+    options: () => BACKGROUNDS,
+    others: () => [toControlItem(BACKGROUND_COLOR_CONTROL), toPictureItem()],
+    read: () => readView().background.kind,
+    trial: beginViewTrial,
+  },
+  BACKGROUND_COLOR_CONTROL,
+];
