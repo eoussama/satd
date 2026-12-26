@@ -575,6 +575,135 @@ describe("exportPawn", () => {
     });
   });
 
+  describe("the variables of a script", () => {
+    /**
+     * @description
+     * Read a script and write its TextDraws under the names it has for them
+     *
+     * @param source - The code
+     * @param init - Whatever else differs from the default options
+     * @returns What was read, and what was written
+     */
+    const rewrite = (source: string, init: TPawnExportInit = {}): { textdraws: Array<ITextDraw>; options: TPawnExportInit; written: ReturnType<typeof exportPawn> } => {
+      const read = importPawn(source).textdraws;
+      const textdraws = read.map(({ textdraw }) => textdraw);
+      const options: TPawnExportInit = {
+        variables: EVariableShape.SCRIPT,
+        homes: Object.fromEntries(read.map(({ home, textdraw }) => [textdraw.id, home])),
+        verbatim: Object.fromEntries(read.map(({ textdraw, verbatim }) => [textdraw.id, verbatim])),
+        ...init,
+      };
+
+      return { textdraws, options, written: exportPawn(textdraws, options) };
+    };
+
+    const SHOP = [
+      "new Text:g_Shop[SHOP_SIZE], PlayerText:cardTD[MAX_PLAYERS][12];",
+      "new Info[MAX_PLAYERS][E_INFO];",
+      "cardTD[playerid][0] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");",
+      "PlayerTextDrawFont(playerid, cardTD[playerid][0], 2);",
+      "g_Shop[i] = TextDrawCreate(1.0, 2.0, \"B\");",
+      "Info[playerid][pMoney] = CreatePlayerTextDraw(playerid, X + 4.0, 2.0, \"C\");",
+      "gLogo = TextDrawCreate(1.0, 2.0, \"D\");",
+    ].join("\n");
+
+    it("should be what the script has, each with its own declaration, once for each variable", () => {
+      const { textdraws, options, written: { code } } = rewrite(SHOP);
+
+      expect(code.split("\n").slice(0, 7)).toEqual([
+        "new PlayerText:cardTD[MAX_PLAYERS][12];",
+        "new Text:g_Shop[SHOP_SIZE];",
+        "new Info[MAX_PLAYERS][E_INFO];",
+        "new Text:gLogo;",
+        "",
+        "cardTD[playerid][0] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");",
+        "PlayerTextDrawFont(playerid, cardTD[playerid][0], TEXT_DRAW_FONT_2);",
+      ]);
+      expect(importPawn(code).textdraws.map(({ handle }) => handle.text)).toEqual(["cardTD[playerid][0]", "g_Shop[i]", "Info[playerid][pMoney]", "gLogo"]);
+      expect(importPawn(code).textdraws.map(({ textdraw }) => textdraw)).toEqual(textdraws);
+      expect(lines(textdraws, { ...options, declarations: false })[0]).toBe("cardTD[playerid][0] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");");
+    });
+
+    it("should tell the names the code has from its script alone, once each, and not those it declares or the package knows", () => {
+      expect(rewrite(SHOP).written.names).toEqual(["SHOP_SIZE", "E_INFO", "i", "pMoney", "X"]);
+      expect(rewrite(SHOP, { declarations: false }).written.names).toEqual(["i", "pMoney", "X"]);
+      expect(rewrite("td = TextDrawCreate(1.0, GetY(TEXT_DRAW_FONT_1, MAX_PLAYERS), \"A\");").written.names).toEqual(["GetY"]);
+      expect(exportPawn([make("a")]).names).toEqual([]);
+      expect(exportPawn([make("a")], { verbatim: { a: { [EPawnArgument.X]: "HUD_X + a" } } }).names).toEqual(["HUD_X"]);
+    });
+
+    it("should give what is added no name an argument of the script goes by", () => {
+      const { textdraws, options } = rewrite("new Text:td;\ntd = TextDrawCreate(HUD_X, 2.0, \"A\");");
+
+      expect(exportPawn([...textdraws, make("HUD_X")], options).code).toContain("new Text:HUD_X_2;");
+    });
+
+    it("should tell of a variable the code that was read does not declare, whether it is declared here or left to the script", () => {
+      const source = "gLogo = TextDrawCreate(1.0, 2.0, \"A\");\ngBox[1] = TextDrawCreate(1.0, 2.0, \"B\");\nhud[E_CLOCK] = TextDrawCreate(1.0, 2.0, \"C\");";
+      const { code, issues } = rewrite(source).written;
+
+      expect(code.split("\n").slice(0, 3)).toEqual(["new Text:gLogo;", "new Text:gBox[2];", ""]);
+      expect(issues.map(issue => [issue.code, issue.textdrawId, issue.message])).toEqual([
+        [EPawnIssueCode.UNDECLARED_VARIABLE, null, "The code that was read does not declare gLogo and gBox, so they are declared here. Where the script does so elsewhere, take that out."],
+        [EPawnIssueCode.UNDECLARED_VARIABLE, null, "The code that was read does not declare hud, and nothing tells how to. That is left to the script."],
+      ]);
+      expect(rewrite(source, { declarations: false }).written.issues).toEqual([]);
+      expect(rewrite("a = TextDrawCreate(1.0, 2.0, \"A\");").written.issues[0]?.message).toContain("declare a, so it is declared here");
+      expect(rewrite(Array.from({ length: 9 }, (_, index) => `t${index} = TextDrawCreate(1.0, 2.0, "A");`).join("\n")).written.issues[0]?.message).toContain("declare t0, t1, t2, t3 and 5 more, so");
+    });
+
+    it("should create for the player the script creates for, and set for the one it sets for", () => {
+      const { code } = rewrite("new PlayerText:td[MAX_PLAYERS];\ntd[0] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td[playerid], 2);").written;
+
+      expect(code).toContain("td[0] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td[playerid], TEXT_DRAW_FONT_2);");
+    });
+
+    describe("in functions", () => {
+      const functions = { functions: true, functionName: "Hud" };
+
+      it("should give the player the name the script has for it, so that its arguments still name it", () => {
+        const { code, names } = rewrite("new PlayerText:td[MAX_PLAYERS][2];\ntd[id][0] = CreatePlayerTextDraw(id, GetX(id), 2.0, \"A\");", functions).written;
+
+        expect(code).toContain("stock CreatePlayerHud(id)\n{\n\ttd[id][0] = CreatePlayerTextDraw(id, GetX(id), 2.0, \"A\");\n");
+        expect(code).toContain("stock ShowPlayerHud(id)\n{\n\tPlayerTextDrawShow(id, td[id][0]);\n}");
+        expect(names).toEqual(["GetX"]);
+      });
+
+      it("should give every TextDraw the one player the functions have, where the script has several names for it", () => {
+        const { code } = rewrite("new PlayerText:td[MAX_PLAYERS][2];\ntd[id][0] = CreatePlayerTextDraw(id, 1.0, 2.0, \"A\");\ntd[pid][1] = CreatePlayerTextDraw(pid, 1.0, 2.0, \"B\");", functions).written;
+
+        expect(code).toContain("stock CreatePlayerHud(playerid)");
+        expect(code).toContain("\ttd[playerid][0] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");");
+        expect(code).toContain("\ttd[playerid][1] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\");");
+        expect(code).toContain("\tPlayerTextDrawHide(playerid, td[playerid][1]);");
+      });
+
+      it("should show and hide what a variable holds once, where the script creates two TextDraws in it", () => {
+        const { code } = rewrite("new Text:td;\ntd = TextDrawCreate(1.0, 2.0, \"A\");\ntd = TextDrawCreate(1.0, 2.0, \"B\");", functions).written;
+
+        expect(code.match(/TextDrawCreate/g)).toHaveLength(2);
+        expect(code.match(/TextDrawShowForPlayer/g)).toHaveLength(1);
+      });
+    });
+
+    it("should give a part of a design what it has when all of it is written", () => {
+      const { textdraws, options } = rewrite("new Text:td[3];\ntd[0] = TextDrawCreate(1.0, 2.0, \"A\");");
+      const [first, second] = [make("first"), make("second")];
+      const design = [...textdraws, first, second];
+
+      expect(lines([second], { ...options, design })).toEqual(["new Text:td[3];", "", "td[2] = TextDrawCreate(0.0, 0.0, \"_\");"]);
+      expect(lines([second], { ...options, design: textdraws })).toEqual(["new Text:td[3];", "", "td[1] = TextDrawCreate(0.0, 0.0, \"_\");"]);
+      expect(exportPawn([second], { ...options, design }).issues.map(issue => issue.textdrawId)).toEqual(["second"]);
+    });
+
+    it("should be the names of the TextDraws while none of them was read from a script", () => {
+      const design = [make("a"), make("b", { scope: EScope.PLAYER })];
+
+      expect(exportPawn(design, { variables: EVariableShape.SCRIPT })).toEqual(exportPawn(design));
+      expect(exportPawn(design, { variables: EVariableShape.SCRIPT, homes: rewrite("td = TextDrawCreate(1.0, 2.0, \"A\");").options.homes ?? {} })).toEqual(exportPawn(design));
+    });
+  });
+
   describe("the names", () => {
     it("should keep a name that is a valid symbol of its own", () => {
       expect(exportPawn([make("gLogo"), make("Textdraw0")]).issues).toEqual([]);
@@ -1019,8 +1148,8 @@ describe("exportPawn", () => {
     });
 
     it("should write no code for no TextDraw", () => {
-      expect(exportPawn([])).toEqual({ code: "", places: [], issues: [] });
-      expect(exportPawn([], { functions: true, variables: EVariableShape.ARRAY })).toEqual({ code: "", places: [], issues: [] });
+      expect(exportPawn([])).toEqual({ code: "", places: [], names: [], issues: [] });
+      expect(exportPawn([], { functions: true, variables: EVariableShape.ARRAY })).toEqual({ code: "", places: [], names: [], issues: [] });
     });
 
     it("should tell of a line longer than the compiler reads, which only a text longer than the game takes makes", () => {

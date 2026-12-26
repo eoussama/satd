@@ -22,6 +22,8 @@ import type {
   IPawnNumber,
   IPawnParameter,
   IPawnPlace,
+  IPawnPlacement,
+  IPawnPlacements,
   IPawnRange,
   IPawnString,
   IPawnToken,
@@ -113,6 +115,7 @@ describe("the pawn package", () => {
       "MAX_NAME_LENGTH",
       "PAWN_CONSTANTS",
       "PAWN_NATIVES",
+      "PLAYER_PARAMETER",
       "PREVIEW_PROPERTIES",
       "RESERVED_WORDS",
       "SAMP_UNKNOWN_DEFAULTS",
@@ -139,11 +142,13 @@ describe("the pawn package", () => {
       "getArgumentValue",
       "importPawn",
       "isPawnName",
+      "listNames",
       "parseCellLiteral",
       "parseCharacter",
       "parseFloatLiteral",
       "parseString",
       "partnerAt",
+      "placeTextDraws",
       "readConstants",
       "readHomes",
       "skipJoinedLine",
@@ -159,6 +164,7 @@ describe("the pawn package", () => {
       "tokenAt",
       "tokenize",
       "withPawnNames",
+      "withPlayer",
     ]);
   });
 
@@ -186,6 +192,8 @@ describe("the pawn package", () => {
     expectType<IPawnNumber>();
     expectType<IPawnParameter>();
     expectType<IPawnPlace>();
+    expectType<IPawnPlacement>();
+    expectType<IPawnPlacements>();
     expectType<IPawnRange>();
     expectType<IPawnString>();
     expectType<IPawnToken>();

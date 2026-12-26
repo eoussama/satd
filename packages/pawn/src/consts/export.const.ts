@@ -35,6 +35,8 @@ export const DEFAULT_EXPORT_OPTIONS: IPawnExportOptions = {
   lineEnding: ELineEnding.LF,
   explicit: {},
   verbatim: {},
+  homes: {},
+  design: [],
 };
 
 /**

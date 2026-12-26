@@ -8,7 +8,7 @@ import type { IPawnExportOptions, TPawnArgument, TPawnProperty } from "@satd/paw
  * How a project is written as Pawn code: every option the pawn package has for a whole script,
  * and what is done with what was read of code that was imported
  */
-export interface IPawnSettings extends Omit<IPawnExportOptions, "explicit" | "verbatim"> {
+export interface IPawnSettings extends Omit<IPawnExportOptions, "design" | "explicit" | "homes" | "verbatim"> {
 
   /**
    * @description

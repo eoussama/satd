@@ -1,4 +1,7 @@
+import type { ITextDraw } from "@satd/model";
+
 import type { TAccentStyle, TColorStyle, TFloatStyle, TLineEnding, TPawnArgument, TPawnProperty, TPawnTarget, TSetterPolicy, TVariableShape } from "../enums/index.ts";
+import type { IPawnHome } from "./home.type.ts";
 import type { IPawnIssue } from "./issue.type.ts";
 
 
@@ -131,6 +134,20 @@ export interface IPawnExportOptions {
    * The setter of such an argument is always written.
    */
   readonly verbatim: Readonly<Record<string, Readonly<Partial<Record<TPawnArgument, string>>>>>;
+
+  /**
+   * @description
+   * What a script keeps the TextDraws in that were read of it, by the id of the TextDraw. It is what an import gives for each,
+   * and what the script shape of the variables writes them back in. With none of them that shape is the named one.
+   */
+  readonly homes: Readonly<Record<string, IPawnHome>>;
+
+  /**
+   * @description
+   * Every TextDraw of the design the ones that are written are of, in its order, where not all of them are written.
+   * The script shape gives each what it has when all of them are. Empty, the ones that are written are all there are.
+   */
+  readonly design: ReadonlyArray<ITextDraw>;
 }
 
 /**
@@ -200,7 +217,16 @@ export interface IPawnExport {
 
   /**
    * @description
-   * What could not be written as the TextDraws have it, none if the code is the TextDraws exactly
+   * The names in what is written as it was given that neither the code nor the package declares, each once: those of the
+   * script it is from, such as a constant a place is computed with or an array is sized by, and those of functions.
+   * The code compiles where they are declared. The variables of the TextDraws are none of them.
+   */
+  readonly names: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * What could not be written as the TextDraws have it, none if the code is the TextDraws exactly.
+   * With the names of a script it also tells what is not as in the script.
    */
   readonly issues: ReadonlyArray<IPawnIssue>;
 }

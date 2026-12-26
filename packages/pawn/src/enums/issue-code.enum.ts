@@ -35,6 +35,34 @@ export const EPawnIssueCode = {
 
   /**
    * @description
+   * Code is written under the names of a script, and the script has none for the TextDraw: it was made since, it is a copy,
+   * or it is no longer of the kind the script keeps. It is kept in a free place of an array of the script,
+   * or in a variable of its own. Which it is, is told in the message.
+   */
+  ADDED_TEXTDRAW: "added-textdraw",
+
+  /**
+   * @description
+   * The same, where the array the TextDraw would be kept in has no place left.
+   * It is kept in a variable of its own, so whatever the script does with all of the array leaves it out.
+   */
+  ARRAY_FULL: "array-full",
+
+  /**
+   * @description
+   * A script keeps several TextDraws in one variable, one after the other. The variable holds the last one that is created.
+   */
+  SHARED_VARIABLE: "shared-variable",
+
+  /**
+   * @description
+   * The code a TextDraw was read from does not declare its variable. It is declared here as such a variable usually is,
+   * or left to the script where its handle does not tell how.
+   */
+  UNDECLARED_VARIABLE: "undeclared-variable",
+
+  /**
+   * @description
    * A line of the exported code is longer than the compiler reads, which is 4094 characters with its ending:
    * 4093 before a line feed, and 4092 before a carriage return and a line feed.
    * A text of the 799 bytes the game takes fills 3995 of them when every byte is an escape, so it takes a

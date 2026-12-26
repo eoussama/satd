@@ -32,7 +32,9 @@ function settings(pawn: Partial<IExportSettings["pawn"]> = {}): IExportSettings 
 
 describe("the options code is written with", () => {
   it("should be the package's own until something is asked for", () => {
-    expect(toExportOptions(DEFAULT_EXPORT_SETTINGS, [LOGO])).toEqual(DEFAULT_EXPORT_OPTIONS);
+    const { design: _design, homes: _homes, ...known } = DEFAULT_EXPORT_OPTIONS;
+
+    expect(toExportOptions(DEFAULT_EXPORT_SETTINGS, [LOGO])).toEqual(known);
   });
 
   it("should each go over to the package as it is", () => {
@@ -55,7 +57,7 @@ describe("the options code is written with", () => {
       lineEnding: ELineEnding.CRLF,
     };
 
-    expect(Object.keys(asked).sort()).toEqual(Object.keys(DEFAULT_EXPORT_OPTIONS).filter(key => key !== "explicit" && key !== "verbatim").sort());
+    expect(Object.keys(asked).sort()).toEqual(Object.keys(DEFAULT_EXPORT_OPTIONS).filter(key => !["design", "explicit", "homes", "verbatim"].includes(key)).sort());
     expect(toExportOptions({ ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, ...asked } }, [LOGO])).toMatchObject(asked);
     expect(toExportOptions(DEFAULT_EXPORT_SETTINGS, [LOGO])).not.toHaveProperty("keepsArguments");
   });

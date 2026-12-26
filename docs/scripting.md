@@ -405,6 +405,24 @@ iPLEOMAX's export numbers its global TextDraws and its player TextDraws apart, e
 
 An exporter should offer all four shapes, with the names under the user's control. An array index is a plain number in almost all real code; enum members as indexes are rare enough to be an option, not the default.
 
+### The variables a script has already
+
+Code that goes back into the script it was read from has to name the TextDraws as that script does, since everything else in the script goes by those names: what shows and hides them, what changes their text, and the loops over an array. So the exporter writes a TextDraw that was read under its own handle again, whatever the handle looks like, and declares the variable as the script does.
+
+| Case                                                        | What is written                                                                                                                                                                      |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cardTD[playerid][0]`, `g_Shop[i]`, `Info[playerid][pCash]` | The same handle, with its spaces, for the player the script creates it for, also where the script goes by `id` or `0`                                                                |
+| A variable declared beside others                           | A statement of its own: `new Text:a, Text:b;` gives `new Text:a;` and `new Text:b;`                                                                                                  |
+| A variable the code that was read does not declare          | The usual declaration, `new Text:name[8];` where the handles go up to 7. Where an index is a name, nothing tells how many places there are, and the declaration is left to the script |
+| A TextDraw that was added                                   | The place after the last one the script names in the array the TextDraw before it is in, or a gap where there is none after it. Every place the script names counts as taken         |
+| One more than the array has places for                      | A variable of its own. The declaration stays as it is, because loops and other arrays of the script may count on its size                                                            |
+| A TextDraw whose scope was changed                          | As one that was added: a handle of a per-player TextDraw cannot hold a global one                                                                                                    |
+| Two TextDraws created in one variable                       | Both, one after the other. In the script each is usually in a function of its own                                                                                                    |
+
+Which places are free is known only for an array that has a TextDraw in each, `new Text:name[N];`, whose size the code tells. It is not known where the script fills the array in a loop.
+
+Such code compiles where the names it takes from the script are declared: the `i` of an index, a constant an array is sized by, the fields of an enum. The exporter lists them.
+
 ### Names a variable cannot have
 
 A variable cannot be called what the compiler or an include of the script calls something else. The compiler's own names are the words of the language and the constants it declares, such as `new` and `cellmax`. The includes add many more: `#include <open.mp>` and `#include <a_samp>` each bring in the core library and the natives of the server, and both of them have `main`, `printf`, `min`, `max`, `random` and `format`.
