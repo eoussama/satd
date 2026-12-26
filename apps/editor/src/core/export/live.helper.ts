@@ -58,7 +58,13 @@ let written = Number.NEGATIVE_INFINITY;
 
 /**
  * @description
- * How long the code took to write last for each of its TextDraws, in milliseconds
+ * How long the code took to write last, in milliseconds
+ */
+let spent = 0;
+
+/**
+ * @description
+ * How long that was for each of its TextDraws. It says nothing of many when it was only a few, which take about as long as one does.
  */
 let pace = 0;
 
@@ -72,12 +78,12 @@ let misses = 0;
  * @description
  * Check if some code takes longer to write than the canvas may wait
  *
- * @param spent - How long it takes, in milliseconds
+ * @param time - How long it takes, in milliseconds
  * @param count - How many TextDraws it is of
  * @returns True if it does, false otherwise
  */
-function isSlow(spent: number, count: number): boolean {
-  return spent > (count > LONG_SCRIPT ? WRITING_SLICE : WRITING_SLICE_SHORT);
+function isSlow(time: number, count: number): boolean {
+  return time > (count > LONG_SCRIPT ? WRITING_SLICE : WRITING_SLICE_SHORT);
 }
 
 /**
@@ -148,9 +154,7 @@ function write(source: IScriptSource): void {
   useScriptStore.getState().take({ ...script, ...source }, toNotes(script.issues, source.textdraws, useDocumentStore.getState().history.present.state.name));
 
   written = performance.now();
-
-  const spent = written - start;
-
+  spent = written - start;
   pace = spent / Math.max(1, length);
   misses = !isSlow(spent, length) ? 0 : length > LONG_SCRIPT ? WRITING_MISSES : misses + 1;
 }
@@ -187,10 +191,13 @@ function writeSoon(): void {
     return;
   }
 
+  // What was written last is what the time was taken by. More of it, such as all of a document after one TextDraw of it, does not wait for longer.
+  const rest = Math.min(spent, expected) * WRITING_SHARE;
+
   const onFrame = (): void => {
     frame = null;
 
-    if (performance.now() < written + expected * WRITING_SHARE) {
+    if (performance.now() < written + rest) {
       frame = requestAnimationFrame(onFrame);
     }
     else {

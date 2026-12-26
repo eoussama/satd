@@ -196,6 +196,23 @@ describe("the code that follows the document", () => {
     expect(useScriptStore.getState().script?.picked).toEqual(["t2", "t0"]);
   });
 
+  it("should be of all again right after one that was selected, however many there are", () => {
+    fill(LONG_SCRIPT);
+    useDocumentStore.getState().select(["t0"]);
+    useScriptStore.getState().setReach(EReach.SELECTED);
+
+    // One takes as long as hundreds may, where most of the time is not taken by it.
+    const clock = vi.spyOn(performance, "now");
+
+    clock.mockReturnValueOnce(0).mockReturnValueOnce(4);
+    hold();
+    clock.mockReturnValue(4 + FRAME * 3);
+    useScriptStore.getState().setReach(EReach.ALL);
+    vi.advanceTimersByTime(FRAME);
+
+    expect(shown()).toBe(exportPawn(textdraws()).code);
+  });
+
   it("should wait for a drag that goes on selecting to end, and then be of what it selected", () => {
     hold();
     useScriptStore.getState().setReach(EReach.SELECTED);
