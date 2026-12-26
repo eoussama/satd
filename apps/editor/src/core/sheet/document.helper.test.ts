@@ -69,6 +69,16 @@ describe("the document a text says", () => {
     expect(textdraw).toMatchObject({ position: { x: 32, y: 120 }, color: 0xFF0000FF });
   });
 
+  it("should keep it for all it is shared with, whether it is shared, named or where a group is", () => {
+    const source = "$gold: gold;\n@group {\n  origin: 100 50;\n  color: $gold;\n  a { }\n  b { position: 5 5; }\n}\n";
+    const { document } = say(source);
+
+    expect(follow(source, source.replace(": gold", ": #F2")).textdraws).toEqual(document.textdraws);
+    expect(follow(source, source.replace(": $gold", ": ")).textdraws).toEqual(document.textdraws);
+    expect(follow(source, source.replace("100 50", "100 ")).textdraws).toEqual(document.textdraws);
+    expect(follow(source, source.replace("  color: $gold;\n", "")).textdraws[0]?.color).toBe(0xE1E1E1FF);
+  });
+
   it("should go on keeping it through what is typed next, and let go of it with the line", () => {
     const first = say("a { color: red; } b { }");
     const [reading, next] = [readSheet("a { color: #F2; } b { }"), readSheet("a { color: #F2; } b { shadow: 3; }")];

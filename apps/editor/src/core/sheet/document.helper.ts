@@ -73,11 +73,11 @@ export function pairRules(before: ReadonlyArray<ISheetPlace>, after: ReadonlyArr
 
 /**
  * @description
- * Have a TextDraw keep the values it had where its rule writes some that cannot be read
+ * Have a TextDraw keep the values it had where some that are written for it cannot be read
  *
  * @param said - The TextDraw as its rule says it
  * @param before - The TextDraw as it was
- * @param unsaid - The values its rule writes that cannot be read
+ * @param unsaid - The values its rule writes, or has from a group, that cannot be read
  * @returns The TextDraw, which is the very one it was when nothing of it is another
  */
 function holdUnsaid(said: ITextDraw, before: ITextDraw, unsaid: ReadonlyArray<string>): ITextDraw {

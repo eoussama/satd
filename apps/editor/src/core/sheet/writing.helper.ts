@@ -78,6 +78,13 @@ interface IWanted {
 
   /**
    * @description
+   * Whether nobody can read the x of its text size, as where it is a place in a group whose origin is half typed.
+   * It can be read again once another alignment or font makes a width of it.
+   */
+  readonly isAstray: boolean;
+
+  /**
+   * @description
    * Whether the closing brace of the rule is missing. The rule is given one while it is written, which does not go into the text:
    * where the brace belongs is for the user to say.
    */
@@ -225,7 +232,8 @@ function writeRule(reading: ISheetReading, group: TNullable<number>, source: str
   }
 
   const [said] = sheet.document.textdraws;
-  const fields = said === undefined ? null : findFields(wanted.before ?? said, wanted.textdraw);
+  const changed = said === undefined ? null : findFields(wanted.before ?? said, wanted.textdraw);
+  const fields = wanted.isAstray && (changed?.alignment !== undefined || changed?.font !== undefined) ? { ...changed, textSize: wanted.textdraw.textSize } : changed;
 
   if (said !== undefined && fields !== null) {
     // What the user typed stands under the id the rule has here, for the package to find it by.
@@ -700,6 +708,7 @@ export function* writeSteps(reading: ISheetReading, before: IDocument, after: ID
       before: old,
       writesId: unnamed.has(index),
       typed: own === undefined || typed === null ? null : typed.source.slice(own.open + 1, own.end - (own.closed ? 1 : 0)),
+      isAstray: rules[pairs[index] ?? -1]?.unsaid.includes(`${ESheetProperty.TEXT_SIZE} 0`) === true,
       isOpen: old !== null && rules[pairs[index] ?? -1]?.closed === false,
     };
   };

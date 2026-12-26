@@ -1,11 +1,11 @@
 import type { TNullable } from "@eoussama/core";
-import type { ISheet, ISheetChange, ISheetOutline, ISheetRange, ISheetRule, TSheetProblemCode } from "@satd/dsl";
+import type { ISheet, ISheetChange, ISheetOutline, ISheetRange, ISheetRule, TSheetProblemCode, TSheetProperty } from "@satd/dsl";
 import type { ITextDraw } from "@satd/model";
 
 import type { ISheetCluster, ISheetFault, ISheetFragment, ISheetHeld, ISheetPart, ISheetPatch, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { applySheetChanges, ESheetProblemCode, ESheetProperty, findLineEnd, findLineStart, isBlank, parseSheet, SHEET_PROPERTY_SPECS, toDerivedId } from "@satd/dsl";
+import { applySheetChanges, ESheetProblemCode, ESheetProperty, findLineEnd, findLineStart, isBlank, isPlaceTextSize, parseSheet, SHEET_PROPERTIES, SHEET_PROPERTY_SPECS, toDerivedId } from "@satd/dsl";
 import { SHEET_LONG } from "../consts/sheet.const.ts";
 import { createFragment } from "./fragment.helper.ts";
 import { isSameTextDraw } from "./same.helper.ts";
@@ -16,7 +16,8 @@ import { isSameTextDraw } from "./same.helper.ts";
  * Reading the text a document is written as, once as a whole and from then on only where it changes.
  *
  * What a line that cannot be read says: nothing. A value that is half typed, as the color of "color: #F2" or the y of "position: 320",
- * is noted as unsaid, and the TextDraw keeps the value it had (document.helper.ts). So nothing flickers under what is typed,
+ * is noted as unsaid, and the TextDraw keeps the value it had (document.helper.ts). So it is with what a group shares, with where it is,
+ * and with a named value any of these goes by, for all the TextDraws it is for. So nothing flickers under what is typed,
  * and nothing that is on the canvas goes because a line about it is being written.
  *
  * How a change is read: the text is a list of blocks that do not reach into one another, as long as each is closed and no comment is open.
@@ -48,6 +49,12 @@ const FEW = 24;
  * The values of a rule that could all be read. It is the very same list each time.
  */
 const ALL_SAID: ReadonlyArray<string> = [];
+
+/**
+ * @description
+ * What a block writes: for each property, whether each of its numbers could be read
+ */
+type TWritten = ReadonlyMap<TSheetProperty, ReadonlyArray<boolean>>;
 
 /**
  * @description
@@ -88,38 +95,82 @@ function shiftBlock<T extends ISheetPlace | ISheetCluster>(block: T, by: number)
 
 /**
  * @description
- * List what a rule writes and nobody could read: the numbers of a property for which none of its declarations has a value
+ * Tell which numbers of the properties a block writes could be read
+ *
+ * @param declarations - The declarations of the block
+ * @returns For each property, whether one of its declarations has a value for each of its numbers
+ */
+function readWritten(declarations: ISheetRule["declarations"]): TWritten {
+  const written = new Map<TSheetProperty, ReadonlyArray<boolean>>();
+
+  for (const { property, values } of declarations) {
+    if (isDefined(property)) {
+      const known = written.get(property);
+
+      written.set(property, Array.from({ length: SHEET_PROPERTY_SPECS[property].count }, (_, index) => known?.[index] === true || isDefined(values[index]?.value)));
+    }
+  }
+
+  return written;
+}
+
+/**
+ * @description
+ * Check if everything a block writes could be read
+ *
+ * @param declarations - The declarations of the block
+ * @returns True if each has all of its values, false otherwise
+ */
+function isWritten(declarations: ISheetRule["declarations"]): boolean {
+  return declarations.every(({ property, values }) => isNil(property) || (values.length >= SHEET_PROPERTY_SPECS[property].count && values.every((value, index) => isDefined(value.value) || index >= SHEET_PROPERTY_SPECS[property].count)));
+}
+
+/**
+ * @description
+ * List what is written for a TextDraw and nobody could read: the numbers of a property for which the block it comes from,
+ * its rule or the nearest group that shares it, has no value. Where a group is placed by an origin that cannot be read,
+ * so are the places of the TextDraws in it.
  *
  * @param rule - The rule
+ * @param textdraw - Its TextDraw, whose font and alignment tell whether the x of its text size is a place
+ * @param around - What the groups around it write, the nearest first, or nothing when all of that could be read
  * @returns Each as its property and which of its numbers it is
  */
-function listUnsaid(rule: ISheetRule): ReadonlyArray<string> {
-  const isWhole = rule.declarations.every(({ property, values }) => isNil(property) || (values.length >= SHEET_PROPERTY_SPECS[property].count && values.every((value, index) => isDefined(value.value) || index >= SHEET_PROPERTY_SPECS[property].count)));
-
-  if (isWhole) {
+function listUnsaid(rule: ISheetRule, textdraw: ITextDraw | undefined, around: ReadonlyArray<TWritten>): ReadonlyArray<string> {
+  if (textdraw === undefined || (around.length === 0 && isWritten(rule.declarations))) {
     return ALL_SAID;
   }
 
-  const properties = new Set(rule.declarations.map(declaration => declaration.property).filter(isDefined).filter(property => SHEET_PROPERTY_SPECS[property].rule && property !== ESheetProperty.ID));
+  const blocks = [readWritten(rule.declarations), ...around];
+  const isLost = (property: TSheetProperty, index: number): boolean => blocks.find((block, place) => block.has(property) && (place === 0 || SHEET_PROPERTY_SPECS[property].group))?.get(property)?.[index] === false;
+  const isAstray = (index: number): boolean => around.some(block => block.get(ESheetProperty.ORIGIN)?.[index] === false);
+  const isSized = isPlaceTextSize(textdraw.font, textdraw.alignment) && blocks.some(block => block.has(ESheetProperty.TEXT_SIZE));
 
-  return [...properties].flatMap((property) => {
-    const own = rule.declarations.filter(declaration => declaration.property === property);
-
-    return Array.from({ length: SHEET_PROPERTY_SPECS[property].count }, (_, index) => index)
-      .filter(index => own.every(declaration => isNil(declaration.values[index]?.value)))
-      .map(index => `${property} ${index}`);
+  return SHEET_PROPERTIES.filter(spec => spec.rule && spec.name !== ESheetProperty.ID).flatMap(({ count, name }) => {
+    return Array.from({ length: count }, (_, index) => index)
+      .filter(index => isLost(name, index) || (name === ESheetProperty.POSITION && isAstray(index)) || (name === ESheetProperty.TEXT_SIZE && index === 0 && isSized && isAstray(index)))
+      .map(index => `${name} ${index}`);
   });
 }
 
 /**
  * @description
- * Take the rules of an outline
+ * Take the rules of a text
  *
- * @param outline - The outline
+ * @param sheet - The text as the package read it
  * @returns Where each rule stands, and what it says of which TextDraw it is
  */
-function toPlaces(outline: ISheetOutline): Array<ISheetPlace> {
-  return outline.rules.map((rule) => {
+function toPlaces(sheet: ISheet): Array<ISheetPlace> {
+  const { document, outline } = sheet;
+  const isWhole = outline.groups.every(group => isWritten(group.declarations));
+  const around: Array<ReadonlyArray<TWritten>> = [];
+
+  // A group comes after the one it stands in.
+  for (const { declarations, parent } of isWhole ? [] : outline.groups) {
+    around.push([readWritten(declarations), ...isNil(parent) ? [] : around[parent] ?? []]);
+  }
+
+  return outline.rules.map((rule, index) => {
     const claim = rule.declarations.findLast(({ property, values }) => property === ESheetProperty.ID && isDefined(values[0]?.value))?.values[0]?.value;
 
     return {
@@ -130,7 +181,7 @@ function toPlaces(outline: ISheetOutline): Array<ISheetPlace> {
       closed: rule.closed,
       group: rule.group,
       claim: isDefined(claim) ? String(claim) : null,
-      unsaid: listUnsaid(rule),
+      unsaid: listUnsaid(rule, document.textdraws[index], isNil(rule.group) ? [] : around[rule.group] ?? []),
       start: rule.start,
       end: rule.end,
     };
@@ -192,7 +243,7 @@ export function readSheet(source: string): ISheetReading {
     name: isNil(name?.value) ? null : sheet.document.name,
     title: name?.value ?? null,
     textdraws: sheet.document.textdraws,
-    rules: toPlaces(sheet.outline),
+    rules: toPlaces(sheet),
     groups: toClusters(sheet.outline),
     statements: [...definitions, ...isNil(name) ? [] : [name]].map(({ start, end }) => ({ start, end })).sort((first, second) => first.start - second.start),
     variables,
@@ -317,7 +368,7 @@ export function toPart(sheet: ISheet, fragment: ISheetFragment): TNullable<IShee
 
   return {
     textdraws: sheet.document.textdraws,
-    rules: toPlaces(sheet.outline).map(rule => ({ ...shiftBlock(rule, -range.start), group: isNil(rule.group) || rule.group < depth ? null : rule.group - depth })),
+    rules: toPlaces(sheet).map(rule => ({ ...shiftBlock(rule, -range.start), group: isNil(rule.group) || rule.group < depth ? null : rule.group - depth })),
     groups: toClusters(sheet.outline).slice(depth).map(cluster => ({
       ...shiftBlock(cluster, -range.start),
       parent: isNil(cluster.parent) || cluster.parent < depth ? null : cluster.parent - depth,

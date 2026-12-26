@@ -57,8 +57,8 @@ export interface ISheetPlace extends ISheetRange {
 
   /**
    * @description
-   * The values it writes that could not be read, each as its property and which of the numbers of the property it is, as in "position 1".
-   * The rule says nothing of them: see "What a line that cannot be read says" in reading.helper.ts.
+   * The values it writes, or has from a group around it, that could not be read, each as its property and which of the numbers of the property it is,
+   * as in "position 1". The text says nothing of them: see "What a line that cannot be read says" in reading.helper.ts.
    */
   readonly unsaid: ReadonlyArray<string>;
 }

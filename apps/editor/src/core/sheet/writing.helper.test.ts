@@ -113,6 +113,17 @@ describe("writing a change of the canvas into the text", () => {
     expect(reading.textdraws[0]?.textSize).toEqual({ x: 150, y: 20 });
   });
 
+  it("should keep the size it has too while the origin its place is counted from cannot be read", () => {
+    const before = readSheet("@group { origin: 100 0;\n  a { text-size: 50 20; }\n}\n");
+    const document = createDocument({ name: "", textdraws: before.textdraws });
+    const half = readSheet(before.source.replace("100 0", ""));
+    const after = createDocument({ name: "", textdraws: document.textdraws.map(textdraw => ({ ...textdraw, alignment: EAlignment.CENTER })) });
+    const { reading, reprinted } = writeSheet(half, toDocument(half, "", { reading: before, document })[0], after, half);
+
+    expect(reprinted).toBe(false);
+    expect(reading.source).toBe("@group { origin: ;\n  a { text-size: 150 20; alignment: center; }\n}\n");
+  });
+
   describe("of what TextDraws there are", () => {
     it("should put a new one after the last, and between two in the group they share", () => {
       const last = write(BANK, textdraws => [...textdraws, createTextDraw({ id: "close", name: "close", text: "X", position: { x: 428, y: 142 } })]);

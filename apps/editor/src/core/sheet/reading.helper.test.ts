@@ -50,6 +50,25 @@ describe("reading the text of a document", () => {
     expect(unsaid("id: 4; colour: red; origin: 1;")).toEqual([]);
   });
 
+  it("should tell the values a rule has from a group and nobody can read, from the nearest that shares them", () => {
+    const unsaid = (source: string): ReadonlyArray<string> | undefined => readSheet(source).rules[0]?.unsaid;
+
+    expect(unsaid("@group { color: #F2; shadow: 1; a { } }")).toEqual(["color 0"]);
+    expect(unsaid("$gold: #F2;\n@group { color: $gold; @group { a { } } }")).toEqual(["color 0"]);
+    expect(unsaid("@group { color: #F2; @group { color: red; a { } } }")).toEqual([]);
+    expect(unsaid("@group { color: #F2; a { color: red; } }")).toEqual([]);
+    expect(unsaid("@group { letter-size: 0.3; a { } }")).toEqual(["letter-size 1"]);
+    expect(unsaid("@group { position: 3; a { } }")).toEqual([]);
+  });
+
+  it("should tell where a rule is as what nobody can read while the origin of a group around it is", () => {
+    const unsaid = (source: string): ReadonlyArray<string> | undefined => readSheet(source).rules[0]?.unsaid;
+
+    expect(unsaid("@group { origin: 20; a { position: 1 2; } }")).toEqual(["position 1"]);
+    expect(unsaid("@group { origin: ; @group { origin: 1 1; a { text-size: 100 20; } } }")).toEqual(["position 0", "position 1", "text-size 0"]);
+    expect(unsaid("@group { origin: ; a { text-size: 100 20; alignment: center; } }")).toEqual(["position 0", "position 1"]);
+  });
+
   describe("again, where it changed", () => {
     it("should tell what all of the text tells, whatever is typed and wherever", () => {
       let known = 0;
