@@ -76,7 +76,7 @@ back {
 }
 ```
 
-What is written later lies over what is written before: the panel first, then what is on it, one TextDraw for each text that has a place of its own.
+What is written later lies over what is written before: the panel first, then what is on it, one TextDraw for each text that has a place of its own. A `player` one lies over every `global` one, wherever it is written, so a panel that `global` texts lie on is `global` too.
 
 ### Inside a text
 
