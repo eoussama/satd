@@ -17,7 +17,7 @@ import { cropPixels, paintShot } from "./paint.helper.ts";
 
 const SCREEN = { width: 96, height: 64 };
 const WHOLE = { x: 0, y: 0, ...SCREEN };
-const BLACK: IShotBackdrop = { kind: EBackground.BLACK, color: 0x000000FF, squares: [0x101112FF, 0x202122FF], image: null };
+const BLACK: IShotBackdrop = { kind: EBackground.BLACK, color: 0x000000FF, squares: [0x101112FF, 0x202122FF], image: null, isCover: false };
 
 const LIST = buildDisplayList([
   createTextDraw({ id: "box", name: "box", text: "_", useBox: true, boxColor: 0x20306080, position: { x: 100, y: 100 }, textSize: { x: 500, y: 0 }, letterSize: { x: 0, y: 20 } }),
@@ -121,6 +121,21 @@ describe("the painting of a picture of the game's screen", () => {
 
     expect(drawn).toEqual([["fill", 0, 0, 96, 64], ["image", 0, 0, 96, 64]]);
     expect(pixels).toEqual(expected(0xFFFFFFFF));
+  });
+
+  it("should have the screen covered by the middle of a picture of San Andreas", async () => {
+    const drawImage = vi.fn();
+    const image = { width: 1920, height: 1080 } as ImageBitmap;
+
+    vi.stubGlobal("OffscreenCanvas", class {
+      public getContext(): object {
+        return { fillRect: () => {}, drawImage, getImageData: () => ({ data: new Uint8ClampedArray(SCREEN.width * SCREEN.height * 4).fill(255) }) };
+      }
+    });
+
+    await paintShot(request({ backdrop: { ...BLACK, kind: EBackground.PICTURE, image, isCover: true } }));
+
+    expect(drawImage.mock.calls).toEqual([[image, 150, 0, 1620, 1080, 0, 0, 96, 64]]);
   });
 
   it("should be over black for a picture this browser does not have", async () => {

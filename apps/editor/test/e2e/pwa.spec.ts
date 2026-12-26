@@ -270,6 +270,37 @@ test.describe("the editor as an app", () => {
     expect(failed).toEqual([]);
   });
 
+  test("has a picture of San Andreas with no network once it was picked, and in the next version too", async ({ page, context }) => {
+    const pick = async (name: string): Promise<void> => {
+      await page.getByRole("group", { name: "Pictures" }).getByRole("button", { name, exact: true }).click();
+      await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
+    };
+
+    await open(page);
+    await waitForWorker(page);
+    await page.evaluate("window.__SATD__.view.getState().setBackground({ kind: 'picture', color: 255 })");
+    await pick("Desert");
+    await waitUntilSaved(page);
+    expect(await page.evaluate<Array<string>>("caches.open('satd-pictures').then(cache => cache.keys()).then(keys => keys.map(key => new URL(key.url).pathname.split('/').pop()))")).toEqual(["desert.webp"]);
+
+    await site.publish("second");
+    await reload(page);
+    await expect(toast(page, "A new version of SATD is ready")).toBeVisible();
+    await page.getByRole("button", { name: "Reload", exact: true }).click();
+    await expect.poll(async () => readVersion(page)).toBe("second");
+
+    await context.setOffline(true);
+    await site.close();
+    await reload(page);
+    await pick("Desert");
+
+    // The small pictures are there, and one that was never picked is said not to be.
+    expect(await page.evaluate("[...document.querySelectorAll('[aria-label=\"Pictures\"] img')].every(image => image.naturalWidth === 192)")).toBe(true);
+    await page.getByRole("button", { name: "Los Santos" }).click();
+    await expect(toast(page, "The picture of Los Santos could not be loaded.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Desert", exact: true })).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("has the look that was chosen before anything of it is painted, with no network too", async ({ page, context }) => {
     // The look is read as the body of the page begins, before any script of the editor has run.
     await page.addInitScript(`new MutationObserver((_, observer) => {

@@ -90,6 +90,7 @@ async function readBackdrop(): Promise<IShotBackdrop> {
     color: getScreenColor(background) || getScreenColor({ ...background, kind: EBackground.BLACK }),
     squares: [light ?? 0, dark ?? 0],
     image: background.kind === EBackground.PICTURE && picture !== null ? await createImageBitmap(picture.image as ImageBitmapSource) : null,
+    isCover: picture?.isCover === true,
   };
 }
 
