@@ -64,7 +64,7 @@ The look is CSS's, because a block of `property: value;` lines is what the owner
 
 ## The text
 
-A sheet is a string of UTF-16 code units. A U+FEFF at its very start is skipped, and counted: what follows it is at offset 1. A line ends at LF, at CR LF or at a lone CR. A space and a tab are blanks. Everything is case-sensitive: properties and keywords are lower case, and hexadecimal digits are either case.
+A sheet is a string of UTF-16 code units. A U+FEFF at its very start is skipped, and counted: what follows it is at offset 1. A line ends at LF, at CR LF or at a lone CR. A space and a tab are blanks. So is every other space of Unicode outside a text, such as the U+00A0 a Mac types for a space while Option is held: it looks the same, and nobody means it. Everything is case-sensitive: properties and keywords are lower case, and hexadecimal digits are either case.
 
 Offsets and lengths count code units, offsets from 0. Lines and columns count from 1, and a tab is one column.
 

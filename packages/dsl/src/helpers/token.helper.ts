@@ -70,13 +70,20 @@ const PUNCTUATION = "{}:;,()+-*/";
 
 /**
  * @description
+ * The spaces of Unicode beside the one of ASCII. They look like it, so whoever typed one does not know: a Mac types
+ * a U+00A0 for a space while Option is held, which many keyboards need for a brace, and text that is pasted brings others.
+ */
+const SPACES = /[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/;
+
+/**
+ * @description
  * Check if a character is a blank or ends a line
  *
  * @param character - The character
  * @returns True if nothing of a piece is made of it, false otherwise
  */
 function isSpace(character: string): boolean {
-  return character === " " || character === "\t" || character === "\n" || character === "\r";
+  return character === " " || character === "\t" || character === "\n" || character === "\r" || (character > "\u007F" && SPACES.test(character));
 }
 
 /**
@@ -234,6 +241,21 @@ function readNumber(source: string, start: number): IPiece {
 
 /**
  * @description
+ * Name characters that start no piece as they are read: as they stand, or by their numbers when there is nothing to see of them
+ *
+ * @param run - The characters
+ * @returns What to call them
+ */
+function describeRun(run: string): string {
+  if (/[^\p{C}\p{Z}]/u.test(run)) {
+    return run;
+  }
+
+  return `A character that does not show, U+${(run.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")},`;
+}
+
+/**
+ * @description
  * Read characters that start no piece, up to the next blank or the next piece
  *
  * @param source - The text of the sheet
@@ -251,7 +273,7 @@ function readUnexpected(source: string, start: number): IPiece {
     kind: null,
     end,
     value: null,
-    faults: [{ code: ESheetProblemCode.UNEXPECTED_CHARACTER, message: `${source.slice(start, end)} starts nothing a sheet has. It was skipped.`, start, end }],
+    faults: [{ code: ESheetProblemCode.UNEXPECTED_CHARACTER, message: `${describeRun(source.slice(start, end))} starts nothing a sheet has. It was skipped.`, start, end }],
   };
 }
 

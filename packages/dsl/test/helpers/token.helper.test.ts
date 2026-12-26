@@ -79,6 +79,19 @@ describe("tokenizeSheet", () => {
     expect(problemsOf("a \uFEFF b")).toEqual(["unexpected-character:\uFEFF"]);
   });
 
+  it("should take every space of Unicode for a blank, since none can be told from the one of ASCII by looking", () => {
+    for (const space of "\u00A0\u1680\u2000\u2003\u200A\u202F\u205F\u3000") {
+      expect(tokenizeSheet(`title${space}{${space}text:${space}"a${space}b";${space}}`), space.codePointAt(0)?.toString(16)).toEqual({
+        problems: [],
+        tokens: tokenizeSheet("title { text: \"a b\"; }").tokens.map(token => token.kind === "text" ? { ...token, value: `a${space}b` } : token),
+      });
+    }
+  });
+
+  it("should name a character that does not show by its number", () => {
+    expect(tokenizeSheet("a \u200B b").problems[0]?.message).toBe("A character that does not show, U+200B, starts nothing a sheet has. It was skipped.");
+  });
+
   describe("words", () => {
     it("should read a letter or an underscore, then letters, digits, underscores and hyphens", () => {
       expect(kindsOf("letter-size _a gMenu2 a--b x-")).toEqual(["word:letter-size", "word:_a", "word:gMenu2", "word:a--b", "word:x-"]);
