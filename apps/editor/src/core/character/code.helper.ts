@@ -23,6 +23,12 @@ const UNUSUAL = /[^\t\n\r\x20-\x7E]/;
 
 /**
  * @description
+ * A tab that may stand in a text, where a space is meant
+ */
+const TAB_IN_TEXT = /"[^"\n\r]*\t/;
+
+/**
+ * @description
  * Tell the pieces of code apart: a comment, a text between straight quotes, a text one of whose quotes is a curly one, a text that ends with
  * its line, a character of Pawn between single quotes, which can be a quote, and what stands between those
  *
@@ -145,7 +151,7 @@ function toPlainQuoted(text: string, toPlain: (character: string) => string): st
  * @returns The text that is meant
  */
 export function toPlainSheet(source: string, isInText: boolean = false): string {
-  if (!UNUSUAL.test(source)) {
+  if (!UNUSUAL.test(source) && !TAB_IN_TEXT.test(isInText ? `"${source}` : source)) {
     return source;
   }
 

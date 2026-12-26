@@ -47,7 +47,7 @@ interface IBefore {
 
   /**
    * @description
-   * Where the caret was
+   * Where the caret was, or where what was selected ended
    */
   readonly caret: number;
 }
@@ -180,7 +180,7 @@ function settle(before: IBefore): void {
     return;
   }
 
-  // Two spaces typed one after the other: the system put a full stop in front of the second. An accent goes with the letter before it.
+  // Two spaces typed one after the other: the system put a full stop in place of the first. An accent goes with the letter before it.
   const isStop = value.slice(first, end) === "." && held[first] === " " && caret === first + 1 && now === end + 1;
   const start = /^\p{M}/u.test(value.slice(first, end)) ? Math.max(0, first - 1) : first;
   const typed = value.slice(start, end);
@@ -212,7 +212,7 @@ export function watchTyping(): () => void {
    * @param field - The field
    */
   const note = (field: TField): void => {
-    before = { field, value: field.value, caret: field.selectionStart ?? 0 };
+    before = { field, value: field.value, caret: field.selectionEnd ?? 0 };
   };
 
   /**

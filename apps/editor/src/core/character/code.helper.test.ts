@@ -11,6 +11,11 @@ describe("what is meant by the text of a document that is pasted or read", () =>
     expect(toPlainSheet(source)).toBe(source);
   });
 
+  it("should have a space for a tab in a text, and keep the tabs around it", () => {
+    expect(toPlainSheet("\ta {\ttext: \"b\tc\";\t// \"d\te\"\n\t}")).toBe("\ta {\ttext: \"b c\";\t// \"d\te\"\n\t}");
+    expect(toPlainSheet("b\tc", true)).toBe("b c");
+  });
+
   it("should have plain spaces, quotes and signs around its texts", () => {
     expect(toPlainSheet("title\u00A0{\n\u00A0\u00A0text\uFF1A \u201CHello\u201D\uFF1B\n\tposition: \u221210\u202F5;\u200B\n}")).toBe("title {\n  text: \"Hello\";\n\tposition: -10 5;\n}");
   });

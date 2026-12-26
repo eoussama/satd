@@ -147,6 +147,13 @@ describe("what comes into a field of code", () => {
       expect(read()).toBe("text: \"\u00E9|\"");
     });
 
+    it("should keep the tabs of lines that come in at once", () => {
+      open("|");
+      type("a {\n\ttext:\u00A0\"b\";\n}");
+
+      expect(read()).toBe("a {\n\ttext: \"b\";\n}|");
+    });
+
     it("should be nothing for what does not show, and itself for everything else", () => {
       open("a|");
       type("\u200B");

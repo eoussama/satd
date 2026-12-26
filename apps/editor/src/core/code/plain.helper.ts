@@ -105,7 +105,8 @@ export function createPlainInput(options: IPlainOptions): Extension {
     const { state } = view;
     const start = isAccent(text) ? Math.max(0, from - 1) : from;
     const typed = `${state.sliceDoc(start, from)}${text}`;
-    const plain = toPlainText(typed);
+    // Several lines at once are what a program types and no hand, with the tabs they are indented by.
+    const plain = /[\t\n]/.test(text) ? options.toPasted(text, state) : toPlainText(typed);
 
     if (view.composing || plain === typed) {
       return false;

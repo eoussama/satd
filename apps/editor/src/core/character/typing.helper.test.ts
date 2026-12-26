@@ -165,6 +165,16 @@ describe("what is typed in a field", () => {
     expect(field.selectionStart).toBe(3);
   });
 
+  it("should stay two spaces where the system selects the first to put a full stop and a space in its place", () => {
+    const field = make("<textarea></textarea>", "a ");
+
+    field.setSelectionRange(1, 2);
+    enter(field, "insertText", ". ");
+
+    expect(field.value).toBe("a  ");
+    expect(field.selectionStart).toBe(3);
+  });
+
   it("should still be a full stop when one is typed before a space", () => {
     const field = make("<textarea></textarea>", "a b");
 
