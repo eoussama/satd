@@ -41,7 +41,7 @@ function SpritePicker(props: ISpritePickerProps): JSX.Element | null {
         Pick a sprite
       </DialogTrigger>
 
-      <DialogContent finalFocus={findFocus} className="flex h-[34rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[46rem]">
+      <DialogContent finalFocus={findFocus} className="flex h-[34rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[min(46rem,calc(100%-2rem))]">
         <div className="flex h-12 shrink-0 flex-col justify-center border-b px-4">
           <DialogTitle>Pick a sprite</DialogTitle>
           <DialogDescription className="sr-only">The sprite libraries of your game and of your custom models, and the textures each holds.</DialogDescription>

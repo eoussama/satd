@@ -60,7 +60,7 @@ function SettingsDialog(): JSX.Element {
 
   return (
     <Dialog open={open} onOpenChange={next => next ? openSettings() : closeSettings()}>
-      <DialogContent className="flex h-[36rem] gap-0 dialog-parts p-0 sm:max-w-[46rem]">
+      <DialogContent className="flex h-[36rem] gap-0 dialog-parts p-0 sm:max-w-[min(46rem,calc(100%-2rem))]">
         <Tabs orientation="vertical" value={section} className="min-w-0 flex-1 flex-row max-sm:flex-col" onValueChange={(value: TSettingsSection) => showSection(value)}>
           <div className="flex w-44 shrink-0 flex-col gap-2 border-r bg-panel p-2 max-sm:w-full max-sm:border-r-0 max-sm:border-b">
             <DialogTitle className="flex h-7 items-center px-2">Settings</DialogTitle>
