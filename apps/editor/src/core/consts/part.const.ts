@@ -41,6 +41,12 @@ export const CATALOG_PART = createPart(async () => {
 
 /**
  * @description
+ * What paints the game view, with the renderer it paints on the graphics card with
+ */
+export const GAME_VIEW_PART = createPart(async () => import("../stage/game-painter.helper.ts"));
+
+/**
+ * @description
  * What the sections of the settings show
  */
 export const SETTINGS_PART = createPart(async () => import("../../components/settings/settings-section/SettingsSection.tsx"));
@@ -113,6 +119,7 @@ export const READER_PART = createPart(async () => import("../import/reading.help
 export const PARTS: ReadonlyArray<IPart<object>> = [
   CATALOG_PART,
   SETTINGS_PART,
+  GAME_VIEW_PART,
   MODELS_PART,
   SPRITES_PART,
   WRITER_PART,

@@ -6,7 +6,7 @@ import type { IFakeGl } from "../../test/webgl.ts";
 import type { IRenderer } from "../types/renderer.type.ts";
 
 import { createTextDraw, EFont } from "@satd/model";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -17,6 +17,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { getRecording, giveWebgl } from "../../test/context.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { createFakeGl } from "../../test/webgl.ts";
+import { GAME_VIEW_PART } from "../consts/part.const.ts";
 import { addTextDraw, renameDocument } from "../document/document.helper.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
@@ -182,6 +183,8 @@ function words(layer: "content" | "overlay"): Array<unknown> {
 }
 
 describe("the renderer of the stage", () => {
+  beforeAll(async () => void await GAME_VIEW_PART.load());
+
   beforeEach(() => {
     frames = [];
     FakeResizeObserver.instances = [];
@@ -589,6 +592,42 @@ describe("the renderer of the stage", () => {
 
       expect(useViewStore.getState().webgl).toBe(true);
       expect(canvas("game").style.visibility).toBe("hidden");
+    });
+
+    it("should make what paints it once files of the game are known, when what makes it was not loaded by then", async () => {
+      let arrive: () => void = () => {};
+      const painters = GAME_VIEW_PART.get();
+      const get = vi.spyOn(GAME_VIEW_PART, "get").mockReturnValue(null);
+      const load = vi.spyOn(GAME_VIEW_PART, "load").mockReturnValue(new Promise(resolve => void (arrive = () => {
+        get.mockReturnValue(painters);
+        resolve([null, painters!]);
+      })));
+
+      renderer.dispose();
+      fake = createFakeGl();
+      giveWebgl(fake.gl);
+      renderer = createRenderer(container);
+      observer().measure(944, 834);
+
+      expect(load).not.toHaveBeenCalled();
+
+      useDocumentStore.getState().change("Add", document => addTextDraw(document, sprite));
+      useGameStore.getState().take(TEST_REPORT);
+      runFrames();
+
+      expect(load).toHaveBeenCalledOnce();
+      expect(canvas("game").style.visibility).toBe("hidden");
+      expect(words("content")).toContain("Logo");
+
+      arrive();
+      await vi.waitFor(() => expect(frames).not.toHaveLength(0));
+      runFrames();
+
+      expect(canvas("game").style.visibility).toBe("visible");
+      expect(useViewStore.getState().painting).toBe(true);
+
+      get.mockRestore();
+      load.mockRestore();
     });
 
     it("should have the browser show the pixels of the game view as they are, never two of them blended into one", () => {

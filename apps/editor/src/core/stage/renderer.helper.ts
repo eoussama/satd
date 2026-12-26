@@ -14,12 +14,13 @@ import { usePictureStore } from "../../state/picture.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { askForPart } from "../app/ask.helper.ts";
+import { GAME_VIEW_PART } from "../consts/part.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getViewMode } from "../view/mode.helper.ts";
 import { createContentPainter } from "./content-painter.helper.ts";
 import { findStale } from "./frame.helper.ts";
-import { createGamePainter } from "./game-painter.helper.ts";
 import { createOutlinePainter } from "./outline-painter.helper.ts";
 import { paintOverlay } from "./overlay-painter.helper.ts";
 import { readStageTheme } from "./theme.helper.ts";
@@ -81,7 +82,8 @@ function readPixels(size: ISize, exact: TNullable<ISize>, ratio: number): ISize 
  *
  * - The content: what surrounds the game's screen and the screen itself, and in the outline view the TextDraws in outline.
  * - The game: the TextDraws as the game draws them, painted on the graphics card. It shows in the game view alone,
- *   and is see-through around the game's screen. A browser without WebGL2 has no use for it, and the view store is told so.
+ *   and is see-through around the game's screen. What paints it is made once files of the game are known, and loaded then
+ *   unless it is there: without them there is nothing to paint it with. A browser without WebGL2 has no use for it, and the view store is told so.
  * - The overlay: the grid, the rulers, the frames of the TextDraws that are selected or pointed at with the handles of the one
  *   that can be resized, what a drag shows, and in the game view the outlines of the TextDraws the game view has no pixels for.
  *
@@ -129,8 +131,9 @@ export function createRenderer(container: HTMLElement): IRenderer {
     canvas.classList.add("pointer-events-none");
   }
 
-  // The game view shows only while it is the view and has painted. It is made further down, once what it calls is there.
+  // The game view shows only while it is the view and has painted.
   let graphics: TNullable<IGamePainter> = null;
+  let isPrepared = false;
 
   game.style.visibility = "hidden";
 
@@ -331,7 +334,32 @@ export function createRenderer(container: HTMLElement): IRenderer {
     observer.observe(container);
   }
 
+  /**
+   * @description
+   * Make what paints the game view, once files of the game are known and what makes it is loaded, which it is then.
+   * A browser without WebGL2 gives it nothing to paint with, and the view store is told so.
+   */
+  const prepareGame = (): void => {
+    const painters = GAME_VIEW_PART.get();
+
+    if (disposed || isPrepared || useGameStore.getState().game === null) {
+      return;
+    }
+
+    if (painters === null) {
+      void askForPart(GAME_VIEW_PART, "The game view").then(loaded => loaded !== null && prepareGame());
+
+      return;
+    }
+
+    isPrepared = true;
+    graphics = painters.createGamePainter(game, repaint);
+    useViewStore.getState().setWebgl(graphics !== null);
+    repaint();
+  };
+
   const unsubscribes = [
+    useGameStore.subscribe((state, previous) => state.game !== previous.game && prepareGame()),
     useDocumentStore.subscribe(schedule),
     useViewStore.subscribe(schedule),
     useSettingsStore.subscribe(schedule),
@@ -342,10 +370,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     usePictureStore.subscribe(schedule),
   ];
 
-  // A browser without WebGL2 gives the game view nothing to paint with, and the view store is told so.
-  graphics = createGamePainter(game, repaint);
-  useViewStore.getState().setWebgl(graphics !== null);
-
+  prepareGame();
   watch();
   void document.fonts?.ready.then(redraw);
 
