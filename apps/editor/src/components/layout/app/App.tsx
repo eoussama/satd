@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import { TOAST_LIMIT } from "../../../core/consts/toast.const.ts";
 import { toastManager } from "../../../core/toast/toast.helper.ts";
+import { useAnnouncements } from "../../../hooks/announcements.hook.ts";
 import { useApp } from "../../../hooks/app.hook.ts";
 import { useClipboard } from "../../../hooks/clipboard.hook.ts";
 import { useFileDrop } from "../../../hooks/file-drop.hook.ts";
@@ -23,6 +24,7 @@ import SettingsDialog from "../../settings/settings-dialog/SettingsDialog.tsx";
 import SheetPanel from "../../sheet/sheet-panel/SheetPanel.tsx";
 import { ToastProvider } from "../../ui/toast.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
+import Announcer from "../announcer/Announcer.tsx";
 import LayersPanel from "../layers-panel/LayersPanel.tsx";
 import PropertiesPanel from "../properties-panel/PropertiesPanel.tsx";
 import QuestionDialog from "../question-dialog/QuestionDialog.tsx";
@@ -45,7 +47,7 @@ import TopBar from "../top-bar/TopBar.tsx";
  * which the browser keeps to open with no network.
  * Over the frame stand what the editor shows over itself: the settings dialog, the custom models of the project,
  * the dialogs work goes out and comes in through, what says that another window has the project, the question it asks before doing something, the toasts that say what just happened,
- * and what says a file can be dropped while one is dragged.
+ * and what says a file can be dropped while one is dragged. Out of sight stands what a screen reader is told of what changes on the canvas.
  *
  * @returns The rendered editor
  */
@@ -60,6 +62,7 @@ function App(): JSX.Element {
   useWindows();
   useApp();
   useToasts();
+  useAnnouncements();
 
   const dragging = useFileDrop();
 
@@ -87,6 +90,7 @@ function App(): JSX.Element {
         <AwayDialog />
         <QuestionDialog />
         <Toaster />
+        <Announcer />
         <DropOverlay dragging={dragging} />
       </ToastProvider>
     </TooltipProvider>

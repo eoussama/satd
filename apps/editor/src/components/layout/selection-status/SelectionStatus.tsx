@@ -1,47 +1,17 @@
 import type { TNullable } from "@eoussama/core";
-import type { ITextDraw } from "@satd/model";
 import type { JSX } from "react";
 
-import type { IScreenLayout } from "../../../core/types/layout.type.ts";
-
-import { getBounds } from "@satd/snap";
 import { useEffect, useRef } from "react";
 import { getSelectedTextDraws } from "../../../core/document/selection.helper.ts";
 import { readScreenLayout } from "../../../core/layout/screen.helper.ts";
-import { formatSize } from "../../../core/properties/number.helper.ts";
-import { getFrameRect, getResizeFrame } from "../../../core/resize/frame.helper.ts";
-import { getTextDrawBounds } from "../../../core/textdraw/bounds.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
-import { worldToCanvasRect } from "../../../core/view/units.helper.ts";
+import { describeSize } from "../../../core/view/size.helper.ts";
 import { useScreenLayout } from "../../../hooks/screen-layout.hook.ts";
 import { useSelectedTextDraws } from "../../../hooks/selected-textdraws.hook.ts";
 import { followDrag } from "../../../state/stores.helper.ts";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 
 
-
-/**
- * @description
- * Tell how large what is selected is on the game's screen: the one TextDraw by the frame its handles are on,
- * and several by the rectangle around them all
- *
- * @param textdraws - The selected TextDraws
- * @param layout - The layout of the document on the target screen
- * @returns The size in canvas units and in pixels of the target screen, as it is written, or null when nothing is selected
- */
-function describeSize(textdraws: ReadonlyArray<ITextDraw>, layout: IScreenLayout): TNullable<{ readonly units: string; readonly pixels: string }> {
-  const [first] = textdraws;
-  const frame = textdraws.length === 1 && first !== undefined ? getResizeFrame(first, layout) : null;
-  const bounds = frame === null ? getBounds(textdraws.map(textdraw => getTextDrawBounds(textdraw, layout))) : getFrameRect(frame);
-
-  if (bounds === null) {
-    return null;
-  }
-
-  const units = worldToCanvasRect(bounds, layout.screen);
-
-  return { units: `${formatSize(units.width, units.height, 2)} units`, pixels: `${formatSize(bounds.width, bounds.height, 1)} px` };
-}
 
 /**
  * @description
@@ -64,7 +34,7 @@ function SelectionStatus(): TNullable<JSX.Element> {
     const next = describeSize(getSelectedTextDraws(state), readScreenLayout());
 
     if (next !== null && unitsRef.current !== null && pixelsRef.current !== null) {
-      unitsRef.current.textContent = next.units;
+      unitsRef.current.textContent = `${next.units} units`;
       pixelsRef.current.textContent = next.pixels;
     }
   }), []);
@@ -82,7 +52,7 @@ function SelectionStatus(): TNullable<JSX.Element> {
         </p>
       )}
 
-      <p ref={unitsRef} title="Size of the selection, in canvas units" className="shrink-0 text-foreground">{size.units}</p>
+      <p ref={unitsRef} title="Size of the selection, in canvas units" className="shrink-0 text-foreground">{`${size.units} units`}</p>
       <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-border max-xl:hidden" />
       <p ref={pixelsRef} title="Size of the selection, in pixels of the target screen" className="shrink-0 max-xl:hidden">{size.pixels}</p>
     </div>

@@ -1,0 +1,183 @@
+import { createTextDraw, EFont, EIssueCode, EScope, ESeverity } from "@satd/model";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useAnnounceStore } from "../../state/announce.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useIssuesStore } from "../../state/issues.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { ANNOUNCE_REST } from "../consts/announce.const.ts";
+import { giveName } from "../document/rename.helper.ts";
+import { shiftTextDraws } from "../move/move.helper.ts";
+import { watchChanges } from "./watch.helper.ts";
+
+
+
+/**
+ * @description
+ * Make a picture of 64 by 64 units
+ *
+ * @param id - Its id, which is its name too
+ * @param x - Where it is across the canvas
+ * @returns The picture
+ */
+function icon(id: string, x: number): ReturnType<typeof createTextDraw> {
+  return createTextDraw({ id, name: id, font: EFont.SPRITE, text: "hud:radardisc", position: { x, y: 20 }, textSize: { x: 64, y: 64 } });
+}
+
+/**
+ * @description
+ * Read what was said since it was read last, once everything has rested
+ *
+ * @returns The words, or null when nothing was said
+ */
+function hear(): string | null {
+  const { count } = useAnnounceStore.getState();
+
+  vi.advanceTimersByTime(ANNOUNCE_REST);
+
+  return useAnnounceStore.getState().count === count ? null : useAnnounceStore.getState().message;
+}
+
+describe("what a screen reader is told of what changes", () => {
+  let stop: () => void = () => {};
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    useViewStore.getState().setScreen({ width: 640, height: 448 });
+    useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [icon("A", 10), icon("B", 100), icon("C", 200)] }));
+    stop = watchChanges();
+  });
+
+  afterEach(() => {
+    stop();
+    vi.useRealTimers();
+    document.body.innerHTML = "";
+  });
+
+  it("should be what was selected, by its name and its kind, or how many were", () => {
+    useDocumentStore.getState().select(["A"]);
+    expect(hear()).toBe("A selected, sprite");
+
+    useDocumentStore.getState().select(["A", "B"]);
+    expect(hear()).toBe("2 TextDraws selected");
+
+    useDocumentStore.getState().select([]);
+    expect(hear()).toBe("Nothing selected");
+  });
+
+  it("should be where a key that is held led to, once, and not each step on the way", () => {
+    useDocumentStore.getState().select(["A"]);
+    hear();
+
+    for (let step = 0; step < 30; step++) {
+      useDocumentStore.getState().change("Nudge", document => shiftTextDraws(document, ["A"], { x: 1, y: 0 }), "nudge");
+      vi.advanceTimersByTime(30);
+    }
+
+    expect(useAnnounceStore.getState().count).toBe(1);
+    expect(hear()).toBe("Moved to 40, 20");
+    expect(hear()).toBeNull();
+  });
+
+  it("should be how large it is once it is resized, and how many of several were changed", () => {
+    useDocumentStore.getState().select(["A"]);
+    useDocumentStore.getState().change("Resize", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "A" ? { ...textdraw, textSize: { x: 80, y: 64 } } : textdraw) }));
+    expect(hear()).toBe("A selected, sprite. Resized to 80 × 64");
+
+    useDocumentStore.getState().select(["A", "B"]);
+    useDocumentStore.getState().change("Nudge", document => shiftTextDraws(document, ["A", "B"], { x: 0, y: 5 }));
+    expect(hear()).toBe("2 TextDraws selected. 2 TextDraws moved");
+  });
+
+  it("should be the place in the order and the scope that something has now, and otherwise what the step is called", () => {
+    useDocumentStore.getState().select(["A"]);
+    hear();
+    useDocumentStore.getState().change("Bring to front", document => ({ ...document, textdraws: [...document.textdraws.slice(1), document.textdraws[0]!] }));
+    expect(hear()).toBe("Now 1 of 3 from the front");
+
+    useDocumentStore.getState().change("Make per-player", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "A" ? { ...textdraw, scope: EScope.PLAYER } : textdraw) }));
+    expect(hear()).toBe("Now per-player");
+
+    useDocumentStore.getState().change("Change color", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "A" ? { ...textdraw, color: 0xFF0000FF } : textdraw) }));
+    expect(hear()).toBe("Change color");
+  });
+
+  it("should be what was added, deleted, renamed, and taken back or done again", () => {
+    const { change, redo, undo } = useDocumentStore.getState();
+
+    change("Add TextDraw", document => ({ ...document, textdraws: [...document.textdraws, icon("D", 300)] }), null, ["D"]);
+    expect(hear()).toBe("D added, sprite");
+
+    giveName("D", "Dot");
+    expect(hear()).toBe("D renamed to Dot");
+
+    change("Delete", document => ({ ...document, textdraws: document.textdraws.slice(0, 2) }));
+    expect(hear()).toBe("2 TextDraws deleted, 2 left");
+
+    undo();
+    expect(hear()).toBe("Undid delete. 2 TextDraws added");
+
+    redo();
+    expect(hear()).toBe("Redid delete. 2 TextDraws deleted, 2 left");
+  });
+
+  it("should be the project that was opened, and not what it has that the other had not", () => {
+    useDocumentStore.getState().open({ ...useDocumentStore.getState().history.present.state, name: "Speedometer", textdraws: [icon("Z", 1)] });
+
+    expect(hear()).toBe("Speedometer opened, 1 TextDraw");
+  });
+
+  it("should be what is hidden and locked", () => {
+    useDocumentStore.getState().setHidden(["A"], true);
+    expect(hear()).toBe("A hidden");
+
+    useDocumentStore.getState().setHidden(["A"], false);
+    useDocumentStore.getState().setLocked(["A", "B"], true);
+    expect(hear()).toBe("A shown. 2 TextDraws locked");
+  });
+
+  it("should be what is newly wrong, and that nothing is anymore", () => {
+    const issue = { code: EIssueCode.TEXT_TOO_LONG, message: "The text is too long.", severity: ESeverity.ERROR, textdrawId: "A" };
+
+    useIssuesStore.getState().report([issue]);
+    expect(hear()).toBe("Error: The text is too long.");
+
+    useIssuesStore.getState().report([issue, { ...issue, textdrawId: "B" }, { ...issue, textdrawId: "C" }]);
+    expect(hear()).toBe("2 new issues");
+
+    useIssuesStore.getState().report([]);
+    expect(hear()).toBe("No issues");
+  });
+
+  it("should wait for a drag to end", () => {
+    useDocumentStore.getState().select(["A"]);
+    hear();
+    useDocumentStore.getState().beginGesture("Move");
+    useDocumentStore.getState().updateGesture(document => shiftTextDraws(document, ["A"], { x: 5, y: 0 }));
+    expect(hear()).toBeNull();
+
+    useDocumentStore.getState().commitGesture();
+    expect(hear()).toBe("Moved to 15, 20");
+  });
+
+  it("should leave to a field what is changed in it, and to a list what is selected in it, but not a step that is taken back", () => {
+    document.body.innerHTML = "<input><div role='listbox' tabindex='0'></div>";
+    document.querySelector<HTMLElement>("[role=listbox]")?.focus();
+    useDocumentStore.getState().select(["A"]);
+    expect(hear()).toBeNull();
+
+    document.querySelector("input")?.focus();
+    useDocumentStore.getState().change("Move", document => shiftTextDraws(document, ["A"], { x: 5, y: 0 }));
+    expect(hear()).toBeNull();
+
+    useDocumentStore.getState().undo();
+    expect(hear()).toBe("Undid move. Moved to 10, 20");
+  });
+
+  it("should be nothing once the watching stops", () => {
+    useDocumentStore.getState().select(["A"]);
+    stop();
+
+    expect(hear()).toBeNull();
+  });
+});

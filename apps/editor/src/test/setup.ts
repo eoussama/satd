@@ -3,6 +3,7 @@ import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach } from "vitest";
 
 import { DEFAULT_SETTINGS } from "../core/consts/settings.const.ts";
+import { useAnnounceStore } from "../state/announce.state.ts";
 import { useAppStore } from "../state/app.state.ts";
 import { useCursorStore } from "../state/cursor.state.ts";
 import { useCustomStore } from "../state/custom.state.ts";
@@ -41,7 +42,7 @@ beforeEach(() => useModelStore.getState().know(findCatalogModel));
 
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser, nothing known of the editor as an app,
 // an empty document with nothing to undo, the default settings, a view nobody has moved, the pointer off the stage, over no TextDraw and dragging nothing,
-// the layers panel on its list, nothing asked of the properties panel, no issue found, the settings dialog closed, nothing asked,
+// nothing told to a screen reader, the layers panel on its list, nothing asked of the properties panel, no issue found, the settings dialog closed, nothing asked,
 // a project the browser keeps nothing of, exported as every new one is and written as no text and no code yet, no code to import, nothing known of the user's game and of no model preview,
 // no notice sent away, no picture behind the TextDraws, no custom model, and a browser without WebGL2.
 afterEach(() => {
@@ -54,6 +55,7 @@ afterEach(() => {
   useViewStore.setState(useViewStore.getInitialState(), true);
   useCursorStore.setState(useCursorStore.getInitialState(), true);
   useHoverStore.setState(useHoverStore.getInitialState(), true);
+  useAnnounceStore.setState(useAnnounceStore.getInitialState(), true);
   useAppStore.setState(useAppStore.getInitialState(), true);
   useToolStore.setState(useToolStore.getInitialState(), true);
   useLayersStore.setState(useLayersStore.getInitialState(), true);

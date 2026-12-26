@@ -27,7 +27,8 @@ function StatusBar(): JSX.Element {
   return (
     <footer className="box-content flex h-6 shrink-0 items-center justify-between gap-4 border-t bg-panel px-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
       <div className="flex min-w-0 items-center gap-2">
-        <p role="status">{selected > 0 ? `${textdraws}, ${selected} selected` : textdraws}</p>
+        {/* What is selected is told by the announcer, in more words than how many. */}
+        <p role="status" aria-live="off">{selected > 0 ? `${textdraws}, ${selected} selected` : textdraws}</p>
         <IssueCount />
         <SaveStatus />
         <SelectionStatus />

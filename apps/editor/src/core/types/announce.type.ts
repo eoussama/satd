@@ -1,0 +1,36 @@
+import type { IEditorIssue } from "./issue.type.ts";
+import type { IDocumentState } from "./state/document-state.type.ts";
+
+
+
+/**
+ * @description
+ * What the editor is like at one moment, as far as a screen reader is told of what changes
+ */
+export interface IMoment extends Pick<IDocumentState, "hidden" | "history" | "locked" | "selection"> {
+
+  /**
+   * @description
+   * What is wrong with the document
+   */
+  readonly issues: ReadonlyArray<IEditorIssue>;
+}
+
+/**
+ * @description
+ * What has the focus says by itself, and is not to be told again
+ */
+export interface ISaidElsewhere {
+
+  /**
+   * @description
+   * Whether it says what is selected, as the list of layers does
+   */
+  readonly selection: boolean;
+
+  /**
+   * @description
+   * Whether it says what is changed in it, as a field does
+   */
+  readonly edits: boolean;
+}

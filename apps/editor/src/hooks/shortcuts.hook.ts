@@ -1,5 +1,6 @@
 import { useLayoutEffect } from "react";
 
+import { announceCommand } from "../core/announce/command.helper.ts";
 import { runKeyPress, undoesElsewhere } from "../core/commands/shortcut.helper.ts";
 import { getKeymap } from "../core/shortcuts/keymap.helper.ts";
 import { getPlatform } from "../core/utils/platform.ts";
@@ -17,6 +18,7 @@ import { useSettingsStore } from "../state/settings.state.ts";
  * The window hears a press after everything it was pressed on, so whatever handles a key itself comes first.
  * Nothing runs while the editor asks something, or while another window has the project.
  * It listens from before the editor is first painted, so there is no moment when the editor shows and its shortcuts do nothing.
+ * What a shortcut does to the view is told to a screen reader, since the control that shows it does not have the focus.
  * It also keeps the browser's own undo in the field that has the focus, which a browser otherwise takes on to another field.
  */
 export function useShortcuts(): void {
@@ -30,7 +32,11 @@ export function useShortcuts(): void {
     const onKeyDown = (event: KeyboardEvent): void => {
       const keymap = getKeymap(useSettingsStore.getState().settings.shortcuts);
 
-      runKeyPress(event, keymap, getPlatform(), useDialogStore.getState().question !== null || useProjectStore.getState().away !== null);
+      const command = runKeyPress(event, keymap, getPlatform(), useDialogStore.getState().question !== null || useProjectStore.getState().away !== null);
+
+      if (command !== null) {
+        announceCommand(command);
+      }
     };
 
     /**
