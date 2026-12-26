@@ -40,6 +40,7 @@ let stays = 0;
  * and everything typed in one stay in the field is one step.
  *
  * The game has no line break but its own token, so Enter types ~n~, and a line break that is pasted becomes one.
+ * The name of a texture has no lines, and Enter types nothing in it.
  * Under the field stands how many bytes the server is given of the text, of how many the game takes: 799, or 63 for the text of a sprite,
  * which names a texture. The count is shown as an error once it is over.
  * Texts that differ show as Mixed, and typing then gives one text to all.
@@ -50,7 +51,8 @@ let stays = 0;
  * Escape leaves the field, and the keys are the canvas's again.
  *
  * The text of a sprite names a texture of the game. Once files of the user's game are known, sprites are offered
- * the textures to pick from in place of the hint, and picking one is one step. Typing the name still works.
+ * the textures to pick from in place of the hint, and picking one is one step. Typing the name still works, and until then
+ * the hint says how one is written.
  *
  * @param props - The text property props
  * @returns The rendered field and its count
@@ -91,7 +93,8 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
 
   /**
    * @description
-   * Type the token of a line break on Enter, where the caret is, in place of what is selected, and leave the field on Escape
+   * Type the token of a line break on Enter, where the caret is, in place of what is selected, unless the text names textures,
+   * and leave the field on Escape
    *
    * @param event - The key press
    */
@@ -113,6 +116,11 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
     }
 
     event.preventDefault();
+
+    if (sprites) {
+      return;
+    }
+
     field.setRangeText(LINE_BREAK, field.selectionStart, field.selectionEnd, "end");
     apply(field.value);
   };
@@ -140,7 +148,7 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
       <div className="flex items-center justify-between gap-2 text-[0.6875rem] leading-4 text-muted-foreground">
         {pickable
           ? <SpritePicker text={text} onPick={picked => changeSelection(TEXT_FIELD.action, toSetEdit(TEXT_FIELD, picked))} />
-          : <span>Enter types ~n~, a new line</span>}
+          : <span>{sprites ? "Its library and texture, as LD_SPAC:white" : "Enter types ~n~, a new line"}</span>}
 
         <span data-slot="text-length" className={cn("shrink-0 tabular-nums", length !== null && length > limit && "text-destructive")}>
           <span aria-hidden="true">{length === null ? "Mixed" : `${length} / ${limit}`}</span>

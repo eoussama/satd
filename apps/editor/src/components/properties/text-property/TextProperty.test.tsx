@@ -188,6 +188,16 @@ describe("the text property", () => {
     expect(input.value).toBe("Bus~n~ted");
   });
 
+  it("should type nothing on Enter in the name of a texture, which has no lines", () => {
+    useDocumentStore.getState().change("Add sprite", document => addTextDraw(document, createTextDraw({ id: "chip", name: "chip", font: EFont.SPRITE, text: "ld_beat:chit" })));
+
+    const input = field(["chip"]);
+
+    expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
+    expect(input.value).toBe("ld_beat:chit");
+    expect(texts()).toContain("ld_beat:chit");
+  });
+
   it("should put the token in place of what is selected", () => {
     const input = field(["b"]);
 
@@ -317,10 +327,11 @@ describe("the text property", () => {
     });
   });
 
-  it("should offer a sprite nothing to pick from while nothing is known of the game", () => {
+  it("should say how a sprite names its texture while nothing is known of the game to pick from", () => {
     field(["s"]);
 
     expect(screen.queryByRole("button", { name: "Pick a sprite" })).toBeNull();
-    expect(screen.getByText("Enter types ~n~, a new line")).toBeDefined();
+    expect(screen.queryByText("Enter types ~n~, a new line")).toBeNull();
+    expect(screen.getByText("Its library and texture, as LD_SPAC:white")).toBeDefined();
   });
 });
