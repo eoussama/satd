@@ -67,3 +67,9 @@ export const HUD_TOPS = {
   money: { at: 89, raise: 12 },
   stars: { at: 114, raise: 12 },
 } as const;
+
+/**
+ * @description
+ * How much armour a player has to have more than for the bar of it to show
+ */
+export const MIN_ARMOUR = 1;
