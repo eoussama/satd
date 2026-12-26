@@ -29,7 +29,7 @@ function GameProgress(props: IGameProgressProps): JSX.Element {
         aria-valuetext={label}
         className="h-1 overflow-hidden rounded-full bg-muted"
       >
-        <div className="h-full rounded-full bg-primary transition-[width] duration-150 motion-reduce:transition-none" style={{ width: `${share * 100}%` }} />
+        <div className="h-full rounded-full bg-muted-foreground transition-[width] duration-150 motion-reduce:transition-none" style={{ width: `${share * 100}%` }} />
       </div>
 
       <div className="flex items-baseline justify-between gap-4 text-xs text-muted-foreground">
