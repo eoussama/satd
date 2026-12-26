@@ -11,6 +11,7 @@ import { ECommand } from "../enums/command.enum.ts";
 /**
  * @description
  * Open the preview, which has the game's screen as a player sees it over all of the window, or close it when it is open.
+ * It opens something that takes the focus, as a dialog does, and is no switch: the command menu closes for it, and a screen reader is told of what opens.
  * Nothing opens over a drag that goes on, such as that of a TextDraw or of a number over its field.
  * Its shortcut runs while typing: it is one no field has a use for but that of code, which takes it first.
  */
@@ -23,7 +24,6 @@ export const previewCommand: ICommand = {
   whileTyping: true,
   repeats: false,
   isAvailable: () => true,
-  isActive: () => useDialogStore.getState().preview,
   run: () => {
     const { preview, openPreview, closePreview } = useDialogStore.getState();
 

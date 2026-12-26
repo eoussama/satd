@@ -8,12 +8,9 @@ import { previewCommand } from "./preview.command.ts";
 
 describe("the preview command", () => {
   it("should open the preview, and close it when it is open", () => {
-    expect(previewCommand.isActive?.()).toBe(false);
-
     previewCommand.run();
 
     expect(useDialogStore.getState().preview).toBe(true);
-    expect(previewCommand.isActive?.()).toBe(true);
 
     previewCommand.run();
 

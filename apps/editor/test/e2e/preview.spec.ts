@@ -414,7 +414,7 @@ test.describe("the preview", () => {
     expect(JSON.parse(await readFile(await download.path(), "utf8"))).toMatchObject({ editor: { hoverColor: 0x0000FFFF } });
   });
 
-  test("opens from the view menu, and is dark in the light look as well", async ({ page }) => {
+  test("opens from the view menu and from the command menu, and is dark in the light look as well", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.getByRole("banner").getByRole("button", { name: "View" }).click();
     await page.getByRole("menuitem", { name: /^Preview/ }).click();
@@ -424,5 +424,11 @@ test.describe("the preview", () => {
     await expect(preview).toBeVisible();
     await expect(preview).toHaveCSS("background-color", "rgb(14, 19, 31)");
     await expect(preview.getByText("Preview", { exact: true }).last()).toHaveCSS("color", "rgb(232, 235, 245)");
+    await preview.getByRole("button", { name: "Back to editing" }).click();
+    await expect(preview).toHaveCount(0);
+    await expect(page.getByRole("banner").getByRole("button", { name: "View" })).toBeFocused();
+
+    await command(page, "preview", /^Preview, View/);
+    await expect(preview.getByRole("group", { name: "The game's screen" })).toBeFocused();
   });
 });
