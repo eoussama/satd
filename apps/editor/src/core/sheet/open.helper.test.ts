@@ -33,6 +33,10 @@ describe("a file of text", () => {
     expect((await readSheetFile({ name: "hud.tds", text: "" }))[1]?.document.textdraws).toEqual([]);
   });
 
+  it("should be refused when it is no text, though something in it looks like a TextDraw", async () => {
+    expect((await readSheetFile({ name: "hud.tds", text: "PNG\0a { }" }))[0]?.message).toBe("It holds no text.");
+  });
+
   it("should be refused for what it is when what reads it could not be loaded", async () => {
     vi.spyOn(engines, "loadEngine").mockResolvedValue(null);
 

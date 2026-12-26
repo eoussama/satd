@@ -26,7 +26,7 @@ export function isSheetFile(name: string): boolean {
  * @description
  * Make a project of a file of text, which keeps the text as it is: its comments, its groups and its named values.
  * The document is called what the text calls it, or else what the file is. A text with things wrong with it is taken all the same,
- * and what is wrong is told where the text shows. One in which nothing can be read is refused.
+ * and what is wrong is told where the text shows. One in which nothing can be read is refused, and so is a file that holds no text.
  *
  * @param file - The file, as it was read
  * @returns A promise that settles with the project, or with an error that says why there is none
@@ -34,6 +34,11 @@ export function isSheetFile(name: string): boolean {
 export async function readSheetFile(file: Pick<IOpenedFile, "name" | "text">): Promise<TResult<Error, IProject>> {
   if (file.text.length > SHEET_MAX_LENGTH) {
     return [new Error("It is too large to be the text of a document."), null];
+  }
+
+  // No text has the character numbered 0. A file that has it is a picture, or something else that only goes by the name of a text.
+  if (file.text.includes("\0")) {
+    return [new Error("It holds no text."), null];
   }
 
   const engine = await loadEngine();
