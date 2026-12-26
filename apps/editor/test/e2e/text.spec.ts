@@ -235,6 +235,38 @@ test.describe("the document as text", () => {
     await expect(panel(page).getByRole("button", { name: "No problems" })).toBeVisible();
   });
 
+  test("keeps the line that is typed in view as the problems open over it, and takes back the first thing that was typed", async ({ page }) => {
+    const source = `@name "Long";\n\n${Array.from({ length: 60 }, (_, index) => `t${index} { shadow: 1; }\n`).join("")}`;
+    const caret = page.locator("[data-slot=sheet-field] .cm-cursor-primary");
+
+    await openFile(page, { name: "long.tds", mimeType: "text/plain", buffer: Buffer.from(source) });
+    await expect(line(page, "t0 {")).toBeVisible();
+    expect(await readSteps(page)).toBe(0);
+
+    // A brace that is deleted is not a step yet, and is what the undo is for.
+    await line(page, "t3 {").click();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Delete");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(() => readText(page)).toBe(source);
+    expect(await readTextDraws(page)).toHaveLength(60);
+
+    const { x, y, height } = (await page.locator("[data-slot=sheet-field]").boundingBox())!;
+
+    await page.mouse.click(x + 120, y + height - 14);
+    await page.keyboard.press("End");
+    await page.keyboard.type(" foo");
+    await expect(panel(page).getByRole("button", { name: "1 problem" })).toBeVisible();
+    await expect.poll(async () => {
+      const [mark, field] = [await caret.boundingBox(), await page.locator("[data-slot=sheet-field]").boundingBox()];
+
+      return mark !== null && field !== null && field.height < height && mark.y + mark.height <= field.y + field.height;
+    }).toBe(true);
+  });
+
   test("is written where it belongs by what is done on the canvas, and undone with it from either side", async ({ page }) => {
     await write(page);
     await page.keyboard.press("Escape");
