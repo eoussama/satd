@@ -44,7 +44,7 @@ import SpriteGrid from "../sprite-grid/SpriteGrid.tsx";
  * @returns The rendered browser
  */
 function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
-  const { shelves, text, onPick } = props;
+  const { shelves, text, onPick, onHold } = props;
   const inputRef = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState("");
   const [chosen, setChosen] = useState<TNullable<string>>(() => isMixed(text) ? null : findSpriteShelf(text, shelves));
@@ -95,7 +95,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
   };
 
   return (
-    <div data-slot="sprite-browser" className="flex min-h-0 flex-1 flex-col">
+    <div data-slot="sprite-browser" className="@container flex min-h-0 flex-1 flex-col">
       <p aria-live="polite" className="sr-only">{!searching && (active === null ? "No library and no texture matches" : `${active.title}: ${count}`)}</p>
 
       <div className="relative flex items-center border-b p-2">
@@ -139,8 +139,8 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 max-sm:h-96 max-sm:flex-none max-sm:flex-col">
-        <nav aria-label="Libraries" className="flex w-44 shrink-0 max-sm:h-28 max-sm:w-full max-sm:border-r-0 max-sm:border-b scroll-p-2 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2">
+      <div className="flex min-h-0 flex-1 @max-[37rem]:flex-col max-sm:in-data-[slot=dialog-content]:h-96 max-sm:in-data-[slot=dialog-content]:flex-none">
+        <nav aria-label="Libraries" className="flex w-44 shrink-0 scroll-p-2 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2 @max-[37rem]:h-28 @max-[37rem]:w-full @max-[37rem]:border-r-0 @max-[37rem]:border-b">
           {listed.map(([shelf, found]) => (
             <button
               key={shelf.id}
@@ -167,7 +167,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
             </div>
           )}
 
-          {active !== null && sprites.length > 0 && <SpriteGrid title={active.title} sprites={sprites} text={text} onPick={onPick} />}
+          {active !== null && sprites.length > 0 && <SpriteGrid title={active.title} sprites={sprites} text={text} onPick={onPick} onHold={onHold} />}
 
           {active === null && !searching && <p className="p-2 text-xs text-muted-foreground">No library and no texture matches.</p>}
           {active !== null && !isKnown(active) && <p role="status" className="p-2 text-xs text-muted-foreground">{`Reading ${active.title}`}</p>}

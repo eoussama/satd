@@ -2,7 +2,7 @@ import type { JSX } from "react";
 
 import type { TSheetTab } from "../../../core/enums/sheet-tab.enum.ts";
 
-import { Copy, Download, MessageSquareText } from "lucide-react";
+import { Copy, Download, MessageSquareText, X } from "lucide-react";
 import { useId } from "react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
@@ -20,11 +20,11 @@ import SheetTabs from "../sheet-tabs/SheetTabs.tsx";
 
 /**
  * @description
- * The panel between the layers and the stage that shows the document as text, with two tabs in its header:
+ * The panel between the stage and the properties that shows the document as text, with two tabs in its header:
  * the text, in which the document can be edited, and the Pawn code it is exported as, which follows it.
  * The tab shown is the one the settings say, so that a command can show the one it is of, and the panel opens on the one it was left on.
  * What the header offers is of the tab: both are copied and saved as a file there, the code has its options,
- * and the text the guide that tells an AI chat how to write one.
+ * and the text the guide that tells an AI chat how to write one. At its end is what closes the panel.
  *
  * @returns The rendered panel, or nothing while it is collapsed
  */
@@ -49,17 +49,21 @@ function SheetPanel(): JSX.Element {
           {tab === ESheetTab.PAWN && <PawnSettingsButton />}
 
           {tab === ESheetTab.TEXT && (
-            <CommandButton command={ECommand.COPY_GUIDE} small align={ESide.LEFT}>
+            <CommandButton command={ECommand.COPY_GUIDE} small align={ESide.RIGHT}>
               <MessageSquareText />
             </CommandButton>
           )}
 
-          <CommandButton key={copies} command={copies} small align={ESide.LEFT}>
+          <CommandButton key={copies} command={copies} small align={ESide.RIGHT}>
             <Copy />
           </CommandButton>
 
-          <CommandButton key={saves} command={saves} small align={ESide.LEFT}>
+          <CommandButton key={saves} command={saves} small align={ESide.RIGHT}>
             <Download />
+          </CommandButton>
+
+          <CommandButton command={ECommand.TOGGLE_SHEET} small toggles={false} align={ESide.RIGHT}>
+            <X />
           </CommandButton>
         </>
       )}

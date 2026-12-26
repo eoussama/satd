@@ -5,7 +5,9 @@ import { TAB_PANEL_ID } from "../../../core/consts/tab.const.ts";
 import { EAway } from "../../../core/enums/away.enum.ts";
 import { keepProject } from "../../../core/project/autosave.helper.ts";
 import { closeDatabase } from "../../../core/storage/database.helper.ts";
+import { pinTab } from "../../../core/tabs/pin.helper.ts";
 import { watchKeyboard } from "../../../core/utils/keyboard.ts";
+import { useAnnounceStore } from "../../../state/announce.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { useTabsStore } from "../../../state/tabs.state.ts";
@@ -174,19 +176,46 @@ describe("the strip of tabs", () => {
     expect(readOnTab()).toBe("one");
   });
 
-  it("should keep the tabs as wide as they are until the pointer leaves, so that the next cross is where the last one was", async () => {
+  it("should have the one that takes the place of a closed one as wide until the pointer leaves, so that the next cross is where the last one was", async () => {
     await mount();
 
-    const width = (): string => screen.getByRole("tablist").style.getPropertyValue("--tab-width");
-
-    expect(width()).toBe("180px");
+    const width = (): string => tab("three").style.getPropertyValue("--tab-width");
 
     fireEvent.click(cross("two"));
-    expect(width()).toBe("100px");
-
     await vi.waitFor(() => expect(readTabNames()).toEqual(["one", "three"]));
+
+    expect(width()).toBe("100px");
+    expect(tab("one").style.getPropertyValue("--tab-width")).toBe("");
+
     fireEvent.pointerLeave(document.querySelector("[data-slot=tab-scroller]")!);
-    expect(width()).toBe("180px");
+    expect(width()).toBe("");
+  });
+
+  it("should be there for one project as well, whose cross leaves an empty one", async () => {
+    await openTabs("one");
+    render(<TooltipProvider><TabStrip /></TooltipProvider>);
+
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
+
+    fireEvent.click(cross("one"));
+    await vi.waitFor(() => expect(readTabNames()).toEqual(["Untitled"]));
+  });
+
+  it("should have a pinned one stand first with a pin in place of its cross, say it is, and keep it from the middle button and the Delete key", async () => {
+    await mount();
+    act(() => pinTab("three", true));
+
+    expect(screen.getAllByRole("tab").map(element => element.textContent)).toEqual(["three", "one", "two"]);
+    expect(screen.getByRole("tab", { name: "three, pinned" }).querySelector("[data-slot=tab-pin]")).not.toBeNull();
+    expect(cross("three")).toBeNull();
+
+    fireEvent.mouseDown(tab("three"), { button: 1 });
+    fireEvent.mouseUp(tab("three"), { button: 1 });
+    act(() => tab("three").focus());
+    press("Delete");
+
+    expect(readTabNames()).toEqual(["three", "one", "two"]);
+    expect(useAnnounceStore.getState().asked?.text).toBe("It is pinned, and unpinned first");
   });
 
   describe("dragged", () => {
@@ -355,17 +384,21 @@ describe("the strip of tabs", () => {
       fireEvent.contextMenu(tab("two"), { button: 2, clientX: 150, clientY: 10 });
 
       expect((await screen.findAllByRole("menuitem")).map(item => item.textContent)).toEqual([
-        "Rename",
+        "Pin",
+        "RenameF2",
         "Duplicate",
-        "Move tab left",
-        "Move tab right",
-        "Close projectAlt+Shift+W",
-        "Close other projects",
-        "Reopen closed projectAlt+Shift+Z",
+        "Move left",
+        "Move right",
+        "CloseAlt+Shift+W",
+        "Close all others",
+        "Close all to the left",
+        "Close all to the right",
+        "Close all saved",
+        "Reopen closedAlt+Shift+Z",
       ]);
       expect(readOnTab()).toBe("two");
 
-      fireEvent.click(screen.getByRole("menuitem", { name: "Move tab left" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Move left" }));
       expect(readTabNames()).toEqual(["two", "one", "three"]);
     });
 
@@ -373,8 +406,24 @@ describe("the strip of tabs", () => {
       await mount();
       fireEvent.touchStart(tab("two"), { touches: [{ clientX: 150, clientY: 10 }] });
 
-      expect(await screen.findByRole("menuitem", { name: "Move tab left" })).toBeDefined();
+      expect(await screen.findByRole("menuitem", { name: "Move left" })).toBeDefined();
       expect(readOnTab()).toBe("two");
+    });
+
+    it("should pin the tab and unpin it, and leave what cannot be done at rest", async () => {
+      await mount();
+      fireEvent.contextMenu(tab("three"), { button: 2, clientX: 250, clientY: 10 });
+
+      expect((await screen.findByRole("menuitem", { name: "Close all to the right" })).getAttribute("aria-disabled")).toBe("true");
+
+      fireEvent.click(screen.getByRole("menuitem", { name: "Pin" }));
+      expect(readTabNames()).toEqual(["three", "one", "two"]);
+
+      fireEvent.contextMenu(tab("three"), { button: 2, clientX: 50, clientY: 10 });
+      expect((await screen.findByRole("menuitem", { name: /^CloseAlt/ })).getAttribute("aria-disabled")).toBe("true");
+
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Unpin" }));
+      expect(useTabsStore.getState().tabs.some(({ isPinned }) => isPinned)).toBe(false);
     });
 
     it("should be none beside the tabs", async () => {

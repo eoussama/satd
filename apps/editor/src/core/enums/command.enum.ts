@@ -31,6 +31,24 @@ export const ECommand = {
 
   /**
    * @description
+   * Close the tabs before the one that is on
+   */
+  CLOSE_LEFT: "file.close-left",
+
+  /**
+   * @description
+   * Close the tabs behind the one that is on
+   */
+  CLOSE_RIGHT: "file.close-right",
+
+  /**
+   * @description
+   * Close the tabs that lose nothing by it
+   */
+  CLOSE_SAVED: "file.close-saved",
+
+  /**
+   * @description
    * Open the project again whose tab was closed last
    */
   REOPEN_PROJECT: "file.reopen",
@@ -652,6 +670,12 @@ export const ECommand = {
    * Put the tab that is on after the one at its right
    */
   MOVE_TAB_RIGHT: "view.move-tab-right",
+
+  /**
+   * @description
+   * Pin the tab that is on, or unpin it
+   */
+  PIN_TAB: "view.pin-tab",
 
   /**
    * @description

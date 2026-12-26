@@ -69,7 +69,7 @@ function readNumber(query: string): TNullable<number> {
  * @returns The rendered browser
  */
 function ModelBrowser(props: IModelBrowserProps): JSX.Element {
-  const { value, shelves: only, onPick, onCustoms } = props;
+  const { value, shelves: only, onPick, onHold, onCustoms } = props;
   const inputRef = useRef<HTMLInputElement>(null);
   const names = useModelStore(state => state.names);
   const reach = useGameStore(state => state.game?.archives ?? null);
@@ -135,7 +135,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
   };
 
   return (
-    <div data-slot="model-browser" className="flex min-h-0 flex-1 flex-col">
+    <div data-slot="model-browser" className="@container flex min-h-0 flex-1 flex-col">
       <div className="relative flex items-center border-b p-2">
         <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
 
@@ -189,8 +189,8 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 max-sm:h-96 max-sm:flex-none max-sm:flex-col">
-        <div className="flex w-44 shrink-0 flex-col border-r bg-panel max-sm:h-36 max-sm:w-full max-sm:border-r-0 max-sm:border-b">
+      <div className="flex min-h-0 flex-1 @max-[37rem]:flex-col max-sm:in-data-[slot=dialog-content]:h-96 max-sm:in-data-[slot=dialog-content]:flex-none">
+        <div className="flex w-44 shrink-0 flex-col border-r bg-panel @max-[37rem]:h-36 @max-[37rem]:w-full @max-[37rem]:border-r-0 @max-[37rem]:border-b">
           <nav aria-label="Kinds of model" className="flex min-h-0 flex-1 scroll-p-2 flex-col gap-0.5 overflow-y-auto p-2">
             {found.map(shelf => (
               <button
@@ -227,7 +227,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
                 {number !== null && <Button variant="outline" size="sm" onClick={() => onPick(number)}>{`Use ${number} all the same`}</Button>}
               </div>
             )
-          : <ModelGrid key={active.id} title={active.title} models={active.models} value={value} onPick={onPick} />}
+          : <ModelGrid key={active.id} title={active.title} models={active.models} value={value} onPick={onPick} onHold={onHold} />}
       </div>
 
       <p className="flex h-7 shrink-0 items-center justify-between gap-3 border-t px-3 text-[0.6875rem] text-muted-foreground">

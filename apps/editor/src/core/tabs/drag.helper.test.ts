@@ -6,6 +6,7 @@ import { openTabs, readTabNames } from "../../test/tabs.ts";
 import { keepProject } from "../project/autosave.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { dragTab } from "./drag.helper.ts";
+import { pinTab } from "./pin.helper.ts";
 
 
 
@@ -110,5 +111,40 @@ describe("dragging a tab", () => {
     point("pointerup", 150);
 
     expect(readTabNames()).toEqual(["one", "two", "three", "four"]);
+  });
+
+  it("should pass a tab once it covers half of it, however wide each is", () => {
+    // The second is three times as wide, and the others stand further for it.
+    Array.from(list.children).forEach((tab, index) => {
+      tab.getBoundingClientRect = () => new DOMRect(index < 2 ? index * WIDTH : (index + 2) * WIDTH, 0, index === 1 ? 3 * WIDTH : WIDTH, 33);
+    });
+    list.getBoundingClientRect = () => new DOMRect(0, 0, WIDTH * 7, 33);
+
+    press(0);
+    point("pointermove", 190);
+    expect((list.children[1] as HTMLElement).style.transform).toBe("");
+
+    point("pointermove", 210);
+    expect((list.children[1] as HTMLElement).style.transform).toBe("translateX(-100px)");
+
+    point("pointerup", 210);
+    expect(readTabNames()).toEqual(["two", "one", "three", "four", "five"]);
+  });
+
+  it("should keep a tab that is not pinned behind those that are, and a pinned one among them", () => {
+    pinTab("one", true);
+    pinTab("two", true);
+
+    press(3);
+    point("pointermove", 10);
+    expect((list.children[3] as HTMLElement).style.transform).toBe("translateX(-100px)");
+    point("pointerup", 10);
+    expect(readTabNames()).toEqual(["one", "two", "four", "three", "five"]);
+
+    press(0);
+    point("pointermove", 400);
+    expect((list.children[0] as HTMLElement).style.transform).toBe("translateX(100px)");
+    point("pointerup", 400);
+    expect(readTabNames()).toEqual(["two", "one", "four", "three", "five"]);
   });
 });

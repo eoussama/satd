@@ -10,7 +10,7 @@ import { DropdownMenuLinkItem, DropdownMenuSub, DropdownMenuSubContent, Dropdown
 
 /**
  * @description
- * The submenu of the document menu with the ways to support the author of the editor: a tip, or a sponsorship on GitHub.
+ * The submenu of the File menu with the ways to support the author of the editor: a tip, or a sponsorship on GitHub.
  * Each opens in a tab of its own. The about section of the settings has the same two.
  *
  * @returns The rendered submenu

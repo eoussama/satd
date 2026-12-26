@@ -3,7 +3,7 @@ import type { THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
 import type { TTextDrawKind } from "../../enums/textdraw-kind.enum.ts";
-import type { IDragView } from "../tool.type.ts";
+import type { ICarried, IDragView, IPicked, TPickedKind } from "../tool.type.ts";
 import type { IDocumentState } from "./document-state.type.ts";
 
 
@@ -20,6 +20,24 @@ export interface IToolState {
    * The kind of TextDraw the next drag or click on the canvas draws, or null while a press selects, moves and resizes
    */
   tool: TNullable<TTextDrawKind>;
+
+  /**
+   * @description
+   * What was picked last for the tools that draw a sprite and a model preview, which is what they draw
+   */
+  picked: IPicked;
+
+  /**
+   * @description
+   * The kind whose picker is open beside the toolbox, or null while none is
+   */
+  picker: TNullable<TPickedKind>;
+
+  /**
+   * @description
+   * What the pointer carries from the toolbox or out of a picker, or null while it carries nothing
+   */
+  carried: TNullable<ICarried>;
 
   /**
    * @description
@@ -70,11 +88,35 @@ export interface IToolState {
 
   /**
    * @description
-   * Take up a tool that draws, or put it down
+   * Take up a tool that draws, or put it down. The picker of any other closes with that.
    *
    * @param tool - The kind of TextDraw it draws, or null to put down the one that is taken up
    */
   take: (tool: TNullable<TTextDrawKind>) => void;
+
+  /**
+   * @description
+   * Take what was picked for a tool, which it draws from then on
+   *
+   * @param picked - What was picked
+   */
+  pick: (picked: Partial<IPicked>) => void;
+
+  /**
+   * @description
+   * Open the picker of a tool beside the toolbox, or close the one that is open
+   *
+   * @param kind - The kind it picks for, or null to close it
+   */
+  openPicker: (kind: TNullable<TPickedKind>) => void;
+
+  /**
+   * @description
+   * Take what the pointer carries, or that it carries nothing anymore
+   *
+   * @param carried - What it carries, or null
+   */
+  carry: (carried: TNullable<ICarried>) => void;
 
   /**
    * @description

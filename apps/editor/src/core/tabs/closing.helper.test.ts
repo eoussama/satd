@@ -27,7 +27,7 @@ import { keepTie, toProjectFile } from "../project/tie.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { writeProject } from "../storage/projects.helper.ts";
 import { isHeld, releaseProject } from "../window/hold.helper.ts";
-import { canCloseTab, closeOtherTabs, closeTab, reopenTab } from "./closing.helper.ts";
+import { canCloseTab, closeSavedTabs, closeTab, closeTabs, listBeside, listSaved, reopenTab } from "./closing.helper.ts";
 import { goToTab } from "./going.helper.ts";
 import { findWork } from "./work.helper.ts";
 
@@ -132,19 +132,90 @@ describe("closing a tab", () => {
     addToTab("b");
     await goToTab("three");
 
-    const closing = closeOtherTabs();
+    const closing = closeTabs(listBeside(() => true));
 
     await reply("Save the changes to hud.satd.json?", EAnswer.CANCEL);
     await closing;
 
     expect(readTabNames()).toEqual(["two", "three"]);
 
-    const again = closeOtherTabs();
+    const again = closeTabs(listBeside(() => true));
 
     await reply("Save the changes to hud.satd.json?", EAnswer.ALTERNATIVE);
     await again;
 
     expect(readTabNames()).toEqual(["three"]);
+  });
+
+  it("should close those on either side of the one that is on, each in the order they stand", async () => {
+    await goToTab("two");
+
+    expect(listBeside((place, on) => place < on)).toEqual(["one"]);
+    expect(listBeside((place, on) => place > on)).toEqual(["three"]);
+
+    await closeTabs(listBeside((place, on) => place > on));
+
+    expect(readTabNames()).toEqual(["one", "two"]);
+  });
+
+  it("should leave a pinned one where it is, whatever closes the others, until it is unpinned", async () => {
+    pinTab("two", true);
+
+    expect(canCloseTab("two")).toBe(false);
+    await expect(closeTab("two")).resolves.toBe(false);
+
+    await closeTabs(listBeside(() => true));
+
+    expect(readTabNames()).toEqual(["two", "one"]);
+
+    await goToTab("two");
+
+    expect(canCloseTab()).toBe(false);
+
+    pinTab("two", false);
+    await closeTab("two");
+
+    expect(readTabNames()).toEqual(["one"]);
+  });
+
+  describe("those that are saved", () => {
+    it("should be closed without a question, the one that is on last, and those left alone that one would be asked for", async () => {
+      await goToTab("two");
+      useProjectStore.getState().attach(createProjectFile());
+      addToTab("b");
+      await goToTab("one");
+
+      expect(listSaved()).toEqual(["three", "one"]);
+
+      await closeSavedTabs();
+
+      expect(useDialogStore.getState().question).toBeNull();
+      expect(readTabNames()).toEqual(["two"]);
+      expect(readOnTab()).toBe("two");
+    });
+
+    it("should be those too whose last change the browser is about to keep, which is kept first", async () => {
+      addToTab("b");
+
+      expect(listSaved()).toContain("one");
+
+      await closeSavedTabs();
+
+      expect(countKept(fake, "one")).toBe(2);
+      expect(readTabNames()).toEqual(["Untitled"]);
+    });
+
+    it("should be none of the pinned ones, and nothing where only an empty project is open", async () => {
+      ["one", "two", "three"].forEach(id => pinTab(id, true));
+
+      expect(listSaved()).toEqual([]);
+
+      ["one", "two", "three"].forEach(id => pinTab(id, false));
+      await closeSavedTabs();
+
+      expect(readTabNames()).toEqual(["Untitled"]);
+      expect(listSaved()).toEqual([]);
+    });
   });
 
   it("should pass over one that can no longer be read as it looks for what to show", async () => {
@@ -270,7 +341,7 @@ describe("closing a tab", () => {
 
   it("should give one back that was asked for of other windows as its tab was closed", async () => {
     await writeProject("four", createProject(createDocument({ name: "four" })), 2000);
-    useTabsStore.getState().arrange([...useTabsStore.getState().tabs, { id: "four", name: "four", work: null, isAway: true, isBehind: false, isNew: false }]);
+    useTabsStore.getState().arrange([...useTabsStore.getState().tabs, { id: "four", name: "four", work: null, isAway: true, isBehind: false, isNew: false, isPinned: false }]);
 
     const going = goToTab("four");
 
