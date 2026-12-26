@@ -48,7 +48,9 @@ function EdgeSection(props: ITextDrawsProps): JSX.Element {
   return (
     <PropertySection title="Outline and shadow" ignored={reason}>
       <PropertyRow label="Size" note={showIgnored && unread !== null && <IgnoredMark subject="Shadow" reason={unread} />}>
-        <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.outline} title="Outline size" />
+        <PropertyPart ignored={null}>
+          <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.outline} title="Outline size" />
+        </PropertyPart>
 
         <PropertyPart ignored={unread}>
           <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.shadow} title="Shadow size" />

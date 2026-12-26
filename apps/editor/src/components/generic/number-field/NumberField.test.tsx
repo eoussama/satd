@@ -123,6 +123,30 @@ describe("the number field", () => {
       expect([input.getAttribute("aria-valuetext"), input.getAttribute("aria-valuenow")]).toEqual(["Mixed", null]);
     });
 
+    it("should ask for as much room as the number takes, and more for a longer one, also while it is typed", () => {
+      const input = field({ value: 12 });
+      const short = Number.parseFloat(input.style.flexBasis.slice("calc(".length));
+
+      type(input, "-135");
+
+      expect(Number.parseFloat(input.style.flexBasis.slice("calc(".length))).toBeCloseTo(short * 2, 6);
+    });
+
+    it("should have a number that is cut whole in its tooltip, and none for one that is not", () => {
+      const input = field({ value: -135.25 });
+
+      Object.defineProperty(input, "clientWidth", { value: 30 });
+      Object.defineProperty(input, "scrollWidth", { value: 50, configurable: true });
+      fireEvent.pointerEnter(input);
+
+      expect(input.title).toBe("-135.25");
+
+      Object.defineProperty(input, "scrollWidth", { value: 30 });
+      fireEvent.pointerEnter(input);
+
+      expect(input.title).toBe("");
+    });
+
     it("should follow the number", () => {
       const { rerender } = render(<NumberField label="X" title="Position X" value={1} step={1} onSet={onSet} onStep={onStep} onScrubStart={onScrubStart} onScrub={onScrub} onScrubEnd={onScrubEnd} />);
 
