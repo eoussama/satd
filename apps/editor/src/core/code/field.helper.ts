@@ -55,6 +55,7 @@ const LOOK: Extension = EditorView.theme({
   ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: `${CODE_LINE_HEIGHT}px`, overscrollBehavior: "contain" },
   ".cm-content": { padding: `${CODE_PADDING}px 0`, caretColor: "var(--foreground)", cursor: "text", userSelect: "text" },
   ".cm-line": { padding: "0 16px 0 6px" },
+  ".cm-picked": { backgroundColor: tint(14), boxShadow: "inset 2px 0 0 var(--primary)" },
   ".cm-placeholder": { color: "var(--muted-foreground)" },
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--foreground)" },
   ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": { backgroundColor: tint(40) },

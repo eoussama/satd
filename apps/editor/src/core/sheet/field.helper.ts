@@ -38,7 +38,6 @@ const LOOK = EditorView.theme({
   ".cm-fault-warning": { textDecorationColor: "var(--warning)" },
   ".cm-lineNumbers .cm-fault-line": { color: "var(--destructive)" },
   ".cm-lineNumbers .cm-fault-line-warning": { color: "var(--warning)" },
-  ".cm-picked": { backgroundColor: "color-mix(in srgb, var(--primary) 14%, transparent)", boxShadow: "inset 2px 0 0 var(--primary)" },
   ".cm-swatch": { position: "relative", display: "inline-block", width: "10px", height: "10px", marginRight: "4px", padding: "0", verticalAlign: "middle", overflow: "hidden", border: "1px solid color-mix(in srgb, var(--foreground) 45%, transparent)", borderRadius: "2px" },
   ".cm-swatch:hover": { borderColor: "var(--foreground)" },
   ".cm-swatch > span": { position: "absolute", inset: "0" },
