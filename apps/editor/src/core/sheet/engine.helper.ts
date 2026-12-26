@@ -64,9 +64,9 @@ export function settleTyping(): void {
  * @returns The text, or null when the user typed none of it: the document can be printed again at any time
  */
 export function readKeptText(): TNullable<string> {
-  const { kept, said, typed } = useSheetStore.getState();
+  const { kept, said } = useSheetStore.getState();
 
-  if (kept === null && typed === null) {
+  if (kept === null && engine?.isTyped() !== true) {
     return null;
   }
 

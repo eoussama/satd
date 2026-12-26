@@ -518,6 +518,33 @@ describe("the text and the document", () => {
       expect(text()).toBe(SOURCE.replace("  back { use-box: true; }\n", ""));
     });
 
+    it("should still have what was typed and undone, for a redo to bring back", () => {
+      stop = watchSheet();
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+      type("@name \"Untitled\";\n", "@name \"Untitled\";\n\n// Mine\na { }\n", { joins: false });
+      useDocumentStore.getState().undo();
+
+      expect(useSheetStore.getState().typed).toBeNull();
+
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+      useDocumentStore.getState().redo();
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+
+      expect(ids()).toEqual(["a"]);
+      expect(text()).toContain("// Mine");
+    });
+
+    it("should have taken the first thing that was typed too, though it was half typed", () => {
+      useDocumentStore.getState().change("Add", document => createDocument({ name: document.name, textdraws: [createTextDraw({ id: "a", name: "a" })] }));
+      stop = watchSheet();
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+      type("a {", "a ");
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+
+      expect(ids()).toEqual([]);
+      expect(text()).toContain("a \n}");
+    });
+
     it("should have taken what was typed", () => {
       open();
       type("title {", "title ");

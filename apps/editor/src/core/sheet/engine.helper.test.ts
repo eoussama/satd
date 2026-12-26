@@ -71,6 +71,24 @@ describe("the way to the text of the document", () => {
       expect(readKeptText()).toBe("// Mine\na { shadow: 0; }\n");
     });
 
+    it("should be the text of the user's again once it is redone with the panel closed", async () => {
+      const engine = await loadEngine();
+      const typed = "@name \"Untitled\";\n// Mine\na { }\n";
+
+      stop = watchText();
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+      await waitFor(() => expect(useSheetStore.getState().said).not.toBeNull());
+      engine?.typeSheet(typed, { start: 18, end: 18, text: typed.slice(18) }, { key: null, joins: false, from: 18, to: 18 });
+      useDocumentStore.getState().undo();
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+
+      expect(readKeptText()).toBeNull();
+
+      useDocumentStore.getState().redo();
+
+      expect(readKeptText()).toBe(typed);
+    });
+
     it("should be without what is half typed, which stays to be typed on", async () => {
       const engine = await loadEngine();
 

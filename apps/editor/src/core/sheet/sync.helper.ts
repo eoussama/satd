@@ -606,6 +606,20 @@ export function settleSheet(typed: boolean = true): void {
 
 /**
  * @description
+ * Check if the user typed any of the text, in the document as it is now or in one an undo or a redo goes to.
+ * A text with nothing of the user's is printed again whenever it is asked for.
+ *
+ * @returns True if some of it is the user's, false otherwise
+ */
+export function isTyped(): boolean {
+  const { future, past, present } = useDocumentStore.getState().history;
+  const { draft, typed } = useSheetStore.getState();
+
+  return draft !== null || typed !== null || [...past, present, ...future].some(({ state }) => (texts.get(state)?.typed ?? null) !== null);
+}
+
+/**
+ * @description
  * Read the text of the document as it is now, with what was typed in it and what was done on the canvas. A document that has none is printed.
  *
  * @returns The text
@@ -682,12 +696,11 @@ export function watchSheet(): () => void {
       if (!panel.collapsed) {
         followSoon();
       }
-      else if (useSheetStore.getState().typed === null) {
-        // Nothing of it is the user's: it is printed again when the panel opens again.
-        useSheetStore.getState().open(null);
+      else if (isTyped()) {
+        settleSheet();
       }
       else {
-        settleSheet();
+        useSheetStore.getState().open(null);
       }
     }),
   ];
