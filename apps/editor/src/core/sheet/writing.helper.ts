@@ -754,25 +754,3 @@ export function* writeSteps(reading: ISheetReading, before: IDocument, after: ID
 
   return { reading: readSheet(printed), changes: [{ start: 0, end: source.length, text: printed }], typed: known, detached: [], reprinted: true };
 }
-
-/**
- * @description
- * Write a change of a document into the text it is written as, all of it at once
- *
- * @param reading - What the text says
- * @param before - The document the text says
- * @param after - The document it is to say
- * @param typed - What the text the user typed last says, or null when the user typed none of it
- * @param touched - The ids of the TextDraws the change was made to, none unless given
- * @returns The text after that
- */
-export function writeSheet(reading: ISheetReading, before: IDocument, after: IDocument, typed: TNullable<ISheetReading>, touched?: ReadonlySet<string>): ISheetWritten {
-  const steps = writeSteps(reading, before, after, typed, touched);
-  let step = steps.next();
-
-  while (step.done !== true) {
-    step = steps.next();
-  }
-
-  return step.value;
-}

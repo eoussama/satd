@@ -29,7 +29,7 @@ import { remember } from "./library.helper.ts";
  *
  * @param id - The id of the TextDraw
  */
-export function goToTextDraw(id: string): void {
+function goToTextDraw(id: string): void {
   pickTextDraw(id, { range: false, toggle: false });
 
   const bounds = getSelectionBounds([id], useDocumentStore.getState().history.present.state, readScreenLayout());

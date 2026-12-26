@@ -32,20 +32,6 @@ export function getUnitSize(screen: ISize): IPoint {
 
 /**
  * @description
- * Find where a place of the canvas is in the world
- *
- * @param point - The place, in canvas units
- * @param screen - The size of the target screen, in pixels
- * @returns The same place in world units, the pixels of the target screen
- */
-export function canvasToWorld(point: IPoint, screen: ISize): IPoint {
-  const unit = getUnitSize(screen);
-
-  return { x: point.x * unit.x, y: point.y * unit.y };
-}
-
-/**
- * @description
  * Find where a place of the world is on the canvas, which is how the editor shows a position
  *
  * @param point - The place, in world units

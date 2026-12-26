@@ -220,7 +220,7 @@ export function foldText(text: string): IFoldedText {
  * @param letters - The folded text
  * @returns A number with a bit set for each: one for every letter from a to z, and the others for the digits, two by two
  */
-export function toMask(letters: string): number {
+function toMask(letters: string): number {
   let mask = 0;
 
   for (let index = 0; index < letters.length; index++) {

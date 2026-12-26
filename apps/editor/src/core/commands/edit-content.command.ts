@@ -19,7 +19,7 @@ import { getTextDrawKind } from "../textdraw/kind.helper.ts";
  *
  * @returns The TextDraw, or nothing when none or several are selected
  */
-export function readEdited(): ITextDraw | undefined {
+function readEdited(): ITextDraw | undefined {
   const selected = getSelectedTextDraws(useDocumentStore.getState());
 
   return selected.length === 1 ? selected[0] : undefined;

@@ -27,7 +27,7 @@ export const PROJECTS_STORE = "projects";
  * @description
  * The field of a record of a project that is its key in the store
  */
-export const PROJECTS_KEY = "id";
+const PROJECTS_KEY = "id";
 
 /**
  * @description

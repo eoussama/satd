@@ -140,7 +140,7 @@ export function subscribeToMenu(listener: () => void): () => void {
  * @description
  * List everything the menu sets: the properties of what is selected, how the document is looked at, the settings, and how the project is exported
  */
-export const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () => [
+const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () => [
   ...Object.values(toPropertyControls()).flat(),
   ...LOOK_CONTROLS,
   ...Object.values(VIEW_CONTROLS),

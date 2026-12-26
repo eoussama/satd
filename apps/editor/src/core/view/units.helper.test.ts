@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canvasToWorld, getScreenRect, getUnitSize, worldToCanvas, worldToCanvasRect } from "./units.helper.ts";
+import { getScreenRect, getUnitSize, worldToCanvas, worldToCanvasRect } from "./units.helper.ts";
 
 
 
@@ -22,43 +22,7 @@ describe("the unit conversions", () => {
     });
   });
 
-  describe("canvasToWorld", () => {
-    it("should keep the origin at the origin", () => {
-      expect(canvasToWorld({ x: 0, y: 0 }, FULL_HD)).toEqual({ x: 0, y: 0 });
-    });
-
-    it("should put the middle of the canvas in the middle of the screen", () => {
-      expect(canvasToWorld({ x: 320, y: 224 }, FULL_HD)).toEqual({ x: 960, y: 540 });
-    });
-
-    it("should put the far corner of the canvas at the far corner of the screen", () => {
-      expect(canvasToWorld({ x: 640, y: 448 }, FULL_HD)).toEqual({ x: 1920, y: 1080 });
-    });
-
-    it("should give the pixels the rendering reference gives for 1920 by 1080", () => {
-      const documented = canvasToWorld({ x: 320, y: 240 }, FULL_HD);
-      const fractional = canvasToWorld({ x: 497.5, y: 101.25 }, FULL_HD);
-
-      expect(documented.x).toBe(960);
-      expect(documented.y).toBeCloseTo(578.57, 2);
-      expect(fractional.x).toBe(1492.5);
-      expect(fractional.y).toBeCloseTo(244.08, 2);
-    });
-
-    it("should leave a place off the screen off the screen, on either side", () => {
-      expect(canvasToWorld({ x: -10, y: 500 }, NATIVE)).toEqual({ x: -10, y: 500 });
-    });
-  });
-
   describe("worldToCanvas", () => {
-    it("should give back the place canvasToWorld was given", () => {
-      const point = { x: 497.5, y: 101.25 };
-      const back = worldToCanvas(canvasToWorld(point, FULL_HD), FULL_HD);
-
-      expect(back.x).toBeCloseTo(point.x, 10);
-      expect(back.y).toBeCloseTo(point.y, 10);
-    });
-
     it("should count the middle of any screen as the middle of the canvas", () => {
       expect(worldToCanvas({ x: 960, y: 540 }, FULL_HD)).toEqual({ x: 320, y: 224 });
       expect(worldToCanvas({ x: 320, y: 240 }, CLASSIC)).toEqual({ x: 320, y: 224 });

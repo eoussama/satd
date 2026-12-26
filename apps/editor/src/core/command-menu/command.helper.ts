@@ -57,7 +57,7 @@ function isSwitch(command: ICommand): boolean {
  * @param command - The command
  * @returns The item
  */
-export function toCommandItem(command: ICommand): IMenuItem {
+function toCommandItem(command: ICommand): IMenuItem {
   const { id, title, group, words } = command;
   const detail = command.detail?.() ?? null;
   const available = command.isAvailable();

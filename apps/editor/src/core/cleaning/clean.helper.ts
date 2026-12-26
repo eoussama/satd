@@ -39,7 +39,7 @@ let timer: TNullable<ReturnType<typeof setTimeout>> = null;
  * @param paths - The places of the files in the game's folder
  * @returns A promise that settles with whether they are gone
  */
-export async function dropModels(paths: ReadonlyArray<string>): Promise<boolean> {
+async function dropModels(paths: ReadonlyArray<string>): Promise<boolean> {
   if (paths.length === 0) {
     return true;
   }

@@ -152,7 +152,7 @@ export function readTyped(value: string, shown: string, inputType: unknown): TNu
  * @param command - The command the shortcut would run
  * @returns True if the control is to have the press, false otherwise
  */
-export function isPress(shortcut: IShortcut, target: TNullable<EventTarget>, command: ICommand): boolean {
+function isPress(shortcut: IShortcut, target: TNullable<EventTarget>, command: ICommand): boolean {
   const isPressing = PRESSING_KEYS.includes(shortcut.key) && !shortcut.mod && !shortcut.alt && !shortcut.shift;
 
   return isPressing && isPressable(target) && (!isPointerWorked() || !command.isAvailable());

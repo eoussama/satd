@@ -1,4 +1,4 @@
-import type { ITextDraw } from "@satd/model";
+import type { IDocument, ITextDraw } from "@satd/model";
 
 import type { ISheetReading, ISheetWritten } from "../types/sheet.type.ts";
 
@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { applyChange, createDraw, drawChange, drawDocument, WRITTEN_SHEET } from "../../test/sheet.ts";
 import { isSaid, toDocument } from "./document.helper.ts";
 import { readSheet } from "./reading.helper.ts";
-import { writeSheet, writeSteps } from "./writing.helper.ts";
+import { writeSteps } from "./writing.helper.ts";
 
 
 
@@ -31,6 +31,28 @@ const BANK = `$gold: #F2C14E;   // the title
   debt { text: "Debt: ~r~$200"; position: 8 38; }
 }
 `;
+
+/**
+ * @description
+ * Write a change of a document into the text it is written as, all of it at once
+ *
+ * @param reading - What the text says
+ * @param before - The document the text says
+ * @param after - The document it is to say
+ * @param typed - What the text the user typed last says, or null when the user typed none of it
+ * @param touched - The ids of the TextDraws the change was made to, none unless given
+ * @returns The text after that
+ */
+function writeSheet(reading: ISheetReading, before: IDocument, after: IDocument, typed: ISheetReading | null, touched?: ReadonlySet<string>): ISheetWritten {
+  const steps = writeSteps(reading, before, after, typed, touched);
+  let step = steps.next();
+
+  while (step.done !== true) {
+    step = steps.next();
+  }
+
+  return step.value;
+}
 
 /**
  * @description

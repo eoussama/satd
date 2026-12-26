@@ -86,7 +86,7 @@ export const linesField = StateField.define<IScriptLines>({
  * @description
  * The ids of the TextDraws whose lines are marked
  */
-export const markedField = StateField.define<ReadonlySet<string>>({
+const markedField = StateField.define<ReadonlySet<string>>({
   create: () => new Set(),
   update: (value, transaction) => transaction.effects.find(effect => effect.is(setMarked))?.value ?? value,
 });
