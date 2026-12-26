@@ -9,6 +9,7 @@ import { EFloatStyle, EPawnTarget, EVariableShape, MAX_FIXED_DECIMALS } from "@s
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { PICTURE_SCALE_MAX } from "../consts/export.const.ts";
 import { ACCENT_CHOICES, COLOR_CHOICES, FLOAT_CHOICES, INDENT_CHOICES, LINE_ENDING_CHOICES, SETTER_CHOICES, TARGET_CHOICES, VARIABLE_CHOICES } from "../consts/pawn-options.const.ts";
@@ -19,6 +20,7 @@ import { EReach } from "../enums/reach.enum.ts";
 import { hasHome } from "../export/options.helper.ts";
 import { isSameOptions } from "../export/settings.helper.ts";
 import { listVariableChoices, toInitialPawn, toUsedVariables } from "../export/variables.helper.ts";
+import { isAnyHudShown } from "../hud/parts.helper.ts";
 import { getShotScreen } from "../shot/shot.helper.ts";
 import { formatScreen } from "../view/screen.helper.ts";
 import { readNumbers } from "./value.helper.ts";
@@ -266,6 +268,17 @@ export const PICTURE_CONTROLS: Readonly<Record<keyof IPictureSettings, TMenuCont
     kind: EMenuControl.SWITCH,
     read: () => useExportStore.getState().settings.picture.background,
     write: background => useExportStore.getState().setPicture({ background }),
+  },
+  hud: {
+    id: "export:picture.hud",
+    group: EMenuGroup.EXPORT,
+    place: PLACES.picture,
+    title: "HUD",
+    words: "what the game shows, map, chat, health",
+    problem: () => isAnyHudShown(useSettingsStore.getState().settings.hud) ? null : "Nothing of the HUD shows over the canvas",
+    kind: EMenuControl.SWITCH,
+    read: () => useExportStore.getState().settings.picture.hud,
+    write: hud => useExportStore.getState().setPicture({ hud }),
   },
 };
 
