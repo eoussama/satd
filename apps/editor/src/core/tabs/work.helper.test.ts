@@ -197,7 +197,7 @@ describe("what the window has of a project", () => {
     it("should be what the stores hold of the one that is on, and what its tab has of any other", () => {
       const taken = takeWork();
       const { id } = useProjectStore.getState();
-      const tab = { id: "other", name: "Other", work: taken, isBehind: false, isAway: false, isNew: false };
+      const tab = { id: "other", name: "Other", work: taken, isBehind: false, isAway: false, isNew: false, isPinned: false };
 
       useTabsStore.getState().arrange([...useTabsStore.getState().tabs, tab, { ...tab, id: "unread", work: null }]);
 
@@ -209,7 +209,7 @@ describe("what the window has of a project", () => {
 
     it("should be changed on its tab alone", () => {
       const change = vi.fn((other: ITabWork) => ({ ...other, picture: PICTURE }));
-      const tab = { id: "other", name: "Other", work: takeWork(), isBehind: false, isAway: false, isNew: false };
+      const tab = { id: "other", name: "Other", work: takeWork(), isBehind: false, isAway: false, isNew: false, isPinned: false };
 
       useTabsStore.getState().arrange([...useTabsStore.getState().tabs, tab, { ...tab, id: "unread", work: null }]);
 
