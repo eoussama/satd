@@ -1,0 +1,255 @@
+import type { TLookName, TPaint } from "../test/contrast.ts";
+
+import { describe, expect, it } from "vitest";
+
+import { getContrast, lay, paint, readBlock, readToken } from "../test/contrast.ts";
+
+
+
+/**
+ * @description
+ * How far words have to stand out from what they lie on (WCAG 2.2, 1.4.3)
+ */
+const WORDS = 4.5;
+
+/**
+ * @description
+ * How far what a control, a state or a mark is seen by has to stand out from what is around it (WCAG 2.2, 1.4.11)
+ */
+const SHAPES = 3;
+
+/**
+ * @description
+ * How far words that cannot be used now stand out. Nothing is asked of them, and they are to be made out all the same.
+ */
+const DISABLED = 2;
+
+/**
+ * @description
+ * The two looks
+ */
+const LOOKS: ReadonlyArray<TLookName> = ["dark", "light"];
+
+/**
+ * @description
+ * The tokens the light look has from the dark one: the shape of the corners, and every color of what goes by the game's screen
+ * or by what the game's pictures lie on, which are as dark in both. A color that is made of others goes along with them.
+ */
+const SHARED = [
+  "radius",
+  "screen",
+  "checker-light",
+  "checker-dark",
+  "wire",
+  "wire-text",
+  "wire-shade",
+  "clear-light",
+  "clear-dark",
+  "primary-foreground",
+  "selection",
+];
+
+/**
+ * @description
+ * Where the dark look has less than that: the pairs, by what they are called here, and how far they stand out.
+ * It stays as it is down to the pixel, so what it has there is what it is held to. Whoever raises one of its colors takes the line of it out.
+ */
+const HELD: ReadonlyArray<readonly [pairs: RegExp, contrast: number]> = [
+  [/^input on /, 1.4],
+  [/^the edge of a field under the pointer /, 2.6],
+  [/^primary-foreground on (primary at 1 |select)/, 4],
+  [/^destructive on itself /, 2.9],
+  [/^ring on a row /, 2.4],
+  [/^muted-foreground on a row /, 3.4],
+  [/^foreground that the game ignores$/, 4.4],
+  [/^muted-foreground that the game ignores$/, 2.4],
+  [/^muted-foreground that is hidden$/, 2.9],
+  [/^guide on white$/, 2.4],
+  [/^code-(line|sample) on stage$/, 3.1],
+  [/ on what was found last$/, 1.6],
+  [/^code-comment on /, 2.6],
+  [/^code-(keyword|constant) on the selection of a picked line$/, 4.1],
+];
+
+/**
+ * @description
+ * Measures one pair of colors
+ *
+ * @param name - What the pair is called: what is seen, and what it is seen on
+ * @param color - The color that is to be seen
+ * @param under - The color it lies on
+ * @param least - How far it has to stand out
+ */
+type TMeasure = (name: string, color: TPaint, under: TPaint, least: number) => void;
+
+/**
+ * @description
+ * Expect pairs of colors of a look to stand out as far as they have to
+ *
+ * @param look - The look
+ * @param measureAll - Measures the pairs, one after the other
+ */
+function expectSeen(look: TLookName, measureAll: (measure: TMeasure) => void): void {
+  const short: Array<string> = [];
+
+  measureAll((name, color, under, least) => {
+    const contrast = getContrast(color, under);
+    const [, held = least] = (look === "dark" ? HELD : []).find(([pairs]) => pairs.test(name)) ?? [];
+
+    if (contrast < held) {
+      short.push(`${name}: ${contrast.toFixed(2)} of ${held}`);
+    }
+  });
+
+  expect(short).toEqual([]);
+}
+
+describe("the tokens of the style sheet", () => {
+  it("should be set in the light look too, but for those that are the same in both", () => {
+    const [dark, light] = LOOKS.map(look => [...readBlock(look).keys()]);
+
+    expect(dark?.filter(name => !light?.includes(name))).toEqual(SHARED);
+    expect(light?.filter(name => !dark?.includes(name))).toEqual([]);
+  });
+
+  describe.each(LOOKS)("in the %s look", (look) => {
+    const on = (name: string, share?: number): TPaint => paint(look, name, share);
+    const share = (name: string): number => Number.parseInt(readToken(look, name), 10) / 100;
+
+    it("should have words that are read on every surface", () => {
+      expectSeen(look, (measure) => {
+        for (const surface of ["stage", "background", "panel", "card", "popover", "muted", "secondary", "accent"]) {
+          for (const words of ["foreground", "muted-foreground"]) {
+            measure(`${words} on ${surface}`, on(words), on(surface), WORDS);
+          }
+        }
+
+        for (const surface of ["panel", "card", "popover", "secondary", "accent"]) {
+          measure(`${surface}-foreground on ${surface}`, on(`${surface}-foreground`), on(surface), WORDS);
+        }
+
+        measure("muted-foreground on surround", on("muted-foreground"), on("surround"), WORDS);
+        measure("foreground on surround", on("foreground"), on("surround"), WORDS);
+      });
+    });
+
+    it("should have what is wrong, and what warns, read wherever it is said", () => {
+      expectSeen(look, (measure) => {
+        for (const surface of ["stage", "panel", "popover", "muted"]) {
+          measure(`destructive on ${surface}`, on("destructive"), on(surface), WORDS);
+          measure(`warning on ${surface}`, on("warning"), on(surface), WORDS);
+        }
+      });
+    });
+
+    it("should have the words of a button read, as it is, under the pointer and pressed", () => {
+      expectSeen(look, (measure) => {
+        for (const surface of ["panel", "popover"]) {
+          for (const fill of [1, 0.85, 0.75]) {
+            measure(`primary-foreground on primary at ${fill} over ${surface}`, on("primary-foreground"), lay(on("primary", fill), on(surface)), WORDS);
+          }
+
+          for (const tint of [0.15, 0.25, share("dim-35")]) {
+            measure(`destructive on itself at ${tint} over ${surface}`, on("destructive"), lay(on("destructive", tint), on(surface)), WORDS);
+          }
+        }
+      });
+    });
+
+    it("should have a row that is selected read, with its marks and the frame of the focus seen on it, under the pointer too", () => {
+      expectSeen(look, (measure) => {
+        for (const surface of ["panel", "popover"]) {
+          for (const tint of [0.25, share("dim-35")]) {
+            const row = lay(on("primary", tint), on(surface));
+
+            measure(`foreground on a row at ${tint} over ${surface}`, on("foreground"), row, WORDS);
+            measure(`foreground at 0.8 on a row at ${tint} over ${surface}`, on("foreground", 0.8), row, WORDS);
+            measure(`muted-foreground on a row at ${tint} over ${surface}`, on("muted-foreground"), row, WORDS);
+
+            for (const mark of ["ring", "destructive", "warning"]) {
+              measure(`${mark} on a row at ${tint} over ${surface}`, on(mark), row, SHAPES);
+            }
+          }
+        }
+      });
+    });
+
+    it("should have controls, what is on and the focus seen on what they lie on, the edge of a field under the pointer too", () => {
+      expectSeen(look, (measure) => {
+        for (const surface of ["panel", "popover"]) {
+          for (const line of ["input", "primary", "ring"]) {
+            measure(`${line} on ${surface}`, on(line), on(surface), SHAPES);
+          }
+
+          measure(`the edge of a field under the pointer on ${surface}`, lay(on("muted-foreground", share("dim-60")), on("stage")), on(surface), SHAPES);
+        }
+
+        measure("knob on input", on("knob"), on("input"), SHAPES);
+        measure("primary-foreground on primary", on("primary-foreground"), on("primary"), SHAPES);
+        measure("primary on accent", on("primary"), on("accent"), SHAPES);
+      });
+    });
+
+    it("should have what is dimmed read, and what cannot be used made out", () => {
+      expectSeen(look, (measure) => {
+        for (const words of ["foreground", "muted-foreground"]) {
+          measure(`${words} that the game ignores`, on(words, share("dim-50")), on("panel"), WORDS);
+          measure(`${words} that is hidden`, on(words, share("dim-60")), on("panel"), WORDS);
+          measure(`${words} that is disabled`, on(words, share("dim-40")), on("panel"), DISABLED);
+          measure(`${words} that is disabled in a menu`, on(words, share("dim-40")), on("popover"), DISABLED);
+        }
+      });
+    });
+
+    it.each(["foreground", "code-comment", "code-keyword", "code-function", "code-constant", "code-tag", "code-number", "code-string"])("should have the %s of code read, and where it is selected, found or lit too", (tone) => {
+      const stage = on("stage");
+      const picked = lay(on("tint", 0.14), stage);
+      const grounds: Readonly<Record<string, TPaint>> = {
+        "the stage": stage,
+        "a picked line": picked,
+        "the selection": lay(on("selection"), stage),
+        "the selection of a picked line": lay(on("selection"), picked),
+        "the same word elsewhere": lay(on("tint", 0.22), stage),
+        "a lit line": lay(on("tint", 0.26), stage),
+        "what was found": lay(on("found"), stage),
+        "what was found last": lay(on("found-current"), stage),
+      };
+
+      expectSeen(look, measure => Object.entries(grounds).forEach(([name, ground]) => measure(`${tone} on ${name}`, on(tone), ground, WORDS)));
+    });
+
+    it("should have the numbers of the lines read, the example of an empty field, and what was typed of a completion", () => {
+      expectSeen(look, (measure) => {
+        measure("code-line on stage", on("code-line"), on("stage"), WORDS);
+        measure("code-sample on stage", on("code-sample"), on("stage"), WORDS);
+        measure("typed on popover", on("typed"), on("popover"), WORDS);
+        measure("typed on accent", on("typed"), on("accent"), WORDS);
+      });
+    });
+
+    it("should have the frames and the guides of the canvas seen on a black screen, on a white one and on what surrounds it", () => {
+      const grounds: Readonly<Record<string, TPaint>> = { screen: on("screen"), white: [255, 255, 255, 1], surround: on("surround") };
+
+      expectSeen(look, (measure) => {
+        for (const line of ["select", "guide"]) {
+          Object.entries(grounds).forEach(([name, ground]) => measure(`${line} on ${name}`, on(line), ground, SHAPES));
+        }
+
+        measure("primary-foreground on select", on("primary-foreground"), on("select"), WORDS);
+        measure("guide-foreground on guide", on("guide-foreground"), on("guide"), WORDS);
+        measure("primary on the rulers", on("primary"), on("panel"), SHAPES);
+      });
+    });
+
+    it("should have the outline view read on a black screen, and with its shade on the checkerboard", () => {
+      expectSeen(look, (measure) => {
+        measure("wire on screen", on("wire"), on("screen"), WORDS);
+        measure("wire-text on screen", on("wire-text"), on("screen"), WORDS);
+        measure("wire-text on its shade", on("wire-text"), on("wire-shade"), WORDS);
+        measure("wire-text on checker-light", on("wire-text"), on("checker-light"), WORDS);
+        measure("wire-text on checker-dark", on("wire-text"), on("checker-dark"), WORDS);
+        measure("wire on clear-dark", on("wire"), on("clear-dark"), SHAPES);
+      });
+    });
+  });
+});
