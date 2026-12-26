@@ -5,6 +5,7 @@ import type { IExportSettings } from "../types/export.type.ts";
 import type { IScript } from "../types/script.type.ts";
 
 import { EAccentStyle, encodeCp1252, EVariableShape, exportPawn } from "@satd/pawn";
+import { toSentTextDraw } from "../textdraw/sent.helper.ts";
 import { toOwnName, withOwnNames } from "./include-name.helper.ts";
 import { toExportOptions } from "./options.helper.ts";
 
@@ -12,7 +13,9 @@ import { toExportOptions } from "./options.helper.ts";
 
 /**
  * @description
- * Write TextDraws as Pawn code, the way a project is exported. A variable whose name the includes of a script have is written under another, which is told.
+ * Write TextDraws as Pawn code, the way a project is exported. A text is written as what a player is to see of it,
+ * for SA-MP and for open.mp alike: with no spaces at its end, and never empty.
+ * A variable whose name the includes of a script have is written under another, which is told.
  *
  * @param textdraws - The TextDraws, in the order of the document
  * @param settings - How the project is exported
@@ -20,7 +23,8 @@ import { toExportOptions } from "./options.helper.ts";
  */
 export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExportSettings): IScript {
   const { globalArray, playerArray, variables } = settings.pawn;
-  const named = variables === EVariableShape.NAMED ? withOwnNames(textdraws) : { textdraws, issues: [] };
+  const sent = textdraws.map(toSentTextDraw);
+  const named = variables === EVariableShape.NAMED ? withOwnNames(sent) : { textdraws: sent, issues: [] };
   const { code, places, issues } = exportPawn(named.textdraws, {
     ...toExportOptions(settings, textdraws),
     globalArray: toOwnName(globalArray),

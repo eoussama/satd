@@ -1,7 +1,7 @@
 import type { IExportSettings } from "../types/export.type.ts";
 
 import { createTextDraw, EScope } from "@satd/model";
-import { EAccentStyle, EFloatStyle, ELineEnding, EPawnIssueCode, EVariableShape } from "@satd/pawn";
+import { EAccentStyle, EFloatStyle, ELineEnding, EPawnIssueCode, EPawnTarget, EVariableShape } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
@@ -91,6 +91,25 @@ describe("a script", () => {
 
     expect(code).toContain("new Text:random_[1];");
     expect(issues).toEqual([]);
+  });
+
+  it("should write no text with spaces at its end and none that is empty, for either server", () => {
+    const texts = ["Hello ", "One ~n~Two   ", " Indented", " ", ""].map((text, index) => createTextDraw({ id: `t${index}`, name: `T${index}`, text }));
+
+    for (const target of Object.values(EPawnTarget)) {
+      const { code, issues } = writeScript(texts, settings({ target }));
+
+      expect(code.match(/"[^"]*"/g)).toEqual(["\"Hello\"", "\"One ~n~Two\"", "\" Indented\"", "\"_\"", "\"_\""]);
+      expect(issues).toEqual([]);
+    }
+  });
+
+  it("should write what imported code computed as it was, for a text the user did not change", () => {
+    const textdraw = createTextDraw({ id: "a", name: "A", text: "Hello " });
+    const read = { a: { setters: [], arguments: { text: { source: "GetTitle()", value: "Hello " } } } };
+
+    expect(writeScript([textdraw], { ...settings(), read }).code).toContain("TextDrawCreate(0.0, 0.0, GetTitle());");
+    expect(writeScript([{ ...textdraw, text: "Hello  " }], { ...settings(), read }).code).toContain("TextDrawCreate(0.0, 0.0, \"Hello\");");
   });
 
   it("should be empty with no TextDraw", () => {
