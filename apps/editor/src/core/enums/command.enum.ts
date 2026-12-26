@@ -571,6 +571,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Have the pointer select again, with no tool taken up to draw and the hand tool off
+   */
+  SELECT_TOOL: "tool.select",
+
+  /**
+   * @description
    * Turn the hand tool on or off, with which a drag pans the canvas
    */
   HAND_TOOL: "tool.hand",

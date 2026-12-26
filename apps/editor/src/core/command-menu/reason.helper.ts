@@ -71,6 +71,7 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.ZOOM_OUT]: () => "It is as far away as it goes",
   [ECommand.ZOOM_ACTUAL]: () => "The zoom is at 100%",
   [ECommand.ZOOM_FIT]: () => "The whole screen is in view",
+  [ECommand.SELECT_TOOL]: () => "The pointer selects already",
   [ECommand.INSTALL]: () => "This browser does not offer to, or it is installed",
 };
 

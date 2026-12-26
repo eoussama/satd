@@ -39,6 +39,7 @@ import { saveFileAsCommand } from "../commands/save-file-as.command.ts";
 import { saveFileCommand } from "../commands/save-file.command.ts";
 import { selectAllCommand } from "../commands/select-all.command.ts";
 import { SELECT_STEP_COMMANDS } from "../commands/select-step.command.ts";
+import { selectToolCommand } from "../commands/select-tool.command.ts";
 import { sendBackwardCommand } from "../commands/send-backward.command.ts";
 import { sendToBackCommand } from "../commands/send-to-back.command.ts";
 import { settingsCommand } from "../commands/settings.command.ts";
@@ -133,5 +134,6 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   toggleRulersCommand,
   toggleSnappingCommand,
   ...THEME_COMMANDS,
+  selectToolCommand,
   handToolCommand,
 ];

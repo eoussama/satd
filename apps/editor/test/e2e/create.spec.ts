@@ -198,6 +198,17 @@ test.describe("creating TextDraws", () => {
       expect(await readTextDraws(page)).toEqual([]);
     });
 
+    test("puts the tool down with V, so that the next click selects", async ({ page }) => {
+      await setTextDraws(page, [{ name: "Icon", font: 4, text: "hud:radardisc", position: { x: 100, y: 100 }, textSize: { x: 80, y: 60 } }]);
+      await page.keyboard.press("b");
+      await expect.poll(() => readStageCursor(page)).toBe("crosshair");
+      await page.keyboard.press("v");
+      await clickCanvas(page, { x: 140, y: 130 });
+
+      expect(await readSelection(page)).toEqual(["Icon"]);
+      expect(await readTextDraws(page)).toHaveLength(1);
+    });
+
     test("keeps to a square with Shift, grows from the middle with Alt, and is given up with Escape", async ({ page }) => {
       await page.keyboard.press("s");
       await dragCanvas(page, { x: 30, y: 40 }, { x: 70, y: 120 }, { keys: ["Shift"], holds: true });
