@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { ISheetChange } from "@satd/dsl";
-import type { IDocument } from "@satd/model";
+import type { IDocument, ITextDraw } from "@satd/model";
 
 import type { ISheetReading, ISheetSaid, ISheetTyping, ISheetWritten } from "../types/sheet.type.ts";
 
@@ -18,6 +18,7 @@ import { isSaid, toDocument } from "./document.helper.ts";
 import { describeWritten, OUTDATED_NOTE } from "./note.helper.ts";
 import { findPicked } from "./place.helper.ts";
 import { followSheet, readSheet, rereadSheet } from "./reading.helper.ts";
+import { isSameTextDraw } from "./same.helper.ts";
 import { writeSteps } from "./writing.helper.ts";
 
 
@@ -119,6 +120,13 @@ interface IBurst {
  * The text of each document of the history, for as long as the history has it
  */
 const texts = new WeakMap<IDocument, IKeptText>();
+
+/**
+ * @description
+ * The TextDraws the typing took off the document, by their ids, until they are typed again.
+ * One whose brace is deleted and typed again a while later, or that is commented out and in again, is the one it was.
+ */
+const lost = new Map<string, ITextDraw>();
 
 /**
  * @description
@@ -235,6 +243,8 @@ function take(said: ISheetSaid, typed: TNullable<ISheetReading>, note: TNullable
 function start(): void {
   const document = readPresent();
   const { kept } = useSheetStore.getState();
+
+  lost.clear();
 
   if (kept === null) {
     take({ reading: readSheet(printSheet(document)), document }, null);
@@ -418,8 +428,8 @@ function isHalfTyped(before: ISheetReading, after: ISheetReading): boolean {
 /**
  * @description
  * Make the document what the text says, as a step of its history. The TextDraws of the rules the caret is in are selected with it,
- * or else what is selected stays so, under the ids it has now. What is new starts shown and unlocked, and what goes by another id
- * since its name was typed over keeps what the editor keeps beside it.
+ * or else what is selected stays so, under the ids it has now. What is new starts shown and unlocked. What goes by another id
+ * since its name was typed over keeps what the editor keeps beside it, and so does what comes back as it was when the text lost it.
  *
  * @param said - What the text said before, and its document
  * @param reading - What the text says
@@ -431,16 +441,20 @@ function apply(said: ISheetSaid, reading: ISheetReading): void {
   const renamed = new Map<string, string>();
   const fresh: Array<string> = [];
 
-  for (const [index, { id }] of document.textdraws.entries()) {
+  for (const [index, textdraw] of document.textdraws.entries()) {
     const before = said.document.textdraws[pairs[index] ?? -1]?.id;
+    const old = lost.get(textdraw.id);
 
     if (before !== undefined) {
-      renamed.set(before, id);
+      renamed.set(before, textdraw.id);
     }
-    else if (!known.has(id)) {
-      fresh.push(id);
+    else if (!known.has(textdraw.id) && (old === undefined || !isSameTextDraw(old, textdraw))) {
+      fresh.push(textdraw.id);
     }
   }
+
+  document.textdraws.forEach(({ id }) => lost.delete(id));
+  said.document.textdraws.filter(({ id }) => !renamed.has(id)).forEach(textdraw => lost.set(textdraw.id, textdraw));
 
   const picked = typing === null ? [] : findPicked(reading, typing.from, typing.to);
 

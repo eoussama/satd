@@ -262,6 +262,20 @@ describe("the text and the document", () => {
       expect(useDocumentStore.getState().hidden.has("back")).toBe(false);
     });
 
+    it("should go on with what is hidden and locked when a TextDraw the text lost comes back as it was", () => {
+      open();
+      useDocumentStore.getState().setLocked(["title"], true);
+      type("title {", "title ");
+      vi.advanceTimersByTime(SHEET_SETTLE);
+
+      expect(ids()).toEqual(["back"]);
+
+      type("title ", "title {");
+
+      expect(ids()).toEqual(["back", "title"]);
+      expect(useDocumentStore.getState().locked.has("title")).toBe(true);
+    });
+
     it("should leave TextDraws on the canvas that a half-typed text loses, until the typing has rested", () => {
       open();
       type("title {", "title ");
