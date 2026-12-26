@@ -491,8 +491,8 @@
       color: HighlightText;
     }
 
-    /* A shortcut has a fill of its own too, which would lie between it and that color */
-    & kbd {
+    /* A shortcut has a fill of its own too, which would lie between it and that color, and so has the mark of what players can click */
+    & :is(kbd, [data-slot="click-mark"]) {
       background-color: transparent;
     }
   }
