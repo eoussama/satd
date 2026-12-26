@@ -5,7 +5,6 @@ import type { IExportSettings } from "../types/export.type.ts";
 import type { IScript } from "../types/script.type.ts";
 
 import { EAccentStyle, encodeCp1252, exportPawn } from "@satd/pawn";
-import { createCode } from "../code/code.helper.ts";
 import { toExportOptions } from "./options.helper.ts";
 
 
@@ -21,7 +20,7 @@ import { toExportOptions } from "./options.helper.ts";
 export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExportSettings): IScript {
   const { code, places, issues } = exportPawn(textdraws, toExportOptions(settings, textdraws));
 
-  return { code: createCode(code), issues, places: new Map(places.map(({ textdrawId, lines }) => [textdrawId, lines])) };
+  return { code, issues, places: new Map(places.map(({ textdrawId, lines }) => [textdrawId, lines])) };
 }
 
 /**

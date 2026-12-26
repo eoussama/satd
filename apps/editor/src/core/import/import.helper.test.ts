@@ -129,8 +129,8 @@ describe("importing from Pawn", () => {
     const { settings } = useExportStore.getState();
     const { textdraws } = useDocumentStore.getState().history.present.state;
 
-    expect(writeScript(textdraws, settings).code.source).toContain("TextDrawCreate(HUD_X + 4.0, 2.0, \"12:00\")");
-    expect(writeScript(textdraws.map(textdraw => ({ ...textdraw, position: { x: 10, y: 2 } })), settings).code.source).toContain("TextDrawCreate(10.0, 2.0, \"12:00\")");
+    expect(writeScript(textdraws, settings).code).toContain("TextDrawCreate(HUD_X + 4.0, 2.0, \"12:00\")");
+    expect(writeScript(textdraws.map(textdraw => ({ ...textdraw, position: { x: 10, y: 2 } })), settings).code).toContain("TextDrawCreate(10.0, 2.0, \"12:00\")");
   });
 
   describe("what was just exported", () => {
@@ -147,7 +147,7 @@ describe("importing from Pawn", () => {
 
       const before = read();
       const { code, issues } = writeScript(TEXTDRAWS, { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, ...pawn } });
-      const reading = readScript(code.source);
+      const reading = readScript(code);
 
       expect(issues).toEqual([]);
       expect([...reading.unread, ...reading.guessed]).toEqual([]);
@@ -162,7 +162,7 @@ describe("importing from Pawn", () => {
       const shadowOf = (setters: IPawnSettings["setters"]): number | undefined => {
         const { code } = writeScript([sprite], { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, setters } });
 
-        importTextDraws(readScript(code.source), true);
+        importTextDraws(readScript(code), true);
 
         return read()[0]?.shadow;
       };
@@ -178,7 +178,7 @@ describe("importing from Pawn", () => {
 
       const before = read();
 
-      importTextDraws(readScript(code.source), true);
+      importTextDraws(readScript(code), true);
 
       expect(read()).toEqual(before.map((textdraw, index) => ({ ...textdraw, name: ["hud_0", "hud_1", "playerHud_0", "playerHud_1"][index] })));
     });

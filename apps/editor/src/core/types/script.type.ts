@@ -1,12 +1,12 @@
 import type { IPawnIssue } from "@satd/pawn";
 
-import type { ICode, ILineRange } from "./code.type.ts";
+import type { ILineRange } from "./code.type.ts";
 
 
 
 /**
  * @description
- * TextDraws written as Pawn code, as the export dialog shows them
+ * TextDraws written as Pawn code, the way a project is exported
  */
 export interface IScript {
 
@@ -14,7 +14,7 @@ export interface IScript {
    * @description
    * The code
    */
-  readonly code: ICode;
+  readonly code: string;
 
   /**
    * @description

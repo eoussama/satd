@@ -38,15 +38,15 @@ function linesOf(pawn: Partial<IExportSettings["pawn"]>, id: string): Array<stri
   const { code, places } = writeScript(TEXTDRAWS, settings(pawn));
   const place = places.get(id);
 
-  return code.source.split(/\r?\n/).slice(place?.start, place?.end);
+  return code.split(/\r?\n/).slice(place?.start, place?.end);
 }
 
 describe("a script", () => {
   it("should be the code the pawn package writes with the settings of the project", () => {
     const { code, issues } = writeScript(TEXTDRAWS, settings());
 
-    expect(code.source).toContain("new PlayerText:Clock[MAX_PLAYERS];\nnew Text:Logo;");
-    expect(code.source).toContain("PlayerTextDrawSetOutline(playerid, Clock[playerid], 1);");
+    expect(code).toContain("new PlayerText:Clock[MAX_PLAYERS];\nnew Text:Logo;");
+    expect(code).toContain("PlayerTextDrawSetOutline(playerid, Clock[playerid], 1);");
     expect(issues).toEqual([]);
   });
 
@@ -79,7 +79,7 @@ describe("a script", () => {
   it("should be empty with no TextDraw", () => {
     const { code, issues, places } = writeScript([], settings({ functions: true }));
 
-    expect(code.source).toBe("");
+    expect(code).toBe("");
     expect(issues).toEqual([]);
     expect(places.size).toBe(0);
   });

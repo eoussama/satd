@@ -7,7 +7,7 @@ import type { INote } from "../../../core/types/note.type.ts";
 import { Copy, Download, RotateCcw } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { copyText } from "../../../core/clipboard/text.helper.ts";
-import { formatLines } from "../../../core/code/code.helper.ts";
+import { createCode, formatLines } from "../../../core/code/code.helper.ts";
 import { getNoteHeight, mergeMarks } from "../../../core/code/note.helper.ts";
 import { DEFAULT_PAWN_SETTINGS, LONG_SCRIPT, WRITING_DELAY } from "../../../core/consts/export.const.ts";
 import { PAWN_FILE } from "../../../core/consts/file.const.ts";
@@ -96,6 +96,7 @@ function PawnExport(): JSX.Element {
   const rested = useRestedValue(settings, WRITING_DELAY);
   const shown = useDeferredValue(textdraws.length > LONG_SCRIPT ? rested : settings);
   const script = useMemo(() => writeScript(textdraws, shown), [textdraws, shown]);
+  const code = useMemo(() => createCode(script.code), [script]);
   const notes = useMemo(() => {
     const names = new Map(textdraws.map(textdraw => [textdraw.id, textdraw.name]));
 
@@ -143,7 +144,7 @@ function PawnExport(): JSX.Element {
    *
    * @returns The code
    */
-  const readSource = (): string => (shown === settings ? script : writeScript(textdraws, settings)).code.source;
+  const readSource = (): string => (shown === settings ? script : writeScript(textdraws, settings)).code;
 
   return (
     <>
@@ -169,7 +170,7 @@ function PawnExport(): JSX.Element {
                   <p>The document has no TextDraw to write.</p>
                 </div>
               )
-            : <CodeView label="Exported code" code={script.code} marks={marks} range={range} />}
+            : <CodeView label="Exported code" code={code} marks={marks} range={range} />}
 
           {notes.length > 0 && (
             <section aria-label={NOTES_TITLE} className="flex shrink-0 flex-col">
@@ -188,7 +189,7 @@ function PawnExport(): JSX.Element {
 
       <DialogFooter className="items-center border-t px-4 py-3">
         <p className="mr-auto min-w-0 truncate text-xs text-muted-foreground tabular-nums">
-          {isEmpty ? "" : `${name}, ${formatCount(textdraws.length)}${unseen === 0 ? "" : `, ${unseen} of them hidden here`}, ${formatLines(script.code.starts.length)}`}
+          {isEmpty ? "" : `${name}, ${formatCount(textdraws.length)}${unseen === 0 ? "" : `, ${unseen} of them hidden here`}, ${formatLines(code.starts.length)}`}
         </p>
 
         <Button variant="outline" disabled={isEmpty} onClick={() => downloadFile(PAWN_FILE, name, toScriptContent(readSource(), settings.pawn.accents))}>
