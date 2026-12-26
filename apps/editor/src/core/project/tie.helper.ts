@@ -3,19 +3,12 @@ import type { IProject, IProjectFile } from "../types/project.type.ts";
 import type { IFileTie } from "../types/tie.type.ts";
 
 import { tryCatch } from "@eoussama/core";
-import { createDocument } from "@satd/model";
 import { deleteTie, listTies, writeTie } from "../storage/ties.helper.ts";
 import { hashContent, hashText } from "./content.helper.ts";
-import { readProjectMark } from "./mark.helper.ts";
+import { readProjectMark, toOtherMark } from "./mark.helper.ts";
 import { snapshotProject } from "./snapshot.helper.ts";
 
 
-
-/**
- * @description
- * A document no project has, for what a file that is behind held: nothing the project becomes is the same as it
- */
-const ELSE = createDocument({ name: "" });
 
 /**
  * @description
@@ -42,7 +35,7 @@ export function toProjectFile(tie: IFileTie): IProjectFile {
 
   return hashContent(snapshotProject()) === tie.content
     ? { ...tie, mark, left: null }
-    : { ...tie, mark: { ...mark, document: ELSE }, left: mark };
+    : { ...tie, mark: toOtherMark(mark), left: mark };
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { IProjectMark } from "../types/project.type.ts";
 
+import { createDocument } from "@satd/model";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
@@ -10,6 +11,12 @@ import { isSameCamera } from "../view/camera.helper.ts";
 import { isSameSize } from "../view/screen.helper.ts";
 
 
+
+/**
+ * @description
+ * A document no project has
+ */
+const ELSE = createDocument({ name: "" });
 
 /**
  * @description
@@ -93,4 +100,16 @@ export function isSameContent(first: IProjectMark, second: IProjectMark): boolea
  */
 export function isSameMark(first: IProjectMark, second: IProjectMark): boolean {
   return isSameContent(first, second) && isSameCamera(first.camera, second.camera);
+}
+
+/**
+ * @description
+ * Make the mark of something else than a project was at a moment, for what never held the project, or no longer does:
+ * nothing the project is or becomes is the same as it
+ *
+ * @param mark - What the project held
+ * @returns A mark that no other is the same as
+ */
+export function toOtherMark(mark: IProjectMark): IProjectMark {
+  return { ...mark, document: ELSE };
 }

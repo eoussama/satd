@@ -4,12 +4,15 @@ import type { TStorageFailure } from "../enums/storage-failure.enum.ts";
 import type { IToastAction } from "../types/toast.type.ts";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { FAILURES } from "../consts/failure.const.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { dismissToast, notify } from "../toast/toast.helper.ts";
 import { saveProjectFile } from "./file.helper.ts";
+import { readProjectMark, toOtherMark } from "./mark.helper.ts";
 
 
 
@@ -53,6 +56,21 @@ export function announceFailure(failure: TStorageFailure, isAtStake: boolean): v
   const [text, hint] = FAILURES[failure];
 
   told = { failure, toast: notify(`${text}. ${hint}`, { tone: EToastTone.ERROR, action: toAction(failure, isAtStake) }) };
+}
+
+/**
+ * @description
+ * Say that the browser keeps nothing of the project this window shows, which it was asked to. All of the project is then
+ * what there is to keep: it is tried again, and asked about before the project is left unless a file has it.
+ *
+ * @param failure - Why the browser does not keep it
+ */
+export function announceUnkept(failure: TStorageFailure): void {
+  const { file, settle, report } = useProjectStore.getState();
+
+  report(ESaveStatus.FAILED, failure);
+  settle(toOtherMark(readProjectMark()), file);
+  announceFailure(failure, true);
 }
 
 /**

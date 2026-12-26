@@ -13,13 +13,12 @@ import { holdUntilGone } from "../cleaning/clean.helper.ts";
 import { listProjectUses } from "../cleaning/uses.helper.ts";
 import { EAdding } from "../enums/adding.enum.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
-import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { hasProject, readProjectRecord, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { dismissToast, notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
 import { claimProject } from "../window/claim.helper.ts";
 import { isSameProject } from "./content.helper.ts";
-import { announceFailure } from "./failure.helper.ts";
+import { announceUnkept } from "./failure.helper.ts";
 import { findKnownProject } from "./known.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { bringProjectBack, leaveProject, showKept, showProject } from "./session.helper.ts";
@@ -66,8 +65,7 @@ async function showFiled(id: string, project: IProject, tie: IFileTie): Promise<
     await keepTie(id, tie);
   }
   else {
-    useProjectStore.getState().report(ESaveStatus.FAILED, error.failure);
-    announceFailure(error.failure, true);
+    announceUnkept(error.failure);
   }
 }
 

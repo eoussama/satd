@@ -1,6 +1,5 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { TStorageFailure } from "../enums/storage-failure.enum.ts";
 import type { IPictureRecord } from "../types/picture.type.ts";
 import type { IProject } from "../types/project.type.ts";
 import type { IProjectRecord, IProjectSummary } from "../types/storage.type.ts";
@@ -43,7 +42,7 @@ import { joinWindows } from "../window/company.helper.ts";
 import { holdProject, isHeld, releaseOthers, releaseProject } from "../window/hold.helper.ts";
 import { hasOnlyHere, keepProject } from "./autosave.helper.ts";
 import { isSameProject } from "./content.helper.ts";
-import { announceFailure } from "./failure.helper.ts";
+import { announceFailure, announceUnkept } from "./failure.helper.ts";
 import { saveProjectFile, settleFile } from "./file.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { createProject, parseProject } from "./project.helper.ts";
@@ -360,21 +359,6 @@ export async function duplicateProject(): Promise<void> {
   useProjectStore.getState().keep(summary, null);
   showProject(id, copy);
   notify(`Duplicated as ${copy.document.name}`);
-}
-
-/**
- * @description
- * Say that the browser does not keep the project that was just shown, which it was asked to keep first. All of the project
- * is then what there is to keep: it is tried again with its next change, and asked about before the project is left.
- *
- * @param failure - Why the browser does not keep it
- */
-function announceUnkept(failure: TStorageFailure): void {
-  const { file, settle, report } = useProjectStore.getState();
-
-  settle({ ...readProjectMark(), document: createDocument({ name: "" }) }, file);
-  report(ESaveStatus.FAILED, failure);
-  announceFailure(failure, true);
 }
 
 /**
