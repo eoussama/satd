@@ -42,6 +42,12 @@ export interface IPawnPlacement {
 
   /**
    * @description
+   * Which indexes of the handle are the player, counted from 0
+   */
+  readonly players: ReadonlyArray<number>;
+
+  /**
+   * @description
    * How its variable is declared, which is the same for every TextDraw of one variable, or null when that cannot be told
    */
   readonly declaration: TNullable<string>;

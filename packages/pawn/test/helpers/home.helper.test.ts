@@ -46,17 +46,16 @@ describe("splitHandle", () => {
 
 describe("findPlaceIndex", () => {
   it("should be the last index that is not the player", () => {
-    const place = (handle: string, ...players: Array<string | null>): number => {
+    const place = (handle: string, ...players: Array<number>): number => {
       const parts = splitHandle(handle);
 
       return parts === null ? Number.NaN : findPlaceIndex(parts, players);
     };
 
-    expect(place("hud[playerid][3]", "playerid")).toBe(1);
-    expect(place("hud[3][playerid]", "playerid")).toBe(0);
-    expect(place("hud[playerid]", "playerid", null)).toBe(-1);
-    expect(place("hud[GetId( a )]", "GetId(a)")).toBe(-1);
-    expect(place("gLogo", null)).toBe(-1);
+    expect(place("hud[playerid][3]", 0)).toBe(1);
+    expect(place("hud[3][playerid]", 1)).toBe(0);
+    expect(place("hud[playerid]", 0)).toBe(-1);
+    expect(place("gLogo")).toBe(-1);
   });
 });
 
@@ -78,8 +77,8 @@ describe("toPawnLine", () => {
 describe("what the code keeps a TextDraw in", () => {
   it("should be its handle, the player it is created for and the declaration of the variable", () => {
     expect(read("new Text:gLogo;\nnew PlayerText:cardTD[MAX_PLAYERS][12];\ngLogo = TextDrawCreate(1.0, 2.0, \"A\");\ncardTD[playerid][0] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\");")).toEqual([
-      { handle: "gLogo", player: null, setter: null, declaration: "new Text:gLogo", turn: 0, isCopy: false, array: null },
-      { handle: "cardTD[playerid][0]", player: "playerid", setter: null, declaration: "new PlayerText:cardTD[MAX_PLAYERS][12]", turn: 0, isCopy: false, array: { place: 0, size: 12, taken: [] } },
+      { handle: "gLogo", player: null, setter: null, players: [], declaration: "new Text:gLogo", turn: 0, isCopy: false, array: null },
+      { handle: "cardTD[playerid][0]", player: "playerid", setter: null, players: [0], declaration: "new PlayerText:cardTD[MAX_PLAYERS][12]", turn: 0, isCopy: false, array: { place: 0, size: 12, taken: [] } },
     ]);
   });
 
@@ -95,6 +94,7 @@ describe("what the code keeps a TextDraw in", () => {
 
   it("should tell the player it is set for in the function that creates it, where that is written another way", () => {
     expect(first("td = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td, 2);")).toMatchObject({ player: "0", setter: "playerid" });
+    expect(first("A(playerid) { td[playerid] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\"); }\nB(id) { PlayerTextDrawFont(id, td[id], 2); }")).toMatchObject({ player: "0", setter: "playerid", players: [0] });
     expect(first("td = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td, 2);")).toMatchObject({ player: "playerid", setter: null });
     expect(first("A(playerid) { td = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\"); }\nB(id) { PlayerTextDrawFont(id, td, 2); }")).toMatchObject({ player: "playerid", setter: null });
     expect(first("td = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");\nfor (new i; i < 5; i++) PlayerTextDrawShow(i, td);")).toMatchObject({ player: "playerid", setter: null });
@@ -126,6 +126,10 @@ describe("what the code keeps a TextDraw in", () => {
 
     it("should be told by the index that is not the player, wherever it stands", () => {
       expect(first("new PlayerText:hud[4][MAX_PLAYERS];\nhud[2][playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");")?.array).toEqual({ place: 2, size: 4, taken: [] });
+    });
+
+    it("should be told where the player it is created for is the same number as its place", () => {
+      expect(first("new PlayerText:hud[MAX_PLAYERS][4];\nhud[playerid][0] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, hud[playerid][0], 2);")).toMatchObject({ player: "0", setter: "playerid", players: [0], array: { place: 0, size: 4, taken: [] } });
     });
 
     it("should leave out the ones the code names for something else than a TextDraw that was read", () => {

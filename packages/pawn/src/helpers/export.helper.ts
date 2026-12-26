@@ -63,7 +63,7 @@ const MOST_LISTED = 4;
  * @description
  * What the calls of a TextDraw name it by, and the player they are for
  */
-type TNaming = Pick<IPawnPlacement, "handle" | "player" | "setter">;
+type TNaming = Pick<IPawnPlacement, "handle" | "player" | "players" | "setter">;
 
 /**
  * @description
@@ -454,9 +454,9 @@ function writeArguments(writing: IWriting, parameters: ReadonlyArray<IPawnParame
  * @returns The handle
  */
 function toSetHandle(naming: TNaming): string {
-  const { handle, player, setter } = naming;
+  const { handle, players, setter } = naming;
 
-  return player === null || setter === null ? handle : withPlayer(handle, player, setter);
+  return setter === null ? handle : withPlayer(handle, players, () => setter);
 }
 
 /**
@@ -613,7 +613,7 @@ function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
       declarations.push(scope === EScope.PLAYER ? `new PlayerText:${name}[MAX_PLAYERS];` : `new Text:${name};`);
     }
 
-    return { textdraw, handle, lines: writeLines(textdraw, { handle, player, setter: null }, options, issues) };
+    return { textdraw, handle, lines: writeLines(textdraw, { handle, player, players: [], setter: null }, options, issues) };
   });
 
   if (isArray && counts[EScope.GLOBAL] > 0) {
@@ -691,24 +691,10 @@ function toScriptBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExpor
    * @description
    * Write a player as the function the calls stand in has it. What is no name, such as 0, is the same player in any of them.
    *
-   * @param player - The player as the script has it, or null for none
+   * @param player - The player as the script has it
    * @returns The player
    */
-  const toGiven = (player: TNullable<string>): TNullable<string> => options.functions && player !== null && isPawnName(player) ? parameter : player;
-
-  /**
-   * @description
-   * Write a handle for a player that goes by another name where the calls stand
-   *
-   * @param handle - The handle
-   * @param player - The player as the script has it, or null for none
-   * @returns The handle
-   */
-  const withGiven = (handle: string, player: TNullable<string>): string => {
-    const given = toGiven(player);
-
-    return player === null || given === null || given === player ? handle : withPlayer(handle, player, given);
-  };
+  const toGiven = (player: string): string => options.functions && isPawnName(player) ? parameter : player;
 
   /**
    * @description
@@ -718,10 +704,10 @@ function toScriptBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExpor
    * @returns What they name it by
    */
   const toNaming = (placement: IPawnPlacement): TNaming => {
-    const player = toGiven(placement.player);
-    const setter = toGiven(placement.setter);
+    const { players } = placement;
+    const [player, setter] = [placement.player, placement.setter].map(name => name === null ? null : toGiven(name));
 
-    return { handle: withGiven(withGiven(placement.handle, placement.player), placement.setter), player, setter: setter === player ? null : setter };
+    return { handle: withPlayer(placement.handle, players, toGiven), player: player ?? null, players, setter: setter === player ? null : setter ?? null };
   };
 
   if (options.declarations) {

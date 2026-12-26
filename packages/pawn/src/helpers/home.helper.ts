@@ -125,17 +125,6 @@ export function toPawnLine(source: string, tokens: ReadonlyArray<IPawnToken>): s
 
 /**
  * @description
- * Write what the player of a call is without its spaces, as the index of a handle is told by
- *
- * @param players - What the player is written as, in the calls that are for one TextDraw
- * @returns The same without spaces, for each call that has a player
- */
-function toPlayerKeys(players: ReadonlyArray<TNullable<string>>): Array<string> {
-  return players.flatMap(player => player === null ? [] : [player.replaceAll(/\s/g, "")]);
-}
-
-/**
- * @description
  * Go over the indexes that stand behind a variable, each between square brackets of its own
  *
  * @param tokens - The pieces of the code
@@ -180,13 +169,11 @@ export function splitHandle(handle: string): TNullable<IPawnHandleParts> {
  * Find the index of a handle that numbers its TextDraw, which is the last one that is not the player
  *
  * @param parts - The handle, taken apart
- * @param players - What the player is written as, in the calls that are for the TextDraw
+ * @param players - Which of its indexes are the player
  * @returns Which index it is, counted from 0, or -1 when the handle has none
  */
-export function findPlaceIndex(parts: IPawnHandleParts, players: ReadonlyArray<TNullable<string>>): number {
-  const names = toPlayerKeys(players);
-
-  return parts.indexes.findLastIndex(({ text }) => !names.includes(text));
+export function findPlaceIndex(parts: IPawnHandleParts, players: ReadonlyArray<number>): number {
+  return parts.indexes.findLastIndex((_, at) => !players.includes(at));
 }
 
 /**
@@ -342,7 +329,7 @@ interface IFoundArray {
  */
 export function readHomes(source: string, tokens: ReadonlyArray<IPawnToken>, constants: TPawnConstants, kept: ReadonlyArray<TPawnKept>): readonly [homes: Array<IPawnHome>, declarations: Map<string, IPawnDeclaration>] {
   const code: ICode = { source, tokens, partners: findPartners(tokens), directives: findDirectives(tokens) };
-  const found = kept.map(one => ({ ...one, parts: splitHandle(one.handle), players: toPlayerKeys([one.player, one.setter]) }));
+  const found = kept.map(one => ({ ...one, parts: splitHandle(one.handle) }));
   const declarations = findDeclarations(code, new Set(found.flatMap(({ parts }) => parts === null ? [] : [parts.variable])));
   const mentions = findMentions(code, declarations);
   const read = new Map<string, Set<number>>();
@@ -353,16 +340,16 @@ export function readHomes(source: string, tokens: ReadonlyArray<IPawnToken>, con
    * Find the array a handle numbers its TextDraw in
    *
    * @param parts - The handle, taken apart
-   * @param players - The players the calls of the TextDraw are for
+   * @param players - Which of its indexes are the player
    * @returns The array, or null when it is no array of TextDraws by number
    */
-  const findArray = (parts: IPawnHandleParts, players: ReadonlyArray<string>): TNullable<IFoundArray> => {
+  const findArray = (parts: IPawnHandleParts, players: ReadonlyArray<number>): TNullable<IFoundArray> => {
     const at = findPlaceIndex(parts, players);
     const declared = declarations.get(parts.variable);
     const isArray = declared?.sizes.length === parts.indexes.length && HANDLE_TAGS.includes(declared.declaration.tag ?? "");
     const place = isArray ? readCount(code, tokenize(parts.indexes[at]?.text ?? "").tokens, constants) : null;
     const size = place === null ? null : readCount(code, declared?.sizes[at] ?? [], constants);
-    const key = `${parts.variable}${parts.indexes.map(({ text }, index) => index === at ? "[]" : `[${players.includes(text) ? "*" : text}]`).join("")}`;
+    const key = `${parts.variable}${parts.indexes.map(({ text }, index) => index === at ? "[]" : `[${players.includes(index) ? "*" : text}]`).join("")}`;
 
     return place === null || size === null ? null : { key, at, place, size };
   };
@@ -373,12 +360,12 @@ export function readHomes(source: string, tokens: ReadonlyArray<IPawnToken>, con
    *
    * @param array - The array
    * @param parts - A handle of the array, taken apart
-   * @param players - The players the calls of its TextDraw are for
+   * @param players - Which of its indexes are the player
    * @returns The places, or null when the code fills it at a place it only knows while it runs, so that none is known to be free
    */
-  const findTaken = (array: IFoundArray, parts: IPawnHandleParts, players: ReadonlyArray<string>): TNullable<ReadonlyArray<number>> => {
+  const findTaken = (array: IFoundArray, parts: IPawnHandleParts, players: ReadonlyArray<number>): TNullable<ReadonlyArray<number>> => {
     const isSame = ({ indexes }: IMention): boolean => indexes.length === parts.indexes.length
-      && parts.indexes.every(({ text }, index) => index === array.at || players.includes(text) || text === toKey(indexes[index] ?? []));
+      && parts.indexes.every(({ text }, index) => index === array.at || players.includes(index) || text === toKey(indexes[index] ?? []));
     const named = (mentions.get(parts.variable) ?? []).filter(isSame).map(({ indexes, isMade }) => ({ place: readCount(code, indexes[array.at] ?? [], constants), isMade }));
     const others = named.flatMap(({ place }) => place === null || read.get(array.key)?.has(place) === true ? [] : [place]);
 
@@ -406,6 +393,7 @@ export function readHomes(source: string, tokens: ReadonlyArray<IPawnToken>, con
       handle,
       player,
       setter,
+      players,
       declaration: declarations.get(parts?.variable ?? "")?.statement ?? null,
       turn,
       isCopy: false,

@@ -52,7 +52,7 @@ describe("the exported code and what is under it", () => {
   });
 
   it("should say how much is named as in the script, and list quietly what is not", () => {
-    const home = { handle: "td[0]", player: null, setter: null, declaration: "new Text:td[2]", turn: 0, isCopy: false, array: { place: 0, size: 2, taken: [] } };
+    const home = { handle: "td[0]", player: null, setter: null, players: [], declaration: "new Text:td[2]", turn: 0, isCopy: false, array: { place: 0, size: 2, taken: [] } };
 
     useExportStore.getState().remember({ a: { setters: [], arguments: {}, home } });
     useExportStore.getState().setPawn({ variables: EVariableShape.SCRIPT });

@@ -8,4 +8,5 @@ export * from "./native.type.ts";
 export * from "./placement.type.ts";
 export * from "./string.type.ts";
 export * from "./token.type.ts";
+export * from "./use.type.ts";
 export * from "./value.type.ts";

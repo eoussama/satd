@@ -54,7 +54,7 @@ describe("how a project is exported", () => {
   });
 
   describe("what imported code keeps a TextDraw in", () => {
-    const home = { handle: "cardTD[playerid][0]", player: "playerid", setter: null, declaration: "new PlayerText:cardTD[MAX_PLAYERS][12]", turn: 1, isCopy: true, array: { place: 0, size: 12, taken: [3, 7] } };
+    const home = { handle: "cardTD[playerid][0]", player: "playerid", setter: null, players: [0], declaration: "new PlayerText:cardTD[MAX_PLAYERS][12]", turn: 1, isCopy: true, array: { place: 0, size: 12, taken: [3, 7] } };
 
     /**
      * @description
@@ -73,7 +73,7 @@ describe("how a project is exported", () => {
     it("should be nothing without a handle, and have of the rest what is as it should be", () => {
       expect(read("cardTD")).toBeUndefined();
       expect(read({ ...home, handle: 4 })).toBeUndefined();
-      expect(read({ handle: "td", player: 3, declaration: {}, turn: -1, isCopy: "yes", array: [] })).toEqual({ handle: "td", player: null, setter: null, declaration: null, turn: 0, isCopy: false, array: null });
+      expect(read({ handle: "td", player: 3, players: [0, "1", -1], declaration: {}, turn: -1, isCopy: "yes", array: [] })).toEqual({ handle: "td", player: null, setter: null, players: [0], declaration: null, turn: 0, isCopy: false, array: null });
       expect(read({ ...home, array: { place: 1.5, size: 12, taken: [] } })).toMatchObject({ array: null });
       expect(read({ ...home, array: { place: 1, size: 12, taken: [2, "3", -1] } })).toMatchObject({ array: { place: 1, size: 12, taken: [2] } });
     });

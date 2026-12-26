@@ -71,7 +71,7 @@ PlayerTextDrawFont(playerid, hud[other][i], 2);`);
 
   it("should remember the setters the code had, what it computed with what stands in its place, and what it keeps each in", () => {
     const { textdraws } = readScript(SCRIPT);
-    const home = { player: "playerid", setter: null, declaration: "new PlayerText:hud[MAX_PLAYERS][2]", turn: 0, isCopy: false };
+    const home = { player: "playerid", setter: null, players: [0], declaration: "new PlayerText:hud[MAX_PLAYERS][2]", turn: 0, isCopy: false };
 
     expect(textdraws[0]?.read).toEqual({
       setters: [EPawnProperty.FONT, EPawnProperty.ALIGNMENT],

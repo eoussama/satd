@@ -191,10 +191,17 @@ export const EPawnIssueCode = {
   /**
    * @description
    * A call cannot be given to a TextDraw: it creates one and keeps its handle nowhere the text shows,
-   * or it names a handle that no create in the text has.
+   * it names a handle that no create in the text has, or it is for another player than the one the TextDraw is created for.
    * It is kept among the statements that belong to no TextDraw.
    */
   UNATTRIBUTED_CALL: "unattributed-call",
+
+  /**
+   * @description
+   * A TextDraw is created for a player that is given as a number, and used for one that is given by a name, such as 0 and playerid.
+   * The two are taken for one player. Where the script means another, it uses a TextDraw that player does not have.
+   */
+  PLAYER_MISMATCH: "player-mismatch",
 
   /**
    * @description

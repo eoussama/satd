@@ -74,7 +74,7 @@ describe("importPawn", () => {
         textdraws: [{
           textdraw: createTextDraw({ id: "textdraw-1", name: "gLogo", text: "Hello", position: { x: 320, y: 240 } }),
           handle: { text: "gLogo", variable: "gLogo", indexes: [], range: { start: 0, end: 5 } },
-          home: { handle: "gLogo", player: null, setter: null, declaration: null, turn: 0, isCopy: false, array: null },
+          home: { handle: "gLogo", player: null, setter: null, players: [], declaration: null, turn: 0, isCopy: false, array: null },
           declaration: null,
           create: {
             call: EPawnCall.CREATE,
@@ -798,6 +798,39 @@ describe("importPawn", () => {
       expect(imported.textdraw.font).toBe(EFont.MENU);
       expect(imported.calls.map(call => call.call)).toEqual([EPawnCall.SETTER, EPawnCall.SHOW]);
       expect(importPawn(source).unattributed).toEqual([]);
+    });
+
+    it("should take a TextDraw that is created for a number and used for a name for one of that player, and tell of it once", () => {
+      for (const source of [
+        "td[playerid] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td[playerid], 2);\nPlayerTextDrawSetShadow(playerid, td[playerid], 0);",
+        "#define OWNER 0\ntd[playerid] = CreatePlayerTextDraw(OWNER, 1.0, 2.0, \"A\");\nstock Style(id) { PlayerTextDrawFont(id, td[id], 2); PlayerTextDrawSetShadow(id, td[id], 0); }",
+        "td = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td, 2);\nPlayerTextDrawSetShadow(playerid, td, 0);",
+        "td[0] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td[playerid], 2);\nPlayerTextDrawSetShadow(playerid, td[playerid], 0);",
+        "td[playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(0, td[0], 2);\nPlayerTextDrawSetShadow(0, td[0], 0);",
+      ]) {
+        const { issues, textdraws, unattributed } = importPawn(source);
+
+        expect(textdraws[0]?.textdraw).toMatchObject({ name: "td", font: EFont.MENU, shadow: 0 });
+        expect(unattributed).toEqual([]);
+        expect(issues.map(issue => [issue.code, issue.isGuess, issue.textdrawId])).toEqual([[EPawnIssueCode.PLAYER_MISMATCH, true, "textdraw-1"]]);
+      }
+
+      expect(importPawn("td[playerid] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td[playerid], 2);").issues[0]?.message).toBe("td[playerid] is created for player 0, and PlayerTextDrawFont is for playerid. The two are taken for one player.");
+    });
+
+    it("should tell the places of an array apart whatever its players are called", () => {
+      const { textdraws, unattributed } = importPawn("td[playerid][0] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\ntd[playerid][1] = CreatePlayerTextDraw(0, 1.0, 2.0, \"B\");\nPlayerTextDrawFont(id, td[id][1], 2);\nPlayerTextDrawFont(id, td[id][0], 3);\nPlayerTextDrawFont(id, td[id][i], 0);\nPlayerTextDrawFont(id, td[id][2], 0);");
+
+      expect(textdraws.map(({ textdraw }) => [textdraw.name, textdraw.font])).toEqual([["td_0", EFont.PRICEDOWN], ["td_1", EFont.MENU]]);
+      expect(unattributed).toHaveLength(2);
+    });
+
+    it("should say of two players that are given as different numbers that they are not the same one", () => {
+      const { issues, textdraws, unattributed } = importPawn("td[0] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\ntd[1] = CreatePlayerTextDraw(1, 1.0, 2.0, \"B\");\nPlayerTextDrawFont(0, td[0], 2);\nPlayerTextDrawFont(1, td[1], 3);\nPlayerTextDrawFont(2, td[2], 0);");
+
+      expect(textdraws.map(({ textdraw }) => [textdraw.text, textdraw.font])).toEqual([["A", EFont.MENU], ["B", EFont.PRICEDOWN]]);
+      expect(unattributed).toHaveLength(1);
+      expect(issues.map(issue => [issue.code, issue.message])).toEqual([[EPawnIssueCode.UNATTRIBUTED_CALL, "PlayerTextDrawFont is for player 2, and the code creates td[0] for player 0. They are not the same player, so it is not for that TextDraw."]]);
     });
 
     it("should not take another index for the player", () => {

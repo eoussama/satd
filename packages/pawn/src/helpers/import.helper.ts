@@ -16,10 +16,12 @@ import type {
   IPawnParameter,
   IPawnRange,
   IPawnToken,
+  IPawnUse,
   TPawnArgumentValue,
   TPawnConstants,
   TPawnImportInit,
   TPawnKept,
+  TPawnNumberReader,
 } from "../types/index.ts";
 
 import { ACCENTED_CHARACTERS, decodeText, FIRST_ACCENTED_BYTE, FIRST_GLYPH_BYTE, TILDE_BYTE } from "@satd/fonts";
@@ -36,6 +38,7 @@ import { createLocatedIssue } from "./issue.helper.ts";
 import { withPawnNames } from "./name.helper.ts";
 import { findDirectives, findPartners, partnerAt, tokenAt } from "./syntax.helper.ts";
 import { tokenize } from "./token.helper.ts";
+import { canBeSamePlayer, findPlayerIndexes, isSamePlace } from "./use.helper.ts";
 
 
 
@@ -101,6 +104,12 @@ interface ICode {
    * The names the code gives values to
    */
   readonly constants: TPawnConstants;
+
+  /**
+   * @description
+   * What works out the whole number a name or an expression of the code stands for
+   */
+  readonly readNumber: TPawnNumberReader;
 }
 
 /**
@@ -141,6 +150,12 @@ interface IHandle extends IPawnHandle {
    * for the same TextDraw have in common
    */
   readonly key: string;
+
+  /**
+   * @description
+   * What the call names its TextDraw by
+   */
+  readonly use: IPawnUse;
 
   /**
    * @description
@@ -190,6 +205,12 @@ interface IDraft {
    * The other calls that name its handle, each with where it stands among the calls of the code
    */
   readonly calls: Array<readonly [invocation: IPawnInvocation, order: number]>;
+
+  /**
+   * @description
+   * Which indexes of its handle are the player, as far as the calls that are for it tell, counted from 0
+   */
+  readonly players: Set<number>;
 }
 
 /**
@@ -255,12 +276,17 @@ function readHandle(code: ICode, written: ReadonlyArray<IPawnToken>, player: Rea
     return null;
   }
 
+  const name = player.length === 0 ? null : toKey(player);
+  const keys = indexes.map(toKey);
+  const use: IPawnUse = { variable: variable.text, indexes: keys, player: name, players: findPlayerIndexes(keys, name, code.readNumber) };
+
   return {
     text: code.source.slice(variable.start, toRange(tokens).end),
     variable: variable.text,
     indexes: indexes.map(inner => inner.length === 0 ? "" : code.source.slice(toRange(inner).start, toRange(inner).end)),
     range: toRange(tokens),
-    key: `${variable.text}${indexes.map(inner => `[${player.length > 0 && toKey(inner) === toKey(player) ? PLAYER_INDEX : toKey(inner)}]`).join("")}`,
+    key: `${use.variable}${use.indexes.map((index, at) => `[${use.players.includes(at) ? PLAYER_INDEX : index}]`).join("")}`,
+    use,
     tokens,
   };
 }
@@ -496,9 +522,9 @@ function toCall(invocation: IPawnInvocation, assignments: ReadonlyArray<IAssignm
  * @returns The name, which may not be a valid symbol yet
  */
 function toName(draft: IDraft): string {
-  const player = toKey(toPlayer(draft.invocation));
+  const { handle, players } = draft;
 
-  return [draft.handle.variable, ...draft.handle.indexes.filter(index => index.replaceAll(/\s/g, "") !== player || player === "")].join("_");
+  return [handle.variable, ...handle.indexes.filter((_, at) => !players.has(at))].join("_");
 }
 
 /**
@@ -533,23 +559,25 @@ function findApplied(draft: IDraft): Set<IPawnInvocation> {
 /**
  * @description
  * Tell what the code keeps a TextDraw in, as far as the calls that are for it tell.
- * The player it is set for is told beside the one it is created for only where the two are written another way in the same function:
- * in another function the player goes by whatever that one calls it.
+ * The player it is set for is told beside the one it is created for only where the function that creates it writes the two another way,
+ * in a setter or in the handle. In another function the player goes by whatever that one calls it.
  *
  * @param code - The code being read
  * @param draft - The TextDraw on its way out of the code
  * @returns Its handle and its players
  */
 function toKept(code: ICode, draft: IDraft): TPawnKept {
-  const { handle, invocation, turn } = draft;
+  const { handle, invocation, players, turn } = draft;
   const player = toPlayer(invocation);
   const setters = draft.calls.filter(([other]) => other.block === invocation.block && other.native.property !== null).map(([other]) => toPlayer(other));
   const setter = setters.find(other => other.length > 0 && toKey(other) !== toKey(player)) ?? [];
+  const index = handle.use.indexes.find((text, at) => players.has(at) && text !== handle.use.player) ?? null;
 
   return {
     handle: toPawnLine(code.source, handle.tokens),
     player: player.length === 0 ? null : toPawnLine(code.source, player),
-    setter: setter.length === 0 ? null : toPawnLine(code.source, setter),
+    setter: setter.length === 0 ? index : toPawnLine(code.source, setter),
+    players: [...players].sort((left, right) => left - right),
     turn,
   };
 }
@@ -625,6 +653,32 @@ function readTextDraw(code: ICode, draft: IDraft, name: string, home: IPawnHome,
 
 /**
  * @description
+ * Make what works out the whole number a name or an expression stands for. A script uses the same few over and over, so each is worked out once.
+ *
+ * @param constants - The names the code gives values to
+ * @returns What gives the number, or null for an expression the code alone does not tell the value of
+ */
+function createNumberReader(constants: TPawnConstants): TPawnNumberReader {
+  const numbers = new Map<string, TNullable<number>>();
+
+  return (text) => {
+    const known = numbers.get(text);
+
+    if (known !== undefined) {
+      return known;
+    }
+
+    const value = evaluateExpression(tokenize(text).tokens, text, constants);
+    const number = value?.kind === EPawnValue.CELL ? value.value : null;
+
+    numbers.set(text, number);
+
+    return number;
+  };
+}
+
+/**
+ * @description
  * Check if code changes the compiler's escape character, which makes its strings other than they look
  *
  * @param tokens - The pieces of the code
@@ -664,14 +718,73 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
     return { textdraws: [], unattributed: [], issues: [createLocatedIssue(EPawnIssueCode.ESCAPE_CHARACTER_CHANGED, "The code changes the compiler's escape character with #pragma ctrlchar, so its strings cannot be told apart without guessing. Nothing of it is read.", escape)] };
   }
 
-  const code: ICode = { source, tokens, constants: readConstants(tokens, source) };
+  const constants = readConstants(tokens, source);
+  const code: ICode = { source, tokens, constants, readNumber: createNumberReader(constants) };
   const { invocations, unbalanced } = findCalls(tokens);
   const drafts: Array<IDraft> = [];
   const byKey = new Map<string, Array<IDraft>>();
   const unattributed: Array<IPawnCall> = [];
+  const found = new Map<string, readonly [owners: ReadonlyArray<IDraft>, others: ReadonlyArray<IDraft>]>();
+  const told = new Set<string>();
   const leave = (invocation: IPawnInvocation, message: string): void => {
     unattributed.push(toCall(invocation, readAssignments(code, invocation, null, []), false));
     issues.push(createLocatedIssue(EPawnIssueCode.UNATTRIBUTED_CALL, message, invocation.range));
+  };
+
+  /**
+   * @description
+   * Find the TextDraws a call can be for: those that are created under its handle, whatever the player is called there,
+   * or failing that those whose handle may be the same in other words
+   *
+   * @param handle - The handle the call has
+   * @returns The TextDraws, and those that are created under the handle for a player that cannot be the one of the call
+   */
+  const findOwners = (handle: IHandle): readonly [owners: ReadonlyArray<IDraft>, others: ReadonlyArray<IDraft>] => {
+    const place = `${handle.key} ${handle.use.player ?? ""}`;
+    const known = found.get(place);
+
+    if (known !== undefined) {
+      return known;
+    }
+
+    const same = byKey.get(handle.key) ?? drafts.filter(draft => isSamePlace(draft.handle.use, handle.use, code.readNumber));
+    const groups = [same.filter(draft => canBeSamePlayer(draft.handle.use, handle.use, code.readNumber)), same.filter(draft => !canBeSamePlayer(draft.handle.use, handle.use, code.readNumber))] as const;
+
+    found.set(place, groups);
+
+    return groups;
+  };
+
+  /**
+   * @description
+   * Take note of the indexes of a TextDraw that are the player by what a call for it says. One that is a number is a place of an array.
+   *
+   * @param draft - The TextDraw
+   * @param handle - The handle the call has for it
+   */
+  const findPlayers = (draft: IDraft, handle: IHandle): void => {
+    draft.handle.use.indexes.forEach((index, at) => {
+      if (handle.use.players.includes(at) && code.readNumber(index) === null) {
+        draft.players.add(at);
+      }
+    });
+  };
+
+  /**
+   * @description
+   * Tell of a TextDraw that is created for a number and used for a name, or the other way around, the first time it is
+   *
+   * @param draft - The TextDraw
+   * @param handle - The handle a call has for it
+   * @param invocation - The call
+   */
+  const tellPlayer = (draft: IDraft, handle: IHandle, invocation: IPawnInvocation): void => {
+    const [created, used] = [draft.handle.use.player, handle.use.player];
+
+    if (created !== null && used !== null && !told.has(draft.id) && (code.readNumber(created) === null) !== (code.readNumber(used) === null)) {
+      told.add(draft.id);
+      issues.push(createLocatedIssue(EPawnIssueCode.PLAYER_MISMATCH, `${draft.handle.text} is created for player ${created}, and ${invocation.name} is for ${used}. The two are taken for one player.`, invocation.range, draft.id));
+    }
   };
 
   for (const token of unbalanced) {
@@ -683,7 +796,7 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
 
     if (handle !== null) {
       const same = byKey.get(handle.key) ?? [];
-      const draft: IDraft = { id: `${idPrefix}${drafts.length + 1}`, order, invocation, handle, turn: same.length, calls: [] };
+      const draft: IDraft = { id: `${idPrefix}${drafts.length + 1}`, order, invocation, handle, turn: same.length, calls: [], players: new Set(handle.use.players) };
 
       drafts.push(draft);
       byKey.set(handle.key, [...same, draft]);
@@ -693,8 +806,9 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
   invocations.forEach((invocation, order) => {
     const at = invocation.native.handle;
     const handle = readHandle(code, at === null ? invocation.target : invocation.arguments.slice(at, at + 1).flat(), toPlayer(invocation));
-    const owners = byKey.get(handle?.key ?? "") ?? [];
+    const [owners, others] = handle === null ? [[], []] : findOwners(handle);
     const owner = owners.findLast(draft => draft.invocation.block === invocation.block && draft.order < order) ?? owners.at(-1);
+    const [other] = others;
 
     if (at === null && handle === null) {
       leave(invocation, `${invocation.name} creates a TextDraw and keeps its handle in no variable the code shows, so no call can be told to be for it.`);
@@ -703,10 +817,14 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
       leave(invocation, `${invocation.name} is not given a variable for a handle, so the TextDraw it is for cannot be told.`);
     }
     else if (at !== null && owner === undefined) {
-      leave(invocation, `${invocation.name} is for ${handle.text}, which the code does not create.`);
+      leave(invocation, other === undefined
+        ? `${invocation.name} is for ${handle.text}, which the code does not create.`
+        : `${invocation.name} is for player ${handle.use.player}, and the code creates ${other.handle.text} for player ${other.handle.use.player}. They are not the same player, so it is not for that TextDraw.`);
     }
-    else if (at !== null) {
-      owner?.calls.push([invocation, order]);
+    else if (at !== null && owner !== undefined) {
+      owner.calls.push([invocation, order]);
+      findPlayers(owner, handle);
+      tellPlayer(owner, handle, invocation);
     }
   });
 

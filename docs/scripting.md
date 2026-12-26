@@ -673,6 +673,8 @@ The importer works on statements, not on lines. It must first remove comments fr
 
 A setter belongs to the TextDraw whose handle expression it names. When a handle is created more than once in a file, a setter belongs to the nearest create before it in the same function, and failing that to the last create of that handle in the file.
 
+The player is the same one whatever a function calls it: `hud[playerid][3]` in a call for `playerid` and `hud[i][3]` in a call for `i` are one handle. Real scripts also create a TextDraw for player `0` and set it for `playerid`, which works for the first player only. The importer takes the two for one player, and says so. It does not where both are numbers and differ: what is set for player 1 is no TextDraw of player 0.
+
 Declarations are not calls: a line that starts with `native`, `forward`, `stock`, `public` or `static` and then names one of these functions declares a wrapper, and so does a `#define`.
 
 When a setter appears twice for one handle, the last one before the show wins in the game, and the importer keeps both statements.

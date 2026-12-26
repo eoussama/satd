@@ -52,7 +52,7 @@ describe("the options of the project", () => {
   });
 
   it("should leave the names of a script too, which an import chose, and count them as nothing that was changed", () => {
-    const home = { handle: "td", player: null, setter: null, declaration: null, turn: 0, isCopy: false, array: null };
+    const home = { handle: "td", player: null, setter: null, players: [], declaration: null, turn: 0, isCopy: false, array: null };
 
     useDocumentStore.getState().open(createDocument({ name: "Bank", textdraws: [createTextDraw({ id: "a", name: "a" })] }));
     useExportStore.getState().remember({ a: { setters: [], arguments: {}, home } });

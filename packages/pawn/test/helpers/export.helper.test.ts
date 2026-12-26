@@ -670,12 +670,13 @@ describe("exportPawn", () => {
       });
 
       it("should give every TextDraw the one player the functions have, where the script has several names for it", () => {
-        const { code } = rewrite("new PlayerText:td[MAX_PLAYERS][2];\ntd[id][0] = CreatePlayerTextDraw(id, 1.0, 2.0, \"A\");\ntd[pid][1] = CreatePlayerTextDraw(pid, 1.0, 2.0, \"B\");", functions).written;
+        const { code } = rewrite("new PlayerText:td[MAX_PLAYERS][3];\ntd[id][0] = CreatePlayerTextDraw(id, 1.0, 2.0, \"A\");\ntd[pid][1] = CreatePlayerTextDraw(pid, 1.0, 2.0, \"B\");\ntd[pid][2] = CreatePlayerTextDraw(0, 1.0, 2.0, \"C\");\nPlayerTextDrawFont(pid, td[pid][2], 2);", functions).written;
 
         expect(code).toContain("stock CreatePlayerHud(playerid)");
         expect(code).toContain("\ttd[playerid][0] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");");
         expect(code).toContain("\ttd[playerid][1] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\");");
-        expect(code).toContain("\tPlayerTextDrawHide(playerid, td[playerid][1]);");
+        expect(code).toContain("\ttd[playerid][2] = CreatePlayerTextDraw(0, 1.0, 2.0, \"C\");\n\tPlayerTextDrawFont(playerid, td[playerid][2], TEXT_DRAW_FONT_2);");
+        expect(code).toContain("\tPlayerTextDrawHide(playerid, td[playerid][2]);");
       });
 
       it("should show and hide what a variable holds once, where the script creates two TextDraws in it", () => {

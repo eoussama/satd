@@ -91,6 +91,12 @@ export interface IPawnHome {
 
   /**
    * @description
+   * Which indexes of the handle are the player, counted from 0. In a script that creates for 0 the first index of td[playerid][0] is, and not the second.
+   */
+  readonly players: ReadonlyArray<number>;
+
+  /**
+   * @description
    * How the script declares the variable, such as new PlayerText:cardTD[MAX_PLAYERS][12], as a statement of its own
    * whatever stood beside it, or null if the code that was read does not declare it
    */
@@ -121,4 +127,4 @@ export interface IPawnHome {
  * @description
  * What the calls of a TextDraw tell of what it is kept in, before the code is asked how that is declared and what else it holds
  */
-export type TPawnKept = Pick<IPawnHome, "handle" | "player" | "setter" | "turn">;
+export type TPawnKept = Pick<IPawnHome, "handle" | "player" | "players" | "setter" | "turn">;

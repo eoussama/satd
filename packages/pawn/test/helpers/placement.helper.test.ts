@@ -74,14 +74,15 @@ function place(design: ReadonlyArray<ITextDraw>, homes: Record<string, IPawnHome
 const HUD = "new PlayerText:hud[MAX_PLAYERS][4];\nhud[playerid][0] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"A\");\nhud[playerid][1] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\");";
 
 describe("withPlayer", () => {
-  it("should write every index that is the player another way, and nothing else", () => {
-    expect(withPlayer("hud[ id ][id + 1][id]", "id", "playerid")).toBe("hud[ playerid ][id + 1][playerid]");
-    expect(withPlayer("id", "id", "playerid")).toBe("id");
-    expect(withPlayer("hud[GetId( a )]", "GetId(a)", "playerid")).toBe("hud[playerid]");
+  it("should write the indexes that are the player another way, and nothing else", () => {
+    expect(withPlayer("hud[ id ][id + 1][id]", [0, 2], () => "playerid")).toBe("hud[ playerid ][id + 1][playerid]");
+    expect(withPlayer("hud[0][0]", [0], () => "playerid")).toBe("hud[playerid][0]");
+    expect(withPlayer("hud[id][3]", [0], player => `${player}2`)).toBe("hud[id2][3]");
+    expect(withPlayer("id", [], () => "playerid")).toBe("id");
   });
 
   it("should leave what is no handle as it is", () => {
-    expect(withPlayer("hud[id", "id", "playerid")).toBe("hud[id");
+    expect(withPlayer("hud[id", [0], () => "playerid")).toBe("hud[id");
   });
 });
 
@@ -106,6 +107,7 @@ describe("placeTextDraws", () => {
       handle: "hud[playerid][0]",
       player: "playerid",
       setter: null,
+      players: [0],
       declaration: "new PlayerText:hud[MAX_PLAYERS][4]",
     });
   });

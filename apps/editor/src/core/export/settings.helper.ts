@@ -167,12 +167,14 @@ function readHome(value: unknown): IPawnHome | undefined {
     return undefined;
   }
 
+  const players: ReadonlyArray<unknown> = Array.isArray(value.players) ? value.players : [];
   const readName = (name: unknown): TNullable<string> => typeof name === "string" ? name : null;
 
   return {
     handle: value.handle,
     player: readName(value.player),
     setter: readName(value.setter),
+    players: players.filter(isPlace),
     declaration: readName(value.declaration),
     turn: isPlace(value.turn) ? value.turn : 0,
     isCopy: readFlag(value.isCopy, false),

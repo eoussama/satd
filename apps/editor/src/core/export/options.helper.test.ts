@@ -21,7 +21,7 @@ const READ = {
   },
 };
 
-const HOME: IPawnHome = { handle: "td[0]", player: null, setter: null, declaration: "new Text:td[4]", turn: 0, isCopy: false, array: { place: 0, size: 4, taken: [] } };
+const HOME: IPawnHome = { handle: "td[0]", player: null, setter: null, players: [], declaration: "new Text:td[4]", turn: 0, isCopy: false, array: { place: 0, size: 4, taken: [] } };
 
 /**
  * @description

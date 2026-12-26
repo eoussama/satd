@@ -52,12 +52,6 @@ interface IKept {
 
   /**
    * @description
-   * What the player is written as in the calls for it, without spaces, which is none for a global TextDraw
-   */
-  readonly players: ReadonlyArray<string>;
-
-  /**
-   * @description
    * Which index of the handle numbers the TextDraw, or -1 when none does
    */
   readonly at: number;
@@ -137,15 +131,14 @@ function withIndexes(handle: string, parts: IPawnHandleParts, toIndex: (text: st
  * Write a handle again for a player that is written another way
  *
  * @param handle - The handle
- * @param player - What the player is written as in it
- * @param instead - What the player is to be written as
- * @returns The handle, with every index that is the player written that way
+ * @param players - Which of its indexes are the player
+ * @param toPlayer - What writes the player, given what the handle has for it
+ * @returns The handle, with those indexes written that way
  */
-export function withPlayer(handle: string, player: string, instead: string): string {
-  const parts = splitHandle(handle);
-  const key = player.replaceAll(/\s/g, "");
+export function withPlayer(handle: string, players: ReadonlyArray<number>, toPlayer: (player: string) => string): string {
+  const parts = players.length === 0 ? null : splitHandle(handle);
 
-  return parts === null ? handle : withIndexes(handle, parts, text => text === key ? instead : text);
+  return parts === null ? handle : withIndexes(handle, parts, (text, at) => players.includes(at) ? toPlayer(text) : text);
 }
 
 /**
@@ -180,9 +173,9 @@ function isSameScope(one: IKept): boolean {
  * @returns The variable with its indexes
  */
 function toPlaceKey(one: IKept, without: number = -1): string {
-  const { parts, players } = one;
+  const { home: { players }, parts } = one;
 
-  return `${parts.variable}${parts.indexes.map(({ text }, at) => at === without ? "[]" : `[${players.includes(text) ? PLAYER_INDEX : text}]`).join("")}`;
+  return `${parts.variable}${parts.indexes.map(({ text }, at) => at === without ? "[]" : `[${players.includes(at) ? PLAYER_INDEX : text}]`).join("")}`;
 }
 
 /**
@@ -198,13 +191,7 @@ function findKnown(design: ReadonlyArray<ITextDraw>, homes: Readonly<Record<stri
     const home = Object.hasOwn(homes, textdraw.id) ? homes[textdraw.id] : undefined;
     const parts = home === undefined ? null : splitHandle(home.handle);
 
-    if (home === undefined || parts === null) {
-      return [];
-    }
-
-    const players = [home.player, home.setter].flatMap(player => player === null ? [] : [player.replaceAll(/\s/g, "")]);
-
-    return [[textdraw.id, { textdraw, home, parts, players, at: findPlaceIndex(parts, players) }]];
+    return home === undefined || parts === null ? [] : [[textdraw.id, { textdraw, home, parts, at: findPlaceIndex(parts, home.players) }]];
   }));
 }
 
@@ -248,7 +235,7 @@ function findKept(known: ReadonlyMap<string, IKept>): Map<string, IKept> {
 function toDeclaration(all: ReadonlyArray<IKept>): TNullable<string> {
   const [first] = all;
   const sizes = (first?.parts.indexes ?? []).map((_, at): TNullable<string> => {
-    const indexes = all.map(({ parts, players }) => players.includes(parts.indexes[at]?.text ?? "") ? PLAYER_INDEX : parts.indexes[at]?.text ?? "");
+    const indexes = all.map(({ home, parts }) => home.players.includes(at) ? PLAYER_INDEX : parts.indexes[at]?.text ?? "");
 
     if (indexes.every(index => index === PLAYER_INDEX)) {
       return "MAX_PLAYERS";
@@ -419,7 +406,7 @@ export function placeTextDraws(design: ReadonlyArray<ITextDraw>, homes: Readonly
       }
 
       created.add(handle);
-      placements.set(id, { textdrawId: id, variable, handle: home.handle, player: home.player, setter: home.setter, declaration: declarations.get(variable) ?? null });
+      placements.set(id, { textdrawId: id, variable, handle: home.handle, player: home.player, setter: home.setter, players: home.players, declaration: declarations.get(variable) ?? null });
 
       continue;
     }
@@ -430,9 +417,9 @@ export function placeTextDraws(design: ReadonlyArray<ITextDraw>, homes: Readonly
     const taken = near === undefined ? null : takePlace(near);
 
     if (near !== undefined && taken !== null) {
-      const { home: { player, setter }, parts: { variable } } = near;
+      const { home: { player, players, setter }, parts: { variable } } = near;
 
-      placements.set(id, { textdrawId: id, variable, handle: taken.handle, player, setter, declaration: declarations.get(variable) ?? null });
+      placements.set(id, { textdrawId: id, variable, handle: taken.handle, player, setter, players, declaration: declarations.get(variable) ?? null });
       issues.set(id, createPawnIssue(EPawnIssueCode.ADDED_TEXTDRAW, `${explain(one)} It is kept in ${taken.handle}, ${taken.isNext ? "the next" : "a"} free place of the array.`, id));
 
       continue;
@@ -457,6 +444,7 @@ export function placeTextDraws(design: ReadonlyArray<ITextDraw>, homes: Readonly
       handle: player === null ? variable : `${variable}[${player}]`,
       player,
       setter: null,
+      players: player === null ? [] : [0],
       declaration: player === null ? `new Text:${variable}` : `new PlayerText:${variable}[MAX_PLAYERS]`,
     });
     issues.set(id, createPawnIssue(code, `${said}, ${variable}.`, id));

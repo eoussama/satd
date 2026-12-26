@@ -211,7 +211,7 @@ describe("the code that follows the document", () => {
   });
 
   it("should name what is selected among all of the document under the names of a script, also when something else is added", () => {
-    const home = { handle: "td[0]", player: null, setter: null, declaration: "new Text:td[9]", turn: 0, isCopy: false, array: { place: 0, size: 9, taken: [] } };
+    const home = { handle: "td[0]", player: null, setter: null, players: [], declaration: "new Text:td[9]", turn: 0, isCopy: false, array: { place: 0, size: 9, taken: [] } };
 
     useExportStore.getState().remember({ t0: { setters: [], arguments: {}, home } });
     useExportStore.getState().setPawn({ variables: EVariableShape.SCRIPT });

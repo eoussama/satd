@@ -75,7 +75,7 @@ describe("the options of the exports in the command menu", () => {
     expect(toResetOptionsItem().problem).toBe("They are as they come");
 
     fillDocument({ id: "Speedo" });
-    useExportStore.getState().remember({ Speedo: { setters: [], arguments: {}, home: { handle: "td", player: null, setter: null, declaration: null, turn: 0, isCopy: false, array: null } } });
+    useExportStore.getState().remember({ Speedo: { setters: [], arguments: {}, home: { handle: "td", player: null, setter: null, players: [], declaration: null, turn: 0, isCopy: false, array: null } } });
 
     expect(toControlItem(variables).value).toBe("As in the script");
     expect(toResetOptionsItem().problem).toBe("They are as they come");

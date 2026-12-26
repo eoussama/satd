@@ -28,6 +28,7 @@ import type {
   IPawnString,
   IPawnToken,
   IPawnTokens,
+  IPawnUse,
   IStringOptions,
   TAccentStyle,
   TColorStyle,
@@ -41,6 +42,7 @@ import type {
   TPawnImportInit,
   TPawnIssueCode,
   TPawnKept,
+  TPawnNumberReader,
   TPawnProperty,
   TPawnResult,
   TPawnTarget,
@@ -124,6 +126,7 @@ describe("the pawn package", () => {
       "SETTER_PARAMETERS",
       "SPRITE_PROPERTIES",
       "TEXT_PROPERTIES",
+      "canBeSamePlayer",
       "cellToFloat",
       "createLocatedIssue",
       "createPawnIssue",
@@ -135,6 +138,7 @@ describe("the pawn package", () => {
       "findNative",
       "findPartners",
       "findPlaceIndex",
+      "findPlayerIndexes",
       "findStatementStart",
       "floatToCell",
       "formatFloat",
@@ -142,6 +146,7 @@ describe("the pawn package", () => {
       "getArgumentValue",
       "importPawn",
       "isPawnName",
+      "isSamePlace",
       "listNames",
       "parseCellLiteral",
       "parseCharacter",
@@ -198,6 +203,7 @@ describe("the pawn package", () => {
     expectType<IPawnString>();
     expectType<IPawnToken>();
     expectType<IPawnTokens>();
+    expectType<IPawnUse>();
     expectType<IStringOptions>();
     expectType<TAccentStyle>();
     expectType<TColorStyle>();
@@ -211,6 +217,7 @@ describe("the pawn package", () => {
     expectType<TPawnImportInit>();
     expectType<TPawnIssueCode>();
     expectType<TPawnKept>();
+    expectType<TPawnNumberReader>();
     expectType<TPawnProperty>();
     expectType<TPawnResult>();
     expectType<TPawnTarget>();
