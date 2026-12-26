@@ -16,6 +16,13 @@ const PAGE_FILE = "index.html";
 
 /**
  * @description
+ * The files of a build the editor never asks for, which the worker does not keep: itself, what tells search engines what to read,
+ * and the picture a link to the editor is shown with elsewhere
+ */
+const UNKEPT_FILES: ReadonlyArray<string> = [WORKER_FILE, "robots.txt", "social.png"];
+
+/**
+ * @description
  * The folder of a build whose files are named after what they hold: another file is never served under the name of one of them
  */
 const NAMED_FOLDER = "assets/";
@@ -134,7 +141,7 @@ self.addEventListener("fetch", (event) => {
 
 /**
  * @description
- * List the files of a build the worker keeps: every file under its root, but the worker itself
+ * List the files of a build the worker keeps: every file under its root that the editor can ask for
  *
  * @param root - The folder of the build
  * @returns The files, each relative to the root with forward slashes, in an order that is the same every time
@@ -145,7 +152,7 @@ export async function listFiles(root: string): Promise<Array<string>> {
   return entries
     .filter(entry => entry.isFile())
     .map(entry => relative(root, join(entry.parentPath, entry.name)).split(sep).join("/"))
-    .filter(file => file !== WORKER_FILE)
+    .filter(file => !UNKEPT_FILES.includes(file))
     .sort();
 }
 

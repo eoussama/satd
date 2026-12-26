@@ -650,6 +650,13 @@ describe("the files of a build", () => {
     expect(await listFiles(root)).toEqual(["assets/index-abc.js", "favicon.svg", "index.html"]);
   });
 
+  it("should not list what the editor never asks for, such as the picture a link to it is shown with", async () => {
+    await writeFile(join(root, "robots.txt"), "User-agent: *");
+    await writeFile(join(root, "social.png"), "picture");
+
+    expect(await listFiles(root)).toEqual(["assets/index-abc.js", "favicon.svg", "index.html"]);
+  });
+
   it("should not list the worker itself", async () => {
     await writeFile(join(root, WORKER_FILE), "// the worker");
 

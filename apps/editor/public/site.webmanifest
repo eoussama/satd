@@ -2,7 +2,7 @@
   "id": "satd",
   "name": "SATD",
   "short_name": "SATD",
-  "description": "San Andreas Textdraw Editor: your online, on-the-go TextDraw editor for SA-MP and open.mp servers.",
+  "description": "Lay out TextDraws for SA-MP and open.mp servers on a canvas, see them the way the game draws them, and export them as Pawn code. Free, in the browser, and it works with no network.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
