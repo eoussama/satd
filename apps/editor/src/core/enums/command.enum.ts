@@ -85,6 +85,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Open the command menu, or close it
+   */
+  COMMAND_MENU: "file.command-menu",
+
+  /**
+   * @description
    * Install the editor as an app, where the browser offers to
    */
   INSTALL: "file.install",
