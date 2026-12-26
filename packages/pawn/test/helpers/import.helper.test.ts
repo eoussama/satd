@@ -781,6 +781,13 @@ describe("importPawn", () => {
   });
 
   describe("names that are too long", () => {
+    it("should have an underscore for the two colons a script writes for one", () => {
+      const { issues, textdraws } = importPawn("#define JB:: JB_\nnew Text:JB::Logo[2];\nJB::Logo[1] = TextDrawCreate(1.0, 2.0, \"A\");\nTextDrawFont(JB::Logo[1], 2);");
+
+      expect(issues).toEqual([]);
+      expect(textdraws).toMatchObject([{ textdraw: { name: "JB_Logo_1", font: EFont.MENU }, handle: { text: "JB::Logo[1]", variable: "JB::Logo" }, home: { declaration: "new Text:JB::Logo[2]", array: { place: 1, size: 2 } } }]);
+    });
+
     it("should be cut where the names of one variable are the same, so that what tells its TextDraws apart is in each", () => {
       const source = ["CALL", "RAISE", "FOLD"].map(choice => `PokerData[playerid][E_PLAYER_CHOICES_TEXTDRAWS][${choice}] = CreatePlayerTextDraw(playerid, 1.0, 2.0, "A");`).join("\n");
 

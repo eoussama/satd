@@ -533,7 +533,7 @@ function toNames(drafts: ReadonlyArray<IDraft>): Map<string, string> {
   }
 
   return new Map([...variables.values()].flatMap((all) => {
-    const names = shortenPawnNames(all.map(({ handle, players }) => [handle.variable, ...handle.indexes.filter((_, at) => !players.has(at))].join("_")));
+    const names = shortenPawnNames(all.map(({ handle, players }) => [handle.variable.replaceAll("::", "_"), ...handle.indexes.filter((_, at) => !players.has(at))].join("_")));
 
     return all.map(({ id }, index) => [id, names[index] ?? ""] as const);
   }));

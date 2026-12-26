@@ -83,6 +83,12 @@ describe("tokenize", () => {
     expect(kinds("g_Hud _ @")).toEqual([EPawnTokenKind.IDENTIFIER, EPawnTokenKind.IDENTIFIER, EPawnTokenKind.IDENTIFIER]);
   });
 
+  it("should read two names with two colons between them as the one name a script makes of them", () => {
+    expect(texts("Text:JB::Logo[i] = a::b::c;")).toEqual(["Text", ":", "JB::Logo", "[", "i", "]", "=", "a::b::c", ";"]);
+    expect(kinds("JB::Logo")).toEqual([EPawnTokenKind.IDENTIFIER]);
+    expect(texts("#define JB:: JB_")).toEqual(["#", "define", "JB", "::", "JB_"]);
+  });
+
   it("should split a tag from what it tags at the colon", () => {
     expect(texts("new Text: Text_Global[18];")).toEqual(["new", "Text", ":", "Text_Global", "[", "18", "]", ";"]);
     expect(texts("bool:1")).toEqual(["bool", ":", "1"]);
@@ -91,7 +97,7 @@ describe("tokenize", () => {
   it("should read an operator of several characters as one piece", () => {
     expect(texts("a >>>= b <<= c >>= d >>> e ... f")).toEqual(["a", ">>>=", "b", "<<=", "c", ">>=", "d", ">>>", "e", "...", "f"]);
     expect(texts("a==b!=c<=d>=e&&f||g++ --h")).toEqual(["a", "==", "b", "!=", "c", "<=", "d", ">=", "e", "&&", "f", "||", "g", "++", "--", "h"]);
-    expect(texts("a+=1 b-=1 c*=1 d/=1 e%=1 f&=1 g|=1 h^=1 i<<1 j>>1 k::l")).toEqual(["a", "+=", "1", "b", "-=", "1", "c", "*=", "1", "d", "/=", "1", "e", "%=", "1", "f", "&=", "1", "g", "|=", "1", "h", "^=", "1", "i", "<<", "1", "j", ">>", "1", "k", "::", "l"]);
+    expect(texts("a+=1 b-=1 c*=1 d/=1 e%=1 f&=1 g|=1 h^=1 i<<1 j>>1 k:: 1")).toEqual(["a", "+=", "1", "b", "-=", "1", "c", "*=", "1", "d", "/=", "1", "e", "%=", "1", "f", "&=", "1", "g", "|=", "1", "h", "^=", "1", "i", "<<", "1", "j", ">>", "1", "k", "::", "1"]);
   });
 
   it("should read anything else one character at a time", () => {

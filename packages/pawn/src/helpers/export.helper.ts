@@ -873,7 +873,8 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
   const isScript = options.variables === EVariableShape.SCRIPT && [...options.design, ...textdraws].some(({ id }) => Object.hasOwn(options.homes, id));
   const { blocks, declarations, given, hasGlobalPlayer, player, variables } = isScript ? toScriptBlocks(textdraws, options, reserved, issues) : toBlocks(textdraws, options, reserved, issues);
   const known = new Set([...reserved.filter(name => name !== PLAYER_PARAMETER || !options.functions), ...variables, player]);
-  const names = [...given, ...textdraws.flatMap(({ id }) => Object.values(findOption(options.verbatim, id) ?? {}))].flatMap(listNames).filter(name => !known.has(name));
+  const spaces = variables.flatMap(variable => variable.match(/^.*::/) ?? []);
+  const names = [...spaces, ...[...given, ...textdraws.flatMap(({ id }) => Object.values(findOption(options.verbatim, id) ?? {}))].flatMap(listNames).filter(name => !known.has(name))];
   const output: IOutput = { lineEnding: options.lineEnding, places: [], code: "", count: 0 };
 
   if (options.declarations) {

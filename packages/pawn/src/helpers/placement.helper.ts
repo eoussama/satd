@@ -499,7 +499,7 @@ export function placeTextDraws(design: ReadonlyArray<ITextDraw>, homes: Readonly
 
   // What a TextDraw was kept in before it was changed is still a variable of the script.
   const written = new Set([...known.values()].flatMap(({ home }) => [home.handle, home.player, home.setter, home.declaration]));
-  const names = [...written].flatMap(source => source === null ? [] : listNames(source));
+  const names = [...written].flatMap(source => source === null ? [] : listNames(source)).flatMap(name => [name, name.replaceAll("::", "_")]);
 
   for (const [{ code, player, said, textdraw: { id } }, variable] of withPawnNames(owned, ({ textdraw }) => textdraw.name, [...reserved, ...names])) {
     placements.set(id, {

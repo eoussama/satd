@@ -632,6 +632,14 @@ describe("exportPawn", () => {
       expect(exportPawn([make("a")], { verbatim: { a: { [EPawnArgument.X]: "HUD_X + a" } } }).names).toEqual(["HUD_X"]);
     });
 
+    it("should write a variable with two colons in its name as the script does, tell of what stands before them, and keep the name it is for free", () => {
+      const { options, textdraws, written: { code, names } } = rewrite("new Text:JB::Logo;\nJB::Logo = TextDrawCreate(1.0, 2.0, \"A\");");
+
+      expect(code).toBe("new Text:JB::Logo;\n\nJB::Logo = TextDrawCreate(1.0, 2.0, \"A\");\n");
+      expect(names).toEqual(["JB::"]);
+      expect(exportPawn([...textdraws, make("JB_Logo")], options).code).toContain("new Text:JB_Logo_2;");
+    });
+
     it("should give what is added no name an argument of the script goes by", () => {
       const { textdraws, options } = rewrite("new Text:td;\ntd = TextDrawCreate(HUD_X, 2.0, \"A\");");
 
