@@ -9,7 +9,7 @@ import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts"
 import { findDropPlace, getDragScrollSpeed, moveTextDraws } from "../../../core/layers/reorder.helper.ts";
 import { LAYER_SCOPES, toLayerOrder, toLayerRowId, toLayerRows } from "../../../core/layers/rows.helper.ts";
 import { findStep, pickInList, settleSelection, stepInList } from "../../../core/layers/selection.helper.ts";
-import { isKeyboardWorked } from "../../../core/utils/keyboard.ts";
+import { isArrow, isKeyboardWorked, isPointerWorked, workKeyboard } from "../../../core/utils/keyboard.ts";
 import { placeMenu } from "../../../core/utils/menu.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
@@ -123,6 +123,8 @@ function findRow(target: EventTarget): TNullable<string> {
  * - A click selects a row. With Shift it stretches the selection from the row clicked before, and with Control or Command
  *   it adds the row or takes it out. The arrow keys, Home, End and the page keys move through the list, and stretch the selection with Shift.
  *   With Control or Command they go to a row and leave the selection as it is, and the space bar adds the row they are on or takes it out.
+ *   That is so for whoever came to the list with the keyboard. After a click the arrow keys and the space bar are those of the canvas:
+ *   they nudge what was clicked, and pan.
  * - A double click on a row renames its TextDraw, as F2 does, and a right click opens the menu of what can be done with the selection.
  * - A drag moves the rows it carries, all the selected ones when it starts on one of them, to where the line shows,
  *   as one step. Dropped in the other scope they take that scope, which the line says before the drop. Escape gives the drag up.
@@ -415,7 +417,8 @@ function LayerList(): JSX.Element {
   /**
    * @description
    * Move through the list with the arrow keys, Home, End and the page keys, add the row the keyboard is on or take it out with the space bar,
-   * and give a drag up on Escape. The space bar is the hand of the canvas for whoever came to the list with a click.
+   * and give a drag up on Escape. For whoever came to the list with a click the space bar is the hand of the canvas, and the arrow keys
+   * nudge and resize what is selected, as they do there. While nothing is, there is nothing to nudge, and they begin to go through the list.
    *
    * @param event - The key press
    */
@@ -424,6 +427,10 @@ function LayerList(): JSX.Element {
     const steps: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, Home: -Infinity, End: Infinity, PageDown: page, PageUp: -page };
     const step = steps[event.key];
     const mod = event.ctrlKey || event.metaKey;
+
+    if (isArrow(event) && isPointerWorked() && selection.length > 0) {
+      return;
+    }
 
     if (event.key === "Escape" && dragRef.current !== null) {
       event.preventDefault();
@@ -435,6 +442,12 @@ function LayerList(): JSX.Element {
     }
     else if (step !== undefined && !event.altKey && !mod) {
       event.preventDefault();
+
+      // From here on it is the list that the arrow keys go through, though it was a click that brought the keyboard here.
+      if (isPointerWorked()) {
+        workKeyboard();
+      }
+
       apply(stepInList(order, settled, step, event.shiftKey));
     }
     else if (event.key === " " && !event.altKey && current !== null && isKeyboardWorked()) {

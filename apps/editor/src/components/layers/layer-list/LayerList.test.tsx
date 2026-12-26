@@ -408,12 +408,48 @@ describe("the layer list", () => {
       expect(selection()).toEqual(["b"]);
     });
 
+    it("should leave the arrow keys to the canvas after a click, for them to nudge what was clicked, and take them again after the Tab key", () => {
+      const listbox = list();
+      const stop = watchKeyboard();
+
+      click("b");
+      act(() => listbox.focus());
+
+      for (const init of [{ key: "ArrowDown" }, { key: "ArrowUp" }, { key: "ArrowDown", shiftKey: true }, { key: "ArrowUp", ctrlKey: true }]) {
+        expect(fireEvent.keyDown(listbox, init)).toBe(true);
+      }
+
+      expect(selection()).toEqual(["b"]);
+
+      fireEvent.keyDown(listbox, { key: "Tab" });
+
+      expect(fireEvent.keyDown(listbox, { key: "ArrowDown" })).toBe(false);
+      expect(selection()).toEqual(["a"]);
+
+      stop();
+    });
+
+    it("should go through the list with the arrow keys after a click that left nothing selected, and go on so", () => {
+      const listbox = list();
+      const stop = watchKeyboard();
+
+      act(() => listbox.focus());
+      fireEvent.pointerDown(listbox, { button: 0, pointerId: 1 });
+      fireEvent.keyDown(listbox, { key: "ArrowDown" });
+      fireEvent.keyDown(listbox, { key: "ArrowDown" });
+
+      expect(selection()).toEqual(["p"]);
+
+      stop();
+    });
+
     it("should go to a row with Control or Command and leave the selection, add the row with the space bar and take it out again", () => {
       const listbox = list();
       const stop = watchKeyboard();
 
       click("b");
       act(() => listbox.focus());
+      fireEvent.keyDown(listbox, { key: "Tab" });
       fireEvent.keyDown(listbox, { key: "ArrowDown", ctrlKey: true });
 
       expect(listbox.getAttribute("aria-activedescendant")).toBe(row("a").id);

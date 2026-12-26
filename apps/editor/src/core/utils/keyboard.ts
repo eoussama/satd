@@ -16,6 +16,19 @@ const MOVES: ReadonlyArray<string> = ["ArrowLeft", "ArrowRight", "ArrowUp", "Arr
 
 /**
  * @description
+ * A list whose rows have no focus of their own
+ */
+const LIST = "[aria-activedescendant]";
+
+/**
+ * @description
+ * A list that welcomes the shortcuts of the editor, as the one of the layers does. After a click in it the arrow keys are the canvas's,
+ * which move what was clicked, and go through no list.
+ */
+const SHORTCUT_LIST = "[data-shortcuts]";
+
+/**
+ * @description
  * Whether the interface is being worked from the keyboard: a key moved the focus since the pointer last pressed something
  */
 let worked = false;
@@ -57,7 +70,8 @@ export function watchKeyboard(): () => void {
   /**
    * @description
    * Take the Tab key as working from the keyboard. With Alt, Control or Command it goes to another window or another tab,
-   * and moves no focus in this one. A key that goes through a list whose rows have no focus of their own counts as well.
+   * and moves no focus in this one. A key that goes through a list whose rows have no focus of their own counts as well,
+   * unless a click has left the arrow keys to the canvas.
    *
    * @param event - The key going down
    */
@@ -67,7 +81,7 @@ export function watchKeyboard(): () => void {
     if (event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey) {
       setWorked(true);
     }
-    else if (isMoving && document.activeElement?.hasAttribute("aria-activedescendant") === true) {
+    else if (isMoving && document.activeElement?.matches(LIST) === true && !(isArrow(event) && isPointerWorked() && document.activeElement.matches(SHORTCUT_LIST))) {
       setWorked(true);
     }
   };
@@ -146,6 +160,18 @@ export function isKeyboardWorked(): boolean {
  */
 export function isPointerWorked(): boolean {
   return pointed && !worked;
+}
+
+/**
+ * @description
+ * Check if a key is one of the four arrows
+ *
+ * @param event - The key press
+ * @param event.key - The key, as a browser names it
+ * @returns True if it is, false otherwise
+ */
+export function isArrow(event: { readonly key: string }): boolean {
+  return event.key.startsWith("Arrow");
 }
 
 /**

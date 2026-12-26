@@ -70,6 +70,19 @@ describe("working from the keyboard", () => {
     expect(isKeyboardWorked()).toBe(true);
   });
 
+  it("should not begin with an arrow in a list that welcomes the shortcuts after a click, which the canvas has, but with any other key that goes through it", () => {
+    document.body.innerHTML = "<div tabindex='0' aria-activedescendant='row' data-shortcuts></div>";
+    document.querySelector<HTMLElement>("div")?.focus();
+    window.dispatchEvent(new PointerEvent("pointerdown"));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+
+    expect(isPointerWorked()).toBe(true);
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "End" }));
+
+    expect(isKeyboardWorked()).toBe(true);
+  });
+
   it("should not begin with a focus the editor gives to something by itself, whatever key was pressed before", () => {
     const button = document.body.appendChild(document.createElement("button"));
 

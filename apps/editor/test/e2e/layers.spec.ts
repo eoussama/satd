@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
-import { addTextDraw, canvasToWindow, layer, layerAction, readSelection, readSteps, readTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasToWindow, layer, layerAction, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { readPixels, waitForDrawing } from "./helpers/pixels.helper.ts";
 import { readStage } from "./helpers/stores.helper.ts";
 
@@ -134,12 +134,28 @@ test.describe("the layers", () => {
     await expect(page.getByRole("status")).toHaveText("4 TextDraws, 3 selected");
   });
 
+  test("nudge what was clicked with all four arrow keys, by the big step with Shift, and keep it selected", async ({ page }) => {
+    await setTextDraws(page, ["A", "B", "C"].map((name, index) => ({ name, position: { x: 100 + index * 100, y: 100 } })));
+    await layer(page, "B").click();
+
+    for (const key of ["ArrowDown", "ArrowDown", "ArrowRight", "ArrowUp", "Shift+ArrowDown", "ArrowLeft", "ArrowLeft"]) {
+      await page.keyboard.press(key);
+    }
+
+    expect(await readSelection(page)).toEqual(["B"]);
+    expect((await readTextDraws(page)).map(({ position }) => position)).toEqual([{ x: 100, y: 100 }, { x: 199, y: 111 }, { x: 300, y: 100 }]);
+    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+  });
+
   test("move through the list with the arrow keys, and take the shortcuts of the editor", async ({ page }) => {
     for (let count = 0; count < 3; count++) {
       await addTextDraw(page, "Text");
     }
 
+    // With the keyboard: a click would leave the arrow keys to the canvas.
     await layer(page, "TextDraw3").click();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("ArrowDown");
 
     expect(await readSelection(page)).toEqual(["TextDraw2"]);
@@ -495,6 +511,7 @@ test.describe("the layers", () => {
     expect(Date.now() - started).toBeLessThan(2000);
 
     await layer(page, "T0").click();
+    await page.keyboard.press("End");
     await page.keyboard.press("ArrowUp");
 
     expect(await readSelection(page)).toEqual(["T1"]);
