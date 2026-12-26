@@ -135,7 +135,7 @@ export interface IPlayPainter {
 
   /**
    * @description
-   * Take the canvases out of the page, and what they hold off the graphics card
+   * Take the canvases out of the page
    */
   readonly dispose: () => void;
 }

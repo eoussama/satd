@@ -292,7 +292,7 @@ export function openStage(room: HTMLElement, board: HTMLElement, host: HTMLEleme
       return;
     }
 
-    graphics = openGraphics(part.createGamePainter, schedule);
+    graphics = openGraphics(part.createGamePainter, () => !isDisposed && schedule());
     schedule();
   };
 
