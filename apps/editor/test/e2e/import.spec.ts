@@ -302,7 +302,7 @@ test.describe("the import from Pawn", () => {
   });
 
   test("writes what was imported under the names of its script, with its declarations, and what is added since where the script has room", async ({ page }) => {
-    const script = "#define SLOTS 3\nnew Text:g_Shop[SLOTS];\nnew PlayerText:cardTD[MAX_PLAYERS][2], Text:gLogo;\ng_Shop[0] = TextDrawCreate(10.0, 20.0, \"Buy\");\ncardTD[playerid][0] = CreatePlayerTextDraw(playerid, 100.0, 20.0, \"Name\");\ncardTD[playerid][1] = CreatePlayerTextDraw(playerid, 100.0, 60.0, \"Rank\");\ngLogo = TextDrawCreate(300.0, 20.0, \"Logo\");";
+    const script = "#define SLOTS 3\nnew Text:g_Shop[SLOTS];\nnew PlayerText:cardTD[MAX_PLAYERS][2], Text:gLogo = Text:INVALID_TEXT_DRAW;\ng_Shop[0] = TextDrawCreate(10.0, 20.0, \"Buy\");\ncardTD[playerid][0] = CreatePlayerTextDraw(playerid, 100.0, 20.0, \"Name\");\ncardTD[playerid][1] = CreatePlayerTextDraw(playerid, 100.0, 60.0, \"Rank\");\ngLogo = TextDrawCreate(300.0, 20.0, \"Logo\");";
     const code = codeField(page, SCRIPT_FIELD);
     const told = page.getByRole("list", { name: "What to know of the code" });
 
@@ -311,7 +311,7 @@ test.describe("the import from Pawn", () => {
     await bringIn(page, "Add to the document");
     await openPawn(page);
 
-    for (const line of ["new Text:g_Shop[SLOTS];", "new PlayerText:cardTD[MAX_PLAYERS][2];", "new Text:gLogo;", "g_Shop[0] = TextDrawCreate(10.0, 20.0, \"Buy\");", "cardTD[playerid][1] = CreatePlayerTextDraw(playerid, 100.0, 60.0, \"Rank\");"]) {
+    for (const line of ["new Text:g_Shop[SLOTS];", "new PlayerText:cardTD[MAX_PLAYERS][2];", "new Text:gLogo = Text:INVALID_TEXT_DRAW;", "g_Shop[0] = TextDrawCreate(10.0, 20.0, \"Buy\");", "cardTD[playerid][1] = CreatePlayerTextDraw(playerid, 100.0, 60.0, \"Rank\");"]) {
       await expect(code).toContainText(line);
     }
 
@@ -361,6 +361,20 @@ test.describe("the import from Pawn", () => {
     await codeField(page).fill(`#define SLOTS 3\n${await readPawn(page)}`);
     await bringIn(page, "Replace the document");
     expect((await readTextDraws(page)).map(({ id: _id, name: _name, ...textdraw }) => textdraw)).toEqual(before.map(({ id: _id, name: _name, ...textdraw }) => textdraw));
+  });
+
+  test("declares each variable of code that has two of one name, as other editors write it, and says which has another name", async ({ page }) => {
+    const code = codeField(page, SCRIPT_FIELD);
+
+    await page.keyboard.press("ControlOrMeta+i");
+    await codeField(page).fill("new Text:Textdraw0;\nTextdraw0 = TextDrawCreate(10.0, 20.0, \"A\");\n\nnew PlayerText:Textdraw0[MAX_PLAYERS];\nTextdraw0[playerid] = CreatePlayerTextDraw(playerid, 100.0, 20.0, \"B\");");
+    await bringIn(page, "Add to the document");
+    await openPawn(page);
+    await expect(code).toContainText("new Text:Textdraw0;");
+    await expect(code).toContainText("new PlayerText:Textdraw0_2[MAX_PLAYERS];");
+    await expect(code).toContainText("Textdraw0_2[playerid] = CreatePlayerTextDraw(playerid, 100.0, 20.0, \"B\");");
+    await expect(page.getByRole("button", { name: "1 named as in the script, 1 named otherwise" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "What to know of the code" }).getByRole("button", { name: /^Note: Textdraw0_2 .*The script has another Textdraw0, and only one can be declared\./ })).toBeVisible();
   });
 
   test("leaves the variables of a project that has something of its own as they are, and offers the names of the script there too", async ({ page }) => {
