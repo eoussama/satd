@@ -21,15 +21,15 @@ const HEIGHT = 390;
  * Render the menu
  *
  * @param start - What was typed before it was there
- * @returns What it says, where it is to stand, and its field
+ * @returns Where it is to stand, and its field
  */
-function open(start: string = ""): { readonly field: HTMLElement; readonly onAside: ReturnType<typeof vi.fn>; readonly onSay: ReturnType<typeof vi.fn> } {
-  const [onSay, onAside] = [vi.fn(), vi.fn()];
+function open(start: string = ""): { readonly field: HTMLElement; readonly onAside: ReturnType<typeof vi.fn> } {
+  const onAside = vi.fn();
 
   act(() => useDialogStore.getState().openMenu());
-  render(<TooltipProvider><MenuPanel start={start} onSay={onSay} onAside={onAside} /></TooltipProvider>);
+  render(<TooltipProvider><MenuPanel start={start} onAside={onAside} /></TooltipProvider>);
 
-  return { field: screen.getByRole("combobox"), onAside, onSay };
+  return { field: screen.getByRole("combobox"), onAside };
 }
 
 /**

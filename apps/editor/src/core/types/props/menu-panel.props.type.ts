@@ -16,14 +16,6 @@ export interface IMenuPanelProps {
 
   /**
    * @description
-   * Say something to whoever does not see the editor, once the menu is gone too
-   *
-   * @param message - What to say
-   */
-  onSay: (message: string) => void;
-
-  /**
-   * @description
    * Have the menu stand at a side of the window, for what it changes to be seen, or in the middle again
    *
    * @param side - Which side, or null for the middle

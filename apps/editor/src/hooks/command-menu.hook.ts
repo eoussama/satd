@@ -10,6 +10,7 @@ import { ROOT_PAGE, subscribeToMenu } from "../core/command-menu/root.helper.ts"
 import { openTrial } from "../core/command-menu/trial.helper.ts";
 import { MENU_PAGE_STEP } from "../core/consts/menu.const.ts";
 import { EMenuPress } from "../core/enums/menu-press.enum.ts";
+import { useAnnounceStore } from "../state/announce.state.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 import { useMenuStore } from "../state/menu.state.ts";
 
@@ -170,12 +171,12 @@ function findActive(level: ILevel, listing: IMenuListing, items: ReadonlyArray<I
  * - On a level whose values show on the canvas, the one of the row that is on shows, and everything is put back before a value is set,
  *   as the level is left, and as the menu closes. So what is set is one step of the history, and what was only looked at none.
  * - What is done closes the menu first, so that it finds the editor as it was before the menu. A switch keeps it open.
+ * - What was done is told to whoever does not see it, and why something cannot be done.
  *
  * @param start - What is typed in the first level as the menu opens
- * @param onSay - Says what was done to whoever does not see it
  * @returns The menu, for what renders it
  */
-export function useCommandMenu(start: string, onSay: (message: string) => void): ICommandMenuHook {
+export function useCommandMenu(start: string): ICommandMenuHook {
   const [levels, setLevels] = useState<ReadonlyArray<ILevel>>(() => [toLevel(ROOT_PAGE, start)]);
   const [version, setVersion] = useState(0);
   const trialRef = useRef<TNullable<IOpenTrial>>(null);
@@ -230,7 +231,7 @@ export function useCommandMenu(start: string, onSay: (message: string) => void):
     }
 
     if ((picked.problem ?? null) !== null) {
-      onSay(picked.problem ?? "");
+      useAnnounceStore.getState().say(picked.problem ?? "");
 
       return;
     }
@@ -252,7 +253,7 @@ export function useCommandMenu(start: string, onSay: (message: string) => void):
 
     picked.run?.();
     useMenuStore.getState().use(picked.noted ?? picked.id);
-    onSay(picked.said?.() ?? picked.title);
+    useAnnounceStore.getState().finish(picked.said?.() ?? picked.title);
   };
 
   /**

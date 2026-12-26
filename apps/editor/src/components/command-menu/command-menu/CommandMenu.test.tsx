@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { runCommand } from "../../../core/commands/command.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { useAnnounceStore } from "../../../state/announce.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -37,7 +38,7 @@ describe("the command menu", () => {
     expect(useDialogStore.getState().menu).toBe(false);
   });
 
-  it("should say what was done once it is gone, and give the focus back", async () => {
+  it("should have it told what was done once it is gone, and give the focus back", async () => {
     render(
       <TooltipProvider>
         <button type="button">Before</button>
@@ -57,7 +58,7 @@ describe("the command menu", () => {
     await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
 
     expect(document.activeElement?.textContent).toBe("Before");
-    expect(screen.getByText("Zoom: 150%").getAttribute("aria-live")).toBe("polite");
+    expect(useAnnounceStore.getState().done).toBe("Zoom: 150%");
   });
 
   it("should open with nothing typed, however soon after it was closed", async () => {

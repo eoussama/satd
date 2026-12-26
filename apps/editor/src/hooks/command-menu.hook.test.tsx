@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ECommand } from "../core/enums/command.enum.ts";
 import { EDialog } from "../core/enums/dialog.enum.ts";
+import { useAnnounceStore } from "../state/announce.state.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useMenuStore } from "../state/menu.state.ts";
@@ -20,7 +21,6 @@ import { useCommandMenu } from "./command-menu.hook.ts";
 
 
 describe("the command menu, as it is worked", () => {
-  const onSay = vi.fn();
   let hook: RenderHookResult<ICommandMenuHook, unknown>;
 
   /**
@@ -62,9 +62,8 @@ describe("the command menu, as it is worked", () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
-    onSay.mockClear();
     useDialogStore.getState().openMenu();
-    hook = renderHook(() => useCommandMenu("", onSay));
+    hook = renderHook(() => useCommandMenu(""));
   });
 
   afterEach(() => {
@@ -144,7 +143,7 @@ describe("the command menu, as it is worked", () => {
 
       expect(useDialogStore.getState().menu).toBe(false);
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
-      expect(onSay).toHaveBeenLastCalledWith("New box");
+      expect(useAnnounceStore.getState().done).toBe("New box");
       expect(useMenuStore.getState().used).toEqual(["command:document.new-box"]);
     });
 
@@ -155,7 +154,7 @@ describe("the command menu, as it is worked", () => {
       expect(useViewStore.getState().options.grid).toBe(true);
       expect(useDialogStore.getState().menu).toBe(true);
       expect(hook.result.current.items[0]?.active).toBe(true);
-      expect(onSay).toHaveBeenLastCalledWith("Grid: On");
+      expect(useAnnounceStore.getState().done).toBe("Grid: On");
     });
 
     it("should do nothing where it cannot be done, and say why", () => {
@@ -163,7 +162,8 @@ describe("the command menu, as it is worked", () => {
       press("Enter");
 
       expect(useDialogStore.getState().menu).toBe(true);
-      expect(onSay).toHaveBeenLastCalledWith("Nothing is selected");
+      expect(useAnnounceStore.getState().said.at(-1)?.message).toBe("Nothing is selected");
+      expect(useAnnounceStore.getState().done).toBeNull();
       expect(useMenuStore.getState().used).toEqual([]);
     });
 
@@ -173,7 +173,7 @@ describe("the command menu, as it is worked", () => {
 
       expect(useViewStore.getState().camera.zoom).toBe(1.5);
       expect(useMenuStore.getState().used).toEqual(["view:zoom"]);
-      expect(onSay).toHaveBeenLastCalledWith("Zoom: 150%");
+      expect(useAnnounceStore.getState().done).toBe("Zoom: 150%");
     });
 
     it("should give back the dialog the menu took the place of when something was only set, and not when something was done", () => {

@@ -441,7 +441,18 @@ test.describe("the command menu", () => {
     await expect(field).toHaveAttribute("aria-activedescendant", await activeRow(page).getAttribute("id") ?? "");
     await expect(page.locator(`${MENU} [aria-live=polite]`)).toHaveText(/^\d+ results?$/);
     await page.keyboard.press("Enter");
-    await expect(page.locator("[aria-live=polite]").filter({ hasText: "New box" })).toHaveCount(1);
+
+    // What came of it is told, once: by where it was done from only where nothing else says it.
+    const said = page.locator("[data-slot=announcer] p");
+
+    await expect(said).toHaveText(["TextDraw1 added, box"]);
+    await command(page, "color red", /^Color: 0xFF0000FF/);
+    await expect(said).toHaveText(["TextDraw1 added, box", "Color: 0xFF0000FF"]);
+    await command(page, "undo", /^Undo/);
+    await expect(said).toHaveText(["TextDraw1 added, box", "Color: 0xFF0000FF", "Undid change color"]);
+    await page.getByRole("complementary", { name: "Properties" }).getByRole("textbox", { name: "Name" }).focus();
+    await command(page, "x 100", /^Position X: 100/);
+    await expect(said).toHaveText(["Color: 0xFF0000FF", "Undid change color", /^Moved to 100, /]);
   });
 
   test("shows the pictures of the textures once the game's files are known, and puts one on the canvas", async ({ page }) => {

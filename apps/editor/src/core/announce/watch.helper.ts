@@ -53,6 +53,7 @@ function readSaid(): ISaidElsewhere {
  * Tell a screen reader what changes on the canvas and in the document, whatever it was changed with: the arrow keys, a shortcut, an item of a menu.
  * It is told once everything has rested for a moment, by what it was when something was told last. So a key that is held is told of once,
  * with where it led, and a drag once it is over. What the control that has the focus says by itself is left to it.
+ * What was done from the command menu is told here too, for it to be told once and not beside what it changed.
  *
  * @param rest - How long everything has to stay as it is before it is told, in milliseconds
  * @returns Stops the watching, and gives up on what was about to be told
@@ -75,7 +76,7 @@ export function watchChanges(rest: number = ANNOUNCE_REST): () => void {
     }
 
     timer = null;
-    useAnnounceStore.getState().say(describeChange(told, now, readScreenLayout(), readSaid()));
+    useAnnounceStore.getState().say(describeChange(told, now, readScreenLayout(), readSaid(), useAnnounceStore.getState().takeDone()));
     told = now;
   };
 
@@ -91,7 +92,11 @@ export function watchChanges(rest: number = ANNOUNCE_REST): () => void {
     timer = setTimeout(tell, rest);
   };
 
-  const unsubscribes = [useDocumentStore.subscribe(follow), useIssuesStore.subscribe(follow)];
+  const unsubscribes = [
+    useDocumentStore.subscribe(follow),
+    useIssuesStore.subscribe(follow),
+    useAnnounceStore.subscribe(({ done }, before) => done !== null && done !== before.done && follow()),
+  ];
 
   return () => {
     unsubscribes.forEach(unsubscribe => unsubscribe());

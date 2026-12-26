@@ -82,14 +82,14 @@ function describeMembers(before: ReadonlyArray<ITextDraw>, after: ReadonlyArray<
  * @description
  * Tell what changed of the TextDraws that are selected: where they are, how large they are, how the model of a preview is turned and how near it is,
  * their place in the order they are drawn in, or their scope.
- * Any other change is told of as done by the name of its step, which is written as what to do.
  *
  * @param before - The moment before
  * @param after - The moment after
  * @param layout - The layout of the document after
+ * @param otherwise - What to say of a change that has no words of its own, or null to say nothing of it
  * @returns What changed, or null when nothing of them did
  */
-function describeEdits(before: IMoment, after: IMoment, layout: IScreenLayout): TNullable<string> {
+function describeEdits(before: IMoment, after: IMoment, layout: IScreenLayout, otherwise: TNullable<string>): TNullable<string> {
   const known = new Map(before.history.present.state.textdraws.map(textdraw => [textdraw.id, textdraw]));
   const { textdraws } = after.history.present.state;
   const selected = getSelectedTextDraws(after);
@@ -138,10 +138,17 @@ function describeEdits(before: IMoment, after: IMoment, layout: IScreenLayout): 
     parts.push(`At a zoom of ${formatNumber(zoom)}`);
   }
 
-  if (parts.length > 0) {
-    return parts.join(". ");
-  }
+  return parts.length > 0 ? parts.join(". ") : otherwise;
+}
 
+/**
+ * @description
+ * Tell of the last step of the document as done, by its name, which is written as what to do
+ *
+ * @param after - The moment after it
+ * @returns That it is done, or null when there is no step
+ */
+function describeStep(after: IMoment): TNullable<string> {
   const step = undoLabel(after.history);
 
   return step === null ? null : `Done: ${step.toLowerCase()}`;
@@ -194,15 +201,17 @@ function describeIssues(before: IMoment, after: IMoment): TNullable<string> {
 /**
  * @description
  * Say what changed from one moment to another, in a few words: what was selected, what became of it, and what is wrong with it.
- * What has the focus and says a part of it by itself is not repeated.
+ * What has the focus and says a part of it by itself is not repeated, unless it was done from the command menu, which had the focus then.
+ * What was done there is told by what came of it, and in the words of the menu where that has none of its own, or where nothing here changed.
  *
  * @param before - The moment before
  * @param after - The moment after
  * @param layout - The layout of the document after
  * @param elsewhere - What the thing that has the focus says by itself
+ * @param done - What was done from the command menu, in its words, or null when nothing was
  * @returns What to tell, which is empty when there is nothing to
  */
-export function describeChange(before: IMoment, after: IMoment, layout: IScreenLayout, elsewhere: ISaidElsewhere): string {
+export function describeChange(before: IMoment, after: IMoment, layout: IScreenLayout, elsewhere: ISaidElsewhere, done: TNullable<string>): string {
   const { name, textdraws } = after.history.present.state;
   const isChanged = after.history.present.state !== before.history.present.state;
   const travel = isChanged ? describeTravel(before, after) : null;
@@ -212,19 +221,20 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
     return `${name} opened, ${textdraws.length === 1 ? "1 TextDraw" : `${textdraws.length} TextDraws`}`;
   }
 
-  const isTold = isChanged && (travel !== null || !elsewhere.edits);
+  const isTold = isChanged && (travel !== null || done !== null || !elsewhere.edits);
   const members = isTold ? describeMembers(before.history.present.state.textdraws, textdraws) : null;
   const selected = getSelectedTextDraws(after);
-  const isPicked = after.selection !== before.selection && members === null && !elsewhere.selection && !elsewhere.edits;
+  const isPicked = after.selection !== before.selection && members === null && (done !== null || (!elsewhere.selection && !elsewhere.edits));
   const picked = selected.length === 0 ? "Nothing selected" : `${toSubject(selected)} selected${selected.length === 1 ? `, ${KINDS[getTextDrawKind(selected[0]!)].title.toLowerCase()}` : ""}`;
 
-  return [
+  const changes = [
     travel,
     members,
     isPicked ? picked : null,
-    isTold && members === null ? describeEdits(before, after, layout) : null,
+    isTold && members === null ? describeEdits(before, after, layout, travel === null ? done ?? describeStep(after) : null) : null,
     describeMarks(before.hidden, after.hidden, textdraws, ["hidden", "shown"]),
     describeMarks(before.locked, after.locked, textdraws, ["locked", "unlocked"]),
-    describeIssues(before, after),
-  ].filter(part => part !== null && part !== "").join(". ");
+  ].filter(part => part !== null);
+
+  return [...changes.length === 0 ? [done] : changes, describeIssues(before, after)].filter(part => part !== null).join(". ");
 }

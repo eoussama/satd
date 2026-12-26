@@ -195,6 +195,54 @@ describe("what a screen reader is told of what changes", () => {
     expect(hear()).toBe("Undid move. Moved to 15, 20");
   });
 
+  it("should be a step that is taken back alone, and not the one before it as done", () => {
+    useDocumentStore.getState().select(["A"]);
+    useDocumentStore.getState().change("Change color", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, color: 0xFF0000FF })) }));
+    expect(hear()).toBe("A selected, sprite. Done: change color");
+
+    useDocumentStore.getState().undo();
+    expect(hear()).toBe("Undid change color");
+  });
+
+  describe("of what was done from the command menu", () => {
+    beforeEach(() => {
+      useDocumentStore.getState().select(["A"]);
+      hear();
+    });
+
+    it("should be the words of the menu where nothing in the document changed, once for as often as it is done", () => {
+      useAnnounceStore.getState().finish("Grid: On");
+      expect(hear()).toBe("Grid: On");
+      expect(hear()).toBeNull();
+
+      useAnnounceStore.getState().finish("Grid: On");
+      expect(hear()).toBe("Grid: On");
+    });
+
+    it("should be what came of it where that tells more, and not both", () => {
+      useDocumentStore.getState().change("Move", document => shiftTextDraws(document, ["A"], { x: 5, y: 0 }));
+      useAnnounceStore.getState().finish("Position X: 15");
+      expect(hear()).toBe("Moved to 15, 20");
+
+      useDocumentStore.getState().undo();
+      useAnnounceStore.getState().finish("Undo Move");
+      expect(hear()).toBe("Undid move. Moved to 10, 20");
+
+      useDocumentStore.getState().change("Change color", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "A" ? { ...textdraw, color: 0xFF0000FF } : textdraw) }));
+      useAnnounceStore.getState().finish("Color: 0xFF0000FF");
+      expect(hear()).toBe("Color: 0xFF0000FF");
+    });
+
+    it("should be told whatever has the focus by then, which says nothing of it", () => {
+      document.body.innerHTML = "<input>";
+      document.querySelector("input")?.focus();
+      useDocumentStore.getState().change("Move", document => shiftTextDraws(document, ["A"], { x: 5, y: 0 }));
+      useAnnounceStore.getState().finish("Position X: 15");
+
+      expect(hear()).toBe("Moved to 15, 20");
+    });
+  });
+
   it("should be nothing once the watching stops", () => {
     useDocumentStore.getState().select(["A"]);
     stop();

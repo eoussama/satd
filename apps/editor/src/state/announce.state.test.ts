@@ -29,6 +29,19 @@ describe("the announce store", () => {
     expect(useAnnounceStore.getState().said.at(-1)?.message).toBe(`Zoom ${ANNOUNCEMENTS_KEPT + 2}%`);
   });
 
+  it("should hold what was done until it is told, which is once", () => {
+    const { finish, takeDone } = useAnnounceStore.getState();
+
+    expect(takeDone()).toBeNull();
+
+    finish("Grid: On");
+    finish("Grid: Off");
+
+    expect(takeDone()).toBe("Grid: Off");
+    expect(takeDone()).toBeNull();
+    expect(useAnnounceStore.getState().said).toEqual([]);
+  });
+
   it("should say nothing of an empty message", () => {
     const listener = vi.fn();
     const unsubscribe = useAnnounceStore.subscribe(listener);
