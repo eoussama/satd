@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 import { openText } from "./helpers/code.helper.ts";
-import { addTextDraw, setTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, layer, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { activeRow, command, openMenu } from "./helpers/menu.helper.ts";
 import { findScreen, readPixels } from "./helpers/pixels.helper.ts";
@@ -235,6 +235,53 @@ test.describe("the theme", () => {
 
       await page.emulateMedia({ colorScheme, contrast: "more", reducedMotion: "reduce" });
       await expect.poll(readEdge).toBe(await readTrack());
+    }
+  });
+
+  test("has a row that is selected in slate, with a violet line at its left, and the icon of each kind in its color", async ({ page }) => {
+    await openEditor(page);
+    await setTextDraws(page, [
+      { name: "Title", text: "Score" },
+      { name: "Panel", text: "_", useBox: true, textSize: { x: 200, y: 0 } },
+      { name: "Logo", font: 4, text: "LD_SPAC:white", textSize: { x: 40, y: 40 } },
+      { name: "Car", font: 5, textSize: { x: 60, y: 60 } },
+    ]);
+    await layer(page, "Title").click();
+    await page.mouse.move(700, 400);
+
+    // Each color is read beside what the page makes of the token it is to be.
+    const read = async (): Promise<Array<ReadonlyArray<string>>> => page.evaluate<Array<ReadonlyArray<string>>>(`(() => {
+      const probe = document.body.appendChild(document.createElement("i"));
+      const token = (name) => {
+        probe.style.color = "var(--" + name + ")";
+
+        return getComputedStyle(probe).color;
+      };
+      const row = getComputedStyle(document.querySelector("[role=option][data-layer=Title]"));
+      const icon = name => getComputedStyle(document.querySelector("[role=option][data-layer=" + name + "] [data-kind]")).color;
+      const line = " 2px 0px 0px 0px inset";
+      const pairs = [
+        [row.backgroundColor, token("selected")],
+        [row.boxShadow.split(/, (?=rgb)/).find(shadow => shadow.endsWith(line)) ?? "", token("primary") + line],
+        [icon("Title"), token("kind-text")],
+        [icon("Panel"), token("kind-box")],
+        [icon("Logo"), token("kind-sprite")],
+        [icon("Car"), token("kind-preview")],
+      ];
+
+      probe.remove();
+
+      return pairs;
+    })()`);
+
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await expect.poll(async () => (await see(page)).look).toBe(colorScheme);
+
+      const pairs = await read();
+
+      expect(pairs.map(([seen]) => seen)).toEqual(pairs.map(([, meant]) => meant));
+      expect(new Set(pairs.map(([seen]) => seen)).size).toBe(6);
     }
   });
 
