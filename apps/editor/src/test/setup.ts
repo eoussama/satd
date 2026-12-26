@@ -15,6 +15,7 @@ import { useHoverStore } from "../state/hover.state.ts";
 import { useImportStore } from "../state/import.state.ts";
 import { useIssuesStore } from "../state/issues.state.ts";
 import { useLayersStore } from "../state/layers.state.ts";
+import { useLookStore } from "../state/look.state.ts";
 import { useMenuStore } from "../state/menu.state.ts";
 import { useModelStore } from "../state/model.state.ts";
 import { useNoticeStore } from "../state/notice.state.ts";
@@ -42,7 +43,7 @@ configure({ asyncUtilTimeout: 15_000 });
 beforeEach(() => useModelStore.getState().know(findCatalogModel));
 
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser, nothing known of the editor as an app,
-// an empty document with nothing to undo, the default settings, a view nobody has moved, the pointer off the stage, over no TextDraw and dragging nothing,
+// an empty document with nothing to undo, the default settings, the dark look, a view nobody has moved, the pointer off the stage, over no TextDraw and dragging nothing,
 // nothing told to a screen reader, the layers panel on its list, nothing asked of the properties panel, no issue found, the settings dialog closed, nothing asked,
 // nothing used from the command menu,
 // a project the browser keeps nothing of, exported as every new one is and written as no text and no code yet, no code to import, nothing known of the user's game and of no model preview,
@@ -54,6 +55,7 @@ afterEach(() => {
   giveWebgl(null);
   useDocumentStore.setState(useDocumentStore.getInitialState(), true);
   useSettingsStore.setState({ settings: DEFAULT_SETTINGS, isKept: true });
+  useLookStore.setState(useLookStore.getInitialState(), true);
   useViewStore.setState(useViewStore.getInitialState(), true);
   useCursorStore.setState(useCursorStore.getInitialState(), true);
   useHoverStore.setState(useHoverStore.getInitialState(), true);

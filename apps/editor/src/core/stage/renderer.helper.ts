@@ -10,6 +10,7 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
+import { useLookStore } from "../../state/look.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -95,6 +96,7 @@ function readPixels(size: ISize, exact: TNullable<ISize>, ratio: number): ISize 
  * which canvases no longer show what they should, and draws those on the next animation frame. A change neither canvas shows
  * asks for no frame, so nothing is drawn while the editor is idle. When the stage changes size the canvases are drawn
  * at once, in the frame the browser lays them out in, so that resizing never shows an empty canvas.
+ * When the look of the editor changes they are drawn again with the colors of the new one, in the frame the rest of the page changes in.
  * They are sized and drawn again as well when the display changes how many device pixels it gives a pixel,
  * so that what was sharp on one display is sharp on the next.
  *
@@ -109,6 +111,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
 
   invariant(context, "The browser gave the stage no 2D context to draw the overlay on");
 
+  // What draws holds on to the theme, whose colors are read again when the look of the editor changes: what it measured stays as it is.
   const theme = readStageTheme();
   let outlines = createOutlinePainter(theme);
   let painter = createContentPainter(content, theme, outlines);
@@ -289,6 +292,15 @@ export function createRenderer(container: HTMLElement): IRenderer {
 
   /**
    * @description
+   * Read the colors again, and draw everything with them on the next frame, once the page has another look
+   */
+  const recolor = (): void => {
+    Object.assign(theme, readStageTheme());
+    repaint();
+  };
+
+  /**
+   * @description
    * Listen for the display to change how many device pixels it gives a pixel, which no measure of the stage tells of
    * while the stage stays as large as it was: the window was moved to another display, or the developer tools
    * stand in for one. The canvases would go on holding the pixels of the display they were sized on, and show blurred.
@@ -368,6 +380,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     useToolStore.subscribe(schedule),
     useGameStore.subscribe(schedule),
     usePictureStore.subscribe(schedule),
+    useLookStore.subscribe(recolor),
   ];
 
   prepareGame();

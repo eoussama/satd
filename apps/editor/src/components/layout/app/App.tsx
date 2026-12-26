@@ -8,6 +8,7 @@ import { useClipboard } from "../../../hooks/clipboard.hook.ts";
 import { useFileDrop } from "../../../hooks/file-drop.hook.ts";
 import { useIssues } from "../../../hooks/issues.hook.ts";
 import { useKeptFocus } from "../../../hooks/kept-focus.hook.ts";
+import { useLook } from "../../../hooks/look.hook.ts";
 import { usePanelRoom } from "../../../hooks/panel-room.hook.ts";
 import { usePreviews } from "../../../hooks/previews.hook.ts";
 import { useProject } from "../../../hooks/project.hook.ts";
@@ -41,7 +42,7 @@ import TopBar from "../top-bar/TopBar.tsx";
 /**
  * @description
  * The editor's frame: the top bar, the stage between the layers panel, the panel of the text and the properties panel, and the status bar.
- * It fills the window, and is where key presses become commands and what is pasted is taken, where what is typed in a field comes in as what is meant by it,
+ * It fills the window, and is where it is given its look, dark or light, where key presses become commands and what is pasted is taken, where what is typed in a field comes in as what is meant by it,
  * where the document is validated and its model previews are rendered,
  * where the document and the text it is written as are kept one, where the project is kept in the browser as it changes,
  * and where a project file dropped on the window is opened.
@@ -55,6 +56,7 @@ import TopBar from "../top-bar/TopBar.tsx";
  * @returns The rendered editor
  */
 function App(): JSX.Element {
+  useLook();
   useShortcuts();
   useClipboard();
   useTyping();

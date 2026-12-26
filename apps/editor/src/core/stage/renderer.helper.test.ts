@@ -12,6 +12,7 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
+import { useLookStore } from "../../state/look.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getRecording, giveWebgl } from "../../test/context.ts";
@@ -19,6 +20,7 @@ import { TEST_REPORT } from "../../test/report.ts";
 import { createFakeGl } from "../../test/webgl.ts";
 import { GAME_VIEW_PART } from "../consts/part.const.ts";
 import { addTextDraw, renameDocument } from "../document/document.helper.ts";
+import { ELook } from "../enums/look.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 import { TEXTURES } from "../game/textures.helper.ts";
@@ -527,6 +529,25 @@ describe("the renderer of the stage", () => {
       expect(measured()).toBe(before);
       expect(drawn("content").some(call => call.method === "fillText" && call.args[0] === "A")).toBe(true);
       expect(drawn("overlay").filter(call => call.method === "clearRect")).toHaveLength(1);
+    });
+
+    it("should draw both canvases again in the next frame when the look of the editor changes, with its colors and nothing measured afresh", () => {
+      useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws: [createTextDraw({ id: "a", name: "Title", text: "Hello" })] }));
+      observer().measure(944, 834);
+      forget();
+      document.documentElement.style.setProperty("--surround", "#dfe3ee");
+      document.documentElement.style.setProperty("--panel", "#f7f8fc");
+      useLookStore.getState().take(ELook.LIGHT);
+
+      expect(frames).toHaveLength(1);
+      expect(drawn("content")).toHaveLength(0);
+
+      runFrames();
+
+      expect(drawn("content").find(call => call.method === "fillRect")?.state.fillStyle).toBe("#dfe3ee");
+      expect(drawn("overlay").find(call => call.method === "fillRect")?.state.fillStyle).toBe("#f7f8fc");
+      expect(drawn("content").some(call => call.method === "measureText")).toBe(false);
+      document.documentElement.removeAttribute("style");
     });
 
     it("should draw both canvases again, at once, when the stage changes size", () => {

@@ -318,6 +318,13 @@
       animation-duration: 0s !important;
     }
   }
+
+  /* Nothing fades while the look of the editor changes either, whatever fades as it is pointed at: all of it changes at once */
+  [data-switching] *,
+  [data-switching] ::before,
+  [data-switching] ::after {
+    transition: none !important;
+  }
 }
 
 /*
