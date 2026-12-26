@@ -5,6 +5,7 @@ import { ChevronDown, Maximize, Percent, SquareDashedMousePointer, ZoomIn, ZoomO
 import { useRef, useState } from "react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { formatZoom, parseZoom } from "../../../core/view/zoom.helper.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
@@ -76,7 +77,7 @@ function ZoomControl(): JSX.Element {
       return;
     }
 
-    if (event.key === "Enter" || event.key === "Escape") {
+    if (isFieldEnter(event) || event.key === "Escape") {
       event.preventDefault();
 
       if (event.key === "Escape") {
