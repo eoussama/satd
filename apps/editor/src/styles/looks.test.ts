@@ -237,6 +237,13 @@ describe("the tokens of the style sheet", () => {
       });
     });
 
+    it("should have the marks on the squares behind what is see-through seen on both of their shades", () => {
+      expectSeen(look, (measure) => {
+        measure("wire on clear-dark", on("wire"), on("clear-dark"), SHAPES);
+        measure("wire on clear-light", on("wire"), on("clear-light"), SHAPES);
+      });
+    });
+
     it("should have the outline view read on a black screen, and with its shade on the checkerboard", () => {
       expectSeen(look, (measure) => {
         measure("wire on screen", on("wire"), on("screen"), WORDS);
@@ -244,7 +251,6 @@ describe("the tokens of the style sheet", () => {
         measure("wire-text on its shade", on("wire-text"), on("wire-shade"), WORDS);
         measure("wire-text on checker-light", on("wire-text"), on("checker-light"), WORDS);
         measure("wire-text on checker-dark", on("wire-text"), on("checker-dark"), WORDS);
-        measure("wire on clear-dark", on("wire"), on("clear-dark"), SHAPES);
       });
     });
   });

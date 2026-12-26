@@ -167,7 +167,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
           >
             <span
               data-mixed={mixed ? "" : undefined}
-              className={cn("absolute inset-0", mixed && "bg-[repeating-linear-gradient(135deg,var(--muted-foreground)_0_2px,transparent_2px_5px)]")}
+              className={cn("absolute inset-0", mixed && "bg-[repeating-linear-gradient(135deg,var(--wire)_0_2px,transparent_2px_5px)]")}
               style={mixed ? undefined : { backgroundColor: toCssColor(value) }}
             />
           </TooltipTrigger>

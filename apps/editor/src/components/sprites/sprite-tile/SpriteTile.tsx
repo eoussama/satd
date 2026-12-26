@@ -40,7 +40,7 @@ function SpriteTile(props: ISpriteTileProps): JSX.Element {
     >
       <span className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-sm bg-checker p-1">
         {missing
-          ? <ImageOff aria-hidden className="size-4 text-muted-foreground" />
+          ? <ImageOff aria-hidden className="size-4 text-wire" />
           : <canvas ref={ref} aria-hidden width={1} height={1} className="max-h-full max-w-full object-contain" style={scale === 1 ? undefined : { width: texture.width * scale, imageRendering: "pixelated" }} />}
       </span>
 

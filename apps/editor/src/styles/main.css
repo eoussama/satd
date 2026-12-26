@@ -39,7 +39,7 @@
   --checker-dark: #2c3345;
 
   /* What the canvas draws over the game's screen: the wireframes and the words of the outline view, the shade under them, and the grid.
-     It goes by the screen, which is as dark in the light look as it is in this one. */
+     It goes by the screen, which is as dark in the light look as it is in this one. So are the squares below, and a mark on them has the first of these too. */
   --wire: #8f99b5;
   --wire-text: #e8ebf5;
   --wire-shade: #0e131f;

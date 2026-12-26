@@ -116,13 +116,13 @@ describe("the sprite tile", () => {
     expect(observers[0]?.disconnect).toHaveBeenCalled();
   });
 
-  it("should say with a mark that the game has no picture for its texture", async () => {
+  it("should say with a mark that the game has no picture for its texture, in a color made for the dark squares under it", async () => {
     thumbnail.mockResolvedValue(null);
 
     render(<SpriteTile library="LD_BEAT" texture={TEXTURE} selected={false} onPick={() => {}} />);
 
     await waitFor(() => expect(document.querySelector("canvas")).toBeNull());
 
-    expect(screen.getByRole("button").querySelector("svg")).not.toBeNull();
+    expect(screen.getByRole("button").querySelector("svg")?.classList.contains("text-wire")).toBe(true);
   });
 });

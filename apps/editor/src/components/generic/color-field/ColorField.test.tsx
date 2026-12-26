@@ -91,6 +91,12 @@ describe("the color field", () => {
       expect(swatch?.hasAttribute("data-mixed")).toBe(true);
       expect(swatch?.style.backgroundColor).toBe("");
     });
+
+    it("should mark the swatch of colors that differ with a color made for the dark squares under it, which are as dark in the light look", () => {
+      field({ value: MIXED });
+
+      expect(screen.getByRole("button", { name: "Pick the color" }).querySelector("span")?.className).toContain("var(--wire)");
+    });
   });
 
   describe("typing", () => {
