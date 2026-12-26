@@ -7,9 +7,11 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { ASKS } from "../consts/ask.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
+import { EAsk } from "../enums/ask.enum.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { readSelectedGuide } from "../guide/change.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { addNewTextDraw } from "./create.helper.ts";
 
@@ -32,6 +34,7 @@ function readEdited(): ITextDraw | undefined {
  * Change what the selected TextDraw shows, in the properties, which are opened for it: put the caret in the field of a text,
  * open what picks the texture of a sprite or the model of a preview, or what picks the color of a box.
  * Where nothing is known of the user's game there are no textures to pick from, and the caret goes in the field that names one.
+ * With a guide selected the caret goes in the field of where the guide is.
  * While a tool is taken up that draws, one of its kind is put in the middle of what is looked at first, and it is that one that is changed.
  */
 export const editContentCommand: ICommand = {
@@ -42,7 +45,7 @@ export const editContentCommand: ICommand = {
   shortcuts: ["enter"],
   whileTyping: false,
   repeats: false,
-  isAvailable: () => useDocumentStore.getState().selection.length === 1 || useToolStore.getState().tool !== null,
+  isAvailable: () => useDocumentStore.getState().selection.length === 1 || readSelectedGuide() !== null || useToolStore.getState().tool !== null,
   run: () => {
     const { tool } = useToolStore.getState();
 
@@ -51,9 +54,10 @@ export const editContentCommand: ICommand = {
     }
 
     const textdraw = readEdited();
+    const ask = textdraw !== undefined ? ASKS[getTextDrawKind(textdraw)] : readSelectedGuide() !== null ? EAsk.GUIDE : null;
     const { settings, togglePanel } = useSettingsStore.getState();
 
-    if (textdraw === undefined) {
+    if (ask === null) {
       return;
     }
 
@@ -61,6 +65,6 @@ export const editContentCommand: ICommand = {
       togglePanel(EPanel.PROPERTIES);
     }
 
-    usePropertiesStore.getState().ask(ASKS[getTextDrawKind(textdraw)]);
+    usePropertiesStore.getState().ask(ask);
   },
 };

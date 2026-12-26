@@ -4,6 +4,7 @@ import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { readAlignTarget } from "../commands/arrange.helper.ts";
 import { PLACE_COMMANDS } from "../consts/tab.const.ts";
@@ -27,6 +28,12 @@ export const NOT_NOW = "Not now";
  * What is said where there is nothing for a command to act on
  */
 const NOTHING_SELECTED = "Nothing is selected";
+
+/**
+ * @description
+ * What is said of what is only done with TextDraws, while a guide is selected
+ */
+const GUIDE_SELECTED = "A guide is selected, and no TextDraw";
 
 /**
  * @description
@@ -69,15 +76,35 @@ function explainPlace(index: number): string {
 
 /**
  * @description
+ * Say that no TextDraw is selected, where that is so, and that a guide is where one is in their place
+ *
+ * @returns What is said, or null when a TextDraw is selected
+ */
+function explainNothing(): TNullable<string> {
+  if (useDocumentStore.getState().selection.length > 0) {
+    return null;
+  }
+
+  return useGuideStore.getState().selected === null ? NOTHING_SELECTED : GUIDE_SELECTED;
+}
+
+/**
+ * @description
  * Tell what keeps a command from acting on what is selected, if anything of that kind does
  *
  * @returns The reason, or null when something is selected that is not locked
  */
 function explainSelection(): TNullable<string> {
-  if (useDocumentStore.getState().selection.length === 0) {
-    return NOTHING_SELECTED;
-  }
+  return explainNothing() ?? explainLocked();
+}
 
+/**
+ * @description
+ * Say that all of what is selected is locked, where that is so
+ *
+ * @returns What is said, or null when some of it is not
+ */
+function explainLocked(): TNullable<string> {
   return readUnlocked().length === 0 ? "What is selected is locked" : null;
 }
 
@@ -89,8 +116,8 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.UNDO]: () => "There is nothing to undo",
   [ECommand.REDO]: () => "There is nothing to redo",
   [ECommand.SELECT_ALL]: () => "Everything that can be is selected, or there is nothing",
-  [ECommand.EDIT_CONTENT]: () => useDocumentStore.getState().selection.length === 0 ? NOTHING_SELECTED : "One TextDraw is edited at a time",
-  [ECommand.RENAME]: () => useDocumentStore.getState().selection.length === 0 ? NOTHING_SELECTED : "A name is given to one TextDraw",
+  [ECommand.EDIT_CONTENT]: () => explainNothing() ?? "One TextDraw is edited at a time",
+  [ECommand.RENAME]: () => explainNothing() ?? "A name is given to one TextDraw",
   [ECommand.DISTRIBUTE_HORIZONTALLY]: () => explainSelection() ?? explainDistribute(),
   [ECommand.DISTRIBUTE_VERTICALLY]: () => explainSelection() ?? explainDistribute(),
   [ECommand.FLIP_HORIZONTALLY]: () => explainSelection() ?? "Only sprites and model previews are mirrored",

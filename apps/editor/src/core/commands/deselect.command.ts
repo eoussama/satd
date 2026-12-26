@@ -1,6 +1,7 @@
 import type { ICommand } from "../types/command.type.ts";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -9,7 +10,7 @@ import { ECommand } from "../enums/command.enum.ts";
 
 /**
  * @description
- * Select nothing. While a tool is taken up that draws it is put down, and what is selected stays so until the next time.
+ * Select nothing, no guide either. While a tool is taken up that draws it is put down, and what is selected stays so until the next time.
  */
 export const deselectCommand: ICommand = {
   id: ECommand.DESELECT,
@@ -19,12 +20,13 @@ export const deselectCommand: ICommand = {
   shortcuts: ["escape"],
   whileTyping: false,
   repeats: false,
-  isAvailable: () => useDocumentStore.getState().selection.length > 0 || useToolStore.getState().tool !== null,
+  isAvailable: () => useDocumentStore.getState().selection.length > 0 || useGuideStore.getState().selected !== null || useToolStore.getState().tool !== null,
   run: () => {
     const { tool, take } = useToolStore.getState();
 
     if (tool === null) {
       useDocumentStore.getState().select([]);
+      useGuideStore.getState().select(null);
     }
     else {
       take(null);

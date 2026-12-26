@@ -1,9 +1,12 @@
 import { EFont } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { layGuides } from "../../test/guides.ts";
 import { fillDocument } from "../../test/menu.ts";
 import { findCommand } from "../commands/command.helper.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
@@ -45,6 +48,16 @@ describe("why a command cannot run", () => {
     useDocumentStore.getState().select(["One", "Two"]);
 
     expect(explain(ECommand.RENAME)).toBe("A name is given to one TextDraw");
+  });
+
+  it("should be that a guide is selected where one is in the place of the TextDraws", () => {
+    layGuides([EAxis.X, 320]);
+    useGuideStore.getState().select("x320");
+
+    expect(explain(ECommand.CUT)).toBe("A guide is selected, and no TextDraw");
+    expect(explain(ECommand.RENAME)).toBe("A guide is selected, and no TextDraw");
+    expect(explain(ECommand.NUDGE_UP)).toBe("A guide is selected, and no TextDraw");
+    expect(explain(ECommand.DELETE)).toBeNull();
   });
 
   it("should be how many it takes, and what kind", () => {
