@@ -88,7 +88,7 @@ export function removeTextDraws(document: IDocument, ids: ReadonlyArray<string>)
  * @param document - The document to duplicate in
  * @param ids - The ids of the TextDraws to duplicate
  * @param offset - How far each copy is from what it is a copy of, in canvas units
- * @returns The document with the copies and their ids, or the same document and no id when it has none of the TextDraws
+ * @returns The document with the copies, their ids and those of what they are copies of, or the same document and no id when it has none of the TextDraws
  */
 export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<string>, offset: IVector2 = DUPLICATE_OFFSET): IDuplication {
   const duplicated = new Set(ids);
@@ -96,6 +96,7 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
   const taken = listIds(document);
   const skips = new Map<string, number>();
   const copies: Array<string> = [];
+  const sources: Array<string> = [];
 
   const textdraws = document.textdraws.flatMap((textdraw) => {
     if (!duplicated.has(textdraw.id)) {
@@ -108,9 +109,10 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
     names.add(name);
     taken.add(copy.id);
     copies.push(copy.id);
+    sources.push(textdraw.id);
 
     return [textdraw, copy];
   });
 
-  return copies.length === 0 ? { document, copies } : { document: { ...document, textdraws }, copies };
+  return { document: copies.length === 0 ? document : { ...document, textdraws }, copies, sources };
 }

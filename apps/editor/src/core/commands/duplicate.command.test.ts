@@ -2,10 +2,13 @@ import type { ITextDraw } from "@satd/model";
 
 import { undoLabel } from "@satd/history";
 import { createTextDraw } from "@satd/model";
+import { EPawnArgument } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { writeScript } from "../export/script.helper.ts";
 import { duplicateCommand } from "./duplicate.command.ts";
 
 
@@ -89,5 +92,22 @@ describe("the duplicate command", () => {
     duplicateCommand.run();
 
     expect(textdraws().map(textdraw => textdraw.position.x).toSorted((one, other) => one - other)).toEqual([0, 8, 16]);
+  });
+
+  it("should have the copy of an imported TextDraw export what its code computed, but for the place it was moved from", () => {
+    useDocumentStore.getState().change("Import", document => addTextDraw(document, createTextDraw({ id: "a", name: "A", text: "Bank", color: 0x112233FF })));
+    useExportStore.getState().remember({ a: { setters: [], arguments: {
+      [EPawnArgument.X]: { source: "HUD_X", value: 0 },
+      [EPawnArgument.COLOR]: { source: "gColor", value: 0x112233FF },
+    } } });
+    useDocumentStore.getState().select(["a"]);
+    duplicateCommand.run();
+
+    const { code } = writeScript(textdraws(), useExportStore.getState().settings);
+
+    expect(code).toContain("A = TextDrawCreate(HUD_X, 0.0, \"Bank\");");
+    expect(code).toContain("TextDrawColour(A, gColor);");
+    expect(code).toContain("A2 = TextDrawCreate(8.0, 8.0, \"Bank\");");
+    expect(code).toContain("TextDrawColour(A2, gColor);");
   });
 });

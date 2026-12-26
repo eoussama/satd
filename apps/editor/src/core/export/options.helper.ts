@@ -32,6 +32,22 @@ export function findKeptArguments(textdraw: ITextDraw, read: IReadTextDraw): Par
 
 /**
  * @description
+ * Tell what of the code a TextDraw was imported from is true of a copy of it: the setters it had, and the arguments the copy still has the value of.
+ * What was moved with the copy, its position most of the time, is not what the code computed, and is not even remembered:
+ * it would come back on the day the copy happened to be moved to that value.
+ *
+ * @param copy - The copy, as it is made
+ * @param read - What is remembered of the code the original was imported from
+ * @returns What is remembered for the copy
+ */
+export function toCopiedRead(copy: ITextDraw, read: IReadTextDraw): IReadTextDraw {
+  const kept = findKeptArguments(copy, read);
+
+  return { setters: read.setters, arguments: Object.fromEntries(Object.entries(read.arguments).filter(([argument]) => Object.hasOwn(kept, argument))) };
+}
+
+/**
+ * @description
  * Tell the pawn package how to write some TextDraws, from how the project is exported.
  * Every option goes over as it is. What is remembered of imported code goes over for each TextDraw it was read for,
  * as far as the settings have it written back.

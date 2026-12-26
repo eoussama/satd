@@ -116,7 +116,9 @@ describe("a document", () => {
 
   describe("duplicating TextDraws", () => {
     it("should put each copy right after the TextDraw it is a copy of", () => {
-      const { document, copies } = duplicateTextDraws(documentOf("A", "B", "C"), ["c", "a"]);
+      const { document, copies, sources } = duplicateTextDraws(documentOf("A", "B", "C"), ["c", "a"]);
+
+      expect(sources).toEqual(["a", "c"]);
 
       expect(document.textdraws.map(item => item.id)).toEqual(["a", "A2", "b", "c", "C2"]);
       expect(copies).toEqual(["A2", "C2"]);
@@ -172,7 +174,7 @@ describe("a document", () => {
     it("should be the same document, with no copies, when it has none of the TextDraws", () => {
       const document = documentOf("A");
 
-      expect(duplicateTextDraws(document, [])).toEqual({ document, copies: [] });
+      expect(duplicateTextDraws(document, [])).toEqual({ document, copies: [], sources: [] });
       expect(duplicateTextDraws(document, ["z"]).document).toBe(document);
     });
 

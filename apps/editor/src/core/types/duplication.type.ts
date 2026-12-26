@@ -19,4 +19,10 @@ export interface IDuplication {
    * The ids of the copies, in the order the document has them
    */
   readonly copies: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * The ids of the TextDraws they are copies of, in the order of the copies
+   */
+  readonly sources: ReadonlyArray<string>;
 }

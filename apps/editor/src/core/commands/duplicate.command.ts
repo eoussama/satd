@@ -3,7 +3,7 @@ import type { ICommand } from "../types/command.type.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { duplicateTextDraws } from "../document/document.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
-import { forgetTraces } from "../document/trace.helper.ts";
+import { copyTraces } from "../document/trace.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 
@@ -28,9 +28,10 @@ export const duplicateCommand: ICommand = {
     const selected = new Set(selection);
     const places = textdraws.map(textdraw => textdraw.position);
     const offset = findFreeOffset(places, textdraws.filter(textdraw => selected.has(textdraw.id)).map(textdraw => textdraw.position), 1);
-    const { document, copies } = duplicateTextDraws(history.present.state, selection, offset);
+    const { document, copies, sources } = duplicateTextDraws(history.present.state, selection, offset);
+    const made = new Set(copies);
 
-    forgetTraces(copies);
+    copyTraces(document.textdraws.filter(textdraw => made.has(textdraw.id)), sources);
     change("Duplicate", () => document, null, copies);
   },
 };

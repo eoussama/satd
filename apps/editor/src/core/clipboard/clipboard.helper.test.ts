@@ -5,11 +5,14 @@ import type { IToastRecording } from "../../test/toasts.ts";
 
 import { undoLabel } from "@satd/history";
 import { createDocument, createTextDraw, serializeDocument } from "@satd/model";
+import { EPawnArgument } from "@satd/pawn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -171,6 +174,32 @@ describe("the clipboard", () => {
       useCursorStore.getState().move(null);
 
       expect(readPastePlace()).toBeNull();
+    });
+
+    it("should have what the code they were imported from computed again, in the project they were copied from alone", async () => {
+      const text = { source: "GetLogo()", value: "hud:radardisc" };
+      const read = { setters: [], arguments: { [EPawnArgument.X]: { source: "HUD_X", value: 100 }, [EPawnArgument.TEXT]: text } };
+
+      useDocumentStore.getState().change("Set", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, text: "hud:radardisc" })) }));
+      useExportStore.getState().remember({ a: read });
+      useDocumentStore.getState().select(["a"]);
+
+      // Cut and pasted where it was, it is what it was, under the id it had.
+      await cutSelection();
+      pasteText(clipboard.text, null);
+
+      expect(useExportStore.getState().settings.read).toEqual({ a: read });
+
+      // Pasted elsewhere, its place is no longer what the code computed.
+      pasteText(clipboard.text, { x: 400, y: 300 });
+
+      expect(useExportStore.getState().settings.read).toEqual({ a: read, a2: { setters: [], arguments: { [EPawnArgument.TEXT]: text } } });
+
+      // The names of another script mean nothing in another project.
+      useProjectStore.getState().open("another");
+      pasteText(clipboard.text, { x: 500, y: 300 });
+
+      expect(Object.keys(useExportStore.getState().settings.read)).toEqual(["a", "a2"]);
     });
 
     it("should not pile them up when they are pasted again in the same place", async () => {

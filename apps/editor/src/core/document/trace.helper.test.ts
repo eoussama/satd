@@ -1,8 +1,10 @@
+import { createTextDraw } from "@satd/model";
+import { EPawnArgument, EPawnProperty } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
-import { carryTraces, forgetTraces } from "./trace.helper.ts";
+import { carryTraces, copyTraces, forgetTraces } from "./trace.helper.ts";
 
 
 
@@ -39,5 +41,20 @@ describe("what the editor keeps beside the document under an id", () => {
     carryTraces(new Map([["row#2", "row"], ["row#3", "row#2"]]));
 
     expect([...useDocumentStore.getState().hidden]).toEqual([]);
+  });
+
+  it("should start with a copy: shown and free, and with what its code had as far as that is true of it", () => {
+    const text = { source: "GetTitle()", value: "Bank" };
+    const read = { setters: [EPawnProperty.FONT], arguments: { [EPawnArgument.X]: { source: "HUD_X", value: 0 }, [EPawnArgument.TEXT]: text } };
+
+    useDocumentStore.getState().setHidden(["a", "a2"], true);
+    useDocumentStore.getState().setLocked(["a", "a2"], true);
+    useExportStore.getState().remember({ a: read, b2: read });
+
+    copyTraces([createTextDraw({ id: "a2", name: "a2", text: "Bank", position: { x: 8, y: 8 } }), createTextDraw({ id: "b2", name: "b2" })], ["a", "b"]);
+
+    expect([...useDocumentStore.getState().hidden]).toEqual(["a"]);
+    expect([...useDocumentStore.getState().locked]).toEqual(["a"]);
+    expect(useExportStore.getState().settings.read).toEqual({ a: read, a2: { setters: [EPawnProperty.FONT], arguments: { [EPawnArgument.TEXT]: text } } });
   });
 });

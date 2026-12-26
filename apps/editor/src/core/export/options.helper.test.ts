@@ -5,7 +5,7 @@ import { DEFAULT_EXPORT_OPTIONS, EAccentStyle, EColorStyle, EFloatStyle, ELineEn
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
-import { findKeptArguments, toExportOptions } from "./options.helper.ts";
+import { findKeptArguments, toCopiedRead, toExportOptions } from "./options.helper.ts";
 
 
 
@@ -85,5 +85,18 @@ describe("the options code is written with", () => {
     const odd = createTextDraw({ id: "constructor", name: "odd" });
 
     expect(exportPawn([odd], toExportOptions(settings({ keepsSetters: true }), [odd])).code).toContain("new Text:odd;");
+  });
+});
+
+describe("what is remembered of the code for a copy", () => {
+  it("should be what the original had of everything the copy has as it was read", () => {
+    expect(toCopiedRead({ ...LOGO, id: "logo2" }, READ)).toEqual(READ);
+  });
+
+  it("should not have what the copy was moved away from, though it is moved back to that value later", () => {
+    const read = toCopiedRead({ ...LOGO, id: "logo2", position: { x: 8, y: 32 } }, READ);
+
+    expect(read).toEqual({ setters: READ.setters, arguments: { [EPawnArgument.TEXT]: READ.arguments[EPawnArgument.TEXT] } });
+    expect(findKeptArguments({ ...LOGO, id: "logo2" }, read)).toEqual({ [EPawnArgument.TEXT]: "\"Score: %d\", score" });
   });
 });

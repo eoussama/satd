@@ -1,6 +1,11 @@
+import type { ITextDraw } from "@satd/model";
+
+import type { IExportSettings } from "../types/export.type.ts";
+
 import { isNil } from "@eoussama/core";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
+import { toCopiedRead } from "../export/options.helper.ts";
 
 
 
@@ -45,4 +50,25 @@ export function carryTraces(pairs: ReadonlyMap<string, string>): void {
   setLocked(listNew(locked, false), false);
   setLocked(listNew(locked, true), true);
   remember(Object.fromEntries(read));
+}
+
+/**
+ * @description
+ * Start what the editor keeps beside the document for copies of TextDraws that are about to be made: each is shown and free, whatever the original is,
+ * and what the code of the original had when it was imported goes on with it, as far as it is true of the copy.
+ * So an export writes a color or a text the code computed back for both.
+ *
+ * @param copies - The copies, as they are made
+ * @param sources - The ids of the TextDraws they are copies of, in the order of the copies
+ * @param read - What is remembered of imported code, by the ids of the originals: what the project remembers unless given
+ */
+export function copyTraces(copies: ReadonlyArray<ITextDraw>, sources: ReadonlyArray<string>, read: IExportSettings["read"] = useExportStore.getState().settings.read): void {
+  const kept = copies.flatMap((copy, index) => {
+    const source = sources[index] ?? "";
+
+    return Object.hasOwn(read, source) && read[source] !== undefined ? [[copy.id, toCopiedRead(copy, read[source])] as const] : [];
+  });
+
+  forgetTraces(copies.map(copy => copy.id));
+  useExportStore.getState().remember(Object.fromEntries(kept));
 }

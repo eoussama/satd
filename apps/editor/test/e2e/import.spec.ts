@@ -302,4 +302,28 @@ test.describe("the import from Pawn", () => {
 
     await expect(code).toContainText("CreatePlayerTextDraw(playerid, 12.0, 345.0, \"128\");");
   });
+
+  test("writes what imported code computed back for a duplicate and for a copy too, but not the place they were moved from", async ({ page }) => {
+    const code = codeField(page, SCRIPT_FIELD);
+
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.keyboard.press("ControlOrMeta+i");
+    await codeField(page).fill("new Text:money;\nmoney = TextDrawCreate(MONEY_X, 80.0, \"$0\");\nTextDrawColour(money, gMoneyColor);");
+    await expect(page.getByRole("list", { name: "TextDraws that were found" }).getByRole("button")).toHaveCount(1);
+    await bringIn(page, "Add to the document");
+    await page.keyboard.press("ControlOrMeta+d");
+    await expect(page.getByRole("option", { name: "money2", exact: true })).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+c");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(page.getByRole("option", { name: "money3", exact: true })).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+e");
+
+    await expect(code).toContainText("money = TextDrawCreate(MONEY_X, 80.0, \"$0\");");
+
+    for (const name of ["money", "money2", "money3"]) {
+      await expect(code).toContainText(`TextDrawColour(${name}, gMoneyColor);`);
+    }
+
+    expect((await code.textContent())?.match(/MONEY_X/g)).toHaveLength(1);
+  });
 });

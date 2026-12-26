@@ -2,18 +2,22 @@ import type { TNullable, TResult } from "@eoussama/core";
 import type { ITextDraw } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
+import type { IExportSettings } from "../types/export.type.ts";
+
 import { isObject, tryCatch, tryCatchSync } from "@eoussama/core";
 import { createDocument } from "@satd/model";
 import { getBounds, roundToStep } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { insertTextDraws, removeTextDraws } from "../document/document.helper.ts";
 import { readUnlocked } from "../document/locked.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
-import { forgetTraces } from "../document/trace.helper.ts";
+import { copyTraces } from "../document/trace.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { openScriptText } from "../import/source.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
@@ -28,9 +32,35 @@ import { worldToCanvas, worldToCanvasRect } from "../view/units.helper.ts";
 
 /**
  * @description
+ * What was copied in this tab
+ */
+interface ICopied {
+
+  /**
+   * @description
+   * The text that went to the clipboard
+   */
+  readonly text: string;
+
+  /**
+   * @description
+   * The id of the project it was copied from
+   */
+  readonly project: string;
+
+  /**
+   * @description
+   * What was remembered of the code the TextDraws of that project were imported from. It is no part of the text:
+   * what a script computes means something in that script alone, which another project is not exported as.
+   */
+  readonly read: IExportSettings["read"];
+}
+
+/**
+ * @description
  * What was copied last in this tab, which is what is pasted when the browser does not hand over its clipboard, or null when nothing was
  */
-let copied: TNullable<string> = null;
+let copied: TNullable<ICopied> = null;
 
 /**
  * @description
@@ -82,14 +112,14 @@ export async function copySelection(ids: ReadonlyArray<string> = useDocumentStor
   const document = createDocument({ name, textdraws: textdraws.filter(textdraw => selected.has(textdraw.id)) });
   const text = serializeProject(createProject(document, { screen: useViewStore.getState().screen }));
 
-  copied = text;
+  copied = { text, project: useProjectStore.getState().id, read: useExportStore.getState().settings.read };
   isWritten = false;
 
   const [error] = await tryCatch<Error, void>(async () => navigator.clipboard.writeText(text));
 
   if (error === null) {
     // Something else may have been copied by the time this is written, which is still on its way then.
-    isWritten = copied === text;
+    isWritten = copied.text === text;
   }
   else {
     notify("The browser did not let the editor write to the clipboard. What was copied can be pasted in this tab.", { tone: EToastTone.ERROR });
@@ -158,13 +188,14 @@ function toPlace(textdraws: ReadonlyArray<ITextDraw>, place: IPoint): IPoint {
  * They go with their middle to a place when there is one, and where they were copied otherwise.
  * Either way they are moved on a little for as long as one of them would lie right on a TextDraw that is there.
  * What was copied last in this tab is pasted in place of the text when the clipboard does not have it.
+ * Pasted in the project they were copied from, they have what their code computed as far as it is still true of them.
  * A text that is Pawn code which creates TextDraws is shown in the dialog that imports, for the user to see what is in it first.
  *
  * @param clipboard - The text the clipboard holds
  * @param place - The place, in canvas units, or null for where they were copied
  */
 export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
-  const text = isWritten ? clipboard : copied ?? clipboard;
+  const text = isWritten ? clipboard : copied?.text ?? clipboard;
   const [error, textdraws] = readTextDraws(text);
   const { history, change } = useDocumentStore.getState();
   const document = history.present.state;
@@ -186,7 +217,10 @@ export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
   const [next, ids] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)));
 
-  forgetTraces(ids);
+  const made = new Map(next.textdraws.map(textdraw => [textdraw.id, textdraw]));
+  const isOwn = copied !== null && copied.text === text && copied.project === useProjectStore.getState().id;
+
+  copyTraces(ids.flatMap(id => made.get(id) ?? []), textdraws.map(textdraw => textdraw.id), isOwn && copied !== null ? copied.read : {});
   change("Paste", () => next, null, ids);
 }
 
@@ -201,5 +235,5 @@ export async function pasteFromClipboard(): Promise<void> {
   const place = readPastePlace();
   const [, text] = await tryCatch<Error, string>(async () => navigator.clipboard.readText());
 
-  pasteText(text ?? copied ?? "", place);
+  pasteText(text ?? copied?.text ?? "", place);
 }
