@@ -28,6 +28,12 @@ export interface ISpriteTileProps {
 
   /**
    * @description
+   * Whether the Tab key stops at the tile, which it does at one of a grid
+   */
+  isStop: boolean;
+
+  /**
+   * @description
    * Called when the texture is picked
    */
   onPick: () => void;

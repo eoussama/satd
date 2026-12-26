@@ -9,7 +9,7 @@ import { useMemo, useRef, useState } from "react";
 import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { findSpriteShelf, listSprites, WEAPON_SHELF } from "../../../core/sprite/shelf.helper.ts";
-import { isSpriteText, keySprites, toSpriteQuery, toSpriteText } from "../../../core/sprite/sprite.helper.ts";
+import { toSpriteQuery } from "../../../core/sprite/sprite.helper.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
 import { useLibraryListings } from "../../../hooks/library-listings.hook.ts";
 import { useGameStore } from "../../../state/game.state.ts";
@@ -17,7 +17,7 @@ import FolderButton from "../../models/folder-button/FolderButton.tsx";
 import { Button } from "../../ui/button.tsx";
 import { Input } from "../../ui/input.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
-import SpriteTile from "../sprite-tile/SpriteTile.tsx";
+import SpriteGrid from "../sprite-grid/SpriteGrid.tsx";
 
 
 
@@ -37,7 +37,7 @@ import SpriteTile from "../sprite-tile/SpriteTile.tsx";
  * - A library that could not be read says why, in the words of the game package.
  * - A screen reader is told how many textures there are of the library that shows, or that none matches, once it is known.
  *
- * Escape clears what was typed before it closes anything.
+ * Escape clears what was typed before it closes anything, and the arrow down goes from the field to the textures.
  *
  * @param props - The sprite browser props
  * @returns The rendered browser
@@ -66,7 +66,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
 
   /**
    * @description
-   * Clear what was typed on Escape, and keep the key from closing the dialog the field is in
+   * Clear what was typed on Escape, and keep the key from closing the dialog the field is in. The arrow down goes to the textures.
    *
    * @param event - The key press
    */
@@ -76,10 +76,14 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
       event.stopPropagation();
       setTyped("");
     }
+    else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      event.currentTarget.closest("[data-slot=sprite-browser]")?.querySelector<HTMLElement>("[data-slot=sprite-tile][tabindex='0']")?.focus();
+    }
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div data-slot="sprite-browser" className="flex min-h-0 flex-1 flex-col">
       <p aria-live="polite" className="sr-only">{!searching && (active === null ? "No library and no texture matches" : `${active.title}: ${count}`)}</p>
 
       <div className="relative flex items-center border-b p-2">
@@ -151,19 +155,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
             </div>
           )}
 
-          {active !== null && sprites.length > 0 && (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] content-start gap-1">
-              {keySprites(sprites).map(([key, library, texture]) => (
-                <SpriteTile
-                  key={key}
-                  library={library}
-                  texture={texture}
-                  selected={!isMixed(text) && isSpriteText(text, library, texture.name)}
-                  onPick={() => onPick(toSpriteText(library, texture.name))}
-                />
-              ))}
-            </div>
-          )}
+          {active !== null && sprites.length > 0 && <SpriteGrid title={active.title} sprites={sprites} text={text} onPick={onPick} />}
 
           {active === null && !searching && <p className="p-2 text-xs text-muted-foreground">No library and no texture matches.</p>}
           {active !== null && !isKnown(active) && <p role="status" className="p-2 text-xs text-muted-foreground">{`Reading ${active.title}`}</p>}

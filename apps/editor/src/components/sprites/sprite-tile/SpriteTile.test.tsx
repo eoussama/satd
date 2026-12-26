@@ -45,7 +45,7 @@ describe("the sprite tile", () => {
   });
 
   it("should be a button named after the text of the sprite and the size of the texture", () => {
-    render(<SpriteTile library="LD_BEAT" texture={TEXTURE} selected={false} onPick={() => {}} />);
+    render(<SpriteTile library="LD_BEAT" texture={TEXTURE} isStop selected={false} onPick={() => {}} />);
 
     const tile = screen.getByRole("button", { name: "LD_BEAT:chit 32 × 16" });
 
@@ -54,7 +54,7 @@ describe("the sprite tile", () => {
   });
 
   it("should be marked while its texture is the one the sprite names", () => {
-    render(<SpriteTile library="LD_BEAT" texture={TEXTURE} selected onPick={() => {}} />);
+    render(<SpriteTile library="LD_BEAT" texture={TEXTURE} isStop selected onPick={() => {}} />);
 
     expect(screen.getByRole("button").getAttribute("aria-pressed")).toBe("true");
   });
@@ -62,14 +62,14 @@ describe("the sprite tile", () => {
   it("should pick its texture when it is clicked", () => {
     const onPick = vi.fn();
 
-    render(<SpriteTile library="LD_BEAT" texture={TEXTURE} selected={false} onPick={onPick} />);
+    render(<SpriteTile library="LD_BEAT" texture={TEXTURE} isStop selected={false} onPick={onPick} />);
     fireEvent.click(screen.getByRole("button"));
 
     expect(onPick).toHaveBeenCalledOnce();
   });
 
   it("should draw the small picture of its texture, at once in a browser that cannot tell when the tile shows", async () => {
-    render(<SpriteTile library="LD_BEAT" texture={TEXTURE} selected={false} onPick={() => {}} />);
+    render(<SpriteTile library="LD_BEAT" texture={TEXTURE} isStop selected={false} onPick={() => {}} />);
 
     await waitFor(() => expect(drawn()).toBe(1));
 
@@ -78,12 +78,12 @@ describe("the sprite tile", () => {
   });
 
   it("should show a small texture larger than it is, and one with no room to grow as it is", () => {
-    const { rerender } = render(<SpriteTile library="LD_BEAT" texture={TEXTURE} selected={false} onPick={() => {}} />);
+    const { rerender } = render(<SpriteTile library="LD_BEAT" texture={TEXTURE} isStop selected={false} onPick={() => {}} />);
 
     expect(document.querySelector("canvas")?.style.width).toBe("64px");
     expect(document.querySelector("canvas")?.style.imageRendering).toBe("pixelated");
 
-    rerender(<SpriteTile library="LD_BEAT" texture={{ ...TEXTURE, width: 256, height: 256 }} selected={false} onPick={() => {}} />);
+    rerender(<SpriteTile library="LD_BEAT" texture={{ ...TEXTURE, width: 256, height: 256 }} isStop selected={false} onPick={() => {}} />);
 
     expect(document.querySelector("canvas")?.style.width).toBe("");
   });
@@ -101,7 +101,7 @@ describe("the sprite tile", () => {
       }
     });
 
-    render(<SpriteTile library="LD_BEAT" texture={TEXTURE} selected={false} onPick={() => {}} />);
+    render(<SpriteTile library="LD_BEAT" texture={TEXTURE} isStop selected={false} onPick={() => {}} />);
 
     expect(thumbnail).not.toHaveBeenCalled();
 
@@ -119,7 +119,7 @@ describe("the sprite tile", () => {
   it("should say with a mark that the game has no picture for its texture, in a color made for the dark squares under it", async () => {
     thumbnail.mockResolvedValue(null);
 
-    render(<SpriteTile library="LD_BEAT" texture={TEXTURE} selected={false} onPick={() => {}} />);
+    render(<SpriteTile library="LD_BEAT" texture={TEXTURE} isStop selected={false} onPick={() => {}} />);
 
     await waitFor(() => expect(document.querySelector("canvas")).toBeNull());
 

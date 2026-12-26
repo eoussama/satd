@@ -22,7 +22,7 @@ import { useThumbnail } from "../../../hooks/thumbnail.hook.ts";
  * @returns The rendered tile
  */
 function SpriteTile(props: ISpriteTileProps): JSX.Element {
-  const { library, texture, selected, onPick } = props;
+  const { library, texture, selected, isStop, onPick } = props;
   const [ref, missing] = useThumbnail(library, texture.name);
   const scale = getThumbnailScale(texture);
   const size = `${texture.width} × ${texture.height}`;
@@ -32,6 +32,7 @@ function SpriteTile(props: ISpriteTileProps): JSX.Element {
       ref={selected ? reveal : undefined}
       type="button"
       data-slot="sprite-tile"
+      tabIndex={isStop ? 0 : -1}
       aria-pressed={selected}
       aria-label={`${toSpriteText(library, texture.name)} ${size}`}
       title={toSpriteText(library, texture.name)}

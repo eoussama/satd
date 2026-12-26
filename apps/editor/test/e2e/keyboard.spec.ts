@@ -8,6 +8,7 @@ import { createTextDraw, EFont } from "@satd/model";
 import { readEdges, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openText, readText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { openEditor, openSettings, toast } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
@@ -369,6 +370,21 @@ test.describe("the editor without a mouse", () => {
     expect((await readTextDraw(page, "Car")).preview.vehicleColors).toEqual([20, -1]);
     await press(page, "Escape");
     await expect(page.getByRole("button", { name: "Pick vehicle color 1" })).toBeFocused();
+  });
+
+  test("picks a sprite with the arrow keys, from the search down to the pictures", async ({ page }) => {
+    const folder = await writeGameFolder();
+
+    await playGame(page, folder);
+    await press(page, "s", "Enter");
+    await expect(page.getByRole("searchbox", { name: "Search sprites" })).toBeFocused();
+    await expect(page.getByRole("group", { name: "hud" }).getByRole("button")).toHaveCount(2);
+    await press(page, "ArrowDown", "ArrowRight");
+    await expect(page.getByRole("button", { name: /^hud:radar_centre/ })).toBeFocused();
+    await press(page, "Enter");
+    await expect(page.getByRole("dialog", { name: "Pick a sprite" })).toBeHidden();
+    expect((await readTextDraw(page, "TextDraw1")).text).toBe("hud:radar_centre");
+    await removeFolder(folder);
   });
 
   test("turns a list of choices, a switch and a slider with the keys the pattern of each has", async ({ page }) => {
