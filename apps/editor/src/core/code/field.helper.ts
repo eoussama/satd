@@ -24,7 +24,7 @@ import {
 import { bracketMatching } from "@codemirror/language";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
 import { EditorState } from "@codemirror/state";
-import { drawSelection, EditorView, highlightActiveLineGutter, keymap, lineNumbers, placeholder, rectangularSelection } from "@codemirror/view";
+import { drawSelection, EditorView, highlightActiveLineGutter, keymap, lineNumbers, placeholder, rectangularSelection, ViewPlugin } from "@codemirror/view";
 import { CODE_LINE_HEIGHT, CODE_PADDING } from "../consts/code.const.ts";
 
 
@@ -128,6 +128,22 @@ const KEYS: ReadonlyArray<KeyBinding> = [
 
 /**
  * @description
+ * Keep an Escape the field did something with to the field: one that closes the search closes nothing the field stands in, such as a dialog
+ */
+const OWN_ESCAPE = ViewPlugin.define((view) => {
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === "Escape" && event.defaultPrevented) {
+      event.stopPropagation();
+    }
+  };
+
+  view.dom.addEventListener("keydown", onKeyDown);
+
+  return { destroy: () => view.dom.removeEventListener("keydown", onKeyDown) };
+});
+
+/**
+ * @description
  * Make what every field of code has: its look, the numbers of its lines, brackets that close and match, more than one caret,
  * a search, and the keys of an editor of code. The Tab key is left to whoever makes the field, and Escape and Tab always leave it.
  *
@@ -148,6 +164,7 @@ export function createCodeField(options: ICodeFieldOptions): Extension {
     closeBrackets(),
     highlightSelectionMatches({ minSelectionLength: 2 }),
     search({ top: true }),
+    OWN_ESCAPE,
     EditorState.phrases.of(PHRASES),
     hint === undefined ? [] : placeholder(hint),
     keymap.of([...KEYS, ...closeBracketsKeymap, ...searchKeymap, ...standardKeymap]),

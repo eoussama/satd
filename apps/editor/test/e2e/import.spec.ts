@@ -148,6 +148,15 @@ test.describe("the import from Pawn", () => {
 
     await expect(page.locator("[data-slot=code-range]").first()).toBeInViewport();
     await expect(page.getByText("gLogo = TextDrawCreate", { exact: false }).last()).toBeInViewport();
+
+    // Escape closes the search in the code first, and the dialog after that.
+    await codeField(page).press("ControlOrMeta+f");
+    await expect(page.getByRole("textbox", { name: "Find" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("textbox", { name: "Find" })).toHaveCount(0);
+    await expect(codeField(page)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
   test("keeps the lists off the buttons in a window as low as a zoomed browser leaves, and scrolls to all of them", async ({ page }) => {
