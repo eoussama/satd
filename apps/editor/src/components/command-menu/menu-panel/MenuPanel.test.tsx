@@ -1,0 +1,153 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ESide } from "../../../core/enums/side.enum.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
+import { useViewStore } from "../../../state/view.state.ts";
+import { fillDocument } from "../../../test/menu.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
+import MenuPanel from "./MenuPanel.tsx";
+
+
+
+/**
+ * @description
+ * How tall the list is taken to be, which the test environment lays out as nothing
+ */
+const HEIGHT = 390;
+
+/**
+ * @description
+ * Render the menu
+ *
+ * @param start - What was typed before it was there
+ * @returns What it says, where it is to stand, and its field
+ */
+function open(start: string = ""): { readonly field: HTMLElement; readonly onAside: ReturnType<typeof vi.fn>; readonly onSay: ReturnType<typeof vi.fn> } {
+  const [onSay, onAside] = [vi.fn(), vi.fn()];
+
+  act(() => useDialogStore.getState().openMenu());
+  render(<TooltipProvider><MenuPanel start={start} onSay={onSay} onAside={onAside} /></TooltipProvider>);
+
+  return { field: screen.getByRole("combobox"), onAside, onSay };
+}
+
+/**
+ * @description
+ * Tell which row the field says is on
+ *
+ * @returns What it is called
+ */
+function on(): string | null | undefined {
+  return document.getElementById(screen.getByRole("combobox").getAttribute("aria-activedescendant") ?? "")?.getAttribute("aria-label");
+}
+
+describe("what the command menu holds", () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(HEIGHT);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("should be a field with a list, which has the focus and says which row is on", () => {
+    const { field } = open();
+
+    expect(document.activeElement).toBe(field);
+    expect(field.getAttribute("aria-expanded")).toBe("true");
+    expect(document.getElementById(field.getAttribute("aria-controls") ?? "")?.getAttribute("role")).toBe("listbox");
+    expect(on()).toBe("New text, Document, T");
+
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+
+    expect(on()).toBe("New box, Document, B");
+  });
+
+  it("should go on from what was typed before it was there", () => {
+    const { field } = open("undo");
+
+    expect((field as HTMLInputElement).value).toBe("undo");
+    expect((field as HTMLInputElement).selectionStart).toBe(4);
+    expect(on()).toBe("Undo, Edit, There is nothing to undo, Ctrl+Z");
+  });
+
+  it("should list what answers under quiet headings, with the letters marked", () => {
+    const { field } = open();
+
+    fireEvent.change(field, { target: { value: "grid" } });
+
+    expect(screen.getByText("Commands").getAttribute("role")).toBe("presentation");
+    expect(screen.getByRole("option", { name: /^Grid size/ }).querySelector("mark")?.textContent).toBe("Grid");
+  });
+
+  it("should render the rows in view alone, however many there are", () => {
+    const { field } = open();
+
+    fireEvent.change(field, { target: { value: "models" } });
+    fireEvent.click(screen.getByRole("option", { name: /^Models/ }));
+
+    expect(screen.getAllByRole("option").length).toBeLessThan(30);
+    expect(Number(screen.getAllByRole("option")[0]?.getAttribute("aria-setsize"))).toBeGreaterThan(2000);
+  });
+
+  it("should say which level it is on, with the way back", () => {
+    const { field } = open("resolution");
+
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(screen.getByRole("combobox", { name: "Resolution" })).toBeDefined();
+    expect(on()).toBe("1920 × 1080, 16:9, set now");
+    expect(document.activeElement).toBe(field);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    expect((field as HTMLInputElement).value).toBe("resolution");
+  });
+
+  it("should have a text stand in the field of its level, all of it selected", () => {
+    fillDocument({ id: "Speedo", text: "120 km/h" });
+
+    const { field } = open("text");
+
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(field).toMatchObject({ value: "120 km/h", selectionStart: 0, selectionEnd: 8 });
+  });
+
+  it("should make room for what a level shows on the canvas, and be in the middle again after it", () => {
+    useViewStore.getState().resizeStage({ x: 264, y: 40, width: 500, height: 600 });
+
+    const { field, onAside } = open("background");
+
+    expect(onAside).toHaveBeenLastCalledWith(null);
+
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(onAside).toHaveBeenLastCalledWith(ESide.LEFT);
+
+    fireEvent.keyDown(field, { key: "Escape" });
+
+    expect(onAside).toHaveBeenLastCalledWith(null);
+  });
+
+  it("should say that nothing is found, and what the keys do", () => {
+    const { field } = open();
+
+    fireEvent.change(field, { target: { value: "qwxz" } });
+
+    expect(screen.getByText("Nothing is called “qwxz”.")).toBeDefined();
+    expect(screen.getByText("Open")).toBeDefined();
+  });
+
+  it("should wait for a shortcut in a field nothing can be typed in", () => {
+    const { field } = open("shortcut undo");
+
+    fireEvent.keyDown(field, { key: "Enter" });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(field).toMatchObject({ readOnly: true, placeholder: "Press a shortcut for Undo" });
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+  });
+});
