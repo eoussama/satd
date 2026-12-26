@@ -315,12 +315,25 @@ export function openStage(room: HTMLElement, board: HTMLElement, host: HTMLEleme
 
   /**
    * @description
-   * Take the pointer off the screen
+   * Find what can be selected that something of the page stands for
+   *
+   * @param target - What the focus or a press is on
+   * @returns Where the keyboard points at it, or null when it stands for nothing
+   */
+  const findPlace = (target: TNullable<EventTarget>): TNullable<IPoint> => {
+    const id = target instanceof Element ? target.closest<HTMLElement>("[data-zone]")?.dataset.zone : undefined;
+
+    return usePlayStore.getState().zones.find(zone => zone.id === id)?.place ?? null;
+  };
+
+  /**
+   * @description
+   * Take the pointer off the screen. The cursor goes back to what the keyboard is on, if it is on anything.
    */
   const leave = (): void => {
     pressed = null;
     pointer = null;
-    cursor = null;
+    cursor = findPlace(document.activeElement);
     point();
   };
 
@@ -357,19 +370,6 @@ export function openStage(room: HTMLElement, board: HTMLElement, host: HTMLEleme
     if (event.pointerType === "touch") {
       leave();
     }
-  };
-
-  /**
-   * @description
-   * Find what can be selected that something of the page stands for
-   *
-   * @param target - What the focus or a press is on
-   * @returns Where the keyboard points at it, or null when it stands for nothing
-   */
-  const findPlace = (target: TNullable<EventTarget>): TNullable<IPoint> => {
-    const id = target instanceof Element ? target.closest<HTMLElement>("[data-zone]")?.dataset.zone : undefined;
-
-    return usePlayStore.getState().zones.find(zone => zone.id === id)?.place ?? null;
   };
 
   /**
