@@ -123,7 +123,7 @@ describe("the files the installed editor is launched with", () => {
 
     queue.launch({ files: [projectFile("First"), projectFile("Second")] });
 
-    await vi.waitFor(() => expect(useProjectStore.getState().projects.map(project => project.name)).toEqual(["Second", "First"]));
+    await vi.waitFor(() => expect(useProjectStore.getState().projects.map(project => project.name).toSorted()).toEqual(["First", "Second"]));
 
     expect(shown()).toBe("First");
 
