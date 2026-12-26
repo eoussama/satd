@@ -20,7 +20,7 @@ import { startProject } from "../project/session.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { writePicture } from "../storage/pictures.helper.ts";
 import { isHeld, releaseProject } from "../window/hold.helper.ts";
-import { closeTab } from "./closing.helper.ts";
+import { closeTab, reopenTab } from "./closing.helper.ts";
 import { addTab, goToPlace, goToTab, moveTab, readPlace, stepTab } from "./going.helper.ts";
 import { readTabs } from "./record.helper.ts";
 import { findWork } from "./work.helper.ts";
@@ -271,5 +271,15 @@ describe("going from tab to tab", () => {
     void goToTab("two");
 
     expect(usePictureStore.getState().picture?.name).toBe("server.png");
+  });
+
+  it("should read the picture again of one whose tab was closed and is opened again", async () => {
+    await writePicture("two", { name: "server.png", type: "image/png", bytes: Uint8Array.from([1]) });
+    await goToTab("two");
+    useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0 });
+    await closeTab();
+    await reopenTab();
+
+    await vi.waitFor(() => expect(usePictureStore.getState().picture?.name).toBe("server.png"));
   });
 });
