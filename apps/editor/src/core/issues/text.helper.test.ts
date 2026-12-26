@@ -40,6 +40,7 @@ describe("what is said of a text", () => {
 
     expect(say("Hello ", { font: EFont.PREVIEW })).toEqual([]);
     expect(say("", { font: EFont.PREVIEW })).toEqual([]);
+    expect(say(" ", { font: EFont.SPRITE })).toEqual([]);
   });
 
   it("should be a note where a line of a right aligned or a centered text stands beside the others", () => {

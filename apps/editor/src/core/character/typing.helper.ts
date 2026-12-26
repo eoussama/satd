@@ -225,6 +225,9 @@ export function watchTyping(): () => void {
   const onBeforeInput = (event: InputEvent): void => {
     const field = findField(event.target);
 
+    // A field that is gone while something is composed in it never tells that this is over.
+    isComposing &&= event.isComposing || before?.field === event.target;
+
     if (field === null || isComposing || event.isComposing) {
       return;
     }

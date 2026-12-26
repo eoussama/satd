@@ -214,6 +214,16 @@ describe("what is typed in a field", () => {
     expect(field.selectionStart).toBe(3);
   });
 
+  it("should be plain in the next field where one went away in the middle of composing", () => {
+    make("<input>").dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+
+    const field = make("<input>");
+
+    type(field, "\u00A0");
+
+    expect(field.value).toBe(" ");
+  });
+
   it("should be a letter with its accent once a dead key composed it", () => {
     const field = make("<input>", "caf");
 

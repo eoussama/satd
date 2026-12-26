@@ -29,7 +29,8 @@ function findNotes(textdraw: ITextDraw): Array<IEditorIssue> {
   }
 
   if (countSentBytes(text) === 0) {
-    return [{ code: ETextIssue.NOTHING_IN_IT, severity: null, textdrawId: id, message: "There is nothing in its text. It is written as _, a blank line: an empty text shows nothing, not even a box." }];
+    // The text of a sprite names a texture, and one that names none is wrong, which the model says.
+    return isSpriteFont(font) ? [] : [{ code: ETextIssue.NOTHING_IN_IT, severity: null, textdrawId: id, message: "There is nothing in its text. It is written as _, a blank line: an empty text shows nothing, not even a box." }];
   }
 
   if (!text.endsWith(" ")) {
