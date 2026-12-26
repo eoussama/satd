@@ -405,6 +405,20 @@ iPLEOMAX's export numbers its global TextDraws and its player TextDraws apart, e
 
 An exporter should offer all four shapes, with the names under the user's control. An array index is a plain number in almost all real code; enum members as indexes are rare enough to be an option, not the default.
 
+### Names a variable cannot have
+
+A variable cannot be called what the compiler or an include of the script calls something else. The compiler's own names are the words of the language and the constants it declares, such as `new` and `cellmax`. The includes add many more: `#include <open.mp>` and `#include <a_samp>` each bring in the core library and the natives of the server, and both of them have `main`, `printf`, `min`, `max`, `random` and `format`.
+
+Every identifier in the two sets of includes was tried as the name of a TextDraw: declared, created and shown, after either include. The compiler refused 1,652 names, beside its own and the ones that start with an underscore.
+
+| Name                                   | What the compiler says                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------ |
+| A native or a function, such as `Kick` | Error 021, the symbol is already defined                                             |
+| A constant, such as `MAX_PLAYERS`      | Error 020, an invalid symbol name: its value is put in place of the name first       |
+| A callback, such as `OnPlayerConnect`  | Nothing where the variable is declared, and error 076 at the first line that uses it |
+
+A name that only looks like a function's is free: `time`, `timer`, `text` and `error` compile, and so does `Main`, since the compiler tells names apart by their case. The usual way out of a taken name is an underscore behind it, `main_`.
+
 ### Global or per-player
 
 In the same sample 75.6% of the creates are per-player (495 of 655). Per-player is the common case, not the special one, and the exporter must be able to write the whole design as either.
