@@ -5,6 +5,7 @@ import type { ICommand } from "../types/command.type.ts";
 
 import { ENamedKey, readShortcut, resolveCommand, serializeShortcut } from "@satd/keymap";
 import { ECommand } from "../enums/command.enum.ts";
+import { toKeyPress } from "../shortcuts/press.helper.ts";
 import { isPointerWorked, isPressable } from "../utils/keyboard.ts";
 import { findCommand, isNativeShortcut } from "./command.helper.ts";
 
@@ -156,6 +157,7 @@ export function isPress(shortcut: IShortcut, target: TNullable<EventTarget>, com
  * Run the command a key press stands for, if it stands for one that may run where the key is pressed.
  *
  * - A press something else has already handled, and one that only composes a character, run nothing.
+ * - What AltGr types is what it types, and no shortcut with Control and Alt.
  * - A press on what takes keys for itself runs only a command whose shortcuts run while typing.
  *   Any other is left to what it is pressed on, so mod+z in a field undoes the typing.
  * - A field in which nothing is being typed has no typing to undo: undo and redo run from it.
@@ -179,7 +181,7 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
     return null;
   }
 
-  const shortcut = readShortcut(event, platform);
+  const shortcut = readShortcut(toKeyPress(event, platform), platform);
   const command = shortcut === null ? null : findCommand(resolveCommand(keymap, shortcut) ?? "");
 
   if (shortcut === null || command === null) {

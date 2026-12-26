@@ -1,11 +1,12 @@
 import type { IShortcut } from "@satd/keymap";
 
-import { createKeymap, EPlatform } from "@satd/keymap";
+import { createKeymap, EPlatform, resolveCommand } from "@satd/keymap";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { COMMANDS } from "../consts/commands.const.ts";
 import { COMMAND_DEFAULTS, KEYMAP } from "../consts/keymap.const.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -127,6 +128,16 @@ describe("the shortcuts", () => {
       expect(count()).toBe(0);
     });
 
+    it("should not be a shortcut with Control and Alt where AltGr types a letter, and be the sign it types", () => {
+      runCommand(ECommand.NEW_TEXTDRAW);
+
+      const letter = press({ key: "\u0144", code: "KeyN", ctrlKey: true, altKey: true });
+
+      expect(runKeyPress(letter, KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(letter.defaultPrevented).toBe(false);
+      expect(runKeyPress(press({ key: "]", code: "Digit9", ctrlKey: true, altKey: true }), KEYMAP, EPlatform.OTHER)?.id ?? null).toBe(resolveCommand(KEYMAP, { mod: false, alt: false, shift: false, key: "]" }));
+    });
+
     it("should run a command by any of its shortcuts", () => {
       runCommand(ECommand.NEW_TEXTDRAW);
       runCommand(ECommand.UNDO);
@@ -209,6 +220,21 @@ describe("the shortcuts", () => {
       expect(all.defaultPrevented).toBe(false);
       expect(count()).toBe(1);
       expect(useDocumentStore.getState().selection).toHaveLength(1);
+    });
+
+    it("should type what AltGr types and run nothing, for any command and any shortcut it was given", () => {
+      // Every command that runs while typing is given a shortcut with Control and Alt, which is how a browser of Windows tells of AltGr.
+      const keys = ["n", "l", "e", "a", "s", "c", "o", "z", "7", "8", "9", "0", "q"];
+      const typing = COMMANDS.filter(command => command.whileTyping);
+      const keymap = createKeymap(COMMAND_DEFAULTS, Object.fromEntries(typing.map(({ id }, index) => [id, keys.filter((_, place) => place % typing.length === index).map(key => shortcut({ key, mod: true, alt: true }))])));
+      const field = mount("<textarea></textarea>");
+
+      for (const [key, code] of [["\u0144", "KeyN"], ["\u0142", "KeyL"], ["\u0119", "KeyE"], ["{", "Digit7"], ["[", "Digit8"], ["]", "Digit9"], ["}", "Digit0"], ["@", "KeyQ"], ["\\", "Minus"], ["~", "BracketRight"], ["|", "IntlBackslash"]] as const) {
+        const event = press({ key, code, ctrlKey: true, altKey: true }, field);
+
+        expect(runKeyPress(event, keymap, EPlatform.OTHER), key).toBeNull();
+        expect(event.defaultPrevented, key).toBe(false);
+      }
     });
 
     it("should run undo and redo from a field in which nothing is being typed, and nothing else", () => {

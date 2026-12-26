@@ -37,6 +37,13 @@ describe("recording a shortcut", () => {
     expect(readRecording(press({ key: "u", code: "KeyU", metaKey: true }), EPlatform.OTHER).step).toBe(ERecording.WAIT);
   });
 
+  it("should go on waiting where AltGr types a letter, and take the sign it types", () => {
+    const polish = { key: "\u0142", code: "KeyL", ctrlKey: true, altKey: true, metaKey: false, shiftKey: false };
+
+    expect(readRecording(polish, EPlatform.OTHER)).toEqual({ step: ERecording.WAIT, shortcut: null });
+    expect(readRecording({ ...polish, key: "]", code: "Digit9" }, EPlatform.OTHER)).toEqual({ step: ERecording.TAKE, shortcut: { mod: false, alt: false, shift: false, key: "]" } });
+  });
+
   it("should go on waiting while only a modifier is pressed", () => {
     expect(readRecording(press({ key: "Control", code: "ControlLeft", ctrlKey: true }), EPlatform.OTHER)).toEqual({ step: ERecording.WAIT, shortcut: null });
     expect(readRecording(press({ key: "Shift", code: "ShiftLeft", shiftKey: true }), EPlatform.OTHER).step).toBe(ERecording.WAIT);

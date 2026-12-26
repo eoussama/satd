@@ -1,9 +1,11 @@
-import type { IKeyPress, TPlatform } from "@satd/keymap";
+import type { TPlatform } from "@satd/keymap";
 
 import type { IRecordingStep } from "../types/shortcut.type.ts";
+import type { IToldPress } from "./press.helper.ts";
 
 import { readShortcut } from "@satd/keymap";
 import { ERecording } from "../enums/recording.enum.ts";
+import { toKeyPress } from "./press.helper.ts";
 
 
 
@@ -21,8 +23,8 @@ import { ERecording } from "../enums/recording.enum.ts";
  * @param platform - The kind of platform the key is pressed on
  * @returns What the press does, with the shortcut when it makes the one to take
  */
-export function readRecording(press: IKeyPress, platform: TPlatform): IRecordingStep {
-  const shortcut = readShortcut(press, platform);
+export function readRecording(press: IToldPress, platform: TPlatform): IRecordingStep {
+  const shortcut = readShortcut(toKeyPress(press, platform), platform);
 
   if (shortcut === null) {
     return { step: ERecording.WAIT, shortcut: null };
