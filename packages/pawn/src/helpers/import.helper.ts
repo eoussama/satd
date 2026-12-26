@@ -11,6 +11,7 @@ import type {
   IPawnImport,
   IPawnImported,
   IPawnInvocation,
+  IPawnKept,
   IPawnLocatedIssue,
   IPawnNumber,
   IPawnParameter,
@@ -20,7 +21,6 @@ import type {
   TPawnArgumentValue,
   TPawnConstants,
   TPawnImportInit,
-  TPawnKept,
   TPawnNumberReader,
 } from "../types/index.ts";
 
@@ -576,9 +576,9 @@ function findApplied(draft: IDraft): Set<IPawnInvocation> {
  *
  * @param code - The code being read
  * @param draft - The TextDraw on its way out of the code
- * @returns Its handle and its players
+ * @returns Its handle, where that stands, and its players
  */
-function toKept(code: ICode, draft: IDraft): TPawnKept {
+function toKept(code: ICode, draft: IDraft): IPawnKept {
   const { handle, invocation, players, turn } = draft;
   const player = toPlayer(invocation);
   const setters = draft.calls.filter(([other]) => other.block === invocation.block && other.native.property !== null).map(([other]) => toPlayer(other));
@@ -591,6 +591,7 @@ function toKept(code: ICode, draft: IDraft): TPawnKept {
     setter: setter.length === 0 ? index : toPawnLine(code.source, setter),
     players: [...players].sort((left, right) => left - right),
     turn,
+    start: handle.range.start,
   };
 }
 
@@ -858,8 +859,8 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
   });
 
   const names = toNames(drafts);
-  const [homes, declarations] = readHomes(source, tokens, code.constants, drafts.map(draft => toKept(code, draft)));
-  const textdraws = withPawnNames(drafts, ({ id }) => names.get(id) ?? "").flatMap(([draft, name], index) => homes.slice(index, index + 1).map(home => readTextDraw(code, draft, name, home, declarations.get(draft.handle.variable) ?? null, issues)));
+  const homes = readHomes(source, tokens, code.constants, drafts.map(draft => toKept(code, draft)));
+  const textdraws = withPawnNames(drafts, ({ id }) => names.get(id) ?? "").flatMap(([draft, name], index) => homes.slice(index, index + 1).map(([home, declaration]) => readTextDraw(code, draft, name, home, declaration, issues)));
 
   return { textdraws, unattributed, issues: issues.toSorted((left, right) => left.range.start - right.range.start) };
 }

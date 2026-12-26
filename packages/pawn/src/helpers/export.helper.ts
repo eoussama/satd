@@ -724,7 +724,7 @@ function toScriptBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExpor
 
   return {
     blocks,
-    declarations: declarations.map(declaration => `${declaration};`),
+    declarations: declarations.map(declaration => `${declaration.replaceAll("\n", options.lineEnding)};`),
     player: parameter,
     given: [...declarations, ...namings.flatMap(({ handle, player, setter }) => [handle, player ?? "", setter ?? ""])],
     variables: written.map(({ variable }) => variable),

@@ -230,6 +230,28 @@ describe("placeTextDraws", () => {
     expect(placeTextDraws(textdraws, homes, []).issues.map(issue => issue.code)).toEqual([EPawnIssueCode.SHARED_VARIABLE]);
   });
 
+  it("should tell of one that takes the place of another whatever each function calls the player, but not where the two are two players", () => {
+    const { homes, textdraws } = read("new PlayerText:td[MAX_PLAYERS][2];\nA(id) { td[id][0] = CreatePlayerTextDraw(id, 1.0, 2.0, \"A\"); }\nB(playerid) { td[playerid][0] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\"); }");
+    const two = read("new PlayerText:td[MAX_PLAYERS];\ntd[0] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\ntd[1] = CreatePlayerTextDraw(1, 1.0, 2.0, \"B\");");
+
+    expect(place(textdraws, homes)).toEqual([["td[id][0]", null], ["td[playerid][0]", "The script creates another TextDraw in td[playerid][0] before this one, which takes its place there."]]);
+    expect(place(two.textdraws, two.homes)).toEqual([["td[0]", null], ["td[1]", null]]);
+  });
+
+  describe("two variables of one name, as two functions of a script have", () => {
+    it("should be one where the code can create both in it, and be told of", () => {
+      const { homes, textdraws } = read("A() { new Text:td = TextDrawCreate(1.0, 2.0, \"A\"); }\nB(playerid) { new PlayerText:td = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\"); }");
+
+      expect(place(textdraws, homes)).toEqual([["td", null], ["td", "The script has another variable called td for this one, new PlayerText:td, and the code can declare only one of them: new Text:td."]]);
+    });
+
+    it("should be two where they do not have the same places", () => {
+      const { homes, textdraws } = read("A() { new Text:td = TextDrawCreate(1.0, 2.0, \"A\"); }\nB(playerid) { new PlayerText:td[2]; td[1] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\"); }");
+
+      expect(place(textdraws, homes)).toEqual([["td", null], ["td_1[playerid]", "The script has another variable called td for this one, and the code can declare only one of them. It has a variable of its own, td_1."]]);
+    });
+  });
+
   describe("a variable the code does not declare", () => {
     const declare = (source: string): Array<readonly [string, string | null]> => {
       const { homes, textdraws } = read(source);

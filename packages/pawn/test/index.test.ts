@@ -16,6 +16,7 @@ import type {
   IPawnInvocation,
   IPawnInvocations,
   IPawnIssue,
+  IPawnKept,
   IPawnLines,
   IPawnLocatedIssue,
   IPawnNative,
@@ -41,7 +42,6 @@ import type {
   TPawnExportInit,
   TPawnImportInit,
   TPawnIssueCode,
-  TPawnKept,
   TPawnNumberReader,
   TPawnProperty,
   TPawnResult,
@@ -194,6 +194,7 @@ describe("the pawn package", () => {
     expectType<IPawnInvocation>();
     expectType<IPawnInvocations>();
     expectType<IPawnIssue>();
+    expectType<IPawnKept>();
     expectType<IPawnLines>();
     expectType<IPawnLocatedIssue>();
     expectType<IPawnNative>();
@@ -219,7 +220,6 @@ describe("the pawn package", () => {
     expectType<TPawnExportInit>();
     expectType<TPawnImportInit>();
     expectType<TPawnIssueCode>();
-    expectType<TPawnKept>();
     expectType<TPawnNumberReader>();
     expectType<TPawnProperty>();
     expectType<TPawnResult>();

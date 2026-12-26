@@ -652,6 +652,15 @@ describe("exportPawn", () => {
       expect(rewrite(Array.from({ length: 9 }, (_, index) => `t${index} = TextDrawCreate(1.0, 2.0, "A");`).join("\n")).written.issues[0]?.message).toContain("does not: t0, t1, t2, t3 and 5 more. Take");
     });
 
+    it("should declare a variable with what the script gives it, over as many lines, each with the ending that is asked for", () => {
+      const { options, textdraws, written: { code, places } } = rewrite("new Text:td[2] =\n{\n\tText:-1,\n\t...\n};\ntd[0] = TextDrawCreate(1.0, 2.0, \"A\");", { lineEnding: ELineEnding.CRLF });
+
+      expect(code).toBe("new Text:td[2] =\r\n{\r\n\tText:-1,\r\n\t...\r\n};\r\n\r\ntd[0] = TextDrawCreate(1.0, 2.0, \"A\");\r\n");
+      expect(places.map(({ lines: place }) => place)).toEqual([{ start: 6, end: 7 }]);
+      expect(importPawn(code).textdraws.map(({ home }) => home)).toEqual(Object.values(options.homes ?? {}));
+      expect(importPawn(code).textdraws.map(({ textdraw }) => textdraw)).toEqual(textdraws);
+    });
+
     it("should create for the player the script creates for, and set for the one it sets for", () => {
       const { code } = rewrite("new PlayerText:td[MAX_PLAYERS];\ntd[0] = CreatePlayerTextDraw(0, 1.0, 2.0, \"A\");\nPlayerTextDrawFont(playerid, td[playerid], 2);").written;
 

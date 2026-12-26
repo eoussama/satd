@@ -523,11 +523,11 @@ describe("the round trip", () => {
       const [size, rows] = [2 + next(5), 1 + next(3)];
       const shapes: ReadonlyArray<readonly [scope: ITextDraw["scope"], declaration: string, handles: ReadonlyArray<string>]> = [
         [EScope.GLOBAL, "new Text:gLogo, Text:gBox;", ["gLogo", "gBox"]],
-        [EScope.PLAYER, "static stock PlayerText:pName[MAX_PLAYERS];", [`pName${at(player)}`]],
+        [EScope.PLAYER, "static stock PlayerText:pName[MAX_PLAYERS] = {PlayerText:INVALID_TEXT_DRAW, ...};", [`pName${at(player)}`]],
         [EScope.GLOBAL, `#define HUD_SIZE (${size} + 1)\nnew Text:hud[HUD_SIZE];`, range(size).filter(index => index === 0 || next(3) > 0).map(index => `hud${at(index)}`)],
         [EScope.PLAYER, `new PlayerText:card[MAX_PLAYERS][${size}];`, range(size).map(index => `card${at(player, index)}`)],
         [EScope.PLAYER, `new\n\tPlayerText:tip[${size}][MAX_PLAYERS];`, range(size - 1).map(index => `tip${at(index, player)}`)],
-        [EScope.GLOBAL, `new Text:grid[${rows}][4];`, range(rows).flatMap(row => range(3).map(index => `grid${at(row, index)}`))],
+        [EScope.GLOBAL, `new Text:grid[${rows}][4] =\n{\n${range(rows).map(() => "{ Text:-1, ... }").join(",\n")}\n};`, range(rows).flatMap(row => range(3).map(index => `grid${at(row, index)}`))],
         [EScope.PLAYER, "enum E_INFO\n{\n\tpMoney,\n\tPlayerText:pClock,\n\tPlayerText:pTexts[3]\n}\nnew Info[MAX_PLAYERS][E_INFO];", [`Info${at(player, "pClock")}`, `Info${at(player, "pTexts", 1)}`]],
         [EScope.GLOBAL, "", ["gLost", `gRow${at(2)}`]],
       ];
@@ -602,7 +602,7 @@ describe("the round trip", () => {
         expect(again.textdraws.map(({ handle }) => handle.text)).toEqual(handles);
         expect(again.textdraws.map(({ textdraw }) => textdraw)).toEqual(textdraws);
         expect(issues.every(issue => issue.code === EPawnIssueCode.UNDECLARED_VARIABLE)).toBe(true);
-        expect(names.filter(name => !["HUD_SIZE", "E_INFO", "pClock", "pTexts", "id", "forplayerid"].includes(name))).toEqual([]);
+        expect(names.filter(name => !["INVALID_TEXT_DRAW", "HUD_SIZE", "E_INFO", "pClock", "pTexts", "id", "forplayerid"].includes(name))).toEqual([]);
 
         for (const { declaration, home } of imported.textdraws) {
           expect(declaration === null || code.includes(`${home.declaration};\n`)).toBe(true);

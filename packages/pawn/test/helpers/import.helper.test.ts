@@ -1002,7 +1002,7 @@ describe("importPawn", () => {
       const source = "enum E_LABEL { bool:isOn, Float:y }\n\nstatic\nFloat:x [MAX_PLAYERS] = {120.0, ...},\nPlayerText:\ttd\t[MAX_PLAYERS] = {PlayerText:INVALID_TEXT_DRAW, ...},\ncount;\ntd[playerid] = CreatePlayerTextDraw(playerid, x[playerid], 2.0, \"A\");";
 
       expect(first(source).declaration).toMatchObject({ text: "PlayerText:\ttd\t[MAX_PLAYERS]", tag: "PlayerText" });
-      expect(first(source).home.declaration).toBe("static PlayerText:td[MAX_PLAYERS]");
+      expect(first(source).home.declaration).toBe("static PlayerText:td[MAX_PLAYERS] = {PlayerText:INVALID_TEXT_DRAW, ...}");
     });
 
     it("should find a variable that is declared with its create, and one declared behind another", () => {

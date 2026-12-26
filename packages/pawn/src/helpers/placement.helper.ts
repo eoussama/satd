@@ -197,9 +197,36 @@ function findKnown(design: ReadonlyArray<ITextDraw>, homes: Readonly<Record<stri
 
 /**
  * @description
+ * Tell how many places a declaration gives its variable, which is all that code that names one of them has to agree with
+ *
+ * @param declaration - The declaration
+ * @returns The sizes with their brackets and without their spaces, an empty text for a plain variable
+ */
+function toSizes(declaration: string): string {
+  const [declared = ""] = declaration.split("=", 1);
+
+  return declared.replace(/^[^[]*/, "").replaceAll(/\s/g, "");
+}
+
+/**
+ * @description
+ * Check if a TextDraw can be kept in a variable that is declared some way, whatever its script declares for it
+ *
+ * @param one - The TextDraw, with what its script keeps it in
+ * @param declaration - How the variable is declared, or null for one that nothing declares
+ * @returns True if its handle names a place of that variable, false otherwise
+ */
+function fitsDeclaration(one: IKept, declaration: TNullable<string>): boolean {
+  const own = one.home.declaration;
+
+  return own === null || declaration === null || toSizes(own) === toSizes(declaration);
+}
+
+/**
+ * @description
  * Find the TextDraws that stay where their script has them. Where two would have one place, as after the same script was
- * read twice, it is the first one's, and a copy has it only when the original is gone. So it is where two scripts
- * have one variable and declare it another way.
+ * read twice, it is the first one's, and a copy has it only when the original is gone. So it is where one variable is declared
+ * with other places, as in two scripts or in two functions of one: the code can declare it only once.
  *
  * @param known - The TextDraws a script keeps, or kept before they were changed
  * @returns The ones that stay, by their ids
@@ -213,7 +240,7 @@ function findKept(known: ReadonlyMap<string, IKept>): Map<string, IKept> {
     const { home, parts } = one;
     const key = `${toPlaceKey(one)} ${home.turn}`;
     const declared = declarations.get(parts.variable) ?? home.declaration;
-    const isFree = !claimed.has(key) && (home.declaration ?? declared) === declared;
+    const isFree = !claimed.has(key) && fitsDeclaration(one, declared);
 
     if (isFree) {
       claimed.add(key);
@@ -355,18 +382,42 @@ function findNearest(design: ReadonlyArray<ITextDraw>, among: ReadonlyMap<string
  * Say why a TextDraw is not kept where a script has it
  *
  * @param one - The TextDraw with what its script keeps it in, if a script does
+ * @param declaration - How the variable it would be kept in is declared, or null for one that is not
  * @returns The reason, as a sentence
  */
-function explain(one: IKept | undefined): string {
+function explain(one: IKept | undefined, declaration: TNullable<string>): string {
   if (one === undefined || one.home.isCopy) {
     return "It is not in the script.";
   }
 
   const { handle, player } = one.home;
 
-  return isSameScope(one)
-    ? `Another TextDraw is kept in ${handle} already.`
-    : `The script keeps it in ${handle} as a ${player === null ? "global" : "per-player"} TextDraw, and it is ${player === null ? "per-player" : "global"} now.`;
+  if (isSameScope(one)) {
+    return fitsDeclaration(one, declaration)
+      ? `Another TextDraw is kept in ${handle} already.`
+      : `The script has another variable called ${one.parts.variable} for this one, and the code can declare only one of them.`;
+  }
+
+  return `The script keeps it in ${handle} as a ${player === null ? "global" : "per-player"} TextDraw, and it is ${player === null ? "per-player" : "global"} now.`;
+}
+
+/**
+ * @description
+ * Tell of a TextDraw that stays where its script has it, and shares that with another one in the code though it need not in the script
+ *
+ * @param one - The TextDraw, with what its script keeps it in
+ * @param isTaken - Whether the code creates another TextDraw there before it
+ * @param declaration - How the code declares the variable, or null when it does not
+ * @returns What there is to tell, or null when there is nothing
+ */
+function tellShared(one: IKept, isTaken: boolean, declaration: TNullable<string>): TNullable<IPawnIssue> {
+  const { home, parts: { variable }, textdraw: { id } } = one;
+
+  if (home.declaration !== null && declaration !== null && home.declaration !== declaration) {
+    return createPawnIssue(EPawnIssueCode.SHARED_VARIABLE, `The script has another variable called ${variable} for this one, ${home.declaration}, and the code can declare only one of them: ${declaration}.`, id);
+  }
+
+  return isTaken ? createPawnIssue(EPawnIssueCode.SHARED_VARIABLE, `The script creates another TextDraw in ${home.handle} before this one, which takes its place there.`, id) : null;
 }
 
 /**
@@ -399,20 +450,24 @@ export function placeTextDraws(design: ReadonlyArray<ITextDraw>, homes: Readonly
 
     if (one !== undefined && kept.has(id)) {
       const { home, parts: { variable } } = one;
-      const handle = `${home.player} ${home.handle.replaceAll(/\s/g, "")}`;
+      const player = home.setter ?? home.player ?? "";
+      const place = `${toPlaceKey(one)} ${/^\d/.test(player) ? player : PLAYER_INDEX}`;
+      const declaration = declarations.get(variable) ?? null;
+      const shared = tellShared(one, created.has(place), declaration);
 
-      if (created.has(handle)) {
-        issues.set(id, createPawnIssue(EPawnIssueCode.SHARED_VARIABLE, `The script creates another TextDraw in ${home.handle} before this one, which takes its place there.`, id));
+      if (shared !== null) {
+        issues.set(id, shared);
       }
 
-      created.add(handle);
-      placements.set(id, { textdrawId: id, variable, handle: home.handle, player: home.player, setter: home.setter, players: home.players, declaration: declarations.get(variable) ?? null });
+      created.add(place);
+      placements.set(id, { textdrawId: id, variable, handle: home.handle, player: home.player, setter: home.setter, players: home.players, declaration });
 
       continue;
     }
 
     // A copy goes beside what it is a copy of, wherever it lies in the design, and in no array where that is in none.
-    const isBeside = one !== undefined && isSameScope(one) && declarations.get(one.parts.variable) === one.home.declaration;
+    const declaration = declarations.get(one?.parts.variable ?? "") ?? null;
+    const isBeside = one !== undefined && isSameScope(one) && fitsDeclaration(one, declaration);
     const near = isBeside ? [one].find(({ home }) => home.array !== null) : numbered.get(id);
     const taken = near === undefined ? null : takePlace(near);
 
@@ -420,7 +475,7 @@ export function placeTextDraws(design: ReadonlyArray<ITextDraw>, homes: Readonly
       const { home: { player, players, setter }, parts: { variable } } = near;
 
       placements.set(id, { textdrawId: id, variable, handle: taken.handle, player, setter, players, declaration: declarations.get(variable) ?? null });
-      issues.set(id, createPawnIssue(EPawnIssueCode.ADDED_TEXTDRAW, `${explain(one)} It is kept in ${taken.handle}, ${taken.isNext ? "the next" : "a"} free place of the array.`, id));
+      issues.set(id, createPawnIssue(EPawnIssueCode.ADDED_TEXTDRAW, `${explain(one, declaration)} It is kept in ${taken.handle}, ${taken.isNext ? "the next" : "a"} free place of the array.`, id));
 
       continue;
     }
@@ -431,11 +486,12 @@ export function placeTextDraws(design: ReadonlyArray<ITextDraw>, homes: Readonly
       textdraw,
       player: scope === EScope.PLAYER ? isPawnName(player) ? player : PLAYER_PARAMETER : null,
       code: near === undefined ? EPawnIssueCode.ADDED_TEXTDRAW : EPawnIssueCode.ARRAY_FULL,
-      said: `${explain(one)} ${near === undefined ? "It has a variable of its own" : `All ${near.home.array?.size ?? 0} places of ${near.parts.variable} are taken, so it has a variable of its own`}`,
+      said: `${explain(one, declaration)} ${near === undefined ? "It has a variable of its own" : `All ${near.home.array?.size ?? 0} places of ${near.parts.variable} are taken, so it has a variable of its own`}`,
     });
   }
 
-  const names = [...kept.values()].flatMap(({ home }) => listNames([home.handle, home.player, home.setter, home.declaration].join(" ")));
+  const written = new Set([...kept.values()].flatMap(({ home }) => [home.handle, home.player, home.setter, home.declaration]));
+  const names = [...written].flatMap(source => source === null ? [] : listNames(source));
 
   for (const [{ code, player, said, textdraw: { id } }, variable] of withPawnNames(owned, ({ textdraw }) => textdraw.name, [...reserved, ...names])) {
     placements.set(id, {

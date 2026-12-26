@@ -97,8 +97,9 @@ export interface IPawnHome {
 
   /**
    * @description
-   * How the script declares the variable, such as new PlayerText:cardTD[MAX_PLAYERS][12], as a statement of its own
-   * whatever stood beside it, or null if the code that was read does not declare it
+   * How the script declares the variable where it creates the TextDraw, such as new PlayerText:cardTD[MAX_PLAYERS][12], as a statement
+   * of its own whatever stood beside it, or null if the code that was read does not declare it. What a variable that lasts
+   * is given there is part of it, such as = {PlayerText:INVALID_TEXT_DRAW, ...}, on as many lines as the script has it, each ending with a line feed.
    */
   readonly declaration: TNullable<string>;
 
@@ -127,4 +128,11 @@ export interface IPawnHome {
  * @description
  * What the calls of a TextDraw tell of what it is kept in, before the code is asked how that is declared and what else it holds
  */
-export type TPawnKept = Pick<IPawnHome, "handle" | "player" | "players" | "setter" | "turn">;
+export interface IPawnKept extends Pick<IPawnHome, "handle" | "player" | "players" | "setter" | "turn"> {
+
+  /**
+   * @description
+   * Where the handle stands in the code, which tells of several variables of one name the one it is kept in
+   */
+  readonly start: number;
+}

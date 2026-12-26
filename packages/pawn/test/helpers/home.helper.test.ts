@@ -72,6 +72,7 @@ describe("toPawnLine", () => {
     expect(line("hud[sizeof\n  names]")).toBe("hud[sizeof names]");
     expect(line("hud[a / b]")).toBe("hud[a / b]");
     expect(line("PlayerText:\thud\t\t[MAX_PLAYERS]")).toBe("PlayerText:hud[MAX_PLAYERS]");
+    expect(line("hud[i\t- -1]")).toBe("hud[i- -1]");
   });
 });
 
@@ -108,9 +109,37 @@ describe("what the code keeps a TextDraw in", () => {
       expect(read(source).map(home => home.declaration)).toEqual(["static stock Text:a", "static stock Text:b[2]", "static stock c"]);
     });
 
-    it("should be without what the variable is given, and as it is where the variable is declared with its create", () => {
-      expect(first("new Text:a = Text:INVALID_TEXT_DRAW;\na = TextDrawCreate(1.0, 2.0, \"A\");")?.declaration).toBe("new Text:a");
+    it("should have what a variable of the whole code is given, on the lines the code has it on", () => {
+      const given = (source: string): string | null | undefined => first(`${source}\nMake() { a[0] = TextDrawCreate(1.0, 2.0, "A"); }`)?.declaration;
+
+      expect(given("new Text:a[2] = {Text:INVALID_TEXT_DRAW, ...}, b;")).toBe("new Text:a[2] = {Text:INVALID_TEXT_DRAW, ...}");
+      expect(given("static\tText:a[2]\t= Text:INVALID_TEXT_DRAW;")).toBe("static Text:a[2] = Text:INVALID_TEXT_DRAW");
+      expect(given("new Text:a[2] =\n{\n\tText:-1, // the clock\n\tText:- -1\n};")).toBe("new Text:a[2] =\n{\n\tText:-1,\n\tText:- -1\n}");
+      expect(given("new Text:a[] = {Text:0, Text:0}\nnew b\n")).toBe("new Text:a[] = {Text:0, Text:0}");
+      expect(given("new Text:a[2] = Text:FIRST +\n1\nnew b")).toBe("new Text:a[2] = Text:FIRST +\n1");
+    });
+
+    it("should be without what a variable of a function is given, or one that is declared with its create, unless that tells its places", () => {
       expect(first("new Text:a = TextDrawCreate(1.0, 2.0, \"A\");")?.declaration).toBe("new Text:a");
+      expect(first("Make() { new Text:a = other; a = TextDrawCreate(1.0, 2.0, \"A\"); }")?.declaration).toBe("new Text:a");
+      expect(first("Make() { static Text:a = Text:-1; a = TextDrawCreate(1.0, 2.0, \"A\"); }")?.declaration).toBe("static Text:a = Text:-1");
+      expect(first("Make() { new Text:a[] = {Text:0, Text:0}; a[1] = TextDrawCreate(1.0, 2.0, \"A\"); }")?.declaration).toBe("new Text:a[] = {Text:0, Text:0}");
+    });
+
+    it("should be the one of the function that creates it, and of the whole code where that has none", () => {
+      const source = [
+        "A() { new Text:td; td = TextDrawCreate(1.0, 2.0, \"A\"); { new Text:td[3]; td[2] = TextDrawCreate(1.0, 2.0, \"B\"); } td = TextDrawCreate(1.0, 2.0, \"C\"); }",
+        "B(playerid) { new PlayerText:td; td = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"D\"); }",
+        "C(playerid) { td[playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"E\"); }",
+        "static PlayerText:td[MAX_PLAYERS];",
+      ].join("\n");
+
+      expect(read(source).map(home => home.declaration)).toEqual(["new Text:td", "new Text:td[3]", "new Text:td", "new PlayerText:td", "static PlayerText:td[MAX_PLAYERS]"]);
+      expect(first("A() { new Text:td; }\nB() { td = TextDrawCreate(1.0, 2.0, \"A\"); }")?.declaration).toBeNull();
+    });
+
+    it("should be the one whose places the handle names, where an #if leaves the code with two", () => {
+      expect(first("#if defined HUD_NEW\n\tnew Text:td[2];\n#else\n\tnew Text:td;\n#endif\ntd = TextDrawCreate(1.0, 2.0, \"A\");")?.declaration).toBe("new Text:td");
     });
 
     it("should be nothing for a variable the code does not declare", () => {
