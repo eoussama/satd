@@ -117,7 +117,7 @@ test.describe("arranging", () => {
   test("opens the menu of the canvas from the keyboard for what is selected, and leaves the focus to the field it opens", async ({ page }) => {
     await setTextDraws(page, [sprite("A", 100, 100), { name: "Title", text: "Hello", position: { x: 300, y: 300 } }]);
     await layer(page, "Title").click();
-    await page.getByRole("main", { name: "Canvas" }).focus();
+    await page.getByRole("application", { name: "Canvas" }).focus();
     await page.keyboard.press("Shift+F10");
 
     await expect(page.getByRole("menuitem", { name: /^Edit text/ })).toBeVisible();

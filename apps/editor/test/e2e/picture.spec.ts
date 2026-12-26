@@ -12,7 +12,7 @@ import { createTextDraw, EFont } from "@satd/model";
 import { buildGameFiles } from "../../src/test/game.ts";
 import { buildModelFiles } from "../../src/test/models.ts";
 import { readPng } from "../../src/test/png.ts";
-import { setTextDraws } from "./helpers/document.helper.ts";
+import { layer, setTextDraws } from "./helpers/document.helper.ts";
 import { buildPng, playGame, removeFolder, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { openEditor, pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
 import { EVERYTHING, paintReference } from "./helpers/reference.helper.ts";
@@ -130,7 +130,7 @@ test.describe("the export as a picture", () => {
     });
 
     test("is of the bounds of the selection when that is asked for", async ({ page }) => {
-      await page.getByRole("option", { name: "Chit", exact: true }).click();
+      await layer(page, "Chit").click();
       await openPicture(page);
       await page.getByRole("dialog", { name: "Export as a picture" }).getByRole("button", { name: "Selection" }).click();
       await expect(page.getByText(/^Untitled\.png, 48 × 48,/)).toBeVisible();
