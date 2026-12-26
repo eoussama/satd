@@ -71,8 +71,12 @@ function DocumentName(props: IDocumentNameProps): JSX.Element {
       return;
     }
 
-    if (isFieldEnter(event)) {
-      event.preventDefault();
+    if (event.key === "Enter") {
+      // As part of a shortcut the key is for the editor as well.
+      if (isFieldEnter(event)) {
+        event.preventDefault();
+      }
+
       finish(() => onCommit(value, false));
     }
     else if (event.key === "Escape") {

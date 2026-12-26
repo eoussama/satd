@@ -48,6 +48,19 @@ describe("the document name field", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
+  it("should answer on Enter as part of a shortcut too, and leave the key to the editor", () => {
+    const onCommit = vi.fn();
+
+    render(<DocumentName name="Untitled" onCommit={onCommit} onCancel={vi.fn()} />);
+
+    const field = screen.getByRole("textbox", { name: "Document name" });
+
+    fireEvent.change(field, { target: { value: "Speedometer" } });
+
+    expect(fireEvent.keyDown(field, { key: "Enter", ctrlKey: true })).toBe(true);
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("Speedometer", false);
+  });
+
   it("should give up on Escape, whatever was typed, and keep the key to itself", () => {
     const onCommit = vi.fn();
     const onCancel = vi.fn();
