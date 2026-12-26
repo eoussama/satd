@@ -5,10 +5,13 @@
  * in the light one. Nothing else in the app names one, but for index.html, which has the color of the bars for the browser.
  * The names are the ones shadcn/ui's components expect, mapped onto the brand's navy and periwinkle, and a few of the
  * editor's own: the stage the canvas lies on, and the panels around it.
+ *
+ * What is marked with data-ground="dark" is in the dark look whatever the look of the editor is: the preview, which has the game around it.
  */
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 
+[data-ground="dark"],
 :root {
   color-scheme: dark;
 
@@ -188,6 +191,7 @@
 
 /* Somebody whose system asks for more contrast has the edge of every control as clear as that of a switch, in both looks */
 @media (prefers-contrast: more) {
+  [data-ground="dark"],
   :root {
     --input: var(--track);
   }
@@ -333,6 +337,11 @@
   animation: late 0.2s 0.4s both;
 }
 
+/* What says that something has just happened comes in with a short fade, which is seen also when it says what stood there before */
+@utility animate-told {
+  animation: late 0.15s;
+}
+
 @keyframes late {
   from {
     opacity: 0;
@@ -425,6 +434,7 @@
  * It is in no layer, so that it holds over the utilities.
  */
 @media (forced-colors: active) {
+  [data-ground="dark"],
   :root {
     --ring: Highlight;
   }
