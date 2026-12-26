@@ -47,7 +47,7 @@ function ToastDescription({
   return (
     <ToastPrimitive.Description
       data-slot="toast-description"
-      className={cn("min-w-0 flex-1 py-1 text-pretty select-text", className)}
+      className={cn("min-w-0 flex-1 py-1 text-pretty wrap-anywhere select-text", className)}
       {...props}
     />
   );

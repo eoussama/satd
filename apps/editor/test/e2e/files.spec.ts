@@ -462,6 +462,39 @@ test.describe("a file of a project the browser has", () => {
     expect(await page.evaluate("window.__SATD__.project.getState().projects.length")).toBe(1);
   });
 
+  test("asks within the window, whatever the project is called", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 700 });
+
+    for (const length of [200, 5000]) {
+      await renameDocument(page, "w".repeat(length));
+      await page.keyboard.press("ControlOrMeta+o");
+
+      const question = page.getByRole("alertdialog", { name: /^Which w+ do you want to go on with\?$/ });
+
+      for (const name of ["Use this browser's", "Use the file's", "Open the file as another project", "Cancel"]) {
+        await question.getByRole("button", { name }).scrollIntoViewIfNeeded();
+        await expect(question.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+      }
+
+      await page.keyboard.press("Escape");
+      await expect(question).toBeHidden();
+    }
+  });
+
+  test("is not written over by the undo of its deletion, once it was opened again from the file and changed", async ({ page }) => {
+    await pickFromDocumentMenu(page, /^Delete/);
+    await page.getByRole("alertdialog", { name: "Delete Speedometer?" }).getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+o");
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await addTextDraw(page, "Sprite");
+    await toast(page, "Deleted Speedometer").getByRole("button", { name: "Undo" }).click();
+
+    await expect(toast(page, "What you brought back is a project of its own, Speedometer (recovered).")).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText(/^3 TextDraws/);
+    expect(await page.evaluate("window.__SATD__.project.getState().projects.map(project => project.name + project.count).sort()")).toEqual(["Speedometer (recovered)2", "Speedometer3"]);
+  });
+
   test("can be opened as another project when both are wanted", async ({ page }) => {
     await addTextDraw(page, "Sprite");
     await page.keyboard.press("ControlOrMeta+o");
