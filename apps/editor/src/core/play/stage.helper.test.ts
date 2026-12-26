@@ -268,6 +268,20 @@ describe("the stage of the preview", () => {
     });
   });
 
+  it("should go on pointing at what has the focus as the pointer leaves the screen", () => {
+    const stop = board.appendChild(document.createElement("button"));
+
+    stop.dataset.zone = "under";
+    stop.focus();
+    pointer("pointermove", 420, 310);
+
+    expect(pointed()).toEqual(["mine"]);
+
+    pointer("pointerleave", 700, 310);
+
+    expect(pointed()).toEqual(["under"]);
+  });
+
   it("should point at nothing and click nothing while the player does not select, and at what is under the pointer once they do", () => {
     pointer("pointermove", 180, 110);
     usePlayStore.getState().setSelecting(false);
