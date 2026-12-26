@@ -476,6 +476,23 @@ export async function bringProjectBack(record: IProjectRecord, tie: TNullable<IF
 
 /**
  * @description
+ * Tell what of a project is in no file it was saved to, and goes with it as it is deleted
+ *
+ * @param project - The project
+ * @returns What goes with it, in a sentence after others, or nothing when a file holds all of it
+ */
+function describeGoing(project: IProject): string {
+  const hasPicture = project.editor.background?.kind === EBackground.PICTURE;
+
+  if (project.editor.customs.length > 0) {
+    return ` ${hasPicture ? "The picture behind it and the" : "The"} files of its custom models are in no such file, and go with the project.`;
+  }
+
+  return hasPicture ? " The picture behind it is in no such file, and goes with the project." : "";
+}
+
+/**
+ * @description
  * Delete the project being edited: take it out of the browser, and show in its place the project that was edited last
  * before it and no other window has, or a new one when there is none. The settings may have the editor ask first.
  * Either way a toast offers to bring the project back for a moment, as it was, with the picture it was laid over.
@@ -492,7 +509,7 @@ export async function removeProject(): Promise<void> {
 
   const answer = await askFirst(EConfirmation.DELETE_PROJECT, {
     title: `Delete ${name}?`,
-    message: "The project is taken out of this browser. A file it was saved to stays where it is.",
+    message: `The project is taken out of this browser. A file it was saved to stays where it is.${describeGoing(project)}`,
     confirm: "Delete",
     destructive: true,
     alternative: null,

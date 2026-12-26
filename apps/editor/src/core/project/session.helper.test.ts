@@ -784,6 +784,28 @@ describe("the session of the editor", () => {
       expect(toasts).toEqual([]);
     });
 
+    it("should say before what goes with the project that no file holds", async () => {
+      useSettingsStore.getState().setEditor({ confirmations: DEFAULT_EDITOR_SETTINGS.confirmations });
+      await seed("one");
+
+      for (const [kind, customs, said] of [
+        [EBackground.BLACK, [], "The project is taken out of this browser. A file it was saved to stays where it is."],
+        [EBackground.PICTURE, [], "stays where it is. The picture behind it is in no such file, and goes with the project."],
+        [EBackground.BLACK, [createCustom(-2000)], "stays where it is. The files of its custom models are in no such file, and go with the project."],
+        [EBackground.PICTURE, [createCustom(-2000)], "stays where it is. The picture behind it and the files of its custom models are in no such file, and go with the project."],
+      ] as const) {
+        useViewStore.getState().setBackground({ ...DEFAULT_BACKGROUND, kind });
+        useCustomStore.setState({ customs });
+
+        const removing = removeProject();
+
+        expect(useDialogStore.getState().question?.message.endsWith(said)).toBe(true);
+
+        useDialogStore.getState().answer(EAnswer.CANCEL);
+        await removing;
+      }
+    });
+
     it("should stay on the project when the browser cannot delete it, go on keeping it, and say so", async () => {
       await seed("one");
       fake.full = true;
