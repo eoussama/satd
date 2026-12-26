@@ -1,5 +1,5 @@
-import type { TPrettify } from "@eoussama/core";
-import type { ITextDraw, TTextDrawInit } from "@satd/model";
+import type { TNullable, TPrettify } from "@eoussama/core";
+import type { IGroup, IPicked, ITextDraw, TTextDrawInit } from "@satd/model";
 
 import type { ESheetEditKind, TSheetEffectKind, TSheetProperty } from "../enums/index.ts";
 import type { ISheetRange } from "./range.type.ts";
@@ -9,10 +9,10 @@ import type { ISheet } from "./sheet.type.ts";
 
 /**
  * @description
- * The fields of a TextDraw an edit can set: any of them but its id and its name.
+ * The fields of a TextDraw an edit can set: any of them but its id, its name and the group it is in.
  * A model preview can be given in part.
  */
-export type TSheetSetFields = TPrettify<Omit<TTextDrawInit, "id" | "name">>;
+export type TSheetSetFields = TPrettify<Omit<TTextDrawInit, "group" | "id" | "name">>;
 
 /**
  * @description
@@ -53,7 +53,8 @@ export interface ISheetAddEdit {
 
   /**
    * @description
-   * The TextDraw, under an id the sheet does not have yet
+   * The TextDraw, under an id the sheet does not have yet. The group it says it is in is one that stands at its place.
+   * One that says none and is put between two of a group is in the innermost group that holds both.
    */
   readonly textdraw: ITextDraw;
 
@@ -131,13 +132,83 @@ export interface ISheetMoveEdit {
    * The place it takes in the order once it is taken out of it, from 0 for the first
    */
   readonly index: number;
+
+  /**
+   * @description
+   * The id of the group it is in then, which is one that stands at that place, or null for none.
+   * It is the innermost group that holds both what stands before that place and what stands after it unless given.
+   */
+  readonly group?: TNullable<string>;
 }
 
 /**
  * @description
- * Something done to a TextDraw on the canvas, to be written back into a sheet
+ * The edit that holds TextDraws and groups together in a new group, which stands where the topmost of them stood
  */
-export type TSheetEdit = ISheetSetEdit | ISheetAddEdit | ISheetRemoveEdit | ISheetRenameEdit | ISheetMoveEdit;
+export interface ISheetGroupEdit extends IPicked {
+
+  /**
+   * @description
+   * What tells it from the other edits
+   */
+  readonly kind: typeof ESheetEditKind.GROUP;
+
+  /**
+   * @description
+   * The new group: its name, and its id, which no group of the sheet has yet
+   */
+  readonly group: Pick<IGroup, "id" | "name">;
+}
+
+/**
+ * @description
+ * The edit that takes a group apart and leaves what is in it where it is
+ */
+export interface ISheetUngroupEdit {
+
+  /**
+   * @description
+   * What tells it from the other edits
+   */
+  readonly kind: typeof ESheetEditKind.UNGROUP;
+
+  /**
+   * @description
+   * The id of the group
+   */
+  readonly id: string;
+}
+
+/**
+ * @description
+ * The edit that gives a group another name, under the same id
+ */
+export interface ISheetRenameGroupEdit {
+
+  /**
+   * @description
+   * What tells it from the other edits
+   */
+  readonly kind: typeof ESheetEditKind.RENAME_GROUP;
+
+  /**
+   * @description
+   * The id of the group
+   */
+  readonly id: string;
+
+  /**
+   * @description
+   * Its new name
+   */
+  readonly name: string;
+}
+
+/**
+ * @description
+ * Something done to a TextDraw or to a group on the canvas, to be written back into a sheet
+ */
+export type TSheetEdit = ISheetSetEdit | ISheetAddEdit | ISheetRemoveEdit | ISheetRenameEdit | ISheetMoveEdit | ISheetGroupEdit | ISheetUngroupEdit | ISheetRenameGroupEdit;
 
 /**
  * @description
@@ -166,9 +237,15 @@ export interface ISheetEffect {
 
   /**
    * @description
-   * The id of the TextDraw it was done to
+   * The id of the TextDraw it was done to, or of the group
    */
   readonly id: string;
+
+  /**
+   * @description
+   * Whether it was done to a group, which can be given an id. It is left out for a TextDraw.
+   */
+  readonly isGroup?: true;
 
   /**
    * @description
