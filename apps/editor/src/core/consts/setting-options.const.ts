@@ -2,6 +2,7 @@ import type { TAlignTarget } from "../enums/align-target.enum.ts";
 import type { TConfirmation } from "../enums/confirmation.enum.ts";
 import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
 import type { TSnapTarget } from "../enums/snap-target.enum.ts";
+import type { TTheme } from "../enums/theme.enum.ts";
 import type { TWheelAction } from "../enums/wheel-action.enum.ts";
 import type { ISelectOption } from "../types/props/select-property.props.type.ts";
 
@@ -9,6 +10,7 @@ import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
+import { ETheme } from "../enums/theme.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
 
 
@@ -31,6 +33,16 @@ interface IFlagTitle {
    */
   readonly hint: string;
 }
+
+/**
+ * @description
+ * The themes the editor can have, in the order they are offered
+ */
+export const THEME_OPTIONS: ReadonlyArray<ISelectOption<TTheme>> = [
+  { value: ETheme.AUTO, label: "Auto" },
+  { value: ETheme.DARK, label: "Dark" },
+  { value: ETheme.LIGHT, label: "Light" },
+];
 
 /**
  * @description

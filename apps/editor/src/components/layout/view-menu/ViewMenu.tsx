@@ -31,13 +31,14 @@ import {
   DropdownMenuTrigger,
 } from "../../ui/dropdown-menu.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+import ThemeMenu from "../theme-menu/ThemeMenu.tsx";
 
 
 
 /**
  * @description
  * The view menu of the top bar: how the TextDraws are shown, what is shown over the canvas beside the document,
- * and whether things snap.
+ * whether things snap, and what the editor looks like.
  * The stage has two views, Game and Outline, and the one that shows is checked. They are switched here and by the shortcut
  * of the command that does, which the Outline view is listed with. While the game view cannot be shown it is off,
  * and the menu says what it is missing: the game's files, with the way to hand them over, WebGL2,
@@ -45,6 +46,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * The panel that shows the document as text is opened here, beside its button and its shortcut, and so is the Pawn code in it.
  * Over all of it is the command menu, which has everything these menus have.
  * The grid, the rulers and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
+ * The theme of the editor is picked in a menu of its own.
  *
  * @returns The rendered button and its menu
  */
@@ -130,6 +132,8 @@ function ViewMenu(): JSX.Element {
             </DropdownMenuRadioGroup>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+
+        <ThemeMenu />
       </DropdownMenuContent>
     </DropdownMenu>
   );
