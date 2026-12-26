@@ -10,6 +10,7 @@ import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { changeSelection, toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { getShared, isMixed } from "../../../core/properties/mixed.helper.ts";
+import { countSentBytes } from "../../../core/textdraw/sent.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
 import { useSpriteShelves } from "../../../hooks/sprite-shelves.hook.ts";
@@ -39,7 +40,7 @@ let stays = 0;
  * and everything typed in one stay in the field is one step.
  *
  * The game has no line break but its own token, so Enter types ~n~, and a line break that is pasted becomes one.
- * Under the field stands how many bytes the text is, of how many the game takes: 799, or 63 for the text of a sprite,
+ * Under the field stands how many bytes the server is given of the text, of how many the game takes: 799, or 63 for the text of a sprite,
  * which names a texture. The count is shown as an error once it is over.
  * Texts that differ show as Mixed, and typing then gives one text to all.
  *
@@ -60,7 +61,7 @@ function TextProperty(props: ITextDrawsProps): JSX.Element {
   const sprites = textdraws.every(textdraw => isSpriteFont(textdraw.font));
   const pickable = useSpriteShelves().length > 0 && sprites;
   const limit = sprites ? MAX_SPRITE_TEXT_LENGTH : MAX_TEXT_LENGTH;
-  const length = isMixed(text) ? null : text.length;
+  const length = isMixed(text) ? null : countSentBytes(text);
   const stayRef = useRef("");
   const ref = useRef<HTMLTextAreaElement>(null);
   const asked = usePropertiesStore(state => state.asked === EAsk.TEXT || (state.asked === EAsk.SPRITE && !pickable));
