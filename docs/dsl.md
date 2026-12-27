@@ -34,12 +34,12 @@ A sheet describes a document of `@satd/model`: TextDraws in draw order, each fie
 
 Four rules hold everywhere in this reference.
 
-| Rule                   | What it means                                                                                                                                 |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| One rule, one TextDraw | Every TextDraw is written by a block of its own, and a block that makes a TextDraw makes one. Nothing generates TextDraws                     |
-| Left out means default | A field nobody wrote has the value of `DEFAULT_TEXTDRAW`                                                                                      |
-| It compiles away       | A named value, arithmetic and a group are worked out when the sheet is read. The document does not remember them, and the printer writes none |
-| Parsing never throws   | Any string gives a document and a list of problems. A typo costs the least it can: one value, else one line                                   |
+| Rule                   | What it means                                                                                                                                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One rule, one TextDraw | Every TextDraw is written by a block of its own, and a block that makes a TextDraw makes one. Nothing generates TextDraws                                                                                                                   |
+| Left out means default | A field nobody wrote has the value of `DEFAULT_TEXTDRAW`                                                                                                                                                                                    |
+| It compiles away       | A named value, arithmetic, and what a group shares and where it puts its rules are worked out when the sheet is read. The document does not remember them, and the printer writes none. A group itself stays: it is a group of the document |
+| Parsing never throws   | Any string gives a document and a list of problems. A typo costs the least it can: one value, else one line                                                                                                                                 |
 
 ## A first sheet
 
@@ -134,13 +134,13 @@ product     = unary { ( "*" | "/" ) unary }
 unary       = { "-" | "+" } ( NUMBER | VARIABLE | "(" sum ")" )
 ```
 
-| Statement              | What it is                                                                   |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| `@name "Bank";`        | The name of the document. Left out, it is `""`                               |
-| `$gold: #F2C14E;`      | A [named value](#named-values)                                               |
-| `@group panel { ... }` | A [group](#groups): it draws nothing, and places and dresses the rules in it |
-| `title { ... }`        | A rule: one TextDraw, named `title`                                          |
-| `color: $gold;`        | A declaration: one property of the block it stands in                        |
+| Statement              | What it is                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `@name "Bank";`        | The name of the document. Left out, it is `""`                                                    |
+| `$gold: #F2C14E;`      | A [named value](#named-values)                                                                    |
+| `@group panel { ... }` | A [group](#groups): it draws nothing, holds the rules in it together, and places and dresses them |
+| `title { ... }`        | A rule: one TextDraw, named `title`                                                               |
+| `color: $gold;`        | A declaration: one property of the block it stands in                                             |
 
 - Rules make TextDraws in the order they are written, the rules of a group where the group stands. That is the order of the document, which is draw order.
 - A rule holds declarations and nothing else. Only a group holds rules, and groups nest, 32 deep at most.
@@ -148,7 +148,7 @@ unary       = { "-" | "+" } ( NUMBER | VARIABLE | "(" sum ")" )
 - A declaration, a definition and `@name` are each on one line, from the first token to the end. Nothing runs over a line end: not a text, not a value, not parentheses.
 - The semicolon is CSS's, and the printer always writes it. A line end ends a declaration as well, so a semicolon forgotten at the end of a line is no problem. Several declarations share a line when semicolons part them: `resume { text: "Resume"; }`.
 - A comma between two values is allowed and means nothing: `position: 320, 200` is `position: 320 200`.
-- The name of a rule is a word, or a text for a name that is no word: `"my row" { }`. A group may be given a name the same way, on the line of its `@group`. It names the group for a reader and for an editor, and nothing else.
+- The name of a rule is a word, or a text for a name that is no word: `"my row" { }`. A group may be given a name the same way, on the line of its `@group`. It is what the editor lists the group under, and the game never sees it.
 - The `{` of a rule or of a group stands on the line of its name, or first on a line after it.
 
 ### Signs and separators
@@ -240,13 +240,13 @@ A property's name is its field in the model, in lower case with hyphens. Twenty 
 
 The defaults are read from `DEFAULT_TEXTDRAW`, not copied. The order of the table is the order of `ITextDraw`, which is the order the printer writes in.
 
-A group has one property of its own.
+A group has one property of its own, and an [`id`](#ids) like a rule, which tells it from the other groups.
 
 | Property | Takes                                    | Does                                                              | Left out |
 | -------- | ---------------------------------------- | ----------------------------------------------------------------- | -------- |
 | `origin` | Two numbers, each one a float32 can hold | Says where the group's `0 0` is, counted from the group around it | `0 0`    |
 
-Every property of a rule except `id` and `position` can be written in a group too, where the rules of the group share it.
+Every property of a rule except `position` can be written in a group too. The rules of the group share all of them but the `id`.
 
 ### What each means, where a reader of CSS would guess wrong
 
@@ -330,7 +330,16 @@ third {
 }
 ```
 
-A group draws nothing and is not in the document. It does two things for the rules in it.
+A group draws nothing. It does three things for the rules in it.
+
+### It holds them together
+
+A group of the sheet is a group of the document: what the editor moves, copies and locks as one, and lists under its name. A group in a group is one in the document too, 32 deep at most.
+
+- A group that has no name is one with an empty name.
+- A group with no TextDraw in it, at any depth, is none of the document. The sheet keeps it as it is written.
+- The TextDraws of a group stand together in the order, as its rules do in the text.
+- Which group a TextDraw is in is said by where its rule stands, and by nothing in the rule.
 
 ### It places them
 
@@ -377,17 +386,17 @@ A rule takes each property from the first of these that has it:
 2. The group right around it, then the group around that, and so on outward.
 3. `DEFAULT_TEXTDRAW`.
 
-`position` and `id` belong to one TextDraw and cannot be shared.
+`position` belongs to one TextDraw and cannot be shared, and the `id` of a group is the group's own.
 
 | What          | Does                                                                                                                                                                      |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Compiles to   | A sum for the places, and a copy for the shared declarations                                                                                                              |
-| The printer   | Writes plain rules with the sums and the copies. No group is printed                                                                                                      |
+| Compiles to   | A group of the document, a sum for the places, and a copy for the shared declarations                                                                                     |
+| The printer   | Writes the group with its name, and in it plain rules with the sums and the copies. No origin and no shared declaration is printed                                        |
 | A canvas edit | Changes the rule of the TextDraw that was edited. An origin and a shared declaration are never rewritten: a rule that leaves the look of its group gets a line of its own |
 
 ## Ids
 
-The model tells TextDraws apart by an id the game never sees.
+The model tells TextDraws apart by an id the game never sees, and groups by one of their own. What is said of a rule here holds for a group as well, among the groups: a group named `card` below another one has the id `card#2`, and a group can have the id of a TextDraw.
 
 - A rule without `id` has the id its name gives: the name itself, or `name#2`, `name#3` and so on, the first that no TextDraw above it has.
 - An `id` that a TextDraw above already has is reported, and the rule takes the id its name gives.
@@ -435,7 +444,7 @@ The language reports the text and nothing else. A shadow of 300, a text of 900 b
 | `misplaced-statement`            | Error    | A declaration outside every block. A definition or `@name` inside one                                       | Skips the line                                                                        |
 | `too-deep`                       | Error    | Groups or parentheses more than 32 deep                                                                     | Reads the group as one that gives nothing, or no value                                |
 | `unknown-property`               | Error    | `colour`, `width`, `letterSize`                                                                             | The declaration sets nothing                                                          |
-| `misplaced-property`             | Error    | `origin` in a rule. `position` or `id` in a group                                                           | The declaration sets nothing                                                          |
+| `misplaced-property`             | Error    | `origin` in a rule. `position` in a group                                                                   | The declaration sets nothing                                                          |
 | `duplicate-property`             | Warning  | A property twice in one block                                                                               | The later one counts                                                                  |
 | `unknown-variable`               | Error    | A `$name` that has no value: nothing defines it, or what defines it could not be read                       | The value sets nothing                                                                |
 | `duplicate-definition`           | Warning  | A second `$name:` of one name, or a second `@name`                                                          | The later one counts                                                                  |
@@ -574,12 +583,12 @@ The document has four TextDraws. The three rows are at 320 150, with a letter si
 `printSheet(document)` gives one text for one document. It has no options and reads nothing but the document.
 
 1. If the name of the document is not `""`: `@name "...";`, then a blank line.
-2. One rule for each TextDraw, in the order of the document, with one blank line between rules. No group, no named value, no arithmetic, no comment.
+2. One rule for each TextDraw, in the order of the document, with one blank line between rules. No named value, no arithmetic, no comment. What is in a group of the document stands in `@group name {` and `}`, indented by two spaces for each group around it, with a blank line before and after the group. A group with no name is `@group {`. No origin is written, and nothing a group shares.
 3. A rule is its name, a space and `{`, then its declarations, then `}`, each on a line of its own. A TextDraw with nothing to declare is `name {` and `}`.
 4. The name is written as it is when it is a word, and as a text otherwise.
 5. A declaration is indented by two spaces and written `property: value;`, with one space between values and no comma.
 6. Only what differs from `DEFAULT_TEXTDRAW` is written, in the order of [the properties](#properties). A property with two or three numbers is written whole when any of them differs.
-7. `id` is written only when it is not the id [the name gives](#ids).
+7. `id` is written only when it is not the id [the name gives](#ids). That of a group is the first line in it, with a blank line after it.
 8. A float is written by `formatFloat32` of the model: the shortest decimal that reads back as the same float32, with no exponent.
 9. A number is written as the shortest decimal that reads back as the same number, in full, with no exponent. Every zero is written `0`.
 10. A color is `#` and eight hexadecimal digits in upper case. A switch is `true` or `false`, an alignment `left`, `center` or `right`, a scope `global` or `player`, and a font its digit.
@@ -590,10 +599,11 @@ The list of characters that are written as they are is fixed here and taken from
 
 ### Why parsing the print gives the same document
 
-- The printed text uses the plain part of the language only, so it parses with no problem, one rule for one TextDraw in the same order. No group is printed, so every offset is `0 0` and nothing is shared.
+- The printed text uses the plain part of the language only, so it parses with no problem, one rule for one TextDraw in the same order, in the same groups. A printed group has no origin and shares nothing, so every offset is `0 0` and a rule has what it says.
 - A field that is not written equals the default, and a rule that leaves it out has the default.
 - A field that is written reads back as itself. `formatFloat32` and `toFloat32` are each other's inverse on a float32. The decimal of a number reads back as that number. Eight digits are the color. The words are one to one with what they stand for. Every escape names one code point or one code unit, and reads back as it.
-- The id is left out only when it is what the name gives, and the printer works that out over the ids above as the parser will.
+- The id is left out only when it is what the name gives, and the printer works that out over the ids above as the parser will, for the TextDraws and for the groups.
+- What is in a group stands together in every document the model accepts, so one block holds it.
 
 So for every document that `parseDocument` of the model accepts, `parseSheet(printSheet(document))` has no problem and gives that document back, field for field. A zero is no exception: the model holds none with a sign, in a float, a whole number or a color. It reads `-0` from JSON as `0`, which is what a sheet writes and reads too.
 
@@ -611,7 +621,10 @@ The printer never throws. A document the model would not accept, with a number t
 | `add`, a TextDraw and an index | That TextDraw at that place in the order                              |
 | `remove`, an id                | That TextDraw gone                                                    |
 | `rename`, an id and a name     | That TextDraw under another name, with the same id                    |
-| `move`, an id and an index     | That TextDraw at another place in the order                           |
+| `move`, an id and an index     | That TextDraw at another place in the order, in a group or in none    |
+| `group`, a name, an id and ids | Those TextDraws and groups held together in a new group               |
+| `ungroup`, the id of a group   | That group taken apart, with what is in it where it is                |
+| `rename-group`, an id, a name  | That group under another name, with the same id                       |
 
 ### What it promises
 
@@ -619,7 +632,7 @@ The printer never throws. A document the model would not accept, with a number t
 2. Whatever the list of changes does not cover is the old text, byte for byte: comments, order, spacing, names, named values, groups.
 3. Whatever was changed beyond what the edit names is listed in the result.
 
-It checks the first promise itself, by parsing what it wrote. An edit that names a TextDraw the text does not have, an id that is taken, an index out of the order, or a value a sheet cannot hold, is refused with an error, and nothing is written.
+It checks the first promise itself, by parsing what it wrote. An edit that names a TextDraw or a group the text does not have, an id that is taken, a group that would hold nothing or stand too deep, an index out of the order, or a value a sheet cannot hold, is refused with an error, and nothing is written.
 
 ### What it gives back
 
@@ -628,7 +641,7 @@ It checks the first promise itself, by parsing what it wrote. An edit that names
 | `source`    | The new text                                                                                                   |
 | `changes`   | What to replace in the old text to get the new one: a start, an end and a text each, in order, no two touching |
 | `sheet`     | The new text parsed: its document, its problems and its outline, so that nobody parses it twice                |
-| `effects`   | What was changed beyond what the edits name, each with the id of its TextDraw and the property                 |
+| `effects`   | What was changed beyond what the edits name, each with the id of its TextDraw or its group, and the property   |
 | `reprinted` | Whether the last resort was taken                                                                              |
 
 | Effect     | When                                                                                                                              |
@@ -671,9 +684,46 @@ One thing stays behind in a rule on one line: the semicolon its last declaration
 | Rename | The name is replaced. When the id came from the old name, an `id` line is added so that the id stays, and that is listed as `adjusted`         |
 | Move   | The rule is cut with the comment lines right above it and put between its new neighbors                                                        |
 
-- A rule that is added or moved between two rules of one group becomes a member of the deepest group that holds both. Next to the edge of a group, or at either end of the document, it is written outside.
+- A rule that is added or moved goes into the group its edit names. Without one, it becomes a member of the deepest group that holds both of its neighbors, and next to the edge of a group, or at either end of the document, it is written outside.
+- When the last rule of a group is removed, the group goes too, with whatever else is in it: the document has it no longer. When the last rule is moved out of it, its comments stay. A group that never had a rule is left as it was typed.
 - Its block then says whatever its place does not give it, a default included: in a group that shares `outline: 1`, a new TextDraw with no outline gets `outline: 0;`. For a rule that is moved, those lines are listed as `adjusted`.
 - When an edit changes the id a name gives to another rule, that rule gets an `id` line and keeps its id. So does a rule whose `id` was refused, because a TextDraw above had it, and would start to count. Both are listed as `adjusted` too.
+
+### Groups on the canvas
+
+What is grouped, taken apart or put into another group on the canvas is written into the text with as little of it changed as that takes.
+
+| Edit           | What is done to the text                                                                                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Group          | `@group name {` is written above the first of the rules, with the comment lines right above that one, and `}` under the last. What is between the two goes one step to the right |
+| Ungroup        | The `@group`, its name, its declarations and its braces go, and what is in it goes one step to the left. A comment on one of those lines stays, on a line of its own             |
+| Rename a group | The name is replaced. When the id came from the old name, an `id` line is added so that the id stays, and that is listed as `adjusted`                                           |
+| Move a group   | The whole block is cut with the comment lines right above it and put between its new neighbors                                                                                   |
+
+- Rules that stand apart are first moved together, right where the topmost of them stands, as a `move` does it. Everything else keeps its place, and so does every comment that stands between them.
+- The new group has no origin and shares nothing, so no rule in it changes for its sake.
+- A group goes into another one as it is written. Its origin and what it shares go on to work, and are not rewritten.
+- A rule that leaves a group, or whose group is taken apart, says from then on what the group gave it: its place counted from what is around it now, and a line for each thing the group shared. Those lines are listed as `adjusted`.
+- A named value, and `@name`, stand outside every block. One that stands among the rules that are grouped goes above the group.
+- A rule that shares its line with something else gets a line of its own as it is grouped.
+
+`title` and `debt` of the [sheet below](#shown-on-a-sheet), grouped as `Texts`:
+
+```text
+@group panel {
+  origin: 200 140;
+
+  @group Texts {
+    title {
+      text: "Bank";
+      position: 8 4;      // inside the box
+      color: $gold;
+    }
+
+    debt { text: "Debt: ~r~$200"; position: 8 38; }
+  }
+}
+```
 
 ### The last resort
 
@@ -759,14 +809,16 @@ close {
 
 The smaller pieces these are made of are exported too: the helpers that write a value, a name or a text, and the ones that read the statements of a sheet.
 
+`arrangeSheet` puts the rules and the groups of a text where a plan of them says, all at once, and touches nothing else. It is what `editSheet` uses, and what an editor that writes many changes at a time can use by itself.
+
 The outline is what maps between the text and the TextDraws.
 
-| In the outline | For each                    | Holds                                                                                                                  |
-| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `rules`        | TextDraw, in document order | Its id and name, where its rule, its name and its braces are, the group it stands in, its offset, and its declarations |
-| `groups`       | Group, in text order        | Its name, where it is, the group around it, its origin, its declarations, and which TextDraws stand in it at any depth |
-| `definitions`  | Named value                 | Its name, where it and its value are, and what it holds                                                                |
-| `name`         | The sheet                   | Where `@name` and its text are, when the sheet has one                                                                 |
+| In the outline | For each                    | Holds                                                                                                                                                                                    |
+| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rules`        | TextDraw, in document order | Its id and name, where its rule, its name and its braces are, the group it stands in, its offset, and its declarations                                                                   |
+| `groups`       | Group, in text order        | Its id, its name, where it is, the group around it, its origin, its declarations, and which TextDraws stand in it at any depth. The id is nothing for a group the document does not have |
+| `definitions`  | Named value                 | Its name, where it and its value are, and what it holds                                                                                                                                  |
+| `name`         | The sheet                   | Where `@name` and its text are, when the sheet has one                                                                                                                                   |
 
 A declaration holds its property, where it and its name are, and its values. A value holds where it is, how it is written (a number, a color, a text, a word, a variable, arithmetic, or something that is none of them) and what it set, which is nothing for a value that could not be read. So a caret finds its TextDraw and its property, a field finds its token, and a hover can say which line of which group a value comes from.
 
@@ -835,34 +887,38 @@ What it compiles to, as the printer writes it:
 ```text
 @name "Bank";
 
-back {
-  position: 200 140;
-  letter-size: 0.48 7;
-  text-size: 440 0;
-  use-box: true;
-  box-color: #000000B4;
-}
+@group panel {
+  back {
+    position: 200 140;
+    letter-size: 0.48 7;
+    text-size: 440 0;
+    use-box: true;
+    box-color: #000000B4;
+  }
 
-title {
-  text: "Bank of San Andreas";
-  position: 208 144;
-  letter-size: 0.36 1.4;
-  color: #F2C14EFF;
-  font: 3;
-}
+  title {
+    text: "Bank of San Andreas";
+    position: 208 144;
+    letter-size: 0.36 1.4;
+    color: #F2C14EFF;
+    font: 3;
+  }
 
-balance {
-  text: "Balance: ~g~$1,500";
-  position: 208 166;
-  letter-size: 0.25 1;
-  shadow: 1;
-}
+  @group body {
+    balance {
+      text: "Balance: ~g~$1,500";
+      position: 208 166;
+      letter-size: 0.25 1;
+      shadow: 1;
+    }
 
-debt {
-  text: "Debt: ~r~$200";
-  position: 208 178;
-  letter-size: 0.25 1;
-  shadow: 1;
+    debt {
+      text: "Debt: ~r~$200";
+      position: 208 178;
+      letter-size: 0.25 1;
+      shadow: 1;
+    }
+  }
 }
 ```
 
@@ -1013,7 +1069,7 @@ A test that does not need pixels can compare texts: `printSheet(parseSheet(a).do
 | A TextDraw inside a TextDraw                                                                                    | Rules that never nest are what lets a missing `}` be found at the next rule. The parent is a group, and the box of a panel is a rule like the others                               |
 | Placing against another TextDraw by its name                                                                    | Names can repeat, a rename typed in the text would send what follows it to the corner, and a reorder would have to turn names into numbers                                         |
 | A named value that holds two numbers, names inside a group                                                      | A name holds one value and is known everywhere. Anything more is a rule of scope to learn                                                                                          |
-| A size for a group, anchors, percent, automatic layout                                                          | The game has no layout. A box takes its rectangle from the anchor, the wrap limit and the lines, and a group is an origin and nothing else                                         |
+| A size for a group, anchors, percent, automatic layout                                                          | The game has no layout. A box takes its rectangle from the anchor, the wrap limit and the lines, and a group is an origin, what it shares, and what holds its rules together       |
 | `width` and `height` in place of the text size and the letter size                                              | They would hide the game's rules, and the values would no longer be the game's                                                                                                     |
 | Units, exponents                                                                                                | Canvas units are not pixels of any screen. No TextDraw needs an exponent, and the Pawn compiler does not raise them alike in every build                                           |
 | `rgb()`, `hsl()`, decimal colors, `0x` colors with fewer than eight digits                                      | CSS counts alpha from 0 to 1 and the game from 0 to 255, so `rgba(0, 0, 0, 128)` would mean two things. A short `0x` color is the invisible one in Pawn                            |

@@ -1,13 +1,14 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { ISheetChange } from "./edit.type.ts";
+import type { ISheetGroup } from "./outline.type.ts";
 import type { ISheetRange } from "./range.type.ts";
 
 
 
 /**
  * @description
- * Where a rule goes in the text: after a block, before one, or at the end of a text that has none
+ * Where a rule goes in the text: after a block, before one, right in a group that has none, or at the end of a text that has none
  */
 export interface ISheetSlot {
 
@@ -22,6 +23,12 @@ export interface ISheetSlot {
    * The block it is written before, when it is the first in the order
    */
   readonly before: TNullable<ISheetRange>;
+
+  /**
+   * @description
+   * The group it is written in when nothing stands there that it could go after or before, which is none unless given
+   */
+  readonly within?: TNullable<ISheetGroup>;
 }
 
 /**

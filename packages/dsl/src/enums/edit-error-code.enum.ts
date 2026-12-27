@@ -11,15 +11,27 @@ export const ESheetEditErrorCode = {
 
   /**
    * @description
-   * The edit adds a TextDraw under an id the sheet already has
+   * The edit names a group the sheet does not have
+   */
+  UNKNOWN_GROUP: "unknown-group",
+
+  /**
+   * @description
+   * The edit adds a TextDraw or a group under an id another has already
    */
   DUPLICATE_ID: "duplicate-id",
 
   /**
    * @description
-   * The edit puts a TextDraw at a place the order does not have
+   * The edit puts a TextDraw at a place the order does not have, or away from the group it is to be in
    */
   INDEX_OUT_OF_RANGE: "index-out-of-range",
+
+  /**
+   * @description
+   * The edit makes a group of nothing, or one that would have groups stand deeper in one another than they can
+   */
+  CANNOT_GROUP: "cannot-group",
 
   /**
    * @description
