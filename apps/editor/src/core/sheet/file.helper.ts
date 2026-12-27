@@ -1,6 +1,6 @@
 import { useDocumentStore } from "../../state/document.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
-import { copyText } from "../clipboard/text.helper.ts";
+import { copyTextLater } from "../clipboard/text.helper.ts";
 import { SHEET_FILE } from "../consts/file.const.ts";
 import { GUIDE_PART } from "../consts/part.const.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
@@ -17,11 +17,11 @@ import { loadEngine } from "./engine.helper.ts";
  * @returns A promise that settles once the clipboard has it, or the user was told that it does not
  */
 export async function copyAsText(): Promise<void> {
-  const engine = await loadEngine();
+  return copyTextLater(async () => {
+    const engine = await loadEngine();
 
-  if (engine !== null) {
-    await copyText(engine.readText(), "Copied the document as text");
-  }
+    return engine === null ? null : { text: engine.readText(), said: "Copied the document as text" };
+  });
 }
 
 /**
@@ -58,10 +58,18 @@ export async function saveAsText(): Promise<void> {
  */
 export async function copyGuide(): Promise<void> {
   const isEmpty = useDocumentStore.getState().history.present.state.textdraws.length === 0;
-  const guide = await askForPart(GUIDE_PART, "The guide");
-  const engine = guide === null || isEmpty ? null : await loadEngine();
 
-  if (guide !== null && (isEmpty || engine !== null)) {
-    await copyText(guide.buildGuide(engine?.readText() ?? null), isEmpty ? "Copied the guide. Paste it into an AI chat, and say what you want." : "Copied the guide with the text of this screen. Paste it into an AI chat, and say what you want.");
-  }
+  return copyTextLater(async () => {
+    const guide = await askForPart(GUIDE_PART, "The guide");
+    const engine = guide === null || isEmpty ? null : await loadEngine();
+
+    if (guide === null || (!isEmpty && engine === null)) {
+      return null;
+    }
+
+    return {
+      text: guide.buildGuide(engine?.readText() ?? null),
+      said: isEmpty ? "Copied the guide. Paste it into an AI chat, and say what you want." : "Copied the guide with the text of this screen. Paste it into an AI chat, and say what you want.",
+    };
+  });
 }
