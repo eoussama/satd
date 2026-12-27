@@ -24,7 +24,7 @@ function addTextDraw(): void {
   fireEvent.click(screen.getByRole("button", { name: "New" }));
   fireEvent.click(screen.getByRole("menuitem", { name: /^Sprite/ }));
   fireEvent.keyDown(document.body, { key: "Enter", code: "Enter" });
-  fireEvent.keyDown(screen.getByRole("textbox", { name: "Text" }), { key: "Escape", code: "Escape" });
+  fireEvent.keyDown(screen.getByRole("textbox", { name: "Picture, texture" }), { key: "Escape", code: "Escape" });
 }
 
 describe("the app", () => {

@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IPlace } from "../focus/keep.helper.ts";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
+import { useLayersStore } from "../../state/layers.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { fillPlace, toPlace } from "../focus/keep.helper.ts";
@@ -135,7 +136,7 @@ export function returnFocus(): void {
   const isFree = active === null || active === document.body || active.closest(MENU) !== null;
   // The dialog the menu was opened over goes on, unless it closed with the menu.
   const isInDialog = origin?.closest("[role='dialog']")?.hasAttribute("data-open") === true;
-  const isAwaited = (!isInDialog && (settings || customs || dialog !== null)) || question !== null || usePropertiesStore.getState().asked !== null || useSheetStore.getState().asked !== null;
+  const isAwaited = (!isInDialog && (settings || customs || dialog !== null)) || question !== null || usePropertiesStore.getState().asked !== null || useSheetStore.getState().asked !== null || useLayersStore.getState().sought;
 
   if (isFree && !isAwaited) {
     if (origin !== null && isReachable(origin)) {

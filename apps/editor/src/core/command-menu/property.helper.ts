@@ -10,7 +10,7 @@ import { VEHICLE_COLORS } from "@satd/catalog";
 import { EAlignment, isSpriteFont } from "@satd/model";
 
 import { useDocumentStore } from "../../state/document.state.ts";
-import { ALIGNMENT_FIELD, COLOR_FIELDS, FONT_FIELD, NUMBER_FIELDS, TEXT_FIELD, TEXTURE_FIELD, TOGGLE_FIELDS } from "../consts/fields.const.ts";
+import { ALIGNMENT_FIELD, CLICK_FIELD, COLOR_FIELDS, EVEN_WIDTHS_FIELD, FONT_FIELD, NUMBER_FIELDS, TEXT_FIELD, TEXTURE_FIELD, TOGGLE_FIELDS } from "../consts/fields.const.ts";
 import { VIEW_OPTIONS } from "../consts/model-view.const.ts";
 import { FONT_OPTIONS, SCOPE_OPTIONS } from "../consts/options.const.ts";
 import { SCOPE_TITLES } from "../consts/scope.const.ts";
@@ -181,14 +181,14 @@ function toColor(property: TProperty, field: TColorField, words: string): IMenuC
  * Make the control of something the selected TextDraws have on or off
  *
  * @param property - The property
+ * @param id - What tells the control from the others
  * @param field - What is on or off, as the properties edit it
- * @param title - What it is called
- * @param words - What else people call it
+ * @param init - What it is called
  * @returns The control
  */
-function toSwitch(property: TProperty, field: TToggleField, title: string, words: string): IMenuSwitch {
+function toSwitch(property: TProperty, id: string, field: TToggleField, init: TPropertyInit): IMenuSwitch {
   return {
-    ...toBase(property, property, { title, words }),
+    ...toBase(property, id, init),
     kind: EMenuControl.SWITCH,
     read: () => readShared(field),
     write: isOn => changeField(field, toSetEdit(field, isOn)),
@@ -448,7 +448,7 @@ export function toPropertyControls(): Readonly<Record<TProperty, ReadonlyArray<T
       toNumbers(EProperty.POSITION, "position-y", { title: positionY.title, words: "y, vertical", rare: true, example: "240" }, [["y", positionY]]),
     ],
     [EProperty.LETTER_SIZE]: [
-      toNumbers(EProperty.LETTER_SIZE, EProperty.LETTER_SIZE, { title: "Letter size", words: "font size, scale, text scale, bigger, smaller", example: "0.3 1.5" }, [["x", letterX], ["y", letterY]]),
+      toNumbers(EProperty.LETTER_SIZE, EProperty.LETTER_SIZE, { title: "Letter size", words: "letters, font size, scale, text scale, bigger, smaller", example: "0.3 1.5" }, [["x", letterX], ["y", letterY]]),
       toNumbers(EProperty.LETTER_SIZE, "letter-size-x", { title: letterX.title, words: "letter width", rare: true, example: "0.3" }, [["x", letterX]]),
       toNumbers(EProperty.LETTER_SIZE, "letter-size-y", { title: letterY.title, words: "letter height", rare: true, example: "1.5" }, [["y", letterY]]),
     ],
@@ -464,14 +464,18 @@ export function toPropertyControls(): Readonly<Record<TProperty, ReadonlyArray<T
       read: () => readOption(ALIGNMENT_FIELD),
       trial: toDocumentTrial(ALIGNMENT_FIELD.action),
     }],
-    [EProperty.COLOR]: [toColor(EProperty.COLOR, COLOR_FIELDS.color, "text color, tint, fill")],
-    [EProperty.USE_BOX]: [toSwitch(EProperty.USE_BOX, TOGGLE_FIELDS.useBox, "Box", "use box, rectangle, fill")],
+    [EProperty.COLOR]: [toColor(EProperty.COLOR, COLOR_FIELDS.color, "text color, tint, tint of the model, fill")],
+    [EProperty.USE_BOX]: [toSwitch(EProperty.USE_BOX, EProperty.USE_BOX, TOGGLE_FIELDS.useBox, { title: "Box", words: "use box, rectangle, fill" })],
     [EProperty.BOX_COLOR]: [toColor(EProperty.BOX_COLOR, COLOR_FIELDS.boxColor, "fill, rectangle color, box background")],
-    [EProperty.OUTLINE]: [toNumbers(EProperty.OUTLINE, EProperty.OUTLINE, { title: NUMBER_FIELDS.outline.title, words: "border, stroke, edge", example: "1" }, [["the size", NUMBER_FIELDS.outline]], [0, 1, 2, 3])],
-    [EProperty.SHADOW]: [toNumbers(EProperty.SHADOW, EProperty.SHADOW, { title: NUMBER_FIELDS.shadow.title, words: "drop shadow", example: "2" }, [["the size", NUMBER_FIELDS.shadow]], [0, 1, 2, 3])],
-    [EProperty.BACKGROUND_COLOR]: [toColor(EProperty.BACKGROUND_COLOR, COLOR_FIELDS.backgroundColor, "outline color, shadow color")],
-    [EProperty.PROPORTIONAL]: [toSwitch(EProperty.PROPORTIONAL, TOGGLE_FIELDS.proportional, TOGGLE_FIELDS.proportional.title, "fixed width, monospace, letter width, spacing")],
-    [EProperty.SELECTABLE]: [toSwitch(EProperty.SELECTABLE, TOGGLE_FIELDS.selectable, TOGGLE_FIELDS.selectable.title, "clickable, click, button")],
+    [EProperty.OUTLINE]: [toNumbers(EProperty.OUTLINE, EProperty.OUTLINE, { title: NUMBER_FIELDS.outline.title, words: "outline size, border, stroke, edge", example: "1" }, [["the size", NUMBER_FIELDS.outline]], [0, 1, 2, 3])],
+    [EProperty.SHADOW]: [toNumbers(EProperty.SHADOW, EProperty.SHADOW, { title: NUMBER_FIELDS.shadow.title, words: "shadow size, drop shadow", example: "2" }, [["the size", NUMBER_FIELDS.shadow]], [0, 1, 2, 3])],
+    [EProperty.BACKGROUND_COLOR]: [toColor(EProperty.BACKGROUND_COLOR, COLOR_FIELDS.backgroundColor, "outline color, shadow color, color behind the model")],
+    [EProperty.PROPORTIONAL]: [
+      toSwitch(EProperty.PROPORTIONAL, "even-widths", EVEN_WIDTHS_FIELD, { title: EVEN_WIDTHS_FIELD.title, words: "fixed width, monospace, letter width, spacing" }),
+      // The same, as the game has it. Each says whether it is on by its own name, so neither is ever read as the other.
+      toSwitch(EProperty.PROPORTIONAL, EProperty.PROPORTIONAL, TOGGLE_FIELDS.proportional, { title: TOGGLE_FIELDS.proportional.title, words: "proportional letters, each letter its own width", rare: true }),
+    ],
+    [EProperty.SELECTABLE]: [toSwitch(EProperty.SELECTABLE, EProperty.SELECTABLE, CLICK_FIELD, { title: CLICK_FIELD.title, words: `${TOGGLE_FIELDS.selectable.title}, clickable, click, button` })],
     [EProperty.PREVIEW]: [
       MODEL_CONTROL,
       VIEW_CONTROL,

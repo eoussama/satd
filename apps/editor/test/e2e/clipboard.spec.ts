@@ -149,13 +149,13 @@ test.describe("the clipboard", () => {
 
   test("leaves the fields their own copy and paste, and says when it holds no TextDraw", async ({ page }) => {
     await clickCanvas(page, { x: 120, y: 120 });
-    await property(page, "Text").click();
+    await property(page, "Picture, texture").click();
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.press("ControlOrMeta+c");
     await page.keyboard.press("End");
     await page.keyboard.press("ControlOrMeta+v");
 
-    await expect(property(page, "Text")).toHaveValue("hud:radardischud:radardisc");
+    await expect(property(page, "Picture, texture")).toHaveValue("hud:radardischud:radardisc");
     await expect(page.getByRole("status")).toHaveText("2 TextDraws, 1 selected");
 
     await page.keyboard.press("Escape");

@@ -44,6 +44,14 @@ describe("the rows of the list of layers", () => {
     expect(rows).toHaveLength(3);
   });
 
+  it("should list only the ones that are to show, and not head a scope with none of them, whose number stays that of all it has", () => {
+    const rows = toLayerRows(TEXTDRAWS, new Set(["a"]));
+
+    expect(rows.map(row => row.type === "group" ? `scope ${row.scope}: ${row.count}` : row.textdraw.id)).toEqual([`scope ${EScope.GLOBAL}: 2`, "a"]);
+    expect(toLayerRows(TEXTDRAWS, new Set())).toEqual([]);
+    expect(toLayerRows(TEXTDRAWS, new Set(["a", "b", "c", "d"]))).toEqual(toLayerRows(TEXTDRAWS));
+  });
+
   it("should hand each TextDraw over as the document has it", () => {
     const rows = toLayerRows(TEXTDRAWS);
 
