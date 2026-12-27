@@ -204,8 +204,8 @@ test.describe("the Pawn code beside the canvas", () => {
 
     // The text is as it was left, and has what was done meanwhile.
     await layer(page, "gTd1").click();
-    await property(page, "Outline size").fill("4");
-    await property(page, "Outline size").press("Enter");
+    await property(page, "Outline").fill("4");
+    await property(page, "Outline").press("Enter");
     await page.getByRole("tab", { name: "Text" }).click();
     await expect(text.locator(".cm-line", { hasText: "outline: 4;" })).toBeVisible();
     await expect(text).toContainText("shadow: 3;");
@@ -287,8 +287,8 @@ test.describe("the Pawn code beside the canvas", () => {
     await expect(said).toHaveCount(0);
 
     // Nothing was typed in it to undo, so an undo is the one of the document.
-    await property(page, "Outline size").fill("3");
-    await property(page, "Outline size").press("Enter");
+    await property(page, "Outline").fill("3");
+    await property(page, "Outline").press("Enter");
     await line(page, "gTd0 = ").click();
     await page.keyboard.press("ControlOrMeta+z");
     await expect(line(page, "Outline(gTd0")).toHaveText("TextDrawSetOutline(gTd0, 1);");

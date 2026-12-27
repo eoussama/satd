@@ -56,7 +56,7 @@ function CustomRow(props: ICustomRowProps): JSX.Element {
       </div>
 
       {isMissing
-        ? <Button variant="outline" size="sm" onClick={onGive}>Give its files</Button>
+        ? <Button size="sm" onClick={onGive}>Give its files</Button>
         : (
             <Tooltip>
               <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Give ${name} other files`} onClick={onGive} />}>

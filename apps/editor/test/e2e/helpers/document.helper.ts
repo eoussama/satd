@@ -46,7 +46,7 @@ export async function putInMiddle(page: Page): Promise<void> {
   const opened = page.getByRole("dialog");
 
   await page.keyboard.press("Enter");
-  await expect(opened.or(property(page, "Text").or(property(page, "Picture, texture")).and(page.locator(":focus")))).toBeVisible();
+  await expect(opened.or(property(page, "Text").and(page.locator(":focus")))).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(opened).toHaveCount(0);
 }

@@ -50,9 +50,9 @@ let stays = 0;
  * most texts are a copy of another that is to say something else. An arrow key goes to an end of what was there.
  * Escape leaves the field, and the keys are the canvas's again.
  *
- * The text of a sprite names a texture of the game, and stands in one line, or in as many as it is long. Once files of the user's game are known,
- * sprites are offered the textures to pick from beside it, and picking one is one step. Typing the name still works, and until then
- * a hint says how one is written.
+ * The text of a sprite names a texture of the game. Once files of the user's game are known, sprites are offered
+ * the textures to pick from in place of the hint, and picking one is one step. Typing the name still works, and until then
+ * the hint says how one is written.
  *
  * @param props - The text property props
  * @returns The rendered field and its count
@@ -126,33 +126,31 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
   };
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1">
-      <div className="flex gap-1.5">
-        <Textarea
-          ref={ref}
-          aria-label={edited.title}
-          spellCheck={false}
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          rows={sprites ? 1 : 3}
-          value={isMixed(text) ? "" : text}
-          placeholder={isMixed(text) ? "Mixed" : undefined}
-          className={cn("max-h-40 font-mono leading-4 break-all", sprites && "min-h-6 py-0.75")}
-          onFocus={() => {
-            stayRef.current = `text-${++stays}`;
-          }}
-          onChange={(event: ChangeEvent<HTMLTextAreaElement>) => apply(event.target.value)}
-          onKeyDown={onKeyDown}
-        />
+    <div className="flex flex-col gap-1">
+      <Textarea
+        ref={ref}
+        aria-label={edited.title}
+        spellCheck={false}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        rows={3}
+        value={isMixed(text) ? "" : text}
+        placeholder={isMixed(text) ? "Mixed" : undefined}
+        className="max-h-40 font-mono leading-4 break-all"
+        onFocus={() => {
+          stayRef.current = `text-${++stays}`;
+        }}
+        onChange={(event: ChangeEvent<HTMLTextAreaElement>) => apply(event.target.value)}
+        onKeyDown={onKeyDown}
+      />
 
-        {pickable && <SpritePicker text={text} onPick={picked => changeField(edited, toSetEdit(edited, picked))} />}
-      </div>
+      <div className="flex items-center justify-between gap-2 text-[0.6875rem] leading-4 text-muted-foreground">
+        {pickable
+          ? <SpritePicker text={text} onPick={picked => changeField(edited, toSetEdit(edited, picked))} />
+          : <span>{sprites ? "Its library and texture, as LD_SPAC:white" : "Enter types ~n~, a new line"}</span>}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-2 text-[0.6875rem] leading-4 text-muted-foreground">
-        {!pickable && <span>{sprites ? "As LD_SPAC:white" : "Enter types ~n~, a new line"}</span>}
-
-        <span data-slot="text-length" className={cn("ml-auto shrink-0 tabular-nums", length !== null && length > limit && "text-destructive")}>
+        <span data-slot="text-length" className={cn("shrink-0 tabular-nums", length !== null && length > limit && "text-destructive")}>
           <span aria-hidden="true">{length === null ? "Mixed" : `${length} / ${limit}`}</span>
           <span className="sr-only">{length === null ? `The ${sprites ? "textures" : "texts"} differ` : `${length} of ${limit} bytes`}</span>
         </span>

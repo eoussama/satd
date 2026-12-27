@@ -4,9 +4,9 @@ import type { IGuide } from "@satd/snap";
 
 /**
  * @description
- * Props of the components that show the guide that is selected
+ * Props of the GuideProperties component
  */
-export interface IGuideProps {
+export interface IGuidePropertiesProps {
 
   /**
    * @description

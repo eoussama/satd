@@ -45,10 +45,10 @@ function type(input: HTMLElement, text: string): void {
 }
 
 describe("the document properties", () => {
-  it("should show the settings of the screen, of the canvas and of the document, by what is changed most", () => {
+  it("should show the settings of the document, of the screen and of the view", () => {
     settings();
 
-    expect(screen.getAllByRole("region").map(region => within(region).getByRole("heading").textContent)).toEqual(["Screen", "Canvas", "Document"]);
+    expect(screen.getAllByRole("region").map(region => within(region).getByRole("heading").textContent)).toEqual(["Document", "Screen", "View"]);
   });
 
   describe("the document", () => {
@@ -234,7 +234,7 @@ describe("the document properties", () => {
     });
   });
 
-  describe("the canvas", () => {
+  describe("the view", () => {
     it("should show and toggle the grid, the rulers, the guides and snapping", () => {
       settings();
 
@@ -255,7 +255,7 @@ describe("the document properties", () => {
     it("should show the size of the grid, and set it within what a grid can be", () => {
       settings();
 
-      const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Every, grid size" });
+      const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Grid size" });
 
       expect(input.value).toBe("10");
 
@@ -274,7 +274,7 @@ describe("the document properties", () => {
 
       act(() => useViewStore.getState().setGridSize(32));
 
-      expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Every, grid size" }).value).toBe("32");
+      expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Grid size" }).value).toBe("32");
     });
   });
 });

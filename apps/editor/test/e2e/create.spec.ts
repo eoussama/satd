@@ -108,7 +108,7 @@ test.describe("creating TextDraws", () => {
       t: property(page, "Text"),
       b: page.getByRole("dialog", { name: "Box color" }),
       // Without game files there is no texture to pick from, and the field that names one has the caret.
-      s: property(page, "Picture, texture"),
+      s: property(page, "Text"),
       m: page.getByRole("dialog", { name: "Pick a model" }),
     };
 

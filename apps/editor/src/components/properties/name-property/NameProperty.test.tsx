@@ -18,9 +18,10 @@ import NameProperty from "./NameProperty.tsx";
  * @returns The rendered field
  */
 function Selected(): JSX.Element {
-  const textdraw = useDocumentStore(state => state.history.present.state.textdraws.find(({ id }) => state.selection.includes(id)));
+  const textdraws = useDocumentStore(state => state.history.present.state.textdraws);
+  const selection = useDocumentStore(state => state.selection);
 
-  return <>{textdraw !== undefined && <NameProperty textdraw={textdraw} />}</>;
+  return <NameProperty textdraws={textdraws.filter(textdraw => selection.includes(textdraw.id))} />;
 }
 
 /**
@@ -173,13 +174,13 @@ describe("the name property", () => {
   });
 
   it("should follow the name when it changes elsewhere", () => {
-    field(["a"]);
+    const input = field(["a"]);
 
     act(() => useDocumentStore.getState().undo());
     act(() => useDocumentStore.getState().redo());
     act(() => useDocumentStore.getState().change("Rename", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "a" ? { ...textdraw, name: "Dial" } : textdraw) })));
 
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("Dial");
+    expect(input.value).toBe("Dial");
   });
 
   it("should give up on what was typed for one TextDraw when another is selected", () => {
@@ -195,7 +196,11 @@ describe("the name property", () => {
     expect(names()).toEqual(["Frame", "Needle"]);
   });
 
-  it("should have a name that is too long for it whole in its tooltip", () => {
-    expect(field(["a"]).title).toBe(names()[0]);
+  it("should only say how many TextDraws are selected when there are several, since a name is given to one", () => {
+    const input = field(["a", "b"]);
+
+    expect(input.disabled).toBe(true);
+    expect(input.value).toBe("");
+    expect(input.placeholder).toBe("2 TextDraws");
   });
 });

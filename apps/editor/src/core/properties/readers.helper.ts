@@ -30,15 +30,13 @@ type TReadField = Pick<IField<unknown>, "isOf" | "property">;
  *
  * @param field - The field
  * @param textdraws - The TextDraws
- * @returns The ones the game reads it for. Where that is none it is the ones it would be of, and where there are none of those either, all of them.
+ * @returns The ones the game reads it for, or all of them when that is none
  */
 export function listReaders(field: TReadField, textdraws: ReadonlyArray<ITextDraw>): ReadonlyArray<ITextDraw> {
   const { property, isOf } = field;
-  const own = textdraws.filter(textdraw => isOf?.(textdraw) !== false);
-  const readers = own.filter(textdraw => getIgnoredReason(property, textdraw) === null);
-  const listed = readers.length === 0 ? own : readers;
+  const readers = textdraws.filter(textdraw => getIgnoredReason(property, textdraw) === null && isOf?.(textdraw) !== false);
 
-  return listed.length === 0 || listed.length === textdraws.length ? textdraws : listed;
+  return readers.length === 0 || readers.length === textdraws.length ? textdraws : readers;
 }
 
 /**

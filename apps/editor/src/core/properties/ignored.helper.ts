@@ -23,7 +23,7 @@ const NAMES: Partial<Record<TProperty, string>> = {
   [EProperty.OUTLINE]: "outline",
   [EProperty.SHADOW]: "shadow",
   [EProperty.BACKGROUND_COLOR]: "background color",
-  [EProperty.PROPORTIONAL]: "letter widths",
+  [EProperty.PROPORTIONAL]: "proportional setting",
 };
 
 /**
@@ -131,32 +131,4 @@ export function getSharedIgnoredReason(property: TProperty, textdraws: ReadonlyA
   }
 
   return reasons.every(reason => reason === first) ? first : "None of the selected TextDraws reads it.";
-}
-
-/**
- * @description
- * Tell why the game ignores a whole section of properties for every one of several TextDraws, if it does.
- * A section one of whose properties is read is not ignored: the others are marked by themselves.
- *
- * @param properties - The properties of the section
- * @param textdraws - The TextDraws, at least one
- * @returns Why the game ignores the section, or null when it reads some of it
- */
-export function getSectionReason(properties: ReadonlyArray<TProperty>, textdraws: ReadonlyArray<ITextDraw>): TNullable<string> {
-  const reasons = properties.map(property => getSharedIgnoredReason(property, textdraws));
-  const [first = null] = reasons;
-
-  if (reasons.includes(null)) {
-    return null;
-  }
-
-  if (reasons.every(reason => reason === first)) {
-    return first;
-  }
-
-  if (textdraws.every(textdraw => isSpriteFont(textdraw.font))) {
-    return "A sprite reads none of it.";
-  }
-
-  return textdraws.every(textdraw => isPreviewFont(textdraw.font)) ? "A model preview reads none of it." : "None of the selected TextDraws reads it.";
 }
