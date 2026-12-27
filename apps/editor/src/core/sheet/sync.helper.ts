@@ -12,6 +12,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { SHEET_LIVE, SHEET_LONG, SHEET_MANY, SHEET_MISSES, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE, SHEET_SLICE, SHEET_STEP } from "../consts/sheet.const.ts";
+import { amendDocument } from "../document/amend.helper.ts";
 import { listIds } from "../document/id.helper.ts";
 import { carryTraces, forgetTraces } from "../document/trace.helper.ts";
 import { EPanel } from "../enums/panel.enum.ts";
@@ -21,10 +22,11 @@ import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 import { findChange, findChanges } from "./diff.helper.ts";
 import { isSaid, toDocument } from "./document.helper.ts";
+import { adoptGroups } from "./groups.helper.ts";
 import { describeWritten, OUTDATED_NOTE } from "./note.helper.ts";
 import { findPicked } from "./place.helper.ts";
 import { followSheet, readSheet, rereadSheet } from "./reading.helper.ts";
-import { isSameTextDraw } from "./same.helper.ts";
+import { isAlike } from "./same.helper.ts";
 import { writeSteps } from "./writing.helper.ts";
 
 
@@ -271,10 +273,11 @@ function take(said: ISheetSaid, typed: TNullable<ISheetReading>, note: TNullable
  * @description
  * Begin with the text of the document as it is now: the one the project was kept with, or the document printed.
  * A text that does not say what the document is, as when another tool wrote the file, is brought to it: the document is what counts.
+ * One that is written in groups, of a project that was kept before the document had any, gives the document its groups.
  */
 function start(): void {
-  const document = readPresent();
   const { kept } = useSheetStore.getState();
+  let document = readPresent();
 
   lost.clear();
 
@@ -285,6 +288,12 @@ function start(): void {
   }
 
   const typed = readSheet(kept);
+  const grouped = adoptGroups(document, typed);
+
+  if (grouped !== null) {
+    amendDocument(grouped);
+    document = grouped;
+  }
 
   if (isSaid(typed, document)) {
     take({ reading: typed, document }, typed);
@@ -370,7 +379,7 @@ function write(budget: number): boolean {
   }
 
   // Only its guides are others, which the text says nothing of: it is the text of this document as well, with whatever is typed and still waits.
-  if (said.document.textdraws === document.textdraws && said.document.name === document.name) {
+  if (said.document.textdraws === document.textdraws && said.document.groups === document.groups && said.document.name === document.name) {
     const own = texts.get(said.document);
 
     if (own !== undefined) {
@@ -526,7 +535,7 @@ function apply(said: ISheetSaid, reading: ISheetReading): void {
     if (before !== undefined) {
       renamed.set(before, textdraw.id);
     }
-    else if (!known.has(textdraw.id) && (old === undefined || !isSameTextDraw(old, textdraw))) {
+    else if (!known.has(textdraw.id) && (old === undefined || old.name !== textdraw.name || !isAlike(old, textdraw))) {
       fresh.push(textdraw.id);
     }
   }
