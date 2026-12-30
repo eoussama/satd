@@ -278,7 +278,7 @@ test.describe("the settings", () => {
 
     await dialog.getByRole("switch", { name: "Show the grid" }).click();
     await closeSettings(page);
-    await page.getByRole("button", { name: "View" }).click();
+    await page.getByRole("button", { name: "View", exact: true }).click();
 
     await expect(page.getByRole("menuitemcheckbox", { name: /^Grid/ })).toHaveAttribute("aria-checked", "true");
   });

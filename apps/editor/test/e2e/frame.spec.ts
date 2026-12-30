@@ -177,7 +177,7 @@ test.describe("the frame of the editor", () => {
 
     expect(await read("File")).toEqual(["New project", "Open file…", "Save file", "Save file as…", "Import from Pawn…", "Open recent", "Reopen closed project", "Rename project", "Duplicate project", "Close project", "Delete project", "Support SATD"]);
     expect(await read("Edit")).toEqual(["Cut", "Copy", "Paste", "Duplicate", "Delete", "Select all", "Deselect all", "Find a layer", "Edit content", "Rename", "Order", "Align", "Flip", "Make per-player", "Hide", "Lock"]);
-    expect(await read("View")).toEqual(["Game", "Outline", "Game files", "Grid", "Rulers", "Snapping", "Grid size", "Layers", "Properties", "Text", "Pawn code", "Theme", "Command menu…"]);
-    expect(await read("Export")).toEqual(["Copy the Pawn code", "Export to Pawn…", "Export as a picture…", "Save as text…"]);
+    expect(await read("View")).toEqual(["Preview", "Game", "Outline", "Game files", "Grid", "Rulers", "Guides", "Snapping", "Grid size", "New horizontal guide…", "New vertical guide…", "Remove all guides", "Layers", "Properties", "Text", "Pawn code", "Theme", "Command menu…"]);
+    expect(await read("Export")).toEqual(["Copy the Pawn code", "Export to Pawn…", "Export as a picture…", "Save as text…", "Copy guide for AI chats"]);
   });
 });

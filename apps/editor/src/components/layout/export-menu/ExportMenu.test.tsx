@@ -9,7 +9,7 @@ import ExportMenu from "./ExportMenu.tsx";
 
 
 describe("the menu of what exports", () => {
-  it("should offer the Pawn code first, and then a picture and the text, each with its shortcut", () => {
+  it("should offer the Pawn code first, then a picture and the text, and in words the guide that has an AI chat write one", () => {
     render(<ExportMenu />);
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
 
@@ -18,6 +18,7 @@ describe("the menu of what exports", () => {
       "Export to Pawn…",
       "Export as a picture…",
       "Save as text…",
+      "Copy guide for AI chats",
     ]);
   });
 
