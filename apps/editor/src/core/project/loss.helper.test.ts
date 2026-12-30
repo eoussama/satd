@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
 import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
@@ -18,6 +20,7 @@ import { DATABASE_NAME, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/st
 import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAway } from "../enums/away.enum.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { followGame } from "../game/game.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
@@ -125,6 +128,15 @@ describe("a storage that is cleared while the editor is open", () => {
     await lookAtStorage();
 
     expect(toasts[0]?.description).toContain("This is gone: the projects Menu and Radar; the game's files.");
+  });
+
+  it.each([[undefined, true], ["desert", false]])("should name a picture of the user's own behind the project, and none of San Andreas, which comes with the editor (%s)", async (scene, isNamed) => {
+    usePictureStore.getState().show({ name: "A picture", width: 1, height: 1, image: {} as CanvasImageSource });
+    useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0xFF, ...(scene === undefined ? {} : { scene }) });
+    fake.clear();
+    await lookAtStorage();
+
+    expect(toasts[0]?.description.includes("the picture behind the project")).toBe(isNamed);
   });
 
   it("should be looked at once, however many things ask", async () => {
