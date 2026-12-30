@@ -1,4 +1,5 @@
 import type { TShared } from "../../properties/mixed.helper.ts";
+import type { ITypedAhead } from "../ahead.type.ts";
 
 
 
@@ -19,6 +20,12 @@ export interface IModelBrowserProps {
    * What tells the shelves there are to pick from, all of them unless given
    */
   shelves?: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * What was typed in the search before the browser was loaded, which it goes on with. Nothing was unless given.
+   */
+  ahead?: ITypedAhead;
 
   /**
    * @description

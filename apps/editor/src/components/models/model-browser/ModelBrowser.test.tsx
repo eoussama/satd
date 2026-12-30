@@ -95,6 +95,18 @@ describe("the models to pick from", () => {
     expect(shelves().at(-1)).toBe("Map objects1");
   });
 
+  it("should go on with what was typed before it was loaded, and pick what that finds first once Enter came as well", () => {
+    const { unmount } = render(<TooltipProvider><ModelBrowser value={411} ahead={{ text: "squalo", isEntered: false }} onPick={onPick} /></TooltipProvider>);
+
+    expect(tiles()).toEqual(["Squalo 446"]);
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("squalo");
+    expect(onPick).not.toHaveBeenCalled();
+    unmount();
+
+    render(<TooltipProvider><ModelBrowser value={411} ahead={{ text: "squalo", isEntered: true }} onPick={onPick} /></TooltipProvider>);
+    expect(onPick.mock.calls).toEqual([[446]]);
+  });
+
   it("should look for what is typed among all models, and narrow it down by shelf", () => {
     browse();
     search("squalo");

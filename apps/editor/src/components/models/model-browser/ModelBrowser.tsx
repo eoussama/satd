@@ -6,6 +6,7 @@ import type { IModelBrowserProps } from "../../../core/types/props/model-browser
 import { Boxes, Search, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
+import { MODEL_SEARCH } from "../../../core/consts/picker.const.ts";
 import { toCustomModels } from "../../../core/custom/entry.helper.ts";
 import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import { requestModelNames } from "../../../core/model/name.helper.ts";
@@ -15,6 +16,7 @@ import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
+import { usePickerStart } from "../../../hooks/picker-start.hook.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { useModelStore } from "../../../state/model.state.ts";
@@ -63,6 +65,7 @@ function readNumber(query: string): TNullable<number> {
  * - Everything the user's game has beside what people have names for is on a shelf of its own once the game was asked for it.
  * - The custom models of the project have a shelf of their own, and a button leads to where they are added.
  * - While the archives of the game are out of reach it is said why a model has no picture, with the way to bring them back.
+ * - It goes on with what was typed before it was loaded, and with Enter if that came as well.
  *
  * Escape clears what was typed before it closes anything.
  *
@@ -70,13 +73,13 @@ function readNumber(query: string): TNullable<number> {
  * @returns The rendered browser
  */
 function ModelBrowser(props: IModelBrowserProps): JSX.Element {
-  const { value, shelves: only, onPick, onHold, onCustoms } = props;
+  const { value, shelves: only, ahead, onPick, onHold, onCustoms } = props;
   const inputRef = useRef<HTMLInputElement>(null);
   const names = useModelStore(state => state.names);
   const reach = useGameStore(state => state.game?.archives ?? null);
   const customs = useCustomStore(state => state.customs);
   const shelves = useMemo(() => buildShelves(names, toCustomModels(customs), only), [names, customs, only]);
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useState(ahead?.text ?? "");
   const [chosen, setChosen] = useState<TNullable<string>>(() => isMixed(value) ? null : findShelf(shelves, toModelNumber(value)));
   const [narrowed, setNarrowed] = useState<TNullable<string>>(null);
   // A search goes through some seventeen thousand models. The letters show first, and what they find a moment later.
@@ -87,6 +90,20 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
   const number = readNumber(query);
 
   useEffect(requestModelNames, []);
+
+  /**
+   * @description
+   * Pick what was found first, if anything was. A whole number is the model it names, before every other model whose number only starts with it.
+   */
+  const pickFirst = (): void => {
+    const first = active?.models.find(model => model.id === number)?.id ?? active?.models[0]?.id ?? number;
+
+    if (first !== null) {
+      onPick(first);
+    }
+  };
+
+  usePickerStart(inputRef, ahead, true, pickFirst);
 
   /**
    * @description
@@ -120,14 +137,8 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
       search("");
     }
     else if (isFieldEnter(event) && query !== "" && typed.trim() === query) {
-      // A whole number is the model it names, before every other model whose number only starts with it.
-      const first = active?.models.find(model => model.id === number)?.id ?? active?.models[0]?.id ?? number;
-
       event.preventDefault();
-
-      if (first !== null) {
-        onPick(first);
-      }
+      pickFirst();
     }
     else if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -144,8 +155,8 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
           ref={inputRef}
           autoFocus
           type="search"
-          aria-label="Search models"
-          placeholder="Search by name or number"
+          aria-label={MODEL_SEARCH.label}
+          placeholder={MODEL_SEARCH.placeholder}
           spellCheck={false}
           autoComplete="off"
           value={typed}

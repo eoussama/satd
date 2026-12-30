@@ -154,6 +154,39 @@ test.describe("the parts of the editor that show only once they are opened", () 
     expect(await readTextDraws(page)).toMatchObject([{ name: "a", text: "Hi", font: 3 }]);
   });
 
+  test("have the search of a picker take what is typed before they arrive, which runs no shortcut, and go on with it", async ({ page }) => {
+    const [arriveModels, arriveSprites] = [await holdFile(page, "ModelBrowser"), await holdFile(page, "SpriteShelves")];
+    const picker = page.locator("[data-slot=tool-picker]");
+
+    await openEditor(page);
+    await page.keyboard.type("mm");
+    await page.keyboard.type("bvtsultan");
+    await expect(picker.getByRole("searchbox", { name: "Search models" })).toHaveValue("bvtsultan");
+    await expect(picker.getByText("Loading")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(picker.getByRole("searchbox")).toHaveValue("");
+    await page.keyboard.type("sultan");
+    await page.keyboard.press("Enter");
+    arriveModels();
+    await expect(picker).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await readTextDraws(page)).map(({ preview }) => preview.model)).toEqual([560]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await page.keyboard.type("ss");
+    await page.keyboard.type("beat:");
+    await expect(picker.getByRole("searchbox", { name: "Search sprites" })).toHaveValue("beat:");
+    arriveSprites();
+    await expect(picker.locator("[data-slot=sprite-names]")).toBeVisible();
+    await expect(picker.getByRole("searchbox")).toBeFocused();
+    await page.keyboard.type("cross");
+    await expect(picker.getByRole("searchbox")).toHaveValue("beat:cross");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await readTextDraws(page)).at(-1)?.text).toBe("LD_BEAT:cross");
+  });
+
   test("say that they could not be loaded with no network, and are there once it is back", async ({ page }) => {
     await page.route(SETTINGS_FILE, async route => route.abort());
     await page.route(WORKER_FILE, async route => route.abort());

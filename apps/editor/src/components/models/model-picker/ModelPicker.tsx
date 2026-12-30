@@ -4,11 +4,14 @@ import type { IModelPickerProps } from "../../../core/types/props/model-picker.p
 
 import { ChevronDown } from "lucide-react";
 import { MODELS_PART } from "../../../core/consts/part.const.ts";
+import { MODEL_SEARCH } from "../../../core/consts/picker.const.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
 import { useModelName } from "../../../hooks/model-name.hook.ts";
+import { useTypedAhead } from "../../../hooks/typed-ahead.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
+import SearchDraft from "../../generic/search-draft/SearchDraft.tsx";
 import { Button } from "../../ui/button.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "../../ui/dialog.tsx";
 
@@ -25,6 +28,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 function ModelPicker(props: IModelPickerProps): JSX.Element {
   const { value, title = "Pick a model", shelves, asks = null, onPick } = props;
   const { open, turn, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
+  const [ahead, setAhead] = useTypedAhead(turn);
   const known = useModelName(isMixed(value) ? 0 : value);
   const name = isMixed(value) ? "Mixed" : known ?? "No name";
 
@@ -46,8 +50,11 @@ function ModelPicker(props: IModelPickerProps): JSX.Element {
           key={turn}
           part={MODELS_PART}
           what="The models"
+          standIn={<SearchDraft {...MODEL_SEARCH} ahead={ahead} onChange={setAhead} />}
+          leavesRoom
           props={{
             value,
+            ahead,
             shelves,
             onPick: (model) => {
               setOpen(false);
