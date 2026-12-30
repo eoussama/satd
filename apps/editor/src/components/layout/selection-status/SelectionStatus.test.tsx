@@ -3,9 +3,11 @@ import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
+import { selectUnits, toGroupUnit } from "../../../core/group/unit.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
+import { editNest } from "../../../test/groups.ts";
 import { addSprite } from "../../../test/pointer.ts";
 import SelectionStatus from "./SelectionStatus.tsx";
 
@@ -43,6 +45,15 @@ describe("the selection in the status bar", () => {
     act(() => useViewStore.getState().setScreen({ width: 640, height: 448 }));
 
     expect(screen.getByTitle("Size of the selection, in pixels of the target screen").textContent).toBe("130 × 80 px");
+  });
+
+  it("should say what the one group is called, and how large the frame around it is", () => {
+    editNest({ Card: ["a", "b"] });
+    selectUnits([toGroupUnit("Card")]);
+    render(<SelectionStatus />);
+
+    expect(screen.getByTitle("Selection").textContent).toBe("Card");
+    expect(screen.getByTitle("Size of the selection, in canvas units").textContent).toBe("150 × 50 units");
   });
 
   it("should tell the room of a text, which is what its handles resize", () => {
