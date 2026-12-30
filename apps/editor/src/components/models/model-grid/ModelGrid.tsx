@@ -49,6 +49,8 @@ function ModelGrid(props: IModelGridProps): JSX.Element {
     if (tile !== null && tile !== undefined) {
       goingRef.current = null;
       tile.focus({ preventScroll: true });
+      // Its row is in view in the grid, which itself can be out of view in a window too low for it.
+      tile.scrollIntoView({ block: "nearest" });
     }
   });
 
