@@ -162,11 +162,13 @@ export function carryTool(press: PointerEvent, carried: ICarried): void {
   const following = new AbortController();
   const { signal } = following;
   const scrolls = isScrolling(press);
+  const focused = document.activeElement;
   let isCarrying = false;
 
   /**
    * @description
    * Let go of what is carried. The click that a browser makes of a press that ends where it began is not one of the button then.
+   * A picker that was out of the way is back, and so is the focus, which was lost with what had it there.
    */
   const end = (): void => {
     following.abort();
@@ -181,6 +183,10 @@ export function carryTool(press: PointerEvent, carried: ICarried): void {
       setTimeout(() => window.removeEventListener("click", swallow, true));
       document.documentElement.removeAttribute("data-carrying");
       useToolStore.getState().carry(null);
+
+      if (focused instanceof HTMLElement && (document.activeElement === null || document.activeElement === document.body)) {
+        focused.focus({ preventScroll: true });
+      }
     }
   };
 

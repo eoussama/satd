@@ -205,6 +205,18 @@ describe("carrying a tool onto the canvas", () => {
     expect(useDocumentStore.getState().history.present.state.textdraws[0]?.text).toBe("LD_BEAT:cross");
   });
 
+  it("should give the focus back to what had it before the press when a picker that was out of the way is back", () => {
+    const field = document.body.appendChild(document.createElement("input"));
+
+    field.focus();
+    press({ kind: ETextDrawKind.SPRITE, name: "LD_BEAT:cross", picked: { sprite: "LD_BEAT:cross" } });
+    point("pointermove", 300, 200);
+    field.blur();
+    point("pointerup", 50, 200);
+    expect(document.activeElement).toBe(field);
+    field.remove();
+  });
+
   it("should have a text take what is typed next, and put down the hand and the tool that was taken up", () => {
     useViewStore.getState().toggleHand();
     useToolStore.getState().take(ETextDrawKind.BOX);
