@@ -25,7 +25,7 @@ const NOTES_SHOWN = 3;
  * @description
  * How much of the window the list takes at most, as CSS. In a low one, or one that is zoomed in, three notes would leave no more than a few lines of code.
  */
-const LIST_MAX = "30vh";
+const LIST_MAX = "25vh";
 
 /**
  * @description
