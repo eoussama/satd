@@ -92,6 +92,9 @@ describe("the ids of a prefab, by which its copies know what is in it", () => {
     expect(text()).toContain("id: \"label\"");
     expect(useDocumentStore.getState().selection).toEqual(["label"]);
 
+    // Each of the three was a step of its own, with the pause between them.
+    useDocumentStore.getState().undo();
+    useDocumentStore.getState().undo();
     useDocumentStore.getState().undo();
 
     expect(members()).toEqual(["back back", "label label", "Card Card"]);

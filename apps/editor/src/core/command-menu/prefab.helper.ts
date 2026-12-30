@@ -9,7 +9,7 @@ import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { EMenuMark } from "../enums/menu-mark.enum.ts";
 import { EToolKind } from "../enums/tool-kind.enum.ts";
 import { getGroupPreview } from "../layers/preview.helper.ts";
-import { listMeantOwn, putBackOn, readCopies } from "../prefab/copies.helper.ts";
+import { editPrefab, listMeantOwn, putBackOn, readCopies } from "../prefab/copies.helper.ts";
 import { describeChanges } from "../prefab/describe.helper.ts";
 import { copyPrefab, savePrefab } from "../prefab/file.helper.ts";
 import { importPrefabFiles } from "../prefab/import.helper.ts";
@@ -17,7 +17,6 @@ import { removePrefab, renamePrefab } from "../prefab/manage.helper.ts";
 import { isPlaceable } from "../prefab/own.helper.ts";
 import { listPrefabs } from "../prefab/pick.helper.ts";
 import { addPrefab } from "../prefab/place.helper.ts";
-import { switchProject } from "../project/manage.helper.ts";
 import { toControlPage } from "./control.helper.ts";
 import { remember } from "./library.helper.ts";
 
@@ -71,7 +70,7 @@ function toActions(prefab: IKnownPrefab): ReadonlyArray<IMenuItem> {
   const control = toNameControl(prefab);
 
   return [
-    { ...base, id: `prefab:edit:${id}`, title: `Edit the original of ${name}`, words: `prefab, open, edit ${name}`, problem: id === useProjectStore.getState().id ? "It is open" : null, run: () => void switchProject(id) },
+    { ...base, id: `prefab:edit:${id}`, title: `Edit the original of ${name}`, words: `prefab, open, edit ${name}`, problem: id === useProjectStore.getState().id ? "It is open" : null, run: () => void editPrefab(id) },
     { ...base, id: control.id, title: control.title, value: name, open: () => toControlPage(control) },
     { ...base, id: `prefab:save:${id}`, title: `Save ${name} to a file`, words: "prefab, share, export, tdp", run: () => void savePrefab(prefab) },
     { ...base, id: `prefab:copy:${id}`, title: `Copy ${name} as text`, words: "prefab, share, export, clipboard", run: () => void copyPrefab(prefab) },
