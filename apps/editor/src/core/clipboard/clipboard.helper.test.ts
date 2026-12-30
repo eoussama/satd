@@ -65,6 +65,14 @@ describe("the clipboard", () => {
     vi.unstubAllGlobals();
   });
 
+  it("should say how to paste where the browser lets nobody read the clipboard, before anything was copied in this tab", async () => {
+    clipboard.allows = false;
+    await pasteFromClipboard();
+
+    expect(textdraws()).toHaveLength(3);
+    expect(toasts.toasts.map(toast => toast.description)).toEqual(["The browser does not let SATD read the clipboard. Paste with Ctrl+V."]);
+  });
+
   describe("copying", () => {
     it("should write the selected TextDraws as a project a file could hold, in the order of the document", async () => {
       await copySelection();
@@ -93,18 +101,40 @@ describe("the clipboard", () => {
       expect(textdraws()).toHaveLength(7);
     });
 
-    it("should say which keys paste when the browser does not let it read and nothing was copied in this tab", async () => {
-      vi.resetModules();
-
-      const fresh = await import("./clipboard.helper.ts");
-      const { recordToasts: record } = await import("../../test/toasts.ts");
-      const { toasts: said, stop } = record();
-
+    it("should be what is pasted where the browser lets nobody read the clipboard", async () => {
+      await copySelection();
       clipboard.allows = false;
-      await fresh.pasteFromClipboard();
-      stop();
+      await pasteFromClipboard();
 
-      expect(said).toEqual([expect.objectContaining({ type: "error", description: "The browser did not let the editor read the clipboard. Press Ctrl+V to paste." })]);
+      expect(textdraws()).toHaveLength(5);
+    });
+
+    it("should paste nothing, and say nothing, for whoever leaves the button Safari and Firefox ask with", async () => {
+      await copySelection();
+      clipboard.allows = false;
+      clipboard.hasPermission = false;
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(3);
+      expect(toasts.toasts).toEqual([]);
+    });
+
+    it("should be what is pasted, with nothing asked, where the browser did not let the editor write it", async () => {
+      clipboard.allows = false;
+      clipboard.hasPermission = false;
+      await copySelection();
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(5);
+    });
+
+    it("should be what is pasted in a browser that has no way to read the clipboard, and so asks for nothing", async () => {
+      await copySelection();
+      clipboard.hasPermission = false;
+      Object.assign(navigator.clipboard, { readText: undefined });
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(5);
     });
 
     it("should be pasted by a hand that is quicker than the clipboard", async () => {
