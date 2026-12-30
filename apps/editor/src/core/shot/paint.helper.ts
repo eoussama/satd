@@ -21,6 +21,18 @@ const CHANNELS = 4;
 
 /**
  * @description
+ * How many pixels are read back to see whether the browser gives what was drawn
+ */
+const PROBE = 8;
+
+/**
+ * @description
+ * How far a channel can be from what was drawn. A browser may change a few of them by one, which nobody sees.
+ */
+const NOISE = 1;
+
+/**
+ * @description
  * Fill a screen with squares of two shades, counted from its top left corner
  *
  * @param screen - How large the screen is, in pixels
@@ -45,7 +57,20 @@ function drawCheckerboard(screen: ISize, squares: IShotBackdrop["squares"]): Uin
 
 /**
  * @description
+ * Check if the browser gives back the black that was drawn on a canvas. One that is set to keep sites from knowing it by its graphics,
+ * as Firefox can be, gives stripes in the place of what was drawn, and says nothing of it.
+ *
+ * @param context - The canvas, black in its top left corner
+ * @returns True if it does, false otherwise
+ */
+function givesBack(context: OffscreenCanvasRenderingContext2D): boolean {
+  return context.getImageData(0, 0, PROBE, 1).data.every((value, index) => Math.abs(value - (index % CHANNELS === CHANNELS - 1 ? 0xFF : 0)) <= NOISE);
+}
+
+/**
+ * @description
  * Stretch a picture over a screen, the way the stage lays one behind the TextDraws. Black lies behind what of it is see-through.
+ * A browser that does not give back what is drawn is told of, since the picture would have something else behind the TextDraws.
  *
  * @param screen - How large the screen is, in pixels
  * @param image - The picture
@@ -58,6 +83,7 @@ function drawImage(screen: ISize, image: ImageBitmap): Uint8Array<ArrayBuffer> {
 
   context.fillStyle = "#000000";
   context.fillRect(0, 0, screen.width, screen.height);
+  invariant(givesBack(context), "This browser is set to keep sites from reading pictures, so the one behind the TextDraws cannot be in the export. Take another background, or allow it for this site.");
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
   context.drawImage(image, 0, 0, screen.width, screen.height);
