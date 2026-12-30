@@ -65,6 +65,7 @@ describe("the stage", () => {
 
   it("should open its menu on a right click, and forget where once it is closed", async () => {
     render(<TooltipProvider><Stage /></TooltipProvider>);
+    fireEvent.pointerDown(canvas(), { clientX: 40, clientY: 50, button: 2 });
     fireEvent.contextMenu(canvas(), { clientX: 40, clientY: 50, button: 2 });
 
     expect(screen.getByRole("menuitem", { name: /^Paste/ })).toBeDefined();
