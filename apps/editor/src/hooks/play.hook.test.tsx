@@ -25,7 +25,7 @@ describe("usePlay", () => {
     const { unmount } = render(<StrictMode><Probe /></StrictMode>);
     const host = screen.getByTestId("host");
 
-    expect([...host.querySelectorAll("canvas")].map(canvas => canvas.dataset.layer)).toEqual(["ground", "lines"]);
+    expect([...host.querySelectorAll("canvas")].map(canvas => canvas.dataset.layer)).toEqual(["ground", "lines", "client"]);
 
     unmount();
 
