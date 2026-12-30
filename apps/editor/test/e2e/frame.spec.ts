@@ -99,6 +99,12 @@ test.describe("the frame of the editor", () => {
     });
   }
 
+  test("has every control of its bars and its toolbox on whole pixels", async ({ page }) => {
+    // One between two pixels has its icon and its edges blurred on a screen that is not a sharp one.
+    expect(await page.evaluate(`[...document.querySelectorAll("[data-area=top-bar] button, [data-area=stage-bar] button, [data-area=stage-bar] input")].filter(element => element.getBoundingClientRect().y % 1 !== 0).map(element => element.textContent)`)).toEqual([]);
+    expect(await page.evaluate(`[...document.querySelectorAll("[data-tool]")].map(element => element.getBoundingClientRect()).filter(({ x, y }) => x % 1 !== 0 || y % 1 !== 0).length`)).toBe(0);
+  });
+
   test("has all of it at hand in a window zoomed to four times its size, where the top bar scrolls", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 256 });
 
