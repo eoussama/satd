@@ -124,7 +124,7 @@ export async function readUnits(page: Page): Promise<Array<string>> {
  * @returns The rows
  */
 export function groupRow(page: Page, name: string): Locator {
-  return page.getByRole("treeitem", { name: new RegExp(`^${name} \\d.*, group`) });
+  return page.getByRole("treeitem", { name: new RegExp(`^${name} \\d.*, (?:group|prefab)`) });
 }
 
 /**
