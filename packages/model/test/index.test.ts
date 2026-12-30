@@ -88,6 +88,7 @@ describe("the model", () => {
       "raiseMembers",
       "raiseToTop",
       "readDocument",
+      "readHolders",
       "renameGroup",
       "serializeDocument",
       "settleGroups",
