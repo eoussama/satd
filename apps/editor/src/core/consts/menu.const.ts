@@ -23,7 +23,7 @@ export const MENU_GROUP_TITLES: Readonly<Record<TMenuGroup, string>> = {
   [EMenuGroup.PROJECTS]: "Projects",
   [EMenuGroup.MODELS]: "Add a model preview",
   [EMenuGroup.SPRITES]: "Add a sprite",
-  [EMenuGroup.PREFABS]: "Add a prefab",
+  [EMenuGroup.PREFABS]: "Prefabs",
   [EMenuGroup.GAME]: "Game files and storage",
   [EMenuGroup.SHORTCUTS]: "Shortcuts",
   [EMenuGroup.HELP]: "Help",
