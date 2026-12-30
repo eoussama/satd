@@ -51,7 +51,7 @@ import { listModelItems, listSpriteItems, remember } from "./library.helper.ts";
 import { scoreNames, toSearch } from "./match.helper.ts";
 import { PLAY_CONTROLS, toSelectItem } from "./play.helper.ts";
 import { listChangeItems, listPrefabItems, PREFAB_IMPORT_ITEM } from "./prefab.helper.ts";
-import { listOpenItems, listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONTROL } from "./project.helper.ts";
+import { listOpenItems, listProjectActions, listProjectItems, listSettingsActions, toProjectNameControl } from "./project.helper.ts";
 import { toPropertyControls } from "./property.helper.ts";
 import { describeNothing, filterSections, findItems, findNearest, groupBy, scoreItems, sortItems } from "./search.helper.ts";
 import { CANVAS_CONTROLS, EDITOR_CONTROLS, HUD_CONTROLS, PANEL_CONTROLS, SHARE_CONTROL, VIEW_CONTROLS } from "./setting.helper.ts";
@@ -173,7 +173,7 @@ const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () 
   ...Object.values(PICTURE_CONTROLS),
   REACH_CONTROL,
   AREA_CONTROL,
-  PROJECT_NAME_CONTROL,
+  toProjectNameControl(),
 ]);
 
 /**
@@ -289,7 +289,7 @@ function whole(read: () => ReadonlyArray<IMenuItem>): () => ReadonlyArray<IMenuS
  * The lists everything in the menu is found in
  */
 const LISTS: ReadonlyArray<IMenuList> = [
-  { id: "list:commands", group: EMenuGroup.COMMANDS, title: "Commands", words: "all commands, actions, everything", placeholder: "Search the commands", read: () => sectionByPlace([...listCommandItems(), toControlItem(PROJECT_NAME_CONTROL), ...PROJECT_ITEMS]) },
+  { id: "list:commands", group: EMenuGroup.COMMANDS, title: "Commands", words: "all commands, actions, everything", placeholder: "Search the commands", read: () => sectionByPlace([...listCommandItems(), toControlItem(toProjectNameControl()), ...listProjectActions()]) },
   { id: "list:properties", group: EMenuGroup.PROPERTIES, title: "Properties", words: "selection, inspector", placeholder: "Search the properties", read: whole(() => omitRare(listControlItems(EMenuGroup.PROPERTIES))), empty: "Nothing is selected. The properties are those of the selected TextDraws." },
   { id: "list:textdraws", group: EMenuGroup.TEXTDRAWS, title: "TextDraws", words: "go to, find, select, layers", placeholder: "Search by name or text", read: whole(listTextDrawItems), count: () => listTextDrawItems().length, empty: "The document has no TextDraw yet." },
   { id: "list:groups", group: EMenuGroup.GROUPS, title: "Groups", words: "go to, find, select, layers, folders", placeholder: "Search by name", read: whole(listGroupItems), count: () => listGroupItems().length, empty: "The document has no group yet." },
@@ -350,7 +350,7 @@ function toListItem(list: IMenuList): IMenuItem {
  */
 export const listOwnItems: () => ReadonlyArray<IMenuItem> = remember(readStores, () => [
   ...listCommandItems(),
-  ...PROJECT_ITEMS,
+  ...listProjectActions(),
   ...listControls().map(toControlItem),
   toPictureItem(),
   toSelectItem(),
