@@ -14,7 +14,7 @@ import { describeChanges } from "../prefab/describe.helper.ts";
 import { copyPrefab, savePrefab } from "../prefab/file.helper.ts";
 import { importPrefabFiles } from "../prefab/import.helper.ts";
 import { removePrefab, renamePrefab } from "../prefab/manage.helper.ts";
-import { isPlaceable } from "../prefab/own.helper.ts";
+import { explainUnplaceable } from "../prefab/own.helper.ts";
 import { listPrefabs } from "../prefab/pick.helper.ts";
 import { addPrefab } from "../prefab/place.helper.ts";
 import { toControlPage } from "./control.helper.ts";
@@ -99,7 +99,7 @@ export const listPrefabItems: () => ReadonlyArray<IMenuItem> = remember(
           value: getGroupPreview(textdraws.length),
           mark: { kind: EMenuMark.KIND, textdraw: EToolKind.PREFAB },
           noted: "list:prefabs",
-          problem: isPlaceable(id) ? null : "A prefab cannot be in itself",
+          problem: explainUnplaceable(id),
           run: () => addPrefab(prefab),
           said: () => `Added ${name}`,
         };

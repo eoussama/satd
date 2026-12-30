@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { IDocument } from "@satd/model";
 
 import type { IKnownPrefab } from "../types/prefab.type.ts";
@@ -40,6 +41,21 @@ export function isPlaceable(prefab: string): boolean {
   const { id, prefab: mark } = useProjectStore.getState();
 
   return mark === null || canHold(readPrefabs(), id, prefab);
+}
+
+/**
+ * @description
+ * Tell why no copy of a prefab can stand in the project that is on
+ *
+ * @param prefab - The id of the prefab the copy is of
+ * @returns The reason, in a few words that go after its name, or null when one can
+ */
+export function explainUnplaceable(prefab: string): TNullable<string> {
+  if (isPlaceable(prefab)) {
+    return null;
+  }
+
+  return prefab === useProjectStore.getState().id ? "Cannot be in itself" : "Holds this prefab";
 }
 
 /**
