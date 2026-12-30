@@ -29,14 +29,15 @@ import {
   removeSheetRule,
   toDerivedId,
   tokenizeSheet,
+  writeSheetCopies,
 } from "@satd/dsl";
 import { EMemberKind, toMembers } from "@satd/model";
 import { isSaid, toDocument } from "./document.helper.ts";
 import { createFragment } from "./fragment.helper.ts";
-import { isSameGroups, pairGroups } from "./groups.helper.ts";
+import { isSameNesting, pairGroups } from "./groups.helper.ts";
 import { readIndentUnit } from "./indent.helper.ts";
 import { followSheet, patchSheet, readSheet, toPart } from "./reading.helper.ts";
-import { isAlike, isSameTextDraw } from "./same.helper.ts";
+import { isAlike, isSamePart, isSameTextDraw } from "./same.helper.ts";
 
 
 
@@ -91,6 +92,12 @@ interface IWanted {
 
   /**
    * @description
+   * Whether the rule says that it is a part of a prefab where it is a part of nothing, which it is not to say then
+   */
+  readonly isLoose: boolean;
+
+  /**
+   * @description
    * Whether the closing brace of the rule is missing. The rule is given one while it is written, which does not go into the text:
    * where the brace belongs is for the user to say.
    */
@@ -137,7 +144,7 @@ interface IRuleWritten {
  * @returns The fields, or null when there are none
  */
 function findFields(before: ITextDraw, after: ITextDraw): TNullable<TSheetSetFields> {
-  if (isAlike(before, after)) {
+  if (isAlike(before, after) && isSamePart(before, after)) {
     return null;
   }
 
@@ -148,11 +155,12 @@ function findFields(before: ITextDraw, after: ITextDraw): TNullable<TSheetSetFie
     return typeof value === "object" && value !== null && typeof old === "object" && old !== null ? !isSame(old, value as object) : old !== value;
   })) as Partial<T>;
 
-  const { group: _group, id: _id, name: _name, preview, ...fields } = after;
-  const { group: _around, id: _old, name: _was, preview: known, ...values } = before;
+  const { group: _group, id: _id, name: _name, own, part, preview, ...fields } = after;
+  const { group: _around, id: _old, name: _was, own: _own, part: _part, preview: known, ...values } = before;
   const changed = pick(known, preview);
 
-  return { ...pick(values, fields), ...Object.keys(changed).length > 0 && { preview: changed } };
+  // What is no part of a prefab anymore has to say so as well, though it says nothing of it.
+  return { ...pick(values, fields), ...!isSamePart(before, after) && { part, own }, ...Object.keys(changed).length > 0 && { preview: changed } };
 }
 
 /**
@@ -239,7 +247,8 @@ function writeRule(reading: ISheetReading, group: TNullable<number>, source: str
 
   const [said] = sheet.document.textdraws;
   const changed = said === undefined ? null : findFields(wanted.before ?? said, wanted.textdraw);
-  const fields = wanted.isAstray && (changed?.alignment !== undefined || changed?.font !== undefined) ? { ...changed, textSize: wanted.textdraw.textSize } : changed;
+  const sized = wanted.isAstray && (changed?.alignment !== undefined || changed?.font !== undefined) ? { ...changed, textSize: wanted.textdraw.textSize } : changed;
+  const fields = wanted.isLoose ? { ...sized, part: wanted.textdraw.part, own: wanted.textdraw.own } : sized;
 
   if (said !== undefined && fields !== null) {
     // What the user typed stands under the id the rule has here, for the package to find it by.
@@ -328,8 +337,8 @@ function toOutline(reading: ISheetReading): ISheetOutline {
 
   return {
     rules: reading.rules.map(rule => ({ ...rule, offset: origin, declarations: [] })),
-    // What a group declares is taken out with it when it is taken apart, and that takes no more than where it stands.
-    groups: reading.groups.map(group => ({ ...group, origin, declarations: group.declarations.map(range => ({ ...range, property: null, name: range, values: [] })), rules: [] })),
+    // What a group declares is taken out with it when it is taken apart, and what it says of a prefab is replaced: that takes no more than what stands where.
+    groups: reading.groups.map(group => ({ ...group, origin, declarations: group.declarations.map(line => ({ ...line, name: line, values: [] })), rules: [] })),
     // A named value and the name of the document go above what is grouped around them, and that takes no more than where they stand either.
     definitions: reading.statements.map(range => ({ ...range, name: "", value: null, holds: null })),
     name: null,
@@ -683,6 +692,7 @@ function* writeRules(reading: ISheetReading, change: IChange): Generator<void, T
       writesId: unnamed.has(index),
       typed: isNil(typedIds[index]) || own === undefined || typed === null ? null : typed.source.slice(own.open + 1, own.end - (own.closed ? 1 : 0)),
       isAstray: rules[pairs[index] ?? -1]?.unsaid.includes(`${ESheetProperty.TEXT_SIZE} 0`) === true,
+      isLoose: rules[pairs[index] ?? -1]?.isLoose === true,
       isOpen: old !== null && rules[pairs[index] ?? -1]?.closed === false,
     };
   };
@@ -698,7 +708,7 @@ function* writeRules(reading: ISheetReading, change: IChange): Generator<void, T
   const isSettled = (index: number, textdraw: ITextDraw): boolean => {
     const old = before[pairs[index] ?? -1];
 
-    return old !== undefined && !unnamed.has(index) && isSameTextDraw(old, textdraw);
+    return old !== undefined && !unnamed.has(index) && rules[pairs[index] ?? -1]?.isLoose !== true && isSameTextDraw(old, textdraw);
   };
 
   const work: IWork = { isSettled, reading, textdraws, pairs, staying: findStayingPlaces(pairs, moved), wanted, unit: readIndentUnit(source), changes: [], detached: [] };
@@ -724,6 +734,31 @@ function* writeRules(reading: ISheetReading, change: IChange): Generator<void, T
   return isSaid(next, after)
     ? { reading: { ...next, textdraws: next.textdraws.map((said, index) => isSameTextDraw(said, textdraws[index] ?? said) ? textdraws[index] ?? said : said) }, changes, detached: work.detached }
     : null;
+}
+
+/**
+ * @description
+ * Write what groups say of the prefabs they are copies of, and then what TextDraws changed into the rules. It comes first, since a rule in a copy says which part
+ * of the prefab it is, which means nothing in a group that is none.
+ *
+ * @param reading - What the text says
+ * @param change - The change
+ * @returns The text after that and what was replaced, once the last step is taken, or null when it cannot be written in place
+ */
+function* writeWithCopies(reading: ISheetReading, change: IChange): Generator<void, TNullable<Pick<ISheetWritten, "changes" | "detached" | "reading">>> {
+  const changes = change.after.groups.length === 0 ? [] : writeSheetCopies(reading.source, toOutline(reading), change.after, readIndentUnit(reading.source));
+
+  if (changes.length === 0) {
+    return yield* writeRules(reading, change);
+  }
+
+  const next = followSheet(reading, applySheetChanges(reading.source, changes), changes);
+
+  yield;
+
+  const written = yield* writeRules(next, change);
+
+  return written === null ? null : { ...written, changes: composeSheetChanges(reading.source, changes, written.changes) };
 }
 
 /**
@@ -788,11 +823,11 @@ export function* writeSteps(reading: ISheetReading, before: IDocument, after: ID
     moved: new Set(after.textdraws.flatMap(({ id }, index) => touched.has(id) ? [index] : [])),
   };
   const isInOrder = pairs.length === before.textdraws.length && pairs.every((place, index) => place === index && before.textdraws[place]?.group === after.textdraws[index]?.group);
-  const isArranged = before.groups.length + after.groups.length === 0 || (isInOrder && isSameGroups(before.groups, after.groups));
+  const isArranged = before.groups.length + after.groups.length === 0 || (isInOrder && isSameNesting(before.groups, after.groups));
   let written = null;
 
   if (isArranged) {
-    written = yield* writeRules(reading, change);
+    written = yield* writeWithCopies(reading, change);
   }
   else {
     // The groups and the order are written first, all at once, and then each rule is brought to what it has to say where it stands now.
@@ -805,7 +840,7 @@ export function* writeSteps(reading: ISheetReading, before: IDocument, after: ID
       yield;
 
       const [now] = toDocument(next, before.name, { reading, document: before });
-      const own = yield* writeRules(next, { ...change, before: now.textdraws, pairs: pairs.map((_, index) => index), moved: new Set() });
+      const own = yield* writeWithCopies(next, { ...change, before: now.textdraws, pairs: pairs.map((_, index) => index), moved: new Set() });
 
       written = own === null ? null : { ...own, changes: composeSheetChanges(source, arranged.changes, own.changes) };
     }

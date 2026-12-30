@@ -11,6 +11,7 @@ import { create } from "zustand";
 import { DEFAULT_DOCUMENT_NAME } from "../core/consts/document.const.ts";
 import { keepSelected, listWholeGroups, repairSelection } from "../core/document/selection.helper.ts";
 import { carryGuides } from "../core/guide/keep.helper.ts";
+import { settleCopies } from "../core/prefab/own.helper.ts";
 import { withMembers } from "../core/utils/set.ts";
 
 
@@ -136,7 +137,8 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
      */
     change(label: string, updater: TDocumentUpdater, mergeKey: TNullable<string> = null, selected?: ReadonlyArray<string>, groups?: ReadonlyArray<string>): void {
       const { history } = get();
-      const next = record(history, updater(history.present.state), { label, mergeKey });
+      const { state } = history.present;
+      const next = record(history, settleCopies(state, updater(state)), { label, mergeKey });
 
       leave();
       apply(next, selected, groups);
@@ -181,7 +183,9 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
       const { history } = get();
 
       if (history.gesture !== null) {
-        apply(updateGesture(history, updater(history.gesture.origin.present.state)), selected, groups);
+        const { state } = history.gesture.origin.present;
+
+        apply(updateGesture(history, settleCopies(state, updater(state))), selected, groups);
       }
     },
 

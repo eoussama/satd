@@ -576,7 +576,8 @@ function apply(said: ISheetSaid, reading: ISheetReading): void {
   forgetTraces(fresh);
   carryTraces(renamed);
   carryOpen(groups);
-  take({ reading, document }, reading);
+  // A text can say what no document has, as that two rules are the same part of a copy: it is written then what the document has.
+  take({ reading, document: isSaid(reading, document) ? document : { ...document, textdraws: reading.textdraws } }, reading);
 
   if (picked === null) {
     change(SHEET_STEP, () => document, `sheet-${burst.count}`, selection.map(id => renamed.get(id) ?? id), selectedGroups.flatMap(id => groups.get(id) ?? []));
