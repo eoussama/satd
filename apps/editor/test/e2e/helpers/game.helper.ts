@@ -19,7 +19,7 @@ import { openSettings } from "./project.helper.ts";
  * What the end-to-end tests need of a game: a folder of game files made here from nothing, and the way to hand it
  * to the editor like a user. The files are written by the builders the unit tests use (src/test/game.ts):
  * made-up widths and made-up pictures in the formats the game reads. Nothing of the game's own is in them,
- * or anywhere in the repository.
+ * and no file of the game is anywhere in the repository.
  */
 
 /**
