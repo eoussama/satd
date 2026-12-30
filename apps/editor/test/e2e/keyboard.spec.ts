@@ -118,7 +118,7 @@ test.describe("the editor without a mouse", () => {
 
     const stops = await walk(page);
     const names = stops.map(stop => stop.name);
-    const places = [/^button File/, /^tab Layers/, /^tree Layers/, /^separator Resize layers/, /^tab Untitled/, /^button Code/, /^button Select/, /^application Canvas/, /^input Name/, /^spinbutton Position X/, /^separator Resize properties/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
+    const places = [/^button File/, /^tab Layers/, /^tree Layers/, /^separator Resize layers/, /^button Select/, /^tab Untitled/, /^button Code/, /^application Canvas/, /^input Name/, /^spinbutton Position X/, /^separator Resize properties/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
 
     expect(stops.length).toBeGreaterThan(30);
     expect(places).not.toContain(-1);
@@ -210,8 +210,8 @@ test.describe("the editor without a mouse", () => {
       expect.stringMatching(/^button No issues/),
       expect.stringMatching(/^button File/),
       expect.stringMatching(/^tree Layers/),
-      expect.stringMatching(/^tab Untitled/),
       expect.stringMatching(/^button Select/),
+      expect.stringMatching(/^tab Untitled/),
       expect.stringMatching(/^application Canvas/),
     ]);
 

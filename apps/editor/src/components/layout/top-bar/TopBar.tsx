@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { Redo2, Settings, Undo2 } from "lucide-react";
+import { PanelLeft, PanelRight, Redo2, Settings, Undo2 } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
 import { revealFocused } from "../../../core/utils/reveal.ts";
@@ -17,8 +17,9 @@ import ViewMenu from "../view-menu/ViewMenu.tsx";
 
 /**
  * @description
- * The top bar, along the top of the window. At its start are the editor's logo and name, the File, Edit and View menus, undo and redo.
- * In its middle is the search, which opens the command menu, and at its end the preview, what exports, and the button that opens the settings.
+ * The top bar, along the top of the window. At its start are the editor's logo and name, the File, Edit and View menus,
+ * the button that shows the layers, undo and redo. In its middle is the search, which opens the command menu,
+ * and at its end the button that shows the properties, the preview, what exports, and the button that opens the settings: each panel is shown from the side it is at.
  * The search is in the exact middle of the window, whatever stands at the two ends: they have as much room as each other, and it is never wider than what they leave.
  * In a window narrower than 1024 pixels, as one zoomed to twice its size is, the editor's name, the arrows of the menus and the lines between the groups
  * are left out, and the search gets narrower. In one narrower than 640 pixels the search is an icon, and the bar scrolls sideways
@@ -43,6 +44,10 @@ function TopBar(): JSX.Element {
 
         <Separator orientation="vertical" className="mx-1 max-lg:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
 
+        <CommandButton command={ECommand.TOGGLE_LAYERS} align={ESide.LEFT}>
+          <PanelLeft />
+        </CommandButton>
+
         <CommandButton command={ECommand.UNDO}>
           <Undo2 />
         </CommandButton>
@@ -55,6 +60,10 @@ function TopBar(): JSX.Element {
       <MenuButton />
 
       <div className="flex items-center gap-1.5 justify-self-end *:data-command:text-foreground">
+        <CommandButton command={ECommand.TOGGLE_PROPERTIES} align={ESide.RIGHT}>
+          <PanelRight />
+        </CommandButton>
+
         <PlayButton />
         <ExportMenu />
 

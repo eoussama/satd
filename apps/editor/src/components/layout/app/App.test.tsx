@@ -79,10 +79,10 @@ describe("the app", () => {
     expect(screen.getByRole("main").contains(screen.getByRole("img", { name: "Game screen" }))).toBe(true);
   });
 
-  it("should give the stage the room of a panel that is collapsed from the bar over it", () => {
+  it("should give the stage the room of a panel that is collapsed from the top bar", () => {
     render(<App />);
 
-    const area = screen.getByRole("main").parentElement?.parentElement;
+    const area = screen.getByRole("main").parentElement?.parentElement?.parentElement;
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle layers panel" }));
 
