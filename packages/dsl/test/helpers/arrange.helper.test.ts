@@ -128,6 +128,16 @@ describe("arrangeSheet", () => {
     expect(arrange("", added)?.source).toBe("a {\n}\n\n@group g {\n  b {\n  }\n\n  c {\n  }\n}\n");
   });
 
+  it("should break a line that several new groups share once between two of them, with no blank left at its end", () => {
+    const source = "a { } b { } c { }\n";
+    const { document } = parseSheet(source);
+    const [a, b, c] = document.textdraws.map(({ id }) => id);
+    const outer = groupMembers(groupMembers(document, { groups: [], textdraws: [b!] }, { id: "in", name: "in" }), { groups: ["in"], textdraws: [] }, { id: "out", name: "out" });
+    const target = groupMembers(groupMembers(outer, { groups: [], textdraws: [a!] }, { id: "one", name: "one" }), { groups: [], textdraws: [c!] }, { id: "last", name: "last" });
+
+    expect(arrange(source, target)?.source).toBe("@group one {\n  a { }\n}\n@group out {\n  @group in {\n    b { }\n  }\n}\n@group last {\n  c { }\n}\n");
+  });
+
   it("should give nothing for a text whose braces do not tell what stands where", () => {
     const source = "@group g {\n  a {\n  b { }\n}\nc { }\n";
     const { document } = parseSheet(source);
