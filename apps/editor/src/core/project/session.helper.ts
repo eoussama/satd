@@ -33,6 +33,7 @@ import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageArea } from "../enums/storage-area.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { listPlain } from "../prefab/plain.helper.ts";
 import { listProjects, parseAsideProject, readProject, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { listStorage, readStorage, removeStorage } from "../storage/storage.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
@@ -66,7 +67,7 @@ function readId(value: unknown): TNullable<string> {
  * @description
  * Show a project on a tab of its own, or on the one it has: its document with a history that starts anew,
  * what it has hidden and locked, its target screen, its camera, what its screen shows behind the TextDraws, the color what a player points at takes,
- * its custom models, how it is exported and the text it is written as. What the window has of the one that was on goes with the tab of that one.
+ * its custom models, how it is exported, the text it is written as and, for a prefab, what its copies follow it by. What the window has of the one that was on goes with the tab of that one.
  * A project that says no screen is laid out at the one the settings start a project with, one that says no camera
  * is shown whole, and one that says nothing of what is behind its TextDraws is shown over black.
  * Other windows are kept from editing it. Whoever shows a project that another window may have claims it first.
@@ -103,6 +104,7 @@ export function showProject(id: string, project: IProject, tie: TNullable<IFileT
     useLayersStore.getState().track(null, null);
     useIssuesStore.getState().report([]);
     handBack(new Map());
+    useProjectStore.setState({ prefab: editor.prefab ?? null });
     settle(readProjectMark(), tie === null ? null : toProjectFile(tie));
   }, index);
 
@@ -388,7 +390,7 @@ export async function restoreSession(): Promise<void> {
   shelve(closed.filter(tab => listed.has(tab.id)).map(tab => ({ ...tab, work: null, keptAt: 0 })));
 
   // A browser that broke down before it noted which project was open knows of none: the one that was edited last is the likeliest.
-  const open = id === null ? await findFree(projects) : listed.get(id) ?? null;
+  const open = id === null ? await findFree(listPlain(projects)) : listed.get(id) ?? null;
 
   if (open === null) {
     startProject(isOurs ? id ?? createId() : createId());
