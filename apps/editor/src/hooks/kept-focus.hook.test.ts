@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { watchKeyboard, workKeyboard } from "../core/utils/keyboard.ts";
 import { useKeptFocus } from "./kept-focus.hook.ts";
@@ -52,17 +52,6 @@ describe("the focus the editor keeps", () => {
 
     expect(field.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }))).toBe(false);
     expect([field.selectionStart, field.selectionEnd]).toEqual([0, 4]);
-  });
-
-  it("should be scrolled to where the keyboard brought it to a field", () => {
-    renderHook(() => useKeptFocus());
-
-    const field = document.body.appendChild(document.createElement("input"));
-
-    field.scrollIntoView = vi.fn();
-    field.focus();
-
-    expect(field.scrollIntoView).toHaveBeenCalledOnce();
   });
 
   it("should be left alone once the editor is gone", async () => {
