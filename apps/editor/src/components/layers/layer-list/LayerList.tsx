@@ -1,15 +1,24 @@
 import type { TNullable } from "@eoussama/core";
+import type { IDocument, IMemberKey, TSeverity } from "@satd/model";
+import type { IPoint } from "@satd/viewport";
 import type { JSX, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 
-import type { IDropPlace, IPickMode } from "../../../core/types/layer.type.ts";
+import type { IDropPlace, IListSelection, IPickMode, TLayerRow } from "../../../core/types/layer.type.ts";
 
+import { EMemberKind, listGroupsAround, moveMembers } from "@satd/model";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { LAYER_DRAG_SLOP, LAYER_ROW_HEIGHT } from "../../../core/consts/layers.const.ts";
+import { LAYER_ARROW, LAYER_DRAG_SLOP, LAYER_INDENT, LAYER_INDENT_DEEPEST, LAYER_ROW_HEIGHT } from "../../../core/consts/layers.const.ts";
 import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
-import { findDropPlace, findShownDropPlace, getDragScrollSpeed, moveTextDraws } from "../../../core/layers/reorder.helper.ts";
-import { LAYER_SCOPES, toLayerOrder, toLayerRowId, toLayerRows } from "../../../core/layers/rows.helper.ts";
+import { isSameSelection } from "../../../core/document/selection.helper.ts";
+import { findAround } from "../../../core/group/inside.helper.ts";
+import { withAdded } from "../../../core/group/reach.helper.ts";
+import { findHeld, isSameUnit, selectUnits, toPicked, toSelected, toUnits, toUnitText } from "../../../core/group/unit.helper.ts";
+import { openAroundSelection, setRowOpen } from "../../../core/layers/fold.helper.ts";
+import { findDropPlace, getDragScrollSpeed } from "../../../core/layers/reorder.helper.ts";
+import { getRowIndent, isSameLayer, LAYER_SCOPES, readRowKey, toLayerOrder, toLayerRowId, toLayerRows, toRowUnits, toSelectedRows } from "../../../core/layers/rows.helper.ts";
 import { findStep, pickInList, settleSelection, stepInList } from "../../../core/layers/selection.helper.ts";
 import { keepWithTab } from "../../../core/tabs/keeper.helper.ts";
+import { cn } from "../../../core/utils/cn.ts";
 import { isArrow, isKeyboardWorked, isPointerWorked, workKeyboard } from "../../../core/utils/keyboard.ts";
 import { placeMenu } from "../../../core/utils/menu.ts";
 import { useLayerSearch } from "../../../hooks/layer-search.hook.ts";
@@ -26,6 +35,7 @@ import LayerGroup from "../layer-group/LayerGroup.tsx";
 import LayerMenu from "../layer-menu/LayerMenu.tsx";
 import LayerName from "../layer-name/LayerName.tsx";
 import LayerRow from "../layer-row/LayerRow.tsx";
+import LayerScope from "../layer-scope/LayerScope.tsx";
 import LayerSearch from "../layer-search/LayerSearch.tsx";
 
 
@@ -44,15 +54,15 @@ interface IPress {
 
   /**
    * @description
-   * The id of the TextDraw of the row
+   * The key of the row
    */
-  readonly id: string;
+  readonly key: string;
 
   /**
    * @description
-   * The ids of the TextDraws a drag would carry: the whole selection when the row is of it, the row alone otherwise
+   * What a drag would carry: the whole selection when the row is of it, what the row is of alone otherwise
    */
-  readonly ids: ReadonlyArray<string>;
+  readonly units: ReadonlyArray<IMemberKey>;
 
   /**
    * @description
@@ -82,9 +92,9 @@ interface IDrag {
 
   /**
    * @description
-   * The ids of the TextDraws that are dragged
+   * What is dragged
    */
-  readonly ids: ReadonlyArray<string>;
+  readonly units: ReadonlyArray<IMemberKey>;
 
   /**
    * @description
@@ -95,9 +105,9 @@ interface IDrag {
 
 /**
  * @description
- * What a row of a TextDraw is found by from anything inside it
+ * What a row of a TextDraw or of a group is found by from anything inside it
  */
-const ROW = "[data-layer]";
+const ROW = "[data-row]";
 
 /**
  * @description
@@ -107,35 +117,94 @@ const NOT_ROW = "[data-row-action], input";
 
 /**
  * @description
- * Find the id of the TextDraw whose row something is in
+ * Find the key of the row something is in
  *
  * @param target - What an event happened on
- * @returns The id, or null when it happened on no row, or on a mark or the field of one
+ * @returns The key, or null when it happened on no row, or on a mark or the field of one
  */
 function findRow(target: EventTarget): TNullable<string> {
   if (!(target instanceof Element) || target.closest(NOT_ROW) !== null) {
     return null;
   }
 
-  return target.closest<HTMLElement>(ROW)?.dataset.layer ?? null;
+  return target.closest<HTMLElement>(ROW)?.dataset.row ?? null;
+}
+
+/**
+ * @description
+ * How far the name of a row is from the left of its icon, in CSS pixels
+ */
+const LAYER_NAME = 20;
+
+/**
+ * @description
+ * Check if a drop would give anything it carries the other scope. A group that stands in the scope it is dropped in has nothing changed in it.
+ *
+ * @param document - The document
+ * @param units - What is dragged
+ * @param place - Where it would go
+ * @returns True if it would, false otherwise
+ */
+function isCrossing(document: IDocument, units: ReadonlyArray<IMemberKey>, place: IDropPlace): boolean {
+  const own = new Map(document.textdraws.map(({ id, scope }) => [id, scope]));
+
+  return units.some(unit => !toSelected(document, [unit]).selection.some(id => own.get(id) === place.target.scope));
+}
+
+/**
+ * @description
+ * Check if two places a drag would drop at are the same one
+ *
+ * @param first - A place, or null for none
+ * @param second - Another one
+ * @returns True if they are, false otherwise
+ */
+function isSamePlace(first: TNullable<IDropPlace>, second: TNullable<IDropPlace>): boolean {
+  if (first === null || second === null) {
+    return first === second;
+  }
+
+  return first.gap === second.gap
+    && first.depth === second.depth
+    && first.into === second.into
+    && first.target.scope === second.target.scope
+    && first.target.group === second.target.group
+    && isSameUnit(first.target.above, second.target.above);
+}
+
+/**
+ * @description
+ * Find the worst issue of some TextDraws
+ *
+ * @param ids - The ids of the TextDraws
+ * @param severities - The worst severity of each TextDraw that has an issue
+ * @returns How much it matters, or null when none of them has one
+ */
+function findWorst(ids: ReadonlyArray<string>, severities: ReadonlyMap<string, TSeverity>): TNullable<TSeverity> {
+  return severities.size === 0 ? null : ids.reduce<TNullable<TSeverity>>((worst, id) => (severities.get(id) ?? -1) > (worst ?? -1) ? severities.get(id) ?? null : worst, null);
 }
 
 /**
  * @description
  * The list of layers: the TextDraws of the document as the game stacks them, a player's own over the global ones,
- * and in each scope the one drawn over the others first.
+ * and in each scope the one drawn over the others first. A group is one row, with what is in it in rows of their own under it while it is open.
+ * One that holds TextDraws of both scopes has a row under each.
  *
  * - A click selects a row. With Shift it stretches the selection from the row clicked before, and with Control or Command
  *   it adds the row or takes it out. The arrow keys, Home, End and the page keys move through the list, and stretch the selection with Shift.
  *   With Control or Command they go to a row and leave the selection as it is, and the space bar adds the row they are on or takes it out.
  *   That is so for whoever came to the list with the keyboard. After a click the arrow keys and the space bar are those of the canvas:
  *   they nudge what was clicked, and pan.
- * - A double click on a row renames its TextDraw, as F2 does, and a right click opens the menu of what can be done with the selection.
+ * - The arrow of a group opens it and closes it. So does the arrow key to the right, which goes to the first row in it once it is open,
+ *   and the one to the left, which goes from what is in a group to the row of the group. A group is opened as well when something in it is selected elsewhere.
+ * - A double click on a row renames its TextDraw or its group, as F2 does, and a right click opens the menu of what can be done with the selection.
  * - A drag moves the rows it carries, all the selected ones when it starts on one of them, to where the line shows,
- *   as one step. Dropped in the other scope they take that scope, which the line says before the drop. Escape gives the drag up.
+ *   as one step: within a group, out of it or into another. The line is indented by the groups it is in, which how far across the pointer is tells
+ *   under the last row of a group. Over the middle of a closed group it goes into that, which is framed then.
+ *   Dropped in the other scope they take that scope, which the line says before the drop. Escape gives the drag up.
  *   The list scrolls under a drag that is held near its top or its bottom, faster the longer it is held there.
- * - The row the pointer is over is told to the canvas, which frames its TextDraw.
- * - Over the list is a search. While something is searched for only what is found shows, under the scope each is of, and the list works on that as it does
+ * - The row the pointer is over is told to the canvas, which frames its TextDraw or its group.
+ * - Over the list is a search. While something is searched for only what is found shows, under the scope and in the groups each is of, and the list works on that as it does
  *   on all of it: a range is one of what shows, and what is dropped between two rows lands between those two. What is selected stays selected, in view or not,
  *   and the TextDraw that is being renamed shows whether it is found or not. Enter selects the row the keyboard went to.
  *
@@ -143,52 +212,80 @@ function findRow(target: EventTarget): TNullable<string> {
  * The list is one stop of the Tab key, and welcomes the shortcuts of the editor: Delete deletes what is selected in it.
  * The keyboard shows on the row it is on, and around the whole list while it is on none.
  * Each project that is open has the list scrolled to where it was left.
- * The field a TextDraw is renamed in lies over its row and beside the list, since an option of a list holds no field.
+ * To a screen reader it is a tree, which says how deep each row is and whether a group is open.
+ * The field a row is renamed in lies over it and beside the tree, since an item of a tree holds no field.
  *
  * @returns The rendered list, or what stands in for it while the document has no TextDraw
  */
 function LayerList(): JSX.Element {
-  const textdraws = useSettledDocument(state => state.history.present.state.textdraws);
+  const design = useSettledDocument(state => state.history.present.state);
   const selection = useSettledDocument(state => state.selection);
+  const selectedGroups = useSettledDocument(state => state.selectedGroups);
   const severities = useIssuesStore(state => state.severities);
   const renaming = useLayersStore(state => state.renaming);
   const anchor = useLayersStore(state => state.anchor);
   const active = useLayersStore(state => state.active);
   const roamed = useLayersStore(state => state.roamed);
   const project = useProjectStore(state => state.id);
-  const { search, found } = useLayerSearch(textdraws);
-  const shown = useMemo(() => found === null || renaming === null || found.has(renaming) ? found : new Set([...found, renaming]), [found, renaming]);
-  const rows = useMemo(() => toLayerRows(textdraws, shown), [textdraws, shown]);
+  const opened = useLayersStore(state => state.opened.get(project));
+  const shut = useLayersStore(state => state.shut);
+  const { search, found } = useLayerSearch(design);
+  const shown = useMemo(() => {
+    const unit = renaming === null ? null : readRowKey(renaming);
+
+    if (found === null || unit === null) {
+      return found;
+    }
+
+    return unit.kind === EMemberKind.GROUP ? { ...found, groups: new Set([...found.groups, unit.id]) } : { ...found, textdraws: new Set([...found.textdraws, unit.id]) };
+  }, [found, renaming]);
+  const rows = useMemo(() => toLayerRows(design, { found: shown, opened, shut }), [design, shown, opened, shut]);
   const order = useMemo(() => toLayerOrder(rows), [rows]);
-  const selected = useMemo(() => new Set(selection), [selection]);
+  const units = useMemo(() => toUnits(design, { selection, selectedGroups }), [design, selection, selectedGroups]);
+  const picked = useMemo(() => toSelectedRows(units, order), [units, order]);
+  const selected = useMemo(() => new Set(picked), [picked]);
+  const held = useMemo(() => findHeld(design, selectedGroups), [design, selectedGroups]);
   const { ref, window, height, reveal, restore } = useVirtualList<HTMLDivElement>(rows.length, LAYER_ROW_HEIGHT);
   const [drag, setDrag] = useState<TNullable<IDrag>>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<TNullable<IPress>>(null);
   const dragRef = useRef<TNullable<IDrag>>(null);
-  const pointerRef = useRef<TNullable<number>>(null);
+  const pointerRef = useRef<TNullable<IPoint>>(null);
   const revealedRef = useRef<TNullable<string>>(null);
   const keptRef = useRef<TNullable<number>>(null);
   const pointedRef = useRef<TNullable<string>>(null);
   const searchedRef = useRef({ project, search });
-  const settled = settleSelection(order, { selection, anchor, active, roamed });
+  const pickedRef = useRef<TNullable<{ readonly project: string; readonly units: typeof units }>>(null);
+  const settled = settleSelection(order, { selection: picked, anchor, active, roamed: roamed === selection ? picked : null });
   const current = settled.active;
-  const currentIndex = current === null ? -1 : rows.findIndex(row => row.type === "textdraw" && row.textdraw.id === current);
-  const renamingIndex = renaming === null ? -1 : rows.findIndex(row => row.type === "textdraw" && row.textdraw.id === renaming);
-  const globalHead = rows.findIndex((row, index) => index > 0 && row.type === "group");
-  const dragged = useMemo(() => new Set(drag?.ids), [drag]);
+  const findIndex = (key: TNullable<string>): number => key === null ? -1 : rows.findIndex(row => row.type !== "scope" && row.key === key);
+  const currentIndex = findIndex(current);
+  const currentRow = rows[currentIndex];
+  const renamingIndex = findIndex(renaming);
+  const dragged = useMemo(() => new Set(drag?.units.map(toUnitText)), [drag]);
   const dragging = drag !== null;
 
   // The rows in view, under the scope each is of.
-  const groups = LAYER_SCOPES.map((scope) => {
-    const head = rows.find(row => row.type === "group" && row.scope === scope);
-    const items = rows.slice(window.start, window.end).map((row, offset) => ({ row, index: window.start + offset })).filter(({ row }) => (row.type === "group" ? row.scope : row.textdraw.scope) === scope);
+  const scopes = LAYER_SCOPES.map((scope) => {
+    const head = rows.find(row => row.type === "scope" && row.scope === scope);
+    const items = rows.slice(window.start, window.end).map((row, offset) => ({ row, index: window.start + offset })).filter(({ row }) => row.scope === scope);
 
-    return { scope, count: head?.type === "group" ? head.count : 0, items };
+    return { scope, count: head?.type === "scope" ? head.count : 0, items };
   }).filter(({ items }) => items.length > 0);
 
-  const renamed = renaming === null ? undefined : rows.slice(window.start, window.end).find(row => row.type === "textdraw" && row.textdraw.id === renaming);
-  const crossing = drag?.place != null && textdraws.some(textdraw => dragged.has(textdraw.id) && textdraw.scope !== drag.place?.target.scope);
+  const renamed = rows.slice(window.start, window.end).find(row => row.type !== "scope" && row.key === renaming);
+  const crossing = drag?.place != null && isCrossing(design, drag.units, drag.place);
+
+  // Something that is selected elsewhere shows here, in whatever groups it is. Where the project is another one, it was selected there before.
+  useLayoutEffect(() => {
+    const before = pickedRef.current;
+
+    pickedRef.current = { project, units };
+
+    if (before === null || (before.project === project && before.units !== units && !isSameSelection(before.units.map(toUnitText), units.map(toUnitText)))) {
+      openAroundSelection();
+    }
+  }, [project, units]);
 
   // Where the list is scrolled to goes with the tab of the project, and is had back in the render that has the rows of that again.
   // The row the keyboard is on is where it was left then, in view or not.
@@ -211,10 +308,10 @@ function LayerList(): JSX.Element {
   // was picked elsewhere, as a new TextDraw is. A row that is in view already moves nothing, and neither does the same row
   // at another place of the list.
   useEffect(() => {
-    if (current !== revealedRef.current) {
+    if (current !== revealedRef.current && (current === null || currentIndex !== -1)) {
       revealedRef.current = current;
 
-      if (currentIndex !== -1) {
+      if (current !== null) {
         reveal(currentIndex);
       }
     }
@@ -241,10 +338,10 @@ function LayerList(): JSX.Element {
 
   // A row can go from under a pointer that rests, as while something is searched for, and nothing tells the canvas then to frame its TextDraw no longer.
   useEffect(() => {
-    const { id, hover } = useHoverStore.getState();
+    const { group, hover, id } = useHoverStore.getState();
 
     if (pointedRef.current !== null && !order.includes(pointedRef.current)) {
-      if (id === pointedRef.current) {
+      if ([id, group].includes(readRowKey(pointedRef.current).id)) {
         hover(null);
       }
 
@@ -252,7 +349,7 @@ function LayerList(): JSX.Element {
     }
   }, [order]);
 
-  // A TextDraw is renamed where its row is, which can be out of view.
+  // A name is typed where its row is, which can be out of view.
   useLayoutEffect(() => {
     if (renamingIndex !== -1) {
       reveal(renamingIndex);
@@ -263,13 +360,17 @@ function LayerList(): JSX.Element {
    * @description
    * Find where the rows a drag carries would drop
    *
-   * @param ids - The ids of the TextDraws that are dragged
-   * @param gap - The gap between two rows the pointer is nearest to: the number of rows above it
-   * @returns Where they would go, or null when that is nowhere else
+   * @param units - What is dragged
+   * @param pointer - Where the pointer is in the window, in CSS pixels
+   * @param scroller - What scrolls the list
+   * @returns Where it would go, or null when that is nowhere else
    */
-  const findPlace = useCallback((ids: ReadonlyArray<string>, gap: number): TNullable<IDropPlace> => {
-    return shown === null ? findDropPlace(rows, ids, gap) : findShownDropPlace(textdraws, rows, ids, gap);
-  }, [textdraws, rows, shown]);
+  const findPlace = useCallback((units: ReadonlyArray<IMemberKey>, pointer: IPoint, scroller: HTMLElement): TNullable<IDropPlace> => {
+    const bounds = scroller.getBoundingClientRect();
+    const point = { row: (pointer.y - bounds.top + scroller.scrollTop) / LAYER_ROW_HEIGHT, level: (pointer.x - bounds.left - LAYER_ARROW) / LAYER_INDENT };
+
+    return findDropPlace(design, rows, units, point, shown !== null);
+  }, [design, rows, shown]);
 
   /**
    * @description
@@ -285,14 +386,17 @@ function LayerList(): JSX.Element {
    * @description
    * Take what a pick leaves selected, and the rows the next pick counts from
    *
-   * @param next - What is selected after the pick
-   * @param next.selection - The ids of the selected rows
-   * @param next.anchor - The id of the row a range is stretched from
-   * @param next.active - The id of the row the arrow keys move from
+   * @param next - The rows that are selected after the pick, that a range is stretched from and that the arrow keys move from
    * @param stays - Whether the keyboard stays on the active row though it is not selected
+   * @param added - The key of the row that was added to what was selected, or null when none was: a group around it, or in it, is let go of for it
    */
-  const apply = (next: { selection: ReadonlyArray<string>; anchor: TNullable<string>; active: TNullable<string> }, stays: boolean = false): void => {
-    useDocumentStore.getState().select(next.selection);
+  const apply = (next: IListSelection, stays: boolean = false, added: TNullable<string> = null): void => {
+    if (next.selection !== picked) {
+      const rest = toRowUnits(next.selection);
+
+      selectUnits(added === null ? rest : withAdded(design, rest, readRowKey(added)));
+    }
+
     useLayersStore.getState().track(next.anchor, next.active, stays ? useDocumentStore.getState().selection : null);
   };
 
@@ -300,11 +404,23 @@ function LayerList(): JSX.Element {
    * @description
    * Pick a row, the way lists select
    *
-   * @param id - The id of the TextDraw of the row
+   * @param key - The key of the row
    * @param mode - What the keys held with the pick ask for
+   * @param stays - Whether the keyboard stays on the row though it is not selected
    */
-  const pick = (id: string, mode: IPickMode): void => {
-    apply(pickInList(order, settled, id, mode));
+  const pick = (key: string, mode: IPickMode, stays: boolean = false): void => {
+    const next = pickInList(order, settled, key, mode);
+
+    if (!mode.toggle || mode.range) {
+      apply(next, stays);
+    }
+    else if (selected.has(key)) {
+      // A group that is under both scopes is let go of by either of its rows.
+      apply({ ...next, selection: picked.filter(row => !isSameLayer(row, key)) }, stays);
+    }
+    else {
+      apply(next, stays, key);
+    }
   };
 
   /**
@@ -315,7 +431,7 @@ function LayerList(): JSX.Element {
    */
   const track = useCallback((next: TNullable<IDrag>): void => {
     const previous = dragRef.current;
-    const same = previous?.place?.gap === next?.place?.gap && previous?.place?.target.scope === next?.place?.target.scope && previous?.place?.target.above === next?.place?.target.above;
+    const same = isSamePlace(previous?.place ?? null, next?.place ?? null);
 
     dragRef.current = next;
 
@@ -349,7 +465,7 @@ function LayerList(): JSX.Element {
 
       if (scroller !== null && press !== null && pointer !== null) {
         const bounds = scroller.getBoundingClientRect();
-        const speed = getDragScrollSpeed(pointer, bounds.top, bounds.bottom, since === null ? 0 : now - since);
+        const speed = getDragScrollSpeed(pointer.y, bounds.top, bounds.bottom, since === null ? 0 : now - since);
 
         // The pixels of a frame are whole: what is left of them is carried to the next, so that a slow scroll still moves.
         carried = speed === 0 ? 0 : carried + speed * (now - (last ?? now)) / 1000;
@@ -362,7 +478,7 @@ function LayerList(): JSX.Element {
         scroller.scrollTop = before + pixels;
 
         if (scroller.scrollTop !== before) {
-          track({ ids: press.ids, place: findPlace(press.ids, (pointer - bounds.top + scroller.scrollTop) / LAYER_ROW_HEIGHT) });
+          track({ units: press.units, place: findPlace(press.units, pointer, scroller) });
         }
       }
 
@@ -396,13 +512,15 @@ function LayerList(): JSX.Element {
 
     // A field that is being typed in is left first, so that what was typed goes to the TextDraws it was typed for
     // and not to the ones this press selects.
-    if (document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement) {
-      document.activeElement.blur();
+    const { activeElement } = document;
+
+    if (activeElement instanceof HTMLInputElement || activeElement instanceof HTMLTextAreaElement) {
+      activeElement.blur();
     }
 
-    const id = findRow(event.target);
+    const key = findRow(event.target);
 
-    if (id === null) {
+    if (key === null) {
       apply({ selection: [], anchor: null, active: null });
 
       return;
@@ -410,16 +528,16 @@ function LayerList(): JSX.Element {
 
     const mode = { range: event.shiftKey, toggle: event.ctrlKey || event.metaKey };
     const plain = !mode.range && !mode.toggle;
-    const deferred = plain && selected.has(id) && selection.length > 1;
+    const deferred = plain && selected.has(key) && units.length > 1;
 
     if (!deferred) {
-      pick(id, mode);
+      pick(key, mode);
     }
 
     pressRef.current = {
       pointer: event.pointerId,
-      id,
-      ids: plain && selected.has(id) ? order.filter(other => selected.has(other)) : [id],
+      key,
+      units: plain && selected.has(key) ? units : [readRowKey(key)],
       x: event.clientX,
       y: event.clientY,
       deferred,
@@ -462,14 +580,12 @@ function LayerList(): JSX.Element {
       return;
     }
 
-    const bounds = scroller.getBoundingClientRect();
-
     if (dragRef.current === null) {
       scroller.setPointerCapture?.(event.pointerId);
     }
 
-    pointerRef.current = event.clientY;
-    track({ ids: press.ids, place: findPlace(press.ids, (event.clientY - bounds.top + scroller.scrollTop) / LAYER_ROW_HEIGHT) });
+    pointerRef.current = { x: event.clientX, y: event.clientY };
+    track({ units: press.units, place: findPlace(press.units, pointerRef.current, scroller) });
   };
 
   /**
@@ -493,7 +609,7 @@ function LayerList(): JSX.Element {
 
     if (dropped === null) {
       if (press.deferred) {
-        pick(press.id, { range: false, toggle: false });
+        pick(press.key, { range: false, toggle: false });
       }
 
       return;
@@ -501,16 +617,41 @@ function LayerList(): JSX.Element {
 
     if (dropped.place !== null) {
       const { target } = dropped.place;
-      const moves = useDocumentStore.getState().history.present.state.textdraws.some(textdraw => dropped.ids.includes(textdraw.id) && textdraw.scope !== target.scope);
-      const label = moves ? `Move to ${SCOPE_TITLES[target.scope].toLowerCase()}` : "Reorder";
+      const { change, history } = useDocumentStore.getState();
+      const { state } = history.present;
+      const isRegrouped = dropped.units.some(unit => findAround(state, unit) !== target.group);
+      const label = isCrossing(state, dropped.units, dropped.place) ? `Move to ${SCOPE_TITLES[target.scope].toLowerCase()}` : !isRegrouped ? "Reorder" : target.group === null ? "Move out of the group" : "Move into the group";
 
-      useDocumentStore.getState().change(label, document => moveTextDraws(document, dropped.ids, target));
+      change(label, before => moveMembers(before, toPicked(dropped.units), target));
+      // What went into a closed group shows where it went.
+      openAroundSelection();
     }
   };
 
   /**
    * @description
-   * Move through the list with the arrow keys, Home, End and the page keys, add the row the keyboard is on or take it out with the space bar,
+   * Do what an arrow key to the side does in any tree: open a group, or go to the first row in it when it is open, and close it,
+   * or go to the row of the group around when it is closed or no group
+   *
+   * @param row - The row the keyboard is on
+   * @param isInto - Whether the arrow points into the tree, which is to the right
+   */
+  const turn = (row: Exclude<TLayerRow, { readonly type: "scope" }>, isInto: boolean): void => {
+    const isOpen = row.type === "group" && row.isOpen;
+    const next = isInto ? rows[currentIndex + 1] : rows.slice(0, currentIndex).findLast(other => other.type === "group" && other.depth === row.depth - 1);
+
+    if (row.type === "group" && isOpen !== isInto) {
+      setRowOpen(row, isInto);
+    }
+    else if (next !== undefined && next.type !== "scope" && (isOpen || !isInto)) {
+      pick(next.key, { range: false, toggle: false });
+    }
+  };
+
+  /**
+   * @description
+   * Move through the list with the arrow keys, Home, End and the page keys, open and close a group and go into it and out of it with those to the sides,
+   * add the row the keyboard is on or take it out with the space bar,
    * select it with Enter where it was only gone to, and give a drag up on Escape. For whoever came to the list with a click the space bar is the hand of the canvas, and the arrow keys
    * nudge and resize what is selected, as they do there. While nothing is, there is nothing to nudge, and they begin to go through the list.
    *
@@ -544,6 +685,10 @@ function LayerList(): JSX.Element {
 
       apply(stepInList(order, settled, step, event.shiftKey));
     }
+    else if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && !event.altKey && !mod && !event.shiftKey && currentRow !== undefined && currentRow.type !== "scope") {
+      event.preventDefault();
+      turn(currentRow, event.key === "ArrowRight");
+    }
     else if (event.key === "Enter" && !event.altKey && !mod && !event.shiftKey && currentIndex !== -1 && current !== null && !selected.has(current)) {
       event.preventDefault();
       pick(current, { range: false, toggle: false });
@@ -551,7 +696,7 @@ function LayerList(): JSX.Element {
     else if (event.key === " " && !event.altKey && current !== null && isKeyboardWorked()) {
       event.preventDefault();
       event.stopPropagation();
-      apply(pickInList(order, settled, current, { range: event.shiftKey, toggle: !event.shiftKey }), true);
+      pick(current, { range: event.shiftKey, toggle: !event.shiftKey }, true);
     }
   };
 
@@ -591,15 +736,15 @@ function LayerList(): JSX.Element {
 
   /**
    * @description
-   * Rename the TextDraw whose row is double clicked
+   * Rename the TextDraw or the group whose row is double clicked
    *
    * @param event - The double click
    */
   const onDoubleClick = (event: MouseEvent<HTMLDivElement>): void => {
-    const id = findRow(event.target);
+    const key = findRow(event.target);
 
-    if (id !== null) {
-      useLayersStore.getState().rename(id);
+    if (key !== null) {
+      useLayersStore.getState().rename(key);
     }
   };
 
@@ -612,17 +757,17 @@ function LayerList(): JSX.Element {
    * @param event - The right click, before the menu hears of it
    */
   const onContextMenuCapture = (event: MouseEvent<HTMLDivElement>): void => {
-    const id = findRow(event.target);
+    const key = findRow(event.target);
     const bounds = (current === null ? null : document.getElementById(toLayerRowId(current)))?.getBoundingClientRect();
 
     if (bounds !== undefined && placeMenu(event.nativeEvent, { x: bounds.x + LAYER_ROW_HEIGHT, y: bounds.bottom })) {
       return;
     }
 
-    if (id !== null && !selected.has(id)) {
-      pick(id, { range: false, toggle: false });
+    if (key !== null && !selected.has(key)) {
+      pick(key, { range: false, toggle: false });
     }
-    else if (id === null && selection.length === 0) {
+    else if (key === null && selection.length === 0) {
       event.preventDefault();
       event.stopPropagation();
     }
@@ -630,18 +775,20 @@ function LayerList(): JSX.Element {
 
   /**
    * @description
-   * Tell the canvas which TextDraw the pointer is over in the list
+   * Tell the canvas which TextDraw or which group the pointer is over in the list
    *
-   * @param id - The id of the TextDraw, or null when the pointer is over none
+   * @param key - The key of its row, or null when the pointer is over none
    */
-  const point = (id: TNullable<string>): void => {
-    pointedRef.current = id;
-    useHoverStore.getState().hover(id);
+  const point = (key: TNullable<string>): void => {
+    const unit = key === null ? null : readRowKey(key);
+
+    pointedRef.current = key;
+    useHoverStore.getState().hover(unit?.kind === EMemberKind.TEXTDRAW ? unit.id : null, unit?.kind === EMemberKind.GROUP ? unit.id : null);
   };
 
   /**
    * @description
-   * Close the field a TextDraw is renamed in. Closed from the keyboard, it hands the focus back to the list.
+   * Close the field a row is renamed in. Closed from the keyboard, it hands the focus back to the list.
    *
    * @param left - Whether the field was left for something else
    */
@@ -653,7 +800,7 @@ function LayerList(): JSX.Element {
     }
   }, []);
 
-  if (textdraws.length === 0 && search === "") {
+  if (design.textdraws.length === 0 && search === "") {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 px-6 text-center text-xs text-muted-foreground">
         <p className="font-medium text-foreground">No TextDraws yet</p>
@@ -662,7 +809,7 @@ function LayerList(): JSX.Element {
     );
   }
 
-  const finder = <LayerSearch search={search} found={found === null ? null : found.size} onSearch={onSearch} onEnter={onEnter} />;
+  const finder = <LayerSearch search={search} found={found === null ? null : found.textdraws.size + found.groups.size} onSearch={onSearch} onEnter={onEnter} />;
 
   if (rows.length === 0) {
     return (
@@ -688,12 +835,12 @@ function LayerList(): JSX.Element {
               ref={ref}
               data-area-start=""
               data-dragging={drag === null ? undefined : ""}
-              className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto data-dragging:cursor-grabbing in-data-keyboard:has-[[role=listbox]:focus:not([aria-activedescendant])]:[outline:2px_solid_var(--ring)] -outline-offset-2"
+              className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto data-dragging:cursor-grabbing in-data-keyboard:has-[[role=tree]:focus:not([aria-activedescendant])]:[outline:2px_solid_var(--ring)] -outline-offset-2"
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerCancel}
-              onPointerOver={event => point(event.target instanceof Element ? event.target.closest<HTMLElement>(ROW)?.dataset.layer ?? null : null)}
+              onPointerOver={event => point(event.target instanceof Element ? event.target.closest<HTMLElement>(ROW)?.dataset.row ?? null : null)}
               onPointerLeave={() => point(null)}
               onDoubleClick={onDoubleClick}
               onContextMenuCapture={onContextMenuCapture}
@@ -702,7 +849,7 @@ function LayerList(): JSX.Element {
         >
           <div
             ref={listRef}
-            role="listbox"
+            role="tree"
             aria-label="Layers"
             aria-multiselectable="true"
             aria-activedescendant={current === null || currentIndex === -1 ? undefined : toLayerRowId(current)}
@@ -714,42 +861,72 @@ function LayerList(): JSX.Element {
             onKeyDown={onKeyDown}
             onFocus={() => currentIndex !== -1 && isKeyboardWorked() && reveal(currentIndex)}
           >
-            {groups.map(({ scope, count, items }) => (
+            {scopes.map(({ scope, count, items }) => (
               <div key={scope} role="group" aria-label={`${SCOPE_TITLES[scope]}, ${count} of ${SCOPE_LIMITS[scope]}`}>
-                {items.map(({ row, index }) => row.type === "group"
-                  ? <LayerGroup key="group" scope={row.scope} count={row.count} top={index * LAYER_ROW_HEIGHT} />
-                  : (
-                      <LayerRow
-                        key={row.textdraw.id}
-                        textdraw={row.textdraw}
-                        top={index * LAYER_ROW_HEIGHT}
-                        position={globalHead !== -1 && index > globalHead ? index - 1 : index}
-                        count={order.length}
-                        selected={selected.has(row.textdraw.id)}
-                        active={row.textdraw.id === current}
-                        severity={severities.get(row.textdraw.id) ?? null}
-                        renaming={row.textdraw.id === renaming}
-                        dragged={dragged.has(row.textdraw.id)}
-                      />
-                    ))}
+                {items.map(({ row, index }) => {
+                  if (row.type === "scope") {
+                    return <LayerScope key="scope" scope={row.scope} count={row.count} top={index * LAYER_ROW_HEIGHT} />;
+                  }
+
+                  const shared = {
+                    top: index * LAYER_ROW_HEIGHT,
+                    selected: selected.has(row.key),
+                    active: row.key === current,
+                    renaming: row.key === renaming,
+                    dragged: dragged.has(toUnitText(readRowKey(row.key))),
+                  };
+
+                  return row.type === "group"
+                    ? (
+                        <LayerGroup
+                          key={row.key}
+                          row={row}
+                          within={listGroupsAround(design, row.group.group).some(id => selectedGroups.includes(id))}
+                          severity={row.isOpen ? null : findWorst(row.textdraws, severities)}
+                          {...shared}
+                        />
+                      )
+                    : (
+                        <LayerRow
+                          key={row.key}
+                          textdraw={row.textdraw}
+                          depth={row.depth}
+                          position={row.position}
+                          count={row.count}
+                          within={held.has(row.textdraw.id)}
+                          severity={severities.get(row.textdraw.id) ?? null}
+                          {...shared}
+                        />
+                      );
+                })}
               </div>
             ))}
           </div>
 
-          {renamed?.type === "textdraw" && (
-            <div data-slot="layer-rename" className="absolute inset-x-0 z-10 flex h-7 items-center pr-13.5 pl-12.5 text-xs" style={{ top: rows.indexOf(renamed) * LAYER_ROW_HEIGHT }}>
-              <LayerName key={renamed.textdraw.id} id={renamed.textdraw.id} name={renamed.textdraw.name} onClose={onRenamed} />
+          {renamed !== undefined && renamed.type !== "scope" && (
+            <div
+              data-slot="layer-rename"
+              className="absolute inset-x-0 z-10 flex h-7 items-center pr-13.5 text-xs"
+              style={{ top: rows.indexOf(renamed) * LAYER_ROW_HEIGHT, paddingLeft: getRowIndent(renamed.depth) + LAYER_NAME }}
+            >
+              <LayerName key={renamed.key} unit={readRowKey(renamed.key)} name={renamed.type === "group" ? renamed.group.name : renamed.textdraw.name} onClose={onRenamed} />
             </div>
           )}
 
           {drag?.place != null && (
             <div
-              data-drop-line
-              className="pointer-events-none absolute inset-x-1 z-10 h-0.5 -translate-y-px rounded-full bg-primary"
-              style={{ top: drag.place.gap * LAYER_ROW_HEIGHT }}
+              data-drop-line=""
+              data-drop-into={drag.place.into === null ? undefined : ""}
+              className={cn(
+                "pointer-events-none absolute right-1 z-10",
+                drag.place.into === null ? "h-0.5 -translate-y-px rounded-full bg-primary" : "left-1 h-7 rounded-sm outline-2 -outline-offset-2 outline-primary",
+              )}
+              style={drag.place.into === null
+                ? { top: drag.place.gap * LAYER_ROW_HEIGHT, left: LAYER_ARROW + Math.min(drag.place.depth, LAYER_INDENT_DEEPEST) * LAYER_INDENT }
+                : { top: (drag.place.gap - 1) * LAYER_ROW_HEIGHT }}
             >
               {crossing && (
-                <span className="absolute -top-2 right-1 rounded-sm bg-primary-fill px-1 text-[0.6875rem] leading-4 font-medium text-primary-foreground">
+                <span className={cn("absolute right-1 rounded-sm bg-primary-fill px-1 text-[0.6875rem] leading-4 font-medium text-primary-foreground", drag.place.into === null ? "-top-2" : "top-1.5")}>
                   {`Make ${SCOPE_TITLES[drag.place.target.scope].toLowerCase()}`}
                 </span>
               )}

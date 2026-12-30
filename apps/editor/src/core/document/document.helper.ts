@@ -1,9 +1,11 @@
-import type { IDocument, ITextDraw, IVector2 } from "@satd/model";
+import type { IDocument, IGroup, ITextDraw, IVector2, TMember } from "@satd/model";
 
 import type { IDuplication } from "../types/duplication.type.ts";
 
 import { toDerivedId } from "@satd/dsl";
+import { EMemberKind, listMemberTextDraws, settleGroups, toMembers, withMembers } from "@satd/model";
 import { DUPLICATE_OFFSET } from "../consts/document.const.ts";
+import { findFreeGroupName } from "../group/name.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
 import { findFreeName } from "../textdraw/name.helper.ts";
 import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
@@ -49,18 +51,46 @@ export function addTextDraw(document: IDocument, textdraw: ITextDraw): IDocument
 
 /**
  * @description
- * Add TextDraws from elsewhere to a document, over the others of their scope and in the order they have.
+ * Name some groups as they come into a document that has others, each with the id its name gives there
+ *
+ * @param document - The document
+ * @param groups - The groups, one before those in it
+ * @param toName - Makes the name of each, from the names that are taken by then and its own
+ * @returns For each group, by its id, what it is in the document
+ */
+function nameGroups(document: IDocument, groups: ReadonlyArray<IGroup>, toName: (taken: ReadonlySet<string>, name: string) => string): ReadonlyMap<string, IGroup> {
+  const names = new Set(document.groups.map(group => group.name));
+  const ids = new Set(document.groups.map(group => group.id));
+  const named = new Map<string, IGroup>();
+
+  for (const { group, id, name } of groups) {
+    const next = { name: toName(names, name), group: group === null ? null : named.get(group)?.id ?? null };
+    const added = { ...next, id: toDerivedId(next.name, ids) };
+
+    names.add(added.name);
+    ids.add(added.id);
+    named.set(id, added);
+  }
+
+  return named;
+}
+
+/**
+ * @description
+ * Add TextDraws from elsewhere to a document, over the others of their scope and in the order they have, with the groups they are in.
  * A name is kept unless the document has it already, as it does when what was copied is put back beside it,
- * and each has the id its name gives.
+ * and each has the id its name gives. They are in no group of the document, but in those that come with them.
  *
  * @param document - The document
  * @param textdraws - The TextDraws, where they go
- * @returns The document with them, and the id each was given, in the order they were given in
+ * @param groups - The groups they are in, one before those in it, none unless given
+ * @returns The document with them, the id each was given, in the order they were given in, and the ids of the groups that are in no other
  */
-export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<ITextDraw>): readonly [document: IDocument, ids: ReadonlyArray<string>] {
+export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<ITextDraw>, groups: ReadonlyArray<IGroup> = []): readonly [document: IDocument, ids: ReadonlyArray<string>, groups: ReadonlyArray<string>] {
   const names = new Set(document.textdraws.map(textdraw => textdraw.name));
   const ids = listIds(document);
   const skips = new Map<string, number>();
+  const named = nameGroups(document, groups, (taken, name) => taken.has(name) ? findFreeGroupName(taken, name) : name);
   const added = textdraws.map((textdraw) => {
     const name = names.has(textdraw.name) ? findFreeName(names, textdraw.name, skips) : textdraw.name;
     const id = toDerivedId(name, ids);
@@ -68,15 +98,16 @@ export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<IT
     names.add(name);
     ids.add(id);
 
-    return { ...textdraw, id, name };
+    return { ...textdraw, id, name, group: textdraw.group === null ? null : named.get(textdraw.group)?.id ?? null };
   });
+  const next = settleGroups({ ...document, textdraws: [...document.textdraws, ...added], groups: [...document.groups, ...named.values()] });
 
-  return [{ ...document, textdraws: [...document.textdraws, ...added] }, added.map(textdraw => textdraw.id)];
+  return [next, added.map(textdraw => textdraw.id), [...named.values()].filter(group => group.group === null).map(group => group.id)];
 }
 
 /**
  * @description
- * Remove TextDraws from a document, keeping the others in their order
+ * Remove TextDraws from a document, keeping the others in their order. A group goes with the last TextDraw in it.
  *
  * @param document - The document to remove from
  * @param ids - The ids of the TextDraws to remove
@@ -86,7 +117,7 @@ export function removeTextDraws(document: IDocument, ids: ReadonlyArray<string>)
   const removed = new Set(ids);
   const textdraws = document.textdraws.filter(textdraw => !removed.has(textdraw.id));
 
-  return textdraws.length === document.textdraws.length ? document : { ...document, textdraws };
+  return textdraws.length === document.textdraws.length ? document : settleGroups({ ...document, textdraws });
 }
 
 /**
@@ -95,33 +126,111 @@ export function removeTextDraws(document: IDocument, ids: ReadonlyArray<string>)
  * the copy of a card with a box, a picture and a price is a card of its own, in the layers and in the exported code,
  * and is drawn over the card it is a copy of. Each is a little down and to the right so that it does not hide what it is a copy of,
  * under a name of its own and with the id that name gives.
+ * A copy is in the group its original is in, right after the last one that is copied there. A group that is copied as one gives another group beside it.
  *
  * @param document - The document to duplicate in
  * @param ids - The ids of the TextDraws to duplicate
  * @param offset - How far each copy is from what it is a copy of, in canvas units
+ * @param groups - The ids of the groups that are copied as one, of which the TextDraws are named too, none unless given
  * @returns The document with the copies, their ids and those of what they are copies of, or the same document and no id when it has none of the TextDraws
  */
-export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<string>, offset: IVector2 = DUPLICATE_OFFSET): IDuplication {
+export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<string>, offset: IVector2 = DUPLICATE_OFFSET, groups: ReadonlyArray<string> = []): IDuplication {
   const duplicated = new Set(ids);
+  const whole = new Set(groups);
   const names = new Set(document.textdraws.map(textdraw => textdraw.name));
   const taken = listIds(document);
   const skips = new Map<string, number>();
   const originals = document.textdraws.filter(textdraw => duplicated.has(textdraw.id));
-  const end = document.textdraws.findLastIndex(textdraw => duplicated.has(textdraw.id)) + 1;
 
-  const copies = originals.map((textdraw) => {
+  const copies = new Map(originals.map((textdraw) => {
     const name = findFreeName(names, textdraw.name, skips);
     const copy = { ...moveTextDraw(textdraw, offset), id: toDerivedId(name, taken), name };
 
     names.add(name);
     taken.add(copy.id);
 
-    return copy;
+    return [textdraw.id, copy];
+  }));
+
+  const members = toMembers(document);
+  const found: Array<IGroup> = [];
+
+  /**
+   * @description
+   * Check if something is copied by itself: a TextDraw that is named, or a group that is copied as one and has any of them in it
+   *
+   * @param member - The TextDraw or the group
+   * @returns True if a copy of it goes beside it, false otherwise
+   */
+  const isCopied = (member: TMember): boolean => member.kind === EMemberKind.TEXTDRAW
+    ? duplicated.has(member.textdraw.id)
+    : whole.has(member.group.id) && listMemberTextDraws(member.members).some(textdraw => duplicated.has(textdraw.id));
+
+  /**
+   * @description
+   * List the groups that are copied, one before those in it
+   *
+   * @param inside - What stands somewhere
+   * @param isWithin - Whether it stands in a group that is copied
+   */
+  const listCopied = (inside: ReadonlyArray<TMember>, isWithin: boolean): void => {
+    for (const member of inside) {
+      if (member.kind === EMemberKind.GROUP) {
+        const isOne = isWithin || isCopied(member);
+
+        if (isOne) {
+          found.push(isWithin ? member.group : { ...member.group, group: null });
+        }
+
+        listCopied(member.members, isOne);
+      }
+    }
+  };
+
+  listCopied(members, false);
+
+  const named = nameGroups(document, found, (used, name) => findFreeGroupName(used, name));
+
+  /**
+   * @description
+   * Copy what is copied of some things, and leave out the rest. A group with nothing in it is left out of the document.
+   *
+   * @param inside - The things
+   * @returns The copies
+   */
+  const copy = (inside: ReadonlyArray<TMember>): Array<TMember> => inside.flatMap((member): Array<TMember> => {
+    if (member.kind === EMemberKind.TEXTDRAW) {
+      const textdraw = copies.get(member.textdraw.id);
+
+      return textdraw === undefined ? [] : [{ ...member, textdraw }];
+    }
+
+    const group = named.get(member.group.id);
+
+    return group === undefined ? [] : [{ ...member, group, members: copy(member.members) }];
   });
 
+  /**
+   * @description
+   * Put the copies in beside what they are copies of
+   *
+   * @param inside - What stands somewhere
+   * @returns What is to stand there
+   */
+  const put = (inside: ReadonlyArray<TMember>): ReadonlyArray<TMember> => {
+    const kept = inside.map(member => member.kind === EMemberKind.TEXTDRAW || isCopied(member) ? member : { ...member, members: put(member.members) });
+
+    return kept.toSpliced(inside.findLastIndex(isCopied) + 1, 0, ...copy(inside.filter(isCopied)));
+  };
+
+  const next = copies.size === 0 ? document : withMembers(document, put(members));
+  const sources = new Map(Array.from(copies, ([source, { id }]) => [id, source]));
+  const made = next.textdraws.filter(textdraw => sources.has(textdraw.id)).map(textdraw => textdraw.id);
+
   return {
-    document: copies.length === 0 ? document : { ...document, textdraws: document.textdraws.toSpliced(end, 0, ...copies) },
-    copies: copies.map(copy => copy.id),
-    sources: originals.map(textdraw => textdraw.id),
+    document: next,
+    copies: made,
+    sources: made.flatMap(id => sources.get(id) ?? []),
+    groups: found.filter(group => group.group === null).flatMap(group => named.get(group.id)?.id ?? []),
   };
 }
