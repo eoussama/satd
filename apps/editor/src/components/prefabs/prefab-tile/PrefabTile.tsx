@@ -6,11 +6,13 @@ import { ClipboardCopy, Component, Ellipsis, FileDown, PencilLine, Trash2 } from
 import { useRef, useState } from "react";
 import { PREFAB_PICTURE_SIZE } from "../../../core/consts/prefab.const.ts";
 import { getGroupPreview } from "../../../core/layers/preview.helper.ts";
+import { editPrefab } from "../../../core/prefab/copies.helper.ts";
 import { copyPrefab, savePrefab } from "../../../core/prefab/file.helper.ts";
 import { removePrefab } from "../../../core/prefab/manage.helper.ts";
-import { switchProject } from "../../../core/project/manage.helper.ts";
+import { isPlaceable } from "../../../core/prefab/own.helper.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
 import { usePrefabPicture } from "../../../hooks/prefab-picture.hook.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../../ui/dropdown-menu.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
@@ -21,6 +23,7 @@ import PrefabName from "../prefab-name/PrefabName.tsx";
 /**
  * @description
  * A prefab in the picker: a small picture of it, drawn as the editor draws it on the canvas, its name and how much is in it, which together are a button that picks it,
+ * unless it is the prefab that is being edited or holds that, which cannot be put there,
  * and beside them a menu with what is done with the prefab itself: open the original, rename it, share it as a file or as text, and delete it.
  *
  * @param props - The prefab tile props
@@ -32,7 +35,8 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
   const canvasRef = usePrefabPicture(prefab);
   const menuRef = useRef<HTMLButtonElement>(null);
   const [isRenaming, setIsRenaming] = useState(false);
-  const count = getGroupPreview(textdraws.length);
+  const placeable = useProjectStore(() => isPlaceable(id));
+  const count = placeable ? getGroupPreview(textdraws.length) : "Cannot be in itself";
 
   /**
    * @description
@@ -41,7 +45,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
    * @returns A promise that settles once it shows, or does not
    */
   const edit = async (): Promise<void> => {
-    if (await switchProject(id)) {
+    if (await editPrefab(id)) {
       onLeave();
     }
   };
@@ -55,10 +59,11 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
         tabIndex={isStop ? 0 : -1}
         aria-pressed={selected}
         aria-label={`${name}, ${count}`}
+        aria-disabled={!placeable || undefined}
         title={name}
-        className="flex min-w-0 touch-pan-y flex-col gap-1 rounded-md p-1.5 text-left transition-colors focus-frame hover:bg-muted"
-        onPointerDown={event => onHold(event.nativeEvent)}
-        onClick={onPick}
+        className="flex min-w-0 touch-pan-y flex-col gap-1 rounded-md p-1.5 text-left transition-colors focus-frame hover:bg-muted aria-disabled:*:opacity-50 aria-disabled:hover:bg-transparent"
+        onPointerDown={event => placeable && onHold(event.nativeEvent)}
+        onClick={() => placeable && onPick()}
       >
         <span className="flex w-full items-center justify-center overflow-hidden rounded-sm bg-checker">
           <canvas ref={canvasRef} aria-hidden style={{ ...PREFAB_PICTURE_SIZE, maxWidth: "100%" }} />

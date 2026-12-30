@@ -3,7 +3,7 @@ import type { IKnownPrefab } from "../types/prefab.type.ts";
 
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
-import { readPrefabs } from "./own.helper.ts";
+import { isPlaceable, readPrefabs } from "./own.helper.ts";
 
 
 
@@ -27,12 +27,14 @@ export function listPrefabs(prefabs: ReadonlyArray<IKnownPrefab> = usePrefabStor
 /**
  * @description
  * Tell which prefab the tool of the toolbox puts on the canvas: the one that was picked last, for as long as it is there, or else the one that was changed last.
+ * One that cannot be put into the project that is on, as a prefab into itself, is passed over where another can.
  *
  * @returns The prefab, or null while there is none
  */
 export function readPickedPrefab(): TNullable<IKnownPrefab> {
   const picked = readPrefabs().get(useToolStore.getState().picked.prefab ?? "");
-  const [newest] = usePrefabStore.getState().prefabs.toSorted((first, second) => second.version - first.version);
+  const newest = usePrefabStore.getState().prefabs.toSorted((first, second) => second.version - first.version);
+  const order = picked === undefined ? newest : [picked, ...newest];
 
-  return picked ?? newest ?? null;
+  return order.find(({ id }) => isPlaceable(id)) ?? order[0] ?? null;
 }
