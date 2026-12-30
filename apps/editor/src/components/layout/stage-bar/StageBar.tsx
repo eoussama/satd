@@ -21,7 +21,7 @@ import ZoomControl from "../zoom-control/ZoomControl.tsx";
  * and at its end what the game shows over the screen, the button of the code, the target screen, the zoom, and the button that shows the properties.
  *
  * It gives way by its own width, whatever takes it from it: first the words and the arrows of its buttons go, then the numbers of the screen,
- * which stay in the tooltip and in the menu, and the tabs have what is left, down to one that is whole.
+ * which stay in the tooltip and in the menu, then the button of the HUD, which the view menu has too, and the tabs have what is left, down to one that is whole.
  * While another window has the project only the tabs are at hand, over what says so.
  *
  * @returns The rendered bar
