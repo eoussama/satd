@@ -6,7 +6,7 @@ export const EShortcutContext = {
 
   /**
    * @description
-   * Groups are selected as one, and nothing else is
+   * A group is selected as one, whatever is selected beside it
    */
   GROUPS: "groups",
 
