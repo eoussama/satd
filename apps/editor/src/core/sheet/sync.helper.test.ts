@@ -449,7 +449,7 @@ describe("the text and the document", () => {
     it("should give the text back when a drag is given up", () => {
       open();
       useDocumentStore.getState().beginGesture("Move");
-      useDocumentStore.getState().updateGesture(document => ({ ...document, textdraws: [] }));
+      useDocumentStore.getState().updateGesture(document => createDocument({ ...document, textdraws: [] }));
       vi.advanceTimersByTime(SHEET_LIVE);
 
       expect(text()).not.toContain("title");
