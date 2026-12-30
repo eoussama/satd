@@ -1,4 +1,4 @@
-import type { ITextDraw } from "@satd/model";
+import type { IGroup, ITextDraw } from "@satd/model";
 import type { IPawnIssue, TAccentStyle, TPawnIssueCode } from "@satd/pawn";
 
 import type { IExportSettings } from "../types/export.type.ts";
@@ -80,15 +80,16 @@ function tellNames(names: ReadonlyArray<string>): Array<IPawnIssue> {
  * @param textdraws - The TextDraws, in the order of the document
  * @param settings - How the project is exported
  * @param design - Every TextDraw of the document, when not all of them are written
+ * @param groups - The groups of the document, whose names are written over what is in them, none unless given
  * @returns The code, what there is to say of it, and where each TextDraw is in the code
  */
-export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExportSettings, design: ReadonlyArray<ITextDraw> = textdraws): IScript {
+export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExportSettings, design: ReadonlyArray<ITextDraw> = textdraws, groups: ReadonlyArray<IGroup> = []): IScript {
   const { variables } = settings.pawn;
   const sent = textdraws.map(toSentTextDraw);
   const isOfScript = variables === EVariableShape.SCRIPT && hasHome(design, settings);
   const named = variables === EVariableShape.ARRAY || isOfScript ? { textdraws: sent, issues: [] } : withOwnNames(sent);
   const own = withOwnOptions(settings.pawn, sent);
-  const { code, issues, names, places } = exportPawn(named.textdraws, { ...toExportOptions(settings, textdraws, isOfScript ? withOwnNames(design).textdraws : textdraws), ...own.names });
+  const { code, issues, names, places } = exportPawn(named.textdraws, { ...toExportOptions(settings, textdraws, isOfScript ? withOwnNames(design).textdraws : textdraws, groups), ...own.names });
   const others = issues.filter(({ code: about }) => OTHER_CODES.has(about));
   const renamed = others.filter(({ textdrawId }) => isFromScript(textdrawId ?? "", settings)).length;
   const said = [...own.issues, ...named.issues, ...isOfScript ? tellNames(names) : [], ...toSaid(issues, textdraws)];
@@ -106,7 +107,7 @@ export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExpo
  * @description
  * Make what a file of code holds. Code whose accented letters are written as they are needs a file saved as Windows-1252,
  * where each is the one byte the game is to receive, and is given as those bytes. Any other code is the same in every encoding,
- * and is given as a text. So is code that holds a character Windows-1252 does not have, which only comes from imported code.
+ * but for the name of a group in a comment, and is given as a text. So is code that holds a character Windows-1252 does not have, which only comes from imported code.
  *
  * @param source - The code
  * @param accents - How the code writes accented letters
