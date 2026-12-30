@@ -51,6 +51,7 @@ describe("the options code is written with", () => {
       declarations: false,
       functions: true,
       functionName: "Hud",
+      comments: false,
       floatStyle: EFloatStyle.FIXED,
       decimals: 5,
       colorStyle: EColorStyle.DECIMAL,
@@ -59,7 +60,7 @@ describe("the options code is written with", () => {
       lineEnding: ELineEnding.CRLF,
     };
 
-    expect(Object.keys(asked).sort()).toEqual(Object.keys(DEFAULT_EXPORT_OPTIONS).filter(key => !["design", "explicit", "homes", "verbatim"].includes(key)).sort());
+    expect(Object.keys(asked).sort()).toEqual(Object.keys(DEFAULT_EXPORT_OPTIONS).filter(key => !["design", "explicit", "groups", "homes", "verbatim"].includes(key)).sort());
     expect(toExportOptions({ ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, ...asked } }, [LOGO])).toMatchObject(asked);
     expect(toExportOptions(DEFAULT_EXPORT_SETTINGS, [LOGO])).not.toHaveProperty("keepsArguments");
   });

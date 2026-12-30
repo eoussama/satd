@@ -16,12 +16,13 @@ import PawnOptions from "./PawnOptions.tsx";
  *
  * @param settings - What differs from how a project is written by default
  * @param imported - Whether something is remembered of imported code
+ * @param grouped - Whether the document has a group
  * @returns What each change is told to
  */
-function mount(settings: Partial<IPawnSettings> = {}, imported: boolean = false): ReturnType<typeof vi.fn> {
+function mount(settings: Partial<IPawnSettings> = {}, imported: boolean = false, grouped: boolean = false): ReturnType<typeof vi.fn> {
   const onChange = vi.fn();
 
-  render(<TooltipProvider><PawnOptions settings={{ ...DEFAULT_PAWN_SETTINGS, ...settings }} imported={imported} scripted={imported} onChange={onChange} /></TooltipProvider>);
+  render(<TooltipProvider><PawnOptions settings={{ ...DEFAULT_PAWN_SETTINGS, ...settings }} imported={imported} scripted={imported} grouped={grouped} onChange={onChange} /></TooltipProvider>);
 
   return onChange;
 }
@@ -96,6 +97,18 @@ describe("the options of the export to Pawn", () => {
 
     expect(screen.queryByRole("button", { name: "As in the script" })).toBeNull();
     expect(screen.getByRole("button", { name: "Named" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("should have the comments while there is a group, whose name they are", () => {
+    const onChange = mount({}, false, true);
+
+    more();
+
+    expect(names()).toContain("Comments");
+
+    fireEvent.click(screen.getByRole("switch", { name: "Comments" }));
+
+    expect(onChange).toHaveBeenCalledWith({ comments: false });
   });
 
   it("should show the ones that are put away from the start when one of them was changed", () => {

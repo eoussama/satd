@@ -198,6 +198,18 @@ describe("a script", () => {
     });
   });
 
+  it("should have the name of a group over what is in it, and tell the lines of a TextDraw without it", () => {
+    const groups = [{ id: "face", name: "Clock face", group: null }];
+    const grouped = TEXTDRAWS.map(textdraw => textdraw.id === "score" ? textdraw : { ...textdraw, group: "face" });
+    const { code, places } = writeScript(grouped, settings({ declarations: false }), grouped, groups);
+    const lines = code.split("\n");
+
+    expect(lines[0]).toBe("// Clock face");
+    expect(lines.filter(line => line.startsWith("//"))).toHaveLength(1);
+    expect(lines[places.get("clock")?.start ?? 0]).toContain("CreatePlayerTextDraw");
+    expect(writeScript(grouped, settings({ declarations: false, comments: false }), grouped, groups).code).toBe(writeScript(TEXTDRAWS, settings({ declarations: false })).code);
+  });
+
   it("should be empty with no TextDraw", () => {
     const { code, issues, places } = writeScript([], settings({ functions: true }));
 

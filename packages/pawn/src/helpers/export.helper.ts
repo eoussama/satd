@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, TFont, TScope } from "@satd/model";
 
 import type { TLineEnding, TPawnArgument, TPawnIssueCode, TPawnProperty } from "../enums/index.ts";
-import type { IPawnExport, IPawnExportOptions, IPawnIssue, IPawnParameter, IPawnPlace, IPawnPlacement, TPawnExportInit } from "../types/index.ts";
+import type { IPawnExport, IPawnExportOptions, IPawnHeading, IPawnIssue, IPawnParameter, IPawnPlace, IPawnPlacement, TPawnExportInit } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 import { encodeText } from "@satd/fonts";
@@ -29,6 +29,7 @@ import {
 import { EColorStyle, ELineEnding, EPawnIssueCode, EPawnProperty, EPawnTarget, EPawnType, ESetterPolicy, EVariableShape } from "../enums/index.ts";
 import { getArgumentValue } from "./argument.helper.ts";
 import { toCell } from "./cell.helper.ts";
+import { createHeadings } from "./comment.helper.ts";
 import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
 import { isPawnName, toFreePawnName, toPawnName, withPawnNames } from "./name.helper.ts";
@@ -65,6 +66,12 @@ const MOST_LISTED = 4;
  * What the calls of a TextDraw name it by, and the player they are for
  */
 type TNaming = Pick<IPawnPlacement, "handle" | "player" | "players" | "setter">;
+
+/**
+ * @description
+ * What gives the comments that stand over what is in a group
+ */
+type TToHeadings = ReturnType<typeof createHeadings>;
 
 /**
  * @description
@@ -771,17 +778,26 @@ function appendGap(output: IOutput): void {
 
 /**
  * @description
- * Write the lines of TextDraws, with an empty line between two of them, and keep where each of them is
+ * Write the lines of TextDraws, with an empty line between two of them, and keep where each of them is.
+ * Over the first one in a group stands the name of the group, after that of the group around it.
  *
  * @param output - The code on its way out, which the lines are added to
  * @param blocks - The TextDraws, with their lines
+ * @param toHeadings - Gives the comments that stand over what is in a group
  * @param indent - What each line starts with
  */
-function appendBlocks(output: IOutput, blocks: ReadonlyArray<IBlock>, indent: string = ""): void {
+function appendBlocks(output: IOutput, blocks: ReadonlyArray<IBlock>, toHeadings: TToHeadings, indent: string = ""): void {
+  let around: ReadonlyArray<IPawnHeading> = [];
+
   blocks.forEach((block, index) => {
     if (index > 0) {
       appendGap(output);
     }
+
+    const headings = toHeadings(block.textdraw.group);
+
+    append(output, headings.filter(heading => !around.includes(heading)).map(({ line }) => line), indent);
+    around = headings;
 
     const start = output.count;
 
@@ -818,15 +834,16 @@ function appendFunction(output: IOutput, name: string, parameters: string, write
  * @param names - The names of the three functions
  * @param player - What the functions call the player they are given
  * @param hasPlayer - Whether the function that creates them is given the player too
+ * @param toHeadings - Gives the comments that stand over what is in a group
  * @param indent - What a line inside a function starts with
  */
-function appendFunctions(output: IOutput, blocks: ReadonlyArray<IBlock>, scope: TScope, names: TFunctionNames, player: string, hasPlayer: boolean, indent: string): void {
+function appendFunctions(output: IOutput, blocks: ReadonlyArray<IBlock>, scope: TScope, names: TFunctionNames, player: string, hasPlayer: boolean, toHeadings: TToHeadings, indent: string): void {
   const [create, show, hide] = names;
   const isPlayer = scope === EScope.PLAYER;
   const handles = [...new Set(blocks.map(block => block.handle))];
   const callEach = (name: string): Array<string> => handles.map(handle => `${name}(${player}, ${handle});`);
 
-  appendFunction(output, create, hasPlayer ? player : "", () => appendBlocks(output, blocks, indent));
+  appendFunction(output, create, hasPlayer ? player : "", () => appendBlocks(output, blocks, toHeadings, indent));
   appendFunction(output, show, player, () => append(output, callEach(isPlayer ? "PlayerTextDrawShow" : "TextDrawShowForPlayer"), indent));
   appendFunction(output, hide, player, () => append(output, callEach(isPlayer ? "PlayerTextDrawHide" : "TextDrawHideForPlayer"), indent));
 }
@@ -859,7 +876,7 @@ function toOptions(init: TPawnExportInit): IPawnExportOptions {
  * write them. A setter is left out only when its value is the engine's default, never because it is 0 or false.
  * Nothing is written that the model does not hold, and whatever could not be written as the model has it is
  * told in the issues: an issue says where the code is not the TextDraws exactly. The code always compiles, as far
- * as what it is given to write as it is does.
+ * as what it is given to write as it is does. The groups the TextDraws are in change none of it: their names are comments.
  *
  * @param textdraws - The TextDraws to write, in the order a script creates them
  * @param init - Whatever differs from the default options
@@ -875,6 +892,7 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
   const known = new Set([...reserved.filter(name => name !== PLAYER_PARAMETER || !options.functions), ...variables, player]);
   const spaces = variables.flatMap(variable => variable.match(/^.*::/) ?? []);
   const names = [...spaces, ...[...given, ...textdraws.flatMap(({ id }) => Object.values(findOption(options.verbatim, id) ?? {}))].flatMap(listNames).filter(name => !known.has(name))];
+  const toHeadings = createHeadings(options);
   const output: IOutput = { lineEnding: options.lineEnding, places: [], code: "", count: 0 };
 
   if (options.declarations) {
@@ -886,13 +904,13 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
       const scoped = blocks.filter(block => block.textdraw.scope === scope);
 
       if (scoped.length > 0) {
-        appendFunctions(output, scoped, scope, functions[scope], player, scope === EScope.PLAYER || hasGlobalPlayer, options.indent);
+        appendFunctions(output, scoped, scope, functions[scope], player, scope === EScope.PLAYER || hasGlobalPlayer, toHeadings, options.indent);
       }
     }
   }
   else {
     appendGap(output);
-    appendBlocks(output, blocks);
+    appendBlocks(output, blocks, toHeadings);
   }
 
   const limit = MAX_LINE_LENGTH - options.lineEnding.length;
