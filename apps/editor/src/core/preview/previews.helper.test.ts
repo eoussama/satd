@@ -5,7 +5,7 @@ import type { IPicture } from "@satd/raster";
 import type { IGameService } from "../types/game.type.ts";
 import type { IPreviewAnswer } from "../types/preview.type.ts";
 
-import { createDocument, createTextDraw, EFont } from "@satd/model";
+import { createDocument, createTextDraw, EFont, moveTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -17,7 +17,6 @@ import { TEST_SERVICE } from "../../test/service.ts";
 import { leaveFor } from "../../test/tabs.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
 import { goToTab } from "../tabs/going.helper.ts";
-import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
 import { keepSoon } from "./keep.helper.ts";
 import { PREVIEWS, readPreviews, resetPreviews, retryPreviews, watchPreviews } from "./previews.helper.ts";
 
