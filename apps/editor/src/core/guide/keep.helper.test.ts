@@ -21,7 +21,7 @@ describe("the guides of a document", () => {
     setGuides(document, [MIDDLE]);
 
     expect(getGuides(document)).toEqual([MIDDLE]);
-    expect(Object.keys(document)).toEqual(["version", "name", "textdraws"]);
+    expect(Object.keys(document)).toEqual(["version", "name", "textdraws", "groups"]);
   });
 
   it("should make another document with the same TextDraws as they change, and leave the one before with its own", () => {
