@@ -6,7 +6,7 @@ import type { TAlignTarget } from "../enums/align-target.enum.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 
 import { isTextFont, toFloat32 } from "@satd/model";
-import { alignRects, distributeRects, EAxis, EDistribution } from "@satd/snap";
+import { alignRects, distributeRects, EAxis, EDistribution, getBounds } from "@satd/snap";
 import { DRAG_TOLERANCE } from "../consts/drag.const.ts";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
@@ -20,11 +20,17 @@ import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
 
 /**
  * @description
+ * What is arranged as one: a TextDraw by itself, or those of a group that is selected as one
+ */
+type TPart = ReadonlyArray<ITextDraw>;
+
+/**
+ * @description
  * Tell what some TextDraws are aligned to and spread over: what was chosen, or the screen for one alone,
  * which has nothing else to be aligned to
  *
  * @param target - What was chosen
- * @param count - How many TextDraws there are
+ * @param count - How many things there are, a group as one
  * @returns What they are arranged against
  */
 export function getAlignTarget(target: TAlignTarget, count: number): TAlignTarget {
@@ -33,30 +39,44 @@ export function getAlignTarget(target: TAlignTarget, count: number): TAlignTarge
 
 /**
  * @description
- * Move TextDraws of a document each to a place of its own, told as where its rectangle goes in the world.
- * Its position is written with no more decimals than show, and one that is where it should be stays as it is.
+ * Move things of a document each to a place of its own, told as where its rectangle goes in the world.
+ * The position of a TextDraw is written with no more decimals than show, and one that is where it should be stays as it is.
+ * Those of a group all go as far as the first of them, so that they keep their distance from one another.
  *
  * @param document - The document
- * @param textdraws - The TextDraws to move
+ * @param parts - The TextDraws of each thing to move
  * @param rects - Where the rectangle of each is, in the same order
  * @param places - Where the rectangle of each goes, in the same order
  * @param screen - The target screen, in pixels
  * @returns The document with the TextDraws moved, or the same document when none of them moves
  */
-function place(document: IDocument, textdraws: ReadonlyArray<ITextDraw>, rects: ReadonlyArray<IRect>, places: ReadonlyArray<IPoint>, screen: ISize): IDocument {
+function place(document: IDocument, parts: ReadonlyArray<TPart>, rects: ReadonlyArray<IRect>, places: ReadonlyArray<IPoint>, screen: ISize): IDocument {
   const unit = getUnitSize(screen);
-  const offsets = new Map<string, IVector2>(textdraws.map((textdraw, index) => {
+  const offsets = new Map<string, IVector2>(parts.flatMap((part, index) => {
     const toOffset = (axis: TAxis): number => {
       const distance = ((places[index]?.[axis] ?? 0) - (rects[index]?.[axis] ?? 0)) / unit[axis];
-      const position = textdraw.position[axis];
+      const position = part[0]?.position[axis] ?? 0;
 
       return holdNeat(position + distance, position, DRAG_TOLERANCE / unit[axis]) - position;
     };
+    const offset = { x: toOffset(EAxis.X), y: toOffset(EAxis.Y) };
 
-    return [textdraw.id, { x: toOffset(EAxis.X), y: toOffset(EAxis.Y) }];
+    return part.map(textdraw => [textdraw.id, offset] as const);
   }));
 
   return editTextDraws(document, [...offsets.keys()], textdraw => shiftTextDraw(textdraw, offsets.get(textdraw.id) ?? { x: 0, y: 0 }));
+}
+
+/**
+ * @description
+ * Find the rectangle around what the game draws of each of some things
+ *
+ * @param parts - The TextDraws of each thing
+ * @param layout - The layout of the document on the target screen
+ * @returns The rectangle of each, in world units
+ */
+function toRects(parts: ReadonlyArray<TPart>, layout: IScreenLayout): Array<IRect> {
+  return parts.map(part => tidyRect(getBounds(part.map(textdraw => getTextDrawBounds(textdraw, layout))) ?? { x: 0, y: 0, width: 0, height: 0 }));
 }
 
 /**
@@ -74,40 +94,40 @@ function toMiddle(rect: IRect | undefined, axis: TAxis): number {
 /**
  * @description
  * Align TextDraws of a document on one line, by what the game draws of each: the left, the center or the right,
- * the top, the middle or the bottom of the rectangle around them all, or of the screen
+ * the top, the middle or the bottom of the rectangle around them all, or of the screen. A group is moved whole, by the rectangle around all of it.
  *
  * @param document - The document
- * @param textdraws - The TextDraws to align
+ * @param parts - The TextDraws to align, those of a group together
  * @param layout - The layout of the document on the target screen
  * @param alignment - The line to align them on
  * @param target - What they are aligned to
  * @returns The document with the TextDraws aligned, or the same document when they are already
  */
-export function alignTextDraws(document: IDocument, textdraws: ReadonlyArray<ITextDraw>, layout: IScreenLayout, alignment: TRectAlignment, target: TAlignTarget): IDocument {
-  const rects = textdraws.map(textdraw => tidyRect(getTextDrawBounds(textdraw, layout)));
-  const frame = getAlignTarget(target, textdraws.length) === EAlignTarget.SCREEN ? getScreenRect(layout.screen) : undefined;
+export function alignTextDraws(document: IDocument, parts: ReadonlyArray<TPart>, layout: IScreenLayout, alignment: TRectAlignment, target: TAlignTarget): IDocument {
+  const rects = toRects(parts, layout);
+  const frame = getAlignTarget(target, parts.length) === EAlignTarget.SCREEN ? getScreenRect(layout.screen) : undefined;
 
-  return place(document, textdraws, rects, alignRects(rects, alignment, frame), layout.screen);
+  return place(document, parts, rects, alignRects(rects, alignment, frame), layout.screen);
 }
 
 /**
  * @description
  * Spread TextDraws of a document along an axis so that the gaps between them are as wide as each other.
  * Among themselves the first and the last stay where they are, and those between are spread. Over the screen the first goes
- * to one edge and the last to the other.
+ * to one edge and the last to the other. A group is one thing among them.
  *
  * @param document - The document
- * @param textdraws - The TextDraws to spread
+ * @param parts - The TextDraws to spread, those of a group together
  * @param layout - The layout of the document on the target screen
  * @param axis - The axis to spread them along
  * @param target - What they are spread over
  * @returns The document with the TextDraws spread, or the same document when they are already
  */
-export function distributeTextDraws(document: IDocument, textdraws: ReadonlyArray<ITextDraw>, layout: IScreenLayout, axis: TAxis, target: TAlignTarget): IDocument {
-  const rects = textdraws.map(textdraw => tidyRect(getTextDrawBounds(textdraw, layout)));
+export function distributeTextDraws(document: IDocument, parts: ReadonlyArray<TPart>, layout: IScreenLayout, axis: TAxis, target: TAlignTarget): IDocument {
+  const rects = toRects(parts, layout);
 
-  if (getAlignTarget(target, textdraws.length) !== EAlignTarget.SCREEN) {
-    return place(document, textdraws, rects, distributeRects(rects, axis, EDistribution.GAPS), layout.screen);
+  if (getAlignTarget(target, parts.length) !== EAlignTarget.SCREEN) {
+    return place(document, parts, rects, distributeRects(rects, axis, EDistribution.GAPS), layout.screen);
   }
 
   // Over the screen they are laid one after the other from edge to edge, in the order they come in now, by their middles.
@@ -126,7 +146,7 @@ export function distributeTextDraws(document: IDocument, textdraws: ReadonlyArra
     }
   }
 
-  return place(document, textdraws, rects, places, layout.screen);
+  return place(document, parts, rects, places, layout.screen);
 }
 
 /**
@@ -154,4 +174,30 @@ export function flipTextDraws(document: IDocument, ids: ReadonlyArray<string>, a
       textSize: { ...textSize, [axis]: -textSize[axis] },
     };
   });
+}
+
+/**
+ * @description
+ * Turn things of a document around where they are, along an axis: a sprite or a model preview by itself, and a group as a whole.
+ * What is in a group goes to the other side of it, as far from there as it was from this one, and the pictures in it are mirrored as well.
+ * The game mirrors no text and no box, so those of a group only change places.
+ *
+ * @param document - The document
+ * @param parts - The TextDraws to turn around, those of a group together
+ * @param layout - The layout of the document on the target screen
+ * @param axis - The axis to turn them around on: the x axis swaps left and right
+ * @returns The document with the things turned around, or the same document when nothing of them changes
+ */
+export function flipParts(document: IDocument, parts: ReadonlyArray<TPart>, layout: IScreenLayout, axis: TAxis): IDocument {
+  const size = axis === EAxis.X ? "width" : "height";
+  const frames = toRects(parts, layout);
+  const moved = parts.flatMap((part, index) => part.length === 1 ? [] : part.map(textdraw => [frames[index], textdraw] as const));
+  const rects = toRects(moved.map(([, textdraw]) => [textdraw]), layout);
+  const places = moved.map(([frame, textdraw], index): IPoint => {
+    const rect = rects[index] ?? getTextDrawBounds(textdraw, layout);
+
+    return { x: rect.x, y: rect.y, [axis]: (frame?.[axis] ?? 0) * 2 + (frame?.[size] ?? 0) - rect[axis] - rect[size] };
+  });
+
+  return flipTextDraws(place(document, moved.map(([, textdraw]) => [textdraw]), rects, places, layout.screen), parts.flat().map(({ id }) => id), axis);
 }
