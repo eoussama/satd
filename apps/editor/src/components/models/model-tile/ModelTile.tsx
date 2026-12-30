@@ -28,7 +28,7 @@ function ModelTile(props: IModelTileProps): JSX.Element {
       aria-pressed={selected}
       aria-label={`${model.name} ${model.id}`}
       title={`${formatModel(model.id, model.name)}${model.modelName === model.name ? "" : `, ${model.modelName}`}`}
-      className="flex min-w-0 touch-pan-y flex-col gap-0.5 rounded-md border border-transparent p-1.5 text-left transition-colors hover:bg-muted focus-frame aria-pressed:border-primary aria-pressed:bg-accent"
+      className="flex min-w-0 touch-pan-y flex-col gap-0.5 rounded-lg border border-transparent p-1.5 text-left transition-colors hover:bg-muted focus-frame aria-pressed:border-primary aria-pressed:bg-accent"
       onPointerDown={event => onHold?.(event.nativeEvent)}
       onClick={onPick}
     >

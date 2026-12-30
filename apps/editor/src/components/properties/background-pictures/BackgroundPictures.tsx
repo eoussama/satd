@@ -20,7 +20,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * @description
  * What each picture to pick from looks like: a small picture with a frame, which is that of what is selected on the one that shows
  */
-const TILE = "relative flex h-11 cursor-pointer items-center justify-center overflow-hidden rounded-sm border text-muted-foreground hover:border-muted-foreground focus-frame aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary";
+const TILE = "relative flex h-11 cursor-pointer items-center justify-center overflow-hidden rounded-md border text-muted-foreground hover:border-muted-foreground focus-frame aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary";
 
 /**
  * @description

@@ -51,7 +51,7 @@ const LOOK = EditorView.theme({
   ".cm-gutters:hover .cm-fold-mark, .cm-fold-mark-closed": { opacity: "1" },
   ".cm-foldGutter .cm-gutterElement:hover": { color: "var(--foreground)" },
   ".cm-sample": { marginTop: "18px", padding: "0 16px 0 6px", color: "var(--code-comment)", whiteSpace: "pre", pointerEvents: "none", userSelect: "none" },
-  ".cm-foldPlaceholder": { margin: "0 2px", padding: "0 6px", backgroundColor: "var(--accent)", color: "var(--muted-foreground)", border: "none", borderRadius: "3px" },
+  ".cm-foldPlaceholder": { margin: "0 2px", padding: "0 6px", backgroundColor: "var(--accent)", color: "var(--muted-foreground)", border: "none", borderRadius: "calc(var(--radius) - 4px)" },
 });
 
 /**

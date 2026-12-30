@@ -32,7 +32,7 @@ function LayerAction(props: ILayerActionProps): JSX.Element {
             data-shown={shown || undefined}
             data-partial={partial || undefined}
             className={cn(
-              "relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors hover:bg-foreground/10 hover:text-foreground active:bg-foreground/15 [&_svg]:size-3.5",
+              "relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-foreground/10 hover:text-foreground active:bg-foreground/15 [&_svg]:size-3.5",
               shown ? "text-foreground" : "text-muted-foreground",
             )}
             onClick={onClick}
