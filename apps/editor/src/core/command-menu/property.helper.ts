@@ -374,7 +374,7 @@ const NAME_CONTROL: IMenuText = {
   problem: () => {
     const { length } = getSelectedUnits();
 
-    return length === 0 ? NOTHING_SELECTED : length > 1 ? "A name is given to one" : null;
+    return length === 0 ? NOTHING_SELECTED : length > 1 ? "A name is given to one TextDraw or one group" : null;
   },
   read: () => {
     const group = getSelectedGroup();

@@ -197,10 +197,12 @@ describe("reordering TextDraws", () => {
       const deep = (depth: number): TNest => depth === 0 ? "a" : { [`g${depth}`]: [deep(depth - 1)] };
       const full = nest(deep(MAX_GROUP_DEPTH), { Card: ["b"] });
       const almost = nest(deep(MAX_GROUP_DEPTH - 1), { Card: ["b"] });
+      const opened = full.groups.map(({ id }) => id).filter(id => id !== "Card");
 
-      // The rows are: two heads, Card, the outermost of the deep ones.
-      expect(drop(full, [], [toGroupUnit("Card")], 3.5)).toBeNull();
-      expect(drop(full, [], [toTextDrawUnit("b")], 3.5)).not.toBeNull();
+      // The rows are: two heads, Card, and then the deep ones with the TextDraw in the innermost.
+      expect(drop(full, opened, [toGroupUnit("Card")], 40, 40)).toBeNull();
+      expect(drop(full, opened, [toGroupUnit("Card")], 40, MAX_GROUP_DEPTH - 1)).not.toBeNull();
+      expect(drop(full, opened, [toTextDrawUnit("b")], 40, 40)).not.toBeNull();
       expect(drop(almost, [], [toGroupUnit(`g${MAX_GROUP_DEPTH - 1}`)], 2.5)).not.toBeNull();
       expect(drop(full, [], [toGroupUnit(`g${MAX_GROUP_DEPTH}`)], 2.5)).toBeNull();
     });

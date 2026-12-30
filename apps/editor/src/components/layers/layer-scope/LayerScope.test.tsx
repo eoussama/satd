@@ -24,7 +24,7 @@ function render(row: React.ReactElement<ILayerScopeProps>): ReturnType<typeof re
 
 
 
-describe("the layer group", () => {
+describe("the row that heads a scope", () => {
   it("should name its scope", () => {
     render(<LayerScope scope={EScope.PLAYER} count={3} top={0} />);
 

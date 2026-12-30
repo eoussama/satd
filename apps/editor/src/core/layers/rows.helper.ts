@@ -77,16 +77,17 @@ export function findRowKey(document: Pick<IDocument, "groups" | "textdraws">, un
 
 /**
  * @description
- * Tell what of a group shows while something is searched for: what is found in it, or all of it when it is the group itself that was found
+ * Tell what of a group shows under a scope while something is searched for: what is found in it there, and the groups in it that were found themselves
  *
  * @param members - What is right in the group
+ * @param scope - The scope
  * @param found - What is found
  * @returns What shows
  */
-function listFound(members: ReadonlyArray<TMember>, found: ILayerFound): ReadonlyArray<TMember> {
-  return members.filter(member => member.kind === EMemberKind.TEXTDRAW
+function listFound(members: ReadonlyArray<TMember>, scope: TScope, found: ILayerFound): ReadonlyArray<TMember> {
+  return members.filter(member => member.scopes.includes(scope) && (member.kind === EMemberKind.TEXTDRAW
     ? found.textdraws.has(member.textdraw.id)
-    : found.groups.has(member.group.id) || listFound(member.members, found).length > 0);
+    : found.groups.has(member.group.id) || listFound(member.members, scope, found).length > 0));
 }
 
 /**
@@ -131,8 +132,8 @@ export function toLayerRows(document: Pick<IDocument, "groups" | "textdraws">, v
       }
 
       const { id } = member.group;
-      const shown = found === null ? member.members : listFound(member.members, found);
-      const isFound = found !== null && shown.some(inner => inner.scopes.includes(scope));
+      const shown = found === null ? member.members : listFound(member.members, scope, found);
+      const isFound = found !== null && shown.length > 0;
       const isOpen = isFound ? !shut.has(id) : opened.has(id);
       const textdraws = listMemberTextDraws(member.members);
       const here = member.scopes.length === 1 ? textdraws.length : textdraws.filter(textdraw => textdraw.scope === scope).length;
@@ -146,9 +147,9 @@ export function toLayerRows(document: Pick<IDocument, "groups" | "textdraws">, v
   };
 
   for (const scope of members.length === 0 ? [] : LAYER_SCOPES) {
-    const shown = found === null ? members : listFound(members, found);
+    const shown = found === null ? members : listFound(members, scope, found);
 
-    if (found === null || shown.some(member => member.scopes.includes(scope))) {
+    if (found === null || shown.length > 0) {
       rows.push({ type: "scope", scope, count: document.textdraws.filter(textdraw => textdraw.scope === scope).length });
       add(shown, scope, 0);
     }
