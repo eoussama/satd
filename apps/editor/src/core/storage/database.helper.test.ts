@@ -61,6 +61,16 @@ describe("the database of the editor", () => {
       expect(await transact(PROJECTS_STORE, "readonly", store => store.get("a"))).toEqual([null, { id: "a", name: "Speedometer" }]);
     });
 
+    it("should say that there is no room when the database cannot be given its stores for it, and open it once there is", async () => {
+      fake.cramped = true;
+
+      expect((await openDatabase())[0]?.failure).toBe(EStorageFailure.FULL);
+
+      fake.cramped = false;
+
+      expect((await openDatabase())[0]).toBeNull();
+    });
+
     it("should say the browser keeps nothing when it has no database at all", async () => {
       vi.stubGlobal("indexedDB", undefined);
 
