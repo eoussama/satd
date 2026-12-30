@@ -16,6 +16,7 @@ import { usePreviewStore } from "../../../state/preview.state.ts";
 import { getRecording } from "../../../test/context.ts";
 import { TEST_REPORT } from "../../../test/report.ts";
 import { readTextDraws, renderSelected } from "../../../test/selection.tsx";
+import { turnOverInFirefox } from "../../../test/wheel.ts";
 import ModelView from "./ModelView.tsx";
 
 
@@ -153,6 +154,13 @@ describe("the small view of a model", () => {
     for (let turn = 0; turn < 60; turn++) {
       fireEvent.wheel(view(), { deltaY: 2 });
     }
+
+    expect(readTextDraws()[0]?.preview.zoom).toBe(toFloat32(1.1));
+  });
+
+  it("should move the camera with every notch in Firefox, however few lines the system gives one", () => {
+    renderSelected(First, { id: "a", preview: { model: 411 } });
+    act(() => turnOverInFirefox(view(), 3));
 
     expect(readTextDraws()[0]?.preview.zoom).toBe(toFloat32(1.1));
   });

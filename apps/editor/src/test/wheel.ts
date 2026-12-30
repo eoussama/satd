@@ -36,3 +36,22 @@ export function turnInFirefox(lines: number = 6): IWheelTurn {
     shiftKey: false,
   };
 }
+
+/**
+ * @description
+ * Turn a mouse wheel over an element as Firefox tells of it, for whatever listens to the wheel there:
+ * the first thing the listener asks is what decides whether it is told in lines or in pixels
+ *
+ * @param element - What the wheel is turned over
+ * @param lines - How many lines it turned by
+ */
+export function turnOverInFirefox(element: Element, lines: number): void {
+  const turn = turnInFirefox(lines);
+  const event = new WheelEvent("wheel", { bubbles: true, cancelable: true });
+
+  for (const name of ["deltaX", "deltaY", "deltaMode"] as const) {
+    Object.defineProperty(event, name, { get: () => turn[name] });
+  }
+
+  element.dispatchEvent(event);
+}
