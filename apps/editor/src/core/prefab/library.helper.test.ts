@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { FakeFileHandle } from "../../test/file.ts";
 import { nest } from "../../test/groups.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { makePrefab } from "../../test/prefabs.ts";
@@ -16,13 +17,16 @@ import { DATABASE_NAME, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
 import { getSelectedUnits, selectUnits, toGroupUnit } from "../group/unit.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
+import { saveProjectFile } from "../project/file.helper.ts";
 import { lookAtStorage } from "../project/loss.helper.ts";
 import { createProject } from "../project/project.helper.ts";
 import { showProject } from "../project/session.helper.ts";
+import { isFileBehind } from "../project/snapshot.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { deleteProject, readProject, writeProject } from "../storage/projects.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { findWork } from "../tabs/work.helper.ts";
+import { parsePrefabs } from "./file.helper.ts";
 import { listNewer } from "./follow.helper.ts";
 import { toPrefab, toPrefabProject, watchLibrary } from "./library.helper.ts";
 import { readPrefabs } from "./own.helper.ts";
@@ -186,6 +190,26 @@ describe("the prefabs of the browser", () => {
 
     expect(useProjectStore.getState().prefab?.version).toBeGreaterThan(BUTTON.version);
     expect((await readProject("p1"))[1]?.project.editor.prefab).toEqual(useProjectStore.getState().prefab);
+  });
+
+  it("should be saved to a file in the very version the browser keeps, though the file is asked for right after a change", async () => {
+    const file = new FakeFileHandle("Button.tdp");
+
+    vi.stubGlobal("showOpenFilePicker", vi.fn());
+    vi.stubGlobal("showSaveFilePicker", async () => file);
+    showProject("p1", toPrefabProject(BUTTON));
+    useDocumentStore.getState().change("Paint", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, color: 5 })) }));
+
+    expect(await saveProjectFile()).toBe(true);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    await keepProjects();
+
+    const [, filed] = parsePrefabs(file.text);
+
+    expect(filed?.[0]?.document.textdraws[0]?.color).toBe(5);
+    expect(filed?.[0]?.version).toBeGreaterThan(BUTTON.version);
+    expect(filed?.[0]?.version).toBe((await readProject("p1"))[1]?.project.editor.prefab?.version);
+    expect(isFileBehind()).toBe(false);
   });
 
   it("should be followed in the prefabs that hold one, and so in their copies, whether those are open or not", async () => {
