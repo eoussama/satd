@@ -37,6 +37,18 @@ export function keepSelected(): () => void {
 
   /**
    * @description
+   * Take back what the field had selected as it was left, before the field itself hears of the focus: it says nothing of what the field does then
+   *
+   * @param event - A field taking the focus, on its way there
+   */
+  const onFocusFirst = (event: FocusEvent): void => {
+    if (pressed !== null && event.target === pressed && isWhole(pressed)) {
+      pressed.setSelectionRange(0, 0);
+    }
+  };
+
+  /**
+   * @description
    * Let go of a field that selects nothing as it takes the focus: where it is clicked is where its caret is to be
    *
    * @param event - A field taking the focus, heard of after the field itself did
@@ -67,11 +79,13 @@ export function keepSelected(): () => void {
   };
 
   window.addEventListener("pointerdown", onPress, true);
+  window.addEventListener("focusin", onFocusFirst, true);
   window.addEventListener("focusin", onFocus);
   window.addEventListener("mouseup", onRelease);
 
   return () => {
     window.removeEventListener("pointerdown", onPress, true);
+    window.removeEventListener("focusin", onFocusFirst, true);
     window.removeEventListener("focusin", onFocus);
     window.removeEventListener("mouseup", onRelease);
   };
