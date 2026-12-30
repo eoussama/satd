@@ -884,7 +884,8 @@ function writeGroups(work: IArranging, wraps: ReadonlyArray<IWrap>, unnamed: Rea
  * @param source - The text
  * @param plan - What is to stand in it, in the order of the document
  * @param known - What is known of the text and of what was done, each found out unless given
- * @param known.outline - The outline of the text. Of a group its id, its name, its declarations and where it stands are gone by, and of a rule its group and where it stands.
+ * @param known.outline - The outline of the text. Of a group its id, its name, its declarations and where it stands are gone by, of a rule its group and where it stands,
+ * and of a named value and of the name of the document where they stand.
  * @param known.touched - The places among the rules of the ones the user moved, which go around the others
  * @param known.unit - What the text indents by
  * @returns The new text, once the last step is taken, or null when the text cannot be brought there in place

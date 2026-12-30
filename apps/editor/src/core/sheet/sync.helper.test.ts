@@ -879,6 +879,14 @@ describe("the text and the document", () => {
       expect(read().textdraws.map(({ group, position }) => [group, position.x])).toEqual([["card", 5], ["card", 5]]);
     });
 
+    it("should have a named value and the name of the document that stand between what is grouped go above the group, where they still count", () => {
+      open("a { }\n\n$gold: #F2C14E; // the price\n\n@name \"Shop\";\n\nb { color: $gold; }\n");
+      useDocumentStore.getState().change("Group", document => groupMembers(document, { groups: [], textdraws: ["a", "b"] }, { id: "card", name: "card" }));
+
+      expect(text()).toBe("$gold: #F2C14E; // the price\n@name \"Shop\";\n\n@group card {\n  a { }\n\n  b { color: $gold; }\n}\n");
+      expect(parseSheet(text()).problems).toEqual([]);
+    });
+
     it("should be written around what is grouped on the canvas, and taken out again with an undo", () => {
       open();
       useDocumentStore.getState().change("Group", document => groupMembers(document, { groups: [], textdraws: ["title"] }, { id: "Group 1", name: "Group 1" }));
