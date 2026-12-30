@@ -8,7 +8,7 @@ import { useState } from "react";
  * @description
  * Nothing typed yet
  */
-const NOTHING: ITypedAhead = { text: "", isEntered: false };
+const NOTHING: ITypedAhead = { text: "", rows: 0, isEntered: false };
 
 /**
  * @description

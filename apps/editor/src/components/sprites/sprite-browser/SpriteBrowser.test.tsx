@@ -93,7 +93,7 @@ describe("the sprite browser", () => {
   });
 
   it("should pick for the Enter that came before it once every library was read, and not when something else is typed meanwhile", async () => {
-    const { unmount } = render(<SpriteBrowser shelves={SHELVES} text="_" ahead={{ text: "cring", isEntered: true }} onPick={onPick} />);
+    const { unmount } = render(<SpriteBrowser shelves={SHELVES} text="_" ahead={{ text: "cring", rows: 0, isEntered: true }} onPick={onPick} />);
 
     expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("cring");
     expect(onPick).not.toHaveBeenCalled();
@@ -101,7 +101,7 @@ describe("the sprite browser", () => {
     unmount();
     onPick.mockClear();
 
-    render(<SpriteBrowser shelves={SHELVES} text="_" ahead={{ text: "cring", isEntered: true }} onPick={onPick} />);
+    render(<SpriteBrowser shelves={SHELVES} text="_" ahead={{ text: "cring", rows: 0, isEntered: true }} onPick={onPick} />);
     search("chit");
     await waitFor(() => expect(tiles()).toEqual(["LD_BEAT:chit 32 × 32"]));
     await waitFor(() => expect(screen.queryByText("Searching the libraries")).toBeNull());

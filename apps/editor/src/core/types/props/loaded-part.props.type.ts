@@ -40,4 +40,10 @@ export interface ILoadedPartProps<TProps> {
    * It is not, unless given.
    */
   leavesRoom?: boolean;
+
+  /**
+   * @description
+   * Called when the part could not be loaded, which is said in its place. What was pressed for it is not to be done anymore then, whenever it comes.
+   */
+  onFail?: () => void;
 }
