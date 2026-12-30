@@ -2,12 +2,14 @@ import type { ITextDraw } from "@satd/model";
 
 import type { ITestPointerInit } from "../../test/pointer.ts";
 
+import { EHudPart } from "@satd/hud";
 import { createTextDraw, EFont, EScope } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
+import { useHudStore } from "../../state/hud.state.ts";
 import { usePlayStore } from "../../state/play.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getRecording } from "../../test/context.ts";
@@ -323,6 +325,23 @@ describe("the stage of the preview", () => {
     vi.advanceTimersToNextFrame();
 
     expect(words(before)).toEqual(["hud:radardisc", "hud:radardisc"]);
+  });
+
+  it("should have what shows of the game and of SA-MP over the canvas, and react under it as before", () => {
+    const image = document.createElement("canvas");
+    const drawn = (layer: string): number => getRecording(host.querySelector<HTMLCanvasElement>(`canvas[data-layer=${layer}]`)!).calls.filter(call => call.method === "drawImage").length;
+
+    useHudStore.getState().show([
+      { part: EHudPart.MAP, isOver: false, rect: { x: 90, y: 90, width: 300, height: 200 }, image },
+      { part: EHudPart.CHAT, isOver: true, rect: { x: 90, y: 90, width: 300, height: 200 }, image },
+    ]);
+    vi.advanceTimersToNextFrame();
+
+    expect([drawn("ground"), drawn("client")]).toEqual([1, 1]);
+
+    click(180, 110);
+
+    expect(told()).toBe("OnPlayerClickTextDraw(playerid, Text:over)");
   });
 
   it("should give another screen its own size", () => {
