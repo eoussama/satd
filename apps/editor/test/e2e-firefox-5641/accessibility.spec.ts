@@ -1,0 +1,578 @@
+import type { Locator, Page } from "@playwright/test";
+import type { ITextDraw } from "@satd/model";
+
+import { expect, test } from "@playwright/test";
+import { createTextDraw, EFont } from "@satd/model";
+
+import { buildGameFiles } from "../../src/test/game.ts";
+import { buildModelFiles } from "../../src/test/models.ts";
+import { expectAccessible, readStop, walk } from "./helpers/access.helper.ts";
+import { codeField, openPawn, openText } from "./helpers/code.helper.ts";
+import { addTextDraw, layer, property, setTextDraws } from "./helpers/document.helper.ts";
+import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
+import { groupRow, setNest } from "./helpers/group.helper.ts";
+import { pullGuide } from "./helpers/guide.helper.ts";
+import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
+import { openEditor, openSettings, pickFromDocumentMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+
+
+
+/**
+ * @description
+ * One TextDraw of each kind, one of them with a text the game does not take
+ */
+const KINDS: ReadonlyArray<ITextDraw> = [
+  createTextDraw({ id: "Title", name: "Title", text: "Hello ~n~world", position: { x: 100, y: 100 } }),
+  createTextDraw({ id: "Panel", name: "Panel", text: "_", useBox: true, boxColor: 0x736FEEFF, letterSize: { x: 0, y: 5 }, position: { x: 100, y: 200 }, textSize: { x: 300, y: 0 } }),
+  createTextDraw({ id: "Logo", name: "Logo", font: EFont.SPRITE, text: "LD_TEST:chit", position: { x: 400, y: 100 }, textSize: { x: 64, y: 64 } }),
+  createTextDraw({ id: "Car", name: "Car", font: EFont.PREVIEW, text: "_", position: { x: 400, y: 200 }, textSize: { x: 96, y: 96 }, preview: { model: 411, vehicleColors: [3, 1] } }),
+  createTextDraw({ id: "Long", name: "Long", text: "~r~".padEnd(900, "x"), position: { x: 10, y: 10 } }),
+];
+
+/*
+ * Every screen and every dialog of the editor, read by axe: a control with no name, a role that is not what a thing does, a state that is not said
+ * and words that do not stand out from what they are on fail here. What is on the canvas itself is a picture, which axe cannot read.
+ */
+
+/**
+ * @description
+ * Read whether a dialog has to be scrolled sideways, and whether it is in the window
+ *
+ * @param dialog - The dialog
+ * @returns How many pixels of it lie beside what shows, and whether the window holds all of its frame
+ */
+async function readOverflow(dialog: Locator): Promise<{ readonly sideways: number; readonly isInWindow: boolean }> {
+  const sideways = await dialog.evaluate(element => element.scrollWidth - element.clientWidth);
+  const { x, y, width, height } = (await dialog.boundingBox())!;
+  const window = dialog.page().viewportSize()!;
+
+  return { sideways, isInWindow: x >= 0 && y >= 0 && x + width <= window.width && y + height <= window.height };
+}
+
+/**
+ * @description
+ * Find what is pressed with the pointer and is less than 24 pixels wide or tall to it: a press 11 pixels from its middle, any of the four ways, is on something else.
+ * What is cut by the edge of what scrolls is left out.
+ *
+ * @param page - The page the editor is on
+ * @returns What each is called
+ */
+async function findSmall(page: Page): Promise<Array<string>> {
+  return page.evaluate<Array<string>>(`[...document.querySelectorAll("button, a[href], [role=tab], [role=switch], [data-row-action]")].flatMap((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const [middle, center] = [x + width / 2, y + height / 2];
+    const isHit = (dx, dy) => element.contains(document.elementFromPoint(middle + dx, center + dy));
+    const isCut = [...document.querySelectorAll("[data-area-start], .overflow-y-auto")].some((area) => {
+      const { top, bottom } = area.getBoundingClientRect();
+
+      return area.contains(element) && (center - 12 < top || center + 12 > bottom);
+    });
+
+    return !isHit(0, 0) || isCut || [[-11, 0], [11, 0], [0, -11], [0, 11]].every(([dx, dy]) => isHit(dx, dy)) ? [] : [element.getAttribute("aria-label") ?? element.textContent];
+  })`);
+}
+
+test.describe("every screen, for everybody", () => {
+  test.beforeEach(async ({ page }) => {
+    // Nothing is measured in the middle of fading in.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openEditor(page);
+  });
+
+  test("holds for the frame, empty and with TextDraws of every kind selected alone and together", async ({ page }) => {
+    await expectAccessible(page, "the empty editor");
+    await setTextDraws(page, KINDS);
+
+    for (const { name } of KINDS) {
+      await layer(page, name).click();
+      await expectAccessible(page, `${name} selected`);
+    }
+
+    await page.keyboard.press("ControlOrMeta+a");
+    await expectAccessible(page, "everything selected");
+
+    await pullGuide(page, "left", { x: 360, y: 60 });
+    await expect(page.getByRole("group", { name: "Properties of the guide" })).toBeVisible();
+    await expectAccessible(page, "a guide selected");
+
+    await page.getByRole("tab", { name: /^Issues/ }).click();
+    await expect(page.getByRole("list", { name: "Issues" })).toBeVisible();
+    await expectAccessible(page, "the issues");
+
+    // What the game ignores is in the panel too when the settings ask for it. It is dimmed as a whole there, for the eye to pass over it,
+    // but for whoever asks the system for more contrast.
+    await page.emulateMedia({ contrast: "more" });
+    await page.evaluate("window.__SATD__.settings.getState().setEditor({ showIgnored: true })");
+    await page.getByRole("tab", { name: "Layers" }).click();
+    await layer(page, "Logo").click();
+    await page.keyboard.press("ControlOrMeta+Shift+l");
+    await layer(page, "Title").hover();
+    await expectAccessible(page, "a locked layer, one pointed at, and what the game ignores");
+  });
+
+  test("holds for the search of the layers, with what is found and with nothing", async ({ page }) => {
+    await setTextDraws(page, [...KINDS, createTextDraw({ id: "Buy", name: "Buy", text: "BUY", textSize: { x: 60, y: 12 }, selectable: true })]);
+
+    const field = page.getByRole("searchbox", { name: "Find a layer" });
+
+    await field.fill("click");
+    await expect(layer(page, "Buy")).toHaveAccessibleName("Buy BUY, Text, players can click it");
+    await expectAccessible(page, "a search that finds a layer");
+    await field.fill("speedometer");
+    await expect(page.getByRole("button", { name: "Show all" })).toBeVisible();
+    await expectAccessible(page, "a search that finds nothing");
+    expect(await findSmall(page)).toEqual([]);
+
+    await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
+    await field.fill("click");
+    await layer(page, "Buy").click();
+    await expect(layer(page, "Buy").locator("[data-slot=click-mark]")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expectAccessible(page, "a layer that is found and selected in a contrast theme");
+  });
+
+  test("calls every field of the properties by the words that stand beside it", async ({ page }) => {
+    await setTextDraws(page, KINDS);
+    await page.evaluate("window.__SATD__.settings.getState().setEditor({ showIgnored: true })");
+
+    for (const { name } of KINDS) {
+      await layer(page, name).click();
+
+      const others = await page.evaluate<Array<string>>(`[...document.querySelectorAll("[data-slot=property-row]")].flatMap((row) => {
+        const label = row.querySelector("span").textContent.toLowerCase();
+
+        return [...row.querySelectorAll("input:not([aria-hidden]), textarea, [role=switch], [role=combobox]")]
+          .map(field => field.getAttribute("aria-label"))
+          .filter(called => !called.toLowerCase().includes(label))
+          .map(called => label + ": " + called);
+      })`);
+
+      expect(others, name).toEqual([]);
+    }
+  });
+
+  test("holds for groups, closed and open in the layers, with what is hidden and locked of them, and in the properties", async ({ page }) => {
+    await setNest(page, "A", { Card: ["B", { Buttons: ["C", "p1"] }] }, "E");
+    await layer(page, "E").click();
+    await layer(page, "E").locator("[data-row-action=lock]").click();
+    await expectAccessible(page, "groups that are closed");
+    await groupRow(page, "Card").first().click();
+    await page.keyboard.press("Enter");
+    await expect(groupRow(page, "Buttons").first()).toHaveAttribute("aria-expanded", "false");
+    await groupRow(page, "Buttons").first().click();
+    await page.evaluate("window.__SATD__.document.getState().setHidden(['C'], true)");
+    await expect(property(page, "Size, width")).toBeVisible();
+    await expectAccessible(page, "a group in another, with something hidden in it");
+    expect(await findSmall(page)).toEqual([]);
+
+    const labels = await page.evaluate<Array<string>>(`[...document.querySelectorAll("[data-slot=property-row]")].flatMap((row) => {
+      const label = row.querySelector("span").textContent.toLowerCase();
+
+      return label !== "position" && label !== "size" ? [] : [...row.querySelectorAll("input:not([aria-hidden])")].map(field => field.getAttribute("aria-label")).filter(called => !called.toLowerCase().includes(label));
+    })`);
+
+    expect(labels).toEqual([]);
+
+    await page.keyboard.press("Shift+Enter");
+    await page.emulateMedia({ colorScheme: "light" });
+    await expectAccessible(page, "a group in the light look");
+    await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
+    await expectAccessible(page, "a group in a contrast theme");
+
+    // A fill has no color there, so what tells some from all, and where a row would land, is drawn as a line.
+    const dot = groupRow(page, "Buttons").first().locator("[data-row-action=hide] > span");
+    const [from, over] = [(await layer(page, "B").boundingBox())!, (await layer(page, "A").boundingBox())!];
+
+    expect(await dot.evaluate(element => element.clientWidth === 0 && element.offsetWidth >= 4)).toBe(true);
+
+    await page.mouse.move(from.x + 80, from.y + 14);
+    await page.mouse.down();
+    await page.mouse.move(over.x + 80, over.y + 26, { steps: 4 });
+    await expect(page.locator("[data-drop-line]")).toHaveCSS("border-top-width", "2px");
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+  });
+
+  test("holds for the preview, in both looks, with where each thing reacts and with nothing to click", async ({ page }) => {
+    await setTextDraws(page, KINDS.map(textdraw => ({ ...textdraw, selectable: true })));
+
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.keyboard.press("ControlOrMeta+Enter");
+
+      const preview = page.getByRole("dialog", { name: "Preview" });
+
+      await preview.getByRole("button", { name: /^Logo/ }).press("Enter");
+      await expect(preview.getByText("OnPlayerClickTextDraw(playerid, Text:Logo)")).toBeVisible();
+      await expectAccessible(page, `the preview, ${colorScheme}`);
+      expect(await findSmall(page)).toEqual([]);
+
+      await preview.getByRole("switch", { name: "Click areas" }).click();
+      await preview.getByRole("button", { name: "Pick the hover color" }).click();
+      await expectAccessible(page, `the preview with its rectangles and the picker, ${colorScheme}`);
+      await page.keyboard.press("Escape");
+      await preview.getByRole("switch", { name: "Click areas" }).click();
+      await page.keyboard.press("Escape");
+      await expect(preview).toHaveCount(0);
+    }
+
+    await setTextDraws(page, []);
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByText(/^Nothing on this screen can be clicked/)).toBeVisible();
+    await expectAccessible(page, "the preview with nothing to click");
+  });
+
+  test("has everything that is pressed at least 24 pixels wide and tall", async ({ page }) => {
+    await setTextDraws(page, KINDS);
+    await layer(page, "Title").click();
+    expect(await findSmall(page)).toEqual([]);
+
+    await pickFromDocumentMenu(page, /^Export to Pawn/);
+    await expect(page.getByRole("dialog", { name: "Export to Pawn" })).toBeVisible();
+    expect(await findSmall(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+
+    const dialog = await openSettings(page);
+
+    for (const name of ["Shortcuts", "Canvas", "Editor", "Game files", "About"]) {
+      await dialog.getByRole("tab", { name }).click();
+      await expect(dialog.getByRole("tabpanel", { name })).toBeVisible();
+      expect(await findSmall(page), name).toEqual([]);
+    }
+  });
+
+  test("holds for every menu, from the top bar, the canvas and the layers", async ({ page }) => {
+    await addTextDraw(page);
+
+    const banner = page.getByRole("banner");
+
+    for (const name of [/^Document/, "Edit", "New", "View", /^Target screen/, "Zoom menu"]) {
+      await banner.getByRole("button", { name }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await page.keyboard.press("ArrowDown");
+      await expectAccessible(page, `the menu ${name}`);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toBeHidden();
+    }
+
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("Shift+F10");
+    await page.getByRole("menuitem", { name: "Align" }).press("ArrowRight");
+    await expect(page.getByRole("menuitem", { name: "Align left" })).toBeVisible();
+    await expectAccessible(page, "the menu of the canvas, with a menu of its own");
+  });
+
+  test("holds for what opens beside a field, and for a name, a number and a color that are wrong", async ({ page }) => {
+    await setTextDraws(page, KINDS);
+    await layer(page, "Title").click();
+
+    const panel = page.getByRole("complementary", { name: "Properties" });
+
+    await panel.getByRole("button", { name: "Pick the color", exact: true }).click();
+    await expect(page.getByRole("slider", { name: "Hue" })).toBeVisible();
+    await expectAccessible(page, "the picker of colors");
+    await page.keyboard.press("Escape");
+
+    await panel.getByRole("combobox", { name: "Font" }).click();
+    await expect(page.getByRole("listbox", { name: "Font" }).or(page.getByRole("option", { name: "4 · Sprite" })).first()).toBeVisible();
+    await expectAccessible(page, "a list of choices");
+    await page.keyboard.press("Escape");
+
+    for (const [name, wrong] of [["Name", "1 2"], ["Position X", "wide"], ["Color", "red"]] as const) {
+      await property(page, name).fill(wrong);
+      await property(page, name).press("Enter");
+      await expect(page.getByRole("alert")).toBeVisible();
+      await expectAccessible(page, `a wrong ${name}`);
+      await property(page, name).press("Escape");
+    }
+
+    await layer(page, "Title").click();
+    await page.keyboard.press("F2");
+    await page.keyboard.type("Panel");
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expectAccessible(page, "a layer being renamed to a name that is taken");
+    await page.keyboard.press("Escape");
+
+    await layer(page, "Car").click();
+    await panel.getByRole("button", { name: "Pick vehicle color 1" }).click();
+    await expect(page.getByRole("listbox", { name: "Vehicle color 1" })).toBeVisible();
+    await expectAccessible(page, "the palette of vehicle colors");
+  });
+
+  test("holds for the text and the Pawn code beside the canvas", async ({ page }) => {
+    await setTextDraws(page, KINDS);
+    await openText(page);
+    await layer(page, "Title").click();
+    await expectAccessible(page, "the text");
+
+    await codeField(page, "Text of the document").focus();
+    await page.keyboard.press("ControlOrMeta+f");
+    await expectAccessible(page, "the search in the text");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.type("oops {\n");
+    await expect(page.getByRole("list", { name: "Problems" }).or(page.getByRole("button", { name: /problem/ })).first()).toBeVisible();
+    await expectAccessible(page, "a problem of the text");
+
+    await openPawn(page);
+    await expectAccessible(page, "the Pawn code");
+    await page.getByRole("button", { name: "Options of the code" }).click();
+    await expect(page.getByRole("dialog", { name: "Options of the code" })).toBeVisible();
+    await expectAccessible(page, "the options of the Pawn code");
+  });
+
+  test("holds for every section of the settings, for a shortcut that is taken and for one being recorded", async ({ page }) => {
+    const dialog = await openSettings(page);
+
+    for (const name of ["Shortcuts", "Canvas", "Editor", "Game files", "About"]) {
+      await dialog.getByRole("tab", { name }).click();
+      await expect(dialog.getByRole("tabpanel", { name })).toBeVisible();
+      await expectAccessible(page, `the settings, ${name}`);
+    }
+
+    await dialog.getByRole("tab", { name: "Shortcuts" }).click();
+    await dialog.getByRole("button", { name: "Add a shortcut to Duplicate" }).click();
+    await page.keyboard.press("t");
+    await expect(dialog.getByRole("button", { name: /^Take over T / }).first()).toBeVisible();
+    await expectAccessible(page, "a shortcut that is taken");
+  });
+
+  test("holds for the dialogs, the questions and the toasts", async ({ page }) => {
+    await setTextDraws(page, KINDS);
+
+    await pickFromDocumentMenu(page, /^Export to Pawn/);
+    await expect(codeField(page.getByRole("dialog", { name: "Export to Pawn" }), "Exported code")).toBeVisible();
+    await page.getByRole("dialog", { name: "Export to Pawn" }).getByRole("button", { name: "More" }).click();
+    await expectAccessible(page, "the export to Pawn");
+    await page.keyboard.press("Escape");
+
+    await pickFromDocumentMenu(page, /^Import from Pawn/);
+    await codeField(page).fill("new Text:Logo;\nLogo = TextDrawCreate(1.0, 2.0, \"a\");\nTextDrawFont(Logo, 9);\nTextDrawFont(Other, 2);");
+    await expect(page.getByRole("list", { name: "TextDraws that were found" })).toBeVisible();
+    await expectAccessible(page, "the import from Pawn");
+    await page.keyboard.press("Escape");
+
+    await pickFromDocumentMenu(page, /^Export as a picture/);
+    await expect(page.getByRole("dialog", { name: "Export as a picture" })).toBeVisible();
+    await expectAccessible(page, "the export as a picture, without the game");
+    await page.keyboard.press("Escape");
+
+    await page.evaluate("window.__SATD__.document.getState().select([])");
+    await page.getByRole("button", { name: "Manage custom models" }).click();
+    await expect(page.getByRole("dialog", { name: "Custom models" })).toBeVisible();
+    await expectAccessible(page, "the custom models");
+    await page.keyboard.press("Escape");
+
+    await pickFromDocumentMenu(page, "Delete");
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await expectAccessible(page, "a question");
+    await page.keyboard.press("Escape");
+
+    await pickFromDocumentMenu(page, "Duplicate");
+    await expect(toast(page, /^Duplicated/)).toBeVisible();
+    await expectAccessible(page, "a toast");
+  });
+
+  test("holds for a window whose project another one has", async ({ page }) => {
+    await addTextDraw(page);
+    await renameDocument(page, "Speedometer");
+    await waitUntilSaved(page);
+
+    const other = await page.context().newPage();
+
+    await other.emulateMedia({ reducedMotion: "reduce" });
+    await other.goto("/");
+    await expect(other.getByRole("alertdialog", { name: /is open in another window/ })).toBeVisible();
+    await expectAccessible(other, "a project of another window");
+  });
+
+  test("holds for the tabs of several projects, with what each says, a name that is typed, the menu of a tab, and one that another window took", async ({ page }) => {
+    await addTextDraw(page);
+    await renameDocument(page, "Speedometer");
+    await waitUntilSaved(page);
+    await pickFromDocumentMenu(page, /^New project/);
+    await addTextDraw(page);
+    await renameDocument(page, "Menu");
+    await waitUntilSaved(page);
+    await page.evaluate(`(() => {
+      const { change, tabs } = window.__SATD__.tabs.getState();
+
+      change(tabs[0].id, { work: null, isBehind: true });
+    })()`);
+    await expect(page.getByRole("tab", { name: "Speedometer, its file is behind" })).toBeVisible();
+    await expectAccessible(page, "the tabs");
+
+    await tab(page, "Menu").dblclick();
+    await expect(page.getByRole("textbox", { name: "Document name" })).toBeFocused();
+    await expectAccessible(page, "a name that is typed on a tab");
+    await page.keyboard.press("Escape");
+
+    await tab(page, "Menu").click({ button: "right" });
+    await expect(page.getByRole("menuitem", { name: "Move tab left" })).toBeVisible();
+    await expectAccessible(page, "the menu of a tab");
+    await page.keyboard.press("Escape");
+
+    const other = await page.context().newPage();
+
+    await other.goto("/");
+    await other.getByRole("alertdialog", { name: /is open in another window/ }).getByRole("button", { name: "Go on here" }).click();
+    await expect(page.getByRole("tab", { name: "Menu, open in another window" })).toBeVisible();
+    await expectAccessible(page, "a tab another window took");
+  });
+
+  test("holds for what the game's files bring: the pickers of sprites and models, the model that is turned, and the export as a picture", async ({ page }) => {
+    const game = await writeFolder(new Map([...buildGameFiles(), ...buildModelFiles()]));
+
+    await playGame(page, game);
+    await setTextDraws(page, KINDS);
+    await layer(page, "Logo").click();
+    await page.getByRole("button", { name: "Pick a sprite" }).click();
+    await expect(page.getByRole("dialog", { name: "Pick a sprite" }).getByRole("searchbox")).toBeVisible();
+    await expectAccessible(page, "the picker of sprites");
+    await page.keyboard.press("Escape");
+
+    await layer(page, "Car").click();
+    await expect(page.getByRole("application", { name: /^Infernus/ })).toBeVisible();
+    await expectAccessible(page, "a model that can be turned");
+    await page.getByRole("button", { name: /^Pick a model/ }).click();
+    await expect(page.getByRole("dialog", { name: "Pick a model" }).getByRole("searchbox")).toBeVisible();
+    await expectAccessible(page, "the picker of models");
+    await page.keyboard.press("Escape");
+
+    await pickFromDocumentMenu(page, /^Export as a picture/);
+    await expect(page.getByRole("dialog", { name: "Export as a picture" }).getByRole("button", { name: "Download" })).toBeEnabled();
+    await expectAccessible(page, "the export as a picture");
+    await page.keyboard.press("Escape");
+
+    await openSettings(page, "Game files");
+    await expectAccessible(page, "the game's files, once they were read");
+    await removeFolder(game);
+  });
+
+  for (const colorScheme of ["dark", "light"] as const) {
+    test(`holds in the command menu in the ${colorScheme} look, with its own colors and with those of a contrast theme`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce", colorScheme });
+      await setTextDraws(page, KINDS);
+      await layer(page, "Title").click();
+
+      for (const forcedColors of ["none", "active"] as const) {
+        await page.emulateMedia({ reducedMotion: "reduce", colorScheme, forcedColors });
+
+        const color = (locator: Locator, name: "backgroundColor" | "color"): Promise<string> => locator.evaluate((element, style) => element.ownerDocument.defaultView!.getComputedStyle(element)[style], name);
+
+        await openMenu(page);
+        await expectAccessible(page, "the command menu with nothing typed");
+
+        // The letters that are found, the shortcut of the row that is on and the switches are all seen.
+        await page.keyboard.type("grid");
+        await expect(activeRow(page)).toHaveAccessibleName(/^Grid, View/);
+        await expectAccessible(page, "what the command menu found");
+
+        const [snap, size] = [menuRow(page, /^Snap to the grid/), menuRow(page, /^Grid size/)];
+
+        expect(await color(size.locator("mark"), "color")).not.toBe(await color(page.locator("[data-command-menu]"), "backgroundColor"));
+        expect(await color(snap.locator("[data-slot=menu-switch]"), "backgroundColor")).not.toBe(await color(activeRow(page).locator("[data-slot=menu-switch]"), "backgroundColor"));
+        expect(await color(snap.locator("[data-slot=menu-switch]"), "backgroundColor")).not.toBe(await color(page.locator("[data-command-menu]"), "backgroundColor"));
+
+        await page.keyboard.press("ControlOrMeta+a");
+        await page.keyboard.type("color");
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("ArrowDown");
+        await expectAccessible(page, "a level of the command menu whose values show");
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("ControlOrMeta+a");
+        await page.keyboard.type("select all");
+        await expectAccessible(page, "what cannot be done now in the command menu");
+        await page.keyboard.press("Escape");
+      }
+    });
+  }
+
+  test("holds with the colors of a contrast theme, where what is selected, on and gone to is still told apart", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active", colorScheme: "dark" });
+    await setTextDraws(page, KINDS);
+    await layer(page, "Title").click();
+
+    const background = (locator: Locator): Promise<string> => locator.evaluate(element => element.ownerDocument.defaultView!.getComputedStyle(element).backgroundColor);
+    const panel = page.getByRole("complementary", { name: "Properties" });
+
+    expect(await background(layer(page, "Title"))).not.toBe(await background(layer(page, "Panel")));
+    expect(await background(page.getByRole("tab", { name: "Layers" }))).not.toBe(await background(page.getByRole("tab", { name: /^Issues/ })));
+    await panel.getByRole("switch", { name: "Players can click it" }).click();
+    expect(await background(panel.getByRole("switch", { name: "Players can click it" }))).not.toBe(await background(panel.getByRole("switch", { name: "Use box" })));
+
+    // A color that is content is still the color it is.
+    await expect(panel.getByRole("button", { name: "Pick the color", exact: true }).locator("span")).toHaveCSS("background-color", "rgb(225, 225, 225)");
+
+    // The number of the issues is read on the tab that is selected.
+    await page.getByRole("tab", { name: /^Issues/ }).click();
+    await expect(page.getByRole("tab", { name: /^Issues/ }).locator("span")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expectAccessible(page, "the issues in a contrast theme");
+    await page.getByRole("tab", { name: "Layers" }).click();
+
+    await page.keyboard.press("Tab");
+    expect((await readStop(page))?.isFramed).toBe(true);
+    await expectAccessible(page, "the editor in a contrast theme");
+  });
+
+  test("holds in a window zoomed to four times its size, where nothing is lost or lies over something else", async ({ page }) => {
+    await setTextDraws(page, KINDS);
+    await page.getByRole("note", { name: "Outline view" }).getByRole("button", { name: "Dismiss" }).click();
+    await page.setViewportSize({ width: 320, height: 256 });
+
+    await page.getByRole("button", { name: /^Document/ }).focus();
+
+    // The bars scroll along with the keyboard, and the panel it is in lies over the other.
+    const stops = await walk(page);
+
+    expect(stops.filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
+    expect(stops.map(stop => stop.name)).toEqual(expect.arrayContaining([expect.stringMatching(/^button Settings/), expect.stringMatching(/^application Canvas/), expect.stringMatching(/^tree Layers/)]));
+
+    // What opens beside a field stays in the window, over the field where there is no room beside it.
+    await page.evaluate("window.__SATD__.document.getState().select(['Car'])");
+
+    for (const [name, opened] of [["Pick the tint of the model", "Tint of the model"], ["Pick vehicle color 1", "Vehicle color 1"]] as const) {
+      await page.getByRole("button", { name, exact: true }).press("Enter");
+
+      const { x, y, width, height } = (await page.getByRole("dialog", { name: opened }).boundingBox())!;
+
+      expect([x >= 0, y >= 0, x + width <= 320, y + height <= 256], opened).toEqual([true, true, true, true]);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name: opened })).toBeHidden();
+    }
+
+    const dialog = await openSettings(page);
+
+    for (const name of ["Shortcuts", "Canvas", "Editor", "Game files", "About"]) {
+      await dialog.getByRole("tab", { name }).press("Enter");
+      await expect(dialog.getByRole("tabpanel", { name })).toBeVisible();
+      expect(await readOverflow(dialog), name).toEqual({ sideways: 0, isInWindow: true });
+    }
+
+    await page.keyboard.press("Escape");
+
+    for (const [shortcut, name] of [["ControlOrMeta+e", "Export to Pawn"], ["ControlOrMeta+i", "Import from Pawn"], ["ControlOrMeta+Shift+e", "Export as a picture"]] as const) {
+      await page.keyboard.press(shortcut);
+      await expect(page.getByRole("dialog", { name })).toBeVisible();
+      expect(await readOverflow(page.getByRole("dialog", { name })), name).toEqual({ sideways: 0, isInWindow: true });
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name })).toBeHidden();
+    }
+  });
+
+  for (const [width, height] of [[1024, 700], [720, 450]] as const) {
+    test(`keeps a toast off the dialog under it in a window of ${width} by ${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+
+      const dialog = await openSettings(page, "Canvas");
+
+      await dialog.getByRole("button", { name: "Reset settings" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: /^Reset/ }).click();
+      await expect(toast(page, "Settings reset")).toBeVisible();
+
+      const [under, over] = [(await dialog.boundingBox())!, (await toast(page, "Settings reset").boundingBox())!];
+
+      expect(over.y).toBeGreaterThanOrEqual(under.y + under.height);
+      expect(over.y + over.height).toBeLessThanOrEqual(height);
+    });
+  }
+});
