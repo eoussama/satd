@@ -140,6 +140,8 @@ test.describe("the editor without a mouse", () => {
       "button Buy, LD_TEST:white",
       "button Sell, LD_TEST:white",
       "button Copy the line that starts the selection",
+      "switch HUD",
+      "switch Chat",
       "switch Selecting",
       "switch Click areas",
       "button Pick the hover color",
