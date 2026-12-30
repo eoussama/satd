@@ -7,7 +7,6 @@ import { isSelectionInGroup, selectAround } from "../group/change.helper.ts";
 
 
 
-
 /**
  * @description
  * Select the group around what is selected, in its place. The key that selects nothing goes out one group at a time first, for as long as there is one around.

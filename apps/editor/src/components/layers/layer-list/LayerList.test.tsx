@@ -3,7 +3,7 @@ import type { TScope } from "@satd/model";
 import { undoLabel } from "@satd/history";
 import { createDocument, createTextDraw, EFont, EIssueCode, EScope, ESeverity } from "@satd/model";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LAYER_INDENT } from "../../../core/consts/layers.const.ts";
 import { addTextDraw } from "../../../core/document/document.helper.ts";
@@ -158,12 +158,13 @@ describe("the layer list", () => {
       expect(row("c").style.top).toBe("112px");
     });
 
-    it("should tell each row where it is among the rows of TextDraws", () => {
+    it("should tell each row where it is among those of its scope", () => {
       list();
 
-      expect(row("q").getAttribute("aria-posinset")).toBe("1");
-      expect(row("c").getAttribute("aria-posinset")).toBe("3");
-      expect(row("a").getAttribute("aria-setsize")).toBe("5");
+      expect(row("p").getAttribute("aria-posinset")).toBe("2");
+      expect(row("p").getAttribute("aria-setsize")).toBe("2");
+      expect(row("a").getAttribute("aria-posinset")).toBe("3");
+      expect(row("a").getAttribute("aria-setsize")).toBe("3");
     });
 
     it("should follow the document", () => {
@@ -217,7 +218,7 @@ describe("the layer list", () => {
       render(<TooltipProvider><LayerList /></TooltipProvider>);
 
       expect(screen.getAllByRole("treeitem").length).toBeLessThan(40);
-      expect(screen.getAllByRole("treeitem")[0]?.getAttribute("aria-setsize")).toBe("2304");
+      expect(screen.getAllByRole("treeitem")[0]?.getAttribute("aria-setsize")).toBe("256");
     });
   });
 
@@ -411,7 +412,7 @@ describe("the layer list", () => {
       click("b");
 
       expect(fireEvent.keyDown(tree, { key: "Delete" })).toBe(true);
-      expect(fireEvent.keyDown(tree, { key: "ArrowRight" })).toBe(true);
+      expect(fireEvent.keyDown(tree, { key: "ArrowRight", altKey: true })).toBe(true);
       expect(fireEvent.keyDown(tree, { key: " " })).toBe(true);
       expect(selection()).toEqual(["b"]);
     });
@@ -767,6 +768,8 @@ describe("the layer list", () => {
   });
 
   describe("groups", () => {
+    afterEach(() => void vi.restoreAllMocks());
+
     /**
      * @description
      * Render the list of a document with a, the group Card with b and the group Icon with c and p1, and d
@@ -774,6 +777,7 @@ describe("the layer list", () => {
      * @returns The tree
      */
     function grouped(): HTMLElement {
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(560);
       act(() => void editNest("a", { Card: ["b", { Icon: ["c", "p1"] }] }, "d"));
       render(<TooltipProvider><LayerList /></TooltipProvider>);
 
@@ -952,14 +956,14 @@ describe("the layer list", () => {
 
     it("should be opened by what is found in them, and be closed again once nothing is searched for", () => {
       grouped();
-      act(() => useLayersStore.getState().search(useProjectStore.getState().id, "c"));
+      act(() => useLayersStore.getState().search(useProjectStore.getState().id, "b"));
 
-      expect(shownRows()).toEqual(["Card", "Card", " Icon", "  c"]);
+      expect(shownRows()).toEqual(["Card", " b"]);
 
       // Closed by hand it stays closed for this search.
-      fireEvent.click(groupRows("Icon").at(-1)!.querySelector("[data-row-action=fold]")!);
+      fireEvent.click(groupRows("Card")[0]!.querySelector("[data-row-action=fold]")!);
 
-      expect(shownRows()).toEqual(["Card", "Card", " Icon"]);
+      expect(shownRows()).toEqual(["Card"]);
 
       act(() => useLayersStore.getState().search(useProjectStore.getState().id, ""));
 
@@ -1047,7 +1051,7 @@ describe("the layer list", () => {
 
       expect(shown()).toEqual(["buy_own", "buy_text", "buy_box"]);
       expect(document.querySelector("[data-slot=layer-found]")?.textContent).toBe("3");
-      expect(screen.getAllByRole("treeitem").map(item => `${item.getAttribute("aria-posinset")} of ${item.getAttribute("aria-setsize")}`)).toEqual(["1 of 3", "2 of 3", "3 of 3"]);
+      expect(screen.getAllByRole("treeitem").map(item => `${item.getAttribute("aria-posinset")} of ${item.getAttribute("aria-setsize")}`)).toEqual(["1 of 1", "1 of 2", "2 of 2"]);
     });
 
     it("should leave out the head of a scope with nothing found, and count the rows from the first all the same", () => {

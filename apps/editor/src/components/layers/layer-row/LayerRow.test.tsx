@@ -201,7 +201,7 @@ describe("the layer row", () => {
 
   it("should select its TextDraw and show the list of issues from its mark", () => {
     row(TEXT, { severity: ESeverity.ERROR });
-    fireEvent.click(action(screen.getByRole("item", { name: /, error$/ }), "issues"));
+    fireEvent.click(action(screen.getByRole("treeitem", { name: /, error$/ }), "issues"));
 
     expect(useDocumentStore.getState().selection).toEqual(["a"]);
     expect(useLayersStore.getState().tab).toBe(ELayersTab.ISSUES);

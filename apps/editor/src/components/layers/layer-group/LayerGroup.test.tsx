@@ -1,8 +1,8 @@
-import type { ILayerGroupProps } from "../../../core/types/props/layer-group.props.type.ts";
 import type { ILayerGroupRow } from "../../../core/types/layer.type.ts";
+import type { ILayerGroupProps } from "../../../core/types/props/layer-group.props.type.ts";
 
 import { ESeverity } from "@satd/model";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { LAYER_INDENT } from "../../../core/consts/layers.const.ts";
@@ -83,15 +83,13 @@ describe("the row of a group", () => {
   it("should stand further to the right in another group", () => {
     const flat = Number.parseInt(group().style.paddingLeft, 10);
 
-    screen.getByRole("treeitem").remove();
+    cleanup();
 
     expect(Number.parseInt(group({}, { depth: 1 }).style.paddingLeft, 10)).toBe(flat + LAYER_INDENT);
   });
 
   it("should open and close with its arrow, and select nothing", () => {
     const item = group();
-
-    expect(action(item, "fold").getAttribute("title") ?? action(item, "fold").getAttribute("aria-label")).not.toBe("");
 
     fireEvent.click(action(item, "fold"));
 

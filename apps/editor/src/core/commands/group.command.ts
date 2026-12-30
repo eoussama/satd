@@ -6,7 +6,6 @@ import { canGroupSelection, groupSelection } from "../group/change.helper.ts";
 
 
 
-
 /**
  * @description
  * Hold what is selected together in a new group, as one step, and select the group

@@ -211,14 +211,14 @@ function toPlace(textdraws: ReadonlyArray<ITextDraw>, place: IPoint): IPoint {
  * @param text - The text they were read from
  * @param place - The place their middle goes to, in canvas units, or null for where they were copied
  */
-function insertPasted({ groups, textdraws }: TContent, text: string, place: TNullable<IPoint>): void {
+function insertPasted(content: TContent, text: string, place: TNullable<IPoint>): void {
+  const { groups, textdraws } = content;
   const { history, change } = useDocumentStore.getState();
   const document = history.present.state;
   const offset = place === null ? { x: 0, y: 0 } : toPlace(textdraws, place);
   const moved = textdraws.map(textdraw => shiftTextDraw(textdraw, offset));
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
   const [next, ids, pasted] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), groups);
-
   const made = new Map(next.textdraws.map(textdraw => [textdraw.id, textdraw]));
   const isOwn = copied !== null && copied.text === text && copied.project === useProjectStore.getState().id;
 

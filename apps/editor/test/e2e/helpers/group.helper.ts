@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { createTextDraw, EFont } from "@satd/model";
+import { createTextDraw, EFont, EScope } from "@satd/model";
 
 
 
@@ -35,18 +35,29 @@ export async function setNest(page: Page, ...members: ReadonlyArray<TNest>): Pro
    * @param inside - What stands there
    * @param group - The group it is in, or null for none
    */
-  const add = (inside: ReadonlyArray<TNest>, group: string | null): void => inside.forEach((member) => {
-    if (typeof member === "string") {
-      textdraws.push(createTextDraw({ id: member, name: member, group, scope: member.startsWith("p") ? 1 : 0, font: EFont.SPRITE, text: "hud:radardisc", position: { x: 20 + textdraws.length * 60, y: 200 }, textSize: { x: 40, y: 40 } }));
+  function add(inside: ReadonlyArray<TNest>, group: string | null): void {
+    for (const member of inside) {
+      if (typeof member === "string") {
+        textdraws.push(createTextDraw({
+          id: member,
+          name: member,
+          group,
+          scope: member.startsWith("p") ? EScope.PLAYER : EScope.GLOBAL,
+          font: EFont.SPRITE,
+          text: "hud:radardisc",
+          position: { x: 20 + textdraws.length * 60, y: 200 },
+          textSize: { x: 40, y: 40 },
+        }));
 
-      return;
-    }
+        continue;
+      }
 
-    for (const [name, inner] of Object.entries(member)) {
-      groups.push({ id: name, name, group });
-      add(inner, name);
+      for (const [name, inner] of Object.entries(member)) {
+        groups.push({ id: name, name, group });
+        add(inner, name);
+      }
     }
-  });
+  }
 
   add(members, null);
   await page.evaluate(`(() => {

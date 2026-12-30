@@ -76,10 +76,10 @@ export function getGroupMark(marked: ReadonlySet<string>, ids: ReadonlyArray<str
  * @param marks.severity - How much the worst issue in it matters, or null when the row shows none
  * @returns The words, such as "Card 5 TextDraws, group, some locked"
  */
-export function describeGroup({ group, here, textdraws }: Pick<ILayerGroupRow, "group" | "here" | "textdraws">, { hidden, locked, severity }: { readonly hidden: TGroupMark; readonly locked: TGroupMark; readonly severity: TNullable<TSeverity> }): string {
+export function describeGroup(row: Pick<ILayerGroupRow, "group" | "here" | "textdraws">, { hidden, locked, severity }: { readonly hidden: TGroupMark; readonly locked: TGroupMark; readonly severity: TNullable<TSeverity> }): string {
   const say = (mark: TGroupMark, word: string): string => mark === "none" ? "" : mark === "all" ? word : `some ${word}`;
 
-  return [`${getGroupTitle(group)} ${getGroupPreview(textdraws.length, here)}`, "group", say(hidden, "hidden"), say(locked, "locked"), severity === null ? "" : formatSeverity(severity).toLowerCase()].filter(part => part !== "").join(", ");
+  return [`${getGroupTitle(row.group)} ${getGroupPreview(row.textdraws.length, row.here)}`, "group", say(hidden, "hidden"), say(locked, "locked"), severity === null ? "" : formatSeverity(severity).toLowerCase()].filter(part => part !== "").join(", ");
 }
 
 /**

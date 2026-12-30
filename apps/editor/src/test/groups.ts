@@ -31,8 +31,17 @@ export function nest(...members: ReadonlyArray<TNest>): IDocument {
    * @param inside - What stands there
    * @param group - The group it is in, or null for none
    */
-  const add = (inside: ReadonlyArray<TNest>, group: TNullable<string>): void => inside.forEach((member) => {
-    if (typeof member === "string") {
+  function add(inside: ReadonlyArray<TNest>, group: TNullable<string>): void {
+    for (const member of inside) {
+      if (typeof member !== "string") {
+        for (const [name, inner] of Object.entries(member)) {
+          groups.push({ id: name, name, group });
+          add(inner, name);
+        }
+
+        continue;
+      }
+
       textdraws.push(createTextDraw({
         id: member,
         name: member,
@@ -43,15 +52,8 @@ export function nest(...members: ReadonlyArray<TNest>): IDocument {
         position: { x: textdraws.length * 100, y: 100 },
         textSize: { x: 50, y: 50 },
       }));
-
-      return;
     }
-
-    for (const [name, inner] of Object.entries(member)) {
-      groups.push({ id: name, name, group });
-      add(inner, name);
-    }
-  });
+  }
 
   add(members, null);
 

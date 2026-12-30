@@ -14,6 +14,7 @@ import { clickCanvas, dragCanvas, readPlaces } from "./helpers/tool.helper.ts";
  *
  * @param page - The page the editor is on
  * @param x - Where, across the canvas
+ * @returns A promise that settles once it is clicked
  */
 async function doubleClick(page: Page, x: number): Promise<void> {
   const place = await canvasToWindow(page, { x, y: 220 });
