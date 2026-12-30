@@ -45,13 +45,13 @@ export interface IFault {
 
 /**
  * @description
- * Find what is wrong with the page as it is now
+ * Find what is wrong with the page as it is now. What a menu or a dialog lies over, and keeps from being used, is left out: a part of a button is seen there.
  *
  * @param page - The page the editor is on
  * @returns What is wrong, nothing when all is well
  */
 export async function findFaults(page: Page): Promise<Array<IFault>> {
-  const { violations } = await new AxeBuilder({ page }).withTags(RULES).disableRules(LEFT_OUT).analyze();
+  const { violations } = await new AxeBuilder({ page }).exclude("[data-base-ui-inert]").withTags(RULES).disableRules(LEFT_OUT).analyze();
 
   return violations.map(({ id, nodes }) => ({ rule: id, elements: nodes.map(({ failureSummary, target }) => `${target.join(" ")}: ${failureSummary ?? ""}`) }));
 }
@@ -112,7 +112,6 @@ export async function readStop(page: Page): Promise<IStop | null> {
     const { x, y, width, height } = row.getBoundingClientRect();
     // The tooltip of what had the focus before can still be on its way out, in what holds it at its place.
     const isTooltip = under => under.closest("[data-slot=tooltip-content]") !== null || under.querySelector(":scope > [data-slot=tooltip-content]") !== null;
-    const top = document.elementsFromPoint(x + width / 2, y + height / 2).find(under => !isTooltip(under)) ?? null;
     const hasFrame = (target, pseudo) => {
       const { outlineStyle, outlineWidth, borderTopWidth, borderTopColor, backgroundColor, content } = getComputedStyle(target, pseudo);
 
@@ -126,6 +125,9 @@ export async function readStop(page: Page): Promise<IStop | null> {
     }
 
     const area = scroller?.getBoundingClientRect();
+    // Of a list that is longer than what it scrolls in only a part shows, and is looked for in the middle of that.
+    const [start, end] = area !== undefined && height > area.height ? [Math.max(y, area.top), Math.min(y + height, area.bottom)] : [y, y + height];
+    const top = document.elementsFromPoint(x + width / 2, (start + end) / 2).find(under => !isTooltip(under)) ?? null;
     const frame = Number.parseFloat(getComputedStyle(row).outlineOffset) + 2;
     const isCut = area !== undefined && height < area.height && (y - frame < area.top - 0.5 || y + height + frame > area.bottom + 0.5);
     const label = element.getAttribute("aria-label") ?? element.textContent.trim();

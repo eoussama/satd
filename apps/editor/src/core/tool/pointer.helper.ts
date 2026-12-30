@@ -8,7 +8,6 @@ import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
 import type { IEdgePan } from "./edge-pan.helper.ts";
 import type { IPick, IPickedPlace } from "./pick.helper.ts";
 
-import { EPlatform } from "@satd/keymap";
 import { EAxis } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -27,7 +26,7 @@ import { readGuideList } from "../guide/change.helper.ts";
 import { findGuide } from "../guide/guide.helper.ts";
 import { findRuler } from "../guide/place.helper.ts";
 import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helper.ts";
-import { getPlatform } from "../utils/platform.ts";
+import { isMainHeld, isMainPress } from "../utils/press.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
 import { readViewMode } from "../view/mode.helper.ts";
 import { createDrawDrag, DRAW_CURSOR, placeTextDraw } from "./draw-drag.helper.ts";
@@ -122,18 +121,6 @@ interface IPress {
    */
   readonly previous: ReadonlyArray<string>;
 }
-
-/**
- * @description
- * The mouse button a browser numbers 0: the main one, the left for most
- */
-const MAIN_BUTTON = 0;
-
-/**
- * @description
- * The bit that says the main button is down among the buttons a browser says are held
- */
-const MAIN_BUTTON_HELD = 1;
 
 /**
  * @description
@@ -368,11 +355,9 @@ export function attachPointer(container: HTMLElement): () => void {
       return;
     }
 
-    // On Apple's systems a click with Control held is a right click, which opens the menu.
-    const opensMenu = event.ctrlKey && getPlatform() === EPlatform.APPLE;
     const place = locate(event);
 
-    if (press !== null || event.button !== MAIN_BUTTON || opensMenu || (isTouch && useViewStore.getState().hand)) {
+    if (press !== null || !isMainPress(event) || (isTouch && useViewStore.getState().hand)) {
       return;
     }
 
@@ -610,7 +595,7 @@ export function attachPointer(container: HTMLElement): () => void {
    * @param event - The pointer going down, anywhere in the window
    */
   const onPressElsewhere = (event: PointerEvent): void => {
-    if (event.button !== MAIN_BUTTON || !(event.target instanceof Node) || !container.contains(event.target)) {
+    if (!isMainPress(event) || !(event.target instanceof Node) || !container.contains(event.target)) {
       picked = null;
       guided = null;
     }
@@ -628,7 +613,7 @@ export function attachPointer(container: HTMLElement): () => void {
       return;
     }
 
-    if ((event.buttons & MAIN_BUTTON_HELD) === 0) {
+    if (!isMainHeld(event)) {
       release(true);
     }
     else {

@@ -58,7 +58,7 @@ test.describe("the view", () => {
       expect(await readOverlay(page, 5, 5)).toBe(0);
       expect(await readOverlay(page, stage.width - 5, RULER - 5)).toBe(0);
 
-      await page.getByRole("button", { name: "View" }).click();
+      await page.getByRole("button", { name: "View", exact: true }).click();
 
       await expect(page.getByRole("menuitemcheckbox", { name: /Rulers/ })).toHaveAttribute("aria-checked", "false");
 
@@ -94,8 +94,8 @@ test.describe("the view", () => {
     test("is drawn over the game's screen once it is shown, with its shortcut or from the view menu, on the lines of the canvas", async ({ page }) => {
       const stage = await readStage(page);
 
-      // 50 units are 150 pixels of a screen 1920 wide: a major line of a grid of 10 units.
-      const line = await toWindow(page, { x: 150, y: 540 });
+      // 100 units are 300 pixels of a screen 1920 wide: a major line of a grid of 10 units, as far out as the whole screen is looked at from.
+      const line = await toWindow(page, { x: 300, y: 540 });
       const x = Math.round(line.x - stage.x);
       const y = Math.round(line.y - stage.y);
 
@@ -107,7 +107,7 @@ test.describe("the view", () => {
       expect(await readOverlay(page, x, y)).toBeGreaterThan(0);
       expect(await readOverlay(page, x + 3, y + 3)).toBe(0);
 
-      await page.getByRole("button", { name: "View" }).click();
+      await page.getByRole("button", { name: "View", exact: true }).click();
       await page.getByRole("menuitemcheckbox", { name: /Grid/ }).click();
 
       await expect(page.getByRole("menuitemcheckbox", { name: /Grid/ })).toHaveAttribute("aria-checked", "false");
@@ -137,7 +137,7 @@ test.describe("the view", () => {
 
       expect(await readOverlay(page, x, y)).toBe(0);
 
-      await page.getByRole("button", { name: "View" }).click();
+      await page.getByRole("button", { name: "View", exact: true }).click();
       await page.getByRole("menuitem", { name: "Grid size" }).click();
 
       await expect(page.getByRole("menuitemradio", { name: "10 units" })).toHaveAttribute("aria-checked", "true");
@@ -153,7 +153,7 @@ test.describe("the view", () => {
 
   test.describe("snapping", () => {
     test("is turned off and on from the view menu, where its item says which it is", async ({ page }) => {
-      await page.getByRole("button", { name: "View" }).click();
+      await page.getByRole("button", { name: "View", exact: true }).click();
 
       const item = page.getByRole("menuitemcheckbox", { name: /Snapping/ });
 
@@ -174,10 +174,12 @@ test.describe("the view", () => {
   });
 
   test.describe("the target screen", () => {
-    test("is picked from the screens of the top bar, and the game's screen is fitted at its new size", async ({ page }) => {
+    test("is picked from the screens over the canvas, and the game's screen is fitted at its new size", async ({ page }) => {
       const picker = page.getByRole("button", { name: /^Target screen/ });
 
-      await expect(picker).toHaveText("Target screen1920 × 108016:9");
+      await expect(picker).toHaveText("Target screen1920 × 1080");
+      await picker.hover();
+      await expect(page.getByText("Target screen, 1920 × 1080, 16:9", { exact: true })).toBeVisible();
 
       await picker.click();
 
@@ -186,7 +188,7 @@ test.describe("the view", () => {
       await page.getByRole("menuitemradio", { name: "1024 × 768" }).click();
 
       await expect(page.getByRole("menu")).toBeHidden();
-      await expect(picker).toHaveText("Target screen1024 × 7684:3");
+      await expect(picker).toHaveText("Target screen1024 × 768");
       expect(await readScreen(page)).toEqual({ width: 1024, height: 768 });
 
       const stage = await readStage(page);
@@ -202,7 +204,7 @@ test.describe("the view", () => {
 
     test("is a size of the user's own, typed in place of the picker, which stays as wide as it was", async ({ page }) => {
       const picker = page.getByRole("button", { name: /^Target screen/ });
-      const view = page.getByRole("button", { name: "View" });
+      const view = page.getByRole("button", { name: "View", exact: true });
       const before = await view.boundingBox();
 
       await picker.click();
@@ -223,7 +225,7 @@ test.describe("the view", () => {
       await page.keyboard.type("700");
       await page.keyboard.press("Enter");
 
-      await expect(picker).toHaveText("Target screen1000 × 70010:7");
+      await expect(picker).toHaveText("Target screen1000 × 700");
       await expect(picker).toBeFocused();
       expect(await readScreen(page)).toEqual({ width: 1000, height: 700 });
     });
@@ -234,12 +236,12 @@ test.describe("the view", () => {
       await page.keyboard.type("1000");
       await page.keyboard.press("Escape");
 
-      await expect(page.getByRole("button", { name: /^Target screen/ })).toHaveText("Target screen1920 × 108016:9");
+      await expect(page.getByRole("button", { name: /^Target screen/ })).toHaveText("Target screen1920 × 1080");
       expect(await readScreen(page)).toEqual({ width: 1920, height: 1080 });
     });
 
     test("takes a custom size when its fields are left with a click, which lands on what was clicked", async ({ page }) => {
-      const view = page.getByRole("button", { name: "View" });
+      const view = page.getByRole("button", { name: "View", exact: true });
 
       await page.getByRole("button", { name: /^Target screen/ }).click();
       await page.getByRole("menuitem", { name: "Custom size" }).click();
@@ -247,7 +249,7 @@ test.describe("the view", () => {
       await view.click();
 
       await expect(page.getByRole("menu")).toBeVisible();
-      await expect(page.getByRole("button", { name: /^Target screen/ })).toHaveText("Target screen2000 × 10801.85:1");
+      await expect(page.getByRole("button", { name: /^Target screen/ })).toHaveText("Target screen2000 × 1080");
     });
 
     test("opens for a custom size whatever had the focus before its menu", async ({ page }) => {
@@ -275,7 +277,7 @@ test.describe("the view", () => {
   });
 
   test.describe("the zoom control", () => {
-    test("shows the zoom as a percentage, in the top bar alone, and follows it", async ({ page }) => {
+    test("shows the zoom as a percentage, over the canvas alone, and follows it", async ({ page }) => {
       const field = page.getByRole("textbox", { name: "Zoom" });
       const { zoom } = await readCamera(page);
 
@@ -497,9 +499,9 @@ test.describe("the view", () => {
 
       const before = await pixels.textContent();
 
-      // The stage starts at the left of the window from here on: the pointer is 248 pixels further into it, over the same place.
+      // The stage starts right behind the toolbox from here on: the pointer is as much further into it as the layers were wide, over the same place.
       await page.keyboard.press("ControlOrMeta+Shift+1");
-      await expect.poll(async () => (await readStage(page)).x).toBe(0);
+      await expect.poll(async () => (await readStage(page)).x).toBe(44);
 
       await expect(pixels).toHaveText(before ?? "");
       expect(await readPixels(page, "overlay", { x: 640, y: 5, width: 1, height: 1 })).toEqual([0xE8, 0xEB, 0xF5, 255]);
@@ -513,7 +515,7 @@ test.describe("the view", () => {
       await expect(page.getByRole("menu")).toBeHidden();
       await page.keyboard.press("ControlOrMeta+'");
       await page.keyboard.press("Shift+R");
-      await page.getByRole("button", { name: "View" }).click();
+      await page.getByRole("button", { name: "View", exact: true }).click();
       await page.getByRole("menuitem", { name: "Grid size" }).click();
       await page.getByRole("menuitemradio", { name: "16 units" }).click();
       await expect(page.getByRole("menu")).toHaveCount(0);
@@ -528,7 +530,7 @@ test.describe("the view", () => {
       await page.reload();
       await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
 
-      await expect(page.getByRole("button", { name: /^Target screen/ })).toHaveText("Target screen2560 × 108021:9");
+      await expect(page.getByRole("button", { name: /^Target screen/ })).toHaveText("Target screen2560 × 1080");
       expect(await readScreen(page)).toEqual({ width: 2560, height: 1080 });
       expect(await readOptions(page)).toEqual({ grid: true, rulers: false, guides: true, snapping: true, outline: false, gridSize: 16 });
       expect(await readCamera(page)).toEqual(camera);

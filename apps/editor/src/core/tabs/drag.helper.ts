@@ -1,5 +1,6 @@
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { TAB_DRAG_THRESHOLD, TAB_EDGE, TAB_SCROLL_STEP } from "../consts/tab.const.ts";
+import { isMainHeld } from "../utils/press.ts";
 import { moveTab, readZone } from "./pin.helper.ts";
 
 
@@ -140,6 +141,13 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
       return;
     }
 
+    // It was let go of where the page could not hear of it, and stays where it was then.
+    if (!isMainHeld(event)) {
+      end(true);
+
+      return;
+    }
+
     x = event.clientX;
 
     if (!isDragging && Math.abs(x - press.clientX) >= TAB_DRAG_THRESHOLD) {
@@ -181,6 +189,19 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
     }
   };
 
+  /**
+   * @description
+   * Keep a menu from opening while the tab goes with the pointer, which it would take
+   *
+   * @param event - What asked for it, before anything else hears of it
+   */
+  const onContextMenu = (event: MouseEvent): void => {
+    if (isDragging) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  };
+
   // A tab that comes or goes meanwhile leaves the others elsewhere than they were counted.
   signal.addEventListener("abort", useTabsStore.subscribe(({ tabs: now }, { tabs: before }) => {
     if (now.length !== before.length) {
@@ -191,4 +212,5 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
   window.addEventListener("pointerup", onUp, { signal });
   window.addEventListener("pointercancel", () => end(false), { signal });
   window.addEventListener("keydown", onKeyDown, { capture: true, signal });
+  window.addEventListener("contextmenu", onContextMenu, { capture: true, signal });
 }
