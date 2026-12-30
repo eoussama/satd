@@ -207,6 +207,22 @@ describe("the clipboard", () => {
       expect(toNest()).toEqual(["x", { Card: ["b", { Icon: ["c"] }] }]);
     });
 
+    it("should paste into the group that was gone into, over what is in there", async () => {
+      selectUnits([toTextDrawUnit("b")]);
+      await copySelection();
+      await pasteFromClipboard();
+
+      expect(toNest()).toEqual(["a", { Card: ["b", { Icon: ["c"] }, "b2"] }, "d"]);
+      expect(getSelectedUnits()).toEqual([toTextDrawUnit("b2")]);
+
+      selectUnits([toGroupUnit("Icon")]);
+      await copySelection();
+      await pasteFromClipboard();
+
+      expect(toNest()).toEqual(["a", { Card: ["b", { Icon: ["c"] }, "b2", { "Icon 2": ["c2"] }] }, "d"]);
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Icon 2")]);
+    });
+
     it("should cut a group whole, and give it back in one step", async () => {
       selectUnits([toGroupUnit("Card")]);
       await cutSelection();
