@@ -13,7 +13,7 @@ import ZoomControl from "../zoom-control/ZoomControl.tsx";
 
 /**
  * @description
- * The bar over the stage, from the toolbox to the panel at the other side: the tabs of the open projects and what starts another,
+ * The bar over the stage, from the toolbox to the side panel: the tabs of the open projects and what starts another,
  * and at its end what the game shows over the screen, the button of the code, the target screen and the zoom.
  *
  * It gives way by its own width, whatever takes it from it: first the words and the arrows of its buttons go, then the numbers of the screen,

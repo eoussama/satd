@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
-import { useSettingsStore } from "../../state/settings.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { EHalf } from "../enums/half.enum.ts";
 import { ELayersTab } from "../enums/layers-tab.enum.ts";
-import { EPanel } from "../enums/panel.enum.ts";
+import { isHalfShown, toggleHalf } from "../panel/half.helper.ts";
 import { renameCommand } from "./rename.command.ts";
 
 
@@ -37,21 +37,21 @@ describe("the rename command", () => {
     expect(useLayersStore.getState().renaming).toBe("b");
   });
 
-  it("should open the layers panel and show its list, where the field is", () => {
-    useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+  it("should open the layers and show their list, where the field is", () => {
+    toggleHalf(EHalf.LAYERS);
     useLayersStore.getState().showTab(ELayersTab.ISSUES);
     useDocumentStore.getState().select(["a"]);
     renameCommand.run();
 
-    expect(useSettingsStore.getState().settings.panels[EPanel.LAYERS].collapsed).toBe(false);
+    expect(isHalfShown(EHalf.LAYERS)).toBe(true);
     expect(useLayersStore.getState().tab).toBe(ELayersTab.LAYERS);
   });
 
-  it("should leave an open panel open", () => {
+  it("should leave open layers open", () => {
     useDocumentStore.getState().select(["a"]);
     renameCommand.run();
 
-    expect(useSettingsStore.getState().settings.panels[EPanel.LAYERS].collapsed).toBe(false);
+    expect(isHalfShown(EHalf.LAYERS)).toBe(true);
   });
 
   it("should change nothing of the document", () => {

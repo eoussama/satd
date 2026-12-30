@@ -4,12 +4,12 @@ import { EIssueCode, ESeverity } from "@satd/model";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { EHalf } from "../../../core/enums/half.enum.ts";
 import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
-import { EPanel } from "../../../core/enums/panel.enum.ts";
 import { ETextIssue } from "../../../core/enums/text-issue.enum.ts";
+import { isHalfShown, toggleHalf } from "../../../core/panel/half.helper.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
-import { useSettingsStore } from "../../../state/settings.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import IssueCount from "./IssueCount.tsx";
 
@@ -77,17 +77,17 @@ describe("the issue count", () => {
     expect(useLayersStore.getState().tab).toBe(ELayersTab.ISSUES);
   });
 
-  it("should open the layers panel for the list when it is collapsed, and leave an open one open", () => {
+  it("should open the layers for the list when they are collapsed, and leave open ones open", () => {
     const button = count();
 
-    useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+    act(() => toggleHalf(EHalf.LAYERS));
     fireEvent.click(button);
 
-    expect(useSettingsStore.getState().settings.panels[EPanel.LAYERS].collapsed).toBe(false);
+    expect(isHalfShown(EHalf.LAYERS)).toBe(true);
 
     fireEvent.click(button);
 
-    expect(useSettingsStore.getState().settings.panels[EPanel.LAYERS].collapsed).toBe(false);
+    expect(isHalfShown(EHalf.LAYERS)).toBe(true);
   });
 
   it("should say what a click on it does in a tooltip", async () => {

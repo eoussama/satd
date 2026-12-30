@@ -1,26 +1,20 @@
 /**
  * @description
- * The panels that stand at the sides of the stage
+ * The panels that stand at the right of the stage
  */
 export const EPanel = {
 
   /**
    * @description
-   * The panel at the left, which lists the TextDraws of the document
-   */
-  LAYERS: "layers",
-
-  /**
-   * @description
-   * The panel between the layers and the stage, which shows the document as text
+   * The panel between the stage and the side panel, which shows the document as text
    */
   SHEET: "sheet",
 
   /**
    * @description
-   * The panel at the right, which shows the properties of what is selected
+   * The panel at the edge of the window, which has the properties of what is selected over the list of layers
    */
-  PROPERTIES: "properties",
+  SIDE: "side",
 } as const;
 
 export type TPanel = (typeof EPanel)[keyof typeof EPanel];

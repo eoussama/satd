@@ -6,13 +6,11 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { useModelStore } from "../../state/model.state.ts";
-import { useSettingsStore } from "../../state/settings.state.ts";
 import { DOCUMENT_ISSUE_TITLE } from "../consts/issue.const.ts";
 import { getSelectionBounds } from "../document/selection.helper.ts";
 import { ELayersTab } from "../enums/layers-tab.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { EMenuMark } from "../enums/menu-mark.enum.ts";
-import { EPanel } from "../enums/panel.enum.ts";
 import { getGroupTitle } from "../group/name.helper.ts";
 import { selectUnits, toGroupUnit } from "../group/unit.helper.ts";
 import { formatSeverity } from "../issues/issue.helper.ts";
@@ -20,6 +18,7 @@ import { pickTextDraw } from "../layers/pick.helper.ts";
 import { getGroupPreview, getLayerPreview } from "../layers/preview.helper.ts";
 import { findRowKey, listLayers } from "../layers/rows.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
+import { showLayersTab } from "../panel/half.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { revealRect } from "../view/reveal.helper.ts";
 import { remember } from "./library.helper.ts";
@@ -63,22 +62,6 @@ function goToGroup(id: string): void {
   selectUnits([unit]);
   useLayersStore.getState().track(key, key);
   revealSelection();
-}
-
-/**
- * @description
- * Show a tab of the layers panel, which is opened when it is collapsed
- *
- * @param tab - Which tab
- */
-export function showLayersTab(tab: (typeof ELayersTab)[keyof typeof ELayersTab]): void {
-  const { settings, togglePanel } = useSettingsStore.getState();
-
-  if (settings.panels[EPanel.LAYERS].collapsed) {
-    togglePanel(EPanel.LAYERS);
-  }
-
-  useLayersStore.getState().showTab(tab);
 }
 
 /**

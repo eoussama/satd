@@ -28,7 +28,7 @@ describe("the stores", () => {
     const listener = vi.fn();
     const unsubscribe = subscribeToStores(listener);
 
-    useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+    useSettingsStore.getState().togglePanel(EPanel.SIDE);
     unsubscribe();
 
     expect(listener).toHaveBeenCalledTimes(1);
@@ -95,7 +95,7 @@ describe("the stores", () => {
 
     subscribeToStores(listener)();
     useDocumentStore.getState().change("Rename document", document => ({ ...document, name: "Speedometer" }));
-    useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+    useSettingsStore.getState().togglePanel(EPanel.SIDE);
     useViewStore.getState().panBy({ x: 10, y: 0 });
 
     expect(listener).not.toHaveBeenCalled();

@@ -1,0 +1,48 @@
+import type { JSX } from "react";
+
+import { useHalfResize } from "../../../hooks/half-resize.hook.ts";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+
+
+
+/**
+ * @description
+ * The line between the properties and the layers, which shares the side panel between them: dragged with the pointer, or moved with the arrow keys.
+ * It lies over the border between the two, a few pixels tall so that it is easy to catch, and lights up as a line when it is, as the edge of a panel does.
+ * Its tooltip stays beside the pointer along the line, and says what the keys and a double click do, which nothing else shows.
+ *
+ * @returns The rendered line
+ */
+function HalfResizer(): JSX.Element {
+  const { ref, dragging, handlers } = useHalfResize();
+
+  return (
+    <div className="relative z-10 h-0">
+      <Tooltip trackCursorAxis="x">
+        <TooltipTrigger
+          render={(
+            <div
+              ref={ref}
+              role="separator"
+              tabIndex={0}
+              aria-label="Resize properties and layers"
+              aria-orientation="horizontal"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              data-dragging={dragging ? "" : undefined}
+              className="absolute inset-x-0 -top-1.25 h-2 cursor-row-resize touch-none outline-none after:absolute after:inset-x-0 after:top-0.75 after:h-0.5 after:transition-colors hover:after:bg-muted-foreground focus-visible:after:bg-ring data-dragging:after:bg-primary"
+              {...handlers}
+            />
+          )}
+        />
+
+        <TooltipContent side="top" className="h-auto flex-col items-start gap-0.5 py-1">
+          <span>Drag to share the height, double-click for even halves</span>
+          <span className="text-muted-foreground">Arrow keys move it too, and Enter evens them</span>
+        </TooltipContent>
+      </Tooltip>
+    </div>
+  );
+}
+
+export default HalfResizer;

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { EPanel } from "../../../core/enums/panel.enum.ts";
 import { ETheme } from "../../../core/enums/theme.enum.ts";
 import { notify } from "../../../core/toast/toast.helper.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -63,14 +64,13 @@ describe("the app", () => {
     expect(screen.getByRole("status").textContent).toBe("0 TextDraws");
   });
 
-  it("should put the layers panel before the stage and the properties panel after it", () => {
+  it("should have its parts in the order the keyboard goes through them: the bar, the toolbox, the tabs, the stage, the text, the properties, the layers and the status bar", () => {
+    useSettingsStore.getState().togglePanel(EPanel.SHEET);
     render(<App />);
 
-    // The stage stands with what it has to say over it, between the two panels.
-    const stage = screen.getByRole("main");
+    const areas = [...document.querySelectorAll<HTMLElement>("[data-area]")].map(area => area.dataset.area);
 
-    expect(screen.getByRole("complementary", { name: "Layers" }).compareDocumentPosition(stage)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(stage.compareDocumentPosition(screen.getByRole("complementary", { name: "Properties" }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(areas.filter(area => area !== "toasts")).toEqual(["top-bar", "toolbox", "stage-bar", "stage", "sheet", "properties", "layers", "status-bar"]);
   });
 
   it("should show the game's screen on the stage", () => {
@@ -79,21 +79,21 @@ describe("the app", () => {
     expect(screen.getByRole("main").contains(screen.getByRole("img", { name: "Game screen" }))).toBe(true);
   });
 
-  it("should give the stage the room of a panel that is collapsed from the top bar", () => {
+  it("should give the stage the room of the side panel once that is closed from the top bar", () => {
     render(<App />);
 
     const area = screen.getByRole("main").parentElement?.parentElement?.parentElement;
 
-    fireEvent.click(screen.getByRole("button", { name: "Toggle layers panel" }));
+    expect(area?.previousElementSibling).toBeNull();
 
-    expect(screen.queryByRole("complementary", { name: "Layers" })).toBeNull();
-    expect(area?.previousElementSibling?.childElementCount).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Toggle side panel" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Toggle layers panel" }));
-    fireEvent.click(screen.getByRole("button", { name: "Toggle properties panel" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(area?.nextElementSibling?.childElementCount).toBe(0);
 
-    expect(screen.getByRole("complementary", { name: "Layers" })).toBeDefined();
-    expect(screen.queryByRole("complementary", { name: "Properties" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Toggle side panel" }));
+
+    expect(screen.getAllByRole("complementary").map(part => part.getAttribute("aria-label"))).toEqual(["Properties", "Layers"]);
   });
 
   it("should add a TextDraw from the toolbox, count it, and undo and redo it from the top bar", () => {

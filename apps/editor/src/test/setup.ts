@@ -12,6 +12,7 @@ import { useDocumentStore } from "../state/document.state.ts";
 import { useExportStore } from "../state/export.state.ts";
 import { useGameStore } from "../state/game.state.ts";
 import { useGuideStore } from "../state/guide.state.ts";
+import { useHalvesStore } from "../state/halves.state.ts";
 import { useHoverStore } from "../state/hover.state.ts";
 import { useHudStore } from "../state/hud.state.ts";
 import { useImportStore } from "../state/import.state.ts";
@@ -50,7 +51,7 @@ beforeEach(() => useModelStore.getState().know(findCatalogModel));
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser, nothing known of the editor as an app,
 // an empty document with nothing to undo, the default settings, the dark look, a view nobody has moved, the pointer off the stage, over no TextDraw and dragging nothing,
 // nothing of the HUD painted, no guide selected,
-// nothing told to a screen reader, the layers panel on its list, nothing asked of the properties panel, no issue found, the settings dialog closed, nothing asked,
+// nothing told to a screen reader, the side panel not measured yet, the layers on their list, nothing asked of the properties panel, no issue found, the settings dialog closed, nothing asked,
 // nothing used from the command menu, the preview as it first opens,
 // a project the browser keeps nothing of on the only tab there is, exported as every new one is and written as no text and no code yet, no code to import, nothing known of the user's game and of no model preview,
 // no notice sent away, no picture behind the TextDraws, no custom model, no prefab, and a browser without WebGL2.
@@ -65,6 +66,7 @@ afterEach(() => {
   useViewStore.setState(useViewStore.getInitialState(), true);
   useCursorStore.setState(useCursorStore.getInitialState(), true);
   useHoverStore.setState(useHoverStore.getInitialState(), true);
+  useHalvesStore.setState(useHalvesStore.getInitialState(), true);
   useHudStore.setState(useHudStore.getInitialState(), true);
   useGuideStore.setState(useGuideStore.getInitialState(), true);
   useAnnounceStore.setState(useAnnounceStore.getInitialState(), true);
