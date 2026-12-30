@@ -1,8 +1,9 @@
 import type { TNullable } from "@eoussama/core";
-import type { ITextDraw, TSeverity } from "@satd/model";
+import type { IGroup, ITextDraw, TSeverity } from "@satd/model";
 
 import { KINDS } from "../consts/kind.const.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { getGroupTitle } from "../group/name.helper.ts";
 import { formatSeverity } from "../issues/issue.helper.ts";
 import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
@@ -38,6 +39,45 @@ export function getLayerPreview(textdraw: ITextDraw): string {
  */
 export function getGroupPreview(count: number): string {
   return count === 1 ? "1 TextDraw" : `${count} TextDraws`;
+}
+
+/**
+ * @description
+ * How much of what is in a group is marked in the editor, as hidden or as locked
+ */
+export type TGroupMark = "all" | "none" | "some";
+
+/**
+ * @description
+ * Tell how much of what is in a group is marked
+ *
+ * @param marked - The ids of the TextDraws that are marked
+ * @param ids - The ids of the TextDraws in the group, at least one
+ * @returns Whether all of them are, some or none
+ */
+export function getGroupMark(marked: ReadonlySet<string>, ids: ReadonlyArray<string>): TGroupMark {
+  const count = marked.size === 0 ? 0 : ids.reduce((sum, id) => marked.has(id) ? sum + 1 : sum, 0);
+
+  return count === 0 ? "none" : count === ids.length ? "all" : "some";
+}
+
+/**
+ * @description
+ * Say in words everything the row of a group shows, for whoever is read to, in the order the row of a TextDraw does.
+ * That it is open or closed is said by the row itself.
+ *
+ * @param group - The group
+ * @param count - How many TextDraws are in it, at any depth
+ * @param marks - What the editor knows of them
+ * @param marks.hidden - How much of it is hidden
+ * @param marks.locked - How much of it is locked
+ * @param marks.severity - How much the worst issue in it matters, or null when the row shows none
+ * @returns The words, such as "Card 5 TextDraws, group, some locked"
+ */
+export function describeGroup(group: IGroup, count: number, { hidden, locked, severity }: { readonly hidden: TGroupMark; readonly locked: TGroupMark; readonly severity: TNullable<TSeverity> }): string {
+  const say = (mark: TGroupMark, word: string): string => mark === "none" ? "" : mark === "all" ? word : `some ${word}`;
+
+  return [`${getGroupTitle(group)} ${getGroupPreview(count)}`, "group", say(hidden, "hidden"), say(locked, "locked"), severity === null ? "" : formatSeverity(severity).toLowerCase()].filter(part => part !== "").join(", ");
 }
 
 /**

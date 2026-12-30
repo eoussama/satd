@@ -1,8 +1,10 @@
 import type { IDocument, IMemberKey, TMember, TScope } from "@satd/model";
 
-import type { ILayerFound, ILayerView, TLayerRow } from "../types/layer.type.ts";
+import type { ILayerFound, ILayerGroupRow, ILayerView, TLayerRow } from "../types/layer.type.ts";
 
 import { EMemberKind, EScope, listGroupTextDraws, listMemberTextDraws, toMembers } from "@satd/model";
+import { LAYER_ARROW, LAYER_ARROW_ROOM, LAYER_INDENT, LAYER_INDENT_DEEPEST } from "../consts/layers.const.ts";
+import { isSameSelection } from "../document/selection.helper.ts";
 import { isSameUnit, toGroupUnit, toTextDrawUnit, toUnitText } from "../group/unit.helper.ts";
 
 
@@ -30,6 +32,17 @@ const PART = "\0";
  */
 export function toGroupRowKey(scope: TScope, id: string): string {
   return `${PART}${scope}${PART}${id}`;
+}
+
+/**
+ * @description
+ * Tell how far the icon of a row is from the left of the list
+ *
+ * @param depth - How many groups the row is in
+ * @returns The distance, in CSS pixels
+ */
+export function getRowIndent(depth: number): number {
+  return LAYER_ARROW + LAYER_ARROW_ROOM + Math.min(depth, LAYER_INDENT_DEEPEST) * LAYER_INDENT;
 }
 
 /**
@@ -223,4 +236,23 @@ export function toLayerRowId(key: string): string {
   const id = key.startsWith(PART) ? `layers-${key.slice(1).replace(PART, "-")}` : `layer-${key}`;
 
   return id.replace(/[\s%]/g, blank => `%${blank.charCodeAt(0).toString(16)}`);
+}
+
+/**
+ * @description
+ * Check if the row of a group shows what it did, for the list to leave it as it is
+ *
+ * @param first - The row
+ * @param second - The row it was
+ * @returns True if nothing of it is another, false otherwise
+ */
+export function isSameGroupRow(first: ILayerGroupRow, second: ILayerGroupRow): boolean {
+  return first.group === second.group
+    && first.key === second.key
+    && first.isOpen === second.isOpen
+    && first.isFound === second.isFound
+    && first.depth === second.depth
+    && first.position === second.position
+    && first.count === second.count
+    && isSameSelection(first.textdraws, second.textdraws);
 }

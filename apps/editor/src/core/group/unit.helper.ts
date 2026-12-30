@@ -89,6 +89,26 @@ function findHolder(holders: ReadonlyMap<string, string>, group: TNullable<strin
 
 /**
  * @description
+ * Tell which of some groups each TextDraw of a document is held by, at any depth
+ *
+ * @param document - The document
+ * @param groups - The ids of the groups, none of them in another
+ * @returns The id of the one that holds each TextDraw, by the id of that. One that is in none of them is not in there.
+ */
+export function findHeld(document: Pick<IDocument, "groups" | "textdraws">, groups: ReadonlyArray<string>): ReadonlyMap<string, string> {
+  const holders = findHolders(document, groups);
+
+  return new Map(holders.size === 0
+    ? []
+    : document.textdraws.flatMap(({ group, id }) => {
+        const holder = findHolder(holders, group);
+
+        return holder === null ? [] : [[id, holder] as const];
+      }));
+}
+
+/**
+ * @description
  * Tell for each group of a document which of some groups holds it, itself included
  *
  * @param document - The document
@@ -126,14 +146,13 @@ export function toUnits(document: Pick<IDocument, "groups" | "textdraws">, selec
     return selection.map(toTextDrawUnit);
   }
 
-  const holders = findHolders(document, selectedGroups);
-  const around = new Map(document.textdraws.map(({ group, id }) => [id, findHolder(holders, group)]));
+  const held = findHeld(document, selectedGroups);
   const listed = new Set<string>();
 
   return selection.flatMap((id) => {
-    const holder = around.get(id) ?? null;
+    const holder = held.get(id);
 
-    if (holder === null) {
+    if (holder === undefined) {
       return [toTextDrawUnit(id)];
     }
 
@@ -176,14 +195,9 @@ export function toSelected(document: Pick<IDocument, "groups" | "textdraws">, un
   }
 
   const held = new Map<string, Array<string>>(groups.map(id => [id, []]));
-  const holders = findHolders(document, groups);
 
-  for (const { group, id } of document.textdraws) {
-    const holder = findHolder(holders, group);
-
-    if (holder !== null) {
-      held.get(holder)?.push(id);
-    }
+  for (const [id, holder] of findHeld(document, groups)) {
+    held.get(holder)?.push(id);
   }
 
   return { selection: units.flatMap(({ id, kind }) => kind === EMemberKind.GROUP ? held.get(id) ?? [] : [id]), selectedGroups: groups };
@@ -262,11 +276,11 @@ export function partTextDraws(textdraws: ReadonlyArray<ITextDraw>, toUnit: (text
  * @returns The TextDraws of each thing, none of them empty, in the order the first of each is given in
  */
 export function partByUnit(textdraws: ReadonlyArray<ITextDraw>, state: Pick<IDocumentState, "history" | "selectedGroups"> = useDocumentStore.getState()): ReadonlyArray<ReadonlyArray<ITextDraw>> {
-  const holders = findHolders(state.history.present.state, state.selectedGroups);
+  const held = findHeld(state.history.present.state, state.selectedGroups);
 
-  return partTextDraws(textdraws, ({ group, id }) => {
-    const holder = findHolder(holders, group);
+  return partTextDraws(textdraws, ({ id }) => {
+    const holder = held.get(id);
 
-    return holder === null ? toTextDrawUnit(id) : toGroupUnit(holder);
+    return holder === undefined ? toTextDrawUnit(id) : toGroupUnit(holder);
   });
 }
