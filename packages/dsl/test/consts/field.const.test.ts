@@ -2,7 +2,6 @@ import { createTextDraw, DEFAULT_TEXTDRAW } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_SHEET_FIELDS, FIELD_PROPERTIES, PREVIEW_FIELD_PROPERTIES } from "../../src/consts/field.const.ts";
-import { SHEET_PROPERTIES } from "../../src/consts/property.const.ts";
 import { ESheetProperty } from "../../src/enums/property.enum.ts";
 import { getSheetFields } from "../../src/helpers/field.helper.ts";
 
@@ -10,9 +9,7 @@ import { getSheetFields } from "../../src/helpers/field.helper.ts";
 
 describe("the default fields", () => {
   it("should be the defaults of a TextDraw, laid out the way a sheet writes one", () => {
-    expect(DEFAULT_SHEET_FIELDS).toMatchObject(Object.fromEntries(Object.entries(getSheetFields(createTextDraw({ id: "", name: "" }))).filter(([, values]) => values.length > 0)));
-    expect(DEFAULT_SHEET_FIELDS.origin).toEqual([0, 0]);
-    expect(DEFAULT_SHEET_FIELDS["prefab-scale"]).toEqual([1, 1]);
+    expect(DEFAULT_SHEET_FIELDS).toEqual({ ...getSheetFields(createTextDraw({ id: "", name: "" })), origin: [0, 0] });
   });
 
   it("should hold the letter size as the float32 the game holds", () => {
@@ -25,10 +22,10 @@ describe("the default fields", () => {
 });
 
 describe("the properties of the fields", () => {
-  it("should have a property for every field of a TextDraw but its id, its name, its group and its preview, and for what it is of a prefab", () => {
+  it("should have a property for every field of a TextDraw but its id, its name, its group and its preview", () => {
     const { group, preview, ...fields } = DEFAULT_TEXTDRAW;
 
-    expect(Object.keys(FIELD_PROPERTIES)).toEqual([...Object.keys(fields), "part", "own"]);
+    expect(Object.keys(FIELD_PROPERTIES)).toEqual(Object.keys(fields));
     expect([group, preview]).toHaveLength(2);
   });
 
@@ -47,6 +44,6 @@ describe("the properties of the fields", () => {
   it("should name every property of a rule but the id once", () => {
     const named = [...Object.values(FIELD_PROPERTIES), ...Object.values(PREVIEW_FIELD_PROPERTIES)];
 
-    expect(named.sort()).toEqual(SHEET_PROPERTIES.filter(({ name, rule }) => rule && name !== "id").map(({ name }) => name).sort());
+    expect(named).toEqual(Object.values(ESheetProperty).filter(property => property !== "id" && property !== "origin"));
   });
 });

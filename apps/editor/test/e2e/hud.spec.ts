@@ -5,13 +5,16 @@ import { readFile } from "node:fs/promises";
 import { inflateSync } from "node:zlib";
 
 import { expect, test } from "@playwright/test";
-import { layoutHealth } from "@satd/hud";
+import { layoutHealth, layoutMap } from "@satd/hud";
 import { createTextDraw } from "@satd/model";
 
+import { KEEP_DELAY } from "../../src/core/consts/preview.const.ts";
+import { buildDictionary, buildGameFiles, buildSprite } from "../../src/test/game.ts";
+import { buildArchive } from "../../src/test/models.ts";
 import { readPng } from "../../src/test/png.ts";
 import { readPawn } from "./helpers/code.helper.ts";
 import { addTextDraw, readSelection, readSteps, setTextDraws } from "./helpers/document.helper.ts";
-import { playGame, readShown, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
+import { playGame, readShown, removeFolder, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { readPixels, waitForDrawing } from "./helpers/pixels.helper.ts";
 import { openEditor, pickFromMenu, saveStatus, waitUntilSaved } from "./helpers/project.helper.ts";
@@ -176,6 +179,46 @@ test.describe("what the game shows over a screen", () => {
     expect(await countClient(page)).toBeGreaterThan(0);
   });
 
+  test("has the ground of the map from the archive of models, each tile where San Andreas has it, and after a reload without the folder too", async ({ page }) => {
+    // Grove Street is a few meters left of where the one tile ends and the next begins. The ring of the tests would hide both, so this one is clear.
+    const clear = [255, 255, 255, 0] as const;
+    const [red, blue] = [[200, 40, 40, 255], [40, 40, 200, 255]] as const;
+    const folder = await writeFolder(new Map([
+      ...buildGameFiles(),
+      ["models/hud.txd", buildDictionary(["radardisc", "radar_north", "radar_centre"].map(name => buildSprite(name, 16, clear, clear, "8888")))],
+      ["models/gta3.img", buildArchive({
+        "radar118.txd": buildDictionary([buildSprite("radar118", 16, red, red, "8888")]),
+        "radar119.txd": buildDictionary([buildSprite("radar119", 16, blue, blue, "8888")]),
+      })],
+    ]));
+    const screen = { width: 1280, height: 800 };
+    const { center, rectangle } = layoutMap(screen, "current");
+    const readSides = async (): Promise<ReadonlyArray<ReadonlyArray<number>>> => Promise.all([-30, 30].map(async (across) => {
+      const at = await toCanvas(page, { x: Math.round(center.x + across), y: Math.round(center.y) });
+
+      return (await readPixels(page, "content", { ...at, width: 1, height: 1 })).slice(0, 3);
+    }));
+
+    await playGame(page, folder);
+    await page.getByRole("switch", { name: "Map", exact: true }).click();
+    await lookAt(page, screen, center);
+    await expect.poll(readSides).toEqual([red.slice(0, 3), blue.slice(0, 3)]);
+
+    // It is cut to an oval: the corner of its rectangle shows what lies behind.
+    const corner = await toCanvas(page, { x: Math.ceil(rectangle.left) + 2, y: Math.ceil(rectangle.top) + 2 });
+
+    expect((await readPixels(page, "content", { ...corner, width: 1, height: 1 })).slice(0, 3)).toEqual([0x20, 0x40, 0x60]);
+
+    // What was read of the archive is kept a moment later, and the archive is not asked for again.
+    await expect.poll(async () => page.evaluate("indexedDB.databases().then(all => all.length)")).toBeGreaterThan(0);
+    await page.waitForTimeout(KEEP_DELAY * 2);
+    await removeFolder(folder);
+    await page.reload();
+    await expect(page.getByRole("switch", { name: "Map", exact: true })).toBeChecked();
+    await lookAt(page, screen, center);
+    await expect.poll(readSides).toEqual([red.slice(0, 3), blue.slice(0, 3)]);
+  });
+
   test("is a sight alone: nothing of it is selected, counted, in the code or a step to undo, and the project stays saved", async ({ page }) => {
     await addTextDraw(page);
     await waitUntilSaved(page);
@@ -211,6 +254,20 @@ test.describe("what the game shows over a screen", () => {
     await expect(section.getByRole("combobox", { name: "Client" })).toHaveText("Map stretched");
     await expect(section.getByRole("spinbutton", { name: "Chat lines" })).toHaveValue("15");
     await expect.poll(async () => countClient(page)).toBeGreaterThan(0);
+  });
+
+  test("has a chat of as many lines as are typed after a click into the field, and of no more than it can have", async ({ page }) => {
+    await page.getByRole("switch", { name: "Chat", exact: true }).click();
+
+    const lines = page.getByRole("spinbutton", { name: "Chat lines" });
+
+    for (const [typed, kept] of [["17", "17"], ["50", "20"], ["3", "10"]] as const) {
+      await lines.click();
+      await page.keyboard.type(typed);
+      await page.keyboard.press("Enter");
+      await expect(lines).toHaveValue(kept);
+      await page.keyboard.press("Escape");
+    }
   });
 
   test("is in an exported picture only when it is asked for there", async ({ page }) => {

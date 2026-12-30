@@ -8,7 +8,6 @@ import { DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, toFloat32 } from "@satd/mo
 
 import { SHEET_PROPERTY_SPECS } from "../consts/index.ts";
 import { ESheetProperty, ESheetPropertyKind } from "../enums/index.ts";
-import { formatSheetOwn, parseSheetOwn } from "./copy.helper.ts";
 
 
 
@@ -17,7 +16,7 @@ import { formatSheetOwn, parseSheetOwn } from "./copy.helper.ts";
  * Lay a TextDraw out the way a sheet writes one: for each property, the values it has, in the order they are written
  *
  * @param textdraw - The TextDraw
- * @returns The values of every property. What only a group has, such as the origin, has none.
+ * @returns The values of every property. The origin, which no TextDraw has, has none.
  */
 export function getSheetFields(textdraw: ITextDraw): TSheetFields {
   const { letterSize, position, preview, textSize } = textdraw;
@@ -44,14 +43,6 @@ export function getSheetFields(textdraw: ITextDraw): TSheetFields {
     [ESheetProperty.PREVIEW_ZOOM]: [preview.zoom],
     [ESheetProperty.PREVIEW_VEHICLE_COLORS]: [...preview.vehicleColors],
     [ESheetProperty.ORIGIN]: [],
-    [ESheetProperty.PART]: [textdraw.part ?? false],
-    [ESheetProperty.OWN]: [formatSheetOwn(textdraw.own ?? [])],
-    [ESheetProperty.PREFAB]: [],
-    [ESheetProperty.PREFAB_VERSION]: [],
-    [ESheetProperty.PREFAB_PLACE]: [],
-    [ESheetProperty.PREFAB_SCALE]: [],
-    [ESheetProperty.PREFAB_WITHOUT]: [],
-    [ESheetProperty.PREFAB_ARRANGED]: [],
   };
 }
 
@@ -131,14 +122,11 @@ function toText(value: TNullable<TSheetScalar> | undefined, fallback: string): s
 export function toSheetTextDraw(id: string, name: string, fields: TSheetWrittenFields): ITextDraw {
   const { letterSize, position, preview, textSize } = DEFAULT_TEXTDRAW;
   const read = (property: TSheetProperty, component: number = 0) => fields[property]?.[component];
-  const part = read(ESheetProperty.PART);
-  const [own] = parseSheetOwn(toText(read(ESheetProperty.OWN), ""));
 
   return {
     id,
     name,
     group: DEFAULT_TEXTDRAW.group,
-    ...typeof part === "string" ? { part, ...own.length === 0 ? null : { own } } : null,
     scope: Object.values(EScope).find(scope => scope === read(ESheetProperty.SCOPE)) ?? DEFAULT_TEXTDRAW.scope,
     text: toText(read(ESheetProperty.TEXT), DEFAULT_TEXTDRAW.text),
     position: {

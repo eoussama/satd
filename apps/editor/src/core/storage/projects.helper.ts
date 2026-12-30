@@ -25,12 +25,12 @@ export function parseProjectRecord(value: unknown): TNullable<IProjectRecord> {
     return null;
   }
 
-  const { id, name, count, isPrefab, updatedAt, project } = value;
+  const { id, name, count, updatedAt, project } = value;
 
   return typeof id === "string" && typeof name === "string" && typeof project === "string"
     && typeof count === "number" && Number.isFinite(count)
     && typeof updatedAt === "number" && Number.isFinite(updatedAt)
-    ? { version: RECORD_VERSION, id, name, count, updatedAt, ...isPrefab === true ? { isPrefab } : null, project }
+    ? { version: RECORD_VERSION, id, name, count, updatedAt, project }
     : null;
 }
 
@@ -60,9 +60,7 @@ export function parseAsideProject(value: unknown): TNullable<IAsideProject> {
  * @returns What the project is called, how many TextDraws it has and when it was last kept, under its id
  */
 function toSummary(record: IProjectRecord): IProjectSummary {
-  const { count, id, isPrefab, name, updatedAt } = record;
-
-  return { id, name, count, updatedAt, ...isPrefab === true ? { isPrefab } : null };
+  return { id: record.id, name: record.name, count: record.count, updatedAt: record.updatedAt };
 }
 
 /**
@@ -81,7 +79,6 @@ export function toProjectRecord(id: string, project: IProject, time: number): IP
     name: project.document.name,
     count: project.document.textdraws.length,
     updatedAt: time,
-    ...project.editor.prefab === undefined ? null : { isPrefab: true as const },
     project: serializeProject(project),
   };
 }

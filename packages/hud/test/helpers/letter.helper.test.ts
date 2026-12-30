@@ -3,8 +3,8 @@ import type { ISurface } from "@satd/raster";
 import type { TLetterSize } from "../../src/index.ts";
 
 import { describe, expect, it } from "vitest";
-import { getChatFont, LETTERS, placeLine, readLetter, writeLines } from "../../src/index.ts";
-import { LETTER_STARTS_SEEN } from "../tables/picture.table.ts";
+import { getChatFont, getKillsFont, LETTERS, placeLine, readLetter, writeLines } from "../../src/index.ts";
+import { HARD_TEXTS_SEEN, LETTER_STARTS_SEEN } from "../tables/picture.table.ts";
 
 
 
@@ -54,6 +54,17 @@ describe("the letters of the client's interface", () => {
 
   it.each(LETTER_STARTS_SEEN)("should have %s start where the pictures of the game have it at 11 pixels to the em", (character, left) => {
     expect(readLetter(character, 11)?.left).toBe(left);
+  });
+
+  it.each(HARD_TEXTS_SEEN)("should have every pixel of \"$text\" where a picture of the game has it at the smallest size", ({ rows, text }) => {
+    // The names over players, which these are of, cut what a pair moves by, as the chat does.
+    const font = { ...getKillsFont({ width: 800, height: 600 }), roundsPairs: false };
+    const line = placeLine([{ text, color: 0xFFFFFFFF }], 0, 0, font);
+    const area = { left: 0, top: 3, width: line.end, height: rows.length };
+    const surface = writeLines(area, [line], font, 0);
+    const read = Array.from({ length: rows.length }, (_, y) => Array.from({ length: line.end }, (_, x) => readPixel(surface, x, y)[0] === 255 ? "#" : ".").join(""));
+
+    expect(read).toEqual(rows.map(runs => Array.from({ length: line.end }, (_, x) => runs.some(([start, length]) => x >= start && x < start + length) ? "#" : ".").join("")));
   });
 
   it("should be hard at the edge at the smallest size", () => {

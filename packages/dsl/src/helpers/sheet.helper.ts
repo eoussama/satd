@@ -24,11 +24,10 @@ import type {
 import { isDefined, isNil } from "@eoussama/core";
 import { createDocument, DEFAULT_TEXTDRAW, EAlignment, EFont, toFloat32 } from "@satd/model";
 
-import { COLOR_NAMES, MAX_SUGGESTION_SEARCHES, SHEET_KEYWORDS, SHEET_PROPERTIES, SHEET_PROPERTY_SPECS } from "../consts/index.ts";
+import { COLOR_NAMES, MAX_SUGGESTION_SEARCHES, SHEET_KEYWORDS, SHEET_PROPERTIES } from "../consts/index.ts";
 import { ESheetProblemCode, ESheetProperty, ESheetPropertyKind, ESheetStatementKind, ESheetValueKind } from "../enums/index.ts";
 import { evaluateSheetArithmetic } from "./arithmetic.helper.ts";
 import { findColorName } from "./color.helper.ts";
-import { findOwnName, formatSheetOwn, parseSheetOwn, readSheetCopy } from "./copy.helper.ts";
 import { toSheetField, toSheetTextDraw } from "./field.helper.ts";
 import { describeUnknownProperty, listWords } from "./hint.helper.ts";
 import { toDerivedId } from "./id.helper.ts";
@@ -461,20 +460,6 @@ function coerce(state: IState, value: ISheetWrittenValue, operand: IOperand, spe
         : reject(`${spec.name} takes a color, and ${written} is ${KIND_NAMES[operand.kind]}. A color is written #RRGGBB or #RRGGBBAA.`);
     }
 
-    case ESheetPropertyKind.PROPERTIES: {
-      const [own, unknown] = parseSheetOwn(String(operand.value));
-
-      if (operand.kind === ESheetValueKind.TEXT && unknown !== null) {
-        const nearest = findOwnName(unknown);
-
-        return reject(`${spec.name} takes the names of properties, and "${unknown}" is none that can be its own.${isNil(nearest) ? "" : ` Did you mean ${nearest}?`}`);
-      }
-
-      return operand.kind === ESheetValueKind.TEXT ? formatSheetOwn(own) : reject(`${spec.name} takes the names of properties between double quotes, and ${written} is ${KIND_NAMES[operand.kind]}.`);
-    }
-
-    case ESheetPropertyKind.PARTS:
-
     case ESheetPropertyKind.TEXT: {
       return operand.kind === ESheetValueKind.TEXT ? operand.value : reject(`${spec.name} takes a text between double quotes, and ${written} is ${KIND_NAMES[operand.kind]}.`);
     }
@@ -522,9 +507,7 @@ function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclara
     else if (isGroup ? !spec.group : !spec.rule) {
       const where = spec.name === ESheetProperty.ORIGIN
         ? "Only a group has an origin. A rule says where it is with position."
-        : spec.name === ESheetProperty.POSITION
-          ? `A group has no ${spec.name}. Its origin says where it is.`
-          : isGroup ? "Each rule says by itself what of it is its own." : `Only a group is a copy of a prefab, and has ${spec.name}.`;
+        : `A group has no ${spec.name}. Its origin says where it is.`;
 
       report(state, ESheetProblemCode.MISPLACED_PROPERTY, where, word);
     }
@@ -684,7 +667,7 @@ function withoutClaim(declarations: ReadonlyArray<ISheetDeclaration>): Array<ISh
 function readRule(state: IState, statement: ISheetRuleStatement, frames: ReadonlyArray<IFrame>): void {
   const [own, declarations] = readDeclarations(state, statement.declarations, false);
   const offset = frames.reduce((sum, frame) => ({ x: sum.x + frame.origin.x, y: sum.y + frame.origin.y }), { x: 0, y: 0 });
-  const find = (property: TSheetProperty, component: number = 0) => findWritten(own, SHEET_PROPERTY_SPECS[property].shared ? frames : [], property, component);
+  const find = (property: TSheetProperty, component: number = 0) => findWritten(own, frames, property, component);
   const font = Object.values(EFont).find(candidate => candidate === find(ESheetProperty.FONT)) ?? DEFAULT_TEXTDRAW.font;
   const alignment = Object.values(EAlignment).find(candidate => candidate === find(ESheetProperty.ALIGNMENT)) ?? DEFAULT_TEXTDRAW.alignment;
   const isPlace = isPlaceTextSize(font, alignment);
@@ -738,7 +721,7 @@ function readRule(state: IState, statement: ISheetRuleStatement, frames: Readonl
 /**
  * @description
  * Read a group, and the rules and the groups in it.
- * Its origin places its rules, what it says of itself as a copy of a prefab is its own, and every other declaration of it is shared by them.
+ * Its origin places its rules, and every other declaration of it is shared by them.
  *
  * @param state - The reading
  * @param statement - The group
@@ -760,7 +743,6 @@ function readGroup(state: IState, statement: ISheetGroupStatement, frames: Reado
     closed: statement.closed,
     parent: frames.at(-1)?.index ?? null,
     origin,
-    ...readSheetCopy((property, component = 0) => written.get(property)?.[component] ?? null),
     declarations,
     rules: [],
     start: statement.start,
@@ -850,7 +832,7 @@ export function parseSheet(source: string): ISheet {
   });
 
   return {
-    document: createDocument({ name, textdraws, groups: groups.flatMap(({ copy, id, name: called, parent, part }) => id === null ? [] : [{ id, name: called ?? "", group: toGroupId(parent), ...copy === undefined ? null : { copy }, ...part === undefined ? null : { part } }]) }),
+    document: createDocument({ name, textdraws, groups: groups.flatMap(({ id, name: called, parent }) => id === null ? [] : [{ id, name: called ?? "", group: toGroupId(parent) }]) }),
     problems: sortSheetProblems(state.problems),
     outline: { rules: state.rules, groups, definitions, name: title },
   };

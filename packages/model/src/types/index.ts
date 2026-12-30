@@ -1,5 +1,4 @@
 export * from "./color.type.ts";
-export * from "./copy.type.ts";
 export * from "./document.type.ts";
 export * from "./font.type.ts";
 export * from "./group.type.ts";

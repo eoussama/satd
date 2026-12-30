@@ -1,22 +1,21 @@
 import type { TCommand } from "../enums/command.enum.ts";
-import type { TToolKind } from "../enums/tool-kind.enum.ts";
+import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import type { TPickedKind } from "../types/tool.type.ts";
 
 import { ECommand } from "../enums/command.enum.ts";
-import { EToolKind } from "../enums/tool-kind.enum.ts";
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 
 
 
 /**
  * @description
- * The tools that draw or put something on the canvas, in the order the toolbox has them: what each does that with, the command that takes it up, and what it is called there
+ * The tools that draw, in the order the toolbox has them: the kind each draws, the command that takes it up, and what it is called there
  */
-export const DRAW_TOOLS: ReadonlyArray<{ readonly kind: TToolKind; readonly command: TCommand; readonly title: string }> = [
-  { kind: EToolKind.TEXT, command: ECommand.NEW_TEXTDRAW, title: "Text" },
-  { kind: EToolKind.BOX, command: ECommand.NEW_BOX, title: "Box" },
-  { kind: EToolKind.SPRITE, command: ECommand.NEW_SPRITE, title: "Sprite" },
-  { kind: EToolKind.PREVIEW, command: ECommand.NEW_PREVIEW, title: "Model" },
-  { kind: EToolKind.PREFAB, command: ECommand.NEW_PREFAB, title: "Prefab" },
+export const DRAW_TOOLS: ReadonlyArray<{ readonly kind: TTextDrawKind; readonly command: TCommand; readonly title: string }> = [
+  { kind: ETextDrawKind.TEXT, command: ECommand.NEW_TEXTDRAW, title: "Text" },
+  { kind: ETextDrawKind.BOX, command: ECommand.NEW_BOX, title: "Box" },
+  { kind: ETextDrawKind.SPRITE, command: ECommand.NEW_SPRITE, title: "Sprite" },
+  { kind: ETextDrawKind.PREVIEW, command: ECommand.NEW_PREVIEW, title: "Model" },
 ];
 
 /**
@@ -24,16 +23,9 @@ export const DRAW_TOOLS: ReadonlyArray<{ readonly kind: TToolKind; readonly comm
  * The kinds whose tool has a picker beside the toolbox, each with what the picker is called
  */
 export const PICKER_TITLES: Readonly<Record<TPickedKind, string>> = {
-  [EToolKind.SPRITE]: "Pick a sprite",
-  [EToolKind.PREVIEW]: "Pick a model",
-  [EToolKind.PREFAB]: "Prefabs",
+  [ETextDrawKind.SPRITE]: "Pick a sprite",
+  [ETextDrawKind.PREVIEW]: "Pick a model",
 };
-
-/**
- * @description
- * The cursor of the stage while a tool is taken up that draws or puts something there, as CSS names it
- */
-export const DRAW_CURSOR = "crosshair";
 
 /**
  * @description

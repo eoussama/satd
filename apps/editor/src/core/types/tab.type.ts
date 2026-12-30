@@ -98,9 +98,9 @@ export interface ITabWork {
 
   /**
    * @description
-   * How it is kept, the file it is tied to, whether another window has it, and what is kept of the prefab it is, when it is one
+   * How it is kept, the file it is tied to, and whether another window has it
    */
-  readonly project: Readonly<Pick<IProjectState, "away" | "failure" | "file" | "kept" | "prefab" | "status">>;
+  readonly project: Readonly<Pick<IProjectState, "away" | "failure" | "file" | "kept" | "status">>;
 
   /**
    * @description

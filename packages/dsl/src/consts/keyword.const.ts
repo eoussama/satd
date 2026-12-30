@@ -22,6 +22,4 @@ export const SHEET_KEYWORDS: Readonly<Record<TSheetPropertyKind, Readonly<Record
   [ESheetPropertyKind.SCOPE]: { global: EScope.GLOBAL, player: EScope.PLAYER },
   [ESheetPropertyKind.ALIGNMENT]: { left: EAlignment.LEFT, center: EAlignment.CENTER, right: EAlignment.RIGHT },
   [ESheetPropertyKind.FONT]: {},
-  [ESheetPropertyKind.PROPERTIES]: {},
-  [ESheetPropertyKind.PARTS]: {},
 };

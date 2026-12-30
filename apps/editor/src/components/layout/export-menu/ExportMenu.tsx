@@ -20,8 +20,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuT
 function ExportMenu(): JSX.Element {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button className="gap-1.5 pr-2 pl-2.5" />}>
-        <FileOutput />
+      <DropdownMenuTrigger render={<Button className="gap-1.5 pr-2 pl-2.5 text-xs font-semibold" />}>
+        <FileOutput className="size-3.5" />
         Export
         <ChevronDown className="size-3.5 max-lg:hidden" />
       </DropdownMenuTrigger>

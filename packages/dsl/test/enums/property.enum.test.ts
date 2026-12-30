@@ -6,7 +6,7 @@ import { ESheetProperty } from "../../src/enums/property.enum.ts";
 
 
 describe("the properties", () => {
-  it("should be the fields of a TextDraw in lower case with hyphens, then the origin of a group and what a copy of a prefab says", () => {
+  it("should be the fields of a TextDraw in lower case with hyphens, and the origin of a group", () => {
     expect(Object.values(ESheetProperty)).toEqual([
       "id",
       "scope",
@@ -29,14 +29,6 @@ describe("the properties", () => {
       "preview-zoom",
       "preview-vehicle-colors",
       "origin",
-      "part",
-      "own",
-      "prefab",
-      "prefab-version",
-      "prefab-place",
-      "prefab-scale",
-      "prefab-without",
-      "prefab-arranged",
     ]);
   });
 
@@ -47,6 +39,6 @@ describe("the properties", () => {
 
     // Which group it is in is said by where its rule stands.
     expect(group).toBeNull();
-    expect(Object.values(ESheetProperty).slice(0, hyphened.length + 2)).toEqual(["id", ...hyphened, "origin"]);
+    expect(Object.values(ESheetProperty)).toEqual(["id", ...hyphened, "origin"]);
   });
 });

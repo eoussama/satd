@@ -1,4 +1,4 @@
-import { CANVAS_HEIGHT, CANVAS_WIDTH, createDocument, createTextDraw, DEFAULT_TEXTDRAW, EFont, EScope, moveTextDraw, validateTextDraw } from "@satd/model";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, createDocument, createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, validateTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { layOut } from "../../test/layout.ts";
@@ -6,7 +6,7 @@ import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { worldToCanvasRect } from "../view/units.helper.ts";
 import { getTextDrawBounds } from "./bounds.helper.ts";
 import { getTextDrawKind } from "./kind.helper.ts";
-import { createNewTextDraw } from "./textdraw.helper.ts";
+import { createNewTextDraw, moveTextDraw } from "./textdraw.helper.ts";
 
 
 
@@ -18,12 +18,58 @@ const LAYOUT = layOut([], { screen: { width: CANVAS_WIDTH, height: CANVAS_HEIGHT
 
 describe("a TextDraw", () => {
   describe("moving", () => {
+    it("should add the offset to its position", () => {
+      const textdraw = createTextDraw({ id: "a", name: "A", position: { x: 10, y: 20 } });
+
+      expect(moveTextDraw(textdraw, { x: 5, y: -8 }).position).toEqual({ x: 15, y: 12 });
+    });
+
+    it("should keep what it moves to in the 32 bits the game holds a number in", () => {
+      const textdraw = createTextDraw({ id: "a", name: "A", position: { x: 0.1, y: 0.2 }, textSize: { x: 0.1, y: 30 } });
+      const moved = moveTextDraw(textdraw, { x: 0.2, y: 0.1 });
+
+      expect(moved.position).toEqual({ x: Math.fround(Math.fround(0.1) + 0.2), y: Math.fround(Math.fround(0.2) + 0.1) });
+      expect(moved.textSize.x).toBe(Math.fround(Math.fround(0.1) + 0.2));
+      expect(Math.fround(moved.position.x)).toBe(moved.position.x);
+    });
+
+    it("should move the x of the text size of text aligned to the left or to the right along, which is a place on the canvas", () => {
+      const left = createTextDraw({ id: "a", name: "A", position: { x: 10, y: 20 }, textSize: { x: 110, y: 30 } });
+      const right = { ...left, alignment: EAlignment.RIGHT };
+
+      expect(moveTextDraw(left, { x: 5, y: -8 }).textSize).toEqual({ x: 115, y: 30 });
+      expect(moveTextDraw(right, { x: -10, y: 4 }).textSize).toEqual({ x: 100, y: 30 });
+    });
+
+    it("should leave an x of the text size that is still the one the game starts with, which nobody set", () => {
+      const text = createTextDraw({ id: "a", name: "A", position: { x: 10, y: 20 } });
+
+      expect(moveTextDraw(text, { x: 5, y: -8 }).textSize).toBe(text.textSize);
+      expect(moveTextDraw({ ...text, alignment: EAlignment.RIGHT }, { x: 5, y: -8 }).textSize).toBe(text.textSize);
+    });
+
+    it("should leave the text size of centered text, of a sprite and of a model preview, which is a size", () => {
+      const init = { id: "a", name: "A", position: { x: 10, y: 20 }, textSize: { x: 110, y: 30 } };
+
+      expect(moveTextDraw(createTextDraw({ ...init, alignment: EAlignment.CENTER }), { x: 5, y: 5 }).textSize).toEqual({ x: 110, y: 30 });
+      expect(moveTextDraw(createTextDraw({ ...init, font: EFont.SPRITE }), { x: 5, y: 5 }).textSize).toEqual({ x: 110, y: 30 });
+      expect(moveTextDraw(createTextDraw({ ...init, font: EFont.PREVIEW }), { x: 5, y: 5 }).textSize).toEqual({ x: 110, y: 30 });
+    });
+
     it("should keep a box as wide and as tall as it was", () => {
       const box = createTextDraw({ id: "a", name: "A", text: "_", useBox: true, position: { x: 10, y: 20 }, textSize: { x: 110, y: 30 } });
       const before = getTextDrawBounds(box, LAYOUT);
       const after = getTextDrawBounds(moveTextDraw(box, { x: 40, y: 15 }), LAYOUT);
 
       expect(after).toEqual({ ...before, x: before.x + 40, y: before.y + 15 });
+    });
+
+    it("should keep everything else, and leave the TextDraw it is given alone", () => {
+      const textdraw = createTextDraw({ id: "a", name: "A", alignment: EAlignment.CENTER, position: { x: 10, y: 20 } });
+      const moved = moveTextDraw(textdraw, { x: 5, y: 5 });
+
+      expect({ ...moved, position: textdraw.position }).toEqual(textdraw);
+      expect(textdraw.position).toEqual({ x: 10, y: 20 });
     });
   });
 

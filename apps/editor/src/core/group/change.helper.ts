@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import { canGroup, EMemberKind, groupMembers, ungroupMembers } from "@satd/model";
+import { canGroup, groupMembers, ungroupMembers } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { carryOpen } from "../layers/fold.helper.ts";
@@ -49,13 +49,12 @@ export function ungroupSelection(): void {
 
 /**
  * @description
- * Select what is right in each group that is selected, in its place. A TextDraw that is selected beside them has nothing in it and stays selected,
- * as one that is in no group does on the way out.
+ * Select what is right in the groups that are selected, in their place
  */
 export function selectInside(): void {
-  const { state } = useDocumentStore.getState().history.present;
+  const { history, selectedGroups } = useDocumentStore.getState();
 
-  selectUnits(getSelectedUnits().flatMap(unit => unit.kind === EMemberKind.GROUP ? listInside(state, [unit.id]) : [unit]));
+  selectUnits(listInside(history.present.state, selectedGroups));
 }
 
 /**

@@ -1,7 +1,6 @@
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
-import type { TToolKind } from "../enums/tool-kind.enum.ts";
 import type { TTextDrawEdit } from "../properties/edit.helper.ts";
-import type { IPicked, TPickedKind } from "../types/tool.type.ts";
+import type { TPickedKind } from "../types/tool.type.ts";
 
 import { splitSpriteText } from "@satd/model";
 import { useCustomStore } from "../../state/custom.state.ts";
@@ -9,20 +8,19 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { NO_VEHICLE_COLOR } from "../consts/vehicle.const.ts";
 import { toCustomLibrary } from "../custom/entry.helper.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
-import { EToolKind } from "../enums/tool-kind.enum.ts";
 import { isCustomNumber, isVehicleNumber } from "../model/number.helper.ts";
 
 
 
 /**
  * @description
- * Check if what a tool draws or puts on the canvas is picked before that, beside the toolbox
+ * Check if what a TextDraw of a kind shows is picked before it is drawn, beside the toolbox
  *
- * @param kind - What the tool draws or puts there
- * @returns True for a sprite, a model preview and a prefab, false for the others
+ * @param kind - The kind
+ * @returns True for a sprite and a model preview, false for the others
  */
-export function hasPicker(kind: TToolKind): kind is TPickedKind {
-  return kind === EToolKind.SPRITE || kind === EToolKind.PREVIEW || kind === EToolKind.PREFAB;
+export function hasPicker(kind: TTextDrawKind): kind is TPickedKind {
+  return kind === ETextDrawKind.SPRITE || kind === ETextDrawKind.PREVIEW;
 }
 
 /**
@@ -57,7 +55,7 @@ export function dressPreview(model: number): TTextDrawEdit {
  *
  * @returns What each shows, or null for what one of its kind starts with
  */
-export function readPicked(): Pick<IPicked, "preview" | "sprite"> {
+export function readPicked(): ReturnType<typeof useToolStore.getState>["picked"] {
   const { preview, sprite } = useToolStore.getState().picked;
   const { customs } = useCustomStore.getState();
   const library = splitSpriteText(sprite ?? "")?.library.toLowerCase() ?? "";

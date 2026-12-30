@@ -65,18 +65,12 @@ export const useProjectStore = create<IProjectState>((set, get) => ({
 
   /**
    * @description
-   * What is kept of the prefab the project is
-   */
-  prefab: null,
-
-  /**
-   * @description
    * Begin opening a project
    *
    * @param id - The id of the project
    */
   open(id: string): void {
-    set({ id, kept: null, file: null, away: null, prefab: null });
+    set({ id, kept: null, file: null, away: null });
   },
 
   /**

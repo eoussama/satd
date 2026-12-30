@@ -10,7 +10,6 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { tidyRect } from "../move/snapping.helper.ts";
-import { noteScaled } from "../prefab/scale.helper.ts";
 import { editTextDraws } from "../properties/edit.helper.ts";
 import { getGroupMargin, readScaled, scaleTextDraw, settleGroup, toScale } from "../resize/scale.helper.ts";
 import { HANDLE_CURSORS } from "../stage/handle.helper.ts";
@@ -75,11 +74,11 @@ export function createScaleDrag(start: IPoint, handle: THandle): TNullable<ITool
       const change = { handle, rect, keepRatio: keys.shift, fromCenter: keys.alt, caught: { x: isOn(EAxis.X), y: isOn(EAxis.Y) } };
       const scale = toScale(shown, group, settleGroup(group, change, margin, context));
 
-      useDocumentStore.getState().updateGesture(document => noteScaled(editTextDraws(document, ids, (textdraw) => {
+      useDocumentStore.getState().updateGesture(document => editTextDraws(document, ids, (textdraw) => {
         const before = scaled.get(textdraw.id);
 
         return before === undefined ? textdraw : scaleTextDraw(before, scale, context);
-      }), ids, scale, screen));
+      }));
 
       const around = readHandled()?.rect ?? group;
 

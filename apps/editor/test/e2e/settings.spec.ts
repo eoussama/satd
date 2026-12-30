@@ -2,6 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
+import { SCENES } from "../../src/core/consts/scene.const.ts";
 import { addTextDraw, property, readTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, openEditor, openSettings, recordShortcut, shortcut, toast, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
@@ -301,17 +302,18 @@ test.describe("the settings", () => {
     await expect(dialog.getByText(/it reads from your own copy of the game's files, in your browser/)).toBeVisible();
     await expect(dialog.getByRole("link", { name: "Repository" })).toHaveAttribute("href", "https://github.com/eoussama/satd");
     await expect(dialog.getByRole("link", { name: "MIT License" })).toBeVisible();
-    await expect(dialog.getByRole("link", { name: "Who made them" })).toHaveAttribute("href", "https://github.com/eoussama/satd/tree/master/apps/editor/public/backgrounds");
     await expect(dialog.getByRole("link", { name: "Leave a tip" })).toHaveAttribute("href", "https://to.ouss.es/tip");
     await expect(dialog.getByRole("link", { name: "Sponsor on GitHub" })).toHaveAttribute("href", "https://github.com/sponsors/eoussama");
     await expect(dialog.getByRole("link", { name: "TextDraws written as text" })).toBeVisible();
-    await expect(dialog.getByRole("link")).toHaveCount(10);
+    // Who made the pictures of San Andreas is said for as long as there are any.
+    await expect(dialog.getByRole("link")).toHaveCount(SCENES.length > 0 ? 10 : 9);
+    await expect(dialog.locator("a[href=\"https://github.com/eoussama/satd/tree/master/apps/editor/public/backgrounds\"]")).toHaveCount(SCENES.length > 0 ? 1 : 0);
 
     // The licenses of what the editor is made with are a file of the build.
     const response = await page.request.get(await dialog.getByRole("link", { name: "Third-party notices" }).getAttribute("href") ?? "");
 
     expect(response.ok()).toBe(true);
-    expect(await response.text()).toMatch(/^@fontsource-variable\/inter [\s\S]+^react \d[\s\S]+^The background of the desert, by the Libre-SAMP contributors/m);
+    expect(await response.text()).toMatch(/^@fontsource-variable\/inter [\s\S]+^react \d[\s\S]+^The letters of the chat/m);
   });
 
   test("are exported to a file, reset, and imported back from the file", async ({ page }, testInfo) => {

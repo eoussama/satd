@@ -1,6 +1,6 @@
 import type { TNullable, TPrettify } from "@eoussama/core";
 
-import type { TAlignment, TFont, TOwnField, TScope } from "../enums/index.ts";
+import type { TAlignment, TFont, TScope } from "../enums/index.ts";
 import type { TColor } from "./color.type.ts";
 import type { IPreview } from "./preview.type.ts";
 import type { IVector2 } from "./vector.type.ts";
@@ -36,18 +36,6 @@ export interface ITextDraw {
    * The id of the group it is in, or null when it is in none. The game never sees it either.
    */
   readonly group: TNullable<string>;
-
-  /**
-   * @description
-   * Which part of the prefab it is, in the copy it stands in: the id of the TextDraw in the prefab. It is left out for one that is none.
-   */
-  readonly part?: string;
-
-  /**
-   * @description
-   * What of it is its own, in a copy, and does not follow the prefab. It is left out where that is nothing.
-   */
-  readonly own?: ReadonlyArray<TOwnField>;
 
   /**
    * @description

@@ -62,6 +62,14 @@ describe("the search of the command menu", () => {
     expect(titles(items.slice(0, 1), "grid")).toEqual(["Grid"]);
   });
 
+  it("should put what cannot be done first where all words of its name were typed, for Enter not to do something else", () => {
+    const items = [item("Close projects to the right"), item("Close project", { problem: "It is pinned", words: "close tab, shut" })];
+
+    expect(titles(items, "close project")).toEqual(["Close project", "Close projects to the right"]);
+    expect(titles(items, "close tab")[0]).toBe("Close project");
+    expect(titles(items, "close")).toEqual(["Close projects to the right", "Close project"]);
+  });
+
   it("should search a value by its own name, and not by the name of what it is a value of", () => {
     const items = [item("Background"), item("Background: Black", { sought: "Black" })];
 

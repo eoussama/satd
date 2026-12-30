@@ -121,6 +121,24 @@ describe("the clipboard", () => {
       expect(toasts.toasts).toEqual([]);
     });
 
+    it("should be what is pasted, with nothing asked, where the browser did not let the editor write it", async () => {
+      clipboard.allows = false;
+      clipboard.hasPermission = false;
+      await copySelection();
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(5);
+    });
+
+    it("should be what is pasted in a browser that has no way to read the clipboard, and so asks for nothing", async () => {
+      await copySelection();
+      clipboard.hasPermission = false;
+      Object.assign(navigator.clipboard, { readText: undefined });
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(5);
+    });
+
     it("should be pasted by a hand that is quicker than the clipboard", async () => {
       const copying = copySelection();
 
@@ -187,22 +205,6 @@ describe("the clipboard", () => {
       pasteText(text, null);
 
       expect(toNest()).toEqual(["x", { Card: ["b", { Icon: ["c"] }] }]);
-    });
-
-    it("should paste into the group that was gone into, over what is in there", async () => {
-      selectUnits([toTextDrawUnit("b")]);
-      await copySelection();
-      await pasteFromClipboard();
-
-      expect(toNest()).toEqual(["a", { Card: ["b", { Icon: ["c"] }, "b2"] }, "d"]);
-      expect(getSelectedUnits()).toEqual([toTextDrawUnit("b2")]);
-
-      selectUnits([toGroupUnit("Icon")]);
-      await copySelection();
-      await pasteFromClipboard();
-
-      expect(toNest()).toEqual(["a", { Card: ["b", { Icon: ["c"] }, "b2", { "Icon 2": ["c2"] }] }, "d"]);
-      expect(getSelectedUnits()).toEqual([toGroupUnit("Icon 2")]);
     });
 
     it("should cut a group whole, and give it back in one step", async () => {

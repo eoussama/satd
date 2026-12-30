@@ -4,6 +4,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { EShortcutContext } from "../enums/shortcut-context.enum.ts";
 import { isSelectionInGroup } from "../group/change.helper.ts";
+import { getSelectedUnits } from "../group/unit.helper.ts";
 
 
 
@@ -22,7 +23,7 @@ export function readContexts(): ReadonlyArray<TShortcutContext> {
   }
 
   return [
-    ...selectedGroups.length > 0 ? [EShortcutContext.GROUPS] : [],
+    ...selectedGroups.length > 0 && selectedGroups.length === getSelectedUnits().length ? [EShortcutContext.GROUPS] : [],
     ...isSelectionInGroup() ? [EShortcutContext.INSIDE] : [],
   ];
 }

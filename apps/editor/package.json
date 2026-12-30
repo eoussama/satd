@@ -35,7 +35,6 @@
     "@satd/model": "workspace:*",
     "@satd/models": "workspace:*",
     "@satd/pawn": "workspace:*",
-    "@satd/prefab": "workspace:*",
     "@satd/preview": "workspace:*",
     "@satd/raster": "workspace:*",
     "@satd/renderer": "workspace:*",

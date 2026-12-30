@@ -15,7 +15,6 @@ import {
   findLineEnd,
   findLineStart,
   findSheetProperty,
-  SHEET_COPY_PROPERTIES,
   SHEET_KEYWORDS,
   SHEET_PROPERTIES,
   tokenizeSheet,
@@ -37,8 +36,6 @@ const HELD_KINDS: Readonly<Record<TSheetPropertyKind, TSheetValueKind>> = {
   [ESheetPropertyKind.FONT]: ESheetValueKind.NUMBER,
   [ESheetPropertyKind.COLOR]: ESheetValueKind.COLOR,
   [ESheetPropertyKind.TEXT]: ESheetValueKind.TEXT,
-  [ESheetPropertyKind.PARTS]: ESheetValueKind.TEXT,
-  [ESheetPropertyKind.PROPERTIES]: ESheetValueKind.TEXT,
   [ESheetPropertyKind.SWITCH]: ESheetValueKind.WORD,
   [ESheetPropertyKind.SCOPE]: ESheetValueKind.WORD,
   [ESheetPropertyKind.ALIGNMENT]: ESheetValueKind.WORD,
@@ -104,7 +101,7 @@ function listValues(reading: ISheetReading, spec: ISheetPropertySpec, knowledge:
 
 /**
  * @description
- * List the properties that can be written in a block, those it does not have yet. What a copy says of its prefab is for the editor to write.
+ * List the properties that can be written in a block, those it does not have yet
  *
  * @param reading - What the text says
  * @param rule - The place of the rule among the rules, or -1 for a group
@@ -115,7 +112,7 @@ function listValues(reading: ISheetReading, spec: ISheetPropertySpec, knowledge:
 function listProperties(reading: ISheetReading, rule: number, written: string, hasValue: boolean): Array<ISheetSuggestion> {
   const taken = new Set(Array.from(written.matchAll(/(?:^|[{;\n])[ \t]*([a-z-]+)[ \t]*:/g), ([, name]) => name));
 
-  return SHEET_PROPERTIES.filter(({ group, name, rule: isOfRule }) => (rule === -1 ? group : isOfRule) && name !== ESheetProperty.ID && !SHEET_COPY_PROPERTIES.has(name) && !taken.has(name)).map(({ kind, name }) => {
+  return SHEET_PROPERTIES.filter(spec => (rule === -1 ? spec.group : spec.rule) && spec.name !== ESheetProperty.ID && !taken.has(spec.name)).map(({ kind, name }) => {
     const [value, back] = kind === ESheetPropertyKind.TEXT ? ["\"\"", 2] : ["", 1];
 
     return {

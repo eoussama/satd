@@ -89,8 +89,8 @@ describe("the guide for AI chats", () => {
     const table = GUIDE.split("\n").flatMap(line => /^\| `([a-z-]+)` +\|/.exec(line)?.[1] ?? []);
     const written = EXAMPLES.flatMap(source => [...source.matchAll(/(?:^|[{;])\s*([a-z-]+):/gm)].map(([, name = ""]) => name));
 
-    // The id is the editor's own affair, and nobody writes one. What a copy says of its prefab is told in one line, for nobody to touch.
-    expect(known.filter(name => name !== "id" && !GUIDE.includes(`\`${name.replace(/^prefab-.*/, "prefab")}`))).toEqual([]);
+    // The id is the editor's own affair, and nobody writes one.
+    expect(known.filter(name => name !== "id" && !GUIDE.includes(`\`${name}`))).toEqual([]);
     expect([...table, ...written].filter(name => !known.includes(name))).toEqual([]);
   });
 

@@ -141,7 +141,7 @@ export function toDocument(reading: ISheetReading, name: string, before: TNullab
 /**
  * @description
  * Check if a text says a document: it names it so, or not at all, and has a rule for each of its TextDraws, in their order and in their groups,
- * that says every value of it, or writes one that cannot be read, and none that it is a part of a prefab where it is a part of nothing
+ * that says every value of it, or writes one that cannot be read
  *
  * @param reading - What the text says
  * @param document - The document
@@ -151,7 +151,6 @@ export function isSaid(reading: ISheetReading, document: IDocument): boolean {
   return (reading.name === null || reading.name === document.name)
     && reading.textdraws.length === document.textdraws.length
     && isSameGroups(toGroups(reading), document.groups)
-    && !reading.rules.some(rule => rule.isLoose === true)
     && reading.textdraws.every((said, index) => {
       const textdraw = document.textdraws[index];
 

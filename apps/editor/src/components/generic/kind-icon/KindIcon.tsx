@@ -1,11 +1,11 @@
 import type { LucideIcon } from "lucide-react";
 import type { JSX } from "react";
 
-import type { TToolKind } from "../../../core/enums/tool-kind.enum.ts";
+import type { TTextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import type { IKindIconProps } from "../../../core/types/props/kind-icon.props.type.ts";
 
-import { Box, Component, Image, Square, Type } from "lucide-react";
-import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
+import { Box, Image, Square, Type } from "lucide-react";
+import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
 
 
@@ -13,26 +13,24 @@ import { cn } from "../../../core/utils/cn.ts";
 /**
  * @description
  * The icon each kind of TextDraw is shown with: a letter for text, a square for a box,
- * a picture for a sprite, a solid for a model preview, and four diamonds that make one for a prefab
+ * a picture for a sprite and a solid for a model preview
  */
-const ICONS: Readonly<Record<TToolKind, LucideIcon>> = {
-  [EToolKind.TEXT]: Type,
-  [EToolKind.BOX]: Square,
-  [EToolKind.SPRITE]: Image,
-  [EToolKind.PREVIEW]: Box,
-  [EToolKind.PREFAB]: Component,
+const ICONS: Readonly<Record<TTextDrawKind, LucideIcon>> = {
+  [ETextDrawKind.TEXT]: Type,
+  [ETextDrawKind.BOX]: Square,
+  [ETextDrawKind.SPRITE]: Image,
+  [ETextDrawKind.PREVIEW]: Box,
 };
 
 /**
  * @description
  * The color of the icon of each kind, by which a kind is found at a glance wherever its icon stands
  */
-const TONES: Readonly<Record<TToolKind, string>> = {
-  [EToolKind.TEXT]: "text-kind-text",
-  [EToolKind.BOX]: "text-kind-box",
-  [EToolKind.SPRITE]: "text-kind-sprite",
-  [EToolKind.PREVIEW]: "text-kind-preview",
-  [EToolKind.PREFAB]: "text-kind-prefab",
+const TONES: Readonly<Record<TTextDrawKind, string>> = {
+  [ETextDrawKind.TEXT]: "text-kind-text",
+  [ETextDrawKind.BOX]: "text-kind-box",
+  [ETextDrawKind.SPRITE]: "text-kind-sprite",
+  [ETextDrawKind.PREVIEW]: "text-kind-preview",
 };
 
 /**

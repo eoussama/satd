@@ -17,9 +17,7 @@ import { EMemberKind, EScope } from "../enums/index.ts";
  * - none is in itself, and none is more than MAX_GROUP_DEPTH deep,
  * - what is in a group stands together in the list, so that it stands together in the drawing order of each scope,
  *   and in the text the document can be written as,
- * - the groups are in the order the first TextDraw of each is made in, one before those in it,
- * - a part of a prefab stands in a copy of that, and once: what is taken out of the copy it was in is a part of nothing,
- *   nor is one that is there a second time. A copy with none of its parts left is a plain group.
+ * - the groups are in the order the first TextDraw of each is made in, one before those in it.
  *
  * What stands in what cannot break any of them. So whatever changes the TextDraws there are, their order or their groups
  * makes the document out of that again, with withMembers, or hands what it made to settleGroups.
@@ -57,72 +55,6 @@ interface IFound {
    * What is right in it, the last first
    */
   readonly members: Array<IFound | ITextDraw>;
-}
-
-/**
- * @description
- * A copy of a prefab while what stands in it is written down
- */
-interface IHolder {
-
-  /**
-   * @description
-   * The id of its group
-   */
-  readonly id: string;
-
-  /**
-   * @description
-   * The TextDraws of the prefab that were found in it so far
-   */
-  readonly textdraws: Set<string>;
-
-  /**
-   * @description
-   * The groups of the prefab that were found in it so far, each with its place among the groups of the document
-   */
-  readonly groups: Map<string, number>;
-}
-
-/**
- * @description
- * Tell which copy of a prefab is the nearest around what is right in each group
- *
- * @param groups - The groups of a document, one before those in it
- * @returns The id of the group of the copy, by the id of each group that is in one or is one itself
- */
-export function readHolders(groups: ReadonlyArray<IGroup>): ReadonlyMap<string, string> {
-  const holders = new Map<string, string>();
-
-  // A group comes after the one it is in.
-  for (const { copy, group, id } of groups) {
-    const holder = copy === undefined ? holders.get(group ?? "") : id;
-
-    if (holder !== undefined && (copy !== undefined || group !== null)) {
-      holders.set(id, holder);
-    }
-  }
-
-  return holders;
-}
-
-/**
- * @description
- * Give something the group it stands in now, and have it be a part of a prefab only where it is one
- *
- * @param member - The TextDraw or the group
- * @param group - The id of the group it is in, or null for none
- * @param isPart - Whether it stands in the copy it is a part in
- * @returns It, which is the very one it was where nothing about that changes
- */
-function toPlaced<T extends IGroup | ITextDraw>(member: T, group: TNullable<string>, isPart: boolean): T {
-  if (isPart || (member.part === undefined && !("own" in member))) {
-    return member.group === group ? member : { ...member, group };
-  }
-
-  const { own: _own, part: _part, ...loose } = member as T & Partial<Pick<ITextDraw, "own">>;
-
-  return { ...loose, group } as T;
 }
 
 /**
@@ -256,8 +188,7 @@ export function toMembers(document: Pick<IDocument, "groups" | "textdraws">): Re
  * @description
  * Give a document other contents: what stands in it, in the drawing order. This is the one way to change which TextDraws there are,
  * their order and their groups, and whatever is given keeps the rules of groups once it is a document.
- * A group with nothing in it is left out, and what leaves a copy of a prefab is no part of it anymore.
- * Everything that stays as it was is the very thing it was, the document included.
+ * A group with nothing in it is left out. Everything that stays as it was is the very thing it was, the document included.
  *
  * @param document - The document
  * @param members - What is to stand in it
@@ -266,41 +197,6 @@ export function toMembers(document: Pick<IDocument, "groups" | "textdraws">): Re
 export function withMembers(document: IDocument, members: ReadonlyArray<TMember>): IDocument {
   const textdraws: Array<ITextDraw> = [];
   const groups: Array<IGroup> = [];
-  const known = new Set(document.groups.map(group => group.id));
-  const holders = readHolders(document.groups);
-
-  /**
-   * @description
-   * Check if something is a part of the prefab the copy around it is of. One that comes from another document has it from there.
-   *
-   * @param member - The TextDraw or the group
-   * @param holder - The nearest copy around where it stands now, or null for none
-   * @param found - The parts of its kind that were found in the copy so far
-   * @returns True if it is, false otherwise
-   */
-  const isPart = (member: IGroup | ITextDraw, holder: IHolder, found: Pick<ReadonlySet<string>, "has">): boolean => {
-    const { group, part } = member;
-
-    return part !== undefined && !found.has(part) && (group === null || !known.has(group) || holders.get(group) === holder.id);
-  };
-
-  /**
-   * @description
-   * Take in a TextDraw where it stands
-   *
-   * @param textdraw - The TextDraw
-   * @param id - The id of the group it stands in, or null outside every group
-   * @param holder - The nearest copy of a prefab around it, or null for none
-   */
-  const add = (textdraw: ITextDraw, id: TNullable<string>, holder: TNullable<IHolder>): void => {
-    const isIn = holder !== null && isPart(textdraw, holder, holder.textdraws);
-
-    if (isIn) {
-      holder.textdraws.add(textdraw.part ?? "");
-    }
-
-    textdraws.push(toPlaced(textdraw, id, isIn));
-  };
 
   /**
    * @description
@@ -308,51 +204,26 @@ export function withMembers(document: IDocument, members: ReadonlyArray<TMember>
    *
    * @param inside - What stands there
    * @param id - The id of the group, or null outside every group
-   * @param holder - The nearest copy of a prefab around it, or null for none
    */
-  const write = (inside: ReadonlyArray<TMember>, id: TNullable<string>, holder: TNullable<IHolder>): void => {
+  const write = (inside: ReadonlyArray<TMember>, id: TNullable<string>): void => {
     for (const member of inside) {
       if (member.kind === EMemberKind.TEXTDRAW) {
-        add(member.textdraw, id, holder);
-
-        continue;
+        textdraws.push(member.textdraw.group === id ? member.textdraw : { ...member.textdraw, group: id });
       }
+      else {
+        const [place, count] = [groups.length, textdraws.length];
 
-      const [place, count] = [groups.length, textdraws.length];
-      const isIn = holder !== null && isPart(member.group, holder, holder.groups);
-      const group = toPlaced(member.group, id, isIn);
-      const own = group.copy === undefined ? holder : { id: group.id, textdraws: new Set<string>(), groups: new Map<string, number>() };
+        groups.push(member.group.group === id ? member.group : { ...member.group, group: id });
+        write(member.members, member.group.id);
 
-      if (isIn) {
-        holder.groups.set(group.part ?? "", place);
-      }
-
-      groups.push(group);
-      write(member.members, group.id, own);
-
-      if (textdraws.length === count) {
-        groups.splice(place);
-
-        if (isIn) {
-          holder.groups.delete(group.part ?? "");
-        }
-      }
-      else if (group.copy !== undefined && own?.textdraws.size === 0) {
-        const { copy: _copy, ...plain } = group;
-
-        groups[place] = plain;
-
-        // Nor are the groups in it parts of anything then.
-        for (const index of own.groups.values()) {
-          const { part: _part, ...loose } = groups[index] ?? plain;
-
-          groups[index] = loose;
+        if (textdraws.length === count) {
+          groups.splice(place);
         }
       }
     }
   };
 
-  write(members, null, null);
+  write(members, null);
 
   const isSame = <T>(first: ReadonlyArray<T>, second: ReadonlyArray<T>): boolean => first.length === second.length && first.every((value, index) => value === second[index]);
   const kept = { textdraws: isSame(textdraws, document.textdraws) ? document.textdraws : textdraws, groups: isSame(groups, document.groups) ? document.groups : groups };
@@ -369,7 +240,7 @@ export function withMembers(document: IDocument, members: ReadonlyArray<TMember>
  * @returns The document, which is the very one it was when it keeps the rules already
  */
 export function settleGroups(document: IDocument): IDocument {
-  return document.groups.length === 0 && document.textdraws.every(textdraw => textdraw.group === null && textdraw.part === undefined) ? document : withMembers(document, toMembers(document));
+  return document.groups.length === 0 && document.textdraws.every(textdraw => textdraw.group === null) ? document : withMembers(document, toMembers(document));
 }
 
 /**
