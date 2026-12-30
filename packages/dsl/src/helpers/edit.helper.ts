@@ -282,8 +282,11 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
     case ESheetEditKind.SET: {
       const textdraw = createTextDraw({ ...current, ...edit.fields, preview: { ...current.preview, ...edit.fields.preview } });
 
+      const next = { ...document, textdraws: textdraws.with(index, textdraw) };
+
+      // A copy of a prefab is none anymore once the last part in it is none.
       return isHoldable(textdraw)
-        ? [null, { ...document, textdraws: textdraws.with(index, textdraw) }]
+        ? [null, textdraw.part === current.part ? next : settleGroups(next)]
         : fail(ESheetEditErrorCode.INVALID_VALUE, `The fields to set for "${id}" hold a value a sheet cannot hold.`);
     }
 
@@ -492,20 +495,24 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
  *
  * @param source - The text of the sheet
  * @param sheet - The text as it parses
+ * @param before - The document before the edit, for what its groups said of prefabs
  * @param target - The document that is asked for
  * @param isNamed - Tells whether the edit names a property of a TextDraw
  * @param typed - The properties the user wrote for each TextDraw, or null when everything in the text is the user's
  * @returns What to replace and what that changes beyond what was asked for, or null if a place cannot be written
  * or a TextDraw has no rule
  */
-function reconcile(source: string, sheet: ISheet, target: IDocument, isNamed: TNamed, typed: TNullable<TTyped>): TNullable<IReconciled> {
+function reconcile(source: string, sheet: ISheet, before: Pick<IDocument, "groups">, target: IDocument, isNamed: TNamed, typed: TNullable<TTyped>): TNullable<IReconciled> {
   const changes: Array<ISheetChange> = [];
   const effects: Array<ISheetEffect> = [];
   const taken = new Set<string>();
   const cursors = new Map<string, number>();
   const layout = { ending: getLineEnding(source), unit: getIndentUnit(source) };
 
-  changes.push(...writeSheetCopies(source, sheet.outline, target, layout.unit));
+  // A group that says what means nothing, as that it is a copy with no part in it, is left to say it: the edit is of something else.
+  const said = new Map(before.groups.map(group => [group.id, group]));
+
+  changes.push(...writeSheetCopies(source, sheet.outline, { groups: target.groups.filter(group => !isSameSheetCopy(said.get(group.id) ?? {}, group)) }, layout.unit));
 
   for (const [index, wanted] of target.textdraws.entries()) {
     const rule = sheet.outline.rules[index];
@@ -603,7 +610,7 @@ function writeEdit(source: string, sheet: ISheet, edit: TSheetEdit, target: IDoc
   const shape = reshape(source, sheet, edit, target);
   const shaped = shape?.source ?? source;
   const read = shaped === source ? sheet : parseSheet(shaped);
-  const reconciled = isNil(shape) ? null : reconcile(shaped, read, target, toNamed(edit, target), typed);
+  const reconciled = isNil(shape) ? null : reconcile(shaped, read, sheet.document, target, toNamed(edit, target), typed);
   const written = isNil(reconciled) ? shaped : applySheetChanges(shaped, reconciled.changes);
   const parsed = written === source ? sheet : parseSheet(written);
 
