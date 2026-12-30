@@ -66,6 +66,7 @@ function readNumber(query: string): TNullable<number> {
  * - The custom models of the project have a shelf of their own, and a button leads to where they are added.
  * - While the archives of the game are out of reach it is said why a model has no picture, with the way to bring them back.
  * - It goes on with what was typed before it was loaded, and with Enter if that came as well.
+ * - Beside the toolbox, in a window too low for the shelves and the models under one another, it scrolls.
  *
  * Escape clears what was typed before it closes anything.
  *
@@ -147,7 +148,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
   };
 
   return (
-    <div data-slot="model-browser" className="@container flex min-h-0 flex-1 flex-col">
+    <div data-slot="model-browser" className="@container flex min-h-0 flex-1 flex-col in-data-[slot=tool-picker]:overflow-y-auto">
       <div className="relative flex items-center border-b p-2">
         <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
 
@@ -201,7 +202,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 @max-[37rem]:flex-col max-sm:in-data-[slot=dialog-content]:h-96 max-sm:in-data-[slot=dialog-content]:flex-none">
+      <div className="flex min-h-0 flex-1 in-data-[slot=tool-picker]:min-h-72 @max-[37rem]:flex-col max-sm:in-data-[slot=dialog-content]:h-96 max-sm:in-data-[slot=dialog-content]:flex-none">
         <div className="flex w-44 shrink-0 flex-col border-r bg-panel @max-[37rem]:h-36 @max-[37rem]:w-full @max-[37rem]:border-r-0 @max-[37rem]:border-b">
           <nav aria-label="Kinds of model" className="flex min-h-0 flex-1 scroll-p-2 flex-col gap-0.5 overflow-y-auto p-2">
             {found.map(shelf => (
