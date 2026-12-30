@@ -79,9 +79,9 @@ interface IHolder {
 
   /**
    * @description
-   * The groups of the prefab that were found in it so far
+   * The groups of the prefab that were found in it so far, each with its place among the groups of the document
    */
-  readonly groups: Set<string>;
+  readonly groups: Map<string, number>;
 }
 
 /**
@@ -275,20 +275,31 @@ export function withMembers(document: IDocument, members: ReadonlyArray<TMember>
    *
    * @param member - The TextDraw or the group
    * @param holder - The nearest copy around where it stands now, or null for none
-   * @param found - The parts of its kind that were found in the copy so far, which it is added to
+   * @param found - The parts of its kind that were found in the copy so far
    * @returns True if it is, false otherwise
    */
-  const claim = (member: IGroup | ITextDraw, holder: TNullable<IHolder>, found: Set<string> | undefined): boolean => {
+  const isPart = (member: IGroup | ITextDraw, holder: IHolder, found: Pick<ReadonlySet<string>, "has">): boolean => {
     const { group, part } = member;
-    const isMoved = group !== null && known.has(group) && holders.get(group) !== holder?.id;
 
-    if (part === undefined || holder === null || found === undefined || found.has(part) || isMoved) {
-      return false;
+    return part !== undefined && !found.has(part) && (group === null || !known.has(group) || holders.get(group) === holder.id);
+  };
+
+  /**
+   * @description
+   * Take in a TextDraw where it stands
+   *
+   * @param textdraw - The TextDraw
+   * @param id - The id of the group it stands in, or null outside every group
+   * @param holder - The nearest copy of a prefab around it, or null for none
+   */
+  const add = (textdraw: ITextDraw, id: TNullable<string>, holder: TNullable<IHolder>): void => {
+    const isIn = holder !== null && isPart(textdraw, holder, holder.textdraws);
+
+    if (isIn) {
+      holder.textdraws.add(textdraw.part ?? "");
     }
 
-    found.add(part);
-
-    return true;
+    textdraws.push(toPlaced(textdraw, id, isIn));
   };
 
   /**
@@ -302,25 +313,41 @@ export function withMembers(document: IDocument, members: ReadonlyArray<TMember>
   const write = (inside: ReadonlyArray<TMember>, id: TNullable<string>, holder: TNullable<IHolder>): void => {
     for (const member of inside) {
       if (member.kind === EMemberKind.TEXTDRAW) {
-        textdraws.push(toPlaced(member.textdraw, id, claim(member.textdraw, holder, holder?.textdraws)));
+        add(member.textdraw, id, holder);
 
         continue;
       }
 
       const [place, count] = [groups.length, textdraws.length];
-      const group = toPlaced(member.group, id, claim(member.group, holder, holder?.groups));
-      const own = group.copy === undefined ? holder : { id: group.id, textdraws: new Set<string>(), groups: new Set<string>() };
+      const isIn = holder !== null && isPart(member.group, holder, holder.groups);
+      const group = toPlaced(member.group, id, isIn);
+      const own = group.copy === undefined ? holder : { id: group.id, textdraws: new Set<string>(), groups: new Map<string, number>() };
+
+      if (isIn) {
+        holder.groups.set(group.part ?? "", place);
+      }
 
       groups.push(group);
       write(member.members, group.id, own);
 
       if (textdraws.length === count) {
         groups.splice(place);
+
+        if (isIn) {
+          holder.groups.delete(group.part ?? "");
+        }
       }
       else if (group.copy !== undefined && own?.textdraws.size === 0) {
         const { copy: _copy, ...plain } = group;
 
         groups[place] = plain;
+
+        // Nor are the groups in it parts of anything then.
+        for (const index of own.groups.values()) {
+          const { part: _part, ...loose } = groups[index] ?? plain;
+
+          groups[index] = loose;
+        }
       }
     }
   };
