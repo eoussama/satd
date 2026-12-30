@@ -129,6 +129,19 @@ describe("making a prefab", () => {
     expect(toasts.at(-1)?.description).toContain("follows nothing");
   });
 
+  it("should make one, however often it is asked for before the browser has kept that", async () => {
+    selectUnits([toGroupUnit("Card")]);
+
+    const made = await Promise.all([make(), make(), make()]);
+
+    expect(made).toEqual([usePrefabStore.getState().prefabs[0], null, null]);
+    expect(usePrefabStore.getState().prefabs).toHaveLength(1);
+    expect(toasts).toEqual([]);
+
+    selectUnits([toTextDrawUnit("a")]);
+    expect(await make()).not.toBeNull();
+  });
+
   it("should take the custom models along that show in it, and no others", async () => {
     useCustomStore.getState().open([createCustom(-1000), createCustom(-1001), createCustom(-1002)]);
     useDocumentStore.getState().change("Dress", document => ({
