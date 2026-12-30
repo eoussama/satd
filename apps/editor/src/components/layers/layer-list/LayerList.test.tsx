@@ -229,6 +229,8 @@ describe("the layer list", () => {
       expect(tree.getAttribute("aria-multiselectable")).toBe("true");
       expect(tree.getAttribute("tabindex")).toBe("0");
       expect(tree.hasAttribute("data-shortcuts")).toBe(true);
+      // Firefox stops at whatever scrolls, unless it is told not to.
+      expect(tree.parentElement?.getAttribute("tabindex")).toBe("-1");
     });
 
     it("should select the row that is clicked, alone", () => {
