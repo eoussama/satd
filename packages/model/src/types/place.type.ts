@@ -25,7 +25,7 @@ export interface IMemberPlace {
 
   /**
    * @description
-   * What the place is right above, which stands in the same group, or null for the place below all of it
+   * What the place is right above, which stands in the same group and scope, or null for the place below all that does
    */
   readonly above: TNullable<IMemberKey>;
 }

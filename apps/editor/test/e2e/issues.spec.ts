@@ -73,7 +73,7 @@ test.describe("the issues", () => {
 
     await page.getByRole("tab", { name: "Layers" }).click();
 
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeVisible();
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeVisible();
   });
 
   test("are none for a text that ends in a space, which has a note among them and no mark anywhere else", async ({ page }) => {

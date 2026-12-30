@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import type { TNullable } from "@eoussama/core";
 import type { ISheetChange, ISheetRange, TSheetProblemCode, TSheetProperty, TSheetScalar, TSheetValueKind } from "@satd/dsl";
-import type { IDocument, ITextDraw, TColor, TSeverity } from "@satd/model";
+import type { IDocument, IGroup, ITextDraw, TColor, TSeverity } from "@satd/model";
 
 import type { ICodeSpan } from "./code.type.ts";
 
@@ -746,6 +746,12 @@ export interface IReadSheet {
    * The TextDraws it makes, at least one
    */
   readonly textdraws: ReadonlyArray<ITextDraw>;
+
+  /**
+   * @description
+   * The groups they are in, one before those in it
+   */
+  readonly groups: ReadonlyArray<IGroup>;
 
   /**
    * @description

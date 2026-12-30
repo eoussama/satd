@@ -7,8 +7,10 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
+import { selectUnits, toGroupUnit, toTextDrawUnit } from "../../../core/group/unit.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
+import { editNest } from "../../../test/groups.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import SelectionProperties from "./SelectionProperties.tsx";
 
@@ -144,8 +146,27 @@ describe("the selection properties", () => {
     it("should have what each of several kinds shows first, and the font once, since it is of all of them", () => {
       properties({ id: "a" }, { id: "b", font: EFont.SPRITE, text: "hud:radardisc" }, { id: "c", font: EFont.PREVIEW, preview: { model: 411 } });
 
-      expect(sections()).toEqual(["Arrange", "Text", "Sprite", "Model", "Place", "Box", "Outline and shadow", "Behind the model", "In the game"]);
+      expect(sections()).toEqual(["Arrange", "Together", "Text", "Sprite", "Model", "Place", "Box", "Outline and shadow", "Behind the model", "In the game"]);
       expect(screen.getAllByRole("combobox", { name: "Font" })).toHaveLength(1);
+    });
+
+    it("should have what is done with a group, where its frame is and how large, and then what is common to all that is in it", () => {
+      editNest({ Card: ["a", "b"] });
+      selectUnits([toGroupUnit("Card")]);
+      render(<Selected />);
+
+      expect(sections()).toEqual(["Group", "Arrange", "Sprite", "Place", "In the game"]);
+      expect(screen.getByLabelText<HTMLInputElement>("Position X").value).toBe("0");
+      expect(screen.getByLabelText<HTMLInputElement>("Width").value).toBe("150");
+    });
+
+    it("should have what holds several together, after what arranges them", () => {
+      editNest("a", "b");
+      selectUnits([toTextDrawUnit("a"), toTextDrawUnit("b")]);
+      render(<Selected />);
+
+      expect(sections()).toEqual(["Arrange", "Together", "Sprite", "Place", "In the game"]);
+      expect(screen.queryByLabelText("Width")).toBeNull();
     });
 
     it("should have the same order of rows for a text as they are read in", () => {
@@ -353,7 +374,7 @@ describe("the selection properties", () => {
     it("should keep what one of the selected TextDraws reads", () => {
       properties({ id: "a" }, { id: "b", font: EFont.PREVIEW });
 
-      expect(sections()).toEqual(["Arrange", "Text", "Model", "Place", "Box", "Outline and shadow", "Behind the model", "In the game"]);
+      expect(sections()).toEqual(["Arrange", "Together", "Text", "Model", "Place", "Box", "Outline and shadow", "Behind the model", "In the game"]);
       expect(screen.queryByRole("spinbutton", { name: "Paint, vehicle color 1" })).toBeNull();
     });
 

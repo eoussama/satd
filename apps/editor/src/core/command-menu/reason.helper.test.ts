@@ -1,4 +1,6 @@
-import { EFont } from "@satd/model";
+import type { TNest } from "../../test/groups.ts";
+
+import { EFont, MAX_GROUP_DEPTH } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { describe, expect, it } from "vitest";
 
@@ -6,11 +8,13 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { editNest } from "../../test/groups.ts";
 import { layGuides } from "../../test/guides.ts";
 import { fillDocument } from "../../test/menu.ts";
 import { findCommand } from "../commands/command.helper.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { selectUnits, toGroupUnit } from "../group/unit.helper.ts";
 import { explainCommand, NOT_NOW } from "./reason.helper.ts";
 
 
@@ -47,7 +51,7 @@ describe("why a command cannot run", () => {
     fillDocument({ id: "Two" });
     useDocumentStore.getState().select(["One", "Two"]);
 
-    expect(explain(ECommand.RENAME)).toBe("A name is given to one TextDraw");
+    expect(explain(ECommand.RENAME)).toBe("A name is given to one TextDraw or one group");
   });
 
   it("should be that a guide is selected where one is in the place of the TextDraws, and that there are none to remove", () => {
@@ -66,12 +70,37 @@ describe("why a command cannot run", () => {
   it("should be how many it takes, and what kind", () => {
     fillDocument({ id: "One" });
 
-    expect(explain(ECommand.DISTRIBUTE_HORIZONTALLY)).toBe("It takes three TextDraws that show");
-    expect(explain(ECommand.FLIP_VERTICALLY)).toBe("Only sprites and model previews are mirrored");
+    expect(explain(ECommand.DISTRIBUTE_HORIZONTALLY)).toBe("It takes three that show");
+    expect(explain(ECommand.FLIP_VERTICALLY)).toBe("Only sprites, model previews and groups are mirrored");
 
     fillDocument({ id: "Icon", font: EFont.SPRITE });
 
     expect(explain(ECommand.FLIP_VERTICALLY)).toBeNull();
+  });
+
+  it("should be that there is no group, for what is done with one", () => {
+    const COMMANDS_OF_GROUPS = [ECommand.GROUP, ECommand.UNGROUP, ECommand.SELECT_INSIDE, ECommand.SELECT_AROUND];
+
+    expect(COMMANDS_OF_GROUPS.map(explain)).toEqual(COMMANDS_OF_GROUPS.map(() => "Nothing is selected"));
+
+    fillDocument({ id: "One" });
+
+    expect(COMMANDS_OF_GROUPS.map(explain)).toEqual([null, "No group is selected", "No group is selected", "What is selected is in no group"]);
+
+    editNest({ Card: ["a", { Icon: ["b"] }] });
+    selectUnits([toGroupUnit("Icon")]);
+
+    expect(COMMANDS_OF_GROUPS.map(explain)).toEqual([null, null, null, null]);
+    expect(explain(ECommand.EDIT_CONTENT)).toBe("One TextDraw is edited at a time, and no group");
+  });
+
+  it("should be that groups go no deeper than they can", () => {
+    const deep = (depth: number): TNest => depth === 0 ? "a" : { [`g${depth}`]: [deep(depth - 1)] };
+
+    editNest(deep(MAX_GROUP_DEPTH));
+    selectUnits([toGroupUnit(`g${MAX_GROUP_DEPTH}`)]);
+
+    expect(explain(ECommand.GROUP)).toBe("Groups go 32 deep at most");
   });
 
   it("should be that it is hidden, for what goes by where something is seen", () => {

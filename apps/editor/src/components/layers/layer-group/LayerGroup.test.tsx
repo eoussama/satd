@@ -1,11 +1,19 @@
+import type { ILayerGroupRow } from "../../../core/types/layer.type.ts";
 import type { ILayerGroupProps } from "../../../core/types/props/layer-group.props.type.ts";
 
-import { createTextDraw, EScope } from "@satd/model";
-import { act, fireEvent, render as renderBare, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { ESeverity } from "@satd/model";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
 
-import { addTextDraw } from "../../../core/document/document.helper.ts";
+import { LAYER_INDENT } from "../../../core/consts/layers.const.ts";
+import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
+import { getSelectedUnits, toGroupUnit } from "../../../core/group/unit.helper.ts";
+import { toLayerRows } from "../../../core/layers/rows.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useHoverStore } from "../../../state/hover.state.ts";
+import { useLayersStore } from "../../../state/layers.state.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
+import { editNest } from "../../../test/groups.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import LayerGroup from "./LayerGroup.tsx";
 
@@ -13,86 +21,130 @@ import LayerGroup from "./LayerGroup.tsx";
 
 /**
  * @description
- * Render the row that heads a scope, where a tip can show
+ * Render the row of the group Card, which holds b, c and Icon with p1, under the global scope
  *
- * @param row - The row
- * @returns What was rendered
+ * @param change - What differs from a plain row
+ * @param row - What differs from what the row is of
+ * @returns The row
  */
-function render(row: React.ReactElement<ILayerGroupProps>): ReturnType<typeof renderBare> {
-  return renderBare(row, { wrapper: TooltipProvider });
+function group(change: Partial<ILayerGroupProps> = {}, row: Partial<ILayerGroupRow> = {}): HTMLElement {
+  const document = useDocumentStore.getState().history.present.state;
+  const found = toLayerRows(document).findLast((entry): entry is ILayerGroupRow => entry.type === "group")!;
+
+  render(
+    <TooltipProvider>
+      <LayerGroup
+        row={{ ...found, ...row }}
+        top={28}
+        selected={false}
+        within={false}
+        active={false}
+        severity={null}
+        renaming={false}
+        dragged={false}
+        {...change}
+      />
+    </TooltipProvider>,
+  );
+
+  return screen.getByRole("treeitem");
 }
 
+/**
+ * @description
+ * Find one of the marks of the row
+ *
+ * @param item - The row
+ * @param name - What the mark does
+ * @returns The mark
+ */
+function action(item: HTMLElement, name: string): HTMLElement {
+  return item.querySelector<HTMLElement>(`[data-row-action=${name}]`)!;
+}
 
-
-describe("the layer group", () => {
-  it("should name its scope", () => {
-    render(<LayerGroup scope={EScope.PLAYER} count={3} top={0} />);
-
-    expect(screen.getByText("Per-player")).toBeDefined();
+describe("the row of a group", () => {
+  beforeEach(() => {
+    editNest("a", { Card: ["b", "c", { Icon: ["p1"] }] });
   });
 
-  it("should say how many TextDraws the scope has, of how many a server holds", () => {
-    const { unmount } = render(<LayerGroup scope={EScope.PLAYER} count={3} top={0} />);
+  it("should be an item of a tree that says its name, how much is in it, how deep it is and whether it is open", () => {
+    const item = group();
 
-    expect(screen.getByText("3 / 256")).toBeDefined();
-
-    unmount();
-    render(<LayerGroup scope={EScope.GLOBAL} count={12} top={0} />);
-
-    expect(screen.getByText("12 / 2048")).toBeDefined();
+    expect(item.getAttribute("aria-label")).toBe("Card 2 of 3 TextDraws, group");
+    expect(item.getAttribute("aria-expanded")).toBe("false");
+    expect(item.getAttribute("aria-level")).toBe("1");
+    expect(item.getAttribute("aria-posinset")).toBe("1");
+    expect(item.getAttribute("aria-setsize")).toBe("2");
+    expect(item.textContent).toContain("Card");
+    expect(item.textContent).toContain("2 of 3");
+    expect(item.style.top).toBe("28px");
   });
 
-  it("should show the count as an error once the scope has more than a server holds", () => {
-    const { unmount } = render(<LayerGroup scope={EScope.PLAYER} count={256} top={0} />);
+  it("should stand further to the right in another group", () => {
+    const flat = Number.parseInt(group().style.paddingLeft, 10);
 
-    expect(screen.getByText("256 / 256").classList.contains("text-destructive")).toBe(false);
+    cleanup();
 
-    unmount();
-    render(<LayerGroup scope={EScope.PLAYER} count={257} top={0} />);
-
-    expect(screen.getByText("257 / 256").classList.contains("text-destructive")).toBe(true);
+    expect(Number.parseInt(group({}, { depth: 1 }).style.paddingLeft, 10)).toBe(flat + LAYER_INDENT);
   });
 
-  it("should stand where it is told to in the list", () => {
-    const { container } = render(<LayerGroup scope={EScope.GLOBAL} count={1} top={84} />);
+  it("should open and close with its arrow, and select nothing", () => {
+    const item = group();
 
-    expect((container.querySelector("[data-scope]") as HTMLElement).style.top).toBe("84px");
+    fireEvent.click(action(item, "fold"));
+
+    expect(useLayersStore.getState().opened.get(useProjectStore.getState().id)).toEqual(new Set(["Card"]));
+    expect(getSelectedUnits()).toEqual([]);
+    expect(useDocumentStore.getState().history.past).toHaveLength(0);
   });
 
-  it("should hide all of its scope with its mark and show them again, and say which it does", () => {
-    for (const [id, scope] of [["a", EScope.GLOBAL], ["b", EScope.PLAYER], ["c", EScope.GLOBAL]] as const) {
-      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id, name: id, scope })));
-    }
+  it("should lock and hide all that is in it, of both scopes, and say when that is so of some alone", () => {
+    const item = group();
 
-    const { container } = render(<LayerGroup scope={EScope.GLOBAL} count={2} top={0} />);
-    const button = container.querySelector("[data-row-action=hide-scope]")!;
+    fireEvent.click(action(item, "lock"));
 
-    expect(button.hasAttribute("data-shown")).toBe(false);
+    expect([...useDocumentStore.getState().locked].sort()).toEqual(["b", "c", "p1"]);
 
-    fireEvent.click(button);
+    act(() => useDocumentStore.getState().setLocked(["c"], false));
 
-    expect([...useDocumentStore.getState().hidden]).toEqual(["a", "c"]);
-    expect(button.hasAttribute("data-shown")).toBe(true);
+    expect(item.getAttribute("aria-label")).toBe("Card 2 of 3 TextDraws, group, some locked");
+    expect(action(item, "lock").querySelector("[data-partial]") ?? action(item, "lock").closest("[data-partial]")).not.toBeNull();
 
-    act(() => useDocumentStore.getState().setHidden(["a"], false));
+    // One press makes it so of all of them, and the next of none.
+    fireEvent.click(action(item, "lock"));
 
-    expect(button.hasAttribute("data-shown")).toBe(false);
+    expect(useDocumentStore.getState().locked.size).toBe(3);
 
-    fireEvent.click(button);
-    fireEvent.click(button);
+    fireEvent.click(action(item, "lock"));
 
-    expect(useDocumentStore.getState().hidden.size).toBe(0);
+    expect(useDocumentStore.getState().locked.size).toBe(0);
+
+    fireEvent.click(action(item, "hide"));
+
+    expect([...useDocumentStore.getState().hidden].sort()).toEqual(["b", "c", "p1"]);
+    expect(item.dataset.hidden).toBe("true");
   });
 
-  it("should have nothing to hide in a scope with no TextDraws", () => {
-    const { container } = render(<LayerGroup scope={EScope.PLAYER} count={0} top={0} />);
+  it("should show the worst issue in it, and go to the issues with the group selected", () => {
+    const item = group({ severity: ESeverity.WARNING });
 
-    expect(container.querySelector("[data-row-action]")).toBeNull();
+    fireEvent.click(action(item, "issues"));
+
+    expect(getSelectedUnits()).toEqual([toGroupUnit("Card")]);
+    expect(useLayersStore.getState().tab).toBe(ELayersTab.ISSUES);
   });
 
-  it("should be no row to select", () => {
-    render(<LayerGroup scope={EScope.GLOBAL} count={1} top={0} />);
+  it("should be lit while the pointer is over it, here or on the canvas", () => {
+    const item = group();
 
-    expect(screen.queryByRole("option")).toBeNull();
+    expect(item.dataset.hovered).toBeUndefined();
+
+    act(() => useHoverStore.getState().hover("b", "Card"));
+
+    expect(item.dataset.hovered).toBe("true");
+  });
+
+  it("should leave the place of its name to the field it is renamed in", () => {
+    expect(group({ renaming: true }).querySelector("[data-layer-name]")).toBeNull();
   });
 });
