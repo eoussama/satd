@@ -76,7 +76,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     const [found] = sprites;
 
-    if (event.nativeEvent.isComposing) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
       return;
     }
 
