@@ -18,11 +18,11 @@ describe("usePanelWidth", () => {
   });
 
   it("should be the width the panel was left at, and follow it", () => {
-    const { result } = renderHook(() => usePanelWidth(EPanel.LAYERS));
+    const { result } = renderHook(() => usePanelWidth(EPanel.SIDE));
 
     expect(result.current).toBe(PANEL_DEFAULT_WIDTH);
 
-    act(() => useSettingsStore.getState().resizePanel(EPanel.LAYERS, 300));
+    act(() => useSettingsStore.getState().resizePanel(EPanel.SIDE, 300));
 
     expect(result.current).toBe(300);
   });
@@ -34,9 +34,9 @@ describe("usePanelWidth", () => {
 
     expect(result.current).toBe(SHEET_PANEL_WIDTHS.initial);
 
-    vi.stubGlobal("innerWidth", 1200);
+    vi.stubGlobal("innerWidth", 960);
     act(() => void window.dispatchEvent(new Event("resize")));
 
-    expect(result.current).toBe(1200 - MIDDLE_MIN_WIDTH - 2 * PANEL_DEFAULT_WIDTH);
+    expect(result.current).toBe(960 - MIDDLE_MIN_WIDTH - PANEL_DEFAULT_WIDTH);
   });
 });

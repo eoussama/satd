@@ -523,7 +523,7 @@ test.describe("the layers", () => {
     // The whole list is scrolled through, and each place shows its rows within a frame or two.
     const started = Date.now();
 
-    for (const top of [20000, 40000, 64000]) {
+    for (const top of [20000, 40000, 70000]) {
       await list.locator("..").evaluate((element, value) => {
         element.scrollTop = value;
       }, top);

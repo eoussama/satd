@@ -111,14 +111,18 @@ test.describe("the issues", () => {
     await expect(count).toHaveText("No issues");
   });
 
-  test("open the layers panel when it is collapsed", async ({ page }) => {
-    await page.keyboard.press("ControlOrMeta+Shift+1");
-    await expect(page.getByRole("complementary", { name: "Layers" })).toBeHidden();
+  test("open where they are listed when that is collapsed, and when the side panel is closed", async ({ page }) => {
+    const list = page.getByText("The game takes the document as it is.");
 
-    await page.getByRole("contentinfo").getByRole("button", { name: "No issues" }).click();
+    for (const shortcut of ["ControlOrMeta+Shift+1", "ControlOrMeta+b"]) {
+      await page.getByRole("tab", { name: "Layers" }).click();
+      await page.keyboard.press(shortcut);
+      await expect(page.getByText("No TextDraws yet")).toBeHidden();
 
-    await expect(page.getByRole("complementary", { name: "Layers" })).toBeVisible();
-    await expect(page.getByText("The game takes the document as it is.")).toBeVisible();
+      await page.getByRole("contentinfo").getByRole("button", { name: "No issues" }).click();
+
+      await expect(list).toBeVisible();
+    }
   });
 
   test("come back when the fix is undone", async ({ page }) => {

@@ -41,7 +41,7 @@ describe("what lies between the panels", () => {
     render(<TooltipProvider><ProjectArea /></TooltipProvider>);
     act(() => useSettingsStore.getState().togglePanel(EPanel.SHEET));
 
-    expect(screen.getByRole("main").nextElementSibling).toBe(screen.getByRole("complementary", { name: "Text" }));
+    expect(screen.getByRole("main").nextElementSibling?.contains(screen.getByRole("complementary", { name: "Text" }))).toBe(true);
   });
 
   it("should leave the tabs at hand while another window has the project, and nothing of the stage", () => {

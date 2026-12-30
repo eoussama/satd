@@ -5,13 +5,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
-import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { layGuides } from "../../test/guides.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAsk } from "../enums/ask.enum.ts";
-import { EPanel } from "../enums/panel.enum.ts";
+import { EHalf } from "../enums/half.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { isHalfShown, toggleHalf } from "../panel/half.helper.ts";
 import { editContentCommand } from "./edit-content.command.ts";
 
 
@@ -83,14 +83,14 @@ describe("the edit content command", () => {
   });
 
   it("should open the properties for it", () => {
-    useSettingsStore.getState().togglePanel(EPanel.PROPERTIES);
+    toggleHalf(EHalf.PROPERTIES);
     useDocumentStore.getState().select(["text"]);
     editContentCommand.run();
 
-    expect(useSettingsStore.getState().settings.panels[EPanel.PROPERTIES].collapsed).toBe(false);
+    expect(isHalfShown(EHalf.PROPERTIES)).toBe(true);
 
     editContentCommand.run();
 
-    expect(useSettingsStore.getState().settings.panels[EPanel.PROPERTIES].collapsed).toBe(false);
+    expect(isHalfShown(EHalf.PROPERTIES)).toBe(true);
   });
 });

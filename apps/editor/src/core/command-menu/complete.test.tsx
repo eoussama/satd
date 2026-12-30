@@ -28,6 +28,7 @@ import { SCENES } from "../consts/scene.const.ts";
 import { SETTINGS_SECTIONS } from "../consts/settings-section.const.ts";
 import { DEFAULT_SETTINGS } from "../consts/settings.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { EHalf } from "../enums/half.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { EProperty } from "../enums/property.enum.ts";
@@ -111,12 +112,12 @@ describe("everything the editor does and sets, in the command menu", () => {
   });
 
   it("should have every setting that is kept", () => {
-    // The shortcuts are the user's own, and have rows of their own. A panel is opened and closed by its command.
-    const { version: _version, shortcuts: _shortcuts, panels, ...rest } = DEFAULT_SETTINGS;
+    // The shortcuts are the user's own, and have rows of their own. A panel is opened and closed by its command, and so is a half of the side panel.
+    const { version: _version, shortcuts: _shortcuts, panels, halves: _halves, ...rest } = DEFAULT_SETTINGS;
     const widths = Object.keys(panels).map(panel => `setting:panels.${panel}.width`);
 
-    expect(findMissing([...listPaths(rest).map(path => `setting:${path}`), ...widths]), "add these to core/command-menu/setting.helper.ts").toEqual([]);
-    expect(findMissing(Object.values(EPanel).map(panel => `command:view.toggle-${panel}`))).toEqual([]);
+    expect(findMissing([...listPaths(rest).map(path => `setting:${path}`), ...widths, "setting:halves.share"]), "add these to core/command-menu/setting.helper.ts").toEqual([]);
+    expect(findMissing([...Object.values(EPanel), ...Object.values(EHalf)].map(panel => `command:view.toggle-${panel}`))).toEqual([]);
   });
 
   it("should call every setting what the settings call it", () => {

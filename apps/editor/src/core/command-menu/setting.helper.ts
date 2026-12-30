@@ -11,7 +11,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { findCommand, runCommand } from "../commands/command.helper.ts";
 import { HUD_CLIENT_OPTIONS, HUD_OFFERS } from "../consts/hud.const.ts";
 import { SCOPE_OPTIONS } from "../consts/options.const.ts";
-import { PANELS } from "../consts/panel.const.ts";
+import { HALF_DEFAULT_SHARE, PANELS } from "../consts/panel.const.ts";
 import { ALIGN_TARGET_OPTIONS, CONFIRMATION_TITLES, RULER_UNIT_OPTIONS, SNAP_TARGET_TITLES, THEME_OPTIONS, WHEEL_ACTION_OPTIONS } from "../consts/setting-options.const.ts";
 import { SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { GRID_SIZE_MAX, GRID_SIZE_MIN, GRID_SIZES } from "../consts/view.const.ts";
@@ -88,7 +88,7 @@ function toNumber(id: string, init: Pick<IMenuNumbers, "offers" | "trial"> & TSe
     example: "8",
     read: () => [read()],
     write: ([value = read()]) => write(value),
-    format: ([value = 0]) => `${formatNumber(value)} ${unit}${unit !== "px" && value !== 1 ? "s" : ""}`,
+    format: ([value = 0]) => unit === "%" ? `${formatNumber(value)}%` : `${formatNumber(value)} ${unit}${unit !== "px" && value !== 1 ? "s" : ""}`,
   };
 }
 
@@ -274,10 +274,27 @@ export const HUD_CONTROLS: Readonly<Record<keyof IHudSettings, ReadonlyArray<TMe
 
 /**
  * @description
+ * What sets how much of the side panel the properties have, the layers having the rest, which is dragged otherwise. Both are open then.
+ * Whether one of them is collapsed is what its command does.
+ */
+export const SHARE_CONTROL: TMenuControl = {
+  ...toNumber(
+    "halves.share",
+    { title: "Height of the properties", words: "share of the side panel, height of the layers, taller, split", unit: "%", offers: [{ values: [100 * HALF_DEFAULT_SHARE], hint: "As much as the layers" }], trial: beginSettingsTrial },
+    { min: 10, max: 90, integer: true },
+    () => Math.round(100 * readMenuSettings().halves.share),
+    percent => useSettingsStore.getState().setHalves({ share: percent / 100, collapsed: null }),
+  ),
+  group: EMenuGroup.VIEW,
+  // As with the widths of the panels, whoever types height means that of what is selected.
+  weight: -20,
+};
+
+/**
+ * @description
  * What sets how wide each panel is, which is dragged otherwise. Whether one is open is what its command does.
  */
 export const PANEL_CONTROLS: Readonly<Record<TPanel, TMenuControl>> = {
-  [EPanel.LAYERS]: toPanelWidth(EPanel.LAYERS),
   [EPanel.SHEET]: toPanelWidth(EPanel.SHEET),
-  [EPanel.PROPERTIES]: toPanelWidth(EPanel.PROPERTIES),
+  [EPanel.SIDE]: toPanelWidth(EPanel.SIDE),
 };

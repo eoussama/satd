@@ -29,12 +29,12 @@ describe("the toggle text panel command", () => {
 
     toggleSheetCommand.run();
 
-    expect(collapsed()).toEqual({ layers: false, sheet: false, properties: false });
+    expect(collapsed()).toEqual({ sheet: false, side: false });
     expect(toggleSheetCommand.isActive?.()).toBe(true);
 
     toggleSheetCommand.run();
 
-    expect(collapsed()).toEqual({ layers: false, sheet: true, properties: false });
+    expect(collapsed()).toEqual({ sheet: true, side: false });
   });
 
   it("should run while the user types in a field, and not flicker while its shortcut is held", () => {

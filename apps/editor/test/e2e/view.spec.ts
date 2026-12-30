@@ -492,16 +492,16 @@ test.describe("the view", () => {
       expect(Math.max(...gaps) - Math.min(...gaps), String(gaps)).toBeLessThan(0.5);
     });
 
-    test("says the same place, with the mark of the rulers on it, when a panel collapses beside a pointer that stays where it is", async ({ page }) => {
+    test("says the same place, with the mark of the rulers on it, when the side panel closes beside a pointer that stays where it is", async ({ page }) => {
       const pixels = page.getByTitle("Cursor position, in pixels of the target screen");
 
       await page.mouse.move(640, 360);
 
       const before = await pixels.textContent();
 
-      // The stage starts right behind the toolbox from here on: the pointer is as much further into it as the layers were wide, over the same place.
-      await page.keyboard.press("ControlOrMeta+Shift+1");
-      await expect.poll(async () => (await readStage(page)).x).toBe(44);
+      // The stage is wider from here on.
+      await page.keyboard.press("ControlOrMeta+b");
+      await expect.poll(async () => (await readStage(page)).width).toBe(1280 - 44);
 
       await expect(pixels).toHaveText(before ?? "");
       expect(await readPixels(page, "overlay", { x: 640 - 44, y: 5, width: 1, height: 1 })).toEqual([0xE8, 0xEB, 0xF5, 255]);

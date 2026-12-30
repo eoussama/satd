@@ -65,26 +65,25 @@ describe("the top bar", () => {
     expect(screen.getByRole("button", { name: "Redo" }).getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("should have the menus, the layers and what undoes before the search, and the properties, the preview, what exports and the settings after it", () => {
+  it("should have the menus and what undoes before the search, and the side panel, the preview, what exports and the settings after it", () => {
     render(<TopBar />);
 
     const names = [...screen.getByRole("banner").querySelectorAll("button, input")].map(control => control.getAttribute("aria-label") ?? control.textContent);
 
-    expect(names).toEqual(["File", "Edit", "View", "Toggle layers panel", "Undo", "Redo", "Search or do anythingCtrl+K", "Toggle properties panel", "Preview", "Export", "Settings"]);
+    expect(names).toEqual(["File", "Edit", "View", "Undo", "Redo", "Search or do anythingCtrl+K", "Toggle side panel", "Preview", "Export", "Settings"]);
   });
 
-  it("should toggle each panel from its button, which shows whether the panel is open", () => {
+  it("should toggle the side panel from its button, which shows whether the panel is open", () => {
     render(<TopBar />);
 
-    const layers = screen.getByRole("button", { name: "Toggle layers panel" });
-    const properties = screen.getByRole("button", { name: "Toggle properties panel" });
+    const button = screen.getByRole("button", { name: "Toggle side panel" });
 
-    expect([layers, properties].map(button => button.getAttribute("aria-pressed"))).toEqual(["true", "true"]);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(properties);
+    fireEvent.click(button);
 
-    expect(useSettingsStore.getState().settings.panels.properties.collapsed).toBe(true);
-    expect([layers, properties].map(button => button.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
+    expect(useSettingsStore.getState().settings.panels.side.collapsed).toBe(true);
+    expect(button.getAttribute("aria-pressed")).toBe("false");
   });
 
   it("should open the settings from the button at its end", () => {

@@ -163,11 +163,11 @@ test.describe("the theme", () => {
 
     // What is set in the other window meanwhile is there after, and so is what is changed here.
     await other.keyboard.press("ControlOrMeta+Shift+2");
-    await expect(page.getByRole("complementary", { name: "Properties" })).toBeHidden();
+    await expect(page.getByRole("region", { name: "Screen" })).toBeHidden();
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("ArrowDown");
     await expect.poll(() => see(page)).toEqual(LIGHT);
-    await page.keyboard.press("ControlOrMeta+Shift+1");
+    await page.keyboard.press("ControlOrMeta+b");
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
 
