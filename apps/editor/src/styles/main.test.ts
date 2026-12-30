@@ -140,3 +140,14 @@ describe("the colors of the design system", () => {
     }
   });
 });
+
+describe("the sizes the interface is set in", () => {
+  it("should have lines that are so many whole pixels tall, which Safari cuts them to otherwise", () => {
+    for (const size of ["xs", "sm"]) {
+      const [, height = ""] = new RegExp(`--text-${size}--line-height: ([0-9.]+)rem;`).exec(css) ?? [];
+
+      expect(Number(height) * 16, size).toBeGreaterThan(0);
+      expect(Number(height) * 16 % 1, size).toBe(0);
+    }
+  });
+});
