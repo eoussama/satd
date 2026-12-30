@@ -11,7 +11,7 @@ import { LAYER_SCOPES, toLayerOrder, toLayerRowId, toLayerRows } from "../../../
 import { findStep, pickInList, settleSelection, stepInList } from "../../../core/layers/selection.helper.ts";
 import { keepWithTab } from "../../../core/tabs/keeper.helper.ts";
 import { isArrow, isKeyboardWorked, isPointerWorked, workKeyboard } from "../../../core/utils/keyboard.ts";
-import { placeMenu } from "../../../core/utils/menu.ts";
+import { holdMenu, placeMenu } from "../../../core/utils/menu.ts";
 import { useLayerSearch } from "../../../hooks/layer-search.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
@@ -681,7 +681,7 @@ function LayerList(): JSX.Element {
     <>
       {finder}
 
-      <ContextMenu>
+      <ContextMenu onOpenChange={holdMenu}>
         <ContextMenuTrigger
           render={(
             <div

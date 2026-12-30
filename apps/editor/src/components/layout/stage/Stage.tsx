@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import { useId } from "react";
 import { noteCanvasMenu, openCanvasMenu } from "../../../core/tool/menu.helper.ts";
+import { holdMenu } from "../../../core/utils/menu.ts";
 import { useCanvas } from "../../../hooks/canvas.hook.ts";
 import { ContextMenu, ContextMenuTrigger } from "../../ui/context-menu.tsx";
 import CanvasDescription from "../canvas-description/CanvasDescription.tsx";
@@ -31,7 +32,7 @@ function Stage(): JSX.Element {
 
   return (
     <main data-area="stage" className="@container relative flex min-w-0 flex-1 max-md:in-data-keyboard:focus-within:z-30">
-      <ContextMenu onOpenChange={noteCanvasMenu}>
+      <ContextMenu onOpenChange={(isOpen, details) => holdMenu(isOpen, details) && noteCanvasMenu(isOpen)}>
         <ContextMenuTrigger
           render={(
             <div

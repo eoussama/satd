@@ -1,6 +1,8 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX, KeyboardEvent, MouseEvent, PointerEvent, WheelEvent } from "react";
 
+import type { IMenuChange } from "../../../core/types/menu-change.type.ts";
+
 import { Plus } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { TAB_FIELD_WIDTH, TAB_MIN_WIDTH } from "../../../core/consts/tab.const.ts";
@@ -14,6 +16,7 @@ import { readTabMark, toTabId, toTabMark } from "../../../core/tabs/mark.helper.
 import { closeFocused, findTab, renameTab, revealTab } from "../../../core/tabs/strip.helper.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { isKeyboardWorked } from "../../../core/utils/keyboard.ts";
+import { holdMenu } from "../../../core/utils/menu.ts";
 import { useSaveReport } from "../../../hooks/save-report.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
@@ -32,25 +35,6 @@ import TabMenu from "../tab-menu/TabMenu.tsx";
  * The middle button of the mouse, as the browser numbers them
  */
 const MIDDLE_BUTTON = 1;
-
-/**
- * @description
- * What the menu tells of itself as it is about to open or close
- */
-interface IMenuChange {
-
-  /**
-   * @description
-   * What it does so for
-   */
-  readonly event: Event;
-
-  /**
-   * @description
-   * Keeps it as it is
-   */
-  readonly cancel: () => void;
-}
 
 /**
  * @description
@@ -302,7 +286,7 @@ function TabStrip(): JSX.Element {
   const onMenuChange = (isOpen: boolean, details: IMenuChange): void => {
     const { event } = details;
 
-    if (isOpen && "touches" in event) {
+    if (holdMenu(isOpen, details) && isOpen && "touches" in event) {
       const [{ clientX, clientY } = { clientX: 0, clientY: 0 }] = Array.from((event as TouchEvent).touches);
 
       if (!prepareMenu(event.target, clientX, clientY)) {

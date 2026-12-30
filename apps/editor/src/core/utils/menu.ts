@@ -1,5 +1,7 @@
 import type { IPoint } from "@satd/viewport";
 
+import type { IMenuChange } from "../types/menu-change.type.ts";
+
 
 
 /**
@@ -7,6 +9,18 @@ import type { IPoint } from "@satd/viewport";
  * The button of the mouse that asks for a menu, as the browser numbers them
  */
 const RIGHT_BUTTON = 2;
+
+/**
+ * @description
+ * How long the button that asked for a menu is held for the menu to go as it comes up, in milliseconds: it was held to pick something then, and nothing was
+ */
+const HOLD_TIME = 500;
+
+/**
+ * @description
+ * When the menu was asked for that opened last, by the clock of the events
+ */
+let askedAt = 0;
 
 /**
  * @description
@@ -39,6 +53,29 @@ export function placeMenu(event: MouseEvent, place: IPoint): boolean {
   event.preventDefault();
   event.stopPropagation();
   event.target?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: place.x, clientY: place.y }));
+
+  return true;
+}
+
+/**
+ * @description
+ * Keep a menu that a right click opened from going with the very click that opened it. On a Mac and on Linux it is asked for as the button goes down.
+ * It goes when the button comes up half a second after that, and counts from when it heard of both: on a page that is busy that is longer than the click took,
+ * and the menu was gone as soon as it was there. The events themselves say when they were.
+ *
+ * @param isOpen - Whether it opens
+ * @param details - What it does so for, and what keeps it as it is
+ * @returns True if it opens or closes, false when it was kept open
+ */
+export function holdMenu(isOpen: boolean, details: IMenuChange): boolean {
+  if (isOpen) {
+    askedAt = details.event.timeStamp;
+  }
+  else if (details.reason === "cancel-open" && details.event.timeStamp - askedAt < HOLD_TIME) {
+    details.cancel();
+
+    return false;
+  }
 
   return true;
 }
