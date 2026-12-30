@@ -23,7 +23,7 @@ import ViewMenu from "../view-menu/ViewMenu.tsx";
  * The search is in the exact middle of the window, whatever stands at the two ends: they have as much room as each other, and it is never wider than what they leave.
  * In a window narrower than 1024 pixels, as one zoomed to twice its size is, the editor's name, the arrows of the menus and the lines between the groups
  * are left out, and the search gets narrower. In one narrower than 640 pixels the search is an icon, and the bar scrolls sideways
- * and brings what the keyboard goes to into view. In a low window it is lower, as the headers of the panels are.
+ * and brings what the keyboard goes to into view. In a low window it is lower.
  *
  * @returns The rendered top bar
  */
