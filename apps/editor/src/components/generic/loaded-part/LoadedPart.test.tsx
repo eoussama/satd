@@ -74,9 +74,14 @@ describe("a part of the editor in its place", () => {
 
   it("should say why it cannot be there, with the way to try again", async () => {
     vi.spyOn(window, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
-    render(<LoadedPart part={createPart<{ default: typeof Part }>(async () => Promise.reject(new Error("Offline")))} what="The part" props={{ name: "Copy" }} />);
+
+    const onFail = vi.fn();
+
+    render(<LoadedPart part={createPart<{ default: typeof Part }>(async () => Promise.reject(new Error("Offline")))} what="The part" props={{ name: "Copy" }} onFail={onFail} />);
+    expect(onFail).not.toHaveBeenCalled();
     await act(async () => {});
 
+    expect(onFail).toHaveBeenCalledOnce();
     expect(screen.getByRole("alert").textContent).toContain("The part could not be loaded.");
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
