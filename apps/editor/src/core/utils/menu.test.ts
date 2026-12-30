@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { isFromPointer, placeMenu } from "./menu.ts";
+import { isFromPointer, placeMenu, watchPresses } from "./menu.ts";
 
 
 
@@ -32,6 +32,25 @@ describe("a menu", () => {
     expect(isFromPointer(new MouseEvent("contextmenu", { ctrlKey: true }))).toBe(true);
     expect(isFromPointer(new PointerEvent("contextmenu", { pointerType: "touch" }))).toBe(true);
     expect(isFromPointer(new MouseEvent("contextmenu"))).toBe(false);
+  });
+
+  it("should be known to be asked for with a key where the browser tells of the right button and none was pressed there, as Safari does", () => {
+    const stop = watchPresses();
+    const press = (type: string, x: number, y: number): boolean => window.dispatchEvent(Object.assign(new Event(type), { clientX: x, clientY: y }));
+    const told = { button: 2, clientX: 264, clientY: 874 };
+
+    expect(isFromPointer(new MouseEvent("contextmenu", told))).toBe(false);
+
+    press("pointerdown", 700, 450);
+    expect(isFromPointer(new MouseEvent("contextmenu", told))).toBe(false);
+    expect(isFromPointer(new MouseEvent("contextmenu", { ...told, clientX: 700, clientY: 450 }))).toBe(true);
+
+    // Windows asks for the menu as the button is let go of, wherever that is.
+    press("pointerup", 720, 470);
+    expect(isFromPointer(new MouseEvent("contextmenu", { ...told, clientX: 720, clientY: 470 }))).toBe(true);
+
+    stop();
+    expect(isFromPointer(new MouseEvent("contextmenu", told))).toBe(true);
   });
 
   it("should be asked for again beside what it is about when a key asked for it", () => {

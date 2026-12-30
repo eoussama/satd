@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { IPoint } from "@satd/viewport";
 
 
@@ -10,15 +11,61 @@ const RIGHT_BUTTON = 2;
 
 /**
  * @description
+ * How far from where a button went down or up a menu is asked for at the most, in CSS pixels
+ */
+const PRESS_SLOP = 2;
+
+/**
+ * @description
+ * Where a button of the mouse went down or up last, null before the first, and undefined while nothing watches for it
+ */
+let pressed: TNullable<IPoint> | undefined;
+
+/**
+ * @description
+ * Take note of where the buttons of the mouse go down and up, for a menu that is asked for from the keyboard to be told from one that is not
+ *
+ * @returns Stops the watching
+ */
+export function watchPresses(): () => void {
+  /**
+   * @description
+   * Take note of the place
+   *
+   * @param event - The button going down or up
+   */
+  const onPress = (event: PointerEvent): void => {
+    pressed = { x: event.clientX, y: event.clientY };
+  };
+
+  pressed = null;
+  window.addEventListener("pointerdown", onPress, true);
+  window.addEventListener("pointerup", onPress, true);
+
+  return () => {
+    pressed = undefined;
+    window.removeEventListener("pointerdown", onPress, true);
+    window.removeEventListener("pointerup", onPress, true);
+  };
+}
+
+/**
+ * @description
  * Check if a menu was asked for with a press on a place: with the right button, a click with Control held on Apple's systems,
- * or a finger or a pen held down. A keyboard has a key that asks for one too, for which browsers tell of a pointer
- * that pressed no button in the middle of what has the focus.
+ * or a finger or a pen held down. A keyboard has keys that ask for one too, for which browsers tell of a pointer in the middle of what
+ * has the focus that pressed no button, or, in Safari, of one that pressed the right button at its lower corner, where no button was pressed.
  *
  * @param event - What asked for the menu
  * @returns True if a pointer pressed the place, false when it was asked for from the keyboard
  */
 export function isFromPointer(event: MouseEvent): boolean {
-  return event.button === RIGHT_BUTTON || event.ctrlKey || (event instanceof PointerEvent && (event.pointerType === "touch" || event.pointerType === "pen"));
+  if (event instanceof PointerEvent && (event.pointerType === "touch" || event.pointerType === "pen")) {
+    return true;
+  }
+
+  const isThere = pressed === undefined || (pressed !== null && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) <= PRESS_SLOP);
+
+  return (event.button === RIGHT_BUTTON || event.ctrlKey) && isThere;
 }
 
 /**
