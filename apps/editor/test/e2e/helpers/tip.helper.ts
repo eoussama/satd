@@ -88,7 +88,8 @@ async function readShortcuts(page: Page): Promise<ReadonlyMap<string, string>> {
 
 /**
  * @description
- * Find every button in view that shows no word, and mark each with its number for a test to point at. What a dialog lies over is not at hand.
+ * Find every button in view that shows no word, and mark each with its number for a test to point at. What a dialog lies over is not at hand,
+ * and what the pointer goes through is there for the keyboard alone.
  *
  * @param page - The page the editor is on
  * @returns The buttons
@@ -97,8 +98,9 @@ async function findIcons(page: Page): Promise<Array<IIconButton>> {
   return page.evaluate<Array<IIconButton>>(`(() => {
     const isSeen = (element) => {
       const { width, height } = element.getBoundingClientRect();
+      const { pointerEvents, visibility } = getComputedStyle(element);
 
-      return width > 1 && height > 1 && getComputedStyle(element).visibility === "visible" && element.closest("[inert], [data-base-ui-inert]") === null;
+      return width > 1 && height > 1 && visibility === "visible" && pointerEvents !== "none" && element.closest("[inert], [data-base-ui-inert]") === null;
     };
     const hasWord = (element) => {
       const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
