@@ -116,6 +116,9 @@ describe("the first level of the command menu", () => {
       ["resolution 720p", "view:screen=1280 720"],
       ["docs", "list:help"],
       ["save as", "command:file.save-as"],
+      ["hover", "view:hover-color"],
+      ["play", "command:view.preview"],
+      ["preview", "command:view.preview"],
       ["text panel", "setting:editor.sheetTab"],
     ])("should have %s first among everything", (text, id) => {
       expect(first(text)).toBe(id);

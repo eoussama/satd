@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ISheetChange, ISheetDeclaration } from "@satd/dsl";
 import type { IDocument, ITextDraw } from "@satd/model";
 
+import type { ISelected } from "../types/selected.type.ts";
 import type { IReadSheet, ISheetReading, ISheetSaid, ISheetTyping, ISheetWritten } from "../types/sheet.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
@@ -12,19 +13,22 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { SHEET_LIVE, SHEET_LONG, SHEET_MANY, SHEET_MISSES, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE, SHEET_SLICE, SHEET_STEP } from "../consts/sheet.const.ts";
+import { amendDocument } from "../document/amend.helper.ts";
 import { listIds } from "../document/id.helper.ts";
 import { carryTraces, forgetTraces } from "../document/trace.helper.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
+import { carryOpen } from "../layers/fold.helper.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 import { findChange, findChanges } from "./diff.helper.ts";
 import { isSaid, toDocument } from "./document.helper.ts";
+import { adoptGroups, pairGroups } from "./groups.helper.ts";
 import { describeWritten, OUTDATED_NOTE } from "./note.helper.ts";
-import { findPicked } from "./place.helper.ts";
+import { findPicked, findPickedGroups } from "./place.helper.ts";
 import { followSheet, readSheet, rereadSheet } from "./reading.helper.ts";
-import { isSameTextDraw } from "./same.helper.ts";
+import { isAlike } from "./same.helper.ts";
 import { writeSteps } from "./writing.helper.ts";
 
 
@@ -271,10 +275,11 @@ function take(said: ISheetSaid, typed: TNullable<ISheetReading>, note: TNullable
  * @description
  * Begin with the text of the document as it is now: the one the project was kept with, or the document printed.
  * A text that does not say what the document is, as when another tool wrote the file, is brought to it: the document is what counts.
+ * One that is written in groups, of a project that was kept before the document had any, gives the document its groups.
  */
 function start(): void {
-  const document = readPresent();
   const { kept } = useSheetStore.getState();
+  let document = readPresent();
 
   lost.clear();
 
@@ -285,6 +290,12 @@ function start(): void {
   }
 
   const typed = readSheet(kept);
+  const grouped = adoptGroups(document, typed);
+
+  if (grouped !== null) {
+    amendDocument(grouped);
+    document = grouped;
+  }
 
   if (isSaid(typed, document)) {
     take({ reading: typed, document }, typed);
@@ -370,7 +381,7 @@ function write(budget: number): boolean {
   }
 
   // Only its guides are others, which the text says nothing of: it is the text of this document as well, with whatever is typed and still waits.
-  if (said.document.textdraws === document.textdraws && said.document.name === document.name) {
+  if (said.document.textdraws === document.textdraws && said.document.groups === document.groups && said.document.name === document.name) {
     const own = texts.get(said.document);
 
     if (own !== undefined) {
@@ -505,15 +516,36 @@ function isHalfTyped(before: ISheetReading, after: ISheetReading): boolean {
 
 /**
  * @description
- * Make the document what the text says, as a step of its history. The TextDraws of the rules the caret is in are selected with it,
- * or else what is selected stays so, under the ids it has now. What is new starts shown and unlocked. What goes by another id
+ * Find what is selected with a caret or a selection of the text: the TextDraws of the rules it is in or goes over, and the group whose own line it is on
+ * or that it goes over whole
+ *
+ * @param reading - What the text says
+ * @param range - Where the caret or the selection is, or null when it is nowhere
+ * @returns What is selected, or null where that is nothing, and what was selected stays so
+ */
+function findSelected(reading: ISheetReading, range: TNullable<Pick<ISheetTyping, "from" | "to">>): TNullable<ISelected> {
+  if (range === null) {
+    return null;
+  }
+
+  const { from, to } = range;
+  const selection = findPicked(reading, from, to);
+  const selectedGroups = selection.length > 0 && from === to ? [] : findPickedGroups(reading, from, to);
+
+  return selection.length === 0 && selectedGroups.length === 0 ? null : { selection, selectedGroups };
+}
+
+/**
+ * @description
+ * Make the document what the text says, as a step of its history. The TextDraws of the rules the caret is in are selected with it, or the group
+ * whose own line it is on, or else what is selected stays so, under the ids it has now. What is new starts shown and unlocked. What goes by another id
  * since its name was typed over keeps what the editor keeps beside it, and so does what comes back as it was when the text lost it.
  *
  * @param said - What the text said before, and its document
  * @param reading - What the text says
  */
 function apply(said: ISheetSaid, reading: ISheetReading): void {
-  const { change, selection } = useDocumentStore.getState();
+  const { change, selectedGroups, selection } = useDocumentStore.getState();
   const [document, pairs] = toDocument(reading, said.document.name, said);
   const known = listIds(said.document);
   const renamed = new Map<string, string>();
@@ -526,7 +558,7 @@ function apply(said: ISheetSaid, reading: ISheetReading): void {
     if (before !== undefined) {
       renamed.set(before, textdraw.id);
     }
-    else if (!known.has(textdraw.id) && (old === undefined || !isSameTextDraw(old, textdraw))) {
+    else if (!known.has(textdraw.id) && (old === undefined || old.name !== textdraw.name || !isAlike(old, textdraw))) {
       fresh.push(textdraw.id);
     }
   }
@@ -534,15 +566,24 @@ function apply(said: ISheetSaid, reading: ISheetReading): void {
   document.textdraws.forEach(({ id }) => lost.delete(id));
   said.document.textdraws.filter(({ id }) => !renamed.has(id)).forEach(textdraw => lost.set(textdraw.id, textdraw));
 
-  const picked = typing === null ? [] : findPicked(reading, typing.from, typing.to);
+  const picked = findSelected(reading, typing);
+
+  const groups = new Map([...pairGroups(said.document, document, pairs)].map(([after, before]) => [before, after]));
 
   resting = giveUp(resting);
   stopShowing();
   job = null;
   forgetTraces(fresh);
   carryTraces(renamed);
+  carryOpen(groups);
   take({ reading, document }, reading);
-  change(SHEET_STEP, () => document, `sheet-${burst.count}`, picked.length > 0 ? picked : selection.map(id => renamed.get(id) ?? id));
+
+  if (picked === null) {
+    change(SHEET_STEP, () => document, `sheet-${burst.count}`, selection.map(id => renamed.get(id) ?? id), selectedGroups.flatMap(id => groups.get(id) ?? []));
+  }
+  else {
+    change(SHEET_STEP, () => document, `sheet-${burst.count}`, picked.selection, picked.selectedGroups);
+  }
 }
 
 /**
@@ -659,7 +700,7 @@ export function typeSheet(source: string, change: ISheetChange, how: ISheetTypin
 
 /**
  * @description
- * Select the TextDraws of the rules a caret or a selection of the text is in. Outside of every rule what is selected stays so.
+ * Select the TextDraws of the rules a caret or a selection of the text is in, or the group whose own line it is on. Elsewhere what is selected stays so.
  * What is typed after the caret went somewhere is a step of its own.
  *
  * @param from - Where the selection starts, which is where it ends for a caret
@@ -667,12 +708,12 @@ export function typeSheet(source: string, change: ISheetChange, how: ISheetTypin
  */
 export function pickFromSheet(from: number, to: number): void {
   const { draft, said } = useSheetStore.getState();
-  const picked = draft !== null || said === null ? [] : findPicked(said.reading, from, to);
+  const picked = draft !== null || said === null ? null : findSelected(said.reading, { from, to });
 
   burst = { ...burst, time: Number.NEGATIVE_INFINITY };
 
-  if (picked.length > 0) {
-    useDocumentStore.getState().select(picked);
+  if (picked !== null) {
+    useDocumentStore.getState().select(picked.selection, picked.selectedGroups);
   }
 }
 
@@ -852,9 +893,9 @@ export function readCopied(source: string): TNullable<IReadSheet> {
   }
 
   const reading = readSheet(source);
-  const { textdraws } = toDocument(reading, "")[0];
+  const { groups, textdraws } = toDocument(reading, "")[0];
 
-  return textdraws.length === 0 ? null : { textdraws, isPartial: reading.faults.some(fault => fault.severity === ESeverity.ERROR) };
+  return textdraws.length === 0 ? null : { groups, textdraws, isPartial: reading.faults.some(fault => fault.severity === ESeverity.ERROR) };
 }
 
 /**

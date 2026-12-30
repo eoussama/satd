@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { TColor } from "@satd/model";
 import type { ICamera, IRect, ISize } from "@satd/viewport";
 
 import type { IBackdropPicture, IBackground } from "./background.type.ts";
@@ -38,6 +39,12 @@ export interface ITabView {
 
   /**
    * @description
+   * The color what a player points at takes
+   */
+  readonly hoverColor: TColor;
+
+  /**
+   * @description
    * Where the stage was in the window and how large it was, which the camera goes by
    */
   readonly stage: IRect;
@@ -63,7 +70,7 @@ export interface ITabWork {
    * @description
    * The document with its whole history, and what is selected, hidden and locked in it
    */
-  readonly document: Readonly<Pick<IDocumentState, "hidden" | "history" | "locked" | "selection">>;
+  readonly document: Readonly<Pick<IDocumentState, "hidden" | "history" | "locked" | "selectedGroups" | "selection">>;
 
   /**
    * @description

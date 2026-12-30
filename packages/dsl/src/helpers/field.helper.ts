@@ -112,7 +112,7 @@ function toText(value: TNullable<TSheetScalar> | undefined, fallback: string): s
  * @description
  * Make the TextDraw of a rule from what a sheet has read for it.
  * Whatever was not written is the default, and every value is taken as it is given: the floats are expected
- * as float32 already, as toSheetField makes them.
+ * as float32 already, as toSheetField makes them. Which group it is in is not for its rule to say: it is given as in none.
  *
  * @param id - The id of the TextDraw
  * @param name - Its name
@@ -126,6 +126,7 @@ export function toSheetTextDraw(id: string, name: string, fields: TSheetWrittenF
   return {
     id,
     name,
+    group: DEFAULT_TEXTDRAW.group,
     scope: Object.values(EScope).find(scope => scope === read(ESheetProperty.SCOPE)) ?? DEFAULT_TEXTDRAW.scope,
     text: toText(read(ESheetProperty.TEXT), DEFAULT_TEXTDRAW.text),
     position: {

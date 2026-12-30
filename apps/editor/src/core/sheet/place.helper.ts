@@ -1,5 +1,8 @@
+import type { ISheetRange } from "@satd/dsl";
+
 import type { ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
 
+import { findLineEnd, findLineStart } from "@satd/dsl";
 import { findFrom } from "./reading.helper.ts";
 
 
@@ -45,4 +48,28 @@ export function findPicked(reading: ISheetReading, from: number, to: number): Ar
   }
 
   return before !== undefined && !source.slice(before.end, from).includes("\n") ? [before.id] : [];
+}
+
+/**
+ * @description
+ * Find the groups a stretch of the text goes over whole, or the one whose own lines a caret is on: the line it opens on, one it declares something on,
+ * and the one it closes on. A caret on a line of a rule is in that rule, and whoever asks looks for that first.
+ *
+ * @param reading - What the text says
+ * @param from - Where the stretch starts
+ * @param to - Where it ends, which is where it starts for a caret
+ * @returns The ids of the groups, in the order of the text. A group no rule stands in is none of the document, and is not found.
+ */
+export function findPickedGroups(reading: ISheetReading, from: number, to: number): Array<string> {
+  const { groups, source } = reading;
+  const isOn = ({ end, start }: ISheetRange): boolean => from >= findLineStart(source, start) && from <= findLineEnd(source, end);
+
+  if (from !== to) {
+    return groups.flatMap(({ end, id, start }) => id !== null && start >= from && end <= to ? [id] : []);
+  }
+
+  // One in another comes after it, so the last is the innermost.
+  const own = groups.findLast(({ closed, declarations, end, open, start }) => isOn({ start, end: open }) || declarations.some(isOn) || (closed && isOn({ start: end - 1, end })));
+
+  return own === undefined || own.id === null ? [] : [own.id];
 }

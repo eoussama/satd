@@ -544,6 +544,80 @@ describe("the outline painter", () => {
     });
   });
 
+  describe("what a player points at", () => {
+    const BUTTON = { ...TEXT, id: "u", name: "", text: "Buy", useBox: true, textSize: { x: 300, y: 20 }, position: { x: 100, y: 300 } };
+
+    /**
+     * @description
+     * Paint some TextDraws as what a player points at
+     *
+     * @param change - What differs from the frame of the tests
+     * @returns Every call the painting made, in order
+     */
+    const paintPointed = (change?: Partial<IContentFrame>): Array<IContextCall> => {
+      const { context, calls } = createRecordingContext();
+
+      createOutlinePainter(TEST_THEME).paint(context, frame([{ ...SPRITE, name: "", textSize: { x: 200, y: 64 } }, BUTTON], change), () => true, "hover");
+
+      return calls;
+    };
+
+    it.each([
+      ["black", {}],
+      ["what may be light", { background: { kind: EBackground.COLOR, color: 0xFFFFFFFF } }],
+    ] as const)("should have the color the game gives it over %s, in its letters and in all of a picture", (_, change) => {
+      const calls = paintPointed(change);
+
+      expect(texts(calls, "hover").map(call => call.args[0])).toEqual(["Buy", SPRITE.text]);
+      expect(calls.filter(call => call.method === "fillRect" && call.state.fillStyle === "hover").map(call => call.args)[0]).toEqual([100, 100, 200, 1]);
+      expect(calls.filter(call => call.method === "stroke").at(-1)?.state.strokeStyle).toBe("hover");
+    });
+
+    it("should keep the color of its box, and of the quiet rectangle around its letters", () => {
+      const colors = paintPointed().filter(call => call.method === "fillRect").map(call => call.state.fillStyle);
+
+      // The four sides of the picture, those of the box, and those around the letters.
+      expect(colors).toEqual([...Array.from({ length: 4 }).fill("hover"), ...Array.from({ length: 8 }).fill("outline")]);
+    });
+
+    /**
+     * @description
+     * Tell what a text says in the hover color and what in its usual one, each with how much of the canvas it is kept to
+     *
+     * @param text - The text, with its tokens
+     * @returns For each time something is written, its color, what is written, and from where to where across the canvas
+     */
+    const readColors = (text: string): Array<ReadonlyArray<unknown>> => {
+      const { context, calls } = createRecordingContext();
+
+      createOutlinePainter(TEST_THEME).paint(context, frame([{ ...TEXT, name: "", text }]), () => true, "hover");
+
+      return calls.flatMap((call, index) => {
+        const [left = 0, , width = 1000] = numbers(calls.slice(0, index).findLast(({ method }) => method === "clip" || method === "restore")?.method === "clip" ? calls.slice(0, index).findLast(({ method }) => method === "rect") : undefined);
+
+        return call.method === "fillText" ? [[call.state.fillStyle, call.args[0], left, left + width]] : [];
+      });
+    };
+
+    it("should leave the words a token colors as they are, from the token on", () => {
+      const [[own, first, start, edge] = [], [colored, second, from, end] = []] = readColors("Buy ~r~now");
+
+      expect([own, first, start]).toEqual(["hover", "Buy now", 0]);
+      expect([colored, second, end]).toEqual(["text", "Buy now", 1000]);
+      expect(from).toBe(edge);
+      expect(edge).toBeGreaterThan(100);
+    });
+
+    it("should leave what follows a token on the next line as it is too", () => {
+      expect(readColors("Buy~n~it").map(([color, words]) => [color, words])).toEqual([["hover", "Buy"], ["hover", "it"]]);
+      expect(readColors("Buy~g~~n~it").map(([color, words, start, end]) => [color, words, start === end])).toEqual([["hover", "Buy", false], ["hover", "it", false], ["text", "it", false]]);
+    });
+
+    it.each(["~h~Buy", "~L~Buy", "~z~Buy"])("should have the hover color in %s, whose token gives the letters no color of their own", (text) => {
+      expect(readColors(text).map(([color, words]) => [color, words])).toEqual([["hover", "Buy"]]);
+    });
+  });
+
   describe("the painter", () => {
     it("should work out what it draws of a TextDraw once, and only place it in the frames that follow", () => {
       const painter = createOutlinePainter(TEST_THEME);

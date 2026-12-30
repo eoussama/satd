@@ -13,6 +13,7 @@ import { PICKER_START } from "../../../core/consts/color.const.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
 import { Input } from "../../ui/input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover.tsx";
@@ -56,7 +57,7 @@ interface IDraft {
  * @returns The rendered field
  */
 function ColorField(props: IColorFieldProps): JSX.Element {
-  const { title, value, asks = null, onSet, onDragStart, onDrag, onDragEnd } = props;
+  const { title, value, asks = null, side = "left", onSet, onDragStart, onDrag, onDragEnd } = props;
   const [draft, setDraft] = useState<TNullable<IDraft>>(null);
   const [invalid, setInvalid] = useState(false);
   const { open, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
@@ -120,7 +121,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
       return;
     }
 
-    if (event.key === "Enter") {
+    if (isFieldEnter(event)) {
       event.preventDefault();
 
       if (commit()) {
@@ -175,7 +176,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
           <TooltipContent align="start">{`Pick the ${title.toLowerCase()}`}</TooltipContent>
         </Tooltip>
 
-        <PopoverContent aria-label={title} finalFocus={findFocus} side="left" align="start" sideOffset={12}>
+        <PopoverContent aria-label={title} finalFocus={findFocus} side={side} align="start" sideOffset={12}>
           <ColorPicker color={mixed ? PICKER_START : value} onStart={onDragStart} onChange={onDrag} onEnd={onDragEnd} onPick={onSet} />
         </PopoverContent>
       </Popover>

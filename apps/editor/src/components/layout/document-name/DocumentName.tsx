@@ -4,6 +4,7 @@ import type { IDocumentNameProps } from "../../../core/types/props/document-name
 
 import { useRef, useState } from "react";
 import { cn } from "../../../core/utils/cn.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { Input } from "../../ui/input.tsx";
 
 
@@ -72,7 +73,11 @@ function DocumentName(props: IDocumentNameProps): JSX.Element {
     }
 
     if (event.key === "Enter") {
-      event.preventDefault();
+      // As part of a shortcut the key is for the editor as well.
+      if (isFieldEnter(event)) {
+        event.preventDefault();
+      }
+
       finish(() => onCommit(value, false));
     }
     else if (event.key === "Escape") {

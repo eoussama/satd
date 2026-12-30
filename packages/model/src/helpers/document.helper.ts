@@ -1,31 +1,34 @@
-import type { TNonEmptyArray, TResult, TValueOf } from "@eoussama/core";
+import type { TNonEmptyArray, TNullable, TResult, TValueOf } from "@eoussama/core";
 
-import type { IDocument, IParseProblem, IPreview, ITextDraw, IVector2, IVector3, TColor, TDocumentInit } from "../types/index.ts";
+import type { IDocument, IGroup, IParseProblem, IPreview, ITextDraw, IVector2, IVector3, TColor, TDocumentInit } from "../types/index.ts";
 
-import { isObject, tryCatchSync } from "@eoussama/core";
+import { isNil, isObject, tryCatchSync } from "@eoussama/core";
 
-import { DEFAULT_TEXTDRAW, DOCUMENT_VERSION } from "../consts/index.ts";
+import { DEFAULT_TEXTDRAW, DOCUMENT_VERSION, MAX_GROUP_DEPTH } from "../consts/index.ts";
 import { EAlignment, EFont, EScope } from "../enums/index.ts";
 import { DocumentError } from "../errors/index.ts";
 import { formatFloat32, toFloat32 } from "./float.helper.ts";
 import { createTextDraw } from "./textdraw.helper.ts";
+import { settleGroups } from "./tree.helper.ts";
 
 
 
 /**
  * @description
  * Create a document in the current version of the format.
- * The document keeps its own list of TextDraws, so adding to the list it is created from leaves it alone.
+ * The document keeps its own lists, so adding to the ones it is created from leaves it alone.
+ * Its groups are brought to the rules groups keep, as settleGroups does it.
  *
- * @param init - The name of the document, and its TextDraws if it has any
+ * @param init - The name of the document, and its TextDraws and their groups if it has any
  * @returns The document
  */
 export function createDocument(init: TDocumentInit): IDocument {
-  return {
+  return settleGroups({
     version: DOCUMENT_VERSION,
     name: init.name,
     textdraws: [...(init.textdraws ?? [])],
-  };
+    groups: [...(init.groups ?? [])],
+  });
 }
 
 /**
@@ -37,6 +40,34 @@ export function createDocument(init: TDocumentInit): IDocument {
  */
 function toSavedFloat(value: number): number {
   return Number(formatFloat32(value));
+}
+
+/**
+ * @description
+ * Give a TextDraw or a group as it is written, which says which group it is in only when it is in one
+ *
+ * @param member - The TextDraw or the group
+ * @returns The same record, its fields in the same order, without the group when there is none
+ */
+function toWrittenMember<T extends IGroup | ITextDraw>(member: T): Omit<T, "group"> & Partial<Pick<T, "group">> {
+  const { group, ...ungrouped } = member;
+
+  return group === null ? ungrouped : member;
+}
+
+/**
+ * @description
+ * Give a document as a value to write as JSON: what it says of groups is left out where there is nothing to say.
+ * So a document without groups is written as it was before there were any, and what reads documents and knows nothing of groups
+ * leaves out what is written of them and reads all the rest. The numbers are as the document holds them.
+ *
+ * @param document - The document to write
+ * @returns The value, which readDocument reads the document from again
+ */
+export function toWrittenDocument(document: IDocument): object {
+  const { groups, textdraws, ...fields } = document;
+
+  return { ...fields, textdraws: textdraws.map(toWrittenMember), ...(groups.length === 0 ? {} : { groups: groups.map(toWrittenMember) }) };
 }
 
 /**
@@ -68,13 +99,13 @@ function toSavedTextDraw(textdraw: ITextDraw): ITextDraw {
  * Write a document as the JSON text the editor saves, indented by two spaces.
  * A float32 is written as the shortest decimal that reads back as it: a letter size of 0.48 is saved as 0.48,
  * not as the 0.47999998927116394 a float32 holds of it, and parseDocument reads the same float32 from it.
- * The whole numbers are written as they are.
+ * The whole numbers are written as they are, and the groups as toWrittenDocument gives them.
  *
  * @param document - The document to write
  * @returns The JSON text of the document
  */
 export function serializeDocument(document: IDocument): string {
-  return JSON.stringify({ ...document, textdraws: document.textdraws.map(toSavedTextDraw) }, null, 2);
+  return JSON.stringify(toWrittenDocument({ ...document, textdraws: document.textdraws.map(toSavedTextDraw) }), null, 2);
 }
 
 /**
@@ -109,22 +140,23 @@ function readString(value: unknown, path: string, problems: Array<IParseProblem>
 
 /**
  * @description
- * Read the id of a TextDraw, which has to be one that no TextDraw before it has.
+ * Read the id of a TextDraw or of a group, which has to be one that no other of its kind before it has.
  * Two TextDraws with one id are two the editor cannot tell apart.
  *
  * @param value - The value to read
  * @param path - Where the value is in the document
  * @param problems - The problems found so far
  * @param ids - The ids read so far, which the new one is added to
+ * @param kind - What it is the id of, as a problem calls it
  * @returns The id, or a stand-in if the value is not a string or is an id already read
  */
-function readId(value: unknown, path: string, problems: Array<IParseProblem>, ids: Set<string>): string {
+function readId(value: unknown, path: string, problems: Array<IParseProblem>, ids: Set<string>, kind: string): string {
   if (typeof value !== "string") {
     return reject(problems, path, "a string", "");
   }
 
   if (ids.has(value)) {
-    return reject(problems, path, "an id that no TextDraw before it has", value);
+    return reject(problems, path, `an id that no ${kind} before it has`, value);
   }
 
   ids.add(value);
@@ -292,6 +324,65 @@ function readPreview(value: unknown, path: string, problems: Array<IParseProblem
 
 /**
  * @description
+ * Read which group something is in. One that is in none says so with null, or not at all.
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @param depths - The groups it can be in, each with how deep it is
+ * @returns The id of the group, or null when it is in none or the value is none of the groups
+ */
+function readGroupOf(value: unknown, path: string, problems: Array<IParseProblem>, depths: ReadonlyMap<string, number>): TNullable<string> {
+  if (isNil(value)) {
+    return null;
+  }
+
+  return typeof value === "string" && depths.has(value) ? value : reject(problems, path, "the id of a group of the document, listed before what is in it", null);
+}
+
+/**
+ * @description
+ * Read the groups of a document. A group stands in the list before the groups in it, so that none can be in itself.
+ * A document from before there were groups has no such list.
+ *
+ * @param value - The value to read
+ * @param problems - The problems found so far
+ * @returns The groups, with a stand-in for whatever in them is not what the format expects, and how deep each is
+ */
+function readGroups(value: unknown, problems: Array<IParseProblem>): readonly [groups: Array<IGroup>, depths: ReadonlyMap<string, number>] {
+  const depths = new Map<string, number>();
+  const ids = new Set<string>();
+
+  if (value === undefined) {
+    return [[], depths];
+  }
+
+  if (!Array.isArray(value)) {
+    return [reject(problems, "groups", "a list", []), depths];
+  }
+
+  const groups = Array.from(value, (entry: unknown, index): IGroup => {
+    const path = `groups[${index}]`;
+
+    if (!isObject(entry)) {
+      return reject(problems, path, "an object", { id: "", name: "", group: null });
+    }
+
+    const id = readId(entry.id, `${path}.id`, problems, ids, "group");
+    const name = readString(entry.name, `${path}.name`, problems);
+    const group = readGroupOf(entry.group, `${path}.group`, problems, depths);
+    const depth = (group === null ? 0 : depths.get(group) ?? 0) + 1;
+
+    depths.set(id, depth);
+
+    return depth > MAX_GROUP_DEPTH ? reject(problems, `${path}.group`, `a group that is less than ${MAX_GROUP_DEPTH} deep`, { id, name, group: null }) : { id, name, group };
+  });
+
+  return [groups, depths];
+}
+
+/**
+ * @description
  * Read a TextDraw, keeping the fields of the record and nothing else.
  * What is read is handed to createTextDraw, which brings every number to what a TextDraw holds.
  *
@@ -299,16 +390,18 @@ function readPreview(value: unknown, path: string, problems: Array<IParseProblem
  * @param path - Where the value is in the document
  * @param problems - The problems found so far
  * @param ids - The ids of the TextDraws read so far
+ * @param depths - The groups of the document, each with how deep it is
  * @returns The TextDraw, or a stand-in for whatever in it is not what the format expects
  */
-function readTextDraw(value: unknown, path: string, problems: Array<IParseProblem>, ids: Set<string>): ITextDraw {
+function readTextDraw(value: unknown, path: string, problems: Array<IParseProblem>, ids: Set<string>, depths: ReadonlyMap<string, number>): ITextDraw {
   if (!isObject(value)) {
     return reject(problems, path, "an object", createTextDraw({ id: "", name: "" }));
   }
 
   return createTextDraw({
-    id: readId(value.id, `${path}.id`, problems, ids),
+    id: readId(value.id, `${path}.id`, problems, ids, "TextDraw"),
     name: readString(value.name, `${path}.name`, problems),
+    group: readGroupOf(value.group, `${path}.group`, problems, depths),
     scope: readValueOf(EScope, value.scope, `${path}.scope`, problems, DEFAULT_TEXTDRAW.scope),
     text: readString(value.text, `${path}.text`, problems),
     position: readVector2(value.position, `${path}.position`, problems),
@@ -349,14 +442,14 @@ function readFields(value: unknown, problems: Array<IParseProblem>): IDocument {
   }
 
   const ids = new Set<string>();
+  const name = readString(value.name, "name", problems);
+  const [groups, depths] = readGroups(value.groups, problems);
 
-  return {
-    version: DOCUMENT_VERSION,
-    name: readString(value.name, "name", problems),
-    textdraws: Array.isArray(value.textdraws)
-      ? Array.from(value.textdraws, (textdraw: unknown, index) => readTextDraw(textdraw, `textdraws[${index}]`, problems, ids))
-      : reject(problems, "textdraws", "a list", []),
-  };
+  const textdraws = Array.isArray(value.textdraws)
+    ? Array.from(value.textdraws, (textdraw: unknown, index) => readTextDraw(textdraw, `textdraws[${index}]`, problems, ids, depths))
+    : reject(problems, "textdraws", "a list", []);
+
+  return createDocument({ name, textdraws, groups });
 }
 
 /**
@@ -376,7 +469,9 @@ function isNonEmpty<T>(items: Array<T>): items is TNonEmptyArray<T> {
  * or the part of a larger value that is a document: a project file holds one beside what the editor keeps with it.
  * The value is not trusted: every field has to be there and be of its type, a number finite,
  * a color a whole number from 0 to 0xFFFFFFFF, a font, an alignment or a scope one the game has,
- * an id one that no TextDraw before it has.
+ * an id one that no TextDraw before it has. A group is one of the document that is listed before what is in it.
+ * The groups are optional: a document from before there were any has none.
+ * What a group holds is brought together, and a group that holds nothing left out, as settleGroups does it.
  * A position, a letter size, a text size, a rotation and a zoom are brought to the float32 nearest to what is
  * given, which is how the game holds them, so 0.48 is read as the same number a TextDraw is created with.
  * One too large for a float32 is refused. The whole numbers are read as they are given: the shadow, the outline,

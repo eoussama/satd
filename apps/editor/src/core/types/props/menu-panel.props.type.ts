@@ -1,4 +1,5 @@
 import type { TSide } from "../../enums/side.enum.ts";
+import type { IMenuAhead } from "../menu.type.ts";
 
 
 
@@ -13,6 +14,12 @@ export interface IMenuPanelProps {
    * What was typed before the menu was there to take it
    */
   start: string;
+
+  /**
+   * @description
+   * What was pressed after that, which is done once the menu is there, or nothing unless given
+   */
+  ahead?: IMenuAhead;
 
   /**
    * @description

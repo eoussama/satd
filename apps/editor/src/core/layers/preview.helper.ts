@@ -31,6 +31,17 @@ export function getLayerPreview(textdraw: ITextDraw): string {
 
 /**
  * @description
+ * Tell what a row of the list of layers says of a group after its name
+ *
+ * @param count - How many TextDraws are in it, at any depth
+ * @returns What the row says, such as "3 TextDraws"
+ */
+export function getGroupPreview(count: number): string {
+  return count === 1 ? "1 TextDraw" : `${count} TextDraws`;
+}
+
+/**
+ * @description
  * What the editor knows of a TextDraw that its row in the list of layers shows with an icon
  */
 export interface ILayerMarks {

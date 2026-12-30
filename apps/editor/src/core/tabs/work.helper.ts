@@ -35,11 +35,11 @@ const UNASKED: ReadonlyMap<string, unknown> = new Map();
  * @returns What the stores hold of it
  */
 export function readWork(): ITabWork {
-  const { background, camera, screen, stage } = useViewStore.getState();
+  const { background, camera, hoverColor, screen, stage } = useViewStore.getState();
 
   return {
     document: useDocumentStore.getState(),
-    view: { background, camera, isFitted: false, screen, stage },
+    view: { background, camera, hoverColor, isFitted: false, screen, stage },
     customs: useCustomStore.getState(),
     exported: useExportStore.getState(),
     sheet: useSheetStore.getState(),
@@ -156,7 +156,7 @@ export function takeWork(): ITabWork {
   const work = readWork();
   const { camera, screen, stage } = work.view;
   const { options, placed } = useViewStore.getState();
-  const { selection, history, hidden, locked } = work.document;
+  const { selectedGroups, selection, history, hidden, locked } = work.document;
   const { customs, statuses } = work.customs;
   const { area, settings } = work.exported;
   const { asked, caret, draft, kept: text, note, said, typed } = work.sheet;
@@ -165,7 +165,7 @@ export function takeWork(): ITabWork {
   const { issues, severities } = work.issues;
 
   return {
-    document: { hidden, history, locked, selection },
+    document: { hidden, history, locked, selectedGroups, selection },
     view: { ...work.view, isFitted: !placed || isSameCamera(camera, fitView(getScreenRect(screen), stage, options)) },
     customs: { customs, statuses },
     exported: { area, settings },
@@ -188,14 +188,14 @@ export function takeWork(): ITabWork {
  * @param work - What the window has of it
  */
 export function giveWork(work: ITabWork): void {
-  const { background, camera, isFitted, screen, stage: before } = work.view;
+  const { background, camera, hoverColor, isFitted, screen, stage: before } = work.view;
   const { restore, stage } = useViewStore.getState();
 
   useCustomStore.setState(work.customs);
   // The text is there before the document, which is told of as soon as it is another.
   useSheetStore.setState(work.sheet);
   useDocumentStore.setState(work.document);
-  restore(screen, isFitted ? null : panBy(camera, { x: before.x - stage.x, y: before.y - stage.y }), background);
+  restore(screen, isFitted ? null : panBy(camera, { x: before.x - stage.x, y: before.y - stage.y }), background, hoverColor);
   useExportStore.setState(work.exported);
   usePictureStore.getState().show(work.picture);
   useLayersStore.setState({ ...work.layers, renaming: null });

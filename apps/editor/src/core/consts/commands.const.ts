@@ -23,6 +23,7 @@ import { findLayerCommand } from "../commands/find-layer.command.ts";
 import { FLIP_COMMANDS } from "../commands/flip.command.ts";
 import { GO_TO_AREA_COMMANDS } from "../commands/go-to-area.command.ts";
 import { GO_TO_PROJECT_COMMANDS } from "../commands/go-to-project.command.ts";
+import { groupCommand } from "../commands/group.command.ts";
 import { handToolCommand } from "../commands/hand-tool.command.ts";
 import { importPawnCommand } from "../commands/import-pawn.command.ts";
 import { installCommand } from "../commands/install.command.ts";
@@ -37,6 +38,7 @@ import { NUDGE_COMMANDS } from "../commands/nudge.command.ts";
 import { openFileCommand } from "../commands/open-file.command.ts";
 import { PAN_COMMANDS } from "../commands/pan.command.ts";
 import { pasteCommand } from "../commands/paste.command.ts";
+import { previewCommand } from "../commands/preview.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
 import { removeGuidesCommand } from "../commands/remove-guides.command.ts";
 import { renameCommand } from "../commands/rename.command.ts";
@@ -46,6 +48,8 @@ import { saveAsTextCommand } from "../commands/save-as-text.command.ts";
 import { saveFileAsCommand } from "../commands/save-file-as.command.ts";
 import { saveFileCommand } from "../commands/save-file.command.ts";
 import { selectAllCommand } from "../commands/select-all.command.ts";
+import { selectAroundCommand } from "../commands/select-around.command.ts";
+import { selectInsideCommand } from "../commands/select-inside.command.ts";
 import { SELECT_STEP_COMMANDS } from "../commands/select-step.command.ts";
 import { selectToolCommand } from "../commands/select-tool.command.ts";
 import { sendBackwardCommand } from "../commands/send-backward.command.ts";
@@ -68,6 +72,7 @@ import { toggleScopeCommand } from "../commands/toggle-scope.command.ts";
 import { toggleSheetCommand } from "../commands/toggle-sheet.command.ts";
 import { toggleSnappingCommand } from "../commands/toggle-snapping.command.ts";
 import { undoCommand } from "../commands/undo.command.ts";
+import { ungroupCommand } from "../commands/ungroup.command.ts";
 import { zoomActualCommand } from "../commands/zoom-actual.command.ts";
 import { zoomFitCommand } from "../commands/zoom-fit.command.ts";
 import { zoomInCommand } from "../commands/zoom-in.command.ts";
@@ -80,7 +85,7 @@ import { zoomSelectionCommand } from "../commands/zoom-selection.command.ts";
  * @description
  * The commands of the editor: the registry every button, menu item and shortcut runs from.
  * They are in the order they are listed in, group after group.
- * Where two commands have one shortcut, the first of them here is the one it runs.
+ * Where two commands have one shortcut, the first of them here is the one it runs, unless one of them has a context that holds.
  */
 export const COMMANDS: ReadonlyArray<ICommand> = [
   newProjectCommand,
@@ -110,6 +115,8 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   selectAllCommand,
   ...SELECT_STEP_COMMANDS,
   deselectCommand,
+  selectInsideCommand,
+  selectAroundCommand,
   findLayerCommand,
   cutCommand,
   copyCommand,
@@ -118,6 +125,8 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   deleteCommand,
   editContentCommand,
   renameCommand,
+  groupCommand,
+  ungroupCommand,
   toggleScopeCommand,
   toggleHiddenCommand,
   ...TOGGLE_HIDDEN_SCOPE_COMMANDS,
@@ -143,6 +152,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   zoomSelectionCommand,
   ...PAN_COMMANDS,
   ...GO_TO_AREA_COMMANDS,
+  previewCommand,
   toggleOutlineCommand,
   toggleGridCommand,
   toggleRulersCommand,

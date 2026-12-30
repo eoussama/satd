@@ -8,7 +8,7 @@ import type { IOutlinePainter } from "../types/painter.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
 import { decodeText } from "@satd/fonts";
-import { ELayoutKind, EPrintKind, TOKEN_BUTTONS } from "@satd/layout";
+import { ELayoutKind, EPrintKind, SMALL_ONLY_TOKEN, TOKEN_BUTTONS, TOKEN_COLORS } from "@satd/layout";
 import { EAlignment, isPreviewFont, isTextFont } from "@satd/model";
 import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
 import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_LABEL_TEXT, STAGE_SHADE_ALPHA, STAGE_SHADE_WIDTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
@@ -27,15 +27,9 @@ import { createTaken } from "./taken.helper.ts";
 
 /**
  * @description
- * A stretch of a line of a text with no button in it, as the outline view draws it
+ * What a stretch of a line of a text says
  */
-interface IPieceOutline {
-
-  /**
-   * @description
-   * The rectangle that holds its glyphs, in world units
-   */
-  readonly rect: IRect;
+interface IPieceWords {
 
   /**
    * @description
@@ -45,7 +39,26 @@ interface IPieceOutline {
 
   /**
    * @description
-   * How wide that is in the interface font, as a multiple of the size it is set at
+   * How many of its letters, from the first on, have the color of the TextDraw. A token colors those after them.
+   */
+  readonly own: number;
+}
+
+/**
+ * @description
+ * A stretch of a line of a text with no button in it, as the outline view draws it
+ */
+interface IPieceOutline extends IPieceWords {
+
+  /**
+   * @description
+   * The rectangle that holds its glyphs, in world units
+   */
+  readonly rect: IRect;
+
+  /**
+   * @description
+   * How wide what it says is in the interface font, as a multiple of the size it is set at
    */
   readonly width: number;
 }
@@ -242,28 +255,41 @@ const ALIGNS: Record<TAlignment, CanvasTextAlign> = {
  * A tilde that closes a token opens no other.
  *
  * @param text - What the line says, with its tokens
- * @returns What stands before, between and after its buttons: all of it where it has none
+ * @param isOwn - Whether the line starts in the color of the TextDraw, and not in that of a token before it
+ * @returns What stands before, between and after its buttons, all of it where it has none, and whether the line ends in the color of the TextDraw
  */
-function splitAtButtons(text: string): ReadonlyArray<string> {
-  const parts = [""];
+function splitAtButtons(text: string, isOwn: boolean): readonly [parts: ReadonlyArray<IPieceWords>, isOwn: boolean] {
+  const parts: Array<IPieceWords> = [];
+  let said = "";
+  let own = 0;
+  let isOwnStill = isOwn;
   let last = 0;
 
   const add = (end: number): void => {
-    parts[parts.length - 1] += text.slice(last, end);
+    said += text.slice(last, end);
+    own = isOwnStill ? said.length : own;
   };
 
   for (const { 0: token, index } of text.matchAll(TOKEN)) {
+    const letter = token.charAt(1);
+    const key = letter.toLowerCase();
+
     add(index);
     last = index + token.length;
 
-    if (TOKEN_BUTTONS[token.charAt(1).toLowerCase()] !== undefined) {
-      parts.push("");
+    if (TOKEN_BUTTONS[key] !== undefined) {
+      parts.push({ text: said, own });
+      said = "";
+      own = 0;
+    }
+    else if (TOKEN_COLORS[key] !== undefined && (key !== SMALL_ONLY_TOKEN || key === letter)) {
+      isOwnStill = false;
     }
   }
 
   add(text.length);
 
-  return parts;
+  return [[...parts, { text: said, own }], isOwnStill];
 }
 
 /**
@@ -288,7 +314,9 @@ function splitAtButtons(text: string): ReadonlyArray<string> {
  * A frame is painted in a time that does not grow with what it took to work out. What is kept of a TextDraw is worked out
  * once for each layout it has. One that is nowhere on the canvas is skipped, and so is one that is hidden in the editor.
  * What is on it is painted kind by kind, each in the order of the document, so that the canvas is told its color and its font
- * once for all of a kind. The letters of a name are measured once each, and what a line says as a whole, and the painter keeps both:
+ * once for all of a kind. What a player points at can be drawn in a color of its own, as the game colors it: its letters or its picture, and neither its box
+ * nor what a token of the text gives another color.
+ * The letters of a name are measured once each, and what a line says as a whole, and the painter keeps both:
  * one made before the interface font arrived has measured another font, and is to be made anew.
  *
  * @param theme - The theme of the stage
@@ -378,23 +406,25 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
    * @param context - The context to measure on
    * @param layout - The layout of the text
    * @param index - Which line of the text
+   * @param parts - What the line says, parted at its buttons
    * @param rect - The rectangle around what the game draws for the line, in world units
    * @returns The stretches that say something, from the left
    */
-  const readPieces = (context: CanvasRenderingContext2D, layout: ITextLayout, index: number, rect: IRect): Array<IPieceOutline> => {
-    const parts = splitAtButtons(decodeText(layout.lines[index]?.bytes ?? []));
+  const readPieces = (context: CanvasRenderingContext2D, layout: ITextLayout, index: number, parts: ReadonlyArray<IPieceWords>, rect: IRect): Array<IPieceOutline> => {
     const buttons = parts.length === 1 ? [] : layout.prints.find(print => print.line === index && print.kind === EPrintKind.LINE)?.buttons.map(button => toRect(button.rectangle)) ?? [];
 
     // A line that has another number of buttons than its tokens say is one the game cut somewhere else.
-    const pieces = buttons.length === parts.length - 1 ? parts : [parts.join("")];
+    const pieces = buttons.length === parts.length - 1 ? parts : [{ text: parts.map(part => part.text).join(""), own: parts.reduce((sum, part) => sum + part.own, 0) }];
 
-    return pieces.flatMap((piece, place) => {
+    return pieces.flatMap(({ text: piece, own }, place) => {
       const [before, after] = [buttons[place - 1], buttons[place]];
       const text = place === 0 ? place === pieces.length - 1 ? piece.trim() : piece.trimStart() : place === pieces.length - 1 ? piece.trimEnd() : piece;
       const start = before === undefined || pieces.length === 1 ? rect.x : before.x + before.width;
       const end = after === undefined || pieces.length === 1 ? rect.x + rect.width : after.x;
 
-      return text.trim() === "" ? [] : [{ rect: { ...rect, x: start, width: end - start }, text, width: measureLine(context, text) }];
+      const skipped = place === 0 ? piece.length - piece.trimStart().length : 0;
+
+      return text.trim() === "" ? [] : [{ rect: { ...rect, x: start, width: end - start }, text, own: Math.min(Math.max(own - skipped, 0), text.length), width: measureLine(context, text) }];
     });
   };
 
@@ -415,11 +445,17 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       return { lines, pieces };
     }
 
+    let isOwn = true;
+
     for (const [index, rect] of getTextExtent(layout).lines.entries()) {
+      const [parts, isOwnAfter] = splitAtButtons(decodeText(layout.lines[index]?.bytes ?? []), isOwn);
+
+      isOwn = isOwnAfter;
+
       // Letters with no width show nothing beside the box they come with.
       if (rect !== null && (rect.width > 0 || layout.box === null)) {
         lines.push(rect);
-        pieces.push(...readPieces(context, layout, index, rect));
+        pieces.push(...readPieces(context, layout, index, parts, rect));
       }
     }
 
@@ -614,7 +650,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
   };
 
   return {
-    paint(context: CanvasRenderingContext2D, frame: IContentFrame, isOutlined: (id: string) => boolean = () => true): void {
+    paint(context: CanvasRenderingContext2D, frame: IContentFrame, isOutlined: (id: string) => boolean = () => true, tint?: string): void {
       const { pixels, ratio } = frame;
       const camera = snapCamera(frame.camera, ratio);
       const board = worldToDevicePixelRect(camera, ratio, getScreenRect(frame.screen));
@@ -673,18 +709,25 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
           shade(context, locate, line);
         }
 
+        const lines = isShaded ? colors.text : colors.outline;
+
         context.globalAlpha = 1;
-        context.fillStyle = isShaded ? colors.text : colors.outline;
+        context.fillStyle = lines;
 
         for (const [index, outline] of shown.entries()) {
           if (outline.frame !== null && isDrawn(index)) {
+            if (tint !== undefined) {
+              context.fillStyle = outline.isPicture ? tint : lines;
+            }
+
             strokeRect(context, locate(outline.frame), line);
           }
         }
 
         // The rectangle around a line of text is quieter than a box, and so are the diagonals of a picture.
         context.globalAlpha = QUIET_ALPHA;
-        context.strokeStyle = isShaded ? colors.text : colors.outline;
+        context.fillStyle = lines;
+        context.strokeStyle = tint ?? lines;
         context.lineWidth = line;
         context.beginPath();
 
@@ -713,7 +756,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         context.strokeStyle = theme.shade;
         context.lineJoin = "round";
         context.font = textFont;
-        context.fillStyle = colors.text;
+        context.fillStyle = tint ?? colors.text;
         context.textBaseline = "middle";
 
         for (const [index, outline] of shown.entries()) {
@@ -743,10 +786,30 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
             const squeeze = width / (text.width * size);
             const anchor = side === "left" ? x : side === "center" ? x + width / 2 : x + width;
 
-            context.setTransform(scale * squeeze, 0, 0, scale, anchor, y + height / 2);
-            // The edge is drawn with the canvas scaled as well: it is kept to its width across letters that are stretched, and is a little thinner over them.
-            context.lineWidth = STAGE_SHADE_WIDTH * ratio / (scale * Math.max(1, Math.sqrt(squeeze)));
-            write(context, text.text, 0, 0, isShaded);
+            const say = (): void => {
+              context.setTransform(scale * squeeze, 0, 0, scale, anchor, y + height / 2);
+              // The edge is drawn with the canvas scaled as well: it is kept to its width across letters that are stretched, and is a little thinner over them.
+              context.lineWidth = STAGE_SHADE_WIDTH * ratio / (scale * Math.max(1, Math.sqrt(squeeze)));
+              write(context, text.text, 0, 0, isShaded);
+            };
+
+            if (tint === undefined || text.own === text.text.length) {
+              say();
+
+              continue;
+            }
+
+            // What a token colors keeps its color in the game while the rest is pointed at. The line is written whole for either part, so that no letter moves.
+            const edge = x + measureLine(context, text.text.slice(0, text.own)) * size * squeeze;
+
+            context.setTransform(1, 0, 0, 1, 0, 0);
+
+            for (const [color, left, right] of [[tint, 0, edge], [colors.text, edge, pixels.width]] as const) {
+              clip(context, [{ x: left, y: 0, width: Math.max(right - left, 0), height: pixels.height }]);
+              context.fillStyle = color;
+              say();
+              context.restore();
+            }
           }
         }
 
@@ -758,7 +821,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         // With an edge around them the letters are as light as the lines of the texts are: a quieter color is lost in the edge.
         context.lineWidth = STAGE_SHADE_WIDTH * ratio;
         context.font = `${small}px ${theme.font}`;
-        context.fillStyle = isShaded ? colors.text : colors.name;
+        context.fillStyle = tint ?? (isShaded ? colors.text : colors.name);
         context.textAlign = "center";
 
         for (const [index, outline] of shown.entries()) {
@@ -791,6 +854,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         taken.take({ x: board.x, y: board.y - toDevicePixels(STAGE_LABEL_GAP, ratio) - size, width: measure(context, labelScreen(frame.screen), nameFont, nameAdvances) * size, height: size });
 
         context.font = `500 ${small}px ${theme.font}`;
+        context.fillStyle = isShaded ? colors.text : colors.name;
         context.textAlign = "left";
         context.textBaseline = "alphabetic";
 

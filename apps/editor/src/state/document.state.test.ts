@@ -1,7 +1,7 @@
 import type { IDocument } from "@satd/model";
 
 import { canRedo, canUndo, redoLabel, undoLabel } from "@satd/history";
-import { createDocument, createTextDraw } from "@satd/model";
+import { createDocument, createTextDraw, groupMembers, ungroupMembers } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -50,7 +50,7 @@ function moveBy(id: string, x: number): (document: IDocument) => IDocument {
 describe("the document store", () => {
   describe("starting", () => {
     it("should start with an empty document that has a name", () => {
-      expect(present()).toEqual({ version: 1, name: "Untitled", textdraws: [] });
+      expect(present()).toEqual({ version: 1, name: "Untitled", textdraws: [], groups: [] });
     });
 
     it("should start with nothing to undo, nothing to redo and nothing selected", () => {
@@ -445,6 +445,104 @@ describe("the document store", () => {
       useDocumentStore.getState().change("Delete", document => removeTextDraws(document, ["a"]));
 
       expect(useDocumentStore.getState().selection).toEqual(["b"]);
+    });
+  });
+
+  describe("selecting groups", () => {
+    beforeEach(() => {
+      useDocumentStore.getState().open(createDocument({
+        name: "Bank",
+        textdraws: [["a", null], ["b", "outer"], ["c", "inner"]].map(([id, group]) => createTextDraw({ id: String(id), name: String(id), group: group ?? null })),
+        groups: [{ id: "outer", name: "Outer", group: null }, { id: "inner", name: "Inner", group: "outer" }],
+      }));
+    });
+
+    it("should select all that is in a group with it, and let go of the group with the next selection", () => {
+      const { select } = useDocumentStore.getState();
+
+      select([], ["outer"]);
+
+      expect(useDocumentStore.getState()).toMatchObject({ selection: ["b", "c"], selectedGroups: ["outer"] });
+
+      select(["b"]);
+
+      expect(useDocumentStore.getState()).toMatchObject({ selection: ["b"], selectedGroups: [] });
+    });
+
+    it("should tell a group from the TextDraws in it, though the same ones are selected", () => {
+      const { select } = useDocumentStore.getState();
+      const listener = vi.fn();
+
+      select(["b", "c"]);
+
+      const unsubscribe = useDocumentStore.subscribe(listener);
+
+      select([], ["outer"]);
+      select([], ["outer"]);
+      unsubscribe();
+
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(useDocumentStore.getState().selectedGroups).toEqual(["outer"]);
+    });
+
+    it("should keep a group as one through a change that leaves it there, and let go of one that is taken apart", () => {
+      const { change, select } = useDocumentStore.getState();
+
+      select([], ["outer"]);
+      change("Move", moveBy("b", 5));
+
+      expect(useDocumentStore.getState().selectedGroups).toEqual(["outer"]);
+
+      change("Ungroup", document => ungroupMembers(document, ["outer"]));
+
+      expect(useDocumentStore.getState()).toMatchObject({ selection: ["b", "c"], selectedGroups: [] });
+    });
+
+    it("should select the groups a change is given with it", () => {
+      useDocumentStore.getState().change("Group", document => groupMembers(document, { groups: [], textdraws: ["a", "b"] }, { id: "new", name: "New" }), null, [], ["new"]);
+
+      expect(useDocumentStore.getState()).toMatchObject({ selection: ["a", "b"], selectedGroups: ["new"] });
+    });
+
+    it("should bring back which groups were selected with an undo, a redo and a gesture that is given up", () => {
+      const { beginGesture, cancelGesture, change, redo, select, undo, updateGesture } = useDocumentStore.getState();
+
+      select([], ["outer"]);
+      change("Move", moveBy("b", 5));
+      select(["a"]);
+      undo();
+
+      expect(useDocumentStore.getState()).toMatchObject({ selection: ["b", "c"], selectedGroups: ["outer"] });
+
+      redo();
+
+      expect(useDocumentStore.getState()).toMatchObject({ selection: ["a"], selectedGroups: [] });
+
+      select([], ["inner"]);
+      beginGesture("Move");
+      updateGesture(moveBy("c", 5), ["c"], []);
+
+      expect(useDocumentStore.getState().selectedGroups).toEqual([]);
+
+      cancelGesture();
+
+      expect(useDocumentStore.getState()).toMatchObject({ selection: ["c"], selectedGroups: ["inner"] });
+    });
+  });
+
+  describe("amending the document", () => {
+    it("should take another in the place of the one there is, as no step, and leave what is selected", () => {
+      add("a");
+      useDocumentStore.getState().select(["a"]);
+
+      const { history: { past } } = useDocumentStore.getState();
+      const amended = { ...present(), name: "Bank" };
+
+      useDocumentStore.getState().amend(amended);
+
+      expect(present()).toBe(amended);
+      expect(useDocumentStore.getState().history.past).toBe(past);
+      expect(useDocumentStore.getState().selection).toEqual(["a"]);
     });
   });
 

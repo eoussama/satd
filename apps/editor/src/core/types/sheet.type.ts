@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import type { TNullable } from "@eoussama/core";
 import type { ISheetChange, ISheetRange, TSheetProblemCode, TSheetProperty, TSheetScalar, TSheetValueKind } from "@satd/dsl";
-import type { IDocument, ITextDraw, TColor, TSeverity } from "@satd/model";
+import type { IDocument, IGroup, ITextDraw, TColor, TSeverity } from "@satd/model";
 
 import type { ICodeSpan } from "./code.type.ts";
 
@@ -68,6 +68,18 @@ export interface ISheetPlace extends ISheetRange {
  * A group of the text, and where it stands
  */
 export interface ISheetCluster extends ISheetRange {
+
+  /**
+   * @description
+   * The id of the group of the document it is, or null when no rule stands in it: the document has no such group
+   */
+  readonly id: TNullable<string>;
+
+  /**
+   * @description
+   * The id it writes, or null when it leaves its id to its name
+   */
+  readonly claim: TNullable<string>;
 
   /**
    * @description
@@ -734,6 +746,12 @@ export interface IReadSheet {
    * The TextDraws it makes, at least one
    */
   readonly textdraws: ReadonlyArray<ITextDraw>;
+
+  /**
+   * @description
+   * The groups they are in, one before those in it
+   */
+  readonly groups: ReadonlyArray<IGroup>;
 
   /**
    * @description

@@ -54,8 +54,8 @@ function describeEnter(item: IMenuItem | undefined): string | null {
  * @returns The rendered menu
  */
 function MenuPanel(props: IMenuPanelProps): JSX.Element {
-  const { start, onAside } = props;
-  const menu = useCommandMenu(start);
+  const { ahead, start, onAside } = props;
+  const menu = useCommandMenu(start, ahead);
   const { page, depth, text, listing, items, active, chosen } = menu;
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);

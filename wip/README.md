@@ -10,10 +10,10 @@ Its files are those of the part that is merged last. Every other unfinished part
 
 ## What is left
 
-Projects in tabs and the guides out of the rulers are on master.
+On master: projects in tabs, the guides out of the rulers, the panels in their new order and colors with a search over the layers, and the preview as in the game.
 
-1. The panels in their new order and colors with a search over the layers, and the preview as in the game: reviewed and merged onto master's state here, go to master once every check passes.
-2. The game's HUD and SA-MP's chat over the screen, with the five backgrounds: begun, the rules and the pictures are here.
-3. The top bar, the strip with tabs that can be pinned, the toolbox, the code at the right, a tooltip on every button that shows only an icon: begun on top of the panels, see `design.md`.
-4. Groups: begun, on top of the tabs, the guides and the panels.
-5. A short first-use tour, prefabs.
+1. The top bar, the strip with tabs that can be pinned, the toolbox, the code at the right, a tooltip on every button that shows only an icon: nearly built, see `design.md`.
+2. The game's HUD and SA-MP's chat over the screen, with the five backgrounds: nearly built.
+3. Groups: being built.
+4. The whole editor in Firefox and in the engine of Safari: being gone through.
+5. A short first-use tour, prefabs, a last review of everything.

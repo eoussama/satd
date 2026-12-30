@@ -151,6 +151,18 @@ export const ECommand = {
 
   /**
    * @description
+   * Select what is right in the selected groups
+   */
+  SELECT_INSIDE: "edit.select-inside",
+
+  /**
+   * @description
+   * Select the group around what is selected
+   */
+  SELECT_AROUND: "edit.select-around",
+
+  /**
+   * @description
    * Search the list of layers
    */
   FIND_LAYER: "edit.find-layer",
@@ -187,9 +199,21 @@ export const ECommand = {
 
   /**
    * @description
-   * Rename the selected TextDraw, in the list of layers
+   * Rename the selected TextDraw or group, in the list of layers
    */
   RENAME: "edit.rename",
+
+  /**
+   * @description
+   * Hold what is selected together in a group
+   */
+  GROUP: "edit.group",
+
+  /**
+   * @description
+   * Take the selected groups apart
+   */
+  UNGROUP: "edit.ungroup",
 
   /**
    * @description
@@ -592,6 +616,12 @@ export const ECommand = {
    * Turn snapping on or off
    */
   TOGGLE_SNAPPING: "view.toggle-snapping",
+
+  /**
+   * @description
+   * Open the preview, which has the game's screen as a player sees it over all of the window, or close it
+   */
+  PREVIEW: "view.preview",
 
   /**
    * @description

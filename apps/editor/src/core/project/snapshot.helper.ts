@@ -14,7 +14,8 @@ import { createProject } from "./project.helper.ts";
 /**
  * @description
  * Make the project of what a window has of it now: the document, and beside it what is hidden and locked,
- * the target screen, the camera, what the screen shows behind the TextDraws, the custom models, how the project is exported,
+ * the target screen, the camera, what the screen shows behind the TextDraws, the color what a player points at takes, the custom models,
+ * how the project is exported,
  * and the text it is written as.
  * It is what is kept in the browser and saved to a file.
  *
@@ -24,7 +25,7 @@ import { createProject } from "./project.helper.ts";
 export function snapshotProject(aside: TNullable<ITabWork> = null): IProject {
   // The text of the one being edited is brought to its document in the stores, before anything is read from them.
   const sheet = readKeptText(aside);
-  const { customs: { customs }, document: { history, hidden, locked }, exported: { settings }, view: { screen, camera, background } } = aside ?? readWork();
+  const { customs: { customs }, document: { history, hidden, locked }, exported: { settings }, view: { screen, camera, background, hoverColor } } = aside ?? readWork();
 
   return createProject(history.present.state, {
     hidden,
@@ -32,6 +33,7 @@ export function snapshotProject(aside: TNullable<ITabWork> = null): IProject {
     screen,
     camera,
     background,
+    hoverColor,
     customs,
     export: settings,
     sheet,
