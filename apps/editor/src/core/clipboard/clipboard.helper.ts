@@ -63,6 +63,12 @@ interface ICopied {
 
 /**
  * @description
+ * The keys every browser pastes with by itself
+ */
+const PASTE_KEYS: IShortcut = { mod: true, alt: false, shift: false, key: "v" };
+
+/**
+ * @description
  * What was copied last in this tab, which is what is pasted when the browser does not hand over its clipboard, or null when nothing was
  */
 let copied: TNullable<ICopied> = null;
