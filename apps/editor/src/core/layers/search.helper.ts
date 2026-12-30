@@ -7,10 +7,11 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { foldText } from "../command-menu/match.helper.ts";
-import { LAYER_CLICK_WORDS, LAYER_GROUP_WORDS, LAYER_KIND_WORDS, LAYER_LIST, LAYER_MODEL_WORDS, LAYER_WORD_LENGTH } from "../consts/layer-search.const.ts";
+import { LAYER_CLICK_WORDS, LAYER_GROUP_WORDS, LAYER_KIND_WORDS, LAYER_LIST, LAYER_MODEL_WORDS, LAYER_PREFAB_WORDS, LAYER_WORD_LENGTH } from "../consts/layer-search.const.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { getGroupTitle } from "../group/name.helper.ts";
 import { isCustomSkinNumber, isObjectNumber, isVehicleNumber } from "../model/number.helper.ts";
+import { findPrefab } from "../prefab/follow.helper.ts";
 import { toModelNumber } from "../preview/command.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { getLayerPreview } from "./preview.helper.ts";
@@ -75,7 +76,8 @@ function isWordFor(typed: string, known: string): boolean {
  * @description
  * Find what the list of layers shows while something is searched for: the TextDraws that have every word of it in their name
  * or in what their row says after it, whatever the size and the accents of the letters, or that go by it, as a sprite goes by "picture"
- * and one that players can click by "click". A group is found by its name, and as a group. What is in it is found by itself.
+ * and one that players can click by "click". A group is found by its name, and as a group, and a copy of a prefab by the name of that too, and as a prefab.
+ * What is in it is found by itself.
  *
  * @param document - The document
  * @param search - What is searched for
@@ -96,7 +98,13 @@ export function findLayers(document: Pick<IDocument, "groups" | "textdraws">, se
 
   return {
     textdraws: new Set(document.textdraws.filter(textdraw => isFound(`${textdraw.name} ${getLayerPreview(textdraw)}`, () => listWords(textdraw))).map(textdraw => textdraw.id)),
-    groups: new Set(document.groups.filter(group => isFound(getGroupTitle(group), () => LAYER_GROUP_WORDS)).map(group => group.id)),
+    groups: new Set(document.groups.filter((group) => {
+      const prefab = findPrefab(group.copy);
+
+      return prefab === null
+        ? isFound(getGroupTitle(group), () => LAYER_GROUP_WORDS)
+        : isFound(`${getGroupTitle(group)} ${prefab.document.name}`, () => [...LAYER_GROUP_WORDS, ...LAYER_PREFAB_WORDS]);
+    }).map(group => group.id)),
   };
 }
 

@@ -4,6 +4,7 @@ import { useId } from "react";
 import { noteCanvasMenu, openCanvasMenu } from "../../../core/tool/menu.helper.ts";
 import { holdMenu } from "../../../core/utils/menu.ts";
 import { useCanvas } from "../../../hooks/canvas.hook.ts";
+import PrefabNotice from "../../prefabs/prefab-notice/PrefabNotice.tsx";
 import { ContextMenu, ContextMenuTrigger } from "../../ui/context-menu.tsx";
 import CanvasDescription from "../canvas-description/CanvasDescription.tsx";
 import CanvasMenu from "../canvas-menu/CanvasMenu.tsx";
@@ -52,7 +53,11 @@ function Stage(): JSX.Element {
       </ContextMenu>
 
       <CanvasDescription id={id} />
-      <StageNotice />
+
+      <div className="pointer-events-none absolute inset-x-0 top-8 z-10 flex flex-col items-center gap-2 px-3 low:px-1">
+        <StageNotice />
+        <PrefabNotice />
+      </div>
     </main>
   );
 }
