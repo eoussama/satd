@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import type { TNullable } from "@eoussama/core";
 import type { ISheetChange, ISheetRange, TSheetProblemCode, TSheetProperty, TSheetScalar, TSheetValueKind } from "@satd/dsl";
-import type { ICopy, IDocument, IGroup, ITextDraw, TColor, TSeverity } from "@satd/model";
+import type { IDocument, IGroup, ITextDraw, TColor, TSeverity } from "@satd/model";
 
 import type { ICodeSpan } from "./code.type.ts";
 
@@ -61,25 +61,6 @@ export interface ISheetPlace extends ISheetRange {
    * as in "position 1". The text says nothing of them: see "What a line that cannot be read says" in reading.helper.ts.
    */
   readonly unsaid: ReadonlyArray<string>;
-
-  /**
-   * @description
-   * Whether it says which part of a prefab it is where that means nothing, as outside every copy. It is left out for one that does not.
-   */
-  readonly isLoose?: true;
-}
-
-/**
- * @description
- * A declaration of a group of the text
- */
-export interface ISheetLine extends ISheetRange {
-
-  /**
-   * @description
-   * The property it sets, or null when its name is that of none
-   */
-  readonly property: TNullable<TSheetProperty>;
 }
 
 /**
@@ -132,21 +113,9 @@ export interface ISheetCluster extends ISheetRange {
 
   /**
    * @description
-   * Where its declarations stand: its origin, what its rules share and what it says of the prefab it is a copy of
+   * Where its declarations stand: its origin and what its rules share
    */
-  readonly declarations: ReadonlyArray<ISheetLine>;
-
-  /**
-   * @description
-   * What it says of the prefab it is a copy of, left out where that is nothing
-   */
-  readonly copy?: ICopy;
-
-  /**
-   * @description
-   * Which part of the prefab it says it is, in the copy it stands in, left out where it says none
-   */
-  readonly part?: string;
+  readonly declarations: ReadonlyArray<ISheetRange>;
 }
 
 /**

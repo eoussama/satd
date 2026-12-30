@@ -10,7 +10,6 @@ import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { openScriptFile } from "../import/source.helper.ts";
-import { listPlain } from "../prefab/plain.helper.ts";
 import { duplicateProject, removeProject, switchProject } from "../project/manage.helper.ts";
 import { formatAge, formatCount } from "../project/time.helper.ts";
 import { exportSettings, importSettings, resetSettings, resetShortcuts } from "../settings/file.helper.ts";
@@ -60,8 +59,8 @@ async function importScript(): Promise<void> {
  * What is done with the project that is open, beside what has a command
  */
 export const PROJECT_ITEMS: ReadonlyArray<IMenuItem> = [
-  { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: "Duplicate the project", place: "File menu", words: "copy, clone, prefab", run: () => void duplicateProject() },
-  { id: "project:delete", group: EMenuGroup.COMMANDS, title: "Delete the project", place: "File menu", words: "remove, erase, trash, prefab", run: () => void removeProject() },
+  { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: "Duplicate the project", place: "File menu", words: "copy, clone", run: () => void duplicateProject() },
+  { id: "project:delete", group: EMenuGroup.COMMANDS, title: "Delete the project", place: "File menu", words: "remove, erase, trash", run: () => void removeProject() },
   { id: "project:script", group: EMenuGroup.COMMANDS, title: "Import a script file…", place: "Import from Pawn", words: "open script, pwn, inc, read code", run: () => void importScript() },
 ];
 
@@ -119,7 +118,7 @@ export const listProjectItems: () => ReadonlyArray<IMenuItem> = remember(
   () => {
     const open = new Set(useTabsStore.getState().tabs.map(tab => tab.id));
     const now = Date.now();
-    const others = listPlain(useProjectStore.getState().projects).filter(project => !open.has(project.id));
+    const others = useProjectStore.getState().projects.filter(project => !open.has(project.id));
 
     return [...listOpenItems(), ...others.map(project => toProjectItem(project.id, project.name, `${formatCount(project.count)}, ${formatAge(project.updatedAt, now)}`, false))];
   },

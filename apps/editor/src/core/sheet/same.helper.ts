@@ -4,34 +4,19 @@ import type { ITextDraw } from "@satd/model";
 
 /**
  * @description
- * Check if two TextDraws have the same value in every field, their ids, their names and what they are of a prefab included
+ * Check if two TextDraws have the same value in every field, their ids and their names included
  *
  * @param first - A TextDraw
  * @param second - Another TextDraw
  * @returns True if nothing tells one from the other, false otherwise
  */
 export function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
-  return first === second || (first.id === second.id && first.name === second.name && first.group === second.group && isSamePart(first, second) && isAlike(first, second));
+  return first === second || (first.id === second.id && first.name === second.name && first.group === second.group && isAlike(first, second));
 }
 
 /**
  * @description
- * Check if two TextDraws are the same part of a prefab, with the same of them their own
- *
- * @param first - A TextDraw
- * @param second - Another TextDraw
- * @returns True if they are, or neither is a part of any, false otherwise
- */
-export function isSamePart(first: ITextDraw, second: ITextDraw): boolean {
-  const [own, other] = [first.own ?? [], second.own ?? []];
-
-  return first.part === second.part && own.length === other.length && own.every((field, index) => field === other[index]);
-}
-
-/**
- * @description
- * Check if two TextDraws have the same value in every field but what they are told apart by, their ids and their names, the group they are in
- * and what they are of a prefab
+ * Check if two TextDraws have the same value in every field but what they are told apart by, their ids and their names, and the group they are in
  *
  * @param first - A TextDraw
  * @param second - Another TextDraw

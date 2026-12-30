@@ -1,12 +1,13 @@
 import type { TPawnTarget } from "@satd/pawn";
 
 import type { IChoice } from "../types/choice.type.ts";
+import type { ICopy } from "../types/copy.type.ts";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
-import { copyTextLater } from "../clipboard/text.helper.ts";
+import { copyMade } from "../clipboard/text.helper.ts";
 import { PAWN_FILE } from "../consts/file.const.ts";
 import { WRITER_PART } from "../consts/part.const.ts";
 import { TARGET_CHOICES } from "../consts/pawn-options.const.ts";
@@ -58,13 +59,14 @@ function copyFor(project: string, target: IChoice<TPawnTarget>): void {
  * @returns A promise that settles once the clipboard has it, or the user was told that it does not
  */
 export async function copyScript(): Promise<void> {
-  return copyTextLater(async () => {
-    const writer = await askForPart(WRITER_PART, WRITER);
-
-    if (writer === null) {
-      return null;
-    }
-
+  /**
+   * @description
+   * Write the code as everything is now
+   *
+   * @param writer - What writes it
+   * @returns The code, and what is said once the clipboard has it
+   */
+  const write = (writer: typeof import("./live.helper.ts")): ICopy => {
     const { code, textdraws } = writer.readScript();
     const { target } = useExportStore.getState().settings.pawn;
     const { id } = useProjectStore.getState();
@@ -76,7 +78,11 @@ export async function copyScript(): Promise<void> {
       said: `Copied the code of ${formatCount(textdraws.length)} for ${server?.label ?? target}`,
       action: other === undefined ? undefined : { label: `Copy for ${other.label}`, run: () => copyFor(id, other) },
     };
-  });
+  };
+
+  const writer = WRITER_PART.get();
+
+  return copyMade(() => writer !== null ? write(writer) : askForPart(WRITER_PART, WRITER).then(loaded => loaded === null ? null : write(loaded)));
 }
 
 /**

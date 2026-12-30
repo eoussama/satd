@@ -16,14 +16,14 @@ describe("what a shortcut can go by", () => {
     editNest("a", { Card: ["b", { Buttons: ["c"] }] });
   });
 
-  it("should be that a group is selected, whatever is selected beside it", () => {
+  it("should be that groups are selected and nothing else is", () => {
     selectUnits([toGroupUnit("Card")]);
 
     expect(readContexts()).toEqual([GROUPS]);
 
     selectUnits([toGroupUnit("Card"), toTextDrawUnit("a")]);
 
-    expect(readContexts()).toEqual([GROUPS]);
+    expect(readContexts()).toEqual([]);
   });
 
   it("should be that something in a group is", () => {

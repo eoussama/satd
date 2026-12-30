@@ -1,11 +1,9 @@
-import type { TNullable } from "@eoussama/core";
-
 import type { ISheetChange, ISheetDeclaration, ISheetGroup, ISheetOutline, ISheetRange, ISheetRemoval, ISheetRule, ISheetSlot } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 
 import { ESheetTokenKind } from "../enums/index.ts";
-import { findLineEnd, findLineStart, findPreviousLine, getIndent, getIndentUnit, getLineEnding, isBlank, skipLineEnding } from "./line.helper.ts";
+import { findLineEnd, findLineStart, findPreviousLine, getIndent, getIndentUnit, isBlank, skipLineEnding } from "./line.helper.ts";
 import { tokenizeSheet } from "./token.helper.ts";
 
 
@@ -309,28 +307,4 @@ export function removeSheetDeclaration(source: string, declaration: ISheetDeclar
   return isBlank(after)
     ? { start: declaration.start - leading, end: lineEnd, text: "" }
     : { start: declaration.start, end: declaration.end + trailing, text: "" };
-}
-
-/**
- * @description
- * Work out where to write declarations that are to be the first of a rule or of a group: right after what stands before them there, or after the brace.
- * They go on lines of their own, but for a block that goes on behind its brace on the same line.
- *
- * @param source - The text of the sheet
- * @param block - The rule or the group
- * @param after - The declaration they go after, or null when they are the first
- * @param added - The declarations to write, each with its semicolon
- * @param unit - What the sheet indents by
- * @returns What to put into the text
- */
-export function insertSheetLead(source: string, block: Pick<ISheetRule, "open" | "start">, after: TNullable<ISheetRange>, added: ReadonlyArray<string>, unit: string): ISheetChange {
-  const start = after?.end ?? block.open + 1;
-  const lineEnd = findLineEnd(source, start);
-  const indent = `${getIndent(source, block.start)}${unit}`;
-
-  if (isFree(source.slice(start, lineEnd))) {
-    return { start: lineEnd, end: lineEnd, text: added.map(declaration => `${getLineEnding(source)}${indent}${declaration}`).join("") };
-  }
-
-  return { start, end: start, text: `${after === null || source.charAt(start - 1) === ";" ? "" : ";"} ${added.join(" ")}` };
 }

@@ -34,9 +34,9 @@ export interface IFileKind {
 
   /**
    * @description
-   * The other kinds of file that are opened where one of this kind is, if any. None is saved as one of them there.
+   * The other kind of file that is opened where one of this kind is, if any. None is saved as it there.
    */
-  readonly also?: ReadonlyArray<IFileKind>;
+  readonly also?: IFileKind;
 }
 
 /**

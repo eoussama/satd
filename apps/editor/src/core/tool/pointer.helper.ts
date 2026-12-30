@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IGuide, TAxis, THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
-import type { TToolKind } from "../enums/tool-kind.enum.ts";
+import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import type { ISelected } from "../types/selected.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
@@ -21,10 +21,9 @@ import { useViewStore } from "../../state/view.state.ts";
 import { runCommand } from "../commands/command.helper.ts";
 import { GUIDE_REACH, GUIDE_TOUCH_REACH, RULER_TOUCH_SLACK } from "../consts/guide.const.ts";
 import { DRAG_SLOP, HANDLE_REACH, HANDLE_TOUCH_REACH, SECOND_CLICK_TIME } from "../consts/stage.const.ts";
-import { DRAW_CURSOR } from "../consts/tool.const.ts";
 import { isSameSelection } from "../document/selection.helper.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { EToolKind } from "../enums/tool-kind.enum.ts";
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { findInside, toThings, withAdded } from "../group/reach.helper.ts";
 import { getSelectedUnits, readUnitText, selectUnits, toUnitText } from "../group/unit.helper.ts";
 import { readGuideList } from "../guide/change.helper.ts";
@@ -34,13 +33,13 @@ import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helpe
 import { isMainHeld, isMainPress } from "../utils/press.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
 import { readViewMode } from "../view/mode.helper.ts";
+import { createDrawDrag, DRAW_CURSOR, placeTextDraw } from "./draw-drag.helper.ts";
 import { createEdgePan } from "./edge-pan.helper.ts";
 import { createGuideDrag, GUIDE_CURSORS } from "./guide-drag.helper.ts";
 import { findGuideAt } from "./guide-pick.helper.ts";
 import { createMarqueeDrag } from "./marquee-drag.helper.ts";
 import { createMoveDrag } from "./move-drag.helper.ts";
 import { isSamePlace, isSecondClick, pickOnClick, pickOnPress } from "./pick.helper.ts";
-import { createPutDrag, putDrawn } from "./put.helper.ts";
 import { createResizeDrag } from "./resize-drag.helper.ts";
 import { createScaleDrag } from "./scale-drag.helper.ts";
 import { findStack } from "./stack.helper.ts";
@@ -98,9 +97,9 @@ interface IPress {
 
   /**
    * @description
-   * What it draws or puts on the canvas, or null when no tool was taken up that does
+   * The kind of TextDraw it draws, or null when no tool was taken up that draws
    */
-  readonly draws: TNullable<TToolKind>;
+  readonly draws: TNullable<TTextDrawKind>;
 
   /**
    * @description
@@ -221,14 +220,14 @@ function findOver(place: IPoint, isTouch: boolean, adds: boolean): Pick<IPress, 
 
 /**
  * @description
- * Go on from something that was drawn or put there: the tool is put down, as it does that once, and a text takes what is typed next as its own
+ * Go on from something that was drawn: the tool is put down, as it draws one TextDraw, and a text takes what is typed next as its own
  *
- * @param kind - What was drawn or put there, which is selected
+ * @param kind - The kind of TextDraw that was drawn, which is selected
  */
-export function finishDrawing(kind: TToolKind): void {
+export function finishDrawing(kind: TTextDrawKind): void {
   useToolStore.getState().take(null);
 
-  if (kind === EToolKind.TEXT) {
+  if (kind === ETextDrawKind.TEXT) {
     runCommand(ECommand.EDIT_CONTENT);
   }
 }
@@ -238,7 +237,7 @@ export function finishDrawing(kind: TToolKind): void {
  * Make the canvas a place to work on: selecting, moving, resizing and drawing with the pointer.
  * Every handler changes a store and nothing else, so what is drawn follows on the next frame.
  *
- * - While a tool is taken up that draws, a drag draws a TextDraw over whatever is there, and a click puts one of the usual size there. A prefab is put there by either.
+ * - While a tool is taken up that draws, a drag draws a TextDraw over whatever is there, and a click puts one of the usual size there.
  *   The tool is put down with that, and a drag that is given up leaves it taken up.
  * - A click selects the TextDraw on top, and a click on nothing selects nothing. With Shift, Control or Command it adds
  *   the TextDraw or takes it out. A second click right after it in the same place, with nothing in between, reaches the TextDraw below,
@@ -483,13 +482,15 @@ export function attachPointer(container: HTMLElement): () => void {
       return createGuideDrag(from.point, from.guide?.axis ?? from.ruler ?? EAxis.X, from.guide);
     }
 
-    const begun = from.draws !== null
-      ? createPutDrag(from.point, from.draws)
-      : from.handle !== null
-        ? createResizeDrag(from.point, from.handle) ?? createScaleDrag(from.point, from.handle)
-        : from.pick.found === null
-          ? createMarqueeDrag(from.point, from.previous)
-          : createMoveDrag(from.point, from.stack.find(id => toThings([id], false)[0] === from.pick.found) ?? from.stack[0] ?? "");
+    if (from.draws !== null) {
+      return createDrawDrag(from.point, from.draws);
+    }
+
+    const begun = from.handle !== null
+      ? createResizeDrag(from.point, from.handle) ?? createScaleDrag(from.point, from.handle)
+      : from.pick.found === null
+        ? createMarqueeDrag(from.point, from.previous)
+        : createMoveDrag(from.point, from.stack.find(id => toThings([id], false)[0] === from.pick.found) ?? from.stack[0] ?? "");
 
     if (begun === null) {
       hold(null);
@@ -616,7 +617,7 @@ export function attachPointer(container: HTMLElement): () => void {
     guided = null;
 
     if (from.draws !== null) {
-      putDrawn(from.point, from.draws, keys.mod);
+      placeTextDraw(from.point, from.draws, keys.mod);
       finishDrawing(from.draws);
 
       return;

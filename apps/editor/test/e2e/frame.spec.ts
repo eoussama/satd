@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { openText } from "./helpers/code.helper.ts";
-import { addTextDraw } from "./helpers/document.helper.ts";
+import { addTextDraw, tool } from "./helpers/document.helper.ts";
 import { openEditor, pickFromMenu, renameDocument } from "./helpers/project.helper.ts";
 
 
@@ -99,6 +99,14 @@ test.describe("the frame of the editor", () => {
     });
   }
 
+  test("has every control of its bars and its toolbox on whole pixels, and the button that is filled as tall as the outlined one beside it", async ({ page }) => {
+    // One between two pixels has its icon and its edges blurred on a screen that is not a sharp one.
+    expect(await page.evaluate(`[...document.querySelectorAll("[data-area=top-bar] button, [data-area=stage-bar] button, [data-area=stage-bar] input")].filter(element => element.getBoundingClientRect().y % 1 !== 0).map(element => element.textContent)`)).toEqual([]);
+    expect(await page.evaluate(`[...document.querySelectorAll("[data-tool]")].map(element => element.getBoundingClientRect()).filter(({ x, y }) => x % 1 !== 0 || y % 1 !== 0).length`)).toBe(0);
+    await expect(page.getByRole("button", { name: "Export", exact: true })).toHaveCSS("background-clip", "border-box");
+    await expect(tool(page, "Select")).toHaveCSS("background-clip", "border-box");
+  });
+
   test("has all of it at hand in a window zoomed to four times its size, where the top bar scrolls", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 256 });
 
@@ -163,9 +171,30 @@ test.describe("the frame of the editor", () => {
     expect((await code.boundingBox())!.width).toBe(440);
   });
 
+  test("keeps the menu that a slow right click opens, on a tab, on the canvas and in the list of layers", async ({ page }) => {
+    await addTextDraw(page, "Box");
+
+    for (const place of [page.locator("[data-tab]"), page.getByRole("application", { name: "Canvas" }), page.getByRole("tree", { name: "Layers" }).getByRole("treeitem")]) {
+      await place.first().click({ button: "right", delay: 800 });
+      await expect(page.getByRole("menuitem", { name: /^Duplicate/ })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+    }
+  });
+
+  test("has what is typed take the place of all a field holds once it is clicked", async ({ page }) => {
+    for (const [field, typed, shown] of [[page.getByRole("textbox", { name: "Zoom" }), "150", "150%"], [page.getByRole("spinbutton", { name: "Width" }), "1280", "1280"]] as const) {
+      await field.click();
+      await page.keyboard.type(typed);
+      await page.keyboard.press("Enter");
+      await expect(field).toHaveValue(shown);
+    }
+  });
+
   test("has everything its menus had before", async ({ page }) => {
     const read = async (menu: string): Promise<Array<string>> => {
       await page.getByRole("banner").getByRole("button", { name: menu, exact: true }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
 
       const items = await page.getByRole("menu").locator("[role^=menuitem]").allTextContents();
 
@@ -176,7 +205,7 @@ test.describe("the frame of the editor", () => {
     };
 
     expect(await read("File")).toEqual(["New project", "Open file…", "Save file", "Save file as…", "Import from Pawn…", "Open recent", "Reopen closed project", "Rename project", "Duplicate project", "Close project", "Delete project", "Support SATD"]);
-    expect(await read("Edit")).toEqual(["Cut", "Copy", "Paste", "Duplicate", "Delete", "Select all", "Deselect all", "Find a layer", "Edit content", "Rename", "Group", "Ungroup", "Make a prefab", "Order", "Align", "Flip", "Make per-player", "Hide", "Lock"]);
+    expect(await read("Edit")).toEqual(["Cut", "Copy", "Paste", "Duplicate", "Delete", "Select all", "Deselect all", "Find a layer", "Edit content", "Rename", "Group", "Ungroup", "Order", "Align", "Flip", "Make per-player", "Hide", "Lock"]);
     expect(await read("View")).toEqual(["Preview", "Game", "Outline", "Game files", "Grid", "Rulers", "Guides", "Snapping", "Grid size", "New horizontal guide…", "New vertical guide…", "Remove all guides", "Layers", "Properties", "Text", "Pawn code", "HUD", "Theme", "Command menu…"]);
     expect(await read("Export")).toEqual(["Copy the Pawn code", "Export to Pawn…", "Export as a picture…", "Save as text…", "Copy guide for AI chats"]);
   });

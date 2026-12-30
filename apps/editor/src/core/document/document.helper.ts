@@ -1,15 +1,14 @@
-import type { TNullable } from "@eoussama/core";
 import type { IDocument, IGroup, ITextDraw, IVector2, TMember } from "@satd/model";
 
 import type { IDuplication } from "../types/duplication.type.ts";
 
 import { toDerivedId } from "@satd/dsl";
-import { changeInside, EMemberKind, listMemberTextDraws, moveTextDraw, settleGroups, toMembers, withMembers } from "@satd/model";
-import { readParts, shiftCopies } from "@satd/prefab";
+import { EMemberKind, listMemberTextDraws, settleGroups, toMembers, withMembers } from "@satd/model";
 import { DUPLICATE_OFFSET } from "../consts/document.const.ts";
-import { findFreeCopyName } from "../group/name.helper.ts";
+import { findFreeGroupName } from "../group/name.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
 import { findFreeName } from "../textdraw/name.helper.ts";
+import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
 import { listIds } from "./id.helper.ts";
 
 
@@ -39,49 +38,34 @@ export function renameDocument(document: IDocument, name: string): IDocument {
 
 /**
  * @description
- * Put something over what stands in a group of a document, or over everything of it
- *
- * @param document - The document
- * @param group - The id of the group, or null for outside of every group
- * @param added - What is put there: TextDraws, and the groups they come in
- * @returns The document with it
- */
-function putOnTop(document: IDocument, group: TNullable<string>, added: Pick<IDocument, "groups" | "textdraws">): IDocument {
-  return withMembers(document, changeInside(toMembers(document), group, inside => [...inside, ...toMembers(added)]));
-}
-
-/**
- * @description
  * Add a TextDraw to a document, after the ones it has, so that it is the last a script creates
- * and the game draws it over the others of its scope. One that goes into a group is over what is in that.
+ * and the game draws it over the others of its scope
  *
  * @param document - The document to add to
  * @param textdraw - The TextDraw to add, with an id and a name no TextDraw of the document has
- * @param group - The id of the group it goes into, or null for none, which it is unless given
- * @returns The document with the TextDraw at its end, or at that of the group
+ * @returns The document with the TextDraw at its end
  */
-export function addTextDraw(document: IDocument, textdraw: ITextDraw, group: TNullable<string> = null): IDocument {
-  return group === null ? { ...document, textdraws: [...document.textdraws, textdraw] } : putOnTop(document, group, { groups: [], textdraws: [textdraw] });
+export function addTextDraw(document: IDocument, textdraw: ITextDraw): IDocument {
+  return { ...document, textdraws: [...document.textdraws, textdraw] };
 }
 
 /**
  * @description
- * Name some groups as they come into a document that has others, each with the id its name gives there. What makes one a copy of a prefab, or a part of one, comes along.
+ * Name some groups as they come into a document that has others, each with the id its name gives there
  *
  * @param document - The document
  * @param groups - The groups, one before those in it
- * @param toName - Makes the name of each, from the names that are taken by then and what it is
+ * @param toName - Makes the name of each, from the names that are taken by then and its own
  * @returns For each group, by its id, what it is in the document
  */
-function nameGroups(document: IDocument, groups: ReadonlyArray<IGroup>, toName: (taken: ReadonlySet<string>, group: IGroup) => string): ReadonlyMap<string, IGroup> {
+function nameGroups(document: IDocument, groups: ReadonlyArray<IGroup>, toName: (taken: ReadonlySet<string>, name: string) => string): ReadonlyMap<string, IGroup> {
   const names = new Set(document.groups.map(group => group.name));
   const ids = new Set(document.groups.map(group => group.id));
   const named = new Map<string, IGroup>();
 
-  for (const member of groups) {
-    const { group, id, name: _name, ...rest } = member;
-    const next = { name: toName(names, member), group: group === null ? null : named.get(group)?.id ?? null };
-    const added = { ...next, id: toDerivedId(next.name, ids), ...rest };
+  for (const { group, id, name } of groups) {
+    const next = { name: toName(names, name), group: group === null ? null : named.get(group)?.id ?? null };
+    const added = { ...next, id: toDerivedId(next.name, ids) };
 
     names.add(added.name);
     ids.add(added.id);
@@ -95,19 +79,18 @@ function nameGroups(document: IDocument, groups: ReadonlyArray<IGroup>, toName: 
  * @description
  * Add TextDraws from elsewhere to a document, over the others of their scope and in the order they have, with the groups they are in.
  * A name is kept unless the document has it already, as it does when what was copied is put back beside it,
- * and each has the id its name gives. They are in no group of the document, but in those that come with them, unless they are to go into one.
+ * and each has the id its name gives. They are in no group of the document, but in those that come with them.
  *
  * @param document - The document
  * @param textdraws - The TextDraws, where they go
  * @param groups - The groups they are in, one before those in it, none unless given
- * @param into - The id of the group of the document they go into, or null for none, which it is unless given
- * @returns The document with them, the id each was given, in the order they were given in, and the ids of the groups that are in no other of those that came with them
+ * @returns The document with them, the id each was given, in the order they were given in, and the ids of the groups that are in no other
  */
-export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<ITextDraw>, groups: ReadonlyArray<IGroup> = [], into: TNullable<string> = null): readonly [document: IDocument, ids: ReadonlyArray<string>, groups: ReadonlyArray<string>] {
+export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<ITextDraw>, groups: ReadonlyArray<IGroup> = []): readonly [document: IDocument, ids: ReadonlyArray<string>, groups: ReadonlyArray<string>] {
   const names = new Set(document.textdraws.map(textdraw => textdraw.name));
   const ids = listIds(document);
   const skips = new Map<string, number>();
-  const named = nameGroups(document, groups, (taken, group) => taken.has(group.name) ? findFreeCopyName(taken, group) : group.name);
+  const named = nameGroups(document, groups, (taken, name) => taken.has(name) ? findFreeGroupName(taken, name) : name);
   const added = textdraws.map((textdraw) => {
     const name = names.has(textdraw.name) ? findFreeName(names, textdraw.name, skips) : textdraw.name;
     const id = toDerivedId(name, ids);
@@ -117,7 +100,7 @@ export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<IT
 
     return { ...textdraw, id, name, group: textdraw.group === null ? null : named.get(textdraw.group)?.id ?? null };
   });
-  const next = putOnTop(document, into, { textdraws: added, groups: [...named.values()] });
+  const next = settleGroups({ ...document, textdraws: [...document.textdraws, ...added], groups: [...document.groups, ...named.values()] });
 
   return [next, added.map(textdraw => textdraw.id), [...named.values()].filter(group => group.group === null).map(group => group.id)];
 }
@@ -161,8 +144,7 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
 
   const copies = new Map(originals.map((textdraw) => {
     const name = findFreeName(names, textdraw.name, skips);
-    // Which group it is in is said by where it is put. A group that is copied as one has it as the part of a prefab it is.
-    const copy = { ...moveTextDraw(textdraw, offset), id: toDerivedId(name, taken), name, group: null };
+    const copy = { ...moveTextDraw(textdraw, offset), id: toDerivedId(name, taken), name };
 
     names.add(name);
     taken.add(copy.id);
@@ -207,14 +189,7 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
 
   listCopied(members, false);
 
-  const parts = readParts(document);
-  const moved = shiftCopies(found, offset).map((group) => {
-    // What stays behind of a copy of a prefab, as what is hidden, was taken out of the copy that is made of it.
-    const missing = Array.from(parts.get(group.id)?.textdraws ?? []).filter(([, { id }]) => !duplicated.has(id)).map(([part]) => part);
-
-    return missing.length === 0 || group.copy === undefined ? group : { ...group, copy: { ...group.copy, without: [...group.copy.without, ...missing] } };
-  });
-  const named = nameGroups(document, moved, findFreeCopyName);
+  const named = nameGroups(document, found, (used, name) => findFreeGroupName(used, name));
 
   /**
    * @description

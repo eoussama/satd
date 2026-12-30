@@ -11,14 +11,3 @@ export function createId(): string {
 
   return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
 }
-
-/**
- * @description
- * Make an id for a new prefab. It stands in the text of every document that has a copy of it, so it is a short one: 12 hexadecimal digits drawn at random,
- * of which a person would have to share millions for two to be the same.
- *
- * @returns The id
- */
-export function createPrefabId(): string {
-  return createId().slice(0, 12);
-}

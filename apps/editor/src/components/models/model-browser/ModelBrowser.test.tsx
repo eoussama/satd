@@ -140,6 +140,15 @@ describe("the models to pick from", () => {
     expect(onPick.mock.calls).toEqual([[446], [41]]);
   });
 
+  it("should leave to an input method the Enter that ends what it composes, which Safari tells of once that is over", () => {
+    browse();
+    search("squalo");
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter", isComposing: true });
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter", keyCode: 229 });
+
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
   it("should let a number be picked that nothing names, and none a TextDraw cannot hold", () => {
     browse();
     search("32000");

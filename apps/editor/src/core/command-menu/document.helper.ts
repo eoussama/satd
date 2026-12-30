@@ -133,7 +133,7 @@ export const listGroupItems: () => ReadonlyArray<IMenuItem> = remember(
         title,
         group: EMenuGroup.GROUPS,
         value: getGroupPreview(listGroupTextDraws(state, [group.id]).length),
-        mark: { kind: EMenuMark.GROUP, copy: group.copy },
+        mark: { kind: EMenuMark.GROUP },
         noted: "list:groups",
         run: () => goToGroup(group.id),
         said: () => `Selected ${title}`,

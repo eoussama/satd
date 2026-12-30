@@ -12,8 +12,8 @@ import Stage from "../stage/Stage.tsx";
 
 /**
  * @description
- * What lies between the panels: the stage with the toolbox at its left edge, over it the bar with the tabs of the open projects, and at its right the code while that is open.
- * All of it is what the tab that is on shows, and is said to be. It is the same for every tab, which each project is put on as it is gone to.
+ * What lies between the panels: the toolbox, as tall as they are, and beside it the bar with the tabs of the open projects over the stage, which has the code at its right while that is open.
+ * What is under the bar is what the tab that is on shows, and is said to be. It is the same for every tab, which each project is put on as it is gone to.
  *
  * @returns The rendered area
  */
@@ -22,13 +22,18 @@ function ProjectArea(): JSX.Element {
   const isAway = useProjectStore(state => state.away !== null);
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <StageBar />
-
-      <div id={TAB_PANEL_ID} role="tabpanel" aria-labelledby={toTabId(id)} inert={isAway} className="flex min-h-0 min-w-0 flex-1">
+    <div className="flex min-w-0 flex-1">
+      <div inert={isAway} className="contents">
         <ToolBox />
-        <Stage />
-        <SheetPanel />
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <StageBar />
+
+        <div id={TAB_PANEL_ID} role="tabpanel" aria-labelledby={toTabId(id)} inert={isAway} className="flex min-h-0 min-w-0 flex-1">
+          <Stage />
+          <SheetPanel />
+        </div>
       </div>
     </div>
   );

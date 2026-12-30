@@ -1,11 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
-import { makePrefab } from "../../test/prefabs.ts";
 import { SHEET_MAX_LENGTH } from "../consts/sheet.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
-import { serializePrefabs } from "../prefab/file.helper.ts";
 import * as engines from "./engine.helper.ts";
 import { isSheetFile, nameByText, readSheetFile, showText, takeSheetText } from "./open.helper.ts";
 
@@ -42,8 +40,6 @@ describe("a file of text", () => {
 
     expect((await nameByText(new File(["a { text: \"a\"; }"], "message.txt"))).name).toBe("message.tds");
     expect((await nameByText(new File(["Buy milk"], "message.txt"))).name).toBe("message.txt");
-    expect((await nameByText(new File([serializePrefabs([makePrefab()])], "message.txt"))).name).toBe("message.tdp");
-    expect((await nameByText(new File([serializePrefabs([makePrefab()])], "Card.tdp.txt"))).name).toBe("Card.tdp");
     vi.restoreAllMocks();
   });
 

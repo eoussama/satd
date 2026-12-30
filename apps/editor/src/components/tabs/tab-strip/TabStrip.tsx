@@ -12,7 +12,7 @@ import { ESide } from "../../../core/enums/side.enum.ts";
 import { canCloseTab, closeTab } from "../../../core/tabs/closing.helper.ts";
 import { dragTab } from "../../../core/tabs/drag.helper.ts";
 import { goToTab } from "../../../core/tabs/going.helper.ts";
-import { isPrefabTab, readTabMark, toTabId, toTabMark } from "../../../core/tabs/mark.helper.ts";
+import { readTabMark, toTabId, toTabMark } from "../../../core/tabs/mark.helper.ts";
 import { closeFocused, findTab, renameTab, revealTab } from "../../../core/tabs/strip.helper.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { isKeyboardWorked } from "../../../core/utils/keyboard.ts";
@@ -59,7 +59,6 @@ function TabStrip(): JSX.Element {
   const renaming = useTabsStore(state => state.renaming);
   const on = useProjectStore(state => state.id);
   const away = useProjectStore(state => state.away);
-  const isPrefab = useProjectStore(state => state.prefab !== null);
   const name = useSettledDocument(state => state.history.present.state.name);
   const { tone } = useSaveReport();
   const place = tabs.findIndex(tab => tab.id === on);
@@ -266,15 +265,12 @@ function TabStrip(): JSX.Element {
 
   /**
    * @description
-   * Hear of a menu being asked for with the mouse or a key, before the menu does. From the keys it is about the tab they are on:
-   * a browser asks for it at an edge of that, which the one beside it can share.
+   * Hear of a menu being asked for with the mouse or a key, before the menu does
    *
    * @param event - What asks for the menu
    */
   const onContextMenu = (event: MouseEvent<HTMLDivElement>): void => {
-    const target = isKeyboardWorked() ? findTab(document.activeElement) ?? event.target : event.target;
-
-    if (!prepareMenu(target, event.clientX, event.clientY)) {
+    if (!prepareMenu(event.target, event.clientX, event.clientY)) {
       event.preventDefault();
       event.stopPropagation();
     }
@@ -412,7 +408,6 @@ function TabStrip(): JSX.Element {
                   id={tab.id}
                   name={tab.id === on ? name : tab.name}
                   mark={tab.id === on ? toTabMark(away, tone) : readTabMark(tab)}
-                  prefab={tab.id === on ? isPrefab : isPrefabTab(tab)}
                   on={tab.id === on}
                   pinned={tab.isPinned}
                   last={index === pinned - 1 && index < tabs.length - 1}

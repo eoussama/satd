@@ -235,42 +235,6 @@ export const ECommand = {
 
   /**
    * @description
-   * Make a prefab of what is selected
-   */
-  MAKE_PREFAB: "edit.make-prefab",
-
-  /**
-   * @description
-   * Open the prefab the selected copy is of
-   */
-  EDIT_PREFAB: "edit.edit-prefab",
-
-  /**
-   * @description
-   * Bring the selected copies up to date with their prefabs
-   */
-  UPDATE_COPY: "edit.update-copy",
-
-  /**
-   * @description
-   * Bring every copy of the document up to date with its prefab
-   */
-  UPDATE_COPIES: "edit.update-copies",
-
-  /**
-   * @description
-   * Have what was changed on the selected copies be as the prefab has it again
-   */
-  PUT_BACK: "edit.put-back",
-
-  /**
-   * @description
-   * Turn the selected copies into plain groups
-   */
-  MAKE_UNIQUE: "edit.make-unique",
-
-  /**
-   * @description
    * Change what the selected TextDraw shows: its text, its texture, its model or the color of its box
    */
   EDIT_CONTENT: "edit.content",
@@ -538,12 +502,6 @@ export const ECommand = {
    * Add a model preview to the document
    */
   NEW_PREVIEW: "document.new-preview",
-
-  /**
-   * @description
-   * Take up the tool that puts a prefab on the canvas
-   */
-  NEW_PREFAB: "document.new-prefab",
 
   /**
    * @description

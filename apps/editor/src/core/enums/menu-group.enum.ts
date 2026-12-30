@@ -78,12 +78,6 @@ export const EMenuGroup = {
 
   /**
    * @description
-   * The prefabs, each to put on the canvas
-   */
-  PREFABS: "prefabs",
-
-  /**
-   * @description
    * The user's own game, and what the browser keeps of it and of the projects
    */
   GAME: "game",

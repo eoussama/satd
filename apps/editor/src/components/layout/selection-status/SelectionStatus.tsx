@@ -51,7 +51,7 @@ function SelectionStatus(): TNullable<JSX.Element> {
     <div className="ml-2 flex min-w-0 items-center gap-3 max-md:hidden">
       {group !== null && (
         <span title="Selection" className="flex min-w-0 items-center gap-1.5 text-foreground">
-          <GroupIcon copy={group.copy} className="size-3.5 shrink-0" />
+          <GroupIcon className="size-3.5 shrink-0" />
           <span className="max-w-32 truncate">{getGroupTitle(group)}</span>
         </span>
       )}

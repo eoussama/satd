@@ -1,4 +1,4 @@
-import type { TToolKind } from "../../enums/tool-kind.enum.ts";
+import type { TTextDrawKind } from "../../enums/textdraw-kind.enum.ts";
 
 
 
@@ -10,7 +10,7 @@ export interface IToolStatusProps {
 
   /**
    * @description
-   * What the tool draws or puts on the canvas
+   * The kind of TextDraw the tool draws
    */
-  kind: TToolKind;
+  kind: TTextDrawKind;
 }

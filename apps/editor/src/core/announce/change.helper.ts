@@ -16,7 +16,6 @@ import { describeGuide, findGuide, getGuideWay } from "../guide/guide.helper.ts"
 import { getGuides } from "../guide/keep.helper.ts";
 import { formatIssueCount, formatSeverity } from "../issues/issue.helper.ts";
 import { getGroupPreview } from "../layers/preview.helper.ts";
-import { sayGroup } from "../prefab/say.helper.ts";
 import { formatNumber } from "../properties/number.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { describeDrawTool } from "../tool/draw-hint.helper.ts";
@@ -311,7 +310,7 @@ function describePicked(after: IMoment, selected: ReadonlyArray<ITextDraw>): str
   const units = getSelectedUnits(after);
 
   if (group !== null) {
-    return `${getGroupTitle(group)} selected, ${sayGroup(group, selected.length)}`;
+    return `${getGroupTitle(group)} selected, group of ${getGroupPreview(selected.length)}`;
   }
 
   if (selected.length === 1) {

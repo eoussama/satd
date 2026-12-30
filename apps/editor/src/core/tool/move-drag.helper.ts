@@ -15,7 +15,6 @@ import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { findMove, shiftTextDraw, shiftTextDraws } from "../move/move.helper.ts";
 import { tidyRect } from "../move/snapping.helper.ts";
-import { settleCopies } from "../prefab/own.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { describeMove } from "./readout.helper.ts";
 import { createSnapping, readMovable, readStep } from "./subject.helper.ts";
@@ -119,8 +118,7 @@ export function createMoveDrag(start: IPoint, leadId: string): TNullable<IToolDr
       if (copying) {
         const { document, copies, groups } = readCopies();
 
-        // The drag began with none of them, so where a copy of a prefab stands is told from where it was made.
-        useDocumentStore.getState().updateGesture(() => settleCopies(document, shiftTextDraws(document, copies, offset)), copies, groups);
+        useDocumentStore.getState().updateGesture(() => shiftTextDraws(document, copies, offset), copies, groups);
       }
       else {
         useDocumentStore.getState().updateGesture(document => shiftTextDraws(document, ids, offset));

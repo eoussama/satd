@@ -3,7 +3,6 @@ import type { JSX, KeyboardEvent } from "react";
 import { Hand, MousePointer2 } from "lucide-react";
 import { DRAW_TOOLS } from "../../../core/consts/tool.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
-import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
 import { revealFocused } from "../../../core/utils/reveal.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
@@ -16,16 +15,15 @@ import ToolPicker from "../tool-picker/ToolPicker.tsx";
 
 /**
  * @description
- * The toolbox, standing at the left edge of the canvas: what selects, the hand, a tool for each kind of TextDraw and one for prefabs, each with the color of its kind.
+ * The toolbox, standing at the left edge of the canvas: what selects, the hand, and a tool for each kind of TextDraw, each with the color of its kind.
  * The one that is taken up is filled: one always is, and what selects is while no other is.
  * To the keyboard it is one stop, at the tool that is taken up, and the arrow keys, Home and End go from tool to tool.
- * In a window too low for all of them it scrolls. What a sprite and a model show, and which prefab is put on the canvas, is picked right beside it.
+ * In a window too low for all of them it scrolls. What a sprite and a model show is picked right beside it.
  *
  * @returns The rendered toolbox
  */
 function ToolBox(): JSX.Element {
-  // The tool for prefabs is not taken up while there is none, and its picker says why.
-  const tool = useToolStore(state => state.tool ?? (state.picker === EToolKind.PREFAB ? state.picker : null));
+  const tool = useToolStore(state => state.tool);
   const hand = useViewStore(state => state.hand);
 
   /**
@@ -52,7 +50,7 @@ function ToolBox(): JSX.Element {
       aria-label="Tools"
       aria-orientation="vertical"
       data-area="toolbox"
-      className="flex w-11 shrink-0 flex-col items-center gap-0.75 overflow-x-hidden overflow-y-auto border-r bg-panel py-1.5 [scrollbar-width:none] *:shrink-0 [&::-webkit-scrollbar]:hidden"
+      className="flex w-11 shrink-0 flex-col items-center gap-0.75 overflow-x-hidden overflow-y-auto border-r bg-panel py-1.5 pl-px [scrollbar-width:none] *:shrink-0 [&::-webkit-scrollbar]:hidden"
       onFocus={revealFocused}
       onKeyDown={onKeyDown}
     >

@@ -21,41 +21,30 @@ const ID = /^[\w-]{1,64}$/;
 
 /**
  * @description
- * Tell what a file has of a project: the project, with its id, which tells later which project of the browser the file is of,
+ * Write a project as the text of a project file: the project, with its id, which tells later which project of the browser the file is of,
  * and with each number of its document as the decimal a person would write
- *
- * @param project - The project
- * @param id - The id of the project, or null for one that is of no project of the browser
- * @returns What is written of it
- */
-export function toFileValue(project: IProject, id: TNullable<string>): object {
-  const { version, ...rest } = project;
-  const document: unknown = JSON.parse(serializeDocument(project.document));
-
-  return { version, ...(id === null ? {} : { id }), ...rest, document };
-}
-
-/**
- * @description
- * Write a project as the text of a project file
  *
  * @param project - The project
  * @param id - The id of the project, or null for one that is of no project of the browser
  * @returns The JSON text of the file, indented by two spaces
  */
 export function serializeFile(project: IProject, id: TNullable<string>): string {
-  return JSON.stringify(toFileValue(project, id), null, 2);
+  const { version, ...rest } = project;
+  const document: unknown = JSON.parse(serializeDocument(project.document));
+
+  return JSON.stringify({ version, ...(id === null ? {} : { id }), ...rest, document }, null, 2);
 }
 
 /**
  * @description
- * Read what a file has of a project. It is not trusted: the project in it is read as readProjectValue reads one,
+ * Read the text of a project file. The text is not trusted: the project in it is read as readProjectValue reads one,
  * and an id that is none is taken as not being there, as in a file that was written by hand.
  *
- * @param value - What the file has
- * @returns The project with the id the file says it has, or an error that says why it is none
+ * @param text - The text of the file
+ * @returns The project with the id the file says it has, or an error that says why the file is not one
  */
-export function parseFileValue(value: unknown): TResult<Error, IFiledProject> {
+export function parseFile(text: string): TResult<Error, IFiledProject> {
+  const [, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
   const [error, project] = readProjectValue(value);
 
   if (error !== null) {
@@ -63,19 +52,6 @@ export function parseFileValue(value: unknown): TResult<Error, IFiledProject> {
   }
 
   return [null, { id: isObject(value) && typeof value.id === "string" && ID.test(value.id) ? value.id : null, project }];
-}
-
-/**
- * @description
- * Read the text of a project file, which is not trusted
- *
- * @param text - The text of the file
- * @returns The project with the id the file says it has, or an error that says why the file is not one
- */
-export function parseFile(text: string): TResult<Error, IFiledProject> {
-  const [, value] = tryCatchSync<Error, unknown>(() => JSON.parse(text));
-
-  return parseFileValue(value);
 }
 
 /**

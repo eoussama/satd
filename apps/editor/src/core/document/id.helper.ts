@@ -1,7 +1,6 @@
 import type { IDocument } from "@satd/model";
 
 import { ID_SEPARATOR, toDerivedId } from "@satd/dsl";
-import { useProjectStore } from "../../state/project.state.ts";
 
 
 
@@ -29,7 +28,6 @@ export function listIds(document: IDocument): Set<string> {
  * @description
  * Tell the id a TextDraw goes on under once it is renamed. One that has the id its old name gave it gets the one
  * its new name gives. Any other id was given to it, by an older project or by hand in the text, and stays.
- * So does every id in a prefab, by which its copies know what is in it.
  *
  * @param id - The id it has
  * @param before - The name it had
@@ -40,5 +38,5 @@ export function listIds(document: IDocument): Set<string> {
 export function toRenamedId(id: string, before: string, after: string, taken: ReadonlySet<string>): string {
   const isDerived = id === before || (id.startsWith(`${before}${ID_SEPARATOR}`) && /^\d+$/.test(id.slice(before.length + ID_SEPARATOR.length)));
 
-  return isDerived && useProjectStore.getState().prefab === null ? toDerivedId(after, taken) : id;
+  return isDerived ? toDerivedId(after, taken) : id;
 }

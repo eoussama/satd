@@ -26,6 +26,33 @@ interface ISpan {
 
 /**
  * @description
+ * Have the tab under the pointer look pointed at once a drag of another ended over it, until the pointer leaves it.
+ * Safari takes a tab the pointer came over with the button down for one that is not, for as long as it stays there: its cross never showed.
+ *
+ * @param dragged - The tab that was dragged
+ * @param x - Where the pointer is, in CSS pixels from the left of the window
+ * @param y - How far it is from its top
+ */
+function pointAt(dragged: HTMLElement, x: number, y: number): void {
+  const tab = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-tab]") ?? null;
+
+  if (tab === null || tab === dragged) {
+    return;
+  }
+
+  const pointing = new AbortController();
+
+  tab.dataset.pointed = "";
+  window.addEventListener("pointerout", ({ relatedTarget }) => {
+    if (!(relatedTarget instanceof Node && tab.contains(relatedTarget))) {
+      delete tab.dataset.pointed;
+      pointing.abort();
+    }
+  }, { signal: pointing.signal });
+}
+
+/**
+ * @description
  * Follow a press of the pointer on a tab, and take the tab along once it moves: the tab stays under the pointer, those it passes make room,
  * and the strip scrolls while it is held at an end. Letting go puts it where it is, and Escape puts it back.
  * A pinned tab goes among the pinned ones alone, and any other among those behind them.
@@ -47,6 +74,7 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
   let from = 0;
   let to = 0;
   let x = press.clientX;
+  let y = press.clientY;
   let frame = 0;
   let isDragging = false;
 
@@ -128,6 +156,11 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
     if (isDragging && isKept && to !== from) {
       moveTab(id, to);
     }
+
+    // Each tab is where it stays by then.
+    if (isDragging) {
+      requestAnimationFrame(() => pointAt(tab, x, y));
+    }
   };
 
   /**
@@ -149,6 +182,7 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
     }
 
     x = event.clientX;
+    y = event.clientY;
 
     if (!isDragging && Math.abs(x - press.clientX) >= TAB_DRAG_THRESHOLD) {
       isDragging = true;
@@ -202,9 +236,9 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
     }
   };
 
-  // A tab that comes or goes meanwhile leaves the others elsewhere than they were counted.
+  // A tab that comes, goes, or is put elsewhere by a shortcut meanwhile leaves the others elsewhere than they were counted.
   signal.addEventListener("abort", useTabsStore.subscribe(({ tabs: now }, { tabs: before }) => {
-    if (now.length !== before.length) {
+    if (now.length !== before.length || now.some(({ id }, index) => id !== before[index]?.id)) {
       end(false);
     }
   }));

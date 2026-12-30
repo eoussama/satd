@@ -9,8 +9,7 @@ import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { getGroupTitle } from "../group/name.helper.ts";
 import { getSelectedGroup, getSelectedUnits } from "../group/unit.helper.ts";
 import { describeGuide } from "../guide/guide.helper.ts";
-import { getLayerPreview } from "../layers/preview.helper.ts";
-import { sayGroup } from "../prefab/say.helper.ts";
+import { getGroupPreview, getLayerPreview } from "../layers/preview.helper.ts";
 import { formatNumber } from "../properties/number.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { formatScreen } from "../view/screen.helper.ts";
@@ -52,7 +51,7 @@ export function describeCanvas(state: Pick<IDocumentState, "history" | "selected
   const units = getSelectedUnits(state);
 
   if (group !== null) {
-    return `${count} ${getGroupTitle(group)} is selected: ${sayGroup(group, selected.length)}, ${size} in all.`;
+    return `${count} ${getGroupTitle(group)} is selected: group of ${getGroupPreview(selected.length)}, ${size} in all.`;
   }
 
   if (selected.length > 1) {

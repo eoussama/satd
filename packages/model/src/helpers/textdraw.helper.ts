@@ -2,7 +2,6 @@ import type { IPreview, ITextDraw, IVector2, IVector3, TTextDrawInit } from "../
 
 import { DEFAULT_TEXTDRAW } from "../consts/index.ts";
 import { toFloat32 } from "./float.helper.ts";
-import { isTextSizePlace } from "./font.helper.ts";
 
 
 
@@ -86,7 +85,6 @@ export function createTextDraw(init: TTextDrawInit): ITextDraw {
     id: init.id,
     name: init.name,
     group: init.group ?? DEFAULT_TEXTDRAW.group,
-    ...init.part === undefined ? null : { part: init.part, ...(init.own ?? []).length === 0 ? null : { own: [...init.own ?? []] } },
     scope: init.scope ?? DEFAULT_TEXTDRAW.scope,
     text: init.text ?? DEFAULT_TEXTDRAW.text,
     position: toFloatVector2(init.position ?? DEFAULT_TEXTDRAW.position),
@@ -103,30 +101,5 @@ export function createTextDraw(init: TTextDrawInit): ITextDraw {
     proportional: init.proportional ?? DEFAULT_TEXTDRAW.proportional,
     selectable: init.selectable ?? DEFAULT_TEXTDRAW.selectable,
     preview: createPreview(init.preview),
-  };
-}
-
-/**
- * @description
- * Move a TextDraw across the canvas, keeping what it looks like.
- * Its position moves, and with it the x of the text size of text aligned to the left or to the right:
- * that x is a place on the canvas and not a size (docs/rendering/layout.md), where lines wrap and the box ends,
- * so text moved without it would wrap elsewhere and its box would stretch.
- * An x that is still the one the game starts a TextDraw with stays: it is an edge nobody set, far beyond any screen,
- * and moving it would only make a script set what it never had to.
- * What it moves to is kept in the 32 bits the game holds a number in, as the model keeps every number of a TextDraw.
- *
- * @param textdraw - The TextDraw to move
- * @param offset - How far to move it on each axis, in canvas units
- * @returns The TextDraw at its new position
- */
-export function moveTextDraw(textdraw: ITextDraw, offset: IVector2): ITextDraw {
-  const { position, textSize, font, alignment } = textdraw;
-  const anchored = isTextSizePlace(font, alignment) && textSize.x !== DEFAULT_TEXTDRAW.textSize.x;
-
-  return {
-    ...textdraw,
-    position: { x: toFloat32(position.x + offset.x), y: toFloat32(position.y + offset.y) },
-    textSize: anchored ? { x: toFloat32(textSize.x + offset.x), y: textSize.y } : textSize,
   };
 }

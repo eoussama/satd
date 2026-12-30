@@ -1,7 +1,5 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { ICopy } from "./copy.type.ts";
-
 
 
 /**
@@ -28,16 +26,4 @@ export interface IGroup {
    * The id of the group it is in, or null when it is in none
    */
   readonly group: TNullable<string>;
-
-  /**
-   * @description
-   * Which prefab it is a copy of. It is left out for a group that follows none.
-   */
-  readonly copy?: ICopy;
-
-  /**
-   * @description
-   * Which part of the prefab it is, in the copy it stands in: the id of the group in the prefab. It is left out for one that is none.
-   */
-  readonly part?: string;
 }

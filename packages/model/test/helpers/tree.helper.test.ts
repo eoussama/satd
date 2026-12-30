@@ -1,4 +1,3 @@
-import type { ICopy } from "../../src/types/copy.type.ts";
 import type { IDocument } from "../../src/types/document.type.ts";
 
 import { describe, expect, it } from "vitest";
@@ -7,9 +6,8 @@ import { MAX_GROUP_DEPTH } from "../../src/consts/group.const.ts";
 import { EMemberKind } from "../../src/enums/member-kind.enum.ts";
 import { EScope } from "../../src/enums/scope.enum.ts";
 import { createDocument } from "../../src/helpers/document.helper.ts";
-import { ungroupMembers } from "../../src/helpers/group.helper.ts";
 import { createTextDraw } from "../../src/helpers/textdraw.helper.ts";
-import { findPickedMembers, getGroupDepth, getMemberDepth, readHolders, settleGroups, toMembers, withMembers } from "../../src/helpers/tree.helper.ts";
+import { findPickedMembers, getGroupDepth, getMemberDepth, settleGroups, toMembers, withMembers } from "../../src/helpers/tree.helper.ts";
 import { createBelow, drawDocument, findBroken, toDocument, toLine } from "../fixtures/grouped.fixture.ts";
 
 
@@ -106,106 +104,6 @@ describe("settleGroups", () => {
 
   it("should settle a document as it is created", () => {
     expect(createDocument({ name: "", textdraws: [createTextDraw({ id: "a", name: "a", group: "x" })] }).textdraws[0]?.group).toBeNull();
-  });
-});
-
-describe("copies of a prefab", () => {
-  const COPY: ICopy = { prefab: "button", name: "Button", version: 1, place: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, without: [], isArranged: false };
-
-  /**
-   * @description
-   * Make a document in which every group whose name starts with "copy" is a copy, and whatever is in one a part under its own name
-   *
-   * @param written - What stands in what
-   * @returns The document
-   */
-  function toCopies(written: string): IDocument {
-    const document = toDocument(written);
-
-    return settleGroups({
-      ...document,
-      textdraws: document.textdraws.map(textdraw => ({ ...textdraw, part: textdraw.id, own: ["text"] })),
-      groups: document.groups.map(group => ({ ...group, part: group.id, ...group.id.startsWith("copy") && { copy: COPY } })),
-    });
-  }
-
-  /**
-   * @description
-   * List what of a document is a part of something
-   *
-   * @param document - The document
-   * @returns The ids of the TextDraws and the groups that are
-   */
-  const listParts = (document: IDocument): Array<string> => [...document.textdraws, ...document.groups].filter(member => member.part !== undefined).map(({ id }) => id);
-
-  it("should have parts in them, and none outside of every copy", () => {
-    const document = toCopies("a (copy b (panel c) d) (plain e)");
-
-    expect(listParts(document)).toEqual(["b", "c", "d", "panel"]);
-    expect(document.textdraws.map(({ own }) => own?.length ?? 0)).toEqual([0, 1, 1, 1, 0]);
-    expect(settleGroups(document)).toBe(document);
-  });
-
-  it("should be the nearest around each group that is in one", () => {
-    expect([...readHolders(toCopies("a (copy b (panel c (copy2 d))) (plain e)").groups)]).toEqual([["copy", "copy"], ["panel", "copy"], ["copy2", "copy2"]]);
-  });
-
-  it("should leave what is taken out of one a part of nothing, wherever it goes", () => {
-    const document = toCopies("a (copy b (panel c) d) (copy2 e)");
-    const [first, copy, other] = toMembers(document);
-    const [b, panel, d] = copy?.kind === EMemberKind.GROUP ? copy.members : [];
-
-    expect(listParts(withMembers(document, [first!, { ...copy, members: [b, d] } as never, panel!, other!]))).toEqual(["b", "d", "e"]);
-    expect(listParts(withMembers(document, [first!, { ...copy, members: [b, d] } as never, { ...other, members: [panel, ...(other as never as { members: [] }).members] } as never]))).toEqual(["b", "d", "e"]);
-  });
-
-  it("should have each part once, the one that stands first", () => {
-    const document = toCopies("(copy b c)");
-    const twice = settleGroups({ ...document, textdraws: [...document.textdraws, { ...document.textdraws[0]!, id: "b2" }] });
-
-    expect(listParts(twice)).toEqual(["b", "c"]);
-  });
-
-  it("should tell the parts of one that stands in another apart from those of the other", () => {
-    const document = settleGroups({
-      version: 1,
-      name: "",
-      textdraws: [createTextDraw({ id: "a", name: "a", group: "copy", part: "label" }), createTextDraw({ id: "b", name: "b", group: "copy2", part: "label" })],
-      groups: [{ id: "copy", name: "", group: null, copy: COPY }, { id: "copy2", name: "", group: "copy", copy: COPY }],
-    });
-
-    expect(listParts(document)).toEqual(["a", "b"]);
-    expect(listParts(ungroupMembers(document, ["copy2"]))).toEqual(["a"]);
-  });
-
-  it("should be plain groups once none of their parts is left", () => {
-    const document = toCopies("(copy b)");
-    const [copy] = toMembers(document);
-    const loose = createTextDraw({ id: "x", name: "x" });
-
-    expect(withMembers(document, [{ ...copy, members: toMembers({ groups: [], textdraws: [loose] }) } as never]).groups).toEqual([{ id: "copy", name: "copy", group: null }]);
-  });
-
-  it("should be settled once, however they and their parts stand in one another", () => {
-    for (let seed = 0; seed < 500; seed++) {
-      const below = createBelow(seed);
-      const document = drawDocument(below);
-      const part = () => below(3) === 0 ? {} : { part: `p${below(4)}` };
-      const settled = settleGroups({
-        ...document,
-        textdraws: document.textdraws.map(textdraw => ({ ...textdraw, ...part() })),
-        groups: document.groups.map(group => ({ ...group, ...part(), ...below(2) === 0 && { copy: COPY } })),
-      });
-
-      expect(settleGroups(settled), `${seed}`).toBe(settled);
-      expect(settled.groups.filter(({ copy }) => copy !== undefined).every(({ id }) => settled.textdraws.some(textdraw => textdraw.part !== undefined && readHolders(settled.groups).get(textdraw.group ?? "") === id))).toBe(true);
-    }
-  });
-
-  it("should keep their parts where they come from another document", () => {
-    const added = toMembers(toCopies("(copy b c)"));
-
-    expect(listParts(withMembers(toDocument("a"), added))).toEqual(["b", "c"]);
   });
 });
 

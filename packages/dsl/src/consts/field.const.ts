@@ -11,7 +11,6 @@ import { ESheetProperty } from "../enums/index.ts";
  * @description
  * What each property has when nobody writes it: the defaults of a TextDraw, laid out the way a sheet writes one.
  * An id has no default, since each TextDraw has its own, and the origin of a group is the top left of what holds it.
- * What is a part of no prefab has false in place of the part, since a part can be named by an empty text.
  */
 export const DEFAULT_SHEET_FIELDS: TSheetFields = {
   [ESheetProperty.ID]: [""],
@@ -35,14 +34,6 @@ export const DEFAULT_SHEET_FIELDS: TSheetFields = {
   [ESheetProperty.PREVIEW_ZOOM]: [DEFAULT_TEXTDRAW.preview.zoom],
   [ESheetProperty.PREVIEW_VEHICLE_COLORS]: [...DEFAULT_TEXTDRAW.preview.vehicleColors],
   [ESheetProperty.ORIGIN]: [0, 0],
-  [ESheetProperty.PART]: [false],
-  [ESheetProperty.OWN]: [""],
-  [ESheetProperty.PREFAB]: ["", ""],
-  [ESheetProperty.PREFAB_VERSION]: [0],
-  [ESheetProperty.PREFAB_PLACE]: [0, 0],
-  [ESheetProperty.PREFAB_SCALE]: [1, 1],
-  [ESheetProperty.PREFAB_WITHOUT]: [""],
-  [ESheetProperty.PREFAB_ARRANGED]: [false],
 };
 
 /**
@@ -66,8 +57,6 @@ export const FIELD_PROPERTIES: Readonly<Record<string, TSheetProperty>> = {
   font: ESheetProperty.FONT,
   proportional: ESheetProperty.PROPORTIONAL,
   selectable: ESheetProperty.SELECTABLE,
-  part: ESheetProperty.PART,
-  own: ESheetProperty.OWN,
 };
 
 /**

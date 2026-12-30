@@ -1,8 +1,6 @@
 import { createTextDraw, EFont, ESeverity } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { nest } from "../../test/groups.ts";
-import { editCopies, knowPrefabs, makePrefab } from "../../test/prefabs.ts";
 import { describeGroup, describeLayer, getGroupMark, getGroupPreview, getLayerPreview } from "./preview.helper.ts";
 
 
@@ -44,14 +42,6 @@ describe("what the row of a group says", () => {
   it("should be all of it in words for a screen reader", () => {
     expect(describeGroup({ group, here: 2, textdraws: ["a", "b"] }, calm)).toBe("Card 2 TextDraws, group");
     expect(describeGroup({ group: { ...group, name: "" }, here: 1, textdraws: ["a", "b"] }, { hidden: "all", locked: "some", severity: ESeverity.WARNING })).toBe("Group 1 of 2 TextDraws, group, hidden, some locked, warning");
-  });
-
-  it("should say of a copy of a prefab that it is one", () => {
-    knowPrefabs(makePrefab());
-
-    const [group] = editCopies(nest(), makePrefab(), 0).groups;
-
-    expect(describeGroup({ group: group!, here: 3, textdraws: ["a", "b", "c"] }, { hidden: "none", locked: "none", severity: null })).toBe("Button 3 TextDraws, prefab");
   });
 });
 

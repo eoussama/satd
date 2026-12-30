@@ -4,8 +4,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
-import { nest } from "../../test/groups.ts";
-import { editCopies, knowPrefabs, makePrefab } from "../../test/prefabs.ts";
 import { findLayers, readFoundInList, readLayerSearch } from "./search.helper.ts";
 
 
@@ -99,19 +97,6 @@ describe("searching the list of layers", () => {
     expect(findLayers(document, "group")?.groups).toEqual(new Set(["g", "none"]));
     expect(findLayers(document, "panel")?.groups).toEqual(new Set());
     expect(findLayers(document, "panel")?.textdraws).toEqual(new Set(["panel"]));
-  });
-
-  it("should find a copy of a prefab by the name of that, whatever it is called itself, and as a prefab", () => {
-    const { groups, textdraws } = editCopies(nest("a"), makePrefab(), 0);
-    const document = { groups: groups.map(group => group.id === "Button" ? { ...group, name: "Buy" } : group), textdraws };
-
-    expect(findLayers(document, "prefab")?.groups).toEqual(new Set());
-
-    knowPrefabs(makePrefab());
-
-    expect(findLayers(document, "prefab")?.groups).toEqual(new Set(["Button"]));
-    expect(findLayers(document, "button")?.groups).toEqual(new Set(["Button"]));
-    expect(findLayers(document, "group")?.groups).toEqual(new Set(["Button", "art"]));
   });
 
   it("should find what players can click by typing click", () => {

@@ -1,8 +1,12 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { ICopy } from "../types/copy.type.ts";
+
 import { useDocumentStore } from "../../state/document.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
-import { copyTextLater } from "../clipboard/text.helper.ts";
+import { copyMade } from "../clipboard/text.helper.ts";
 import { SHEET_FILE } from "../consts/file.const.ts";
-import { GUIDE_PART } from "../consts/part.const.ts";
+import { ENGINE_PART, GUIDE_PART } from "../consts/part.const.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { saveFile, toFileName } from "../file/file.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -17,11 +21,10 @@ import { loadEngine } from "./engine.helper.ts";
  * @returns A promise that settles once the clipboard has it, or the user was told that it does not
  */
 export async function copyAsText(): Promise<void> {
-  return copyTextLater(async () => {
-    const engine = await loadEngine();
+  const write = (text: string): ICopy => ({ text, said: "Copied the document as text" });
+  const engine = ENGINE_PART.get();
 
-    return engine === null ? null : { text: engine.readText(), said: "Copied the document as text" };
-  });
+  return copyMade(() => engine !== null ? write(engine.readText()) : loadEngine().then(loaded => loaded === null ? null : write(loaded.readText())));
 }
 
 /**
@@ -59,17 +62,35 @@ export async function saveAsText(): Promise<void> {
 export async function copyGuide(): Promise<void> {
   const isEmpty = useDocumentStore.getState().history.present.state.textdraws.length === 0;
 
-  return copyTextLater(async () => {
+  /**
+   * @description
+   * Make the guide of what is loaded
+   *
+   * @param guide - What the guide is in
+   * @param engine - What writes the text of the document, or null for one with nothing in it
+   * @returns The guide, and what is said once the clipboard has it
+   */
+  const write = (guide: typeof import("./guide.helper.ts"), engine: TNullable<typeof import("./sync.helper.ts")>): ICopy => ({
+    text: guide.buildGuide(isEmpty ? null : engine?.readText() ?? null),
+    said: isEmpty ? "Copied the guide. Paste it into an AI chat, and say what you want." : "Copied the guide with the text of this screen. Paste it into an AI chat, and say what you want.",
+  });
+
+  /**
+   * @description
+   * Load what the guide needs, and make it
+   *
+   * @returns The guide, or null when something of it could not be loaded, which the user was told of
+   */
+  const load = async (): Promise<TNullable<ICopy>> => {
     const guide = await askForPart(GUIDE_PART, "The guide");
     const engine = guide === null || isEmpty ? null : await loadEngine();
 
-    if (guide === null || (!isEmpty && engine === null)) {
-      return null;
-    }
+    return guide === null || (!isEmpty && engine === null) ? null : write(guide, engine);
+  };
 
-    return {
-      text: guide.buildGuide(engine?.readText() ?? null),
-      said: isEmpty ? "Copied the guide. Paste it into an AI chat, and say what you want." : "Copied the guide with the text of this screen. Paste it into an AI chat, and say what you want.",
-    };
+  return copyMade(() => {
+    const [guide, engine] = [GUIDE_PART.get(), ENGINE_PART.get()];
+
+    return guide !== null && (isEmpty || engine !== null) ? write(guide, engine) : load();
   });
 }

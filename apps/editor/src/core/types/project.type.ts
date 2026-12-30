@@ -1,6 +1,5 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument, TColor } from "@satd/model";
-import type { IPrefabMark } from "@satd/prefab";
 import type { ICamera, ISize } from "@satd/viewport";
 
 import type { IBackground } from "./background.type.ts";
@@ -86,12 +85,6 @@ export interface IEditorData {
    * The guides of the project, in canvas units. A project with none says nothing of them, so that it is saved as it was before there were guides.
    */
   readonly guides?: ReadonlyArray<TSavedGuide>;
-
-  /**
-   * @description
-   * What is kept of the prefab the project is, for its copies to follow it by. A project that is none says nothing of it.
-   */
-  readonly prefab?: IPrefabMark;
 }
 
 /**
@@ -153,12 +146,6 @@ export interface IEditorInit {
    * The text the document is written as
    */
   readonly sheet?: TNullable<string>;
-
-  /**
-   * @description
-   * What is kept of the prefab the project is
-   */
-  readonly prefab?: TNullable<IPrefabMark>;
 }
 
 /**

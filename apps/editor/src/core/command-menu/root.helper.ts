@@ -21,7 +21,6 @@ import { useMenuStore } from "../../state/menu.state.ts";
 import { useModelStore } from "../../state/model.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { usePlayStore } from "../../state/play.state.ts";
-import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -49,7 +48,6 @@ import { listHelpItems } from "./help.helper.ts";
 import { listModelItems, listSpriteItems, remember } from "./library.helper.ts";
 import { scoreNames, toSearch } from "./match.helper.ts";
 import { PLAY_CONTROLS, toSelectItem } from "./play.helper.ts";
-import { listChangeItems, listPrefabItems, PREFAB_IMPORT_ITEM } from "./prefab.helper.ts";
 import { listOpenItems, listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONTROL } from "./project.helper.ts";
 import { toPropertyControls } from "./property.helper.ts";
 import { describeNothing, filterSections, findItems, findNearest, groupBy, scoreItems, sortItems } from "./search.helper.ts";
@@ -120,7 +118,6 @@ const STORES = [
   useModelStore,
   usePictureStore,
   usePlayStore,
-  usePrefabStore,
   useProjectStore,
   useScriptStore,
   useSettingsStore,
@@ -293,7 +290,6 @@ const LISTS: ReadonlyArray<IMenuList> = [
   { id: "list:groups", group: EMenuGroup.GROUPS, title: "Groups", words: "go to, find, select, layers, folders", placeholder: "Search by name", read: whole(listGroupItems), count: () => listGroupItems().length, empty: "The document has no group yet." },
   { id: "list:issues", group: EMenuGroup.ISSUES, title: "Issues", words: "problems, errors, warnings, go to", placeholder: "Search the issues", read: whole(listIssueItems), count: () => useIssuesStore.getState().issues.length, empty: "No issues. The game takes the document as it is." },
   { id: "list:projects", group: EMenuGroup.PROJECTS, title: "Projects", words: "open recent, open project, switch, tabs", placeholder: "Search the projects", read: whole(listProjectItems), count: () => listProjectItems().length, empty: "No other project" },
-  { id: "list:prefabs", group: EMenuGroup.PREFABS, title: "Prefabs", words: "components, symbols, assets, library, add a prefab", placeholder: "Search the prefabs", read: whole(() => omitRare(listPrefabItems())), count: () => usePrefabStore.getState().prefabs.length, empty: "No prefab yet. Select what belongs together, and make a prefab of it." },
   { id: "list:models", group: EMenuGroup.MODELS, title: "Models", words: "vehicles, cars, skins, weapons, objects, add a model preview", placeholder: "Search by name or number", read: whole(listModelItems), count: () => listModelItems().length },
   { id: "list:sprites", group: EMenuGroup.SPRITES, title: "Sprites", words: "textures, images, icons, add a sprite", placeholder: "Search libraries and textures", read: whole(listSpriteItems), count: () => listSpriteItems().length },
   { id: "list:view", group: EMenuGroup.VIEW, title: "View", words: "screen, zoom, background, panels", placeholder: "Search the options of the view", read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.VIEW), ...listGuideItems(), toPictureItem(), toSelectItem(), ...TAB_ITEMS])) },
@@ -355,7 +351,6 @@ export const listOwnItems: () => ReadonlyArray<IMenuItem> = remember(readStores,
   ...TAB_ITEMS,
   ...listSectionItems(),
   ...listSettingsActions(),
-  PREFAB_IMPORT_ITEM,
   toResetOptionsItem(),
   ...listGameItems(),
   ...listStorageItems(),
@@ -370,7 +365,7 @@ export const listOwnItems: () => ReadonlyArray<IMenuItem> = remember(readStores,
  * @description
  * What a document, a browser or a game has any number of: the TextDraws, the guides, the issues, the projects, the models and the textures
  */
-const LIBRARIES: ReadonlyArray<() => ReadonlyArray<IMenuItem>> = [listTextDrawItems, listGroupItems, listGuideItems, listIssueItems, listProjectItems, listPrefabItems, listChangeItems, listModelItems, listSpriteItems];
+const LIBRARIES: ReadonlyArray<() => ReadonlyArray<IMenuItem>> = [listTextDrawItems, listGroupItems, listGuideItems, listIssueItems, listProjectItems, listModelItems, listSpriteItems];
 
 /**
  * @description

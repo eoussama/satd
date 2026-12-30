@@ -1,4 +1,4 @@
-import type { TToolKind } from "../../enums/tool-kind.enum.ts";
+import type { TTextDrawKind } from "../../enums/textdraw-kind.enum.ts";
 
 
 
@@ -10,9 +10,9 @@ export interface IKindIconProps {
 
   /**
    * @description
-   * The kind of TextDraw the icon stands for, or a prefab
+   * The kind of TextDraw the icon stands for
    */
-  kind: TToolKind;
+  kind: TTextDrawKind;
 
   /**
    * @description

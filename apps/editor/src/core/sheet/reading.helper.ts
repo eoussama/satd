@@ -144,7 +144,7 @@ function listUnsaid(rule: ISheetRule, textdraw: ITextDraw | undefined, around: R
   }
 
   const blocks = [readWritten(rule.declarations), ...around];
-  const isLost = (property: TSheetProperty, index: number): boolean => blocks.find((block, place) => block.has(property) && (place === 0 || SHEET_PROPERTY_SPECS[property].shared))?.get(property)?.[index] === false;
+  const isLost = (property: TSheetProperty, index: number): boolean => blocks.find((block, place) => block.has(property) && (place === 0 || SHEET_PROPERTY_SPECS[property].group))?.get(property)?.[index] === false;
   const isAstray = (index: number): boolean => around.some(block => block.get(ESheetProperty.ORIGIN)?.[index] === false);
   const isSized = isPlaceTextSize(textdraw.font, textdraw.alignment) && blocks.some(block => block.has(ESheetProperty.TEXT_SIZE));
 
@@ -194,7 +194,6 @@ function toPlaces(sheet: ISheet): Array<ISheetPlace> {
     group: rule.group,
     claim: readClaim(rule.declarations),
     unsaid: listUnsaid(rule, document.textdraws[index], isNil(rule.group) ? [] : around[rule.group] ?? []),
-    ...document.textdraws[index]?.part === undefined && rule.declarations.some(({ property }) => property === ESheetProperty.PART || property === ESheetProperty.OWN) ? { isLoose: true as const } : null,
     start: rule.start,
     end: rule.end,
   }));
@@ -208,9 +207,7 @@ function toPlaces(sheet: ISheet): Array<ISheetPlace> {
  * @returns Where each group stands
  */
 function toClusters(outline: ISheetOutline): Array<ISheetCluster> {
-  return outline.groups.map(({ copy, id, name, head, open, closed, parent, part, declarations, start, end }) => ({
-    ...copy === undefined ? null : { copy },
-    ...part === undefined ? null : { part },
+  return outline.groups.map(({ id, name, head, open, closed, parent, declarations, start, end }) => ({
     id,
     claim: readClaim(declarations),
     name,
@@ -218,7 +215,7 @@ function toClusters(outline: ISheetOutline): Array<ISheetCluster> {
     open,
     closed,
     parent,
-    declarations: declarations.map(({ end: last, property, start: first }) => ({ property, start: first, end: last })),
+    declarations: declarations.map(declaration => ({ start: declaration.start, end: declaration.end })),
     start,
     end,
   }));

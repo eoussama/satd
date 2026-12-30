@@ -1,24 +1,20 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
-import type { IKnownPrefab } from "../../../core/types/prefab.type.ts";
 import type { IPicked, TPickedKind } from "../../../core/types/tool.type.ts";
 
 import { X } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
-import { takeTool } from "../../../core/commands/create.helper.ts";
 import { KINDS } from "../../../core/consts/kind.const.ts";
-import { MODELS_PART, PREFABS_PART, SPRITES_PART } from "../../../core/consts/part.const.ts";
-import { MODEL_SEARCH, PREFAB_SEARCH, SPRITE_SEARCH } from "../../../core/consts/picker.const.ts";
+import { MODELS_PART, SPRITES_PART } from "../../../core/consts/part.const.ts";
+import { MODEL_SEARCH, SPRITE_SEARCH } from "../../../core/consts/picker.const.ts";
 import { PICKER_TITLES } from "../../../core/consts/tool.const.ts";
-import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
-import { readPickedPrefab } from "../../../core/prefab/pick.helper.ts";
+import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { carryTool } from "../../../core/tool/carry.helper.ts";
 import { readPicked } from "../../../core/tool/picked.helper.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { useTypedAhead } from "../../../hooks/typed-ahead.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
-import { usePrefabStore } from "../../../state/prefab.state.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
@@ -91,8 +87,7 @@ function pick(picked: Partial<IPicked>): void {
 
 /**
  * @description
- * What picks what a sprite or a model preview shows before it is drawn, or which prefab is put on the canvas, right beside the toolbox:
- * the sprites, the models or the prefabs there are, to search and to pick from.
+ * What picks what a sprite or a model preview shows before it is drawn, right beside the toolbox: the sprites or the models there are, to search and to pick from.
  * What is picked is what the tool draws from then on, and closed without picking anything it goes on with what was picked last.
  * A picture can be dragged straight out of it onto the canvas as well. While something is carried it is out of the way, by the style sheet.
  * It keeps nothing else of the editor from being used, and closes with a press anywhere else, with Escape and with the tool.
@@ -101,11 +96,10 @@ function pick(picked: Partial<IPicked>): void {
  */
 function ToolPicker(): JSX.Element {
   const picker = useToolStore(state => state.picker);
-  const [opening, setOpening] = useState<IOpening>({ kind: EToolKind.SPRITE, last: null, turn: 0 });
+  const [opening, setOpening] = useState<IOpening>({ kind: ETextDrawKind.SPRITE, last: null, turn: 0 });
   const { kind, last, turn } = opening;
   const [ahead, setAhead] = useTypedAhead(turn);
   const picked = readPicked();
-  const hasPrefabs = usePrefabStore(state => state.prefabs.length > 0);
 
   // The kind stays as it closes, since it is still there for a moment then.
   if (picker !== last) {
@@ -153,7 +147,7 @@ function ToolPicker(): JSX.Element {
           </Tooltip>
         </div>
 
-        {kind === EToolKind.SPRITE
+        {kind === ETextDrawKind.SPRITE
           ? (
               <LoadedPart
                 key={kind}
@@ -163,16 +157,13 @@ function ToolPicker(): JSX.Element {
                 leavesRoom
                 props={{
                   ahead,
-                  text: picked.sprite ?? KINDS[EToolKind.SPRITE].init.text ?? "",
+                  text: picked.sprite ?? KINDS[ETextDrawKind.SPRITE].init.text ?? "",
                   onPick: (sprite: string) => pick({ sprite }),
                   onHold: (sprite: string, press: PointerEvent) => carryTool(press, { kind, name: sprite, picked: { sprite } }),
                 }}
               />
             )
-          : null}
-
-        {kind === EToolKind.PREVIEW
-          ? (
+          : (
               <LoadedPart
                 key={kind}
                 part={MODELS_PART}
@@ -181,7 +172,7 @@ function ToolPicker(): JSX.Element {
                 leavesRoom
                 props={{
                   ahead,
-                  value: picked.preview ?? KINDS[EToolKind.PREVIEW].init.preview?.model ?? 0,
+                  value: picked.preview ?? KINDS[ETextDrawKind.PREVIEW].init.preview?.model ?? 0,
                   onPick: (preview: number) => pick({ preview }),
                   onHold: (preview: number, name: string, press: PointerEvent) => carryTool(press, { kind, name, picked: { preview } }),
                   onCustoms: () => {
@@ -190,32 +181,9 @@ function ToolPicker(): JSX.Element {
                   },
                 }}
               />
-            )
-          : null}
+            )}
 
-        {kind === EToolKind.PREFAB
-          ? (
-              <LoadedPart
-                key={kind}
-                part={PREFABS_PART}
-                what="The prefabs"
-                standIn={hasPrefabs ? isFailed => <SearchDraft {...PREFAB_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} /> : undefined}
-                leavesRoom
-                props={{
-                  ahead,
-                  value: readPickedPrefab()?.id ?? null,
-                  onPick: (prefab: IKnownPrefab) => {
-                    takeTool(kind);
-                    pick({ prefab: prefab.id });
-                  },
-                  onHold: (prefab: IKnownPrefab, press: PointerEvent) => carryTool(press, { kind, name: prefab.document.name, picked: { prefab: prefab.id } }),
-                  onLeave: () => useToolStore.getState().openPicker(null),
-                }}
-              />
-            )
-          : null}
-
-        {(kind !== EToolKind.PREFAB || hasPrefabs) && <p className="shrink-0 border-t px-3 py-1.5 text-xs text-pretty text-muted-foreground">Pick one and click the screen, or drag it there.</p>}
+        <p className="shrink-0 border-t px-3 py-1.5 text-xs text-pretty text-muted-foreground">Pick one and click the screen, or drag it there.</p>
       </PopoverContent>
     </Popover>
   );

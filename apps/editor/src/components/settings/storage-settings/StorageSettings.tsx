@@ -67,8 +67,6 @@ function StorageSettings(): JSX.Element {
     </div>
   );
 
-  const prefabs = useProjectStore(state => state.projects.filter(({ isPrefab }) => isPrefab === true).length);
-  const count = Math.max(0, (survey?.projects.count ?? 0) - prefabs);
   const all = survey === null ? [] : [survey.projects, survey.game, survey.models, survey.customs, survey.pictures];
   const total = all.reduce((sum, { bytes }) => sum + bytes, 0);
 
@@ -85,7 +83,7 @@ function StorageSettings(): JSX.Element {
       {survey !== null && (
         <>
           <dl data-slot="storage-usage" className="flex flex-col py-1">
-            {row("Projects", `${count} ${count === 1 ? "project" : "projects"}${prefabs === 0 ? "" : ` and ${prefabs} ${prefabs === 1 ? "prefab" : "prefabs"}`}`, survey.projects)}
+            {row("Projects", `${survey.projects.count} ${survey.projects.count === 1 ? "project" : "projects"}`, survey.projects)}
             {row("Game files", `${formatFiles(survey.game.count)}: fonts, sprites and lists`, survey.game)}
             {row("Models", `${formatFiles(survey.models.count)} of the models your projects show`, survey.models)}
             {row("Custom models", formatFiles(survey.customs.count), survey.customs)}

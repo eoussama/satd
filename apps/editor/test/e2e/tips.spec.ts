@@ -11,7 +11,6 @@ import { layer, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { pullGuide } from "./helpers/guide.helper.ts";
 import { openMenu } from "./helpers/menu.helper.ts";
-import { prefabSection, sayText } from "./helpers/prefab.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromMenu, toast } from "./helpers/project.helper.ts";
 import { checkTips } from "./helpers/tip.helper.ts";
 
@@ -108,21 +107,6 @@ test.describe("every button that shows an icon alone", () => {
         await expect(page.getByRole("dialog")).toHaveCount(0);
       }
     }
-
-    await page.keyboard.press("ControlOrMeta+a");
-    await page.keyboard.press("ControlOrMeta+Alt+k");
-    await expect(prefabSection(page)).toBeVisible();
-    await sayText(page, "Title", "Mine");
-    await tips.look("the properties of a copy of a prefab");
-    await tool(page, "Prefab").click();
-    await expect(page.locator("[data-slot=tool-picker] input")).toBeFocused();
-    await page.keyboard.type("p");
-    await tips.look("what picks a prefab beside the toolbox");
-    expect(tips.list()).toEqual(expect.arrayContaining(["Prefab", "Put back Title: text", expect.stringMatching(/^More of Prefab/)]));
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("v");
-    await page.evaluate("window.__SATD__.document.getState().undo(); window.__SATD__.document.getState().undo()");
 
     await pullGuide(page, "left", { x: 360, y: 60 });
     await expect(page.locator("[data-slot=guide-head]")).toBeVisible();

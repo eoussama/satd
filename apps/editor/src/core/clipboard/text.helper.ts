@@ -10,31 +10,37 @@ import { notify } from "../toast/toast.helper.ts";
 
 /**
  * @description
- * Say how copying a text went
+ * Say how copying a text went. A browser that refused it once may have done so for the moment it was asked in: Safari lets a page write to the clipboard
+ * only as something is pressed, and not once anything else wrote to it meanwhile. The text is there by now, so a press of the button of the message copies it.
  *
  * @param error - What the browser refused it with, or null when the clipboard has it
  * @param copy - The text, and what is said once the clipboard has it
+ * @param isAgain - Whether that button was pressed already
  */
-function tell(error: TNullable<Error>, copy: ICopy): void {
+function tell(error: TNullable<Error>, copy: ICopy, isAgain: boolean): void {
   if (error === null) {
     notify(copy.said, { action: copy.action });
   }
+  else if (isAgain) {
+    notify("The browser does not let the editor write to the clipboard. The text can still be selected and copied by hand.", { tone: EToastTone.ERROR });
+  }
   else {
-    notify("The browser did not let the editor write to the clipboard. The text can still be selected and copied by hand.", { tone: EToastTone.ERROR });
+    notify("The browser did not let the editor write to the clipboard just then.", { tone: EToastTone.ERROR, action: { label: "Copy", run: () => void write(copy, true) } });
   }
 }
 
 /**
  * @description
- * Write a text to the clipboard, and say how it went
+ * Write a text to the clipboard, and say how it went. The browser is asked before anything is waited for, so in the very press this is called in.
  *
  * @param copy - The text, and what is said once the clipboard has it
+ * @param isAgain - Whether the browser refused it once already, which it did not unless given
  * @returns A promise that settles once the clipboard has the text, or the user was told that it does not
  */
-async function write(copy: ICopy): Promise<void> {
+async function write(copy: ICopy, isAgain: boolean = false): Promise<void> {
   const [error] = await tryCatch<Error, void>(async () => navigator.clipboard.writeText(copy.text));
 
-  tell(error, copy);
+  tell(error, copy, isAgain);
 }
 
 /**
@@ -51,16 +57,23 @@ export async function copyText(text: string, said: string): Promise<void> {
 
 /**
  * @description
- * Copy a text that is still to be made to the clipboard, as one a part of the editor writes that has to be loaded first, and say how it went.
- * Safari lets a page write to the clipboard only in the very click that asks for it. So the clipboard is written to at once,
- * and is handed the text when it is there. A browser that cannot be promised one is given it then.
+ * Copy a text that a part of the editor makes to the clipboard, and say how it went.
  *
- * @param read - Makes the text and what is said once the clipboard has it, or gives null when it cannot, which the user was told of
+ * Safari lets a page write to the clipboard only in the very click that asks for it. So a text that can be made at once is, and is written there and then.
+ * For one whose part has to be loaded first the clipboard is written to at once as well, and is handed the text when it is there.
+ * A browser that cannot be promised one, or takes back its leave meanwhile, is given it then.
+ *
+ * @param make - Makes the text and what is said once the clipboard has it, at once or later, or gives null when it cannot, which the user was told of
  * @returns A promise that settles once the clipboard has the text, or the user was told that it does not
  */
-export async function copyTextLater(read: () => Promise<TNullable<ICopy>>): Promise<void> {
-  const reading = read();
-  const promised = reading.then((copy) => {
+export async function copyMade(make: () => TNullable<ICopy> | Promise<TNullable<ICopy>>): Promise<void> {
+  const made = make();
+
+  if (!(made instanceof Promise)) {
+    return made === null ? undefined : write(made);
+  }
+
+  const promised = made.then((copy) => {
     if (copy === null) {
       throw new Error("There is nothing to copy.");
     }
@@ -72,7 +85,7 @@ export async function copyTextLater(read: () => Promise<TNullable<ICopy>>): Prom
   promised.catch(() => {});
 
   const writing = typeof ClipboardItem === "undefined" ? null : tryCatch<Error, void>(async () => navigator.clipboard.write([new ClipboardItem({ "text/plain": promised })]));
-  const copy = await reading;
+  const copy = await made;
   const [error] = await writing ?? [new Error("A text cannot be promised.")];
 
   if (copy === null) {
@@ -80,7 +93,7 @@ export async function copyTextLater(read: () => Promise<TNullable<ICopy>>): Prom
   }
 
   if (error === null) {
-    tell(null, copy);
+    tell(null, copy, false);
   }
   else {
     await write(copy);

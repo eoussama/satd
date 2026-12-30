@@ -5,7 +5,6 @@ import { ECommand } from "../../../core/enums/command.enum.ts";
 import { duplicateProject, removeProject } from "../../../core/project/manage.helper.ts";
 import { useAppStore } from "../../../state/app.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
-import { useProjectStore } from "../../../state/project.state.ts";
 import { useTabsStore } from "../../../state/tabs.state.ts";
 import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
 import RecentMenu from "../../project/recent-menu/RecentMenu.tsx";
@@ -24,7 +23,7 @@ import SupportMenu from "../support-menu/SupportMenu.tsx";
  * - What it is saved to: its file, or a new one.
  * - Work that comes in from Pawn code. What goes out has a menu of its own, the one of Export.
  * - The projects the browser keeps, and the one that was closed last.
- * - The project or the prefab that is on: rename it, which turns its name into a field on its tab, make a copy of it, close it or delete it.
+ * - The project that is on: rename it, which turns its name into a field on its tab, make a copy of it, close it or delete it.
  * - The editor itself: install it as an app, only where the browser offers to, and support its author.
  *
  * What has a command runs it, and shows its shortcut.
@@ -33,7 +32,6 @@ import SupportMenu from "../support-menu/SupportMenu.tsx";
  */
 function FileMenu(): JSX.Element {
   const installable = useAppStore(state => state.installable);
-  const word = useProjectStore(state => state.prefab === null ? "project" : "prefab");
 
   /**
    * @description
@@ -92,12 +90,12 @@ function FileMenu(): JSX.Element {
 
         <DropdownMenuItem onClick={() => useTabsStore.getState().rename(true)}>
           <PencilLine />
-          {`Rename ${word}`}
+          Rename project
         </DropdownMenuItem>
 
         <DropdownMenuItem onClick={() => void duplicateProject()}>
           <Copy />
-          {`Duplicate ${word}`}
+          Duplicate project
         </DropdownMenuItem>
 
         <CommandMenuItem command={ECommand.CLOSE_PROJECT}>
@@ -106,7 +104,7 @@ function FileMenu(): JSX.Element {
 
         <DropdownMenuItem variant="destructive" onClick={() => void removeProject()}>
           <Trash2 />
-          {`Delete ${word}`}
+          Delete project
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />

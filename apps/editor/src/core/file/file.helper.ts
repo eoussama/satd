@@ -46,13 +46,13 @@ function toExtension(kind: IFileKind): string {
 
 /**
  * @description
- * Tell what the names end with of the files that are opened as one of a kind
+ * Tell what the names end with of the files that are opened where those of a kind are
  *
  * @param kind - The kind of file
- * @returns The extensions, the one they are saved under the first
+ * @returns The extensions, none when nothing else is opened there
  */
-function toExtensions(kind: IFileKind): ReadonlyArray<string> {
-  return [toExtension(kind), ...kind.loose === undefined ? [] : [kind.loose]];
+function toOtherExtensions(kind: IFileKind): ReadonlyArray<string> {
+  return kind.also === undefined ? [] : [toExtension(kind.also), ...kind.also.loose === undefined ? [] : [kind.also.loose]];
 }
 
 /**
@@ -65,11 +65,8 @@ function toExtensions(kind: IFileKind): ReadonlyArray<string> {
  * @returns What the picker is told
  */
 function toPickerOptions(kind: IFileKind, name?: string): IFilePickerOptions {
-  const others = name === undefined ? kind.also ?? [] : [];
-  const accept: Record<string, Array<string>> = { [kind.mime]: [toExtension(kind)] };
-
-  // Two kinds can be the same to a browser.
-  others.forEach(other => accept[other.mime] = [...accept[other.mime] ?? [], ...toExtensions(other)]);
+  const other = name === undefined ? kind.also : undefined;
+  const accept = { [kind.mime]: [toExtension(kind)], ...other !== undefined && { [other.mime]: toOtherExtensions(kind) } };
 
   return { types: [{ description: kind.description, accept }], suggestedName: name };
 }
@@ -82,7 +79,7 @@ function toPickerOptions(kind: IFileKind, name?: string): IFilePickerOptions {
  * @returns What the input is told
  */
 function toAccept(kind: IFileKind): string {
-  return [kind.extension, kind.mime, ...(kind.also ?? []).flatMap(toExtensions)].join(",");
+  return [kind.extension, kind.mime, ...toOtherExtensions(kind)].join(",");
 }
 
 /**

@@ -15,7 +15,6 @@ A sheet describes a document of `@satd/model`: TextDraws in draw order, each fie
 - [Named values](#named-values)
 - [Arithmetic](#arithmetic)
 - [Groups](#groups)
-- [Copies of a prefab](#copies-of-a-prefab)
 - [Ids](#ids)
 - [Problems](#problems)
 - [The canonical form](#the-canonical-form)
@@ -197,18 +196,16 @@ A name is CSS's color, not the game's: `red` is `#FF0000FF`, where the red of `~
 
 Each property takes values of one of these kinds. They are the value kinds of [the properties](#properties).
 
-| Takes      | Accepts                             | Holds                                                                                                                        |
-| ---------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| float      | A number                            | The float32 nearest to it, which `toFloat32` of the model gives                                                              |
-| number     | A number                            | The number as written. Whether the game can hold it is `validateTextDraw`'s                                                  |
-| color      | A color                             | The color                                                                                                                    |
-| text       | A text                              | The text                                                                                                                     |
-| switch     | `true` or `false`                   | On or off                                                                                                                    |
-| scope      | `global` or `player`                | `EScope.GLOBAL` or `EScope.PLAYER`                                                                                           |
-| alignment  | `left`, `center` or `right`         | 1, 2 or 3                                                                                                                    |
-| font       | A number that is 0, 1, 2, 3, 4 or 5 | The font                                                                                                                     |
-| properties | A text                              | The [names of properties](#copies-of-a-prefab) in it, parted by commas or blanks                                             |
-| parts      | A text                              | The ids of parts in it, parted by commas. A comma or a backslash in an id has a backslash before it, and an empty id is `\0` |
+| Takes     | Accepts                             | Holds                                                                       |
+| --------- | ----------------------------------- | --------------------------------------------------------------------------- |
+| float     | A number                            | The float32 nearest to it, which `toFloat32` of the model gives             |
+| number    | A number                            | The number as written. Whether the game can hold it is `validateTextDraw`'s |
+| color     | A color                             | The color                                                                   |
+| text      | A text                              | The text                                                                    |
+| switch    | `true` or `false`                   | On or off                                                                   |
+| scope     | `global` or `player`                | `EScope.GLOBAL` or `EScope.PLAYER`                                          |
+| alignment | `left`, `center` or `right`         | 1, 2 or 3                                                                   |
+| font      | A number that is 0, 1, 2, 3, 4 or 5 | The font                                                                    |
 
 - Every zero is held without a sign, as the model holds it.
 - A number that is not finite, or that is too large for the float32 its field holds, is reported and sets nothing.
@@ -241,7 +238,7 @@ A property's name is its field in the model, in lower case with hyphens. Twenty 
 | `preview-zoom`           | One float     | `preview.zoom`                   | `1`             |
 | `preview-vehicle-colors` | Two numbers   | `preview.vehicleColors`          | `-1 -1`         |
 
-The defaults are read from `DEFAULT_TEXTDRAW`, not copied. The order of the table is the order of `ITextDraw`, which is the order the printer writes in. What a rule says as a part of a [copy of a prefab](#copies-of-a-prefab) has two properties more.
+The defaults are read from `DEFAULT_TEXTDRAW`, not copied. The order of the table is the order of `ITextDraw`, which is the order the printer writes in.
 
 A group has one property of its own, and an [`id`](#ids) like a rule, which tells it from the other groups.
 
@@ -249,7 +246,7 @@ A group has one property of its own, and an [`id`](#ids) like a rule, which tell
 | -------- | ---------------------------------------- | ----------------------------------------------------------------- | -------- |
 | `origin` | Two numbers, each one a float32 can hold | Says where the group's `0 0` is, counted from the group around it | `0 0`    |
 
-Every property of a rule except `position` can be written in a group too. The rules of the group share all of them but the `id`, and what the group says of itself as a copy of a prefab.
+Every property of a rule except `position` can be written in a group too. The rules of the group share all of them but the `id`.
 
 ### What each means, where a reader of CSS would guess wrong
 
@@ -396,56 +393,6 @@ A rule takes each property from the first of these that has it:
 | Compiles to   | A group of the document, a sum for the places, and a copy for the shared declarations                                                                                     |
 | The printer   | Writes the group with its name, and in it plain rules with the sums and the copies. No origin and no shared declaration is printed                                        |
 | A canvas edit | Changes the rule of the TextDraw that was edited. An origin and a shared declaration are never rewritten: a rule that leaves the look of its group gets a line of its own |
-
-## Copies of a prefab
-
-A prefab is something the user of an editor saved, to put it on many screens. A copy of one is a group, and is written whole, as any group is: the prefab is not needed to read it. A few lines at the top of its blocks say what it follows. The editor writes them, and nobody has to.
-
-```text
-@group Buy {
-  prefab: "Button" "p4k9x2m7qa";
-  prefab-version: 1798629482123;
-  prefab-place: 200 140;
-
-  buy_back {
-    part: "back";
-    position: 200 140;
-    text-size: 280 0;
-    use-box: true;
-  }
-
-  buy_label {
-    part: "label";
-    own: "text, color";
-    text: "Buy";
-    position: 208 142;
-    color: gold;
-  }
-}
-```
-
-What the group says:
-
-| Property          | Takes      | Is                                                                                             | Left out                 |
-| ----------------- | ---------- | ---------------------------------------------------------------------------------------------- | ------------------------ |
-| `prefab`          | Two texts  | What the prefab was called, and its id. A group that writes no id is a copy of nothing         | The group is a plain one |
-| `prefab-version`  | One number | The version of the prefab the copy is as: when it was made, in milliseconds since 1970         | `0`                      |
-| `prefab-place`    | Two floats | Where the corner of the prefab is on this screen                                               | `0 0`                    |
-| `prefab-scale`    | Two floats | How many times as large as the prefab the copy is                                              | `1 1`                    |
-| `prefab-without`  | Parts      | The parts of the prefab that were taken out of the copy                                        | None                     |
-| `prefab-arranged` | One switch | Whether what is in the copy was put in another order than the prefab has, or into other groups | `false`                  |
-
-What the rules and the groups in it say:
-
-| Property | Takes      | Is                                                                                                               | Left out                |
-| -------- | ---------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `part`   | One text   | Which part of the prefab the rule or the group is: the id it has there                                           | It is a part of nothing |
-| `own`    | Properties | What of the rule does not follow the prefab: any property of a rule but `id`, `part` and `own`. A group has none | Everything follows      |
-
-- Each of these is of its own block. No rule has one from a group around it.
-- A part is a part of the nearest copy around it. Outside every copy a `part` says nothing, and so does one that a rule or a group above it in the same copy has.
-- A group that says it is a copy and has no part in it is a plain group of the document.
-- When a rule is changed on the canvas, what was changed is added to its `own` in the same step.
 
 ## Ids
 
@@ -641,7 +588,7 @@ The document has four TextDraws. The three rows are at 320 150, with a letter si
 4. The name is written as it is when it is a word, and as a text otherwise.
 5. A declaration is indented by two spaces and written `property: value;`, with one space between values and no comma.
 6. Only what differs from `DEFAULT_TEXTDRAW` is written, in the order of [the properties](#properties). A property with two or three numbers is written whole when any of them differs.
-7. `id` is written only when it is not the id [the name gives](#ids), and is the first line of its block. What a [copy of a prefab](#copies-of-a-prefab) says comes next, a `part` before an `own`, and the version and the place of a copy always. A blank line follows what a group says of itself.
+7. `id` is written only when it is not the id [the name gives](#ids). That of a group is the first line in it, with a blank line after it.
 8. A float is written by `formatFloat32` of the model: the shortest decimal that reads back as the same float32, with no exponent.
 9. A number is written as the shortest decimal that reads back as the same number, in full, with no exponent. Every zero is written `0`.
 10. A color is `#` and eight hexadecimal digits in upper case. A switch is `true` or `false`, an alignment `left`, `center` or `right`, a scope `global` or `player`, and a font its digit.
@@ -746,13 +693,12 @@ One thing stays behind in a rule on one line: the semicolon its last declaration
 
 What is grouped, taken apart or put into another group on the canvas is written into the text with as little of it changed as that takes.
 
-| Edit                           | What is done to the text                                                                                                                                                         |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Group                          | `@group name {` is written above the first of the rules, with the comment lines right above that one, and `}` under the last. What is between the two goes one step to the right |
-| Ungroup                        | The `@group`, its name, its declarations and its braces go, and what is in it goes one step to the left. A comment on one of those lines stays, on a line of its own             |
-| Rename a group                 | The name is replaced. When the id came from the old name, an `id` line is added so that the id stays, and that is listed as `adjusted`                                           |
-| Move a group                   | The whole block is cut with the comment lines right above it and put between its new neighbors                                                                                   |
-| Make, follow or leave a prefab | The lines a [copy](#copies-of-a-prefab) says that in are written first in their blocks, brought to what they are to say, or taken out, whoever wrote them                        |
+| Edit           | What is done to the text                                                                                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Group          | `@group name {` is written above the first of the rules, with the comment lines right above that one, and `}` under the last. What is between the two goes one step to the right |
+| Ungroup        | The `@group`, its name, its declarations and its braces go, and what is in it goes one step to the left. A comment on one of those lines stays, on a line of its own             |
+| Rename a group | The name is replaced. When the id came from the old name, an `id` line is added so that the id stays, and that is listed as `adjusted`                                           |
+| Move a group   | The whole block is cut with the comment lines right above it and put between its new neighbors                                                                                   |
 
 - Rules that stand apart are first moved together, right where the topmost of them stands, as a `move` does it. Everything else keeps its place, and so does every comment that stands between them.
 - The new group has no origin and shares nothing, so no rule in it changes for its sake.
@@ -863,18 +809,16 @@ close {
 
 The smaller pieces these are made of are exported too: the helpers that write a value, a name or a text, and the ones that read the statements of a sheet.
 
-`writeSheetCopies` has the groups of a text say which prefab each is a copy of, as those of a document do. Which part a rule is, and what of it is its own, are fields of a TextDraw, and `editSheet` sets them as it sets any other.
-
 `arrangeSheet` puts the rules and the groups of a text where a plan of them says, all at once, and touches nothing else. It is what `editSheet` uses, and what an editor that writes many changes at a time can use by itself.
 
 The outline is what maps between the text and the TextDraws.
 
-| In the outline | For each                    | Holds                                                                                                                                                                                                                                |
-| -------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `rules`        | TextDraw, in document order | Its id and name, where its rule, its name and its braces are, the group it stands in, its offset, and its declarations                                                                                                               |
-| `groups`       | Group, in text order        | Its id, its name, where it is, the group around it, its origin, what it says of the prefab it is a copy of, its declarations, and which TextDraws stand in it at any depth. The id is nothing for a group the document does not have |
-| `definitions`  | Named value                 | Its name, where it and its value are, and what it holds                                                                                                                                                                              |
-| `name`         | The sheet                   | Where `@name` and its text are, when the sheet has one                                                                                                                                                                               |
+| In the outline | For each                    | Holds                                                                                                                                                                                    |
+| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rules`        | TextDraw, in document order | Its id and name, where its rule, its name and its braces are, the group it stands in, its offset, and its declarations                                                                   |
+| `groups`       | Group, in text order        | Its id, its name, where it is, the group around it, its origin, its declarations, and which TextDraws stand in it at any depth. The id is nothing for a group the document does not have |
+| `definitions`  | Named value                 | Its name, where it and its value are, and what it holds                                                                                                                                  |
+| `name`         | The sheet                   | Where `@name` and its text are, when the sheet has one                                                                                                                                   |
 
 A declaration holds its property, where it and its name are, and its values. A value holds where it is, how it is written (a number, a color, a text, a word, a variable, arithmetic, or something that is none of them) and what it set, which is nothing for a value that could not be read. So a caret finds its TextDraw and its property, a field finds its token, and a hover can say which line of which group a value comes from.
 

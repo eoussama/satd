@@ -1,5 +1,4 @@
 import type { TNullable } from "@eoussama/core";
-import type { IPrefabMark } from "@satd/prefab";
 
 import type { TAway } from "../../enums/away.enum.ts";
 import type { TSaveStatus } from "../../enums/save-status.enum.ts";
@@ -63,14 +62,7 @@ export interface IProjectState {
 
   /**
    * @description
-   * What is kept of the prefab the project is, for its copies to follow it by, or null for a project that is none. A prefab is edited as a project is,
-   * under its own id.
-   */
-  prefab: TNullable<IPrefabMark>;
-
-  /**
-   * @description
-   * Begin opening a project: it becomes the one being edited, with no file and as no prefab, and nothing is kept until it has settled
+   * Begin opening a project: it becomes the one being edited, with no file, and nothing is kept until it has settled
    *
    * @param id - The id of the project
    */

@@ -84,7 +84,7 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
         </LayerAction>
       </span>
 
-      <GroupIcon copy={group.copy} className="size-3.5 shrink-0" />
+      <GroupIcon className="size-3.5 shrink-0" />
 
       {renaming
         ? <span className="flex-1" />

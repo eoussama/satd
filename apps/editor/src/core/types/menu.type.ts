@@ -1,12 +1,12 @@
 import type { TNullable } from "@eoussama/core";
 import type { IKeyPress } from "@satd/keymap";
-import type { ICopy, TColor, TSeverity } from "@satd/model";
+import type { TColor, TSeverity } from "@satd/model";
 
 import type { EMenuControl } from "../enums/menu-control.enum.ts";
 import type { TMenuGroup } from "../enums/menu-group.enum.ts";
 import type { EMenuMark } from "../enums/menu-mark.enum.ts";
 import type { TMenuPress } from "../enums/menu-press.enum.ts";
-import type { TToolKind } from "../enums/tool-kind.enum.ts";
+import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import type { INumberLimits } from "./number.type.ts";
 
 
@@ -17,9 +17,9 @@ import type { INumberLimits } from "./number.type.ts";
  */
 export type TMenuMark
   = | { readonly kind: typeof EMenuMark.COLOR; readonly color: TNullable<TColor> }
-    | { readonly kind: typeof EMenuMark.GROUP; readonly copy?: ICopy }
+    | { readonly kind: typeof EMenuMark.GROUP }
     | { readonly kind: typeof EMenuMark.ISSUE; readonly severity: TNullable<TSeverity> }
-    | { readonly kind: typeof EMenuMark.KIND; readonly textdraw: TToolKind }
+    | { readonly kind: typeof EMenuMark.KIND; readonly textdraw: TTextDrawKind }
     | { readonly kind: typeof EMenuMark.MODEL; readonly model: number }
     | { readonly kind: typeof EMenuMark.SPRITE; readonly library: string; readonly texture: string };
 

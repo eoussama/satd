@@ -4,7 +4,7 @@ import type { TArrangeCommand } from "../../../core/consts/arrange.const.ts";
 import type { IEditItemsProps } from "../../../core/types/props/edit-items.props.type.ts";
 
 import { EScope } from "@satd/model";
-import { ClipboardPaste, Component, Copy, CopyPlus, CornerDownRight, Eye, EyeOff, Globe, Group, Layers, Lock, LockOpen, PencilLine, RefreshCw, Scissors, SquareArrowOutUpRight, TextCursor, Trash2, Undo2, Ungroup, Unlink, User } from "lucide-react";
+import { ClipboardPaste, Copy, CopyPlus, CornerDownRight, Eye, EyeOff, Globe, Group, Layers, Lock, LockOpen, PencilLine, Scissors, TextCursor, Trash2, Ungroup, User } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { getNextScope } from "../../../core/commands/toggle-scope.command.ts";
 import { ALIGN_IDS, DISTRIBUTE_IDS, FLIP_IDS, ORDER_IDS } from "../../../core/consts/arrange.const.ts";
@@ -47,8 +47,7 @@ function toItems(commands: ReadonlyArray<TArrangeCommand>): ReadonlyArray<JSX.El
  *
  * - Cut, copy, paste, duplicate and delete.
  * - Change what one shows, by what it is: its text, its texture, its model or the color of its box, or go into a group. And rename it.
- * - Hold them together in a group, take a group apart, and make a prefab of them.
- * - Of a copy of a prefab: open the original, bring the copy up to date, put back what was changed on it, and have it follow nothing.
+ * - Hold them together in a group, and take a group apart.
  * - Move them in the order of their scope, align and distribute them, and mirror pictures, each in a menu of its own.
  * - Give the other scope, hide or show and lock or unlock in the editor.
  *
@@ -62,7 +61,6 @@ function EditItems(props: IEditItemsProps): JSX.Element {
   const { children } = props;
   const selected = useSelectedTextDraws();
   const hasGroup = useSettledDocument(state => state.selectedGroups.length > 0);
-  const hasCopy = useCommand(ECommand.MAKE_UNIQUE).available;
   const [first] = selected;
   const kind = first === undefined || selected.length > 1 ? null : getTextDrawKind(first);
   const scope = useSyncExternalStore(useDocumentStore.subscribe, getNextScope);
@@ -120,32 +118,6 @@ function EditItems(props: IEditItemsProps): JSX.Element {
       <CommandMenuItem command={ECommand.UNGROUP}>
         <Ungroup />
       </CommandMenuItem>
-
-      <CommandMenuItem command={ECommand.MAKE_PREFAB}>
-        <Component />
-      </CommandMenuItem>
-
-      {hasCopy && (
-        <>
-          <DropdownMenuSeparator />
-
-          <CommandMenuItem command={ECommand.EDIT_PREFAB}>
-            <SquareArrowOutUpRight />
-          </CommandMenuItem>
-
-          <CommandMenuItem command={ECommand.UPDATE_COPY}>
-            <RefreshCw />
-          </CommandMenuItem>
-
-          <CommandMenuItem command={ECommand.PUT_BACK}>
-            <Undo2 />
-          </CommandMenuItem>
-
-          <CommandMenuItem command={ECommand.MAKE_UNIQUE}>
-            <Unlink />
-          </CommandMenuItem>
-        </>
-      )}
 
       <DropdownMenuSeparator />
 

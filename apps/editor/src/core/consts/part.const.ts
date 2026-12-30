@@ -122,12 +122,6 @@ export const SPRITES_PART = createPart(async () => import("../../components/spri
 
 /**
  * @description
- * The prefabs there are to put on the canvas, which the picker of their tool opens
- */
-export const PREFABS_PART = createPart(async () => import("../../components/prefabs/prefab-browser/PrefabBrowser.tsx"));
-
-/**
- * @description
  * The guide that tells an AI chat how to write a screen as text
  */
 export const GUIDE_PART = createPart(async () => import("../sheet/guide.helper.ts"));
@@ -175,16 +169,16 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   NAMES_PART,
   SETTINGS_PART,
   MENU_PART,
+  WRITER_PART,
+  ENGINE_PART,
+  GUIDE_PART,
   GAME_VIEW_PART,
   MODELS_PART,
   SPRITES_PART,
-  PREFABS_PART,
-  WRITER_PART,
   PAWN_EXPORT_PART,
   PAWN_SETTINGS_PART,
   PLAY_PART,
   SCRIPT_PART,
-  ENGINE_PART,
   TEXT_PART,
   READER_PART,
   PAWN_IMPORT_PART,
@@ -192,5 +186,4 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   PICTURE_EXPORT_PART,
   HUD_PART,
   CUSTOM_MODELS_PART,
-  GUIDE_PART,
 ];

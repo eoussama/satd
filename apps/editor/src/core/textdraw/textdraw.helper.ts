@@ -4,7 +4,7 @@ import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 
 import { toDerivedId } from "@satd/dsl";
-import { CANVAS_HEIGHT, CANVAS_WIDTH, createTextDraw, DEFAULT_TEXTDRAW, moveTextDraw } from "@satd/model";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, createTextDraw, DEFAULT_TEXTDRAW, EAlignment, isTextFont, toFloat32 } from "@satd/model";
 import { roundPointToStep } from "@satd/snap";
 import { KINDS } from "../consts/kind.const.ts";
 import { listIds } from "../document/id.helper.ts";
@@ -13,6 +13,31 @@ import { getTextDrawBounds } from "./bounds.helper.ts";
 import { findFreeName } from "./name.helper.ts";
 
 
+
+/**
+ * @description
+ * Move a TextDraw across the canvas, keeping what it looks like.
+ * Its position moves, and with it the x of the text size of text aligned to the left or to the right:
+ * that x is a place on the canvas and not a size (docs/rendering/layout.md), where lines wrap and the box ends,
+ * so text moved without it would wrap elsewhere and its box would stretch.
+ * An x that is still the one the game starts a TextDraw with stays: it is an edge nobody set, far beyond any screen,
+ * and moving it would only make a script set what it never had to.
+ * What it moves to is kept in the 32 bits the game holds a number in, as the model keeps every number of a TextDraw.
+ *
+ * @param textdraw - The TextDraw to move
+ * @param offset - How far to move it on each axis, in canvas units
+ * @returns The TextDraw at its new position
+ */
+export function moveTextDraw(textdraw: ITextDraw, offset: IVector2): ITextDraw {
+  const { position, textSize, font, alignment } = textdraw;
+  const anchored = isTextFont(font) && alignment !== EAlignment.CENTER && textSize.x !== DEFAULT_TEXTDRAW.textSize.x;
+
+  return {
+    ...textdraw,
+    position: { x: toFloat32(position.x + offset.x), y: toFloat32(position.y + offset.y) },
+    textSize: anchored ? { x: toFloat32(textSize.x + offset.x), y: textSize.y } : textSize,
+  };
+}
 
 /**
  * @description

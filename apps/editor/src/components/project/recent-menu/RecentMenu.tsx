@@ -2,7 +2,6 @@ import type { JSX } from "react";
 
 import { History } from "lucide-react";
 import { useState } from "react";
-import { listPlain } from "../../../core/prefab/plain.helper.ts";
 import { switchProject } from "../../../core/project/manage.helper.ts";
 import { formatAge, formatCount } from "../../../core/project/time.helper.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
@@ -13,7 +12,7 @@ import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenu
 
 /**
  * @description
- * The projects the browser keeps, as a submenu of the File menu: every project but the one being edited, and no prefab,
+ * The projects the browser keeps, as a submenu of the File menu: every project but the one being edited,
  * the one edited last first, each with how many TextDraws it has and how long ago it was edited, or that it is open.
  * Picking one opens it on a tab of its own, or goes to the one it has. With no other project the submenu says so.
  * How long ago is counted from when the menu opens, which is when the submenu is made.
@@ -24,7 +23,7 @@ function RecentMenu(): JSX.Element {
   const id = useProjectStore(state => state.id);
   const projects = useProjectStore(state => state.projects);
   const tabs = useTabsStore(state => state.tabs);
-  const others = listPlain(projects).filter(project => project.id !== id);
+  const others = projects.filter(project => project.id !== id);
   const [now] = useState(() => Date.now());
 
   return (

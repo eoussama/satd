@@ -9,7 +9,6 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { editNest, toNest } from "../../test/groups.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
@@ -211,24 +210,6 @@ describe("a drag that draws", () => {
     expect(last()).toMatchObject({ position: { x: 50, y: 60 }, textSize: { x: 64, y: 64 } });
   });
 
-  it("should draw into the group that was gone into, over what is in there, for all of the drag", () => {
-    editNest("a", { Card: ["b", "c"] }, "d");
-    useDocumentStore.getState().select(["b"]);
-
-    const drag = createDrawDrag({ x: 300, y: 300 }, ETextDrawKind.BOX);
-
-    drag.move({ x: 350, y: 350 }, NONE);
-    drag.move({ x: 380, y: 380 }, NONE);
-    drag.end();
-
-    expect(toNest()).toEqual(["a", { Card: ["b", "c", "TextDraw1"] }, "d"]);
-    expect(useDocumentStore.getState().selection).toEqual(["TextDraw1"]);
-
-    useDocumentStore.getState().undo();
-
-    expect(toNest()).toEqual(["a", { Card: ["b", "c"] }, "d"]);
-  });
-
   it("should show what is drawn, though one that had its name was hidden", () => {
     useDocumentStore.getState().setHidden(["TextDraw1", "TextDraw2"], true);
 
@@ -263,19 +244,6 @@ describe("a click that draws", () => {
     expect(useDocumentStore.getState().selection).toEqual([last().id]);
     expect(useDocumentStore.getState().history.past).toHaveLength(1);
     expect(undoLabel(useDocumentStore.getState().history)).toBe("Add sprite");
-  });
-
-  it("should put it into the group that was gone into, and into none where one is selected as one", () => {
-    editNest({ Card: ["a", "b"] }, "c");
-    useDocumentStore.getState().select(["a"]);
-    placeTextDraw({ x: 50, y: 60 }, ETextDrawKind.SPRITE, false);
-
-    expect(toNest()).toEqual([{ Card: ["a", "b", "TextDraw1"] }, "c"]);
-
-    useDocumentStore.getState().select([], ["Card"]);
-    placeTextDraw({ x: 90, y: 60 }, ETextDrawKind.SPRITE, false);
-
-    expect(toNest()).toEqual([{ Card: ["a", "b", "TextDraw1"] }, "c", "TextDraw2"]);
   });
 
   it("should catch on what is near, unless it is told not to", () => {

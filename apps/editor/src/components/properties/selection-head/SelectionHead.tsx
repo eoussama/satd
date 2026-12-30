@@ -7,11 +7,9 @@ import { KINDS } from "../../../core/consts/kind.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
 import { toGroupUnit, toTextDrawUnit } from "../../../core/group/unit.helper.ts";
-import { findPrefab } from "../../../core/prefab/follow.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
 import { useSelectedGroup } from "../../../hooks/selected-group.hook.ts";
 import { useSelectedUnits } from "../../../hooks/selected-units.hook.ts";
-import { usePrefabStore } from "../../../state/prefab.state.ts";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
 import GroupIcon from "../../generic/group-icon/GroupIcon.tsx";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
@@ -32,15 +30,14 @@ function SelectionHead(props: ITextDrawsProps): JSX.Element {
   const [textdraw] = textdraws;
   const group = useSelectedGroup();
   const units = useSelectedUnits();
-  const isCopy = usePrefabStore(() => findPrefab(group?.copy) !== null);
   const kind = textdraw === undefined ? null : getTextDrawKind(textdraw);
 
   return (
     <div data-slot="selection-head" className="flex min-w-0 flex-1 items-center pl-1.5">
       {group !== null && (
         <>
-          <GroupIcon copy={group.copy} className="size-3.5 shrink-0" />
-          <span className="sr-only">{isCopy ? "Prefab" : "Group"}</span>
+          <GroupIcon className="size-3.5 shrink-0" />
+          <span className="sr-only">Group</span>
           <NameProperty unit={toGroupUnit(group.id)} name={group.name} />
         </>
       )}

@@ -6,7 +6,6 @@ import { createDocument, createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
-import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { leaveFor } from "../../test/tabs.ts";
@@ -127,21 +126,6 @@ describe("the field of the text of the document", () => {
 
     expect(useDocumentStore.getState().history.present.state.textdraws[1]?.text).toBe("Banks");
     expect(useDocumentStore.getState().selection).toEqual(["title"]);
-  });
-
-  it("should leave the caret where it types a name over in a prefab, whose TextDraws keep their ids, which are written beside it", () => {
-    useProjectStore.setState({ prefab: { version: 1, shaped: 1, origin: { x: 0, y: 0 } } });
-    // The field has the focus, which the document of the tests does not tell an editor of code.
-    Object.defineProperty(view(), "hasFocus", { value: true });
-    type("title", "s");
-
-    expect(shown()).toContain("id: \"title\";");
-    expect(view().state.selection.main.head).toBe(shown().indexOf("titles") + "titles".length);
-
-    type("titles", "x");
-
-    expect(shown().match(/id: "title";/g)).toHaveLength(1);
-    expect(useDocumentStore.getState().history.present.state.textdraws.map(({ id, name }) => [id, name])).toEqual([["back", "back"], ["title", "titlesx"]]);
   });
 
   it("should show what is done on the canvas where it changed, and nothing of it as typed", () => {

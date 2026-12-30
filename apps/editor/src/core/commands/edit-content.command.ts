@@ -13,7 +13,7 @@ import { ECommand } from "../enums/command.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { readSelectedGuide } from "../guide/change.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
-import { addDrawn } from "./create.helper.ts";
+import { addNewTextDraw } from "./create.helper.ts";
 
 
 
@@ -37,7 +37,6 @@ function readEdited(): ITextDraw | undefined {
  * Where nothing is known of the user's game there are no textures to pick from, and the caret goes in the field that names one.
  * With a guide selected the caret goes in the field of where the guide is.
  * While a tool is taken up that draws, one of its kind is put in the middle of what is looked at first, and it is that one that is changed.
- * A prefab that is put there is left as it is.
  */
 export const editContentCommand: ICommand = {
   id: ECommand.EDIT_CONTENT,
@@ -52,7 +51,7 @@ export const editContentCommand: ICommand = {
     const { tool } = useToolStore.getState();
 
     if (tool !== null) {
-      addDrawn(tool);
+      addNewTextDraw(tool);
     }
 
     const textdraw = readEdited();
