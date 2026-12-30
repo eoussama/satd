@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
-import type { TTextDrawKind } from "../../enums/textdraw-kind.enum.ts";
+import type { TToolKind } from "../../enums/tool-kind.enum.ts";
 import type { ICarried, IDragView, IPicked, TPickedKind } from "../tool.type.ts";
 import type { IDocumentState } from "./document-state.type.ts";
 
@@ -17,13 +17,13 @@ export interface IToolState {
 
   /**
    * @description
-   * The kind of TextDraw the next drag or click on the canvas draws, or null while a press selects, moves and resizes
+   * What the next drag or click on the canvas draws or puts there, or null while a press selects, moves and resizes
    */
-  tool: TNullable<TTextDrawKind>;
+  tool: TNullable<TToolKind>;
 
   /**
    * @description
-   * What was picked last for the tools that draw a sprite and a model preview, which is what they draw
+   * What was picked last for the tools that draw a sprite and a model preview and put a prefab, which is what they draw and put
    */
   picked: IPicked;
 
@@ -96,9 +96,9 @@ export interface IToolState {
    * @description
    * Take up a tool that draws, or put it down. The picker of any other closes with that.
    *
-   * @param tool - The kind of TextDraw it draws, or null to put down the one that is taken up
+   * @param tool - What it draws or puts on the canvas, or null to put down the one that is taken up
    */
-  take: (tool: TNullable<TTextDrawKind>) => void;
+  take: (tool: TNullable<TToolKind>) => void;
 
   /**
    * @description
