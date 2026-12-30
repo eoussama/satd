@@ -4,7 +4,7 @@ import type { ILayerActionProps } from "../../../core/types/props/layer-action.p
 import type { ILayerRowProps } from "../../../core/types/props/layer-row.props.type.ts";
 
 import { createTextDraw, EFont, ESeverity } from "@satd/model";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
@@ -101,6 +101,17 @@ describe("the layer row", () => {
     const option = row(createTextDraw({ id: "s", name: "Logo", font: EFont.SPRITE, text: "hud:radardisc" }));
 
     expect(option.querySelector("[data-kind]")?.getAttribute("data-kind")).toBe("sprite");
+  });
+
+  it("should have a mark when players can click its TextDraw, and say so in its name", () => {
+    expect(row().querySelector("[data-slot=click-mark]")).toBeNull();
+
+    cleanup();
+
+    const option = row({ ...TEXT, selectable: true });
+
+    expect(option.querySelector("[data-slot=click-mark]")).not.toBeNull();
+    expect(option.getAttribute("aria-label")).toBe("Score ~y~Score: 100, Text, players can click it");
   });
 
   it("should say whether its TextDraw is selected", () => {

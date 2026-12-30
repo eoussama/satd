@@ -24,19 +24,20 @@ function toRange(order: ReadonlyArray<string>, from: string, to: string): Array<
  * @description
  * Bring a selection of a list in line with the rows the list has now: a selection changes elsewhere too,
  * and the rows it counted from may be gone. The arrow keys count from the row picked last while it is still selected,
- * and from the row selected last otherwise, and so does Shift. A row the keyboard went to without picking it is counted from
+ * and from the row selected last otherwise, and so does Shift, unless that one is not in the list, as while something else is searched for.
+ * A row the keyboard went to without picking it is counted from
  * for as long as the same is selected.
  *
  * @param order - The ids of the rows, from the top of the list
  * @param current - The selection as the list left it
- * @returns The selection with an anchor and an active row that are rows of the list, or none. Both are selected, but for a row that was gone to.
+ * @returns The selection with the row Shift counts from, which is one of the list or none, and the active one. Both are selected, but for a row that was gone to.
  */
 export function settleSelection(order: ReadonlyArray<string>, current: IListSelection): IListSelection {
   const { selection, roamed = null } = current;
   const last = selection.at(-1) ?? null;
   const isRoaming = roamed === selection && current.active !== null && order.includes(current.active);
   const active = isRoaming || (current.active !== null && selection.includes(current.active)) ? current.active : last;
-  const anchor = current.anchor !== null && order.includes(current.anchor) && selection.includes(current.anchor) ? current.anchor : active;
+  const anchor = [current.anchor, active].find(id => id !== null && order.includes(id) && (id === active || selection.includes(id))) ?? null;
 
   return isRoaming ? { selection, anchor, active, roamed } : { selection, anchor, active };
 }
