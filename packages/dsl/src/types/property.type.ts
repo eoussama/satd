@@ -40,6 +40,12 @@ export interface ISheetPropertySpec {
    * Whether it can stand in a group
    */
   readonly group: boolean;
+
+  /**
+   * @description
+   * Whether a group gives it to the rules in it. What it says of the group alone, as an id, it does not.
+   */
+  readonly shared: boolean;
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IVector2 } from "@satd/model";
+import type { ICopy, IVector2 } from "@satd/model";
 
 import type { TSheetProperty, TSheetValueKind } from "../enums/index.ts";
 import type { ISheetRange } from "./range.type.ts";
@@ -155,6 +155,18 @@ export interface ISheetGroup extends ISheetRange {
    * Its origin, counted from the group around it
    */
   readonly origin: IVector2;
+
+  /**
+   * @description
+   * What it says of the prefab it is a copy of, left out for a group that says nothing of one
+   */
+  readonly copy?: ICopy;
+
+  /**
+   * @description
+   * Which part of the prefab it says it is, in the copy it stands in, left out for one that says none
+   */
+  readonly part?: string;
 
   /**
    * @description
