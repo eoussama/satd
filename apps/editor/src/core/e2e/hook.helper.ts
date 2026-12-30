@@ -40,7 +40,6 @@ export function exposeStores(): void {
     script: useScriptStore,
     project: useProjectStore,
     prefab: usePrefabStore,
-    tool: useToolStore,
     tabs: useTabsStore,
     dialog: useDialogStore,
     game: useGameStore,

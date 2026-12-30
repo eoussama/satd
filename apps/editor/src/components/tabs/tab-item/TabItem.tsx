@@ -9,9 +9,11 @@ import { memo, useState } from "react";
 import { TAB_MARK_WORDS, TAB_PANEL_ID } from "../../../core/consts/tab.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ETabMark } from "../../../core/enums/tab-mark.enum.ts";
+import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
 import { toTabId } from "../../../core/tabs/mark.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import CommandKeys from "../../generic/command-keys/CommandKeys.tsx";
+import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 
@@ -29,7 +31,7 @@ const MARKS: Readonly<Record<TTabMark, readonly [icon: LucideIcon, color: string
 /**
  * @description
  * The tab of a project: what the project is called, what there is to say of it, and the cross that closes it, on the one that is on and on the one pointed at.
- * One that is pinned has a pin before its name in place of the cross.
+ * One that is pinned has a pin before its name in place of the cross, and that of a prefab has the icon of prefabs there.
  * The one that is on has the color of the canvas under it, a line along its top and heavier letters, so that no shade says it alone.
  * It is as wide as its name, with the room of the cross kept in each, so that none is another width for being on or pointed at.
  * It says nothing more than that: what is done with it is heard by the strip it is in.
@@ -42,10 +44,10 @@ const MARKS: Readonly<Record<TTabMark, readonly [icon: LucideIcon, color: string
  * @returns The rendered tab
  */
 const TabItem = memo((props: ITabItemProps): JSX.Element => {
-  const { id, name, mark, on, pinned, last, busy } = props;
+  const { id, name, mark, prefab, on, pinned, last, busy } = props;
   const [Icon, color] = mark === null ? [null, ""] : MARKS[mark];
   const [crossed, setCrossed] = useState(false);
-  const said = [name, ...pinned ? ["pinned"] : [], ...mark === null ? [] : [TAB_MARK_WORDS[mark]]].join(", ");
+  const said = [name, ...prefab ? ["prefab"] : [], ...pinned ? ["pinned"] : [], ...mark === null ? [] : [TAB_MARK_WORDS[mark]]].join(", ");
 
   return (
     <Tooltip>
@@ -75,6 +77,7 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
       >
         {pinned && !busy && <Pin aria-hidden="true" data-slot="tab-pin" className="size-3.5 shrink-0 text-primary" />}
         {busy && <LoaderCircle aria-hidden="true" className="size-3.5 shrink-0 animate-late" />}
+        {prefab && !busy && <KindIcon kind={EToolKind.PREFAB} className="size-3.5 shrink-0" />}
         <span data-slot="tab-name" className="min-w-0 flex-1 truncate">{name}</span>
         {Icon !== null && <Icon aria-hidden="true" className={cn("size-3 shrink-0", color)} />}
 
