@@ -1,3 +1,7 @@
+import type { TNullable } from "@eoussama/core";
+
+
+
 /**
  * @description
  * What the Tab key can stop at, before it is known whether it does
@@ -17,11 +21,28 @@ export function listStops(root: Element): Array<HTMLElement> {
 
 /**
  * @description
+ * Check if something on the page shows, by its style and that of everything it is in. A browser can be asked for that, but Safari only since version 17.4.
+ *
+ * @param element - The element
+ * @returns True if it does, false otherwise
+ */
+function isShown(element: Element): boolean {
+  let outer: TNullable<Element> = element;
+
+  while (outer !== null && getComputedStyle(outer).display !== "none") {
+    outer = outer.parentElement;
+  }
+
+  return outer === null && getComputedStyle(element).visibility !== "hidden";
+}
+
+/**
+ * @description
  * Check if something can have the focus now: it is on the page, it shows, and it is not disabled
  *
  * @param element - The element
  * @returns True if it can, false otherwise
  */
 export function isReachable(element: Element): boolean {
-  return element.isConnected && !element.matches(":disabled") && element.closest("[inert], [hidden]") === null && element.checkVisibility({ visibilityProperty: true });
+  return element.isConnected && !element.matches(":disabled") && element.closest("[inert], [hidden]") === null && isShown(element);
 }
