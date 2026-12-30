@@ -2,16 +2,18 @@ import type { JSX } from "react";
 
 import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.type.ts";
 
-import { isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
+import { EMemberKind, isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { useState } from "react";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
+import { useSelectedUnits } from "../../../hooks/selected-units.hook.ts";
 import ModelProperties from "../../models/model-properties/ModelProperties.tsx";
 import ArrangeSection from "../arrange-section/ArrangeSection.tsx";
 import BehindSection from "../behind-section/BehindSection.tsx";
 import BoxSection from "../box-section/BoxSection.tsx";
 import EdgeSection from "../edge-section/EdgeSection.tsx";
 import GameSection from "../game-section/GameSection.tsx";
+import GroupSection from "../group-section/GroupSection.tsx";
 import PlaceSection from "../place-section/PlaceSection.tsx";
 import SpriteSection from "../sprite-section/SpriteSection.tsx";
 import TextSection from "../text-section/TextSection.tsx";
@@ -22,7 +24,8 @@ import TextSection from "../text-section/TextSection.tsx";
  * @description
  * The properties of the selected TextDraws: every value the game is given for a TextDraw, in the order they are changed most, which goes by the kind.
  *
- * - Several: what arranges them comes first, and then what they share.
+ * - Several, and a group: what arranges them, and what holds them together or takes them apart, come first, and then what they share.
+ *   Where a group is among them, what is said of their place is where the frame around all of them is and how large.
  * - A text: what it says and how it is written, its place, its box, its outline and shadow, and how it is in the game.
  * - A box: its color, its place, and how it is in the game. What it has as a text that says nothing comes last.
  * - A sprite, a model preview: what it shows, its place, what lies behind the model, and how it is in the game.
@@ -41,6 +44,8 @@ import TextSection from "../text-section/TextSection.tsx";
  */
 function SelectionProperties(props: ITextDrawsProps): JSX.Element {
   const { textdraws } = props;
+  const units = useSelectedUnits();
+  const hasGroup = units.some(unit => unit.kind === EMemberKind.GROUP);
   const hasTexts = textdraws.some(textdraw => isTextFont(textdraw.font));
   const hasSprites = textdraws.some(textdraw => isSpriteFont(textdraw.font));
   const hasModels = textdraws.some(textdraw => isPreviewFont(textdraw.font));
@@ -57,17 +62,21 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
   const box = <BoxSection key="box" textdraws={textdraws} />;
   const edge = <EdgeSection key="edge" textdraws={textdraws} />;
   const model = <ModelProperties key="model" textdraws={textdraws} hasFont={hasModels && !hasTexts && !hasSprites} />;
-  const place = <PlaceSection key="place" textdraws={textdraws} isBox={isBox} />;
+  const place = <PlaceSection key="place" textdraws={textdraws} isBox={isBox} hasFrame={hasGroup} />;
   const game = <GameSection key="game" textdraws={textdraws} isBox={isBox} />;
   const shown = [
     hasSprites && <SpriteSection key="sprite" textdraws={textdraws} hasFont={!hasTexts} />,
     hasModels && model,
   ];
+  const isOneGroup = hasGroup && units.length === 1;
+  const together = <GroupSection isOne={isOneGroup} hasGroup={hasGroup} />;
   const behind = hasModels && <BehindSection key="behind" textdraws={textdraws} />;
 
   return (
     <div className="flex flex-col">
-      {textdraws.length > 1 && <ArrangeSection />}
+      {isOneGroup && together}
+      {(hasGroup || textdraws.length > 1) && <ArrangeSection />}
+      {!isOneGroup && textdraws.length > 1 && together}
 
       {isBox
         ? [box, place, game, text, edge]

@@ -1,65 +1,130 @@
-import type { TScope } from "@satd/model";
 import type { JSX } from "react";
 
-import type { TCommand } from "../../../core/enums/command.enum.ts";
 import type { ILayerGroupProps } from "../../../core/types/props/layer-group.props.type.ts";
 
-import { EScope } from "@satd/model";
-import { Eye, EyeOff } from "lucide-react";
-import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
+import { ChevronRight, Eye, EyeOff, Lock, LockOpen } from "lucide-react";
+import { memo } from "react";
+import { LAYER_ARROW_ROOM } from "../../../core/consts/layers.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
-import { isScopeHidden, toggleScopeHidden } from "../../../core/layers/visibility.helper.ts";
+import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
+import { getGroupTitle } from "../../../core/group/name.helper.ts";
+import { selectUnits, toGroupUnit } from "../../../core/group/unit.helper.ts";
+import { formatSeverity } from "../../../core/issues/issue.helper.ts";
+import { setRowOpen } from "../../../core/layers/fold.helper.ts";
+import { describeGroup, getGroupMark, getGroupPreview } from "../../../core/layers/preview.helper.ts";
+import { getRowIndent, isSameGroupRow, toLayerRowId } from "../../../core/layers/rows.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
-import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
+import { useHoverStore } from "../../../state/hover.state.ts";
+import { useLayersStore } from "../../../state/layers.state.ts";
+import GroupIcon from "../../generic/group-icon/GroupIcon.tsx";
+import IssueMark from "../issue-mark/IssueMark.tsx";
 import LayerAction from "../layer-action/LayerAction.tsx";
 
 
 
 /**
  * @description
- * The command that hides all of each scope and shows it again, as the mark of its row does
- */
-const SCOPE_COMMANDS: Readonly<Record<TScope, TCommand>> = {
-  [EScope.GLOBAL]: ECommand.TOGGLE_HIDDEN_GLOBAL,
-  [EScope.PLAYER]: ECommand.TOGGLE_HIDDEN_PLAYER,
-};
-
-/**
- * @description
- * The row that heads the TextDraws of one scope in the list of layers: what the scope is called,
- * and how many TextDraws it has of how many a server holds, in the color of an error once it has more.
- * Its mark hides all of them in the editor at once, and shows them again. It stands over the ones of the rows.
- * As they are, it is for the pointer: there is a command for each scope. With some of them hidden it hides the others too.
- * It is no row to select: it says where a scope starts.
+ * The row of a group in the list of layers: an arrow that opens and closes it, its icon, its name, how many TextDraws are in it, and the marks
+ * that lock and hide all of them in the editor. Where that is so of some alone a mark says that with a dot, and does it to the others too.
+ * While the group is closed it has the mark of the worst issue in it, since the row it belongs to does not show.
+ * It is lit as the row of a TextDraw is: while the group is selected as one, and while the pointer is over it, here or on the canvas.
+ * What is in it has rows of its own under it while it is open.
+ * The row listens to nothing itself but its marks: the list picks, drags and renames by where the pointer is, and opens and closes it with the arrow keys.
  *
  * @param props - The layer group props
  * @returns The rendered row
  */
 function LayerGroup(props: ILayerGroupProps): JSX.Element {
-  const { scope, count, top } = props;
-  const limit = SCOPE_LIMITS[scope];
-  const title = SCOPE_TITLES[scope];
-  const hidden = useSettledDocument(state => isScopeHidden(state, scope));
+  const { row, top, selected, within, active, severity, renaming, dragged } = props;
+  const { count, depth, group, isOpen, key, position, textdraws } = row;
+  const hidden = useDocumentStore(state => getGroupMark(state.hidden, textdraws));
+  const locked = useDocumentStore(state => getGroupMark(state.locked, textdraws));
+  const hovered = useHoverStore(state => state.group === group.id);
+  const title = getGroupTitle(group);
+  const preview = getGroupPreview(textdraws.length);
+
+  /**
+   * @description
+   * Select the group and show the list of issues, where what is wrong with what is in it is said
+   */
+  const onShowIssues = (): void => {
+    selectUnits([toGroupUnit(group.id)]);
+    useLayersStore.getState().showTab(ELayersTab.ISSUES);
+  };
 
   return (
     <div
-      role="presentation"
-      data-scope={scope}
-      className="absolute inset-x-0 flex h-7 items-center gap-1.5 border-b bg-panel pr-1 pl-3 text-xs text-muted-foreground"
-      style={{ top }}
+      id={toLayerRowId(key)}
+      role="treeitem"
+      aria-label={describeGroup(group, textdraws.length, { hidden, locked, severity })}
+      aria-selected={selected}
+      aria-expanded={isOpen}
+      aria-level={depth + 1}
+      aria-setsize={count}
+      aria-posinset={position}
+      data-group={group.id}
+      data-row={key}
+      data-active={active || undefined}
+      data-hovered={hovered || undefined}
+      data-hidden={hidden === "all" || undefined}
+      data-locked={locked === "all" || undefined}
+      className={cn(
+        "absolute inset-x-0 flex h-7 items-center gap-1.5 pr-1 text-xs outline-none",
+        "group-focus-visible/list:data-active:[outline:2px_solid_var(--ring)] group-focus-visible/list:data-active:-outline-offset-2",
+        selected ? "bg-selected shadow-[inset_2px_0_0_var(--primary)]" : hovered ? "bg-muted" : within && "bg-selected/50",
+        selected && hovered && "bg-accent",
+        dragged && "opacity-50",
+      )}
+      style={{ top, paddingLeft: getRowIndent(depth) }}
     >
-      <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
-      <span className={cn("shrink-0 tabular-nums", count > limit && "text-destructive")}>{`${count} / ${limit}`}</span>
+      <span className="absolute" style={{ left: getRowIndent(depth) - LAYER_ARROW_ROOM }}>
+        <LayerAction action="fold" shown={false} hint={isOpen ? "Close" : "Open"} onClick={() => setRowOpen(row, !isOpen)}>
+          <ChevronRight className={cn("transition-transform motion-reduce:transition-none", isOpen && "rotate-90")} />
+        </LayerAction>
+      </span>
 
-      {count === 0
-        ? <span className="size-6 shrink-0" />
+      <GroupIcon className="size-3.5 shrink-0" />
+
+      {renaming
+        ? <span className="flex-1" />
         : (
-            <LayerAction action="hide-scope" command={SCOPE_COMMANDS[scope]} shown={hidden} hint={`${hidden ? "Show" : "Hide"} all ${title.toLowerCase()} TextDraws`} onClick={() => toggleScopeHidden(scope)}>
-              {hidden ? <EyeOff /> : <Eye />}
-            </LayerAction>
+            <>
+              <span data-layer-name title={title} className={cn("min-w-0 truncate font-medium", hidden === "all" && !selected && "text-muted-foreground")}>{title}</span>
+              {" "}
+              <span title={preview} className="min-w-0 flex-1 truncate text-muted-foreground tabular-nums">{textdraws.length}</span>
+            </>
           )}
+
+      {severity !== null && (
+        <LayerAction action="issues" shown hint={`${formatSeverity(severity)} in the group: show the issues`} onClick={onShowIssues}>
+          <IssueMark severity={severity} />
+        </LayerAction>
+      )}
+
+      <LayerAction
+        action="lock"
+        command={ECommand.TOGGLE_LOCKED}
+        shown={locked !== "none"}
+        partial={locked === "some"}
+        hint={locked === "all" ? "Unlock" : locked === "some" ? "Some are locked: lock all" : "Lock"}
+        onClick={() => useDocumentStore.getState().setLocked(textdraws, locked !== "all")}
+      >
+        {locked === "none" ? <LockOpen /> : <Lock />}
+      </LayerAction>
+
+      <LayerAction
+        action="hide"
+        command={ECommand.TOGGLE_HIDDEN}
+        shown={hidden !== "none"}
+        partial={hidden === "some"}
+        hint={hidden === "all" ? "Show" : hidden === "some" ? "Some are hidden: hide all" : "Hide"}
+        onClick={() => useDocumentStore.getState().setHidden(textdraws, hidden !== "all")}
+      >
+        {hidden === "none" ? <Eye /> : <EyeOff />}
+      </LayerAction>
     </div>
   );
 }
 
-export default LayerGroup;
+export default memo(LayerGroup, ({ row: before, ...old }, { row, ...next }) => isSameGroupRow(before, row) && (Object.keys(next) as Array<keyof typeof next>).every(key => next[key] === old[key]));

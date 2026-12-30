@@ -5,6 +5,7 @@ import type { ITextDrawSectionProps } from "../../../core/types/props/textdraw-s
 import { isTextFont } from "@satd/model";
 import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
 import { getSharedTextSizeMeaning, nameTextSize } from "../../../core/properties/meaning.helper.ts";
+import FrameProperty from "../frame-property/FrameProperty.tsx";
 import LettersProperty from "../letters-property/LettersProperty.tsx";
 import NumberProperty from "../number-property/NumberProperty.tsx";
 import PropertyRow from "../property-row/PropertyRow.tsx";
@@ -20,11 +21,14 @@ import PropertySection from "../property-section/PropertySection.tsx";
  * The size of a picture is a width and a height, which share a row. So do the two values where they mean something else for each of what is selected,
  * under the name a script has for them. A right edge, a width and the height of a click are told in words, on a row each.
  *
+ * With a group among what is selected the position is that of the frame around all of it, and so is the size under it, by which all of it is scaled:
+ * what is in a group is placed as one. The text size stays that of each.
+ *
  * @param props - The place section props
  * @returns The rendered section
  */
 function PlaceSection(props: ITextDrawSectionProps): JSX.Element {
-  const { textdraws, isBox = false } = props;
+  const { textdraws, isBox = false, hasFrame = false } = props;
   const size = getSharedTextSizeMeaning(textdraws);
   const isPicture = textdraws.every(textdraw => !isTextFont(textdraw.font));
   const isUnlike = size.x.label === "X";
@@ -34,15 +38,22 @@ function PlaceSection(props: ITextDrawSectionProps): JSX.Element {
   return (
     <PropertySection title="Place">
       <PropertyRow label="Position">
-        <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.positionX} />
-        <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.positionY} />
+        {hasFrame ? <FrameProperty part="x" /> : <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.positionX} />}
+        {hasFrame ? <FrameProperty part="y" /> : <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.positionY} />}
       </PropertyRow>
+
+      {hasFrame && (
+        <PropertyRow label="Size">
+          <FrameProperty part="width" />
+          <FrameProperty part="height" />
+        </PropertyRow>
+      )}
 
       {isBox && <LettersProperty textdraws={textdraws} />}
 
       {isPicture || isUnlike
         ? (
-            <PropertyRow label={isPicture ? "Size" : "Text size"}>
+            <PropertyRow label={!isPicture ? "Text size" : hasFrame ? "Each" : "Size"}>
               {x}
               {y}
             </PropertyRow>
