@@ -16,10 +16,12 @@ import { cn } from "../../../core/utils/cn.ts";
  * @returns The rendered part
  */
 function PanelPart(props: IPanelPartProps): JSX.Element {
-  const { title, area, header, actions, edge, contentRef, children } = props;
+  const { title, area, header, actions, line, edge, contentRef, children } = props;
 
   return (
     <aside aria-label={title} data-area={area} className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {line}
+
       <div data-area-start={children === null ? "" : undefined} className={cn("flex h-9 low:h-8 shrink-0 items-center justify-between gap-1 pr-2 pl-1.5", children !== null && "border-b")}>
         <h2 className="sr-only">{title}</h2>
         {header}

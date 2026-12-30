@@ -45,7 +45,7 @@ describe("a half of the side panel", () => {
     expect(screen.getByText("Its content")).toBeDefined();
   });
 
-  it("should have the edge of the panel in the upper half", () => {
+  it("should have the edge of the panel in the upper half, and the line between the two over the lower one", () => {
     render(
       <>
         <SideHalf half={EHalf.PROPERTIES} header={null}><p>Fields</p></SideHalf>
@@ -54,7 +54,8 @@ describe("a half of the side panel", () => {
     );
 
     expect(screen.getByRole("complementary", { name: "Properties" }).contains(screen.getByRole("separator", { name: "Resize side panel" }))).toBe(true);
-    expect(screen.getAllByRole("separator")).toHaveLength(1);
+    expect(screen.getByRole("complementary", { name: "Layers" }).contains(screen.getByRole("separator", { name: "Resize properties and layers" }))).toBe(true);
+    expect(screen.getAllByRole("separator")).toHaveLength(2);
   });
 
   it("should hand the focus on to the button that opens it again when it collapses with it, and leave it alone otherwise", () => {

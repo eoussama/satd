@@ -39,9 +39,10 @@ describe("a part of a panel", () => {
     expect([...document.querySelectorAll("[data-area-start]")]).toEqual([screen.getByRole("button").parentElement]);
   });
 
-  it("should have the edge after all it holds", () => {
-    render(<PanelPart title="Text" area="sheet" header={<p>Tabs</p>} edge={<hr aria-label="Edge" />}><p>Its content</p></PanelPart>);
+  it("should have the line over its header, and the edge after all it holds", () => {
+    render(<PanelPart title="Text" area="sheet" header={<p>Tabs</p>} line={<hr aria-label="Line" />} edge={<hr aria-label="Edge" />}><p>Its content</p></PanelPart>);
 
+    expect(screen.getByRole("separator", { name: "Line" }).compareDocumentPosition(screen.getByText("Tabs"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getByText("Its content").compareDocumentPosition(screen.getByRole("separator", { name: "Edge" }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });
