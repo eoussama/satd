@@ -13,6 +13,7 @@ import { groupRow, readNest, readUnits, setNest } from "./helpers/group.helper.t
 import { command, menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { editOriginal, makePrefab, prefabNotice, prefabPicker, prefabSection, readParts, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openRecent, pickFromMenu, readTabs, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { readScreen } from "./helpers/stores.helper.ts";
 import { clickCanvas, readPlaces, showUnits } from "./helpers/tool.helper.ts";
 
 
@@ -132,6 +133,8 @@ test.describe("prefabs", () => {
 
     await editOriginal(page, "Card");
     expect(await readNest(page)).toEqual(["B", "C"]);
+    // It is on the screen it was made on, and not on that of a new project.
+    expect(await readScreen(page)).toEqual({ width: 640, height: 448 });
     await expect(tab(page, "Card").locator("[data-kind=prefab]")).toBeVisible();
 
     await sayText(page, "B", "hud:siteM16");
