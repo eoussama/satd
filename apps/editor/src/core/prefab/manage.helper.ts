@@ -10,6 +10,7 @@ import { useTabsStore } from "../../state/tabs.state.ts";
 import { holdUntilGone } from "../cleaning/clean.helper.ts";
 import { listProjectUses } from "../cleaning/uses.helper.ts";
 import { renameDocument } from "../document/document.helper.ts";
+import { repairSelection } from "../document/selection.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
 import { askToDelete, removeProject } from "../project/manage.helper.ts";
@@ -78,7 +79,7 @@ export async function changePrefab(id: string, label: string, make: (document: I
 
       carryGuides(state, next);
 
-      return { ...work, document: { ...work.document, history: record(work.document.history, next, { label }) } };
+      return { ...work, document: { ...work.document, ...repairSelection(work.document, next), history: record(work.document.history, next, { label }) } };
     });
 
     return true;

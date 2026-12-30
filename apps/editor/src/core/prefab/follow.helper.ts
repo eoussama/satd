@@ -10,6 +10,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { repairSelection } from "../document/selection.helper.ts";
 import { forgetTraces } from "../document/trace.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
@@ -75,7 +76,7 @@ export function listNew(before: IDocument, after: IDocument): Array<string> {
  * @param isMeant - Tells which copies are brought to them, of those that are behind. Every one is unless given.
  */
 export function updateHere(prefabs: ReadonlyArray<IKnownPrefab>, isMeant: TIsMeant = () => true): void {
-  const { change, history, selection } = useDocumentStore.getState();
+  const { change, history } = useDocumentStore.getState();
   const { screen } = useViewStore.getState();
   const { state } = history.present;
   const scale = createScaler(useGameStore.getState().data, screen);
@@ -83,7 +84,7 @@ export function updateHere(prefabs: ReadonlyArray<IKnownPrefab>, isMeant: TIsMea
 
   if (next !== state) {
     forgetTraces(listNew(state, next));
-    change(toLabel(prefabs), () => next, `update-${prefabs.map(({ id }) => id).join()}`, selection);
+    change(toLabel(prefabs), () => next, `update-${prefabs.map(({ id }) => id).join()}`);
   }
 }
 
@@ -113,6 +114,7 @@ function updateAside(work: ITabWork, prefab: IKnownPrefab, isMeant: TIsMeant): I
     ...work,
     document: {
       ...work.document,
+      ...repairSelection(work.document, next),
       history: record(history, next, { label: toLabel([prefab]), mergeKey: `update-${prefab.id}` }),
       hidden: withMembers(hidden, added, false),
       locked: withMembers(locked, added, false),

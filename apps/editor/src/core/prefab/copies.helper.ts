@@ -164,13 +164,13 @@ export function updateMeant(): void {
  * @param changed - The copies, each with what is put back
  */
 export function putBackOn(changed: ReadonlyArray<readonly [meant: IMeantCopy, changes: ReadonlyArray<TCopyChanged>]>): void {
-  const { change, history, selection } = useDocumentStore.getState();
+  const { change, history } = useDocumentStore.getState();
   const { state } = history.present;
   const scale = createScaler(useGameStore.getState().data, useViewStore.getState().screen);
   const next = changed.reduce((document, [{ id, prefab }, changes]) => putBack(document, id, prefab, followIn(document, scale), changes), state);
 
   forgetTraces(listNew(state, next));
-  change(PUT_BACK_LABEL, () => next, null, selection);
+  change(PUT_BACK_LABEL, () => next);
 }
 
 /**
@@ -214,8 +214,7 @@ export function listMeantOwn(): ReadonlyArray<readonly [meant: IMeantCopy, chang
  * Turn the copies that are meant into plain groups that follow nothing, as one step. Nothing that is drawn changes.
  */
 export function makeMeantUnique(): void {
-  const { change, selection } = useDocumentStore.getState();
   const ids = readCopies().map(({ id }) => id);
 
-  change(UNIQUE_LABEL, document => makeUnique(document, ids), null, selection);
+  useDocumentStore.getState().change(UNIQUE_LABEL, document => makeUnique(document, ids));
 }
