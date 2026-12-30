@@ -1,0 +1,48 @@
+import { expect, test } from "@playwright/test";
+
+import { addTextDraw, property } from "./helpers/document.helper.ts";
+import { openEditor, openSettings } from "./helpers/project.helper.ts";
+
+
+
+/*
+ * Scroll bars that take room beside what scrolls, as they do on Windows and on a Mac with a mouse. The browser of the tests has none
+ * unless it is told to, which it can only be as it starts.
+ */
+
+test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
+
+/**
+ * @description
+ * Tell how much room the scroll bar takes of the part of the properties panel that scrolls, in the page
+ */
+const TAKEN = "(() => { const part = document.querySelector('[data-area=properties] [data-area-start]'); return part.offsetWidth - part.clientWidth; })()";
+
+test.describe("scroll bars that take room", () => {
+  test("lie at the edge of the properties, and move nothing in them as they come", async ({ page }) => {
+    await openEditor(page);
+    await addTextDraw(page, "Text");
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await expect.poll(async () => page.evaluate<number>(TAKEN)).toBe(0);
+
+    const before = await property(page, "Text").boundingBox();
+
+    await page.setViewportSize({ width: 1280, height: 480 });
+    await expect.poll(async () => page.evaluate<number>(TAKEN)).toBeGreaterThan(0);
+
+    expect(await property(page, "Text").boundingBox()).toEqual(before);
+    // The empty room at the edge is 12 pixels wide.
+    expect(await page.evaluate<number>(TAKEN)).toBeLessThanOrEqual(12);
+  });
+
+  test("are thin and slate wherever something scrolls", async ({ page }) => {
+    await openEditor(page);
+    await openSettings(page, "Shortcuts");
+
+    const looks = await page.evaluate<Array<string>>(`Array.from(document.querySelectorAll("*"))
+      .filter(element => element.offsetWidth - element.clientWidth > 4 && /auto|scroll/.test(getComputedStyle(element).overflowY))
+      .map(element => getComputedStyle(element).scrollbarWidth + ", " + getComputedStyle(element).scrollbarColor)`);
+
+    expect(new Set(looks)).toEqual(new Set(["thin, rgb(98, 111, 150) rgba(0, 0, 0, 0)"]));
+  });
+});
