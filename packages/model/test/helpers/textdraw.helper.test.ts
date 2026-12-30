@@ -6,7 +6,7 @@ import { DEFAULT_TEXTDRAW } from "../../src/consts/textdraw.const.ts";
 import { EAlignment } from "../../src/enums/alignment.enum.ts";
 import { EFont } from "../../src/enums/font.enum.ts";
 import { EScope } from "../../src/enums/scope.enum.ts";
-import { createTextDraw } from "../../src/helpers/textdraw.helper.ts";
+import { createTextDraw, moveTextDraw } from "../../src/helpers/textdraw.helper.ts";
 
 
 
@@ -182,5 +182,69 @@ describe("createTextDraw", () => {
 
   it("should list its fields in the order the record declares them", () => {
     expect(Object.keys(createTextDraw({ id: "a", name: "gTitle" }))).toEqual(Object.keys(CUSTOM));
+  });
+});
+
+describe("a part of a prefab", () => {
+  it("should say which part it is and what of it is its own, and nothing where it is none", () => {
+    expect(createTextDraw({ id: "a", name: "a", part: "label", own: ["text"] })).toMatchObject({ part: "label", own: ["text"] });
+    expect(createTextDraw({ id: "a", name: "a", part: "label", own: [] })).not.toHaveProperty("own");
+    expect(createTextDraw({ id: "a", name: "a", own: ["text"] })).not.toHaveProperty("own");
+    expect(createTextDraw({ id: "a", name: "a" })).not.toHaveProperty("part");
+  });
+
+  it("should share nothing with what it is created from", () => {
+    const own = ["text" as const];
+    const textdraw = createTextDraw({ id: "a", name: "a", part: "label", own });
+
+    expect(textdraw.own).not.toBe(own);
+  });
+});
+
+describe("moveTextDraw", () => {
+  it("should add the offset to its position", () => {
+    const textdraw = createTextDraw({ id: "a", name: "A", position: { x: 10, y: 20 } });
+
+    expect(moveTextDraw(textdraw, { x: 5, y: -8 }).position).toEqual({ x: 15, y: 12 });
+  });
+
+  it("should keep what it moves to in the 32 bits the game holds a number in", () => {
+    const textdraw = createTextDraw({ id: "a", name: "A", position: { x: 0.1, y: 0.2 }, textSize: { x: 0.1, y: 30 } });
+    const moved = moveTextDraw(textdraw, { x: 0.2, y: 0.1 });
+
+    expect(moved.position).toEqual({ x: Math.fround(Math.fround(0.1) + 0.2), y: Math.fround(Math.fround(0.2) + 0.1) });
+    expect(moved.textSize.x).toBe(Math.fround(Math.fround(0.1) + 0.2));
+    expect(Math.fround(moved.position.x)).toBe(moved.position.x);
+  });
+
+  it("should move the x of the text size of text aligned to the left or to the right along, which is a place on the canvas", () => {
+    const left = createTextDraw({ id: "a", name: "A", position: { x: 10, y: 20 }, textSize: { x: 110, y: 30 } });
+    const right = { ...left, alignment: EAlignment.RIGHT };
+
+    expect(moveTextDraw(left, { x: 5, y: -8 }).textSize).toEqual({ x: 115, y: 30 });
+    expect(moveTextDraw(right, { x: -10, y: 4 }).textSize).toEqual({ x: 100, y: 30 });
+  });
+
+  it("should leave an x of the text size that is still the one the game starts with, which nobody set", () => {
+    const text = createTextDraw({ id: "a", name: "A", position: { x: 10, y: 20 } });
+
+    expect(moveTextDraw(text, { x: 5, y: -8 }).textSize).toBe(text.textSize);
+    expect(moveTextDraw({ ...text, alignment: EAlignment.RIGHT }, { x: 5, y: -8 }).textSize).toBe(text.textSize);
+  });
+
+  it("should leave the text size of centered text, of a sprite and of a model preview, which is a size", () => {
+    const init = { id: "a", name: "A", position: { x: 10, y: 20 }, textSize: { x: 110, y: 30 } };
+
+    expect(moveTextDraw(createTextDraw({ ...init, alignment: EAlignment.CENTER }), { x: 5, y: 5 }).textSize).toEqual({ x: 110, y: 30 });
+    expect(moveTextDraw(createTextDraw({ ...init, font: EFont.SPRITE }), { x: 5, y: 5 }).textSize).toEqual({ x: 110, y: 30 });
+    expect(moveTextDraw(createTextDraw({ ...init, font: EFont.PREVIEW }), { x: 5, y: 5 }).textSize).toEqual({ x: 110, y: 30 });
+  });
+
+  it("should keep everything else, and leave the TextDraw it is given alone", () => {
+    const textdraw = createTextDraw({ id: "a", name: "A", alignment: EAlignment.CENTER, position: { x: 10, y: 20 } });
+    const moved = moveTextDraw(textdraw, { x: 5, y: 5 });
+
+    expect({ ...moved, position: textdraw.position }).toEqual(textdraw);
+    expect(textdraw.position).toEqual({ x: 10, y: 20 });
   });
 });
