@@ -110,7 +110,7 @@ test.describe("every screen, for everybody", () => {
   });
 
   test("holds for the search of the layers, with what is found and with nothing", async ({ page }) => {
-    await setTextDraws(page, [...KINDS, createTextDraw({ id: "Buy", name: "Buy", text: "BUY", selectable: true })]);
+    await setTextDraws(page, [...KINDS, createTextDraw({ id: "Buy", name: "Buy", text: "BUY", textSize: { x: 60, y: 12 }, selectable: true })]);
 
     const field = page.getByRole("searchbox", { name: "Find a layer" });
 
