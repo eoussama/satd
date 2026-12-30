@@ -1,13 +1,16 @@
 import { useEffect } from "react";
 
 import { keepFocus } from "../core/focus/keep.helper.ts";
+import { keepSelected } from "../core/focus/select.helper.ts";
 
 
 
 /**
  * @description
- * Keep the focus from being lost with what has it, for as long as the editor shows. It is used once, at the top of the editor.
+ * Keep the focus from being lost with what has it, and what a field has selected from being lost with the click that gave it the focus,
+ * for as long as the editor shows. It is used once, at the top of the editor.
  */
 export function useKeptFocus(): void {
   useEffect(() => keepFocus(), []);
+  useEffect(() => keepSelected(), []);
 }
