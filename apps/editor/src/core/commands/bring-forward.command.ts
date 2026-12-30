@@ -1,16 +1,16 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { raiseMembers } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
-import { readUnlocked } from "../document/locked.helper.ts";
+import { readUnlocked, readUnlockedPicked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { bringForward } from "../layers/reorder.helper.ts";
 
 
 
 /**
  * @description
- * Move the selected TextDraws over the next one of their scope, so that the game draws them after it, as one step
+ * Move the selected TextDraws and groups over the next one of their scope, so that the game draws them after it, as one step. What is in a group stays in it.
  */
 export const bringForwardCommand: ICommand = {
   id: ECommand.BRING_FORWARD,
@@ -22,8 +22,8 @@ export const bringForwardCommand: ICommand = {
   repeats: true,
   isAvailable: () => readUnlocked().length > 0,
   run: () => {
-    const ids = readUnlocked();
+    const picked = readUnlockedPicked();
 
-    useDocumentStore.getState().change("Bring forward", document => bringForward(document, ids));
+    useDocumentStore.getState().change("Bring forward", document => raiseMembers(document, picked));
   },
 };

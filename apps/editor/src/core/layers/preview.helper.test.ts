@@ -1,7 +1,7 @@
 import { createTextDraw, EFont, ESeverity } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { describeLayer, getLayerPreview } from "./preview.helper.ts";
+import { describeGroup, describeLayer, getGroupMark, getGroupPreview, getLayerPreview } from "./preview.helper.ts";
 
 
 
@@ -21,6 +21,27 @@ describe("what a row of the list of layers says of its TextDraw", () => {
 
   it("should be nothing for a box, whose text is a blank", () => {
     expect(getLayerPreview(createTextDraw({ id: "a", name: "A", text: "_", useBox: true }))).toBe("");
+  });
+});
+
+describe("what the row of a group says", () => {
+  const group = { id: "card", name: "Card", group: null };
+  const calm = { hidden: "none", locked: "none", severity: null } as const;
+
+  it("should be how many TextDraws are in it, and how many of them are under the scope it stands in", () => {
+    expect([getGroupPreview(1), getGroupPreview(5), getGroupPreview(5, 2)]).toEqual(["1 TextDraw", "5 TextDraws", "2 of 5 TextDraws"]);
+  });
+
+  it("should tell all of it from some and from none", () => {
+    expect(getGroupMark(new Set(["a", "b", "z"]), ["a", "b"])).toBe("all");
+    expect(getGroupMark(new Set(["a"]), ["a", "b"])).toBe("some");
+    expect(getGroupMark(new Set(["z"]), ["a", "b"])).toBe("none");
+    expect(getGroupMark(new Set(), ["a"])).toBe("none");
+  });
+
+  it("should be all of it in words for a screen reader", () => {
+    expect(describeGroup({ group, here: 2, textdraws: ["a", "b"] }, calm)).toBe("Card 2 TextDraws, group");
+    expect(describeGroup({ group: { ...group, name: "" }, here: 1, textdraws: ["a", "b"] }, { hidden: "all", locked: "some", severity: ESeverity.WARNING })).toBe("Group 1 of 2 TextDraws, group, hidden, some locked, warning");
   });
 });
 

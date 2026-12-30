@@ -1,16 +1,16 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { raiseToTop } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
-import { readUnlocked } from "../document/locked.helper.ts";
+import { readUnlocked, readUnlockedPicked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { bringToFront } from "../layers/reorder.helper.ts";
 
 
 
 /**
  * @description
- * Move the selected TextDraws over all the others of their scope, so that the game draws them last, as one step
+ * Move the selected TextDraws and groups over all the others of their scope, so that the game draws them last, as one step. What is in a group stays in it, and goes over all the others there.
  */
 export const bringToFrontCommand: ICommand = {
   id: ECommand.BRING_TO_FRONT,
@@ -22,8 +22,8 @@ export const bringToFrontCommand: ICommand = {
   repeats: false,
   isAvailable: () => readUnlocked().length > 0,
   run: () => {
-    const ids = readUnlocked();
+    const picked = readUnlockedPicked();
 
-    useDocumentStore.getState().change("Bring to front", document => bringToFront(document, ids));
+    useDocumentStore.getState().change("Bring to front", document => raiseToTop(document, picked));
   },
 };
