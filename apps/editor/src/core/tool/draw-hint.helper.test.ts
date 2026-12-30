@@ -23,7 +23,7 @@ describe("what is said of a tool that draws", () => {
 
     useProjectStore.setState({ id: "p1", prefab: { version: 1000, shaped: 1000, origin: { x: 0, y: 0 } } });
 
-    expect(describeDrawTool(EToolKind.PREFAB)).toEqual({ drag: "Button cannot be put here", click: "A prefab cannot be in itself", key: null, pick: null });
+    expect(describeDrawTool(EToolKind.PREFAB)).toEqual({ drag: "Button cannot be put here", click: "It cannot be in itself", key: null, pick: null });
   });
 
   it("should be no key where the user took it away", () => {
