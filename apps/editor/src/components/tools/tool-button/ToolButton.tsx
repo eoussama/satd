@@ -1,8 +1,10 @@
-import type { JSX } from "react";
+import type { JSX, PointerEvent } from "react";
 
 import type { IToolButtonProps } from "../../../core/types/props/tool-button.props.type.ts";
 
 import { takeTool } from "../../../core/commands/create.helper.ts";
+import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
+import { readPickedPrefab } from "../../../core/prefab/pick.helper.ts";
 import { carryTool } from "../../../core/tool/carry.helper.ts";
 import { hasPicker } from "../../../core/tool/picked.helper.ts";
 import { useCommand } from "../../../hooks/command.hook.ts";
@@ -20,7 +22,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  *
  * - A press takes the tool up, as its command does.
  * - A tool that draws can be dragged onto the canvas, where letting go of it makes one.
- * - What a sprite and a model preview show is picked beside the toolbox, in a picker their button opens with the tool.
+ * - What a sprite and a model preview show, and which prefab is put there, is picked beside the toolbox, in a picker their button opens with the tool.
  *   Pressed again while that is open it closes it and puts the tool down.
  *
  * @param props - The tool button props
@@ -51,6 +53,20 @@ function ToolButton(props: IToolButtonProps): JSX.Element {
     }
   };
 
+  /**
+   * @description
+   * Begin to carry what the tool draws or puts on the canvas, which is a prefab only where there is one
+   *
+   * @param event - The press
+   */
+  const onPointerDown = (event: PointerEvent<HTMLButtonElement>): void => {
+    const prefab = kind === EToolKind.PREFAB ? readPickedPrefab() : null;
+
+    if (kind !== null && (kind !== EToolKind.PREFAB || prefab !== null)) {
+      carryTool(event.nativeEvent, { kind, name: prefab?.document.name ?? title, picked: null });
+    }
+  };
+
   return (
     <Tooltip>
       <TooltipTrigger
@@ -65,7 +81,7 @@ function ToolButton(props: IToolButtonProps): JSX.Element {
             data-tool={kind ?? ""}
             tabIndex={on ? 0 : -1}
             className="size-8 touch-none rounded-lg px-0 text-foreground low:size-7 low:touch-pan-y"
-            onPointerDown={event => kind !== null && carryTool(event.nativeEvent, { kind, name: title, picked: null })}
+            onPointerDown={onPointerDown}
             onClick={onClick}
           />
         )}
