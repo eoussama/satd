@@ -44,7 +44,7 @@ describe("what stands in for the pictures of the game", () => {
 
     expect([...sheets.keys()]).toEqual([EFontSheet.FONT1, EFontSheet.FONT2]);
     expect([...sheets.values()].every(({ width, height, alpha, pixels }) => width === STAND_IN_SHEET && height === STAND_IN_SHEET && alpha.length === STAND_IN_SHEET ** 2 && pixels === null)).toBe(true);
-    expect(readLetters()).toEqual({ letters: "01234567890123456789$:", fonts: [`800 ${STAND_IN_SHEET / 8}px Inter`] });
+    expect(readLetters()).toEqual({ letters: "01234567890123456789S:", fonts: [`800 ${STAND_IN_SHEET / 8}px Inter`] });
   });
 
   it("should be a picture for the ring of the map, for its north, for the arrow and for the weapon", () => {
