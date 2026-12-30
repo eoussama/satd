@@ -12,7 +12,7 @@ import { ESide } from "../../../core/enums/side.enum.ts";
 import { canCloseTab, closeTab } from "../../../core/tabs/closing.helper.ts";
 import { dragTab } from "../../../core/tabs/drag.helper.ts";
 import { goToTab } from "../../../core/tabs/going.helper.ts";
-import { readTabMark, toTabId, toTabMark } from "../../../core/tabs/mark.helper.ts";
+import { isPrefabTab, readTabMark, toTabId, toTabMark } from "../../../core/tabs/mark.helper.ts";
 import { closeFocused, findTab, renameTab, revealTab } from "../../../core/tabs/strip.helper.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { isKeyboardWorked } from "../../../core/utils/keyboard.ts";
@@ -59,6 +59,7 @@ function TabStrip(): JSX.Element {
   const renaming = useTabsStore(state => state.renaming);
   const on = useProjectStore(state => state.id);
   const away = useProjectStore(state => state.away);
+  const isPrefab = useProjectStore(state => state.prefab !== null);
   const name = useSettledDocument(state => state.history.present.state.name);
   const { tone } = useSaveReport();
   const place = tabs.findIndex(tab => tab.id === on);
@@ -411,6 +412,7 @@ function TabStrip(): JSX.Element {
                   id={tab.id}
                   name={tab.id === on ? name : tab.name}
                   mark={tab.id === on ? toTabMark(away, tone) : readTabMark(tab)}
+                  prefab={tab.id === on ? isPrefab : isPrefabTab(tab)}
                   on={tab.id === on}
                   pinned={tab.isPinned}
                   last={index === pinned - 1 && index < tabs.length - 1}

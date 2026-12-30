@@ -60,8 +60,8 @@ async function importScript(): Promise<void> {
  * What is done with the project that is open, beside what has a command
  */
 export const PROJECT_ITEMS: ReadonlyArray<IMenuItem> = [
-  { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: "Duplicate the project", place: "File menu", words: "copy, clone", run: () => void duplicateProject() },
-  { id: "project:delete", group: EMenuGroup.COMMANDS, title: "Delete the project", place: "File menu", words: "remove, erase, trash", run: () => void removeProject() },
+  { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: "Duplicate the project", place: "File menu", words: "copy, clone, prefab", run: () => void duplicateProject() },
+  { id: "project:delete", group: EMenuGroup.COMMANDS, title: "Delete the project", place: "File menu", words: "remove, erase, trash, prefab", run: () => void removeProject() },
   { id: "project:script", group: EMenuGroup.COMMANDS, title: "Import a script file…", place: "Import from Pawn", words: "open script, pwn, inc, read code", run: () => void importScript() },
 ];
 

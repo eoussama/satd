@@ -48,3 +48,9 @@ export const LAYER_CLICK_WORDS: ReadonlyArray<string> = ["click", "clickable", "
  * The words a group is looked for by beside its name
  */
 export const LAYER_GROUP_WORDS: ReadonlyArray<string> = ["group", "folder"];
+
+/**
+ * @description
+ * The words a copy of a prefab is looked for by as well, beside its name and that of the prefab
+ */
+export const LAYER_PREFAB_WORDS: ReadonlyArray<string> = ["prefab", "copy", "component"];

@@ -63,6 +63,7 @@ describe("the edit menu", () => {
       "Rename",
       "Group",
       "Ungroup",
+      "Make a prefab",
       "Order",
       "Align",
       "Flip",
