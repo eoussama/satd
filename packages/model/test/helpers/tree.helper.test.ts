@@ -186,6 +186,22 @@ describe("copies of a prefab", () => {
     expect(withMembers(document, [{ ...copy, members: toMembers({ groups: [], textdraws: [loose] }) } as never]).groups).toEqual([{ id: "copy", name: "copy", group: null }]);
   });
 
+  it("should be settled once, however they and their parts stand in one another", () => {
+    for (let seed = 0; seed < 500; seed++) {
+      const below = createBelow(seed);
+      const document = drawDocument(below);
+      const part = () => below(3) === 0 ? {} : { part: `p${below(4)}` };
+      const settled = settleGroups({
+        ...document,
+        textdraws: document.textdraws.map(textdraw => ({ ...textdraw, ...part() })),
+        groups: document.groups.map(group => ({ ...group, ...part(), ...below(2) === 0 && { copy: COPY } })),
+      });
+
+      expect(settleGroups(settled), `${seed}`).toBe(settled);
+      expect(settled.groups.filter(({ copy }) => copy !== undefined).every(({ id }) => settled.textdraws.some(textdraw => textdraw.part !== undefined && readHolders(settled.groups).get(textdraw.group ?? "") === id))).toBe(true);
+    }
+  });
+
   it("should keep their parts where they come from another document", () => {
     const added = toMembers(toCopies("(copy b c)"));
 
