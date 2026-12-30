@@ -221,6 +221,10 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await expect(picker.getByRole("alert")).toHaveText(/^The models could not be loaded\./);
     await expect(field).toHaveValue("sultan");
     await expect(field).toBeEditable();
+
+    // Nor what is pressed while it says so.
+    await page.keyboard.press("Enter");
+    await expect(field).toBeEditable();
     await page.unroute("**/assets/ModelBrowser-*.js");
     await page.unroute(WORKER_FILE);
     await picker.getByRole("button", { name: "Try again" }).click();

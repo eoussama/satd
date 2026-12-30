@@ -31,8 +31,9 @@ export interface ILoadedPartProps<TProps> {
   /**
    * @description
    * What stands in the place of the part until it is there, such as a field that takes what is typed for it. It says that it is on its way unless given.
+   * What is to know that the part could not be loaded is made by a function, which is told so.
    */
-  standIn?: JSX.Element;
+  standIn?: JSX.Element | ((isFailed: boolean) => JSX.Element);
 
   /**
    * @description
@@ -40,10 +41,4 @@ export interface ILoadedPartProps<TProps> {
    * It is not, unless given.
    */
   leavesRoom?: boolean;
-
-  /**
-   * @description
-   * Called when the part could not be loaded, which is said in its place. What was pressed for it is not to be done anymore then, whenever it comes.
-   */
-  onFail?: () => void;
 }

@@ -137,9 +137,8 @@ function ToolPicker(): JSX.Element {
                 key={kind}
                 part={SPRITES_PART}
                 what="The sprites"
-                standIn={<SearchDraft {...SPRITE_SEARCH} ahead={ahead} onChange={setAhead} />}
+                standIn={isFailed => <SearchDraft {...SPRITE_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
                 leavesRoom
-                onFail={() => setAhead({ ...ahead, rows: 0, isEntered: false })}
                 props={{
                   ahead,
                   text: picked.sprite ?? KINDS[ETextDrawKind.SPRITE].init.text ?? "",
@@ -153,9 +152,8 @@ function ToolPicker(): JSX.Element {
                 key={kind}
                 part={MODELS_PART}
                 what="The models"
-                standIn={<SearchDraft {...MODEL_SEARCH} ahead={ahead} onChange={setAhead} />}
+                standIn={isFailed => <SearchDraft {...MODEL_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
                 leavesRoom
-                onFail={() => setAhead({ ...ahead, rows: 0, isEntered: false })}
                 props={{
                   ahead,
                   value: picked.preview ?? KINDS[ETextDrawKind.PREVIEW].init.preview?.model ?? 0,
