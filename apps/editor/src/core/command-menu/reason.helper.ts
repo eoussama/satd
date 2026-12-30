@@ -15,6 +15,7 @@ import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EOutlineReason } from "../enums/outline-reason.enum.ts";
 import { hasLayers } from "../layers/search.helper.ts";
+import { listMeantBehind, readCopies } from "../prefab/copies.helper.ts";
 import { readPlace } from "../tabs/going.helper.ts";
 import { isPinned } from "../tabs/pin.helper.ts";
 import { readOutlineReason } from "../view/mode.helper.ts";
@@ -38,6 +39,12 @@ const NOTHING_SELECTED = "Nothing is selected";
  * What is said of what is only done with a group, while none is selected
  */
 const NO_GROUP = "No group is selected";
+
+/**
+ * @description
+ * What is said of what is only done with a copy of a prefab, while none is selected
+ */
+const NO_COPY = "No copy of a prefab is selected";
 
 /**
  * @description
@@ -172,6 +179,12 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.RENAME]: () => explainNothing() ?? "A name is given to one TextDraw or one group",
   [ECommand.GROUP]: () => explainNothing() ?? `Groups go ${MAX_GROUP_DEPTH} deep at most`,
   [ECommand.UNGROUP]: () => explainNothing() ?? NO_GROUP,
+  [ECommand.MAKE_PREFAB]: () => explainNothing() ?? `Groups go ${MAX_GROUP_DEPTH} deep at most`,
+  [ECommand.EDIT_PREFAB]: () => explainNothing() ?? (readCopies().length > 1 ? "Copies of several prefabs are selected" : NO_COPY),
+  [ECommand.UPDATE_COPY]: () => explainNothing() ?? (readCopies().length > 0 ? "It is up to date" : NO_COPY),
+  [ECommand.UPDATE_COPIES]: () => "No copy of a prefab is behind it",
+  [ECommand.PUT_BACK]: () => explainNothing() ?? explainPutBack(),
+  [ECommand.MAKE_UNIQUE]: () => explainNothing() ?? NO_COPY,
   [ECommand.SELECT_INSIDE]: () => explainNothing() ?? NO_GROUP,
   [ECommand.SELECT_AROUND]: () => explainNothing() ?? "What is selected is in no group",
   [ECommand.DISTRIBUTE_HORIZONTALLY]: () => explainSelection() ?? explainDistribute(),
@@ -201,6 +214,20 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   ...Object.fromEntries(PLACE_COMMANDS.map((id, index) => [id, () => explainPlace(index)])),
   [ECommand.INSTALL]: () => "This browser does not offer to, or it is installed",
 };
+
+/**
+ * @description
+ * Tell why nothing is put back on the copies that are meant
+ *
+ * @returns The reason
+ */
+function explainPutBack(): string {
+  if (readCopies().length === 0) {
+    return NO_COPY;
+  }
+
+  return listMeantBehind().length > 0 ? "It is brought up to date first" : "Nothing was changed on it";
+}
 
 /**
  * @description

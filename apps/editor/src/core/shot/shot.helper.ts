@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IGameProblem } from "@satd/game";
 import type { IHudPicture } from "@satd/hud";
 import type { IDisplayList, TCommand } from "@satd/layout";
+import type { IDocument } from "@satd/model";
 import type { ISkip } from "@satd/raster";
 import type { IRect, ISize } from "@satd/viewport";
 
@@ -53,10 +54,11 @@ export function getShotScreen(scale: TNullable<number>, target: ISize): ISize {
  *
  * @param around - The ids of the TextDraws
  * @param layout - The layout of the document on the screen of the picture
+ * @param document - The document, the one that is being edited unless given
  * @returns The rectangle, in whole pixels, or null when nothing of them is on the screen
  */
-export function findCrop(around: ReadonlyArray<string>, layout: IScreenLayout): TNullable<IRect> {
-  const bounds = getSelectionBounds(around, useDocumentStore.getState().history.present.state, layout);
+export function findCrop(around: ReadonlyArray<string>, layout: IScreenLayout, document: IDocument = useDocumentStore.getState().history.present.state): TNullable<IRect> {
+  const bounds = getSelectionBounds(around, document, layout);
 
   if (bounds === null) {
     return null;
@@ -180,7 +182,7 @@ export function describeMissing(list: IDisplayList, crop: IRect, skipped: Readon
 /**
  * @description
  * Take a picture of the game's screen as the game would draw it, from the files of the user's game: of the document as it is now,
- * without what is hidden in the editor. A screen of another size than the target screen is laid out anew at that size, and painted
+ * without what is hidden in the editor, or of all of another one. A screen of another size than the target screen is laid out anew at that size, and painted
  * pixel for pixel: nothing is scaled, as the game scales nothing either. The painting is done in a worker.
  *
  * @param init - The size of the screen, what of it the picture is of, and whether it has what lies behind the TextDraws and what shows of the HUD
@@ -189,6 +191,7 @@ export function describeMissing(list: IDisplayList, crop: IRect, skipped: Readon
  */
 export async function takeShot(init: IShotInit, signal: AbortSignal): Promise<IShot> {
   const { history, hidden } = useDocumentStore.getState();
+  const { document = history.present.state } = init;
   const { data, game } = useGameStore.getState();
   const screen = getShotScreen(init.scale, useViewStore.getState().screen);
 
@@ -196,8 +199,8 @@ export async function takeShot(init: IShotInit, signal: AbortSignal): Promise<IS
     throw new Error("The editor knows no files of your game to paint with.");
   }
 
-  const layout = createLayouter().layout(history.present.state.textdraws, hidden, data, screen);
-  const crop = init.around === null ? { x: 0, y: 0, ...screen } : findCrop(init.around, layout);
+  const layout = createLayouter().layout(document.textdraws, init.document === undefined ? hidden : new Set(), data, screen);
+  const crop = init.around === null ? { x: 0, y: 0, ...screen } : findCrop(init.around, layout, document);
 
   if (crop === null) {
     throw new Error("Nothing of what is selected is on the screen.");
