@@ -29,6 +29,12 @@ export interface ITabItemProps {
 
   /**
    * @description
+   * Whether the project is a prefab
+   */
+  prefab: boolean;
+
+  /**
+   * @description
    * Whether the tab is on
    */
   on: boolean;
