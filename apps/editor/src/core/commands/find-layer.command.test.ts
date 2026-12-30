@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
-import { useSettingsStore } from "../../state/settings.state.ts";
 import { explainCommand } from "../command-menu/reason.helper.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { EHalf } from "../enums/half.enum.ts";
 import { ELayersTab } from "../enums/layers-tab.enum.ts";
-import { EPanel } from "../enums/panel.enum.ts";
+import { isHalfShown, toggleHalf } from "../panel/half.helper.ts";
 import { findLayerCommand } from "./find-layer.command.ts";
 
 
@@ -46,20 +46,20 @@ describe("the command that finds a layer", () => {
     dialog.remove();
   });
 
-  it("should open the layers panel and show its list, whose search it asks for", () => {
-    useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+  it("should open the layers and show their list, whose search it asks for", () => {
+    toggleHalf(EHalf.LAYERS);
     useLayersStore.getState().showTab(ELayersTab.ISSUES);
     findLayerCommand.run();
 
-    expect(useSettingsStore.getState().settings.panels[EPanel.LAYERS].collapsed).toBe(false);
+    expect(isHalfShown(EHalf.LAYERS)).toBe(true);
     expect(useLayersStore.getState().tab).toBe(ELayersTab.LAYERS);
     expect(useLayersStore.getState().sought).toBe(true);
   });
 
-  it("should leave an open panel open, and run from a field that is typed in", () => {
+  it("should leave open layers open, and run from a field that is typed in", () => {
     findLayerCommand.run();
 
-    expect(useSettingsStore.getState().settings.panels[EPanel.LAYERS].collapsed).toBe(false);
+    expect(isHalfShown(EHalf.LAYERS)).toBe(true);
     expect(findLayerCommand.whileTyping).toBe(true);
   });
 });

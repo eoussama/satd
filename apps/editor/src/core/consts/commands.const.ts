@@ -77,6 +77,7 @@ import { togglePropertiesCommand } from "../commands/toggle-properties.command.t
 import { toggleRulersCommand } from "../commands/toggle-rulers.command.ts";
 import { toggleScopeCommand } from "../commands/toggle-scope.command.ts";
 import { toggleSheetCommand } from "../commands/toggle-sheet.command.ts";
+import { toggleSideCommand } from "../commands/toggle-side.command.ts";
 import { toggleSnappingCommand } from "../commands/toggle-snapping.command.ts";
 import { undoCommand } from "../commands/undo.command.ts";
 import { ungroupCommand } from "../commands/ungroup.command.ts";
@@ -157,10 +158,11 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   ...FLIP_COMMANDS,
   ...NUDGE_COMMANDS,
   ...RESIZE_COMMANDS,
+  toggleSideCommand,
+  togglePropertiesCommand,
   toggleLayersCommand,
   toggleSheetCommand,
   togglePawnCommand,
-  togglePropertiesCommand,
   zoomInCommand,
   zoomOutCommand,
   zoomActualCommand,

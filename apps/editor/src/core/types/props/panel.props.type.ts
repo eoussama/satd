@@ -12,26 +12,13 @@ export interface IPanelProps {
 
   /**
    * @description
-   * Which panel it is, which tells its title, its side and where its settings are kept
+   * Which panel it is, which tells where its settings are kept
    */
   panel: TPanel;
 
   /**
    * @description
-   * What stands in the header in place of the title, such as the tabs of a panel that has several.
-   * The title is then still the heading of the panel, for whoever does not see it.
+   * What the panel holds: its parts, each with a header of its own. The edge that resizes it is in the first of them.
    */
-  header?: ReactNode;
-
-  /**
-   * @description
-   * What stands at the end of the header, such as its buttons
-   */
-  actions?: ReactNode;
-
-  /**
-   * @description
-   * What the panel holds, under its header
-   */
-  children?: ReactNode;
+  children: ReactNode;
 }

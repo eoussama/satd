@@ -4,11 +4,12 @@ import { EHudClient } from "@satd/hud";
 import { createDocument, EScope } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
+import { HALF_DEFAULT_SHARE, PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
 import { DEFAULT_SCREEN, SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { DEFAULT_CANVAS_SETTINGS, DEFAULT_EDITOR_SETTINGS, DEFAULT_SETTINGS, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { DEFAULT_VIEW_OPTIONS, GRID_SIZE_MAX, GRID_SIZE_MIN } from "../consts/view.const.ts";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
+import { EHalf } from "../enums/half.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
@@ -18,9 +19,11 @@ import { createProject, serializeProject } from "../project/project.helper.ts";
 import {
   changeCanvas,
   changeEditor,
+  changeHalves,
   changeHud,
   changeShortcuts,
   clampPanelWidth,
+  clampShare,
   clampSnapThreshold,
   clampStep,
   keepViewOptions,
@@ -41,10 +44,10 @@ import {
 const KEPT = {
   version: 1,
   panels: {
-    layers: { width: 320, collapsed: true },
     sheet: { width: 700, collapsed: false },
-    properties: { width: 210, collapsed: false },
+    side: { width: 320, collapsed: true },
   },
+  halves: { share: 0.3, collapsed: "layers" },
   view: { grid: true, rulers: false, guides: true, snapping: false, outline: false, gridSize: 16 },
   canvas: {
     snapThreshold: 12,
@@ -154,7 +157,7 @@ describe("the settings", () => {
     });
 
     it("should give the defaults for settings in another version", () => {
-      const panels = { layers: { width: 320, collapsed: true } };
+      const panels = { side: { width: 320, collapsed: true } };
 
       expect(readSettings({ version: 0, panels })).toBe(DEFAULT_SETTINGS);
       expect(readSettings({ version: 2, panels })).toBe(DEFAULT_SETTINGS);
@@ -163,55 +166,46 @@ describe("the settings", () => {
     });
 
     it("should give a panel that is missing its defaults, and keep the other", () => {
-      const settings = readSettings({ version: 1, panels: { properties: { width: 400, collapsed: true } } });
+      const settings = readSettings({ version: 1, panels: { side: { width: 400, collapsed: true } } });
 
-      expect(settings.panels.layers).toEqual({ width: PANEL_DEFAULT_WIDTH, collapsed: false });
-      expect(settings.panels.properties).toEqual({ width: 400, collapsed: true });
+      expect(settings.panels.sheet).toEqual(DEFAULT_SETTINGS.panels.sheet);
+      expect(settings.panels.side).toEqual({ width: 400, collapsed: true });
     });
 
     it("should give every panel its defaults when there are no panels", () => {
       expect(readSettings({ version: 1 })).toEqual(DEFAULT_SETTINGS);
       expect(readSettings({ version: 1, panels: "none" })).toEqual(DEFAULT_SETTINGS);
-      expect(readSettings({ version: 1, panels: { layers: null, properties: 4 } })).toEqual(DEFAULT_SETTINGS);
+      expect(readSettings({ version: 1, panels: { sheet: null, side: 4 }, halves: "even" })).toEqual(DEFAULT_SETTINGS);
     });
 
     it("should give a setting that is not what the format expects its default, and keep the others", () => {
       const settings = readSettings({
         version: 1,
         panels: {
-          layers: { width: "wide", collapsed: true },
-          properties: { width: 300, collapsed: "yes" },
+          sheet: { width: 300, collapsed: "yes" },
+          side: { width: "wide", collapsed: true },
         },
+        halves: { share: "most", collapsed: "properties" },
       });
 
-      expect(settings.panels.layers).toEqual({ width: PANEL_DEFAULT_WIDTH, collapsed: true });
-      expect(settings.panels.properties).toEqual({ width: 300, collapsed: false });
+      expect(settings.panels.sheet).toEqual({ width: 300, collapsed: true });
+      expect(settings.panels.side).toEqual({ width: PANEL_DEFAULT_WIDTH, collapsed: true });
+      expect(settings.halves).toEqual({ share: HALF_DEFAULT_SHARE, collapsed: EHalf.PROPERTIES });
+      expect(readSettings({ version: 1, panels: { side: {} }, halves: { share: 0.2, collapsed: "both" } }).halves).toEqual({ share: 0.2, collapsed: null });
     });
 
-    it("should bring a width back within what a panel can be", () => {
-      const settings = readSettings({
-        version: 1,
-        panels: {
-          layers: { width: 4, collapsed: false },
-          properties: { width: 1e9, collapsed: false },
-        },
-      });
+    it("should bring a width back within what a panel can be, and a share within the whole", () => {
+      const read = (width: number, share: number): ISettings => readSettings({ version: 1, panels: { side: { width, collapsed: false } }, halves: { share, collapsed: null } });
 
-      expect(settings.panels.layers.width).toBe(PANEL_MIN_WIDTH);
-      expect(settings.panels.properties.width).toBe(PANEL_MAX_WIDTH);
+      expect(read(4, -2)).toMatchObject({ panels: { side: { width: PANEL_MIN_WIDTH } }, halves: { share: 0 } });
+      expect(read(1e9, 40)).toMatchObject({ panels: { side: { width: PANEL_MAX_WIDTH } }, halves: { share: 1 } });
     });
 
-    it("should give a width that is no number at all its default", () => {
-      const settings = readSettings({
-        version: 1,
-        panels: {
-          layers: { width: Number.NaN, collapsed: true },
-          properties: { width: Number.POSITIVE_INFINITY, collapsed: false },
-        },
-      });
+    it("should give a number that is none at all its default", () => {
+      const settings = readSettings({ version: 1, panels: { side: { width: Number.NaN, collapsed: true } }, halves: { share: Number.POSITIVE_INFINITY, collapsed: null } });
 
-      expect(settings.panels.layers).toEqual({ width: PANEL_DEFAULT_WIDTH, collapsed: true });
-      expect(settings.panels.properties).toEqual({ width: PANEL_DEFAULT_WIDTH, collapsed: false });
+      expect(settings.panels.side).toEqual({ width: PANEL_DEFAULT_WIDTH, collapsed: true });
+      expect(settings.halves.share).toBe(HALF_DEFAULT_SHARE);
     });
 
     it("should leave out what the format does not have", () => {
@@ -219,32 +213,85 @@ describe("the settings", () => {
         version: 1,
         theme: "light",
         panels: {
-          layers: { width: 300, collapsed: false, pinned: true },
-          properties: { width: 300, collapsed: false },
+          side: { width: 300, collapsed: false, pinned: true },
           assets: { width: 300, collapsed: false },
         },
+        halves: { share: 0.4, collapsed: null, order: "up" },
       });
 
       expect(settings).toEqual({
         ...DEFAULT_SETTINGS,
         panels: {
           ...DEFAULT_SETTINGS.panels,
-          layers: { width: 300, collapsed: false },
-          properties: { width: 300, collapsed: false },
+          side: { width: 300, collapsed: false },
         },
+        halves: { share: 0.4, collapsed: null },
+      });
+    });
+
+    describe("settings kept while the layers and the properties were a panel each", () => {
+      /**
+       * @description
+       * Read settings of an older build, in which each panel was left some way
+       *
+       * @param layers - Whether the layers were closed
+       * @param properties - Whether the properties were
+       * @returns The settings
+       */
+      function readOlder(layers: boolean, properties: boolean): ISettings {
+        return readSettings({
+          version: 1,
+          panels: {
+            layers: { width: 320, collapsed: layers },
+            sheet: { width: 700, collapsed: true },
+            properties: { width: 410, collapsed: properties },
+          },
+        });
+      }
+
+      it("should have both halves open, shared evenly, for who had both panels open, as wide as the properties were", () => {
+        const settings = readOlder(false, false);
+
+        expect(settings.panels).toEqual({ sheet: { width: 700, collapsed: true }, side: { width: 410, collapsed: false } });
+        expect(settings.halves).toEqual({ share: HALF_DEFAULT_SHARE, collapsed: null });
+      });
+
+      it("should have the layers collapsed for who had closed them", () => {
+        const settings = readOlder(true, false);
+
+        expect(settings.panels.side).toEqual({ width: 410, collapsed: false });
+        expect(settings.halves.collapsed).toBe(EHalf.LAYERS);
+      });
+
+      it("should have the properties collapsed for who had closed them", () => {
+        const settings = readOlder(false, true);
+
+        expect(settings.panels.side).toEqual({ width: 410, collapsed: false });
+        expect(settings.halves.collapsed).toBe(EHalf.PROPERTIES);
+      });
+
+      it("should have the side panel closed for who had closed both, and both halves open in it", () => {
+        const settings = readOlder(true, true);
+
+        expect(settings.panels.side).toEqual({ width: 410, collapsed: true });
+        expect(settings.halves.collapsed).toBeNull();
+      });
+
+      it("should give what is not what the format expects its default, and take nothing more of it once it is kept anew", () => {
+        const settings = readSettings({ version: 1, panels: { layers: { collapsed: true }, properties: null } });
+
+        expect(settings.panels.side).toEqual({ width: PANEL_DEFAULT_WIDTH, collapsed: false });
+        expect(settings.halves.collapsed).toBe(EHalf.LAYERS);
+        expect(readSettings(toSettingsRecord(settings))).toEqual(settings);
+        expect(toSettingsRecord(settings)).toMatchObject({ panels: { side: {} } });
+        expect(Object.keys(settings.panels)).toEqual(["sheet", "side"]);
       });
     });
 
     it("should give settings kept before there was more than panels their defaults, and keep the panels", () => {
-      const settings = readSettings({
-        version: 1,
-        panels: {
-          layers: { width: 320, collapsed: true },
-          properties: { width: 210, collapsed: false },
-        },
-      });
+      const settings = readSettings({ version: 1, panels: { properties: { width: 210, collapsed: false } } });
 
-      expect(settings.panels.layers).toEqual({ width: 320, collapsed: true });
+      expect(settings.panels.side).toEqual({ width: 210, collapsed: false });
       expect(settings.view).toEqual(DEFAULT_VIEW_OPTIONS);
       expect(settings.canvas).toEqual(DEFAULT_CANVAS_SETTINGS);
       expect(settings.editor).toEqual(DEFAULT_EDITOR_SETTINGS);
@@ -350,47 +397,68 @@ describe("the settings", () => {
 
   describe("resizing a panel", () => {
     it("should set the width of the panel and leave the other panel alone", () => {
-      const settings = resizePanel(DEFAULT_SETTINGS, EPanel.LAYERS, 300);
+      const settings = resizePanel(DEFAULT_SETTINGS, EPanel.SIDE, 300);
 
-      expect(settings.panels.layers).toEqual({ width: 300, collapsed: false });
-      expect(settings.panels.properties).toBe(DEFAULT_SETTINGS.panels.properties);
+      expect(settings.panels.side).toEqual({ width: 300, collapsed: false });
+      expect(settings.panels.sheet).toBe(DEFAULT_SETTINGS.panels.sheet);
     });
 
     it("should keep the width within what a panel can be", () => {
-      expect(resizePanel(DEFAULT_SETTINGS, EPanel.PROPERTIES, 0).panels.properties.width).toBe(PANEL_MIN_WIDTH);
-      expect(resizePanel(DEFAULT_SETTINGS, EPanel.PROPERTIES, 9999).panels.properties.width).toBe(PANEL_MAX_WIDTH);
+      expect(resizePanel(DEFAULT_SETTINGS, EPanel.SIDE, 0).panels.side.width).toBe(PANEL_MIN_WIDTH);
+      expect(resizePanel(DEFAULT_SETTINGS, EPanel.SIDE, 9999).panels.side.width).toBe(PANEL_MAX_WIDTH);
     });
 
     it("should return the same settings when the panel is already that wide", () => {
-      expect(resizePanel(DEFAULT_SETTINGS, EPanel.LAYERS, PANEL_DEFAULT_WIDTH)).toBe(DEFAULT_SETTINGS);
-      expect(resizePanel(DEFAULT_SETTINGS, EPanel.LAYERS, PANEL_DEFAULT_WIDTH + 0.2)).toBe(DEFAULT_SETTINGS);
+      expect(resizePanel(DEFAULT_SETTINGS, EPanel.SIDE, PANEL_DEFAULT_WIDTH)).toBe(DEFAULT_SETTINGS);
+      expect(resizePanel(DEFAULT_SETTINGS, EPanel.SIDE, PANEL_DEFAULT_WIDTH + 0.2)).toBe(DEFAULT_SETTINGS);
     });
 
     it("should not change the settings it is given", () => {
-      resizePanel(DEFAULT_SETTINGS, EPanel.LAYERS, 300);
+      resizePanel(DEFAULT_SETTINGS, EPanel.SIDE, 300);
 
-      expect(DEFAULT_SETTINGS.panels.layers.width).toBe(PANEL_DEFAULT_WIDTH);
+      expect(DEFAULT_SETTINGS.panels.side.width).toBe(PANEL_DEFAULT_WIDTH);
     });
   });
 
   describe("toggling a panel", () => {
-    it("should collapse a panel that is open, at the width it had", () => {
-      const settings = togglePanel(resizePanel(DEFAULT_SETTINGS, EPanel.LAYERS, 300), EPanel.LAYERS);
+    it("should close a panel that is open, at the width it had", () => {
+      const settings = togglePanel(resizePanel(DEFAULT_SETTINGS, EPanel.SIDE, 300), EPanel.SIDE);
 
-      expect(settings.panels.layers).toEqual({ width: 300, collapsed: true });
+      expect(settings.panels.side).toEqual({ width: 300, collapsed: true });
     });
 
-    it("should open a panel that is collapsed", () => {
-      const settings = togglePanel(togglePanel(DEFAULT_SETTINGS, EPanel.PROPERTIES), EPanel.PROPERTIES);
+    it("should open a panel that is closed", () => {
+      const settings = togglePanel(togglePanel(DEFAULT_SETTINGS, EPanel.SIDE), EPanel.SIDE);
 
-      expect(settings.panels.properties.collapsed).toBe(false);
+      expect(settings.panels.side.collapsed).toBe(false);
       expect(settings).toEqual(DEFAULT_SETTINGS);
     });
 
     it("should leave the other panel alone", () => {
-      const settings = togglePanel(DEFAULT_SETTINGS, EPanel.PROPERTIES);
+      const settings = togglePanel(DEFAULT_SETTINGS, EPanel.SIDE);
 
-      expect(settings.panels.layers).toBe(DEFAULT_SETTINGS.panels.layers);
+      expect(settings.panels.sheet).toBe(DEFAULT_SETTINGS.panels.sheet);
+    });
+  });
+
+  describe("sharing the side panel", () => {
+    it("should change what of it is asked for, and leave everything else alone", () => {
+      const settings = changeHalves(DEFAULT_SETTINGS, { share: 0.7 });
+
+      expect(settings.halves).toEqual({ share: 0.7, collapsed: null });
+      expect(settings.panels).toBe(DEFAULT_SETTINGS.panels);
+      expect(changeHalves(settings, { collapsed: EHalf.LAYERS }).halves).toEqual({ share: 0.7, collapsed: EHalf.LAYERS });
+    });
+
+    it("should keep the share within the whole, and short enough to be read", () => {
+      expect(clampShare(1 / 3)).toBe(0.3333);
+      expect(clampShare(-1)).toBe(0);
+      expect(clampShare(2)).toBe(1);
+      expect(clampShare(Number.NaN)).toBe(0);
+    });
+
+    it("should return the same settings when it is shared so already", () => {
+      expect(changeHalves(DEFAULT_SETTINGS, { share: HALF_DEFAULT_SHARE, collapsed: null })).toBe(DEFAULT_SETTINGS);
     });
   });
 
