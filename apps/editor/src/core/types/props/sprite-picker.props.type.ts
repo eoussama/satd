@@ -1,4 +1,5 @@
 import type { TShared } from "../../properties/mixed.helper.ts";
+import type { ITypedAhead } from "../ahead.type.ts";
 
 
 
@@ -13,6 +14,12 @@ export interface ISpritePickerProps {
    * The text the sprites name a texture with now, or that they differ
    */
   text: TShared<string>;
+
+  /**
+   * @description
+   * What was typed in the search before the browser was loaded, which it goes on with. Nothing was unless given.
+   */
+  ahead?: ITypedAhead;
 
   /**
    * @description

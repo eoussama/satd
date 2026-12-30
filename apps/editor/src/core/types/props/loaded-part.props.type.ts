@@ -33,4 +33,11 @@ export interface ILoadedPartProps<TProps> {
    * What stands in the place of the part until it is there, such as a field that takes what is typed for it. It says that it is on its way unless given.
    */
   standIn?: JSX.Element;
+
+  /**
+   * @description
+   * Whether what stands in is only the top of the part, as the search of a picker is, so that it is said under it that the rest is on its way.
+   * It is not, unless given.
+   */
+  leavesRoom?: boolean;
 }

@@ -92,6 +92,22 @@ describe("the sprite browser", () => {
     expect(within(screen.getByRole("navigation", { name: "Libraries" })).getByRole("button", { name: /^hud/ }).getAttribute("aria-current")).toBe("true");
   });
 
+  it("should pick for the Enter that came before it once every library was read, and not when something else is typed meanwhile", async () => {
+    const { unmount } = render(<SpriteBrowser shelves={SHELVES} text="_" ahead={{ text: "cring", isEntered: true }} onPick={onPick} />);
+
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("cring");
+    expect(onPick).not.toHaveBeenCalled();
+    await waitFor(() => expect(onPick.mock.calls).toEqual([["LD_BEAT:cring"]]));
+    unmount();
+    onPick.mockClear();
+
+    render(<SpriteBrowser shelves={SHELVES} text="_" ahead={{ text: "cring", isEntered: true }} onPick={onPick} />);
+    search("chit");
+    await waitFor(() => expect(tiles()).toEqual(["LD_BEAT:chit 32 × 32"]));
+    await waitFor(() => expect(screen.queryByText("Searching the libraries")).toBeNull());
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
   it("should read only the library that shows", async () => {
     mount();
 
