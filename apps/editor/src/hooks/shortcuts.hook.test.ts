@@ -56,6 +56,24 @@ describe("useShortcuts", () => {
     expect(count()).toBe(0);
   });
 
+  it("should keep the browser from opening its menus as Alt is let go of after a drag, for as long as the editor is there", () => {
+    const { unmount } = renderHook(() => useShortcuts());
+    const drag = (): void => {
+      fireEvent.pointerDown(document.body, { altKey: true });
+      fireEvent.pointerUp(document.body, { altKey: true });
+    };
+
+    drag();
+
+    // What the page keeps from the browser comes back as false.
+    expect(fireEvent.keyUp(document.body, { key: "Alt" })).toBe(false);
+
+    unmount();
+    drag();
+
+    expect(fireEvent.keyUp(document.body, { key: "Alt" })).toBe(true);
+  });
+
   it("should run no command while the editor asks a question", () => {
     renderHook(() => useShortcuts());
     addNewTextDraw(ETextDrawKind.TEXT);
