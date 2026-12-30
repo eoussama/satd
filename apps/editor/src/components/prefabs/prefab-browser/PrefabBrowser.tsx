@@ -2,7 +2,7 @@ import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 
 import type { IPrefabBrowserProps } from "../../../core/types/props/prefab-browser.props.type.ts";
 
-import { Component, FileUp, Search, TriangleAlert } from "lucide-react";
+import { Component, FileUp, Search, TriangleAlert, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { PREFAB_SEARCH } from "../../../core/consts/picker.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
@@ -15,6 +15,7 @@ import { usePrefabStore } from "../../../state/prefab.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { Input } from "../../ui/input.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import PrefabTile from "../prefab-tile/PrefabTile.tsx";
 
 
@@ -139,10 +140,33 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
                   spellCheck={false}
                   autoComplete="off"
                   value={typed}
-                  className="pl-7"
+                  className="px-7 [&::-webkit-search-cancel-button]:hidden"
                   onChange={(event: ChangeEvent<HTMLInputElement>) => setTyped(event.target.value)}
                   onKeyDown={onFieldKeyDown}
                 />
+
+                {typed !== "" && (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={(
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Clear the search"
+                          className="absolute right-2.5"
+                          onClick={() => {
+                            setTyped("");
+                            inputRef.current?.focus();
+                          }}
+                        />
+                      )}
+                    >
+                      <X className="size-3.5" />
+                    </TooltipTrigger>
+
+                    <TooltipContent>Clear the search</TooltipContent>
+                  </Tooltip>
+                )}
               </div>
 
               <div className="min-h-0 flex-1 scroll-p-2 overflow-y-auto p-2">

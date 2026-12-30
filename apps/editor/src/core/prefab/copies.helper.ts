@@ -9,6 +9,7 @@ import { EMemberKind, readHolders } from "@satd/model";
 import { ECopyChange, isBehind, listChanges, makeUnique, putBack } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { forgetTraces } from "../document/trace.helper.ts";
 import { getSelectedUnits } from "../group/unit.helper.ts";
@@ -98,14 +99,27 @@ export function readOriginal(): TNullable<IKnownPrefab> {
 
 /**
  * @description
- * Open the prefab the copies that are meant are of, alone on a tab of its own
+ * Open a prefab alone on a tab of its own. A tool that is taken up is put down, which would put the prefab into itself there.
+ *
+ * @param id - The id of the prefab
+ * @returns A promise that settles with whether it shows
+ */
+export async function editPrefab(id: string): Promise<boolean> {
+  useToolStore.getState().take(null);
+
+  return switchProject(id);
+}
+
+/**
+ * @description
+ * Open the prefab the copies that are meant are of
  *
  * @returns A promise that settles with whether it shows
  */
 export async function editOriginal(): Promise<boolean> {
   const prefab = readOriginal();
 
-  return prefab !== null && switchProject(prefab.id);
+  return prefab !== null && editPrefab(prefab.id);
 }
 
 /**
