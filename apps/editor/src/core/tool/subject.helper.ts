@@ -12,11 +12,13 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { readUnlocked } from "../document/locked.helper.ts";
+import { getSelectionBounds } from "../document/selection.helper.ts";
+import { createReach } from "../group/reach.helper.ts";
+import { getSelectedUnits, partTextDraws, readUnitText, toSelected, toTextDrawUnit, toUnitText } from "../group/unit.helper.ts";
 import { getGuides } from "../guide/keep.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { createTargets, getSnapOptions } from "../move/snapping.helper.ts";
 import { getHandled } from "../resize/handled.helper.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 
 
 
@@ -59,34 +61,48 @@ function isWithin(inner: IRect, outer: IRect): boolean {
 
 /**
  * @description
- * Find the selected TextDraw a press takes hold of though others lie over it:
+ * Find the rectangle around what the game draws of a TextDraw or of all that shows of a group
+ *
+ * @param text - The TextDraw or the group, as toUnitText writes it
+ * @returns The rectangle, in world units, or null when there is none of it
+ */
+function readThingBounds(text: string): TNullable<IRect> {
+  const { hidden, history } = useDocumentStore.getState();
+  const document = history.present.state;
+  const { selection } = toSelected(document, [readUnitText(text)]);
+  const shown = selection.filter(id => !hidden.has(id));
+
+  return getSelectionBounds(shown.length === 0 ? selection : shown, document, readScreenLayout());
+}
+
+/**
+ * @description
+ * Find the selected TextDraw or group a press takes hold of though others lie over it:
  *
  * - The one the last click reached under others: it was reached to be moved.
  * - One that lies whole under another, as when it was picked in the list of layers: there is no other place to take hold of it.
  *
  * Any other is not held on to. A button that lies on a selected panel is what a press on it takes.
  *
- * @param stack - The ids of the TextDraws under the pointer, from the one on top down
- * @returns The id of the TextDraw, or null when a press takes the one on top
+ * @param things - What is under the pointer, each TextDraw and each group as toUnitText writes it, from the one on top down
+ * @returns The one it takes, or null when that is the one on top
  */
-export function readHeld(stack: ReadonlyArray<string>): TNullable<string> {
-  const { history, selection } = useDocumentStore.getState();
-  const [id] = selection;
-  const place = id === undefined || selection.length > 1 ? -1 : stack.indexOf(id);
+export function readHeld(things: ReadonlyArray<string>): TNullable<string> {
+  const [unit, ...others] = getSelectedUnits();
+  const held = unit === undefined || others.length > 0 ? null : toUnitText(unit);
+  const place = held === null ? -1 : things.indexOf(held);
 
-  if (id === undefined || place <= 0) {
+  if (held === null || place <= 0) {
     return null;
   }
 
-  if (useToolStore.getState().reached === id) {
-    return id;
+  if (useToolStore.getState().reached === held) {
+    return held;
   }
 
-  const layout = readScreenLayout();
-  const { textdraws } = history.present.state;
-  const [own, ...over] = [id, ...stack.slice(0, place)].flatMap(other => textdraws.filter(textdraw => textdraw.id === other)).map(textdraw => getTextDrawBounds(textdraw, layout));
+  const [own, ...over] = [held, ...things.slice(0, place)].map(readThingBounds);
 
-  return own !== undefined && over.some(rect => isWithin(own, rect)) ? id : null;
+  return own != null && over.some(rect => rect !== null && isWithin(own, rect)) ? held : null;
 }
 
 /**
@@ -133,9 +149,12 @@ export function createSnapping(excluded: ReadonlySet<string>, isGuided: boolean 
     }
 
     if (laid === null || keys.some((key, index) => key !== laid?.[0][index])) {
-      const others = history.present.state.textdraws.filter(textdraw => !excluded.has(textdraw.id) && !hidden.has(textdraw.id));
+      const { state } = history.present;
+      const reach = createReach(state, [...excluded].map(toTextDrawUnit), false);
+      const others = state.textdraws.filter(textdraw => !excluded.has(textdraw.id) && !hidden.has(textdraw.id));
+      const things = partTextDraws(others, textdraw => reach(textdraw.id));
 
-      laid = [keys, createTargets(readScreenLayout(), guides, others, toVisibleRect(camera, stage), canvas.snapTargets)];
+      laid = [keys, createTargets(readScreenLayout(), guides, things, toVisibleRect(camera, stage), canvas.snapTargets)];
     }
 
     return { targets: laid[1], options: getSnapOptions(camera, screen, options, canvas) };

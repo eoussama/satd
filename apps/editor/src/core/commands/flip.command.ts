@@ -6,17 +6,19 @@ import type { ICommand } from "../types/command.type.ts";
 import { isTextFont } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
-import { flipTextDraws } from "../arrange/arrange.helper.ts";
+import { flipParts } from "../arrange/arrange.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { partByUnit } from "../group/unit.helper.ts";
+import { readScreenLayout } from "../layout/screen.helper.ts";
 import { readMovable } from "../tool/subject.helper.ts";
 
 
 
 /**
  * @description
- * Make the command that mirrors the selected sprites and model previews where they are, as one step.
- * It is available while one of them is selected, since the game mirrors nothing else, and leaves the rest of the selection alone.
+ * Make the command that mirrors the selected sprites and model previews where they are, as one step, and a selected group as a whole:
+ * what is in it changes sides. It is available while one of those is selected, since the game mirrors nothing else, and leaves the rest of the selection alone.
  *
  * @param id - The id of the command
  * @param title - What it is called
@@ -33,18 +35,14 @@ function createFlip(id: TCommand, title: string, shortcut: string, axis: TAxis):
     shortcuts: [shortcut],
     whileTyping: false,
     repeats: false,
-    isAvailable: () => useDocumentStore.getState().selection.length > 0 && readMovable().some(textdraw => !isTextFont(textdraw.font)),
-    run: () => {
-      const ids = readMovable().map(textdraw => textdraw.id);
-
-      useDocumentStore.getState().change(title, document => flipTextDraws(document, ids, axis));
-    },
+    isAvailable: () => useDocumentStore.getState().selection.length > 0 && partByUnit(readMovable()).some(part => part.length > 1 || part.some(textdraw => !isTextFont(textdraw.font))),
+    run: () => useDocumentStore.getState().change(title, document => flipParts(document, partByUnit(readMovable()), readScreenLayout(), axis)),
   };
 }
 
 /**
  * @description
- * The commands that mirror the selected sprites and model previews: left for right, and top for bottom
+ * The commands that mirror the selected sprites, model previews and groups: left for right, and top for bottom
  */
 export const FLIP_COMMANDS: ReadonlyArray<ICommand> = [
   createFlip(ECommand.FLIP_HORIZONTALLY, "Flip horizontally", "shift+h", EAxis.X),
