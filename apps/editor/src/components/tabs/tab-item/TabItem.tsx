@@ -89,7 +89,7 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
             onPointerEnter={() => setCrossed(true)}
             onPointerLeave={() => setCrossed(false)}
             className={cn(
-              "flex h-6 w-6 min-w-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5",
+              "flex h-6 w-6 min-w-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5",
               on ? "shrink-0" : "invisible shrink-[9999] group-hover/tab:visible group-hover/tab:shrink-0 group-data-pointed/tab:visible group-data-pointed/tab:shrink-0",
             )}
           >

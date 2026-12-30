@@ -90,7 +90,7 @@ function AwayNotice(): TNullable<JSX.Element> {
         aria-describedby={`${textId}-message`}
         data-away={away}
         data-shortcuts=""
-        className="grid w-full max-w-sm gap-4 rounded-lg border border-edge bg-popover p-4 text-sm text-popover-foreground shadow-md"
+        className="grid w-full max-w-sm gap-4 rounded-xl border border-edge bg-popover p-4 text-sm text-popover-foreground shadow-md"
       >
         <div className="flex flex-col gap-1.5">
           <h2 id={`${textId}-title`} className="leading-5 font-semibold wrap-anywhere">{`${name} ${title}`}</h2>
