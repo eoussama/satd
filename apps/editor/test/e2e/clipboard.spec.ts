@@ -31,6 +31,8 @@ test.describe("the clipboard", () => {
   });
 
   test("copies and pastes with the shortcuts: at the pointer over the canvas, and beside the original off it", async ({ page }) => {
+    // A pixel of the window is a unit then, for the pointer of a browser that stands on whole pixels.
+    await page.keyboard.press("ControlOrMeta+0");
     await clickCanvas(page, { x: 120, y: 120 });
     await page.keyboard.press("ControlOrMeta+c");
     await page.mouse.move(8, 8);
