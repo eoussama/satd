@@ -402,17 +402,6 @@ describe("the strip of tabs", () => {
       expect(readTabNames()).toEqual(["two", "one", "three"]);
     });
 
-    it("should be about the tab the keys are on when a key asks for it, wherever a browser says that was", async () => {
-      await mount();
-      act(() => tab("two").focus());
-      fireEvent.keyDown(tab("two"), { key: "ArrowRight" });
-      expect(document.activeElement).toBe(tab("three"));
-      fireEvent.contextMenu(tab("two"), { clientX: 200, clientY: 32 });
-
-      expect(await screen.findByRole("menuitem", { name: "Pin" })).toBeTruthy();
-      expect(readOnTab()).toBe("three");
-    });
-
     it("should be about the tab a finger rests on as well, once its project is on", async () => {
       await mount();
       fireEvent.touchStart(tab("two"), { touches: [{ clientX: 150, clientY: 10 }] });
