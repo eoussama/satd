@@ -147,6 +147,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
               key={shelf.id}
               ref={shelf === active ? reveal : undefined}
               type="button"
+              tabIndex={0}
               aria-current={shelf === active ? "true" : undefined}
               className="flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors hover:bg-muted focus-frame aria-[current]:bg-selected aria-[current]:shadow-[inset_2px_0_0_var(--primary)] aria-[current]:hover:bg-accent"
               onClick={() => setChosen(shelf.id)}

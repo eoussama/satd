@@ -1,5 +1,5 @@
 import type { Extension } from "@codemirror/state";
-import type { KeyBinding } from "@codemirror/view";
+import type { KeyBinding, ViewUpdate } from "@codemirror/view";
 
 import type { ICodeFieldOptions } from "../types/code.type.ts";
 
@@ -22,8 +22,8 @@ import {
   toggleComment,
 } from "@codemirror/commands";
 import { bracketMatching } from "@codemirror/language";
-import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
-import { EditorState } from "@codemirror/state";
+import { highlightSelectionMatches, search, searchKeymap, searchPanelOpen } from "@codemirror/search";
+import { EditorState, Prec } from "@codemirror/state";
 import { drawSelection, EditorView, highlightActiveLineGutter, keymap, lineNumbers, placeholder, rectangularSelection, ViewPlugin } from "@codemirror/view";
 import { CODE_LINE_HEIGHT, CODE_PADDING } from "../consts/code.const.ts";
 
@@ -151,6 +151,18 @@ const OWN_ESCAPE = ViewPlugin.define((view) => {
 
 /**
  * @description
+ * Have what is pressed in the search say that the Tab key stops at it, once the search is made: Safari goes past what does not say so
+ */
+const SEARCH_STOPS = Prec.lowest(ViewPlugin.define(view => ({
+  update: ({ startState, state }: ViewUpdate): void => {
+    if (searchPanelOpen(state) && !searchPanelOpen(startState)) {
+      view.dom.querySelectorAll<HTMLElement>(".cm-search :is(button, [type=checkbox])").forEach(control => control.setAttribute("tabindex", "0"));
+    }
+  },
+})));
+
+/**
+ * @description
  * Check if what is done with the clipboard is meant for something else than the field. A browser tells of a paste where something is selected,
  * which stays so in the field when the canvas takes the focus: a TextDraw that is pasted on the canvas would be typed over it as well.
  *
@@ -184,6 +196,7 @@ export function createCodeField(options: ICodeFieldOptions): Extension {
     closeBrackets(),
     highlightSelectionMatches({ minSelectionLength: 2 }),
     search({ top: true }),
+    SEARCH_STOPS,
     OWN_ESCAPE,
     EditorState.phrases.of(PHRASES),
     hint === undefined ? [] : placeholder(hint),

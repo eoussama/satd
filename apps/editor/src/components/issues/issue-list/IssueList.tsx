@@ -76,6 +76,7 @@ function IssueList(): JSX.Element {
           <li key={`${issue.textdrawId ?? ""}-${issue.code}-${index}`} className="absolute inset-x-0" style={{ top: index * ISSUE_ROW_HEIGHT, height: ISSUE_ROW_HEIGHT }}>
             <button
               type="button"
+              tabIndex={0}
               title={issue.message}
               aria-current={lit || undefined}
               data-severity={formatSeverity(issue.severity).toLowerCase()}

@@ -80,7 +80,7 @@ function AboutSettings(): JSX.Element {
         {/* The build writes the file, and the browser keeps it with the editor. The development server has none. */}
         {import.meta.env.PROD && (
           <div className="flex flex-col py-1">
-            <a className={LINK_CLASS} href={`./${NOTICES_FILE}`} target="_blank" rel="noreferrer">
+            <a tabIndex={0} className={LINK_CLASS} href={`./${NOTICES_FILE}`} target="_blank" rel="noreferrer">
               Third-party notices
               <ExternalLink />
             </a>

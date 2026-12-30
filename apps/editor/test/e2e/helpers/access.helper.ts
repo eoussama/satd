@@ -58,6 +58,20 @@ export async function findFaults(page: Page): Promise<Array<IFault>> {
 
 /**
  * @description
+ * List what is pressed on a screen and does not say that the Tab key stops at it. Safari goes past a button, a box and a link that do not,
+ * and gives them no focus when they are clicked, unless the user turned that on in its settings.
+ *
+ * @param page - The page the editor is on, with the screen showing
+ * @returns What each is, none when all of them say so
+ */
+async function findSkipped(page: Page): Promise<Array<string>> {
+  return page.evaluate<Array<string>>(`[...document.querySelectorAll(":is(button, a[href], select, [type=checkbox], [type=radio], [type=range]):not([tabindex], :disabled)")]
+    .filter(element => element.getClientRects().length > 0)
+    .map(element => element.tagName.toLowerCase() + " " + (element.getAttribute("aria-label") ?? element.textContent.trim()))`);
+}
+
+/**
+ * @description
  * Expect a screen to be one everybody can use, as far as a program can tell
  *
  * @param page - The page the editor is on, with the screen showing
@@ -66,6 +80,7 @@ export async function findFaults(page: Page): Promise<Array<IFault>> {
  */
 export async function expectAccessible(page: Page, screen: string): Promise<void> {
   expect.soft(await findFaults(page), screen).toEqual([]);
+  expect.soft(await findSkipped(page), `${screen}, with the Tab key in Safari`).toEqual([]);
 }
 
 /**

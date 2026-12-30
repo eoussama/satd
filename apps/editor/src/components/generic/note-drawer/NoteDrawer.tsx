@@ -47,6 +47,7 @@ function NoteDrawer(props: INoteDrawerProps): JSX.Element {
 
       <button
         type="button"
+        tabIndex={0}
         aria-expanded={open && !isEmpty}
         disabled={isEmpty}
         className="flex h-7 items-center gap-2 px-3 text-xs font-medium not-disabled:hover:bg-muted focus-frame [--frame-offset:-2px] disabled:cursor-default disabled:font-normal disabled:text-muted-foreground"

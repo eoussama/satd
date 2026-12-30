@@ -25,6 +25,7 @@ function IgnoredMark(props: IIgnoredMarkProps): JSX.Element {
         render={(
           <button
             type="button"
+            tabIndex={0}
             data-slot="ignored-mark"
             aria-label={`${subject}: ignored by the game. ${reason}`}
             className="relative flex size-3.5 shrink-0 cursor-help items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-frame after:absolute after:-inset-[5px]"
