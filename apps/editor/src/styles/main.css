@@ -232,7 +232,9 @@
 @theme inline {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
-  /* The interface is set in two sizes: xs, at 12 pixels, and sm, brought down from Tailwind's 14 pixels to 13 */
+  /* The interface is set in two sizes: xs, at 12 pixels, and sm, brought down from Tailwind's 14 pixels to 13.
+     Their lines are as tall as they say. Tailwind's own for xs, 1 / 0.75 of 12, comes out a hair under 16, which Safari cuts to 15. */
+  --text-xs--line-height: 1rem;
   --text-sm: 0.8125rem;
   --text-sm--line-height: 1.125rem;
 
