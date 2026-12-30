@@ -13,18 +13,16 @@ import { findCommand, isNativeShortcut } from "./command.helper.ts";
 
 /**
  * @description
- * What a character is typed in
- */
-const FIELDS = ["input", "textarea", "select", "[contenteditable='']", "[contenteditable='true']"];
-
-/**
- * @description
  * What takes keys for itself: a field being typed in, and a menu, a list, a dialog or a question being browsed.
  * A list of the editor's own, such as the layers, is not one: it says that the shortcuts are welcome in it,
  * since what is selected in it is what the commands act on. Nor is what says that another window has the project: the tabs are gone through beside it.
  */
 const KEY_TAKERS = [
-  ...FIELDS,
+  "input",
+  "textarea",
+  "select",
+  "[contenteditable='']",
+  "[contenteditable='true']",
   "[role='menu']",
   "[role='listbox']:not([data-shortcuts])",
   "[role='dialog']",
@@ -174,19 +172,6 @@ function isResting(target: TNullable<EventTarget>): boolean {
 
 /**
  * @description
- * Check if a key press types a character where nothing is typed. The space bar is none: it presses the control that has the focus.
- *
- * @param event - The key press
- * @returns True if it does, false otherwise
- */
-function isStray(event: KeyboardEvent): boolean {
-  const { altKey, ctrlKey, key, metaKey, target } = event;
-
-  return key.length === 1 && key !== " " && !altKey && !ctrlKey && !metaKey && target instanceof Element && target.closest(FIELDS.join(", ")) === null;
-}
-
-/**
- * @description
  * Run the command a key press stands for, if it stands for one that may run where the key is pressed.
  *
  * - A press something else has already handled, and one that only composes a character, run nothing.
@@ -201,8 +186,6 @@ function isStray(event: KeyboardEvent): boolean {
  *   Once the user took that shortcut from the command it does nothing, and not what the browser would go on doing.
  * - Any other press that stands for a command is kept from the browser, whether the command then runs or not,
  *   so mod+d never opens the browser's bookmarks.
- * - A character that stands for no command is kept from the browser where nothing is typed. Firefox searches the page for what is typed
- *   after a slash and a quote, and for anything once it is told to, and its search then has the keys that were meant for the tools.
  * - A key that is held runs only a command that repeats, and a command that is not available does not run.
  * - While the editor asks a question no command runs at all: the question is answered first.
  * - While another window has the project that is on, only a command runs that does nothing to it.
@@ -223,7 +206,7 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
   const command = shortcut === null ? null : findCommand(resolveCommand(keymap, shortcut) ?? "");
 
   if (shortcut === null || command === null) {
-    if (isStray(event) || (shortcut !== null && isNativeShortcut(serializeShortcut(shortcut)) && !takesKeys(event.target))) {
+    if (shortcut !== null && isNativeShortcut(serializeShortcut(shortcut)) && !takesKeys(event.target)) {
       event.preventDefault();
     }
 

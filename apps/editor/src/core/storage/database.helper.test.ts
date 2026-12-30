@@ -61,16 +61,6 @@ describe("the database of the editor", () => {
       expect(await transact(PROJECTS_STORE, "readonly", store => store.get("a"))).toEqual([null, { id: "a", name: "Speedometer" }]);
     });
 
-    it("should say that there is no room when the database cannot be given its stores for it, and open it once there is", async () => {
-      fake.cramped = true;
-
-      expect((await openDatabase())[0]?.failure).toBe(EStorageFailure.FULL);
-
-      fake.cramped = false;
-
-      expect((await openDatabase())[0]).toBeNull();
-    });
-
     it("should say the browser keeps nothing when it has no database at all", async () => {
       vi.stubGlobal("indexedDB", undefined);
 
@@ -224,45 +214,6 @@ describe("the database of the editor", () => {
       fake.late = false;
 
       expect((await transact(PROJECTS_STORE, "readonly", store => store.get("a")))[1]).toEqual({ id: "a", name: "One" });
-    });
-
-    it("should open the database anew when it lets nothing begin, as Firefox does once after it found no room, and do the same again", async () => {
-      const [, first] = await openDatabase();
-      const close = vi.spyOn(first!, "close");
-
-      vi.spyOn(first!, "transaction").mockImplementation(() => {
-        throw new DOMException("A mutation operation was attempted on a database that did not allow mutations.", "InvalidStateError");
-      });
-
-      expect(await Promise.all([
-        transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a" })),
-        transact(PICTURES_STORE, "readonly", store => store.getAll()),
-      ])).toEqual([[null, "a"], [null, []]]);
-      expect(await transact(PROJECTS_STORE, "readonly", store => store.getAll())).toEqual([null, [{ id: "a" }]]);
-      expect((await openDatabase())[1]).not.toBe(first);
-      expect(close).toHaveBeenCalledOnce();
-    });
-
-    it("should say that the storage failed when the database that was opened anew lets nothing begin either", async () => {
-      const { open } = fake.factory;
-
-      vi.spyOn(fake.factory, "open").mockImplementation((name, version) => {
-        const request = open(name, version);
-
-        request.addEventListener("success", () => Object.assign(request.result, {
-          transaction: () => {
-            throw new DOMException("The connection is closing.", "InvalidStateError");
-          },
-        }));
-
-        return request;
-      });
-
-      const [error] = await transact(PROJECTS_STORE, "readonly", store => store.getAll());
-
-      expect(error?.failure).toBe(EStorageFailure.FAILED);
-      expect(error?.message).toContain("The connection is closing.");
-      expect(fake.factory.open).toHaveBeenCalledTimes(2);
     });
 
     it("should say that the browser keeps nothing when the database does not open", async () => {

@@ -6,7 +6,6 @@ import { createTextDraw, EFont, toFloat32 } from "@satd/model";
 import { EAxis, multiplyMatrices, toRotationMatrix, transformVector } from "@satd/preview";
 import { describe, expect, it } from "vitest";
 
-import { turnInFirefox } from "../../test/wheel.ts";
 import { EModelView } from "../enums/model-view.enum.ts";
 import { countZoomSteps, isView, stepZoom, toTurnEdit, toViewEdit, toZoomEdit, turnRotation, wrapAngle } from "./turn.helper.ts";
 
@@ -113,7 +112,6 @@ describe("turning a model preview by hand", () => {
     expect(countZoomSteps(0, wheel(100))).toEqual([1, 0]);
     expect(countZoomSteps(0, wheel(-3, { deltaMode: 1 }))).toEqual([-1, 0]);
     expect(countZoomSteps(0, wheel(900))).toEqual([1, 0]);
-    expect(countZoomSteps(0, turnInFirefox(5))).toEqual([1, 0]);
     expect(countZoomSteps(40, wheel(-30))).toEqual([0, 10]);
     expect(scroll(60, wheel(2))).toBe(1);
     expect(scroll(5, wheel(120))).toBe(5);

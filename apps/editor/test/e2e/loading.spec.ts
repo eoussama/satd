@@ -57,22 +57,6 @@ async function holdFile(page: Page, name: string): Promise<() => void> {
   return arrive;
 }
 
-/**
- * @description
- * Tell whether the browser asks again for a file of the page that could not be had once. Chrome does. Firefox and Safari go on with what they heard first,
- * and what the editor says there is tested by itself.
- *
- * @param page - The page the editor is on
- * @returns A promise that settles with true if it does, and with false otherwise
- */
-async function asksAgain(page: Page): Promise<boolean> {
-  let asked = 0;
-
-  await page.route("**/again.js", async route => asked++ === 0 ? route.abort() : route.fulfill({ contentType: "text/javascript", body: "export {};" }));
-
-  return page.evaluate<boolean>("import('/again.js').catch(() => import('/again.js')).then(() => true, () => false)");
-}
-
 test.describe("the parts of the editor that show only once they are opened", () => {
   test("are loaded once the editor shows and has nothing else to do, and open at once from then on", async ({ page }) => {
     const loaded = new Set<string>();
@@ -158,7 +142,6 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await page.route(SETTINGS_FILE, async route => route.abort());
     await page.route(WORKER_FILE, async route => route.abort());
     await openEditor(page);
-    test.skip(!await asksAgain(page), "This browser asks for a file once");
     await askForSettings(page);
 
     const dialog = page.getByRole("dialog", { name: "Settings" });
@@ -195,7 +178,6 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await page.route(TEXT_FILES, async route => route.abort());
     await page.route(WORKER_FILE, async route => route.abort());
     await openEditor(page);
-    test.skip(!await asksAgain(page), "This browser asks for a file once");
     await addTextDraw(page);
     await page.keyboard.press("ControlOrMeta+j");
     await expect(page.getByRole("alert")).toHaveText(/^The text could not be loaded\. Check the connection and try again\./);

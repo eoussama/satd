@@ -2,8 +2,6 @@ import type { Page } from "@playwright/test";
 import type { ITextDraw } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
-import { expect } from "@playwright/test";
-
 import { canvasToWindow, readTextDraws } from "./document.helper.ts";
 import { readStageCursor } from "./stores.helper.ts";
 
@@ -30,19 +28,6 @@ export interface IPressOptions {
    * Whether the mouse button stays down where a drag goes, for a test to look or to go on. It is let go of unless told so.
    */
   readonly holds?: boolean;
-}
-
-/**
- * @description
- * Show the game's screen at 100%, where a canvas unit is a pixel of the window, for a drag that is to end at one unit and no other:
- * a mouse stands on whole pixels, and Firefox tells of no others
- *
- * @param page - The page the editor is on
- * @returns A promise that settles once it shows so
- */
-export async function showUnits(page: Page): Promise<void> {
-  await page.keyboard.press("ControlOrMeta+0");
-  await expect(page.getByRole("textbox", { name: "Zoom" })).toHaveValue("100%");
 }
 
 /**

@@ -13,7 +13,7 @@ import { activeRow, menuField, menuRow, openMenu } from "./helpers/menu.helper.t
 import { readPixels } from "./helpers/pixels.helper.ts";
 import { openEditor, pickFromDocumentMenu, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readStage, readStageCursor } from "./helpers/stores.helper.ts";
-import { clickCanvas, dragCanvas, readTextDraw, showUnits } from "./helpers/tool.helper.ts";
+import { clickCanvas, dragCanvas, readTextDraw } from "./helpers/tool.helper.ts";
 
 
 
@@ -114,7 +114,6 @@ test.describe("the guides", () => {
   });
 
   test("are moved by a drag, by the arrow keys and by typing, and deleted by Delete and by a drag onto the ruler", async ({ page }) => {
-    await showUnits(page);
     await pullGuide(page, "left", { x: 360, y: 60 });
     await dragCanvas(page, { x: 360, y: 30 }, { x: 330, y: 40 });
     expect(await readGuides(page)).toEqual(["x 330"]);
@@ -218,7 +217,6 @@ test.describe("the guides", () => {
   });
 
   test("are there again after a reload and in a duplicate, which is moved without the first", async ({ page }) => {
-    await showUnits(page);
     await pullGuide(page, "left", { x: 360, y: 60 });
     await pullGuide(page, "top", { x: 350, y: 60 });
     await waitUntilSaved(page);
@@ -322,7 +320,6 @@ test.describe("the guides", () => {
     })()`);
     await expect.poll(async () => (await readGuides(page)).length).toBe(100);
     await waitUntilSaved(page);
-    await showUnits(page);
     await pullGuide(page, "left", { x: 500, y: 430 }, { holds: true });
     await page.evaluate(`(() => {
       window.__changed__ = 0;

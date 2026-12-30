@@ -289,9 +289,7 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
 
   const guides = describeGuides(before, after);
   const isTold = isChanged && (travel !== null || done !== null || !elsewhere.edits);
-  // What is drawn has its text or color opened at once, which has the focus then and says nothing of what was drawn.
-  const isDrawn = isChanged && before.tool !== null && after.tool === null;
-  const members = isTold || isDrawn ? describeMembers(before.history.present.state.textdraws, textdraws) : null;
+  const members = isTold ? describeMembers(before.history.present.state.textdraws, textdraws) : null;
   const selected = getSelectedTextDraws(after);
   // A guide that is selected or let go of is told of in the place of the TextDraws, of which none is selected then.
   const isLetGo = before.guide !== null && after.guide === null && after.selection.length === 0 && guides === null;

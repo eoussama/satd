@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { addTextDraw, canvasToWindow, layer, property, readSelection, readSteps, readTextDraws, setTextDraws, takeTool } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { readStage, readStageCursor } from "./helpers/stores.helper.ts";
-import { clickCanvas, dragCanvas, showUnits } from "./helpers/tool.helper.ts";
+import { clickCanvas, dragCanvas } from "./helpers/tool.helper.ts";
 
 
 
@@ -128,7 +128,6 @@ test.describe("creating TextDraws", () => {
     // The game's screen is 640 by 448 pixels, so that a canvas unit is as wide as it is tall, and nothing is near anything else.
     test.beforeEach(async ({ page }) => {
       await setTextDraws(page, []);
-      await showUnits(page);
     });
 
     test("draws a box, a sprite and a model preview where the drag goes and as large, each as one step that is selected", async ({ page }) => {

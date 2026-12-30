@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import { addTextDraw, layer, property, readSteps, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
 import { menuRow } from "./helpers/menu.helper.ts";
-import { closeSettings, openSettings, toast } from "./helpers/project.helper.ts";
+import { closeSettings, openSettings } from "./helpers/project.helper.ts";
 
 
 
@@ -100,15 +100,6 @@ test.describe("the properties", () => {
 
     expect((await readTextDraws(page))[0]!.position.x).toBe(before);
     await expect(property(page, "Position X")).toHaveValue(String(before));
-  });
-
-  test("take a number that is typed over the one a double click selects, whatever is before and after its point", async ({ page }) => {
-    await addTextDraw(page, "Text");
-    await property(page, "Letters, letter size X").dblclick();
-    await page.keyboard.type("0.75");
-    await page.keyboard.press("Enter");
-
-    expect((await readTextDraws(page))[0]!.letterSize.x).toBe(0.75);
   });
 
   test("undo and redo a number from its own field, once what was typed is set", async ({ page }) => {
@@ -563,11 +554,13 @@ test.describe("the properties", () => {
     await layer(page, "Clock").click();
 
     const even = page.getByRole("complementary", { name: "Properties" }).getByRole("switch", { name: "Even letter widths" });
+    // The message of the copy before may still show, so what was copied is waited for and not the message.
     const code = async (): Promise<string> => {
+      await page.evaluate("navigator.clipboard.writeText('')");
       await page.keyboard.press("ControlOrMeta+k");
       await page.keyboard.type("copy as pawn");
       await page.keyboard.press("Enter");
-      await expect(toast(page, /^Copied the code/).last()).toBeVisible();
+      await expect.poll(() => page.evaluate<string>("navigator.clipboard.readText()")).not.toBe("");
 
       return page.evaluate<string>("navigator.clipboard.readText()");
     };

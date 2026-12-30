@@ -156,30 +156,10 @@ describe("the shortcuts", () => {
     });
 
     it("should run nothing for a press that stands for no command, and leave it to the browser", () => {
-      const event = press({ key: "q", code: "KeyQ", ctrlKey: true });
+      const event = press({ key: "q", code: "KeyQ" });
 
       expect(runKeyPress(event, KEYMAP, EPlatform.OTHER)).toBeNull();
       expect(event.defaultPrevented).toBe(false);
-    });
-
-    it("should keep a character that stands for no command from the browser, but where one is typed and for the space bar", () => {
-      const run = (init: KeyboardEventInit, target?: Element): boolean => {
-        const event = press(init, target);
-
-        expect(runKeyPress(event, KEYMAP, EPlatform.OTHER)).toBeNull();
-
-        return event.defaultPrevented;
-      };
-
-      expect(run({ key: "/", code: "Slash" })).toBe(true);
-      expect(run({ key: "'", code: "Quote" })).toBe(true);
-      expect(run({ key: "Q", code: "KeyQ", shiftKey: true }, mount("<button></button>"))).toBe(true);
-
-      expect(run({ key: "/", code: "Slash" }, mount("<input>"))).toBe(false);
-      expect(run({ key: "/", code: "Slash" }, mount("<div contenteditable='true'></div>"))).toBe(false);
-      expect(run({ key: " ", code: "Space" })).toBe(false);
-      expect(run({ key: "F3", code: "F3" })).toBe(false);
-      expect(run({ key: "f", code: "KeyF", altKey: true })).toBe(false);
     });
 
     it("should run nothing for a press that makes no shortcut", () => {
