@@ -35,6 +35,12 @@ const PRICE_INK = {
 
 /**
  * @description
+ * How wide and how high the stub over a dollar sign and the one under it are, as shares of the sign
+ */
+const DOLLAR_STUB = { width: 0.34, height: 0.1 } as const;
+
+/**
+ * @description
  * Where the ink of a digit of the ammunition is in the rectangle a glyph is drawn in
  */
 const AMMUNITION_INK = { x: 0, y: 0.2, width: 0.44, height: 0.6 } as const;
@@ -130,6 +136,24 @@ function drawLetter(context: CanvasRenderingContext2D, character: string, ink: I
 
 /**
  * @description
+ * Draw a dollar sign that fills a rectangle: an S with a stub over it and under it, each as thick as a stroke of the money.
+ * The bar of the font's own sign is so thin that the outline, which is copies of the letter around it, falls apart into lines there.
+ *
+ * @param context - The context to draw on, with the font set
+ * @param ink - The rectangle, in texels
+ */
+function drawDollar(context: CanvasRenderingContext2D, ink: IRect): void {
+  const { x, y, width, height } = ink;
+  const [left, stub] = [x + width * (1 - DOLLAR_STUB.width) / 2, height * DOLLAR_STUB.height];
+
+  drawLetter(context, "S", { x, y: y + stub, width, height: height - stub * 2 });
+  // They reach into the S, whose curves are thinnest where they meet it.
+  context.fillRect(left, y, width * DOLLAR_STUB.width, stub * 1.5);
+  context.fillRect(left, y + height - stub * 1.5, width * DOLLAR_STUB.width, stub * 1.5);
+}
+
+/**
+ * @description
  * Draw a star with five points that fills a rectangle
  *
  * @param context - The context to draw on
@@ -192,7 +216,7 @@ export function drawStandInSheets(family: string): ReadonlyMap<TFontSheet, IShee
     [EFontSheet.FONT1, drawSheet(family, (context) => {
       digits.forEach(digit => drawLetter(context, digit, findInk(EFont.PRICEDOWN, digit, PRICE_INK.digit)));
       digits.forEach(digit => drawLetter(context, digit, findInk(EFont.SUBTITLES, digit, AMMUNITION_INK)));
-      drawLetter(context, "$", findInk(EFont.PRICEDOWN, "$", PRICE_INK.dollar));
+      drawDollar(context, findInk(EFont.PRICEDOWN, "$", PRICE_INK.dollar));
       drawLetter(context, ":", findInk(EFont.PRICEDOWN, ":", PRICE_INK.colon));
 
       const { x, y, width, height } = findInk(EFont.SUBTITLES, "-", AMMUNITION_INK);
