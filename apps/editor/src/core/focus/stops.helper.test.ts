@@ -16,7 +16,7 @@ describe("what the Tab key stops at", () => {
   });
 
   it("should be told from what cannot be gone to now", () => {
-    document.body.innerHTML = "<button id='a'></button><button id='b' disabled></button><div style='display: none'><button id='c'></button></div><div inert><button id='d'></button></div>";
+    document.body.innerHTML = "<button id='a'></button><button id='b' disabled></button><div style='display: none'><button id='c'></button></div><div inert><button id='d'></button></div><div style='visibility: hidden'><button id='e'></button></div>";
 
     expect(listStops(document.body).filter(isReachable).map(stop => stop.id)).toEqual(["a"]);
     expect(isReachable(document.createElement("button"))).toBe(false);
