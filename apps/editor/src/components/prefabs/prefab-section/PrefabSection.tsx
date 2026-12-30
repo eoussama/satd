@@ -68,7 +68,7 @@ function PrefabSection(): TNullable<JSX.Element> {
                     <PrefabChange
                       key={difference.key}
                       difference={difference}
-                      available={!isLate}
+                      problem={isLate ? "It is brought up to date first" : null}
                       onPutBack={() => {
                         // The button goes with what it put back, and the focus would go with it.
                         listRef.current?.focus();

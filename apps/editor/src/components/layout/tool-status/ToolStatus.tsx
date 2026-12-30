@@ -3,7 +3,9 @@ import type { JSX } from "react";
 import type { IToolStatusProps } from "../../../core/types/props/tool-status.props.type.ts";
 
 import { describeDrawTool } from "../../../core/tool/draw-hint.helper.ts";
+import { usePrefabStore } from "../../../state/prefab.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 
 
@@ -19,6 +21,11 @@ import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 function ToolStatus(props: IToolStatusProps): JSX.Element {
   const { kind } = props;
   const shortcuts = useSettingsStore(state => state.settings.shortcuts);
+
+  // What is picked, and what a prefab is called, can change while the tool is taken up.
+  useToolStore(state => state.picked);
+  usePrefabStore(state => state.prefabs);
+
   const { drag, click, key, pick } = describeDrawTool(kind, shortcuts);
   const others = [click, key, pick].filter(part => part !== null).join(", ");
 

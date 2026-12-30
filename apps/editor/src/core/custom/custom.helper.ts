@@ -99,16 +99,14 @@ export async function settleCustoms(): Promise<ReadonlyArray<ICustomStatus>> {
 
 /**
  * @description
- * Take the custom models of a project that is being opened, and say which of them this browser does not have the files of,
- * as when the project comes from another one. The toast leads to where the files are given again.
+ * Hand the custom models of the project to the worker, and say which of some of them this browser does not have the files of,
+ * as when a project or a prefab comes from another one. The toast leads to where the files are given again.
  *
- * @param customs - The custom models the project names
+ * @param isAsked - Tells which it is said of, by their numbers. It is of every one unless given.
  * @returns A promise that settles once how they stand is known
  */
-export async function openCustoms(customs: ReadonlyArray<ICustomEntry>): Promise<void> {
-  useCustomStore.getState().open(customs);
-
-  const missing = (await settleCustoms()).filter(status => status.isMissing).map(status => status.model);
+export async function settleAndTell(isAsked: (model: number) => boolean = () => true): Promise<void> {
+  const missing = (await settleCustoms()).filter(status => status.isMissing && isAsked(status.model)).map(status => status.model);
 
   if (missing.length > 0) {
     const names = joinNames(useCustomStore.getState().customs.filter(custom => missing.includes(custom.model)).map(custom => `${getCustomName(custom)} (${custom.model})`));
@@ -119,6 +117,19 @@ export async function openCustoms(customs: ReadonlyArray<ICustomEntry>): Promise
       action: { label: missing.length === 1 ? "Give its files" : "Give their files", run: () => useDialogStore.getState().openCustoms(missing[0]) },
     });
   }
+}
+
+/**
+ * @description
+ * Take the custom models of a project that is being opened, and say which of them this browser does not have the files of
+ *
+ * @param customs - The custom models the project names
+ * @returns A promise that settles once how they stand is known
+ */
+export async function openCustoms(customs: ReadonlyArray<ICustomEntry>): Promise<void> {
+  useCustomStore.getState().open(customs);
+
+  return settleAndTell();
 }
 
 /**

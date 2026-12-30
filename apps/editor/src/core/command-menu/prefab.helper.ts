@@ -124,7 +124,9 @@ export const listChangeItems: () => ReadonlyArray<IMenuItem> = remember(
       return [];
     }
 
-    return describeChanges(useDocumentStore.getState().history.present.state, meant).map(({ change, key, subject, what }): IMenuItem => ({
+    const { state } = useDocumentStore.getState().history.present;
+
+    return describeChanges(state, meant).map(({ change, key, subject, what }): IMenuItem => ({
       id: `change:${key}`,
       group: EMenuGroup.PREFABS,
       title: subject === "" ? `Put back the ${what.toLowerCase()}` : `Put back ${what.toLowerCase()} of ${subject}`,

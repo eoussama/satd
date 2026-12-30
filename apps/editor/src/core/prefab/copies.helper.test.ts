@@ -7,7 +7,8 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { nest, toNest } from "../../test/groups.ts";
 import { editCopies, knowPrefabs, makePrefab, revisePrefab } from "../../test/prefabs.ts";
-import { runCommand } from "../commands/command.helper.ts";
+import { explainCommand } from "../command-menu/reason.helper.ts";
+import { findCommand, runCommand } from "../commands/command.helper.ts";
 import { removeTextDraws } from "../document/document.helper.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
@@ -149,6 +150,22 @@ describe("the copies that are meant by what is selected", () => {
     runCommand(ECommand.UPDATE_COPY);
 
     expect(runCommand(ECommand.PUT_BACK)).toBe(true);
+    expect(labels()).toEqual(["Button", "Button"]);
+  });
+
+  it("should keep what was changed on what is locked, unless that is put back by itself", () => {
+    say("label", "Mine");
+    say("back", "hud:arrow");
+    useDocumentStore.getState().setLocked(["label"], true);
+    selectUnits([toGroupUnit("Button")]);
+    runCommand(ECommand.PUT_BACK);
+
+    expect(labels()).toEqual(["Mine", "Button"]);
+    expect(runCommand(ECommand.PUT_BACK)).toBe(false);
+    expect(explainCommand(findCommand(ECommand.PUT_BACK)!)).toBe("What was changed on it is locked");
+
+    putBackOn([[readCopies()[0]!, [{ kind: ECopyChange.FIELD, part: "label", field: EOwnField.TEXT }]]]);
+
     expect(labels()).toEqual(["Button", "Button"]);
   });
 
