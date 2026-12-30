@@ -88,7 +88,13 @@ function writeContent(project: IProject, screen: ISize): string {
     camera: null,
     background: editor.background ?? DEFAULT_BACKGROUND,
     hoverColor: editor.hoverColor === DEFAULT_HOVER_COLOR ? undefined : editor.hoverColor ?? undefined,
-    export: editor.export === null ? null : { ...editor.export, pawn: { ...editor.export.pawn, comments: editor.export.pawn.comments ? undefined : false } },
+    export: editor.export === null
+      ? null
+      : {
+          ...editor.export,
+          pawn: { ...editor.export.pawn, comments: editor.export.pawn.comments ? undefined : false },
+          picture: { ...editor.export.picture, hud: editor.export.picture.hud ? true : undefined },
+        },
     customs: editor.customs.toSorted((first, second) => first.model - second.model),
     guides: editor.guides?.toSorted((first, second) => first.axis.localeCompare(second.axis) || first.position - second.position),
   }]);

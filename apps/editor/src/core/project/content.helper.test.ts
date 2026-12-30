@@ -112,6 +112,17 @@ describe("what a project holds", () => {
     });
   });
 
+  describe("exported as a picture with the HUD", () => {
+    const painted = (hud: boolean): IProject => createProject(DOCUMENT, { export: { ...DEFAULT_EXPORT_SETTINGS, picture: { scale: 2, background: true, hud } } });
+
+    it("should have the hash it had before a picture could have it, unless it has", () => {
+      // Taken with version 0.1.0, which knew of no HUD.
+      expect(hashContent(painted(false))).toBe("HASH");
+      expect(hashContent(painted(true))).not.toBe(hashContent(painted(false)));
+      expect(isSameProject(painted(true), painted(false))).toBe(false);
+    });
+  });
+
   describe("with the names of groups in its code", () => {
     const exportedAs = (pawn: Partial<IPawnSettings>): IProject => createProject(DOCUMENT, { export: { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, ...pawn } } });
 
