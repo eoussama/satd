@@ -8,12 +8,13 @@ import { tryCatch } from "@eoussama/core";
 import { toPlainSheet } from "../character/code.helper.ts";
 import { toUnfenced } from "../character/fence.helper.ts";
 import { toPlainName } from "../character/plain.helper.ts";
-import { PLAIN_EXTENSION, SHEET_FILE } from "../consts/file.const.ts";
+import { PLAIN_EXTENSION, PREFAB_FILE, SHEET_FILE } from "../consts/file.const.ts";
 import { SHEET_MAX_LENGTH, SHEET_SIGN } from "../consts/sheet.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { readText } from "../file/decode.helper.ts";
 import { holdsScript } from "../import/source.helper.ts";
 import { showSheet } from "../panel/sheet.helper.ts";
+import { isPrefabText } from "../prefab/file.helper.ts";
 import { createProject } from "../project/project.helper.ts";
 import { loadEngine } from "./engine.helper.ts";
 
@@ -63,7 +64,7 @@ async function readScreen(text: string): Promise<TResult<Error, TNullable<IReadS
 /**
  * @description
  * Take a file of plain text for what it holds. A chat makes a file called message.txt of a long message, and some systems add the ending to any text.
- * One that holds a screen that is written as text is called what such a file is, and any other is left as it is, for the code it may hold.
+ * One that holds a screen that is written as text, or prefabs, is called what such a file is, and any other is left as it is, for the code it may hold.
  * Code that creates a TextDraw comes first where a text has both, as it does where one is pasted.
  *
  * @param file - The file
@@ -80,6 +81,13 @@ export async function nameByText(file: File): Promise<File> {
     return file;
   }
 
+  const name = file.name.slice(0, -PLAIN_EXTENSION.length);
+  const { lastModified, type } = file;
+
+  if (isPrefabText(text)) {
+    return new File([file], name.toLowerCase().endsWith(PREFAB_FILE.extension) ? name : `${name}${PREFAB_FILE.extension}`, { type, lastModified });
+  }
+
   const [failure, screen] = await readScreen(text);
 
   // What cannot be read now may be one, which is said as such a file is opened.
@@ -87,9 +95,7 @@ export async function nameByText(file: File): Promise<File> {
     return file;
   }
 
-  const name = file.name.slice(0, -PLAIN_EXTENSION.length);
-
-  return new File([file], isSheetFile(name) ? name : `${name}${SHEET_FILE.extension}`, { type: file.type, lastModified: file.lastModified });
+  return new File([file], isSheetFile(name) ? name : `${name}${SHEET_FILE.extension}`, { type, lastModified });
 }
 
 /**

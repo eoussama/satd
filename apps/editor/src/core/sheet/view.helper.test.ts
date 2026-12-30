@@ -131,10 +131,10 @@ describe("the field of the text of the document", () => {
 
   it("should leave the caret where it types a name over in a prefab, whose TextDraws keep their ids, which are written beside it", () => {
     useProjectStore.setState({ prefab: { version: 1, shaped: 1, origin: { x: 0, y: 0 } } });
-    view().focus();
+    // The field has the focus, which the document of the tests does not tell an editor of code.
+    Object.defineProperty(view(), "hasFocus", { value: true });
     type("title", "s");
 
-    expect(view().hasFocus).toBe(true);
     expect(shown()).toContain("id: \"title\";");
     expect(view().state.selection.main.head).toBe(shown().indexOf("titles") + "titles".length);
 

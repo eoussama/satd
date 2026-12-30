@@ -25,7 +25,7 @@ import { createSheetField } from "./field.helper.ts";
 import { findRuleAt } from "./hint.helper.ts";
 import { readIndentUnit } from "./indent.helper.ts";
 import { readKnowledge } from "./knowledge.helper.ts";
-import { pickFromSheet, settleSheet, typeSheet } from "./sync.helper.ts";
+import { isBesideTyping, pickFromSheet, settleSheet, typeSheet } from "./sync.helper.ts";
 
 
 
