@@ -68,7 +68,7 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
       )}
       style={{ width }}
     >
-      <div className={cn("flex h-9 shrink-0 items-center justify-between border-b pr-2", header === undefined ? "pl-3" : "pl-1.5")}>
+      <div className={cn("flex h-9 low:h-8 shrink-0 items-center justify-between border-b pr-2", header === undefined ? "pl-3" : "pl-1.5")}>
         <h2 className={header === undefined ? "text-xs font-semibold" : "sr-only"}>{title}</h2>
         {header}
 
