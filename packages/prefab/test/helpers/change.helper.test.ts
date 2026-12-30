@@ -6,7 +6,7 @@ import { moveTextDraw, toMembers, withMembers } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { ECopyChange, listChanges, putBack, trackCopies } from "../../src/index.ts";
-import { BUTTON, draw, edit, nameIn, put, tell } from "../fixtures/prefab.fixture.ts";
+import { BUTTON, draw, edit, nameIn, put, revise, tell } from "../fixtures/prefab.fixture.ts";
 
 
 
@@ -65,7 +65,10 @@ describe("what was changed on a copy", () => {
     expect(putBack(astray, "Button", BUTTON, nameIn(own), listChanges(own, "Button")).textdraws.at(-1)?.position).toEqual({ x: 1, y: 1 });
   });
 
-  it("should be nothing to put back of a group that is no copy of the prefab", () => {
+  it("should be nothing to put back of a group that is no copy of the prefab, nor to one with nothing in it", () => {
+    const changed = changeAll();
+
     expect(putBack(SCREEN, "Button", { ...BUTTON, id: "b2" }, nameIn(SCREEN), [])).toBe(SCREEN);
+    expect(putBack(changed, "Button", revise(BUTTON, () => draw()), nameIn(changed), listChanges(changed, "Button"))).toBe(changed);
   });
 });

@@ -5,7 +5,7 @@ import type { IPrefab } from "../../src/index.ts";
 import { createTextDraw, EMemberKind, moveTextDraw, toMembers, withMembers } from "@satd/model";
 import { describe, expect, it, vi } from "vitest";
 
-import { isBehind, trackCopies, updateCopies } from "../../src/index.ts";
+import { isAhead, isBehind, trackCopies, updateCopies } from "../../src/index.ts";
 import { BUTTON, draw, edit, hold, nameIn, put, revise, tell } from "../fixtures/prefab.fixture.ts";
 
 
@@ -154,6 +154,13 @@ describe("a copy that follows its prefab", () => {
     expect(follow(SCREEN, revise({ ...BUTTON, id: "b2" }, document => edit(document, "label", { color: 5 })))).toBe(SCREEN);
     expect(follow(SCREEN, revise(BUTTON, () => draw()))).toBe(SCREEN);
     expect(isBehind(SCREEN.groups[0]!.copy!, revise(BUTTON, () => draw()))).toBe(false);
+  });
+
+  it("should be told from those of a newer version than the one that is known, which are left as they are", () => {
+    const newer = follow(SCREEN, revise(BUTTON, document => edit(document, "label", { color: 5 })));
+
+    expect([SCREEN, newer].map(({ groups: [group] }) => isAhead(group!.copy!, BUTTON))).toEqual([false, true]);
+    expect(follow(newer, BUTTON)).toBe(newer);
   });
 
   it("should be the ones that are meant alone", () => {

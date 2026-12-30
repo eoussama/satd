@@ -15,7 +15,7 @@ import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EOutlineReason } from "../enums/outline-reason.enum.ts";
 import { hasLayers } from "../layers/search.helper.ts";
-import { listMeantBehind, listMeantChanges, readCopies } from "../prefab/copies.helper.ts";
+import { explainKept, listMeantChanges, readCopies } from "../prefab/copies.helper.ts";
 import { readPlace } from "../tabs/going.helper.ts";
 import { isPinned } from "../tabs/pin.helper.ts";
 import { readOutlineReason } from "../view/mode.helper.ts";
@@ -222,17 +222,14 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
  * @returns The reason
  */
 function explainPutBack(): string {
-  if (readCopies().length === 0) {
-    return NO_COPY;
-  }
-
-  if (listMeantBehind().length > 0) {
-    return "It is brought up to date first";
-  }
-
   const { state } = useDocumentStore.getState().history.present;
+  const changed = readCopies().filter(meant => listMeantChanges(state, meant).length > 0);
 
-  return readCopies().some(meant => listMeantChanges(state, meant).length > 0) ? "What was changed on it is locked" : "Nothing was changed on it";
+  if (changed.length === 0) {
+    return readCopies().length === 0 ? NO_COPY : "Nothing was changed on it";
+  }
+
+  return changed.map(explainKept).find(problem => problem !== null) ?? "What was changed on it is locked";
 }
 
 /**
