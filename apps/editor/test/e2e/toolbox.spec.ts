@@ -217,6 +217,8 @@ test.describe("the toolbox", () => {
     await page.keyboard.press("Tab");
     await expect(tool(page, "Select")).toBeFocused();
     await page.keyboard.press("End");
+    await expect(tool(page, "Prefab")).toBeFocused();
+    await page.keyboard.press("ArrowUp");
     await page.keyboard.press("ArrowUp");
     await expect(tool(page, "Sprite")).toBeFocused();
     await page.keyboard.press("Enter");
@@ -235,8 +237,8 @@ test.describe("the toolbox", () => {
     await page.setViewportSize({ width: 640, height: 256 });
     await tool(page, "Select").focus();
     await page.keyboard.press("End");
-    await expect(tool(page, "Model")).toBeFocused();
-    await expect(tool(page, "Model")).toBeInViewport({ ratio: 1 });
+    await expect(tool(page, "Prefab")).toBeFocused();
+    await expect(tool(page, "Prefab")).toBeInViewport({ ratio: 1 });
   });
 
   test("has the models of its picker in reach in a window zoomed to four times its size, with nothing of it over anything else", async ({ page }) => {
@@ -317,6 +319,11 @@ test.describe("the toolbox under a finger and a pen", () => {
       expect(await dragByHand(page, picker(page).getByRole("button", { name: "LD_BEAT:cross" }), { x: 300, y: 240 }, isPen)).toBe("LD_BEAT:cross");
       await expect(picker(page)).toHaveCount(0);
       expect((await readTextDraws(page))[1]?.text).toBe("LD_BEAT:cross");
+
+      await page.keyboard.press("ControlOrMeta+Alt+k");
+      await tool(page, "Prefab").click();
+      expect(await dragByHand(page, picker(page).getByRole("button", { name: "Prefab 1 1 TextDraw" }), { x: 400, y: 100 }, isPen)).toBe("Prefab 1");
+      expect(await readTextDraws(page)).toHaveLength(3);
     });
   }
 

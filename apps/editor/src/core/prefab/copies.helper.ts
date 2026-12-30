@@ -6,7 +6,7 @@ import type { IKnownPrefab, IMeantCopy } from "../types/prefab.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
 import { EMemberKind, readHolders } from "@satd/model";
-import { ECopyChange, isBehind, listChanges, makeUnique, putBack } from "@satd/prefab";
+import { ECopyChange, isBehind, listChanges, makeUnique, putBack, readParts } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -175,15 +175,38 @@ export function putBackOn(changed: ReadonlyArray<readonly [meant: IMeantCopy, ch
 
 /**
  * @description
+ * Check if a lock keeps what was changed on a copy: a TextDraw that is locked keeps what it has of its own, and a copy with one in it its size and its order
+ *
+ * @param document - The document
+ * @param group - The id of the group of the copy
+ * @param change - What was changed
+ * @returns True if it does, false when the change can be put back
+ */
+function isKeptByLock(document: IDocument, group: string, change: TCopyChanged): boolean {
+  const { locked } = useDocumentStore.getState();
+  const parts = locked.size === 0 ? undefined : readParts(document).get(group)?.textdraws;
+
+  if (parts === undefined || change.kind === ECopyChange.WITHOUT) {
+    return false;
+  }
+
+  return change.kind === ECopyChange.FIELD ? locked.has(parts.get(change.part)?.id ?? "") : Array.from(parts.values()).some(({ id }) => locked.has(id));
+}
+
+/**
+ * @description
  * List the copies that are meant on which something can be put back, with all that can: a copy that is behind is brought up to date first,
- * as what it had is not there to be put back to
+ * as what it had is not there to be put back to, and what is locked stays as it is
  *
  * @returns The copies, each with what was changed
  */
 export function listMeantOwn(): ReadonlyArray<readonly [meant: IMeantCopy, changes: ReadonlyArray<TCopyChanged>]> {
   const { state } = useDocumentStore.getState().history.present;
 
-  return readCopies().filter(({ copy, prefab }) => !isBehind(copy, prefab)).map(meant => [meant, listMeantChanges(state, meant)] as const).filter(([, changes]) => changes.length > 0);
+  return readCopies()
+    .filter(({ copy, prefab }) => !isBehind(copy, prefab))
+    .map(meant => [meant, listMeantChanges(state, meant).filter(change => !isKeptByLock(state, meant.id, change))] as const)
+    .filter(([, changes]) => changes.length > 0);
 }
 
 /**

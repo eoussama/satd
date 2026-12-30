@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import type { ICopyDifference } from "../prefab.type.ts";
 
 
@@ -16,9 +18,9 @@ export interface IPrefabChangeProps {
 
   /**
    * @description
-   * Whether it can be put back now
+   * Why it cannot be put back now, or null when it can
    */
-  available: boolean;
+  problem: TNullable<string>;
 
   /**
    * @description
