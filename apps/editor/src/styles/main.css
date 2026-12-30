@@ -388,8 +388,12 @@
 }
 
 @layer base {
+  /* A scroll bar is thin and slate, where the system has it take room beside what scrolls: Firefox and Chrome have a wide gray one there */
   * {
     @apply border-border outline-ring;
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--track) transparent;
   }
 
   html,
