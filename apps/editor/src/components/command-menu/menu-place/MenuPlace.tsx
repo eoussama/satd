@@ -83,7 +83,7 @@ function MenuPlace(props: IMenuPlaceProps): JSX.Element {
 
   return (
     <div className="flex min-h-11 flex-col justify-center gap-3 p-1.5">
-      <Input aria-label="Command menu" spellCheck={false} autoComplete="off" value={given.start} readOnly={ahead.isEntered} className="border-transparent bg-transparent" onChange={event => onChange(event.target.value)} onKeyDown={onKeyDown} />
+      <Input aria-label="Command menu" spellCheck={false} autoComplete="off" value={given.start} readOnly={ahead.isEntered} className="border-transparent bg-transparent hover:border-transparent" onChange={event => onChange(event.target.value)} onKeyDown={onKeyDown} />
       {error !== null && <div className="flex pb-4"><LoadFailure what="The command menu" error={error} onRetry={onRetry} /></div>}
     </div>
   );

@@ -50,7 +50,7 @@ function LayersPanel(): JSX.Element {
 
             <TabsTrigger id={`${id}-issues`} aria-controls={isCollapsed ? undefined : `${id}-issues-panel`} value={ELayersTab.ISSUES} onClick={() => showLayersTab(ELayersTab.ISSUES)}>
               Issues
-              {count > 0 && <span className="rounded-full bg-accent px-1.5 text-[0.6875rem] leading-4 tabular-nums">{count}</span>}
+              {count > 0 && <span className="rounded-sm bg-accent px-1 text-[0.6875rem] leading-4 tabular-nums">{count}</span>}
             </TabsTrigger>
           </TabsList>
         </Tabs>
