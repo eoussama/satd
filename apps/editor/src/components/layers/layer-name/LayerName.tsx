@@ -2,8 +2,10 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
 import type { ILayerNameProps } from "../../../core/types/props/layer-name.props.type.ts";
 
+import { EMemberKind } from "@satd/model";
 import { useId, useRef, useState } from "react";
 import { giveName } from "../../../core/document/rename.helper.ts";
+import { giveGroupName } from "../../../core/group/change.helper.ts";
 import { checkName } from "../../../core/textdraw/name.helper.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
@@ -14,21 +16,24 @@ import { Input } from "../../ui/input.tsx";
 
 /**
  * @description
- * The field a TextDraw is renamed in, where its name stands in its row of the list of layers.
+ * The field a TextDraw or a group is renamed in, where its name stands in its row of the list of layers.
  * It opens with the whole name selected, so that typing replaces it. Enter and leaving the field keep what was typed,
  * as one step, and Escape gives up on it. A name the TextDraw cannot take, as one no Pawn variable can have or the name of another TextDraw,
- * is said to be wrong as it is typed, with why: Enter then keeps the field open, and leaving it gives up.
+ * is said to be wrong as it is typed, with why: Enter then keeps the field open, and leaving it gives up. A group can take any name,
+ * and keeps the one it has where nothing is typed.
  * The keys typed in it are its own, and never reach the list.
  *
  * @param props - The layer name props
  * @returns The rendered field
  */
 function LayerName(props: ILayerNameProps): JSX.Element {
-  const { id, name, onClose } = props;
+  const { name, onClose, unit } = props;
+  const { id } = unit;
+  const isGroup = unit.kind === EMemberKind.GROUP;
   const [value, setValue] = useState(name);
   const doneRef = useRef(false);
   const problemId = useId();
-  const problem = value === name ? null : checkName(useDocumentStore.getState().history.present.state, id, value);
+  const problem = value === name || isGroup ? null : checkName(useDocumentStore.getState().history.present.state, id, value);
 
   /**
    * @description
@@ -44,7 +49,10 @@ function LayerName(props: ILayerNameProps): JSX.Element {
 
     doneRef.current = true;
 
-    if (keep) {
+    if (keep && isGroup) {
+      giveGroupName(id, value);
+    }
+    else if (keep) {
       giveName(id, value);
     }
 
@@ -91,13 +99,14 @@ function LayerName(props: ILayerNameProps): JSX.Element {
     <div className="relative min-w-0 flex-1">
       <Input
         autoFocus
-        aria-label="TextDraw name"
+        aria-label={isGroup ? "Group name" : "TextDraw name"}
         aria-invalid={problem !== null || undefined}
         aria-describedby={problem === null ? undefined : problemId}
         spellCheck={false}
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"
+        data-free-name={isGroup ? "" : undefined}
         value={value}
         className="-ml-1 h-6 w-[calc(100%+0.25rem)] px-1 text-xs font-medium"
         onChange={(event: ChangeEvent<HTMLInputElement>) => setValue(event.target.value)}

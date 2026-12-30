@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { ITextDraw, TScope } from "@satd/model";
+import type { IGroup, IMemberPlace, ITextDraw, TScope } from "@satd/model";
 
 
 
@@ -7,13 +7,13 @@ import type { ITextDraw, TScope } from "@satd/model";
  * @description
  * The row that heads the TextDraws of one scope in the list of layers
  */
-export interface ILayerGroupRow {
+export interface ILayerScopeRow {
 
   /**
    * @description
-   * What tells the row from the row of a TextDraw
+   * What tells the row from the row of a TextDraw or of a group
    */
-  readonly type: "group";
+  readonly type: "scope";
 
   /**
    * @description
@@ -30,13 +30,93 @@ export interface ILayerGroupRow {
 
 /**
  * @description
- * The row of a TextDraw in the list of layers
+ * Where a row of the list of layers stands among the others, as in any tree
  */
-export interface ILayerItemRow {
+export interface ILayerPlace {
 
   /**
    * @description
-   * What tells the row from the row that heads a scope
+   * What tells the row from every other: the id of its TextDraw, or what toGroupRowKey makes for a group, which has a row in each scope it stands in
+   */
+  readonly key: string;
+
+  /**
+   * @description
+   * The scope the row is under
+   */
+  readonly scope: TScope;
+
+  /**
+   * @description
+   * How many groups it is in, which is how far it is indented
+   */
+  readonly depth: number;
+
+  /**
+   * @description
+   * Which of the rows it is that stand in the same group and scope, counted from 1
+   */
+  readonly position: number;
+
+  /**
+   * @description
+   * How many rows stand there
+   */
+  readonly count: number;
+}
+
+/**
+ * @description
+ * The row of a group in the list of layers, with a row for each thing in it right under it while it is open
+ */
+export interface ILayerGroupRow extends ILayerPlace {
+
+  /**
+   * @description
+   * What tells the row from the row of a TextDraw
+   */
+  readonly type: "group";
+
+  /**
+   * @description
+   * The group
+   */
+  readonly group: IGroup;
+
+  /**
+   * @description
+   * Whether it is open, and what is in it shows
+   */
+  readonly isOpen: boolean;
+
+  /**
+   * @description
+   * Whether something in it is found, which opens it whether it was opened or not
+   */
+  readonly isFound: boolean;
+
+  /**
+   * @description
+   * The ids of the TextDraws in it at any depth, those of the other scope included
+   */
+  readonly textdraws: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * How many of them are of the scope the row stands under, and unfold under it
+   */
+  readonly here: number;
+}
+
+/**
+ * @description
+ * The row of a TextDraw in the list of layers
+ */
+export interface ILayerItemRow extends ILayerPlace {
+
+  /**
+   * @description
+   * What tells the row from the row of a group
    */
   readonly type: "textdraw";
 
@@ -49,9 +129,53 @@ export interface ILayerItemRow {
 
 /**
  * @description
- * A row of the list of layers: the head of a scope, or a TextDraw
+ * A row of the list of layers: the head of a scope, a group or a TextDraw
  */
-export type TLayerRow = ILayerGroupRow | ILayerItemRow;
+export type TLayerRow = ILayerGroupRow | ILayerItemRow | ILayerScopeRow;
+
+/**
+ * @description
+ * What is found in the list of layers while something is searched for
+ */
+export interface ILayerFound {
+
+  /**
+   * @description
+   * The ids of the TextDraws that are found
+   */
+  readonly textdraws: ReadonlySet<string>;
+
+  /**
+   * @description
+   * The ids of the groups that are found by themselves, and not by what is in them
+   */
+  readonly groups: ReadonlySet<string>;
+}
+
+/**
+ * @description
+ * What of a document the list of layers shows
+ */
+export interface ILayerView {
+
+  /**
+   * @description
+   * What is found, or null while nothing is searched for and all of it shows. It is null unless given.
+   */
+  readonly found?: TNullable<ILayerFound>;
+
+  /**
+   * @description
+   * The ids of the groups that were opened, none unless given
+   */
+  readonly opened?: ReadonlySet<string>;
+
+  /**
+   * @description
+   * The ids of the groups that were closed though something in them is found, none unless given
+   */
+  readonly shut?: ReadonlySet<string>;
+}
 
 /**
  * @description
@@ -106,38 +230,31 @@ export interface IPickMode {
 
 /**
  * @description
- * Where TextDraws are moved to in the order the game stacks them
- */
-export interface IStackTarget {
-
-  /**
-   * @description
-   * The scope they are moved in, which they take when they are of the other
-   */
-  readonly scope: TScope;
-
-  /**
-   * @description
-   * The id of the TextDraw of that scope they go right over, or null to go under all of the scope
-   */
-  readonly above: TNullable<string>;
-}
-
-/**
- * @description
  * Where a drag over the list of layers would drop what it carries
  */
 export interface IDropPlace {
 
   /**
    * @description
-   * Where the TextDraws would go in the order the game stacks them
+   * Where it would go in the order the game stacks things
    */
-  readonly target: IStackTarget;
+  readonly target: IMemberPlace;
 
   /**
    * @description
    * The gap between two rows the drop is shown at: the number of rows above it
    */
   readonly gap: number;
+
+  /**
+   * @description
+   * How many groups it would be in, which is how far the line is indented that shows the drop
+   */
+  readonly depth: number;
+
+  /**
+   * @description
+   * The key of the row of the closed group it would go into, which is lit in the place of a line, or null when it goes between two rows
+   */
+  readonly into: TNullable<string>;
 }

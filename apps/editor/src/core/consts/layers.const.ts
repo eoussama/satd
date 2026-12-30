@@ -6,6 +6,30 @@ export const LAYER_ROW_HEIGHT = 28;
 
 /**
  * @description
+ * How much further a row is indented for each group it is in, in CSS pixels
+ */
+export const LAYER_INDENT = 18;
+
+/**
+ * @description
+ * How many groups deep rows are indented at most. Any deeper there would be no room for a name.
+ */
+export const LAYER_INDENT_DEEPEST = 7;
+
+/**
+ * @description
+ * Where the arrow of a group that is in no other starts across the list, in CSS pixels. The icon of its row, and of any other as deep, comes after it.
+ */
+export const LAYER_ARROW = 4;
+
+/**
+ * @description
+ * How much room the arrow of a group has before the icon of its row, in CSS pixels: that of anything that is pressed, and a gap
+ */
+export const LAYER_ARROW_ROOM = 26;
+
+/**
+ * @description
  * How far the pointer has to move with the button down before a row is dragged, in CSS pixels, so that a click is not a drag
  */
 export const LAYER_DRAG_SLOP = 4;

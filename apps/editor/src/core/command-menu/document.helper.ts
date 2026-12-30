@@ -15,7 +15,7 @@ import { EPanel } from "../enums/panel.enum.ts";
 import { formatSeverity } from "../issues/issue.helper.ts";
 import { pickTextDraw } from "../layers/pick.helper.ts";
 import { getLayerPreview } from "../layers/preview.helper.ts";
-import { toLayerOrder, toLayerRows } from "../layers/rows.helper.ts";
+import { listLayers } from "../layers/rows.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { revealRect } from "../view/reveal.helper.ts";
@@ -65,7 +65,7 @@ export const listTextDrawItems: () => ReadonlyArray<IMenuItem> = remember(
     const { textdraws } = useDocumentStore.getState().history.present.state;
     const known = new Map(textdraws.map(textdraw => [textdraw.id, textdraw]));
 
-    return toLayerOrder(toLayerRows(textdraws)).flatMap((id): ReadonlyArray<IMenuItem> => {
+    return listLayers({ textdraws }).flatMap((id): ReadonlyArray<IMenuItem> => {
       const textdraw = known.get(id);
 
       if (textdraw === undefined) {
