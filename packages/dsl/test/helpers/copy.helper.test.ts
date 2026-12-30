@@ -173,4 +173,10 @@ describe("writing what a group says of its prefab", () => {
     expect(own?.source).toContain("  buy_back {\n    part: \"back\";\n    own: \"color\";\n    color: #00FF00FF;\n  }\n");
     expect(own?.effects).toEqual([]);
   });
+
+  it("should be a plain group in the text too once the last part of it was made none", () => {
+    const [, loose] = editSheet("@group a {\n  prefab: \"B\" \"b\";\n  prefab-version: 1;\n  prefab-place: 0 0;\n\n  // Mine\n  r {\n    part: \"x\";\n    own: \"text\";\n  }\n}\n", [{ kind: ESheetEditKind.SET, id: "r", fields: { part: undefined, own: undefined } }]);
+
+    expect(loose?.source).toBe("@group a {\n  // Mine\n  r {\n  }\n}\n");
+  });
 });

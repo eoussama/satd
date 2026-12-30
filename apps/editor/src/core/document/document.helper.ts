@@ -5,6 +5,7 @@ import type { IDuplication } from "../types/duplication.type.ts";
 
 import { toDerivedId } from "@satd/dsl";
 import { changeInside, EMemberKind, listMemberTextDraws, moveTextDraw, settleGroups, toMembers, withMembers } from "@satd/model";
+import { readParts, shiftCopies } from "@satd/prefab";
 import { DUPLICATE_OFFSET } from "../consts/document.const.ts";
 import { findFreeGroupName } from "../group/name.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
@@ -65,7 +66,7 @@ export function addTextDraw(document: IDocument, textdraw: ITextDraw, group: TNu
 
 /**
  * @description
- * Name some groups as they come into a document that has others, each with the id its name gives there
+ * Name some groups as they come into a document that has others, each with the id its name gives there. What makes one a copy of a prefab, or a part of one, comes along.
  *
  * @param document - The document
  * @param groups - The groups, one before those in it
@@ -77,9 +78,9 @@ function nameGroups(document: IDocument, groups: ReadonlyArray<IGroup>, toName: 
   const ids = new Set(document.groups.map(group => group.id));
   const named = new Map<string, IGroup>();
 
-  for (const { group, id, name } of groups) {
+  for (const { group, id, name, ...rest } of groups) {
     const next = { name: toName(names, name), group: group === null ? null : named.get(group)?.id ?? null };
-    const added = { ...next, id: toDerivedId(next.name, ids) };
+    const added = { ...next, id: toDerivedId(next.name, ids), ...rest };
 
     names.add(added.name);
     ids.add(added.id);
@@ -159,7 +160,8 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
 
   const copies = new Map(originals.map((textdraw) => {
     const name = findFreeName(names, textdraw.name, skips);
-    const copy = { ...moveTextDraw(textdraw, offset), id: toDerivedId(name, taken), name };
+    // Which group it is in is said by where it is put. A group that is copied as one has it as the part of a prefab it is.
+    const copy = { ...moveTextDraw(textdraw, offset), id: toDerivedId(name, taken), name, group: null };
 
     names.add(name);
     taken.add(copy.id);
@@ -204,7 +206,14 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
 
   listCopied(members, false);
 
-  const named = nameGroups(document, found, (used, name) => findFreeGroupName(used, name));
+  const parts = readParts(document);
+  const moved = shiftCopies(found, offset).map((group) => {
+    // What stays behind of a copy of a prefab, as what is hidden, was taken out of the copy that is made of it.
+    const missing = Array.from(parts.get(group.id)?.textdraws ?? []).filter(([, { id }]) => !duplicated.has(id)).map(([part]) => part);
+
+    return missing.length === 0 || group.copy === undefined ? group : { ...group, copy: { ...group.copy, without: [...group.copy.without, ...missing] } };
+  });
+  const named = nameGroups(document, moved, (used, name) => findFreeGroupName(used, name));
 
   /**
    * @description

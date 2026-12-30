@@ -282,8 +282,11 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
     case ESheetEditKind.SET: {
       const textdraw = createTextDraw({ ...current, ...edit.fields, preview: { ...current.preview, ...edit.fields.preview } });
 
+      const next = { ...document, textdraws: textdraws.with(index, textdraw) };
+
+      // A copy of a prefab is none anymore once the last part in it is none.
       return isHoldable(textdraw)
-        ? [null, { ...document, textdraws: textdraws.with(index, textdraw) }]
+        ? [null, textdraw.part === current.part ? next : settleGroups(next)]
         : fail(ESheetEditErrorCode.INVALID_VALUE, `The fields to set for "${id}" hold a value a sheet cannot hold.`);
     }
 

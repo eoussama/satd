@@ -1,0 +1,150 @@
+import type { ISheetTyping } from "../types/sheet.type.ts";
+
+import { printSheet } from "@satd/dsl";
+import { updateCopies } from "@satd/prefab";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useSheetStore } from "../../state/sheet.state.ts";
+import { nest } from "../../test/groups.ts";
+import { editCopies, knowPrefabs, makePrefab, revisePrefab } from "../../test/prefabs.ts";
+import { SHEET_PAUSE } from "../consts/sheet.const.ts";
+import { EPanel } from "../enums/panel.enum.ts";
+import { ungroupSelection } from "../group/change.helper.ts";
+import { followIn } from "../prefab/naming.helper.ts";
+import { changeSelection } from "../properties/edit.helper.ts";
+import { findChange } from "./diff.helper.ts";
+import { settleSheet, typeSheet, watchSheet } from "./sync.helper.ts";
+
+
+
+const PREFAB = makePrefab();
+
+let stop: () => void = () => {};
+
+/**
+ * @description
+ * Read the text, once it says the document
+ *
+ * @returns The text
+ */
+function text(): string {
+  settleSheet();
+
+  return useSheetStore.getState().said?.reading.source ?? "";
+}
+
+/**
+ * @description
+ * Type something in the text in place of something it has
+ *
+ * @param before - What is replaced
+ * @param after - What stands there then
+ * @param how - How it is typed, letter by letter unless given
+ */
+function type(before: string, after: string, how: Partial<ISheetTyping> = {}): void {
+  const source = text().replace(before, () => after);
+  const change = findChange(text(), source)!;
+  const caret = change.start + change.text.length;
+
+  typeSheet(source, change, { key: null, joins: true, from: caret, to: caret, ...how });
+}
+
+/**
+ * @description
+ * Find a TextDraw of the document
+ *
+ * @param id - Its id
+ * @returns The TextDraw
+ */
+function find(id: string) {
+  return useDocumentStore.getState().history.present.state.textdraws.find(textdraw => textdraw.id === id);
+}
+
+describe("a copy of a prefab in the text", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    knowPrefabs(PREFAB);
+    editCopies(nest("a"), PREFAB, 0);
+    useSettingsStore.getState().togglePanel(EPanel.SHEET);
+    stop = watchSheet();
+    // A comment of the user's tells whether the text was printed anew.
+    type("a {", "// Mine\na {");
+    vi.advanceTimersByTime(SHEET_PAUSE);
+  });
+
+  afterEach(() => {
+    stop();
+    vi.useRealTimers();
+  });
+
+  it("should say what it follows, and which part each thing in it is", () => {
+    expect(text()).toContain("@group Button {\n  prefab: \"Button\" \"p1\";\n  prefab-version: 1000;\n  prefab-place: 0 100;\n\n  back {\n    part: \"back\";\n");
+  });
+
+  it("should say what of it is its own as soon as it is typed, right under which part it is, and leave the rest as it was typed", () => {
+    type("text: \"Button\"", "text: \"Buy\"");
+
+    expect(find("label")).toMatchObject({ text: "Buy", own: ["text"] });
+    expect(text()).toContain("  label {\n    part: \"label\";\n    own: \"text\";\n    text: \"Buy\";\n");
+    expect(text()).toContain("// Mine\n");
+
+    useDocumentStore.getState().undo();
+
+    expect(text()).not.toContain("own:");
+    expect(text()).toContain("text: \"Button\"");
+  });
+
+  it("should follow again in what the user takes out of its own", () => {
+    type("text: \"Button\"", "text: \"Buy\"");
+    text();
+    vi.advanceTimersByTime(SHEET_PAUSE);
+    type("    own: \"text\";\n", "", { joins: false });
+
+    expect(find("label")?.own).toBeUndefined();
+    expect(text()).not.toContain("own:");
+  });
+
+  it("should say what a change on the canvas makes its own, and where it stands once it was moved", () => {
+    useDocumentStore.getState().select(["label"]);
+    changeSelection("Set color", textdraw => ({ ...textdraw, color: 0xFF0000FF }));
+
+    expect(text()).toContain("    part: \"label\";\n    own: \"color\";\n");
+
+    useDocumentStore.getState().change("Move", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.group === null ? textdraw : { ...textdraw, position: { x: textdraw.position.x + 10, y: textdraw.position.y }, textSize: textdraw.id === "label" ? { x: textdraw.textSize.x + 10, y: textdraw.textSize.y } : textdraw.textSize }) }));
+
+    expect(text()).toContain("  prefab-place: 10 100;\n");
+    expect(text()).toContain("// Mine\n");
+    expect(text().match(/own:/g)).toHaveLength(1);
+  });
+
+  it("should go along where the prefab is followed, with every comment where it was", () => {
+    const next = revisePrefab(PREFAB, "label", { color: 0x00FF00FF });
+
+    useDocumentStore.getState().change("Update Button", document => updateCopies(document, next, followIn(document, textdraws => textdraws)));
+
+    expect(text()).toContain("  prefab-version: 2000;\n");
+    expect(text()).toContain("color: #00FF00FF;");
+    expect(text()).toContain("// Mine\n");
+    expect(text()).not.toContain("own:");
+  });
+
+  it("should be a part of the copy once where a rule is copied by hand, and lose no comment for it", () => {
+    const [rule] = / {2}label \{[^}]*\}\n/.exec(text()) ?? [""];
+
+    type(rule, `${rule}\n${rule.replace("label", "other")}`, { joins: false });
+
+    expect([find("label")?.part, find("other")?.part]).toEqual(["label", undefined]);
+    expect(text().match(/part: "label"/g)).toHaveLength(1);
+    expect(text()).toContain("// Mine\n");
+  });
+
+  it("should say nothing of the prefab once it is taken apart, and be the printed document but for what the user wrote", () => {
+    useDocumentStore.getState().select([], ["Button"]);
+    ungroupSelection();
+
+    expect(text()).not.toMatch(/prefab|part:/);
+    expect(text().replace("// Mine\n", "")).toBe(printSheet(useDocumentStore.getState().history.present.state));
+  });
+});
