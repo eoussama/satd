@@ -335,6 +335,10 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
           keyPaths.set(records, options?.keyPath ?? null);
         },
         transaction: (store: string) => {
+          if (!opened.has(database)) {
+            throw new DOMException("The database is closed.", "InvalidStateError");
+          }
+
           const records = stores.get(store);
 
           if (records === undefined) {
