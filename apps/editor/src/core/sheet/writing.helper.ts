@@ -330,7 +330,8 @@ function toOutline(reading: ISheetReading): ISheetOutline {
     rules: reading.rules.map(rule => ({ ...rule, offset: origin, declarations: [] })),
     // What a group declares is taken out with it when it is taken apart, and that takes no more than where it stands.
     groups: reading.groups.map(group => ({ ...group, origin, declarations: group.declarations.map(range => ({ ...range, property: null, name: range, values: [] })), rules: [] })),
-    definitions: [],
+    // A named value and the name of the document go above what is grouped around them, and that takes no more than where they stand either.
+    definitions: reading.statements.map(range => ({ ...range, name: "", value: null, holds: null })),
     name: null,
   };
 }
