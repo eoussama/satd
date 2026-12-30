@@ -1,10 +1,13 @@
 import type { JSX } from "react";
 
+import { EHudPart } from "@satd/hud";
 import { Play } from "lucide-react";
 import { useRef } from "react";
+import { isHudShown, showHud, showHudPart } from "../../../core/hud/parts.helper.ts";
 import { formatScreen } from "../../../core/view/screen.helper.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { usePlayStore } from "../../../state/play.state.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import ColorField from "../../generic/color-field/ColorField.tsx";
 import { Button } from "../../ui/button.tsx";
@@ -16,28 +19,32 @@ import PlaySwitch from "../play-switch/PlaySwitch.tsx";
 /**
  * @description
  * The bar over the preview. At its start is what it is, with the target screen. In its middle stands what is switched in it,
- * one after the other: whether the player selects, whether the rectangles that react show, and the color what is pointed at takes,
- * which is the project's. At its end is the way back. In a window too narrow for the three beside one another, what is switched goes under the others.
+ * one after the other: the HUD and the chat, which show as they do over the canvas, whether the player selects, whether the rectangles that react show,
+ * and the color what is pointed at takes, which is the project's. At its end is the way back. In a window too narrow for the three beside one another, what is switched goes under the others.
  *
  * @returns The rendered bar
  */
 function PlayBar(): JSX.Element {
   const screen = useViewStore(state => state.screen);
   const hoverColor = useViewStore(state => state.hoverColor);
+  const showsHud = useSettingsStore(state => isHudShown(state.settings.hud));
+  const showsChat = useSettingsStore(state => state.settings.hud.parts.chat);
   const isSelecting = usePlayStore(state => state.isSelecting);
   const showsAreas = usePlayStore(state => state.showsAreas);
   const { setHoverColor } = useViewStore.getState();
   const originRef = useRef(hoverColor);
 
   return (
-    <div data-slot="play-bar" className="grid min-h-13 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-5 gap-y-2 px-4 max-[56rem]:flex max-[56rem]:flex-wrap max-[56rem]:justify-between max-[56rem]:py-2">
+    <div data-slot="play-bar" className="grid min-h-13 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-5 gap-y-2 px-4 max-[68rem]:flex max-[68rem]:flex-wrap max-[68rem]:justify-between max-[68rem]:py-2">
       <div className="flex min-w-0 items-center gap-2.5 whitespace-nowrap">
         <Play aria-hidden="true" className="size-4 shrink-0" />
         <span className="font-semibold">Preview</span>
         <span className="text-muted-foreground tabular-nums">{formatScreen(screen)}</span>
       </div>
 
-      <div data-slot="play-switches" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground max-[56rem]:order-last max-[56rem]:w-full">
+      <div data-slot="play-switches" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground max-[68rem]:order-last max-[68rem]:w-full">
+        <PlaySwitch label="HUD" hint="What the game shows, as over the canvas" checked={showsHud} onChange={showHud} />
+        <PlaySwitch label="Chat" hint="The chat of SA-MP, as over the canvas" checked={showsChat} onChange={isShown => showHudPart(EHudPart.CHAT, isShown)} />
         <PlaySwitch label="Selecting" hint="What a player sees once a script calls SelectTextDraw" checked={isSelecting} onChange={usePlayStore.getState().setSelecting} />
         <PlaySwitch label="Click areas" hint="Where each reacts. A dashed one never does." checked={showsAreas} onChange={usePlayStore.getState().setAreas} />
 

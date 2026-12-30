@@ -28,7 +28,7 @@ import { getViewMode } from "../view/mode.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
 import { createContentPainter } from "./content-painter.helper.ts";
 import { findStale } from "./frame.helper.ts";
-import { paintHudImages } from "./hud-painter.helper.ts";
+import { paintClientLayer } from "./hud-painter.helper.ts";
 import { createOutlinePainter } from "./outline-painter.helper.ts";
 import { paintOverlay } from "./overlay-painter.helper.ts";
 import { readStageTheme } from "./theme.helper.ts";
@@ -123,10 +123,8 @@ export function createRenderer(container: HTMLElement): IRenderer {
   const client = createCanvas(container, "client");
   const overlay = createCanvas(container, "overlay");
   const context = overlay.getContext("2d");
-  const clientContext = client.getContext("2d");
 
   invariant(context, "The browser gave the stage no 2D context to draw the overlay on");
-  invariant(clientContext, "The browser gave the stage no 2D context to draw what SA-MP shows on");
 
   // What draws holds on to the theme, whose colors are read again when the look of the editor changes: what it measured stays as it is.
   const theme = readStageTheme();
@@ -199,28 +197,6 @@ export function createRenderer(container: HTMLElement): IRenderer {
 
   /**
    * @description
-   * Draw what SA-MP shows over the TextDraws, on a canvas that has pixels for as long as anything of it shows
-   *
-   * @param frame - The frame being drawn
-   */
-  const paintClient = (frame: IFrame): void => {
-    const images = frame.hud.filter(image => image.isOver);
-    const { width, height } = images.length === 0 ? { width: 0, height: 0 } : frame.pixels;
-
-    // Giving a canvas a size clears it, so one that has its size is cleared by hand.
-    if (client.width !== width || client.height !== height) {
-      client.width = width;
-      client.height = height;
-    }
-    else {
-      clientContext.clearRect(0, 0, width, height);
-    }
-
-    paintHudImages(clientContext, worldToDevicePixelRect(snapCamera(frame.camera, frame.ratio), frame.ratio, getScreenRect(frame.screen)), frame.screen, images);
-  };
-
-  /**
-   * @description
    * Draw the canvases that no longer show what they should, and remember what they show now.
    * In the game view the TextDraws are painted the way the game does first. When that cannot be,
    * the frame is drawn in outline in its place.
@@ -241,7 +217,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     }
 
     if (stale.client) {
-      paintClient(shown);
+      paintClientLayer(client, worldToDevicePixelRect(snapCamera(shown.camera, shown.ratio), shown.ratio, getScreenRect(shown.screen)), shown);
     }
 
     if (stale.overlay) {

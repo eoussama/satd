@@ -8,6 +8,7 @@ import { invariant } from "@eoussama/core";
 import { toCssColor } from "../color/color.helper.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { paintBackdrop } from "../stage/backdrop.helper.ts";
+import { paintClientLayer, paintHudImages } from "../stage/hud-painter.helper.ts";
 import { createOutlinePainter } from "../stage/outline-painter.helper.ts";
 import { readStageTheme } from "../stage/theme.helper.ts";
 import { getLayoutBounds } from "../textdraw/bounds.helper.ts";
@@ -77,10 +78,12 @@ function toPlaces(frame: IPlayFrame): ReadonlyMap<string, IRect> {
  * Create the painter of the preview. It paints with what the canvas of the editor is painted with, on canvases that are each as large
  * as the game's screen shows, one over the other:
  *
- * - The ground: what the project has behind its TextDraws. It is painted again only when that is something else, or the size is.
+ * - The ground: what the project has behind its TextDraws, with what shows of the HUD of the game over it.
+ *   It is painted again only when that is something else, or the size is.
  * - The game: the TextDraws as the game draws them, on the graphics card.
  * - The lines: the TextDraws in outline, all of them without the game's files, and otherwise those the game view has no pixels for.
  *   When something else is pointed at, only what lies around it is drawn again, so that a screen full of TextDraws follows the pointer.
+ * - The client: what shows of SA-MP over every TextDraw, such as the chat. It has no pixels while nothing of that does.
  *
  * What is pointed at has the hover color: the way the game does it where the game view paints it, and in outline in its letters or its picture.
  * Nothing of the editor is on it, and nothing beyond the edge of the screen shows.
@@ -90,7 +93,7 @@ function toPlaces(frame: IPlayFrame): ReadonlyMap<string, IRect> {
  * @returns The painter
  */
 export function createPlayPainter(host: HTMLElement, getGraphics: () => TNullable<IPlayGraphics>): IPlayPainter {
-  const [ground, lines] = ["ground", "lines"].map((layer) => {
+  const [ground, lines, client] = ["ground", "lines", "client"].map((layer) => {
     const canvas = document.createElement("canvas");
 
     canvas.dataset.layer = layer;
@@ -98,7 +101,7 @@ export function createPlayPainter(host: HTMLElement, getGraphics: () => TNullabl
     return canvas;
   });
 
-  invariant(ground !== undefined && lines !== undefined, "The preview has two canvases of its own");
+  invariant(ground !== undefined && lines !== undefined && client !== undefined, "The preview has three canvases of its own");
 
   const [groundContext, linesContext] = [ground.getContext("2d", { alpha: false }), lines.getContext("2d")];
 
@@ -113,7 +116,7 @@ export function createPlayPainter(host: HTMLElement, getGraphics: () => TNullabl
   let outlined: TNullable<ReadonlySet<string>> = null;
   let places: TNullable<ReadonlyMap<string, IRect>> = null;
 
-  for (const canvas of [ground, lines]) {
+  for (const canvas of [ground, lines, client]) {
     canvas.className = CANVAS_CLASS;
     canvas.setAttribute("aria-hidden", "true");
     host.append(canvas);
@@ -121,7 +124,7 @@ export function createPlayPainter(host: HTMLElement, getGraphics: () => TNullabl
 
   /**
    * @description
-   * Paint the screen on the graphics card, on its canvas between the two others
+   * Paint the screen on the graphics card, on its canvas over the ground
    *
    * @param frame - The frame
    * @returns The ids of the TextDraws it has no pixels for, or null when it painted nothing
@@ -219,9 +222,10 @@ export function createPlayPainter(host: HTMLElement, getGraphics: () => TNullabl
 
   return {
     paint(frame: IPlayFrame): boolean {
-      const { background, picture, pixels, ratio } = frame;
+      const { background, hud, picture, pixels, ratio, screen } = frame;
+      const board = { x: 0, y: 0, ...pixels };
       const isResized = painted === null || !isSameSize(painted.pixels, pixels) || painted.ratio !== ratio;
-      const isElsewhere = isResized || !isSameBackground(painted?.background ?? background, background) || painted?.picture !== picture;
+      const isElsewhere = isResized || !isSameBackground(painted?.background ?? background, background) || painted?.picture !== picture || painted.hud !== hud;
 
       if (isResized) {
         Object.assign(ground, pixels);
@@ -229,7 +233,9 @@ export function createPlayPainter(host: HTMLElement, getGraphics: () => TNullabl
       }
 
       if (isElsewhere) {
-        paintBackdrop(groundContext, { x: 0, y: 0, ...pixels }, pixels, ratio, background, picture, theme);
+        paintBackdrop(groundContext, board, pixels, ratio, background, picture, theme);
+        paintHudImages(groundContext, board, screen, hud.filter(image => !image.isOver));
+        paintClientLayer(client, board, frame);
       }
 
       const unpainted = paintGame(frame);
@@ -244,8 +250,7 @@ export function createPlayPainter(host: HTMLElement, getGraphics: () => TNullabl
 
     dispose(): void {
       getGraphics()?.canvas.remove();
-      ground.remove();
-      lines.remove();
+      [ground, lines, client].forEach(canvas => canvas.remove());
     },
   };
 }
