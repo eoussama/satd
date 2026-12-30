@@ -1,9 +1,12 @@
 import type { IDocument, ITextDraw, TMember } from "@satd/model";
 
+import type { ISheetPropertySpec } from "../types/index.ts";
+
 import { EMemberKind, toMembers } from "@satd/model";
 
-import { DEFAULT_SHEET_FIELDS, SHEET_INDENT, SHEET_PROPERTIES } from "../consts/index.ts";
+import { DEFAULT_SHEET_FIELDS, SHEET_COPY_PROPERTIES, SHEET_INDENT, SHEET_PROPERTIES } from "../consts/index.ts";
 import { ESheetAtWord, ESheetProperty } from "../enums/index.ts";
+import { printSheetCopy } from "./copy.helper.ts";
 import { getSheetFields } from "./field.helper.ts";
 import { formatSheetValue } from "./format.helper.ts";
 import { toDerivedId } from "./id.helper.ts";
@@ -11,6 +14,17 @@ import { formatSheetName } from "./name.helper.ts";
 import { formatSheetText } from "./text.helper.ts";
 
 
+
+/**
+ * @description
+ * Tell where in its rule a property is printed: the id first, then which part of a prefab it is and what of it is its own, then everything else
+ *
+ * @param spec - The property
+ * @returns What it is sorted by
+ */
+function rank(spec: ISheetPropertySpec): number {
+  return spec.name === ESheetProperty.ID ? 0 : SHEET_COPY_PROPERTIES.has(spec.name) ? 1 : 2;
+}
 
 /**
  * @description
@@ -23,7 +37,7 @@ import { formatSheetText } from "./text.helper.ts";
  */
 function printRule(textdraw: ITextDraw, derived: string): Array<string> {
   const fields = getSheetFields(textdraw);
-  const lines = SHEET_PROPERTIES.filter(spec => spec.rule).flatMap((spec) => {
+  const lines = SHEET_PROPERTIES.filter(spec => spec.rule).toSorted((first, second) => rank(first) - rank(second)).flatMap((spec) => {
     const values = fields[spec.name].map(value => formatSheetValue(spec.kind, value)).join(" ");
     const defaults = DEFAULT_SHEET_FIELDS[spec.name].map(value => formatSheetValue(spec.kind, value)).join(" ");
     const isWritten = spec.name === ESheetProperty.ID ? textdraw.id !== derived : values !== defaults;
@@ -82,11 +96,12 @@ export function printSheet(document: IDocument): string {
     }
 
     const { id, name } = member.group;
-    const claim = id === toDerivedId(name, takenGroups, groupCursors) ? [] : [`${ESheetProperty.ID}: ${formatSheetText(id)};`, ""];
+    const claim = id === toDerivedId(name, takenGroups, groupCursors) ? [] : [`${ESheetProperty.ID}: ${formatSheetText(id)};`];
+    const own = [...claim, ...printSheetCopy(member.group)];
 
     takenGroups.add(id);
 
-    return [...lead, `${formatSheetGroupHead(name)} {`, ...[...claim, ...print(member.members)].map(line => line === "" ? line : `${SHEET_INDENT}${line}`), "}"];
+    return [...lead, `${formatSheetGroupHead(name)} {`, ...[...own, ...own.length === 0 ? [] : [""], ...print(member.members)].map(line => line === "" ? line : `${SHEET_INDENT}${line}`), "}"];
   });
 
   const title = document.name === "" ? [] : [`${ESheetAtWord.NAME} ${formatSheetText(document.name)};`];

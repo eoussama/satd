@@ -3,6 +3,7 @@ export * from "./arrange.helper.ts";
 export * from "./block.helper.ts";
 export * from "./change.helper.ts";
 export * from "./color.helper.ts";
+export * from "./copy.helper.ts";
 export * from "./edit.helper.ts";
 export * from "./field.helper.ts";
 export * from "./format.helper.ts";
