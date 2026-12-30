@@ -82,6 +82,13 @@ describe("the search of a picker that is on its way", () => {
     expect(onAhead).toHaveBeenLastCalledWith({ text: "s", rows: 1, isEntered: true });
   });
 
+  it("should forget the keys once the picker could not be loaded, those before it and those after, and keep what was typed", () => {
+    const onAhead = vi.fn();
+
+    render(<SearchDraft {...MODEL_SEARCH} ahead={{ text: "sultan", rows: 0, isEntered: true }} isFailed onChange={onAhead} />);
+    expect(onAhead.mock.calls).toEqual([[{ text: "sultan", rows: 0, isEntered: false }]]);
+  });
+
   it("should be cleared by one Escape, and leave the next to what it is in", () => {
     const onEscape = vi.fn();
 
