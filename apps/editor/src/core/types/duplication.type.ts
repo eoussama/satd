@@ -10,7 +10,7 @@ export interface IDuplication {
 
   /**
    * @description
-   * The document, each copy right after the TextDraw it is a copy of
+   * The document with the copies in it
    */
   readonly document: IDocument;
 
@@ -25,4 +25,10 @@ export interface IDuplication {
    * The ids of the TextDraws they are copies of, in the order of the copies
    */
   readonly sources: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * The ids of the groups that are copies as one, which are in no other of them
+   */
+  readonly groups: ReadonlyArray<string>;
 }

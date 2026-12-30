@@ -1,13 +1,13 @@
 import type { TNullable, TResult } from "@eoussama/core";
 import type { IShortcut } from "@satd/keymap";
-import type { ITextDraw } from "@satd/model";
+import type { IDocument, ITextDraw } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
 import type { IExportSettings } from "../types/export.type.ts";
 
 import { isObject, tryCatch } from "@eoussama/core";
 import { formatShortcut } from "@satd/keymap";
-import { createDocument } from "@satd/model";
+import { createDocument, listGroupsAround } from "@satd/model";
 import { getBounds, roundToStep } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -69,6 +69,18 @@ const PASTE_KEYS: IShortcut = { mod: true, alt: false, shift: false, key: "v" };
 
 /**
  * @description
+ * What is copied and pasted of a document: TextDraws, and the groups that go with them
+ */
+type TContent = Pick<IDocument, "groups" | "textdraws">;
+
+/**
+ * @description
+ * What a text holds that has nothing to paste
+ */
+const NOTHING: TContent = { groups: [], textdraws: [] };
+
+/**
+ * @description
  * What was copied last in this tab, which is what is pasted when the browser does not hand over its clipboard, or null when nothing was
  */
 let copied: TNullable<ICopied> = null;
@@ -88,45 +100,52 @@ const REFUSED = "NotAllowedError";
 
 /**
  * @description
- * Read TextDraws from a text of the clipboard: a project, which is what copying writes and what a project file holds,
+ * Read TextDraws and their groups from a text of the clipboard: a project, which is what copying writes and what a project file holds,
  * or a document alone
  *
  * @param text - The text
- * @returns The TextDraws, none when the text is neither, or an error that says why one that is cannot be read,
+ * @returns The TextDraws and the groups, none when the text is neither, or an error that says why one that is cannot be read,
  * as a project of another version cannot
  */
-export function readTextDraws(text: string): TResult<Error, ReadonlyArray<ITextDraw>> {
+export function readTextDraws(text: string): TResult<Error, TContent> {
   const [, value] = parseJson(text);
 
   if (isObject(value) && "document" in value) {
     const [error, project] = readProjectValue(value);
 
-    return error === null ? [null, project.document.textdraws] : [error, null];
+    return error === null ? [null, project.document] : [error, null];
   }
 
   if (isObject(value) && "textdraws" in value) {
     const [error, document] = readDocumentValue(value);
 
-    return error === null ? [null, document.textdraws] : [error, null];
+    return error === null ? [null, document] : [error, null];
   }
 
-  return [null, []];
+  return [null, NOTHING];
 }
 
 /**
  * @description
  * Copy the selected TextDraws to the clipboard, as a project that holds them and nothing else, in the very format a project
- * is saved in. So they can be pasted in another tab of the editor, and a text editor that is given them has a project file.
+ * is saved in. A group that is selected as one is copied as one. A TextDraw that is copied out of a group is in none. So they can be pasted in another tab of the editor, and a text editor that is given them has a project file.
  * What is copied is kept in this tab too, for a browser that does not let the editor write to its clipboard.
  *
  * @param ids - The ids of the ones to copy, all that are selected unless given
  * @returns A promise that settles once the clipboard has them, or the user was told that it does not
  */
 export async function copySelection(ids: ReadonlyArray<string> = useDocumentStore.getState().selection): Promise<void> {
-  const { history } = useDocumentStore.getState();
+  const { history, selectedGroups } = useDocumentStore.getState();
+  const { groups, name, textdraws } = history.present.state;
   const selected = new Set(ids);
-  const { name, textdraws } = history.present.state;
-  const document = createDocument({ name, textdraws: textdraws.filter(textdraw => selected.has(textdraw.id)) });
+  const whole = new Set(selectedGroups);
+
+  // What is in a group that is not copied is in none, and a group with nothing of it left is none.
+  const document = createDocument({
+    name,
+    textdraws: textdraws.filter(textdraw => selected.has(textdraw.id)),
+    groups: whole.size === 0 ? [] : groups.filter(({ id }) => listGroupsAround({ groups }, id).some(around => whole.has(around))),
+  });
   const text = serializeProject(createProject(document, { screen: useViewStore.getState().screen }));
 
   copied = { text, project: useProjectStore.getState().id, read: useExportStore.getState().settings.read };
@@ -201,25 +220,25 @@ function toPlace(textdraws: ReadonlyArray<ITextDraw>, place: IPoint): IPoint {
 
 /**
  * @description
- * Add TextDraws that were on the clipboard to the document, as one step, and select them
+ * Add what was on the clipboard to the document, as one step, and select it. It goes over everything else, in no group but those that come with it.
  *
- * @param textdraws - The TextDraws, at least one
+ * @param content - The TextDraws, at least one, and their groups
  * @param text - The text they were read from
  * @param place - The place their middle goes to, in canvas units, or null for where they were copied
  */
-function insertPasted(textdraws: ReadonlyArray<ITextDraw>, text: string, place: TNullable<IPoint>): void {
+function insertPasted(content: TContent, text: string, place: TNullable<IPoint>): void {
+  const { groups, textdraws } = content;
   const { history, change } = useDocumentStore.getState();
   const document = history.present.state;
   const offset = place === null ? { x: 0, y: 0 } : toPlace(textdraws, place);
   const moved = textdraws.map(textdraw => shiftTextDraw(textdraw, offset));
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
-  const [next, ids] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)));
-
+  const [next, ids, pasted] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), groups);
   const made = new Map(next.textdraws.map(textdraw => [textdraw.id, textdraw]));
   const isOwn = copied !== null && copied.text === text && copied.project === useProjectStore.getState().id;
 
   copyTraces(ids.flatMap(id => made.get(id) ?? []), textdraws.map(textdraw => textdraw.id), isOwn && copied !== null ? copied.read : {});
-  change("Paste", () => next, null, ids);
+  change("Paste", () => next, null, ids, pasted);
 }
 
 /**
@@ -234,14 +253,14 @@ function insertPasted(textdraws: ReadonlyArray<ITextDraw>, text: string, place: 
  */
 async function pasteWritten(text: string): Promise<void> {
   const { id } = useProjectStore.getState();
-  const isTaken = await openScriptText(text) || await takeSheetText(text, ({ textdraws, isPartial }) => {
+  const isTaken = await openScriptText(text) || await takeSheetText(text, ({ isPartial, ...content }) => {
     if (useProjectStore.getState().id !== id) {
       notify("Nothing was pasted. Another project was gone to before the text was read.");
 
       return;
     }
 
-    insertPasted(textdraws, text, null);
+    insertPasted(content, text, null);
 
     if (isPartial) {
       notify("Some of the text could not be read. Paste it in the Text panel to see what is wrong with it.");
@@ -255,7 +274,7 @@ async function pasteWritten(text: string): Promise<void> {
 
 /**
  * @description
- * Paste the TextDraws a text of the clipboard holds, as one step, and select them.
+ * Paste the TextDraws a text of the clipboard holds, as one step, and select them, each group among them as one.
  * They go with their middle to a place when there is one, and where they were copied otherwise.
  * Either way they are moved on a little for as long as one of them would lie right on a TextDraw that is there.
  * What was copied last in this tab is pasted in place of the text when the clipboard does not have it.
@@ -267,7 +286,7 @@ async function pasteWritten(text: string): Promise<void> {
  */
 export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
   const text = isWritten ? clipboard : copied?.text ?? clipboard;
-  const [error, textdraws] = readTextDraws(text);
+  const [error, content] = readTextDraws(text);
 
   if (error !== null) {
     notify(`The TextDraws on the clipboard could not be pasted. ${error.message}`, { tone: EToastTone.ERROR });
@@ -275,13 +294,13 @@ export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
     return;
   }
 
-  if (textdraws.length === 0) {
+  if (content.textdraws.length === 0) {
     void pasteWritten(text);
 
     return;
   }
 
-  insertPasted(textdraws, text, place);
+  insertPasted(content, text, place);
 }
 
 /**
