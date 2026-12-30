@@ -153,6 +153,18 @@ test.describe("the editor without a mouse", () => {
     expect(stops.filter(stop => !stop.isFramed)).toEqual([]);
   });
 
+  test("stops at no part of a panel that scrolls, but at what it holds", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 480 });
+    await setTextDraws(page, Array.from({ length: 24 }, (_, index) => ({ name: `Icon${index}`, font: EFont.SPRITE, text: "hud:radardisc", textSize: { x: 40, y: 30 } })));
+    await press(page, "n");
+    await page.getByRole("searchbox", { name: "Find a layer" }).focus();
+
+    const stops = await walk(page, 50);
+
+    expect(stops.map(stop => stop.name)).toContainEqual(expect.stringMatching(/^spinbutton Position X/));
+    expect(stops.filter(stop => stop.name.startsWith("div")).map(stop => stop.name)).toEqual([]);
+  });
+
   test("scrolls what the Tab key goes to into view with the whole of its frame", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 700 });
     await openSettings(page, "Shortcuts");

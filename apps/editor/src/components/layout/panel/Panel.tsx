@@ -76,10 +76,14 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
         {actions !== undefined && <div className="flex items-center gap-0.5">{actions}</div>}
       </div>
 
-      {/* What lies under the scroll bar is empty, so a browser that scrolls sideways to what takes the focus is put back before that shows. */}
+      {/*
+        * What lies under the scroll bar is empty, so a browser that scrolls sideways to what takes the focus is put back before that shows.
+        * It is no stop of the Tab key by itself, which Firefox makes of whatever scrolls: what it holds is.
+        */}
       <div
         data-area-start=""
-        className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto *:w-[100cqw]"
+        tabIndex={-1}
+        className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto outline-none *:w-[100cqw]"
         onScroll={(event) => {
           event.currentTarget.scrollLeft = 0;
         }}

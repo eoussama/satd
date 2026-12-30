@@ -834,6 +834,7 @@ function LayerList(): JSX.Element {
             <div
               ref={ref}
               data-area-start=""
+              tabIndex={-1}
               data-dragging={drag === null ? undefined : ""}
               className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto data-dragging:cursor-grabbing in-data-keyboard:has-[[role=tree]:focus:not([aria-activedescendant])]:[outline:2px_solid_var(--ring)] -outline-offset-2"
               onPointerDown={onPointerDown}
