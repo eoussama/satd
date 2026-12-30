@@ -3,7 +3,7 @@ import type { IDocument, IGroup, ITextDraw } from "@satd/model";
 
 import type { ISheetCluster, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
 
-import { toDerivedId } from "@satd/dsl";
+import { isSameSheetCopy, toDerivedId } from "@satd/dsl";
 import { listGroupsAround, listGroupTextDraws } from "@satd/model";
 
 
@@ -61,7 +61,19 @@ export function deriveGroupIds(clusters: ReadonlyArray<ISheetCluster>, rules: Re
  * @returns The groups, in the order of the text
  */
 export function toGroups(reading: Pick<ISheetReading, "groups">): Array<IGroup> {
-  return reading.groups.flatMap(({ id, name, parent }) => id === null ? [] : [{ id, name: name ?? "", group: reading.groups[parent ?? -1]?.id ?? null }]);
+  return reading.groups.flatMap(({ copy, id, name, parent, part }) => id === null ? [] : [{ id, name: name ?? "", group: reading.groups[parent ?? -1]?.id ?? null, ...copy === undefined ? null : { copy }, ...part === undefined ? null : { part } }]);
+}
+
+/**
+ * @description
+ * Check if two lists of groups are the same groups, in the same order and in the same ones, and say the same of the prefabs they are copies of
+ *
+ * @param first - A list of groups
+ * @param second - Another one
+ * @returns True if nothing tells one from the other, false otherwise
+ */
+export function isSameGroups(first: ReadonlyArray<IGroup>, second: ReadonlyArray<IGroup>): boolean {
+  return isSameNesting(first, second) && first.every((group, index) => isSameSheetCopy(group, second[index] ?? group));
 }
 
 /**
@@ -70,9 +82,9 @@ export function toGroups(reading: Pick<ISheetReading, "groups">): Array<IGroup> 
  *
  * @param first - A list of groups
  * @param second - Another one
- * @returns True if nothing tells one from the other, false otherwise
+ * @returns True if they are, false otherwise
  */
-export function isSameGroups(first: ReadonlyArray<IGroup>, second: ReadonlyArray<IGroup>): boolean {
+export function isSameNesting(first: ReadonlyArray<IGroup>, second: ReadonlyArray<IGroup>): boolean {
   return first === second || (first.length === second.length && first.every(({ group, id, name }, index) => {
     const other = second[index];
 

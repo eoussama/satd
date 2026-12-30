@@ -160,7 +160,7 @@ export function takeWork(): ITabWork {
   const { customs, statuses } = work.customs;
   const { area, settings } = work.exported;
   const { asked, caret, draft, kept: text, note, said, typed } = work.sheet;
-  const { away, failure, file, kept, status } = work.project;
+  const { away, failure, file, kept, prefab, status } = work.project;
   const { active, anchor, roamed } = work.layers;
   const { issues, severities } = work.issues;
 
@@ -170,7 +170,7 @@ export function takeWork(): ITabWork {
     customs: { customs, statuses },
     exported: { area, settings },
     sheet: { asked, caret, draft, kept: text, note, said, typed },
-    project: { away, failure, file, kept, status },
+    project: { away, failure, file, kept, prefab, status },
     layers: { active, anchor, roamed },
     guide: work.guide,
     issues: { issues, severities },
