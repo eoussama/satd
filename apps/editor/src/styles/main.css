@@ -301,8 +301,9 @@
 
 /* What has the focus shows a frame only while the interface is worked from the keyboard, which core/utils/keyboard.ts tells:
    once the Tab key, or an arrow within a control, moved the focus. A browser shows one after any key, and around whatever
-   the editor gives the focus to by itself, so a nudge would frame the canvas. A field shows one whenever it is typed in. */
-@custom-variant focus-visible (&:focus-visible:is(:where(input, textarea), :where([data-keyboard] *)));
+   the editor gives the focus to by itself, so a nudge would frame the canvas. A field shows one whenever it is typed in.
+   Safari shows none around what a shortcut such as F6 gave the focus to, so what has the focus is asked for there and not what the browser would frame. */
+@custom-variant focus-visible (&:is(:where(input, textarea):focus-visible, :where([data-keyboard] *):focus));
 
 /* A window with little height to give away, as one of a laptop at a zoom of 200% */
 @custom-variant low (@media (max-height: 35rem));
