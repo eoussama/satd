@@ -6,10 +6,10 @@ import type { ILayerGroupRow } from "../types/layer.type.ts";
 import { KINDS } from "../consts/kind.const.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { getGroupTitle } from "../group/name.helper.ts";
-import { findPrefab } from "../prefab/follow.helper.ts";
 import { formatSeverity } from "../issues/issue.helper.ts";
 import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
+import { findPrefab } from "../prefab/follow.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 
 
