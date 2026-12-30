@@ -45,7 +45,7 @@ function LayerScope(props: ILayerScopeProps): JSX.Element {
     <div
       role="presentation"
       data-scope={scope}
-      className="absolute inset-x-0 flex h-7 items-center gap-1.5 border-b bg-panel pr-1 pl-3 text-xs text-muted-foreground"
+      className="absolute inset-x-0 flex h-7 items-center gap-1.5 border-b bg-panel pr-1.5 pl-3 text-xs text-muted-foreground"
       style={{ top }}
     >
       <span className="min-w-0 flex-1 truncate font-medium">{title}</span>

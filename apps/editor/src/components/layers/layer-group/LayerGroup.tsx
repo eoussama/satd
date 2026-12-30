@@ -70,7 +70,7 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
       data-hidden={hidden === "all" || undefined}
       data-locked={locked === "all" || undefined}
       className={cn(
-        "absolute inset-x-0 flex h-7 items-center gap-1.5 pr-1 text-xs outline-none",
+        "absolute inset-x-0 flex h-7 items-center gap-1.5 pr-1.5 text-xs outline-none",
         "group-focus-visible/list:data-active:[outline:2px_solid_var(--ring)] group-focus-visible/list:data-active:-outline-offset-2",
         selected ? "bg-selected shadow-[inset_2px_0_0_var(--primary)]" : hovered ? "bg-muted" : within && "bg-selected/50",
         selected && hovered && "bg-accent",
