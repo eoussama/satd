@@ -85,7 +85,7 @@ describe("useShortcuts", () => {
     toggle.role = "switch";
     toggle.addEventListener("keydown", event => heard.push(event.defaultPrevented));
     fireEvent.keyDown(toggle, { key: "z", code: "KeyZ", ctrlKey: true });
-    fireEvent.keyDown(toggle, { key: "q", code: "KeyQ" });
+    fireEvent.keyDown(toggle, { key: "F9", code: "F9" });
 
     expect(heard).toEqual([true, false]);
     expect(count()).toBe(1);
