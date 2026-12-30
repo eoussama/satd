@@ -63,6 +63,12 @@ interface ICopied {
 
 /**
  * @description
+ * The keys every browser pastes with by itself
+ */
+const PASTE_KEYS: IShortcut = { mod: true, alt: false, shift: false, key: "v" };
+
+/**
+ * @description
  * What was copied last in this tab, which is what is pasted when the browser does not hand over its clipboard, or null when nothing was
  */
 let copied: TNullable<ICopied> = null;
@@ -79,12 +85,6 @@ let isWritten = true;
  * What a browser calls the error of a clipboard it does not let the editor read
  */
 const REFUSED = "NotAllowedError";
-
-/**
- * @description
- * The keys a browser pastes with by itself, which hand over the clipboard without asking
- */
-const PASTE_KEYS: IShortcut = { mod: true, alt: false, shift: false, key: "v" };
 
 /**
  * @description
