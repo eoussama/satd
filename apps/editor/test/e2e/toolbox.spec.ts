@@ -207,8 +207,14 @@ test.describe("the toolbox", () => {
   });
 
   test("is one stop of the keyboard, gone through with the arrow keys, and has its picker give the keys back to the canvas", async ({ page }) => {
+    // Of the parts of the editor it comes before the bar over the canvas, and the canvas after that.
     await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("Shift+F6");
+    await page.keyboard.press("Shift+F6");
+    await expect(tool(page, "Select")).toBeFocused();
     await page.keyboard.press("Shift+Tab");
+    await expect(tool(page, "Select")).not.toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(tool(page, "Select")).toBeFocused();
     await page.keyboard.press("End");
     await page.keyboard.press("ArrowUp");

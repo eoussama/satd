@@ -240,9 +240,9 @@ test.describe("the editor without a mouse", () => {
       await renameDocument(page, name);
     }
 
-    // The bar over the canvas is a part of the editor, before the toolbox and the canvas, and starts at the tab that is on.
+    // The bar over the canvas is a part of the editor, between the toolbox and the canvas, and starts at the tab that is on.
     await page.getByRole("application", { name: "Canvas" }).focus();
-    await press(page, "Shift+F6", "Shift+F6");
+    await press(page, "Shift+F6");
     await expect(tab(page, "Third")).toBeFocused();
     expect((await readStop(page))?.isFramed).toBe(true);
 
