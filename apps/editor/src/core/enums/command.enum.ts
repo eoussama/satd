@@ -151,6 +151,18 @@ export const ECommand = {
 
   /**
    * @description
+   * Select what is right in the selected groups
+   */
+  SELECT_INSIDE: "edit.select-inside",
+
+  /**
+   * @description
+   * Select the group around what is selected
+   */
+  SELECT_AROUND: "edit.select-around",
+
+  /**
+   * @description
    * Search the list of layers
    */
   FIND_LAYER: "edit.find-layer",
@@ -187,9 +199,21 @@ export const ECommand = {
 
   /**
    * @description
-   * Rename the selected TextDraw, in the list of layers
+   * Rename the selected TextDraw or group, in the list of layers
    */
   RENAME: "edit.rename",
+
+  /**
+   * @description
+   * Hold what is selected together in a group
+   */
+  GROUP: "edit.group",
+
+  /**
+   * @description
+   * Take the selected groups apart
+   */
+  UNGROUP: "edit.ungroup",
 
   /**
    * @description

@@ -23,21 +23,33 @@ export interface ILayerRowProps {
 
   /**
    * @description
-   * Which row of the list it is among the rows of TextDraws, counted from 1
+   * How many groups it is in
+   */
+  depth: number;
+
+  /**
+   * @description
+   * Which row it is of those that stand in the same group and scope, counted from 1
    */
   position: number;
 
   /**
    * @description
-   * How many rows of TextDraws the list has
+   * How many rows stand there
    */
   count: number;
 
   /**
    * @description
-   * Whether the TextDraw is selected
+   * Whether the TextDraw is selected by itself
    */
   selected: boolean;
+
+  /**
+   * @description
+   * Whether it is selected with a group around it, which is selected as one
+   */
+  within: boolean;
 
   /**
    * @description
