@@ -161,8 +161,7 @@ export async function playGame(page: Page, folder: string): Promise<void> {
 
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
-  // It goes by itself after a while, which on a busy machine can be as the button is about to be pressed.
-  await page.locator("[data-slot=toast]").getByLabel("Dismiss").click({ timeout: 10_000 }).catch(() => {});
+  await page.locator("[data-slot=toast]").getByLabel("Dismiss").click();
   await expect(page.locator("[data-slot=toast]")).toHaveCount(0);
   await expect(viewStatus(page)).toHaveText(/^Game/);
 }

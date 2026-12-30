@@ -1,9 +1,8 @@
 import type { TNullable, TResult } from "@eoussama/core";
 
 import type { TBackground } from "../enums/background.enum.ts";
-import type { IBackdropPicture, IBackground } from "../types/background.type.ts";
+import type { IBackdropPicture, IScene } from "../types/background.type.ts";
 import type { IPictureRecord } from "../types/picture.type.ts";
-import type { IScene } from "../types/scene.type.ts";
 
 import { tryCatch } from "@eoussama/core";
 import { usePictureStore } from "../../state/picture.state.ts";
@@ -143,43 +142,27 @@ export function showBackground(kind: TBackground): void {
 
 /**
  * @description
- * Read what lies behind the TextDraws of a project, whether its tab is on or not
- *
- * @param id - The id of the project
- * @returns What lies there, or null for a project the window has nothing of
- */
-function readBackground(id: string): TNullable<IBackground> {
-  return useProjectStore.getState().id === id ? useViewStore.getState().background : findAnyWork(id)?.view.background ?? null;
-}
-
-/**
- * @description
  * Lay the project being edited over a picture, once it is there: until then what lay behind the TextDraws stays.
- * Whoever picks several one after the other sees the last, and so does who picks a color or black while a picture is on its way.
+ * Whoever picks several one after the other sees the last.
  *
  * @param scene - The name of the picture of San Andreas, or null for the user's own
  * @param picture - Gets the picture
  * @returns A promise that settles with false when there is no picture to show, and with true when it shows,
- * is with the tab of the project once another was gone to, or gave way to what was picked after it
+ * is with the tab of the project once another was gone to, or gave way to one that was picked after it
  */
 async function layOver(scene: TNullable<string>, picture: () => Promise<TNullable<IBackdropPicture>>): Promise<boolean> {
   const { id } = useProjectStore.getState();
   const mine = ++turn;
-  const asked = readBackground(id);
   const found = await picture();
-  const now = readBackground(id);
 
-  // Another picture was picked meanwhile, or no picture at all, and nobody waits for this one anymore.
-  if (mine !== turn || (now !== asked && now?.kind !== EBackground.PICTURE)) {
+  // Another was picked meanwhile, and nobody waits for this one anymore.
+  if (mine !== turn) {
     return true;
   }
 
   if (found === null) {
     return false;
   }
-
-  // One the browser is still asked for on behalf of the project comes too late from now on.
-  turn++;
 
   if (useProjectStore.getState().id === id) {
     usePictureStore.getState().show(found);

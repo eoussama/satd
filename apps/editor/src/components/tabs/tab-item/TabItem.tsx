@@ -32,7 +32,6 @@ const MARKS: Readonly<Record<TTabMark, readonly [icon: LucideIcon, color: string
  * One that is pinned has a pin before its name in place of the cross.
  * The one that is on has the color of the canvas under it, a line along its top and heavier letters, so that no shade says it alone.
  * It is as wide as its name, with the room of the cross kept in each, so that none is another width for being on or pointed at.
- * Where the tabs have less room than that the name takes the one of the cross first, for as long as that does not show.
  * It says nothing more than that: what is done with it is heard by the strip it is in.
  *
  * The cross is for the pointer, and no button: a tab can hold none. The Delete key closes the tab that has the focus, which the tab says of itself,
@@ -69,14 +68,14 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
               pinned ? "pr-3" : "pr-1",
               on
                 ? "sticky inset-x-0 z-10 bg-surround font-medium text-foreground before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-primary"
-                : "bg-panel text-muted-foreground shadow-[inset_0_-1px_0_var(--border)] hover:bg-muted hover:text-foreground data-pointed:bg-muted data-pointed:text-foreground",
+                : "bg-panel text-muted-foreground shadow-[inset_0_-1px_0_var(--border)] hover:bg-muted hover:text-foreground",
             )}
           />
         )}
       >
         {pinned && !busy && <Pin aria-hidden="true" data-slot="tab-pin" className="size-3.5 shrink-0 text-primary" />}
         {busy && <LoaderCircle aria-hidden="true" className="size-3.5 shrink-0 animate-late" />}
-        <span data-slot="tab-name" className="min-w-0 flex-auto truncate">{name}</span>
+        <span data-slot="tab-name" className="min-w-0 flex-1 truncate">{name}</span>
         {Icon !== null && <Icon aria-hidden="true" className={cn("size-3 shrink-0", color)} />}
 
         {!pinned && (
@@ -86,8 +85,8 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
             onPointerEnter={() => setCrossed(true)}
             onPointerLeave={() => setCrossed(false)}
             className={cn(
-              "flex h-6 w-6 min-w-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5",
-              on ? "shrink-0" : "invisible shrink-[9999] group-hover/tab:visible group-hover/tab:shrink-0 group-data-pointed/tab:visible group-data-pointed/tab:shrink-0",
+              "flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5",
+              !on && "invisible group-hover/tab:visible",
             )}
           >
             <X />

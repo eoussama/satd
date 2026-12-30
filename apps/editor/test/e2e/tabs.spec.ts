@@ -337,17 +337,6 @@ test.describe("the tabs of the open projects", () => {
 
     expect(on.x + on.width).toBeCloseTo(x + width, 0);
 
-    // The name of one that is not on has the room of its cross, and gives it back under the pointer, with the tab as wide as it was.
-    const first = tab(page, "Project 1");
-    const isWhole = async (): Promise<boolean> => first.locator("[data-slot=tab-name]").evaluate(name => name.scrollWidth <= name.clientWidth);
-
-    await page.mouse.move(700, 500);
-    expect(await isWhole()).toBe(true);
-    await first.hover();
-    await expect(first.locator("[data-tab-close]")).toBeInViewport({ ratio: 1 });
-    expect(await isWhole()).toBe(false);
-    expect((await first.boundingBox())!.width).toBeCloseTo(80, 0);
-
     await page.keyboard.press("Alt+Shift+Digit6");
     await expect(onTab(page)).toHaveText("Project 6");
 

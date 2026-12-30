@@ -27,6 +27,10 @@ import { formatSheetText } from "./text.helper.ts";
  */
 export function formatSheetValue(kind: TSheetPropertyKind, value: TSheetScalar): string {
   switch (kind) {
+    case ESheetPropertyKind.PARTS:
+
+    case ESheetPropertyKind.PROPERTIES:
+
     case ESheetPropertyKind.TEXT: {
       return formatSheetText(String(value));
     }

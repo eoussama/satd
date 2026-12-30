@@ -4,7 +4,6 @@ import type { PointerEvent } from "react";
 import type { ITrackDrag, ITrackDragOptions, ITrackPoint } from "../core/types/track.type.ts";
 
 import { useRef } from "react";
-import { isMainPress } from "../core/utils/press.ts";
 
 
 
@@ -52,7 +51,7 @@ export function useTrackDrag<T extends HTMLElement>(options: ITrackDragOptions):
 
   return {
     onPointerDown: (event) => {
-      if (!isMainPress(event) || pointerRef.current !== null) {
+      if (event.button !== 0 || pointerRef.current !== null) {
         return;
       }
 

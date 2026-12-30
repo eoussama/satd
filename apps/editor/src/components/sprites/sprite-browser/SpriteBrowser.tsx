@@ -39,7 +39,6 @@ import SpriteGrid from "../sprite-grid/SpriteGrid.tsx";
  *   Searching reads every library, one after another, and lists each that has a match as soon as it is known to.
  *   Enter picks the first texture that shows.
  * - It goes on with what was typed before it was loaded. Enter that came with it waits for all libraries to be read.
- * - Beside the toolbox, in a window too low for the libraries and the textures under one another, it scrolls.
  * - A library that could not be read says why, in the words of the game package.
  * - A screen reader is told how many textures there are of the library that shows, or that none matches, once it is known.
  *
@@ -103,7 +102,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
    * @param event - The key press
    */
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+    if (event.nativeEvent.isComposing) {
       return;
     }
 
@@ -123,7 +122,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
   };
 
   return (
-    <div data-slot="sprite-browser" className="@container flex min-h-0 flex-1 flex-col in-data-[slot=tool-picker]:overflow-y-auto">
+    <div data-slot="sprite-browser" className="@container flex min-h-0 flex-1 flex-col">
       <p aria-live="polite" className="sr-only">{!searching && (active === null ? "No library and no texture matches" : `${active.title}: ${count}`)}</p>
 
       <div className="relative flex items-center border-b p-2">
@@ -167,7 +166,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 in-data-[slot=tool-picker]:min-h-72 @max-[37rem]:flex-col max-sm:in-data-[slot=dialog-content]:h-96 max-sm:in-data-[slot=dialog-content]:flex-none">
+      <div className="flex min-h-0 flex-1 @max-[37rem]:flex-col max-sm:in-data-[slot=dialog-content]:h-96 max-sm:in-data-[slot=dialog-content]:flex-none">
         <nav aria-label="Libraries" className="flex w-44 shrink-0 scroll-p-2 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2 @max-[37rem]:h-28 @max-[37rem]:w-full @max-[37rem]:border-r-0 @max-[37rem]:border-b">
           {listed.map(([shelf, found]) => (
             <button

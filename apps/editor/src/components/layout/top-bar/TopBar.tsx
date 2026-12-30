@@ -28,8 +28,8 @@ import ViewMenu from "../view-menu/ViewMenu.tsx";
  */
 function TopBar(): JSX.Element {
   return (
-    <header data-area="top-bar" onFocus={revealFocused} className="grid h-11 low:h-9 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b bg-panel px-2 pt-px max-sm:flex max-sm:h-auto max-sm:min-h-11 low:max-sm:min-h-9 max-sm:justify-between max-sm:overflow-x-auto max-sm:*:shrink-0 max-sm:scroll-px-2 max-sm:[scrollbar-width:thin]">
-      <div className="flex items-center gap-0.5 *:data-command:text-foreground">
+    <header data-area="top-bar" onFocus={revealFocused} className="grid h-11 low:h-9 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b bg-panel px-2 max-sm:flex max-sm:h-auto max-sm:min-h-11 low:max-sm:min-h-9 max-sm:justify-between max-sm:overflow-x-auto max-sm:*:shrink-0 max-sm:scroll-px-2 max-sm:[scrollbar-width:thin]">
+      <div className="flex items-center gap-0.5">
         <div className="flex shrink-0 items-center gap-2 px-1">
           <img className="block size-5" src="./favicon.svg" alt="" width="20" height="20" draggable={false} />
           <h1 className="text-sm font-semibold tracking-wide max-lg:sr-only">SATD</h1>
@@ -54,7 +54,7 @@ function TopBar(): JSX.Element {
 
       <MenuButton />
 
-      <div className="flex items-center gap-1.5 justify-self-end *:data-command:text-foreground">
+      <div className="flex items-center gap-1.5 justify-self-end">
         <PlayButton />
         <ExportMenu />
 

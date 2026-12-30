@@ -63,7 +63,16 @@ describe("getSheetFields", () => {
       "preview-zoom": [0.5],
       "preview-vehicle-colors": [3, 6],
       "origin": [],
+      "part": [false],
+      "own": [""],
+      "prefab": [],
+      "prefab-version": [],
+      "prefab-place": [],
+      "prefab-scale": [],
+      "prefab-without": [],
+      "prefab-arranged": [],
     });
+    expect(getSheetFields({ ...CUSTOM, part: "label", own: ["model", "text"] })).toMatchObject({ part: ["label"], own: ["text, preview-model"] });
   });
 
   it("should have a list for every property, in the order a sheet is printed in", () => {

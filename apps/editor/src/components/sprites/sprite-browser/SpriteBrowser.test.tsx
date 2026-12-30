@@ -276,16 +276,6 @@ describe("the sprite browser", () => {
       expect(onPick).toHaveBeenCalledExactlyOnceWith("LD_BEAT:cring");
     });
 
-    it("should leave to an input method the Enter that ends what it composes, which Safari tells of once that is over", async () => {
-      mount();
-      search("cring");
-      await waitFor(() => expect(tiles()).toEqual(["LD_BEAT:cring 64 × 64"]));
-      fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter", isComposing: true });
-      fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter", keyCode: 229 });
-
-      expect(onPick).not.toHaveBeenCalled();
-    });
-
     it("should tell a screen reader how many textures there are once they are known, and that none matches", async () => {
       mount("LD_BEAT:chit");
 

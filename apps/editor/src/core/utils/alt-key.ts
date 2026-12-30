@@ -1,13 +1,8 @@
-import { findCanvas } from "./focus.ts";
-
-
-
 /**
  * @description
  * Keep the menus of the browser from opening as the Alt key is let go of, when it was held for something the pointer did:
- * a drag that Alt changes, a turn of the wheel, or a move over the canvas, where the cursor says that a drag would copy.
- * Firefox opens its menu bar then, on Windows and on Linux, unless the pointer was pressed after the key:
- * the editor moves down in the window, and the keys that come next go to that bar.
+ * a drag that Alt changes, or a turn of the wheel. Firefox opens its menu bar then, on Windows and on Linux, unless the pointer
+ * was pressed after the key: the editor moves down in the window, and the keys that come next go to that bar.
  * It goes by the release of the key alone, not by the press. Alt pressed and let go of by itself opens the menus as ever.
  *
  * @returns Stops the watching
@@ -23,7 +18,7 @@ export function watchAltKey(): () => void {
    * @param event - The pointer going down or up, or moving
    */
   const onPointer = (event: PointerEvent): void => {
-    isUsed ||= event.altKey && (isPressed || event.type === "pointerdown" || (event.target instanceof Node && findCanvas()?.contains(event.target) === true));
+    isUsed ||= event.altKey && (isPressed || event.type === "pointerdown");
     isPressed = event.type === "pointermove" ? isPressed : event.type === "pointerdown";
   };
 

@@ -675,20 +675,6 @@ describe("the number field", () => {
       expect(onScrubStart).not.toHaveBeenCalled();
     });
 
-    it("should not scrub with Control held on a Mac, which opens a menu and never tells that the button was let go of", () => {
-      vi.stubGlobal("navigator", { platform: "MacIntel" });
-      field();
-
-      const label = screen.getByText("X");
-
-      fireEvent.pointerDown(label, { button: 0, pointerId: 1, clientX: 100, ctrlKey: true });
-      fireEvent.pointerMove(label, { pointerId: 1, clientX: 130 });
-
-      expect(onScrubStart).not.toHaveBeenCalled();
-
-      vi.unstubAllGlobals();
-    });
-
     it("should set what was typed before it scrubs", () => {
       const input = field();
       const label = screen.getByText("X");

@@ -65,13 +65,11 @@ describe("dragging a tab", () => {
 
   afterEach(async () => {
     point("pointercancel");
-    vi.advanceTimersToNextFrame();
     scroller.remove();
     await keepProject();
     closeDatabase();
     vi.useRealTimers();
     vi.unstubAllGlobals();
-    vi.restoreAllMocks();
   });
 
   it("should scroll the strip while the tab is held at its end, and put the tab as far as that took it", () => {
@@ -126,38 +124,6 @@ describe("dragging a tab", () => {
     point("pointerup", 150);
 
     expect(readTabNames()).toEqual(["one", "two", "three", "four"]);
-  });
-
-  it("should have another tab it ended over look pointed at until the pointer leaves that, which Safari does not by itself", () => {
-    const [first, second] = list.children as unknown as [HTMLElement, HTMLElement];
-    const name = second.appendChild(document.createElement("span"));
-
-    pinTab("one", true);
-    vi.spyOn(document, "elementFromPoint").mockReturnValue(name);
-    press(0);
-    point("pointermove", 150);
-    point("pointerup", 150);
-    vi.advanceTimersToNextFrame();
-
-    expect([first.dataset.pointed, second.dataset.pointed]).toEqual([undefined, ""]);
-
-    second.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, relatedTarget: name }));
-    expect(second.dataset.pointed).toBe("");
-
-    name.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, relatedTarget: first }));
-    expect(second.dataset.pointed).toBeUndefined();
-  });
-
-  it("should be given up when a shortcut puts a tab elsewhere meanwhile", () => {
-    press(3);
-    point("pointermove", 250);
-    pinTab("four", true);
-
-    expect((list.children[3] as HTMLElement).style.transform).toBe("");
-
-    point("pointerup", 250);
-
-    expect(readTabNames()).toEqual(["four", "one", "two", "three", "five"]);
   });
 
   it("should pass a tab once it covers half of it, however wide each is", () => {
