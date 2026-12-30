@@ -1,5 +1,6 @@
 import type { IPart } from "../types/part.type.ts";
 
+import { EHudPart } from "@satd/hud";
 import { createDocument, createTextDraw, EFont } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,6 +13,7 @@ import { PARTS } from "../consts/part.const.ts";
 import * as parts from "../consts/part.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { restoreGame } from "../game/game.helper.ts";
+import { showHudPart } from "../hud/parts.helper.ts";
 import { showSheet } from "../panel/sheet.helper.ts";
 import { restoreSession } from "../project/session.helper.ts";
 import { prepareEditor } from "./start.helper.ts";
@@ -67,6 +69,13 @@ describe("the editor before it shows", () => {
     await prepareEditor();
 
     expect(loaded).toEqual(["GAME_VIEW_PART", "CATALOG_PART"]);
+  });
+
+  it("should have what paints the HUD where any of it was left on", async () => {
+    showHudPart(EHudPart.CHAT, true);
+    await prepareEditor();
+
+    expect(loaded).toEqual(["HUD_PART"]);
   });
 
   it("should have the field of the tab the panel of the text was left on", async () => {
