@@ -142,10 +142,24 @@ function findChanged(pair: TPair, isWhole: boolean): Array<TOwnField> {
 function findTracked(before: IDocument, after: IDocument): ReadonlyMap<string, ITracked> {
   const [olds, holders] = [readHolders(before.groups), readHolders(after.groups)];
   const known = new Map(before.textdraws.map(textdraw => [textdraw.id, textdraw]));
-  const parts = new Map(before.textdraws.map(textdraw => [JSON.stringify([olds.get(textdraw.group ?? ""), textdraw.part]), textdraw]));
   const read = (document: IDocument): ReadonlyMap<string, TCopyGroup> => new Map(listCopies(document).map(group => [group.id, group]));
   const [old, now] = [read(before), read(after)];
   const tracked = new Map<string, TNullable<ITracked>>();
+  let parts: TNullable<ReadonlyMap<string, ITextDraw>> = null;
+
+  /**
+   * @description
+   * Find the TextDraw that was a part of a copy before. Only one that goes by another id by now is looked for, which none is while something is dragged.
+   *
+   * @param holder - The id of the group of the copy
+   * @param part - The part
+   * @returns The TextDraw, or undefined when the copy did not have it
+   */
+  const findPart = (holder: string, part: string): ITextDraw | undefined => {
+    parts ??= new Map(before.textdraws.map(textdraw => [JSON.stringify([olds.get(textdraw.group ?? ""), textdraw.part]), textdraw]));
+
+    return parts.get(JSON.stringify([holder, part]));
+  };
 
   for (const textdraw of after.textdraws) {
     const holder = now.get(holders.get(textdraw.group ?? "") ?? "");
@@ -156,7 +170,7 @@ function findTracked(before: IDocument, after: IDocument): ReadonlyMap<string, I
 
     const own = known.get(textdraw.id);
     // One that was given another name goes by another id, and is the part it was.
-    const was = own?.part === textdraw.part ? own : parts.get(JSON.stringify([holder.id, textdraw.part]));
+    const was = own?.part === textdraw.part ? own : findPart(holder.id, textdraw.part);
     const from = olds.get(was?.group ?? "");
 
     if (!tracked.has(holder.id)) {
