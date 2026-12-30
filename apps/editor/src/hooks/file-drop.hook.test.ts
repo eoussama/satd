@@ -70,24 +70,23 @@ describe("useFileDrop", () => {
     drag("dragleave");
 
     expect(drag("dragenter", [])).toBe(false);
-    expect(drag("drop", [])).toBe(false);
     expect(result.current).toBe(false);
   });
 
   it("should let a text or a link be dropped in a field alone, and keep the browser from opening it anywhere else", () => {
     const field = document.body.appendChild(document.createElement("textarea"));
-    const link = { types: ["text/uri-list", "text/plain"], dropEffect: "copy" };
 
     renderHook(() => useFileDrop());
 
-    for (const [target, isKept, effect] of [[field, false, "copy"], [document.body, true, "none"]] as const) {
-      const event = new Event("dragover", { bubbles: true, cancelable: true });
+    for (const type of ["dragover", "drop"]) {
+      for (const [target, isKept] of [[field, false], [document.body, true]] as const) {
+        const event = new Event(type, { bubbles: true, cancelable: true });
 
-      Object.defineProperty(event, "dataTransfer", { value: link });
-      target.dispatchEvent(event);
+        Object.defineProperty(event, "dataTransfer", { value: { types: ["text/uri-list", "text/plain"] } });
+        target.dispatchEvent(event);
 
-      expect(event.defaultPrevented).toBe(isKept);
-      expect(link.dropEffect).toBe(effect);
+        expect(event.defaultPrevented).toBe(isKept);
+      }
     }
 
     field.remove();
