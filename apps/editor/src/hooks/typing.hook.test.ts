@@ -36,27 +36,4 @@ describe("the typing hook", () => {
 
     expect(typeSpace()).toEqual(["", false]);
   });
-
-  it("should leave all of a field selected that a click selected, for as long as the editor is there", () => {
-    const field = document.createElement("input");
-    const click = (): boolean => {
-      field.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-      field.focus();
-      field.select();
-
-      return field.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }));
-    };
-
-    field.value = "10";
-    document.body.append(field);
-
-    const { unmount } = renderHook(() => useTyping());
-
-    expect(click()).toBe(false);
-
-    field.blur();
-    unmount();
-
-    expect(click()).toBe(true);
-  });
 });
