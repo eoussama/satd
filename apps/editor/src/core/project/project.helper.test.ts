@@ -265,7 +265,7 @@ describe("a project", () => {
     });
 
     it("should be a project like any other where what it says of that is none", () => {
-      for (const odd of [4, {}, { ...prefab, version: "2000" }, { ...prefab, origin: 4 }, { ...prefab, origin: { x: null, y: 1 } }]) {
+      for (const odd of [4, {}, { ...prefab, version: "2000" }, { ...prefab, version: 1e300 }, { ...prefab, version: 20.5 }, { ...prefab, origin: 4 }, { ...prefab, origin: { x: null, y: 1 } }]) {
         const [, project] = readProjectValue({ version: 1, document: createDocument({ name: "Button" }), editor: { prefab: odd } });
 
         expect(project?.editor).not.toHaveProperty("prefab");
