@@ -536,12 +536,12 @@ test.describe("the canvas", () => {
     });
 
     test("is drawn anew, as sharp, when the display gives a pixel twice the device pixels and the window stays as large", async ({ page }) => {
-      const size = (): Promise<Array<number>> => page.evaluate<Array<number>>("[...document.querySelectorAll('main canvas')].flatMap(canvas => [canvas.width, canvas.height])");
+      const size = (): Promise<Array<number>> => page.evaluate<Array<number>>("[...document.querySelectorAll('main canvas:not([data-layer=client])')].flatMap(canvas => [canvas.width, canvas.height])");
       const stage = await readStage(page);
       const corner = await toWindow(page, { x: 0, y: 0 });
       const session = await page.context().newCDPSession(page);
 
-      // The stage has three canvases, one over the other: the content, the game view and the overlay.
+      // The stage has three canvases, one over the other: the content, the game view and the overlay. A fourth has no size while nothing of SA-MP shows.
       expect(await size()).toEqual(Array.from({ length: 3 }, () => [stage.width, stage.height]).flat());
 
       // The developer tools stand in for a display twice as dense, in a window of the same size, and tell the page of no change:
