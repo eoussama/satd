@@ -33,7 +33,7 @@ describe("usePickerStart", () => {
   });
 
   it("should put the caret behind what was typed", () => {
-    render(<Picker ahead={{ text: "sultan", isEntered: false }} isReady />);
+    render(<Picker ahead={{ text: "sultan", rows: 0, isEntered: false }} isReady />);
 
     const field = screen.getByRole<HTMLInputElement>("textbox");
 
@@ -42,7 +42,7 @@ describe("usePickerStart", () => {
   });
 
   it("should pick once for the Enter that came before it, as soon as everything was looked through", () => {
-    const ahead: ITypedAhead = { text: "sultan", isEntered: true };
+    const ahead: ITypedAhead = { text: "sultan", rows: 0, isEntered: true };
     const { rerender } = render(<Picker ahead={ahead} isReady={false} />);
 
     expect(pickFirst).not.toHaveBeenCalled();
@@ -52,7 +52,7 @@ describe("usePickerStart", () => {
   });
 
   it("should pick nothing once something else was typed meanwhile, and nothing where nothing was typed before", () => {
-    const ahead: ITypedAhead = { text: "sultan", isEntered: true };
+    const ahead: ITypedAhead = { text: "sultan", rows: 0, isEntered: true };
     const { rerender } = render(<Picker ahead={ahead} isReady={false} />);
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "elegy" } });
