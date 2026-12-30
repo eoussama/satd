@@ -6,8 +6,8 @@ import type { TLayersTab } from "../../enums/layers-tab.enum.ts";
 
 /**
  * @description
- * The state of the layers panel: which of its tabs it shows, the TextDraw being renamed in its list, what is searched for in the list
- * of each project, and the rows of the list the keyboard and Shift count from. None of it is the document's, and none of it is kept.
+ * The state of the layers panel: which of its tabs it shows, the TextDraw being renamed in its list,
+ * and the rows of the list the keyboard and Shift count from. None of it is the document's, and none of it is kept.
  */
 export interface ILayersState {
 
@@ -43,18 +43,6 @@ export interface ILayersState {
 
   /**
    * @description
-   * What is searched for in the list of each project, by the id of the project. One in whose list nothing is searched for is not in it.
-   */
-  searches: ReadonlyMap<string, string>;
-
-  /**
-   * @description
-   * Whether the field of the search was asked for from elsewhere, and did not take the keys yet
-   */
-  sought: boolean;
-
-  /**
-   * @description
    * Show a tab of the panel
    *
    * @param tab - The tab to show
@@ -68,27 +56,6 @@ export interface ILayersState {
    * @param id - The id of the TextDraw to rename, or null when the renaming is over
    */
   rename: (id: TNullable<string>) => void;
-
-  /**
-   * @description
-   * Search the list of a project, or show all of it again
-   *
-   * @param project - The id of the project
-   * @param text - What is searched for, or nothing to show all of the list
-   */
-  search: (project: string, text: string) => void;
-
-  /**
-   * @description
-   * Ask for the field of the search to be typed in, on the tab of the list
-   */
-  seek: () => void;
-
-  /**
-   * @description
-   * Take note that the field of the search has the keys
-   */
-  answer: () => void;
 
   /**
    * @description

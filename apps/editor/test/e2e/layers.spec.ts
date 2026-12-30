@@ -293,31 +293,6 @@ test.describe("the layers", () => {
     await expect(page.getByText(/^Undo Move to per-player/)).toBeVisible();
   });
 
-  test("mark what players can click, and have a lock and an eye in every row that say what they do and with which keys", async ({ page }) => {
-    await setTextDraws(page, [{ name: "Buy", text: "BUY", selectable: true, textSize: { x: 100, y: 20 } }, { name: "Price", text: "$100" }]);
-
-    const mark = layer(page, "Buy").locator("[data-slot=click-mark]");
-
-    await expect(layer(page, "Price").locator("[data-slot=click-mark]")).toHaveCount(0);
-    await expect(layer(page, "Buy")).toHaveAccessibleName("Buy BUY, Text, players can click it");
-    await mark.hover();
-    await expect(page.locator("[data-slot=tooltip-content]")).toHaveText("Players can click it");
-
-    // It is no button: a press on it is one on the row.
-    await mark.click();
-    expect(await readSelection(page)).toEqual(["Buy"]);
-
-    for (const [action, hint] of [["lock", /^Lock(Ctrl\+Shift\+L|⇧⌘L)$/], ["hide", /^Hide(Ctrl\+Shift\+H|⇧⌘H)$/]] as const) {
-      await expect(layerAction(page, "Price", action)).toHaveCSS("opacity", "1");
-      await layerAction(page, "Price", action).hover();
-      await expect(page.locator("[data-slot=tooltip-content]")).toHaveText(hint);
-    }
-
-    await layerAction(page, "Price", "lock").click();
-    await expect(layer(page, "Price")).toHaveAttribute("data-locked", "true");
-    expect(await readSelection(page)).toEqual(["Buy"]);
-  });
-
   test("hide a whole scope with the button over it, on the canvas too, and leave what is selected and the other scope alone", async ({ page }) => {
     await addTextDraw(page, "Text");
     await addTextDraw(page, "Box");

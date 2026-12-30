@@ -1,4 +1,3 @@
-import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -7,9 +6,7 @@ import { useSelectedGuide } from "../../../hooks/selected-guide.hook.ts";
 import { useSelectedTextDraws } from "../../../hooks/selected-textdraws.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import DocumentProperties from "../../properties/document-properties/DocumentProperties.tsx";
-import GuideHead from "../../properties/guide-head/GuideHead.tsx";
 import GuideProperties from "../../properties/guide-properties/GuideProperties.tsx";
-import SelectionHead from "../../properties/selection-head/SelectionHead.tsx";
 import SelectionProperties from "../../properties/selection-properties/SelectionProperties.tsx";
 import Panel from "../panel/Panel.tsx";
 
@@ -17,19 +14,8 @@ import Panel from "../panel/Panel.tsx";
 
 /**
  * @description
- * Check if what has the focus is in the panel, its header included
- *
- * @param content - What the panel holds
- * @returns True if it is, false otherwise
- */
-function isWithin(content: TNullable<HTMLElement>): boolean {
-  return content?.closest("[data-area]")?.contains(document.activeElement) === true;
-}
-
-/**
- * @description
- * The properties panel, at the right of the stage. It shows the properties of the selected TextDraws, under the name of the one or how many there are,
- * or those of the selected guide, and the settings of the screen, of the canvas and of the document while nothing is selected.
+ * The properties panel, at the right of the stage. It shows the properties of the selected TextDraws, or those of the selected guide,
+ * and the settings of the document and of the screen while nothing is selected.
  * The fields stay as they are from one selection to the next, which costs a fraction of making them anew:
  * each gives up what was half typed in it once it shows the value of something else.
  * When what has the focus goes away with the properties it was among, as the button that deletes does with what it deleted,
@@ -47,27 +33,18 @@ function PropertiesPanel(): JSX.Element {
 
   // The store tells of a change before the panel shows it, while what has the focus is still there.
   useEffect(() => useDocumentStore.subscribe(() => {
-    heldRef.current = isWithin(ref.current);
+    heldRef.current = ref.current?.contains(document.activeElement) === true;
   }), []);
 
   // Left alone, the focus would go with what had it, and the keyboard would start over from the top of the window.
   useLayoutEffect(() => {
-    if (heldRef.current && !isWithin(ref.current)) {
+    if (heldRef.current && ref.current?.contains(document.activeElement) !== true) {
       ref.current?.focus();
     }
   }, [subject]);
 
-  let header = <span className="min-w-0 flex-1 truncate pl-1.5 text-sm font-semibold">Nothing selected</span>;
-
-  if (!empty) {
-    header = <SelectionHead textdraws={textdraws} />;
-  }
-  else if (guide !== null) {
-    header = <GuideHead guide={guide} />;
-  }
-
   return (
-    <Panel panel={EPanel.PROPERTIES} bare header={header}>
+    <Panel panel={EPanel.PROPERTIES}>
       <div ref={ref} role="group" aria-label={`Properties of the ${subject}`} tabIndex={-1} className="flex flex-col focus-frame [--frame-offset:-2px]">
         {!empty && <SelectionProperties textdraws={textdraws} />}
         {empty && guide !== null && <GuideProperties guide={guide} />}

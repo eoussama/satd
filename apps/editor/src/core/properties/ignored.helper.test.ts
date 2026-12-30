@@ -6,7 +6,7 @@ import { createTextDraw, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { EProperty } from "../enums/property.enum.ts";
-import { getIgnoredReason, getSectionReason, getSharedIgnoredReason } from "./ignored.helper.ts";
+import { getIgnoredReason, getSharedIgnoredReason } from "./ignored.helper.ts";
 
 
 
@@ -111,7 +111,7 @@ describe("what the game ignores of a TextDraw", () => {
 
     it("should say what a model preview does not read", () => {
       expect(getIgnoredReason(EProperty.TEXT, PREVIEW)).toBe("A model preview does not read the text.");
-      expect(getIgnoredReason(EProperty.PROPORTIONAL, PREVIEW)).toBe("A model preview does not read the letter widths.");
+      expect(getIgnoredReason(EProperty.PROPORTIONAL, PREVIEW)).toBe("A model preview does not read the proportional setting.");
     });
 
     it("should read the vehicle colors of a vehicle, though one of them is still to be set", () => {
@@ -139,18 +139,6 @@ describe("what the game ignores of a TextDraw", () => {
 
     it("should say that none reads it when they have other reasons not to", () => {
       expect(getSharedIgnoredReason(EProperty.LETTER_SIZE, [SPRITE, PREVIEW])).toBe("None of the selected TextDraws reads it.");
-    });
-
-    it("should be the reason of a whole section when none of it is read, and nothing as soon as some of it is", () => {
-      const edges = [EProperty.OUTLINE, EProperty.SHADOW];
-
-      expect(getSectionReason(edges, [TEXT])).toBeNull();
-      expect(getSectionReason([EProperty.USE_BOX, EProperty.BOX_COLOR], [TEXT])).toBeNull();
-      expect(getSectionReason(edges, [SPRITE, TEXT])).toBeNull();
-      expect(getSectionReason([EProperty.OUTLINE], [SPRITE])).toBe("A sprite does not read the outline.");
-      expect(getSectionReason(edges, [SPRITE])).toBe("A sprite reads none of it.");
-      expect(getSectionReason(edges, [PREVIEW, PREVIEW])).toBe("A model preview reads none of it.");
-      expect(getSectionReason(edges, [SPRITE, PREVIEW])).toBe("None of the selected TextDraws reads it.");
     });
 
     it("should be the reason of one TextDraw for one TextDraw, and nothing for none", () => {

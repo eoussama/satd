@@ -16,15 +16,15 @@ describe("a mark at the end of a layer", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  it("should be there for the pointer alone, and stand out from the others when it says something of the TextDraw", () => {
+  it("should be there for the pointer alone, and show all the time only when it is told to", () => {
     const { rerender } = render(<TooltipProvider><LayerAction action="lock" hint="Lock" shown={false} onClick={() => {}}>x</LayerAction></TooltipProvider>);
 
     expect(screen.getByText("x").getAttribute("aria-hidden")).toBe("true");
     expect(screen.getByText("x").hasAttribute("tabindex")).toBe(false);
-    expect(screen.getByText("x").classList.contains("text-foreground")).toBe(false);
+    expect(screen.getByText("x").classList.contains("opacity-0")).toBe(true);
 
     rerender(<TooltipProvider><LayerAction action="lock" hint="Unlock" shown onClick={() => {}}>x</LayerAction></TooltipProvider>);
 
-    expect(screen.getByText("x").classList.contains("text-foreground")).toBe(true);
+    expect(screen.getByText("x").classList.contains("opacity-0")).toBe(false);
   });
 });

@@ -35,7 +35,7 @@ function NewMenu(): JSX.Element {
             />
           )}
         >
-          {tool === null ? <Plus className="text-muted-foreground" /> : <KindIcon kind={tool} className="text-current" />}
+          {tool === null ? <Plus className="text-muted-foreground" /> : <KindIcon kind={tool} />}
           <span className="max-lg:sr-only">New</span>
           <ChevronDown className={cn("size-3.5 max-lg:hidden", tool === null && "text-muted-foreground")} />
         </TooltipTrigger>

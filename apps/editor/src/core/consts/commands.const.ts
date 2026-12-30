@@ -19,7 +19,6 @@ import { duplicateCommand } from "../commands/duplicate.command.ts";
 import { editContentCommand } from "../commands/edit-content.command.ts";
 import { exportPawnCommand } from "../commands/export-pawn.command.ts";
 import { exportPictureCommand } from "../commands/export-picture.command.ts";
-import { findLayerCommand } from "../commands/find-layer.command.ts";
 import { FLIP_COMMANDS } from "../commands/flip.command.ts";
 import { GO_TO_AREA_COMMANDS } from "../commands/go-to-area.command.ts";
 import { GO_TO_PROJECT_COMMANDS } from "../commands/go-to-project.command.ts";
@@ -110,7 +109,6 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   selectAllCommand,
   ...SELECT_STEP_COMMANDS,
   deselectCommand,
-  findLayerCommand,
   cutCommand,
   copyCommand,
   pasteCommand,

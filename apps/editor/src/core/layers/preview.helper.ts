@@ -58,7 +58,7 @@ export interface ILayerMarks {
  * @description
  * Say in words everything a row of the list of layers shows, for whoever is read to: the name and what the TextDraw shows first,
  * just as the row has them, for whoever calls a row by what it says to a computer,
- * and then what the row says with icons, which is its kind, that players can click it, that it is hidden or locked, and that something is wrong with it
+ * and then what the row says with icons, which is its kind, that it is hidden or locked, and that something is wrong with it
  *
  * @param textdraw - The TextDraw of the row
  * @param marks - What the editor knows of it
@@ -70,7 +70,6 @@ export function describeLayer(textdraw: ITextDraw, marks: ILayerMarks): string {
   return [
     `${textdraw.name} ${getLayerPreview(textdraw)}`.trim(),
     KINDS[getTextDrawKind(textdraw)].title,
-    textdraw.selectable ? "players can click it" : "",
     hidden ? "hidden" : "",
     locked ? "locked" : "",
     severity === null ? "" : formatSeverity(severity).toLowerCase(),

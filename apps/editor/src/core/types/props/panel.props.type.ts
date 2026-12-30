@@ -31,13 +31,6 @@ export interface IPanelProps {
 
   /**
    * @description
-   * Whether the button that collapses it only shows where the panels lie over the stage, in a window too narrow for them beside it:
-   * the top bar has one for it. It shows everywhere unless given.
-   */
-  bare?: boolean;
-
-  /**
-   * @description
    * What the panel holds, under its header
    */
   children?: ReactNode;

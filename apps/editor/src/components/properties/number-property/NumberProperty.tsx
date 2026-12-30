@@ -31,8 +31,8 @@ import NumberField from "../../generic/number-field/NumberField.tsx";
  * @returns The rendered field
  */
 function NumberProperty(props: INumberPropertyProps): JSX.Element {
-  const { textdraws, field, label = field.label, title = field.title, hint } = props;
-  const { action, step, min, max, integer, read } = field;
+  const { textdraws, field, title = field.title, hint } = props;
+  const { label, action, step, min, max, integer, read } = field;
 
   const follow = useCallback((show: (value: TShared<number>) => void) => {
     return followDrag(state => show(getSharedField(getSelectedTextDraws(state), field)));
