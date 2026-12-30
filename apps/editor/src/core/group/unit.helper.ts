@@ -1,0 +1,260 @@
+import type { TNullable } from "@eoussama/core";
+import type { IDocument, IMemberKey, IPicked, ITextDraw } from "@satd/model";
+
+import type { ISelected } from "../types/selected.type.ts";
+import type { IDocumentState } from "../types/state/document-state.type.ts";
+
+import { EMemberKind } from "@satd/model";
+import { useDocumentStore } from "../../state/document.state.ts";
+
+
+
+/*
+ * What is selected, thing by thing: a group that is selected as one is one thing with all that is in it, and so is a TextDraw that is in no such group.
+ *
+ * The store holds the ids of all the TextDraws that are selected, and beside them the groups that count as one (state/document.state.ts).
+ * What is done to each TextDraw alike, as moving them, goes by the first alone. What tells one thing from another, as aligning them
+ * or a click on one, goes by what is here. A thing is named by its kind and its id, since a group can have the id of a TextDraw.
+ */
+
+/**
+ * @description
+ * Check if two things are the same one
+ *
+ * @param first - A group or a TextDraw
+ * @param second - Another one
+ * @returns True if they are, false otherwise
+ */
+export function isSameUnit(first: TNullable<IMemberKey>, second: TNullable<IMemberKey>): boolean {
+  return first === second || (first !== null && second !== null && first.kind === second.kind && first.id === second.id);
+}
+
+/**
+ * @description
+ * Name a TextDraw as a thing that can be selected
+ *
+ * @param id - Its id
+ * @returns The thing
+ */
+export function toTextDrawUnit(id: string): IMemberKey {
+  return { kind: EMemberKind.TEXTDRAW, id };
+}
+
+/**
+ * @description
+ * Name a group as a thing that can be selected
+ *
+ * @param id - Its id
+ * @returns The thing
+ */
+export function toGroupUnit(id: string): IMemberKey {
+  return { kind: EMemberKind.GROUP, id };
+}
+
+/**
+ * @description
+ * Write a thing as one text, for lists and sets of things to be gone through as those of ids are
+ *
+ * @param unit - The thing
+ * @returns The text, which no other thing has
+ */
+export function toUnitText(unit: IMemberKey): string {
+  return `${unit.kind} ${unit.id}`;
+}
+
+/**
+ * @description
+ * Read a thing from the text toUnitText makes of it
+ *
+ * @param text - The text
+ * @returns The thing
+ */
+export function readUnitText(text: string): IMemberKey {
+  const id = text.slice(text.indexOf(" ") + 1);
+
+  return text.startsWith(EMemberKind.GROUP) ? toGroupUnit(id) : toTextDrawUnit(id);
+}
+
+/**
+ * @description
+ * Find which of some groups something is held by
+ *
+ * @param holders - The one of them that holds each group, by the id of the group
+ * @param group - The id of the group it is in, which can be empty, or null when it is in none
+ * @returns The id of the one that holds it, or null when none does
+ */
+function findHolder(holders: ReadonlyMap<string, string>, group: TNullable<string>): TNullable<string> {
+  return group === null ? null : holders.get(group) ?? null;
+}
+
+/**
+ * @description
+ * Tell for each group of a document which of some groups holds it, itself included
+ *
+ * @param document - The document
+ * @param groups - The ids of the groups, none of them in another
+ * @returns The id of the one that holds it, by its own id. One that is in none of them is not in there.
+ */
+function findHolders(document: Pick<IDocument, "groups">, groups: ReadonlyArray<string>): ReadonlyMap<string, string> {
+  const listed = new Set(groups);
+  const holders = new Map<string, string>();
+
+  // A group comes after the one it is in.
+  for (const { group, id } of listed.size === 0 ? [] : document.groups) {
+    const holder = listed.has(id) ? id : findHolder(holders, group);
+
+    if (holder !== null) {
+      holders.set(id, holder);
+    }
+  }
+
+  return holders;
+}
+
+/**
+ * @description
+ * Take what is selected thing by thing, in the order it was selected
+ *
+ * @param document - The document it is selected in
+ * @param selected - The TextDraws, and the groups that count as one
+ * @returns The groups and the TextDraws that are in none of them
+ */
+export function toUnits(document: Pick<IDocument, "groups" | "textdraws">, selected: ISelected): ReadonlyArray<IMemberKey> {
+  const { selectedGroups, selection } = selected;
+
+  if (selectedGroups.length === 0) {
+    return selection.map(toTextDrawUnit);
+  }
+
+  const holders = findHolders(document, selectedGroups);
+  const around = new Map(document.textdraws.map(({ group, id }) => [id, findHolder(holders, group)]));
+  const listed = new Set<string>();
+
+  return selection.flatMap((id) => {
+    const holder = around.get(id) ?? null;
+
+    if (holder === null) {
+      return [toTextDrawUnit(id)];
+    }
+
+    if (listed.has(holder)) {
+      return [];
+    }
+
+    listed.add(holder);
+
+    return [toGroupUnit(holder)];
+  });
+}
+
+/**
+ * @description
+ * Tell some things apart into groups and TextDraws, for whatever is done to them in the document
+ *
+ * @param units - The groups and the TextDraws
+ * @returns The ids of the groups and those of the TextDraws, each in their order
+ */
+export function toPicked(units: ReadonlyArray<IMemberKey>): IPicked {
+  const list = (kind: IMemberKey["kind"]): Array<string> => units.filter(unit => unit.kind === kind).map(({ id }) => id);
+
+  return { groups: list(EMemberKind.GROUP), textdraws: list(EMemberKind.TEXTDRAW) };
+}
+
+/**
+ * @description
+ * Take some things as what is to be selected, in their order
+ *
+ * @param document - The document
+ * @param units - The groups and the TextDraws
+ * @returns The TextDraws, those in the groups where the groups stand, and the groups
+ */
+export function toSelected(document: Pick<IDocument, "groups" | "textdraws">, units: ReadonlyArray<IMemberKey>): ISelected {
+  const { groups, textdraws } = toPicked(units);
+
+  if (groups.length === 0) {
+    return { selection: textdraws, selectedGroups: groups };
+  }
+
+  const held = new Map<string, Array<string>>(groups.map(id => [id, []]));
+  const holders = findHolders(document, groups);
+
+  for (const { group, id } of document.textdraws) {
+    const holder = findHolder(holders, group);
+
+    if (holder !== null) {
+      held.get(holder)?.push(id);
+    }
+  }
+
+  return { selection: units.flatMap(({ id, kind }) => kind === EMemberKind.GROUP ? held.get(id) ?? [] : [id]), selectedGroups: groups };
+}
+
+/**
+ * @description
+ * What was selected last, thing by thing, with what it was found from: many ask for the same, and a document can hold thousands
+ */
+let known: TNullable<{ readonly from: ISelected & Pick<IDocument, "groups" | "textdraws">; readonly units: ReadonlyArray<IMemberKey> }> = null;
+
+/**
+ * @description
+ * Take what is selected in a state of the document thing by thing. It is found once for each state, however many ask.
+ *
+ * @param state - The state of the document, that of the store unless given
+ * @returns The groups that are selected as one and the TextDraws that are in none of them, in the order they were selected
+ */
+export function getSelectedUnits(state: Pick<IDocumentState, "history" | "selectedGroups" | "selection"> = useDocumentStore.getState()): ReadonlyArray<IMemberKey> {
+  const { selectedGroups, selection } = state;
+  const { groups, textdraws } = state.history.present.state;
+  const from = known?.from;
+
+  if (known === null || from?.selection !== selection || from.selectedGroups !== selectedGroups || from.groups !== groups || from.textdraws !== textdraws) {
+    known = { from: { selection, selectedGroups, groups, textdraws }, units: toUnits({ groups, textdraws }, { selection, selectedGroups }) };
+  }
+
+  return known.units;
+}
+
+/**
+ * @description
+ * Select some things in place of what was selected
+ *
+ * @param units - The groups, each as one, and the TextDraws
+ */
+export function selectUnits(units: ReadonlyArray<IMemberKey>): void {
+  const { history, select } = useDocumentStore.getState();
+  const { selectedGroups, selection } = toSelected(history.present.state, units);
+
+  select(selection, selectedGroups);
+}
+
+/**
+ * @description
+ * Part some TextDraws by the thing each is selected with: those of a group that is selected as one together, and any other alone
+ *
+ * @param textdraws - The TextDraws, all of them selected
+ * @param state - The state of the document, that of the store unless given
+ * @returns The TextDraws of each thing, none of them empty, in the order the first of each is given in
+ */
+export function partByUnit(textdraws: ReadonlyArray<ITextDraw>, state: Pick<IDocumentState, "history" | "selectedGroups"> = useDocumentStore.getState()): ReadonlyArray<ReadonlyArray<ITextDraw>> {
+  const holders = findHolders(state.history.present.state, state.selectedGroups);
+  const parts = new Map<string, Array<ITextDraw>>();
+
+  return textdraws.flatMap((textdraw) => {
+    const holder = findHolder(holders, textdraw.group);
+    const part = holder === null ? undefined : parts.get(holder);
+
+    if (part !== undefined) {
+      part.push(textdraw);
+
+      return [];
+    }
+
+    const next = [textdraw];
+
+    if (holder !== null) {
+      parts.set(holder, next);
+    }
+
+    return [next];
+  });
+}
