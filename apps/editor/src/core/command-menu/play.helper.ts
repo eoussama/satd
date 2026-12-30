@@ -1,10 +1,12 @@
 import type { IMenuItem, TMenuControl } from "../types/menu.type.ts";
 
 import { usePlayStore } from "../../state/play.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { copyText } from "../clipboard/text.helper.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
+import { isHudShown, showHud } from "../hud/parts.helper.ts";
 import { writeSelectCall } from "../play/select.helper.ts";
 import { beginViewTrial, readView } from "./trial.helper.ts";
 
@@ -13,8 +15,19 @@ import { beginViewTrial, readView } from "./trial.helper.ts";
 /**
  * @description
  * What is set in the preview, which has the screen as a player sees it. Each is set for the next time it opens as well.
+ * The HUD is the one that shows over the canvas too, and the chat, which is switched beside it, is among the settings of what the game shows.
  */
 export const PLAY_CONTROLS: ReadonlyArray<TMenuControl> = [
+  {
+    id: "view:hud",
+    group: EMenuGroup.VIEW,
+    title: "HUD",
+    place: "What the game shows",
+    words: "the game's hud, map, health, money, preview, all but the chat",
+    kind: EMenuControl.SWITCH,
+    read: () => isHudShown(useSettingsStore.getState().settings.hud),
+    write: showHud,
+  },
   {
     id: "view:selecting",
     group: EMenuGroup.VIEW,

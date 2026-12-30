@@ -1,6 +1,10 @@
 import type { IRect, ISize } from "@satd/viewport";
 
+import type { IContentFrame } from "../types/frame.type.ts";
 import type { IHudImage } from "../types/hud.type.ts";
+
+import { invariant } from "@eoussama/core";
+import { isSameSize } from "../view/screen.helper.ts";
 
 
 
@@ -39,4 +43,31 @@ export function paintHudImages(context: CanvasRenderingContext2D, board: IRect, 
   }
 
   context.restore();
+}
+
+/**
+ * @description
+ * Draw what SA-MP shows over the TextDraws on a canvas of its own, which has pixels only for as long as anything of it shows
+ *
+ * @param canvas - The canvas, which is as large as the others are while it has pixels
+ * @param board - Where the game's screen lies on it, in device pixels
+ * @param frame - The frame being drawn
+ */
+export function paintClientLayer(canvas: HTMLCanvasElement, board: IRect, frame: Pick<IContentFrame, "hud" | "pixels" | "screen">): void {
+  const { hud, pixels, screen } = frame;
+  const images = hud.filter(image => image.isOver);
+  const size: ISize = images.length === 0 ? { width: 0, height: 0 } : pixels;
+  const context = canvas.getContext("2d");
+
+  invariant(context, "The browser gave no 2D context to draw what SA-MP shows on");
+
+  // Giving a canvas a size clears it, so one that has its size is cleared by hand.
+  if (isSameSize(canvas, size)) {
+    context.clearRect(0, 0, size.width, size.height);
+  }
+  else {
+    Object.assign(canvas, { width: size.width, height: size.height });
+  }
+
+  paintHudImages(context, board, screen, images);
 }
