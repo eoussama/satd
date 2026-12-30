@@ -33,7 +33,7 @@ function BackgroundPictures(): JSX.Element {
     <div role="group" aria-label="Pictures" className="grid grid-cols-3 gap-1.5">
       {SCENES.map(scene => (
         <Tooltip key={scene.name}>
-          <TooltipTrigger render={<button type="button" aria-label={scene.title} aria-pressed={shown === scene.name} className={TILE} onClick={() => void showScene(scene)} />}>
+          <TooltipTrigger render={<button type="button" tabIndex={0} aria-label={scene.title} aria-pressed={shown === scene.name} className={TILE} onClick={() => void showScene(scene)} />}>
             <img src={getSceneThumbnail(scene)} alt="" width={192} height={108} draggable={false} className="size-full object-cover" />
           </TooltipTrigger>
 
@@ -42,7 +42,7 @@ function BackgroundPictures(): JSX.Element {
       ))}
 
       <Tooltip>
-        <TooltipTrigger render={<button type="button" aria-label="Your own picture" aria-pressed={shown === null} className={cn(TILE, "border-dashed border-input aria-pressed:border-solid")} onClick={() => void (hasOwn ? showOwnPicture() : choosePicture())} />}>
+        <TooltipTrigger render={<button type="button" tabIndex={0} aria-label="Your own picture" aria-pressed={shown === null} className={cn(TILE, "border-dashed border-input aria-pressed:border-solid")} onClick={() => void (hasOwn ? showOwnPicture() : choosePicture())} />}>
           <ImagePlus className="size-4" />
         </TooltipTrigger>
 

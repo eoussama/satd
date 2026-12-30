@@ -9,7 +9,7 @@ import { EAccentStyle, EFloatStyle, EPawnTarget, ESetterPolicy, EVariableShape, 
 import { codeField, SCRIPT_FIELD } from "./helpers/code.helper.ts";
 import { layer, readSelection, setTextDraws } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
-import { closeSettings, openEditor, openSettings, pickFromDocumentMenu, pickFromMenu, recordShortcut, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { closeSettings, openEditor, openSettings, pickFromMenu, recordShortcut, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
 

@@ -252,7 +252,7 @@ test.describe("every screen, for everybody", () => {
   test("holds for every menu, from the bars, the canvas and the layers", async ({ page }) => {
     await addTextDraw(page);
 
-    for (const name of ["File", "Edit", "View", "Export", /^Target screen/, "Zoom menu"]) {
+    for (const name of ["File", "Edit", "View", "Export", "HUD", /^Target screen/, "Zoom menu"]) {
       await page.getByRole("button", typeof name === "string" ? { name, exact: true } : { name }).click();
       await expect(page.getByRole("menu")).toBeVisible();
       await page.keyboard.press("ArrowDown");
@@ -261,7 +261,7 @@ test.describe("every screen, for everybody", () => {
       await expect(page.getByRole("menu")).toBeHidden();
     }
 
-    await banner.getByRole("button", { name: "View" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "View", exact: true }).click();
     await page.getByRole("menuitem", { name: "HUD" }).press("ArrowRight");
     await expect(page.getByRole("menuitemcheckbox", { name: "Wanted stars" })).toBeVisible();
     await expectAccessible(page, "the menu of the HUD");

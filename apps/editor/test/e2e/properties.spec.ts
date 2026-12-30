@@ -6,7 +6,7 @@ import { EFont } from "@satd/model";
 import { addTextDraw, layer, property, readSteps, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
 import { readShown } from "./helpers/game.helper.ts";
 import { menuRow } from "./helpers/menu.helper.ts";
-import { closeSettings, onTab, openSettings, toast } from "./helpers/project.helper.ts";
+import { closeSettings, onTab, openSettings } from "./helpers/project.helper.ts";
 
 
 
