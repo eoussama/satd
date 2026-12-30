@@ -171,6 +171,17 @@ test.describe("the frame of the editor", () => {
     expect((await code.boundingBox())!.width).toBe(440);
   });
 
+  test("keeps the menu that a slow right click opens, on a tab, on the canvas and in the list of layers", async ({ page }) => {
+    await addTextDraw(page, "Box");
+
+    for (const place of [page.locator("[data-tab]"), page.getByRole("application", { name: "Canvas" }), page.getByRole("listbox", { name: "Layers" }).getByRole("option")]) {
+      await place.first().click({ button: "right", delay: 800 });
+      await expect(page.getByRole("menuitem", { name: /^Duplicate/ })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+    }
+  });
+
   test("has everything its menus had before", async ({ page }) => {
     const read = async (menu: string): Promise<Array<string>> => {
       await page.getByRole("banner").getByRole("button", { name: menu, exact: true }).click();
