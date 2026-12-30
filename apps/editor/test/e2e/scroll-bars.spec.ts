@@ -27,7 +27,8 @@ test.describe("scroll bars that take room", () => {
 
     const before = await property(page, "Text").boundingBox();
 
-    await page.setViewportSize({ width: 1280, height: 480 });
+    // Not so low that the bars get lower as well, which moves all that is under them.
+    await page.setViewportSize({ width: 1280, height: 600 });
     await expect.poll(async () => page.evaluate<number>(TAKEN)).toBeGreaterThan(0);
 
     expect(await property(page, "Text").boundingBox()).toEqual(before);
