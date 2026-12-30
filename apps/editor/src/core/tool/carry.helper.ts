@@ -8,6 +8,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { CARRY_THRESHOLD, GHOST_OFFSETS } from "../consts/tool.const.ts";
 import { findCanvas } from "../utils/focus.ts";
+import { isMainHeld, isMainPress } from "../utils/press.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
 import { placeTextDraw } from "./draw-drag.helper.ts";
 import { finishDrawing } from "./pointer.helper.ts";
@@ -122,14 +123,14 @@ function drop(carried: ICarried, place: IPoint, isFree: boolean): void {
 /**
  * @description
  * Follow a press of the pointer on a tool, or on a picture of a picker, and carry it along once it moves: letting go of it on the canvas makes one there,
- * and anywhere else makes nothing, as Escape does. A press that goes nowhere is left for the click it becomes.
+ * and anywhere else makes nothing, as Escape does, and as letting go where the page could not hear of it. A press that goes nowhere is left for the click it becomes.
  * It is the same by mouse, pen and finger. A finger that scrolls what it is on carries nothing: the browser takes it back then.
  *
  * @param press - The press
  * @param carried - What is carried
  */
 export function carryTool(press: PointerEvent, carried: ICarried): void {
-  if (press.button !== 0 || !press.isPrimary) {
+  if (!isMainPress(press) || !press.isPrimary) {
     return;
   }
 
@@ -165,6 +166,12 @@ export function carryTool(press: PointerEvent, carried: ICarried): void {
    */
   const onMove = (event: PointerEvent): void => {
     if (event.pointerId !== press.pointerId) {
+      return;
+    }
+
+    if (!isMainHeld(event)) {
+      end();
+
       return;
     }
 
@@ -213,10 +220,22 @@ export function carryTool(press: PointerEvent, carried: ICarried): void {
     }
   };
 
+  /**
+   * @description
+   * Keep a menu from opening over what is carried
+   *
+   * @param event - What asked for it
+   */
+  const onContextMenu = (event: MouseEvent): void => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+
   window.addEventListener("pointermove", onMove, { signal });
   window.addEventListener("pointerup", onUp, { signal });
   window.addEventListener("pointercancel", event => event.pointerId === press.pointerId && end(), { signal });
   window.addEventListener("keydown", onKeyDown, { capture: true, signal });
-  // A browser would drag a picture away by itself, and the pointer with it.
+  // A browser would drag a picture away by itself, and the pointer with it. So would a menu take it that another button or a finger at rest asks for.
   window.addEventListener("dragstart", event => event.preventDefault(), { signal });
+  window.addEventListener("contextmenu", onContextMenu, { capture: true, signal });
 }
