@@ -56,6 +56,23 @@ describe("useShortcuts", () => {
     expect(count()).toBe(0);
   });
 
+  it("should run a command on a switch before the switch hears of the key and presses itself, once and never twice", () => {
+    renderHook(() => useShortcuts());
+    addNewTextDraw(ETextDrawKind.TEXT);
+    addNewTextDraw(ETextDrawKind.TEXT);
+
+    const toggle = document.body.appendChild(document.createElement("span"));
+    const heard: Array<boolean> = [];
+
+    toggle.role = "switch";
+    toggle.addEventListener("keydown", event => heard.push(event.defaultPrevented));
+    fireEvent.keyDown(toggle, { key: "z", code: "KeyZ", ctrlKey: true });
+    fireEvent.keyDown(toggle, { key: "q", code: "KeyQ" });
+
+    expect(heard).toEqual([true, false]);
+    expect(count()).toBe(1);
+  });
+
   it("should run no command while the editor asks a question", () => {
     renderHook(() => useShortcuts());
     addNewTextDraw(ETextDrawKind.TEXT);

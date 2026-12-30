@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { isFieldEnter, isKeyboardWorked, isPointerWorked, isPressable, watchKeyboard } from "./keyboard.ts";
+import { isFieldEnter, isKeyboardWorked, isPointerWorked, isPressable, pressesItself, watchKeyboard } from "./keyboard.ts";
 
 
 
@@ -118,6 +118,13 @@ describe("working from the keyboard", () => {
     expect(isPressable(document.querySelector("svg"))).toBe(true);
     expect(isPressable(window)).toBe(false);
     expect(isPressable(null)).toBe(false);
+  });
+
+  it("should tell a switch, which presses itself, from a button the browser presses", () => {
+    document.body.innerHTML = "<span role='switch'></span><button></button><button role='tab'></button>";
+
+    expect([...document.body.children].map(pressesItself)).toEqual([true, false, false]);
+    expect(pressesItself(window)).toBe(false);
   });
 
   it("should tell Enter for a field from the shortcut it is with Control or Command", () => {
