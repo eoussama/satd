@@ -14,7 +14,7 @@ import { addTextDraw, readSelection, readSteps, setTextDraws } from "./helpers/d
 import { playGame, readShown, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { readPixels, waitForDrawing } from "./helpers/pixels.helper.ts";
-import { openEditor, pickFromDocumentMenu, saveStatus, waitUntilSaved } from "./helpers/project.helper.ts";
+import { openEditor, pickFromMenu, saveStatus, waitUntilSaved } from "./helpers/project.helper.ts";
 import { readStage, toWindow } from "./helpers/stores.helper.ts";
 import { clickCanvas } from "./helpers/tool.helper.ts";
 
@@ -217,7 +217,7 @@ test.describe("what the game shows over a screen", () => {
     await playGame(page, game);
     await page.evaluate("window.__SATD__.view.getState().setScreen({ width: 1024, height: 768 })");
     await page.getByRole("switch", { name: "Health and armour" }).click();
-    await pickFromDocumentMenu(page, /^Export as a picture/);
+    await pickFromMenu(page, /^Export as a picture/, "Export");
 
     const dialog = page.getByRole("dialog", { name: "Export as a picture" });
     const { rectangle } = layoutHealth({ width: 1024, height: 768 }, 100);

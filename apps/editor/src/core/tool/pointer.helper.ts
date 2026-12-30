@@ -9,7 +9,6 @@ import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
 import type { IEdgePan } from "./edge-pan.helper.ts";
 import type { IPick, IPickedPlace } from "./pick.helper.ts";
 
-import { EPlatform } from "@satd/keymap";
 import { EMemberKind } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
