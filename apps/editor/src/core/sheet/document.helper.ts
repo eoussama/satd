@@ -6,6 +6,7 @@ import type { ISheetPlace, ISheetReading, ISheetSaid } from "../types/sheet.type
 
 import { getSheetFields, SHEET_PROPERTIES, toSheetTextDraw } from "@satd/dsl";
 import { createDocument } from "@satd/model";
+import { isSameGroups, toGroups } from "./groups.helper.ts";
 import { isSameTextDraw } from "./same.helper.ts";
 
 
@@ -92,7 +93,7 @@ function holdUnsaid(said: ITextDraw, before: ITextDraw, unsaid: ReadonlyArray<st
     return [name, fields[name].map((value, index) => held.has(`${name} ${index}`) ? kept[name][index] ?? value : value)];
   });
 
-  const textdraw = toSheetTextDraw(said.id, said.name, Object.fromEntries(values));
+  const textdraw = { ...toSheetTextDraw(said.id, said.name, Object.fromEntries(values)), group: said.group };
 
   return isSameTextDraw(textdraw, before) ? before : textdraw;
 }
@@ -134,12 +135,12 @@ export function toDocument(reading: ISheetReading, name: string, before: TNullab
     return was === said && isSameUnsaid(rule, old) ? textdraw : holdUnsaid(said, textdraw, rule.unsaid);
   });
 
-  return [createDocument({ name: reading.name ?? name, textdraws }), pairs];
+  return [createDocument({ name: reading.name ?? name, textdraws, groups: toGroups(reading) }), pairs];
 }
 
 /**
  * @description
- * Check if a text says a document: it names it so, or not at all, and has a rule for each of its TextDraws, in their order,
+ * Check if a text says a document: it names it so, or not at all, and has a rule for each of its TextDraws, in their order and in their groups,
  * that says every value of it, or writes one that cannot be read
  *
  * @param reading - What the text says
@@ -149,6 +150,7 @@ export function toDocument(reading: ISheetReading, name: string, before: TNullab
 export function isSaid(reading: ISheetReading, document: IDocument): boolean {
   return (reading.name === null || reading.name === document.name)
     && reading.textdraws.length === document.textdraws.length
+    && isSameGroups(toGroups(reading), document.groups)
     && reading.textdraws.every((said, index) => {
       const textdraw = document.textdraws[index];
 

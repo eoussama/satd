@@ -47,10 +47,12 @@ describe("two TextDraws", () => {
     expect(isAlike(DRAW, { ...structuredClone(DRAW), id: "b", name: "b" })).toBe(true);
     expect(isSameTextDraw(DRAW, { ...DRAW, name: "b" })).toBe(false);
     expect(isSameTextDraw(DRAW, { ...DRAW, id: "b" })).toBe(false);
+    expect(isSameTextDraw(DRAW, { ...DRAW, group: "b" })).toBe(false);
+    expect(isAlike(DRAW, { ...DRAW, group: "b" })).toBe(true);
   });
 
   it("should not be the same once one value differs, whichever it is", () => {
     expect(OTHERS.filter(other => isAlike(DRAW, { ...DRAW, ...other }))).toEqual([]);
-    expect(new Set(OTHERS.flatMap(Object.keys)).size + 2).toBe(Object.keys(DRAW).length);
+    expect(new Set(OTHERS.flatMap(Object.keys)).size + 3).toBe(Object.keys(DRAW).length);
   });
 });
