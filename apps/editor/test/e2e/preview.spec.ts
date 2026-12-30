@@ -14,7 +14,7 @@ import { expectPainted } from "./helpers/paint.helper.ts";
 import { waitForDrawing } from "./helpers/pixels.helper.ts";
 import { openEditor, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { paintReference } from "./helpers/reference.helper.ts";
-import { readCamera, waitUntilStill } from "./helpers/stores.helper.ts";
+import { readCamera } from "./helpers/stores.helper.ts";
 
 
 
@@ -450,6 +450,8 @@ test.describe("the preview", () => {
 
   test("draws the same after everything was pointed at as before, and never changes the page while the pointer moves", async ({ page }) => {
     await prepare(page);
+    // What the status bar says of the saving is over by then.
+    await waitUntilSaved(page);
 
     const preview = await openPreview(page);
     // How far any pixel is from what it was. A line that is drawn by itself can be smoothed otherwise than one among many, by a few shades.
@@ -460,9 +462,7 @@ test.describe("the preview", () => {
     })()`);
 
     await page.evaluate("window.lines = document.querySelector('[data-slot=play-board] canvas[data-layer=lines]'); window.before = window.lines.getContext('2d').getImageData(0, 0, window.lines.width, window.lines.height).data");
-    // What follows from the screen being filled is over by then, however fast that went: the saving, and what a screen reader is told after a moment.
-    await waitUntilStill(page);
-    await page.evaluate("window.changes = []; new MutationObserver(list => { window.changes.push(...list.map(({ type, target }) => type + ': ' + target.textContent)); }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })");
+    await page.evaluate("window.changes = 0; new MutationObserver(list => { window.changes += list.length; }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })");
 
     for (const place of [{ x: 70, y: 65 }, { x: 280, y: 240 }, { x: 210, y: 210 }, { x: 400, y: 70 }, { x: 330, y: 270 }]) {
       await pointAt(page, preview, place);
@@ -471,7 +471,7 @@ test.describe("the preview", () => {
 
     await pointAt(page, preview, { x: 500, y: 400 });
     expect(await compare()).toBeLessThan(16);
-    expect(await page.evaluate("window.changes")).toEqual([]);
+    expect(await page.evaluate("window.changes")).toBe(0);
   });
 
   test("keeps the hover color with the project and in its file, and sets it from the command menu over the preview", async ({ page }) => {

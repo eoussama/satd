@@ -103,27 +103,3 @@ export async function readPosition(page: Page, index: number): Promise<IPoint> {
 export async function readStageCursor(page: Page): Promise<string> {
   return page.evaluate<string>("getComputedStyle(document.querySelector('[data-slot=canvas]')).cursor");
 }
-
-/**
- * @description
- * Wait until nothing of the page changes by itself any more, for longer than anything of the editor waits before it says or keeps something
- *
- * @param page - The page the editor is on
- * @returns A promise that settles once the page is still
- */
-export async function waitUntilStill(page: Page): Promise<void> {
-  await page.evaluate(`new Promise((resolve) => {
-    let rest = 0;
-    const watch = new MutationObserver(() => wait());
-    const wait = () => {
-      clearTimeout(rest);
-      rest = setTimeout(() => {
-        watch.disconnect();
-        resolve();
-      }, 1000);
-    };
-
-    watch.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
-    wait();
-  })`);
-}

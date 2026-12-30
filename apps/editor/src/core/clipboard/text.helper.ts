@@ -13,28 +13,15 @@ import { notify } from "../toast/toast.helper.ts";
  * Say how copying a text went
  *
  * @param error - What the browser refused it with, or null when the clipboard has it
- * @param copy - The text, and what is said once the clipboard has it
+ * @param said - What is said once the clipboard has it
  */
-function tell(error: TNullable<Error>, copy: ICopy): void {
+function tell(error: TNullable<Error>, said: string): void {
   if (error === null) {
-    notify(copy.said, { action: copy.action });
+    notify(said);
   }
   else {
     notify("The browser did not let the editor write to the clipboard. The text can still be selected and copied by hand.", { tone: EToastTone.ERROR });
   }
-}
-
-/**
- * @description
- * Write a text to the clipboard, and say how it went
- *
- * @param copy - The text, and what is said once the clipboard has it
- * @returns A promise that settles once the clipboard has the text, or the user was told that it does not
- */
-async function write(copy: ICopy): Promise<void> {
-  const [error] = await tryCatch<Error, void>(async () => navigator.clipboard.writeText(copy.text));
-
-  tell(error, copy);
 }
 
 /**
@@ -46,7 +33,9 @@ async function write(copy: ICopy): Promise<void> {
  * @returns A promise that settles once the clipboard has the text, or the user was told that it does not
  */
 export async function copyText(text: string, said: string): Promise<void> {
-  return write({ text, said });
+  const [error] = await tryCatch<Error, void>(async () => navigator.clipboard.writeText(text));
+
+  tell(error, said);
 }
 
 /**
@@ -80,9 +69,9 @@ export async function copyTextLater(read: () => Promise<TNullable<ICopy>>): Prom
   }
 
   if (error === null) {
-    tell(null, copy);
+    tell(null, copy.said);
   }
   else {
-    await write(copy);
+    await copyText(copy.text, copy.said);
   }
 }

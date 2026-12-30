@@ -8,7 +8,6 @@ import { EAccentStyle, EFloatStyle, EPawnTarget, ESetterPolicy, EVariableShape, 
 
 import { codeField, SCRIPT_FIELD } from "./helpers/code.helper.ts";
 import { layer, readSelection, setTextDraws } from "./helpers/document.helper.ts";
-import { command } from "./helpers/menu.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromDocumentMenu, recordShortcut, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
@@ -60,37 +59,11 @@ test.describe("the export to Pawn", () => {
     await expect(page.getByRole("button", { name: "Copy", exact: true })).toBeFocused();
 
     expect(await copy(page)).toBe(exportPawn(TEXTDRAWS, { target: EPawnTarget.OPEN_MP }).code);
-    await expect(toast(page, "Copied the code of 3 TextDraws for open.mp").first()).toBeVisible();
+    await expect(toast(page, "Copied the code of 3 TextDraws").first()).toBeVisible();
 
     await page.getByRole("button", { name: "SA-MP", exact: true }).click();
 
     expect(await copy(page)).toBe(exportPawn(TEXTDRAWS, { target: EPawnTarget.SAMP }).code);
-    await expect(toast(page, "Copied the code of 3 TextDraws for SA-MP").first()).toBeVisible();
-  });
-
-  test("says which server the code is for once it is copied, and copies it for the other one from there", async ({ page }) => {
-    const read = async (): Promise<string> => page.evaluate<string>("navigator.clipboard.readText()");
-
-    await command(page, "copy as pawn", /^Copy as Pawn/);
-
-    const first = toast(page, "Copied the code of 3 TextDraws for open.mp");
-
-    await expect(first).toBeVisible();
-    expect(await read()).toBe(exportPawn(TEXTDRAWS, { target: EPawnTarget.OPEN_MP }).code);
-
-    await first.getByRole("button", { name: "Copy for SA-MP" }).click();
-    await expect(toast(page, "Copied the code of 3 TextDraws for SA-MP")).toBeVisible();
-    await expect(first).toHaveCount(0);
-    expect(await read()).toBe(exportPawn(TEXTDRAWS, { target: EPawnTarget.SAMP }).code);
-
-    // The dialog has the server that was picked there, and its own message is at hand over it as well.
-    await openExport(page);
-    await expect(page.getByRole("button", { name: "SA-MP", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Copy", exact: true }).click();
-    await toast(page, "Copied the code of 3 TextDraws for SA-MP").last().getByRole("button", { name: "Copy for open.mp" }).click();
-    await expect(page.getByRole("button", { name: "open.mp", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect.poll(read).toBe(exportPawn(TEXTDRAWS, { target: EPawnTarget.OPEN_MP }).code);
-    await expect(page.getByRole("dialog", { name: "Export to Pawn" })).toBeVisible();
   });
 
   test("shows the code live as its options change, and keeps them with the project", async ({ page }) => {

@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
-import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { giveClipboard } from "../../test/clipboard.ts";
 import { EReach } from "../enums/reach.enum.ts";
@@ -53,40 +52,7 @@ describe("the code as it leaves the editor", () => {
     await copyScript();
 
     expect(clipboard.text).toBe(exportPawn(TEXTDRAWS.slice(1)).code);
-    expect(notify).toHaveBeenCalledExactlyOnceWith("Copied the code of 1 TextDraw for open.mp", expect.anything());
-  });
-
-  it("should say which server it is for, and be copied for the other one from there, which the project is for from then on", async () => {
-    const notify = vi.spyOn(toasts, "notify");
-    const { target } = useExportStore.getState().settings.pawn;
-
-    await copyScript();
-
-    expect(target).toBe("open.mp");
-    expect(notify.mock.lastCall?.[0]).toBe("Copied the code of 2 TextDraws for open.mp");
-    expect(notify.mock.lastCall?.[1]?.action?.label).toBe("Copy for SA-MP");
-
-    notify.mock.lastCall?.[1]?.action?.run();
-
-    await vi.waitFor(() => expect(notify.mock.lastCall?.[0]).toBe("Copied the code of 2 TextDraws for SA-MP"));
-    expect(clipboard.text).toBe(exportPawn(TEXTDRAWS, { target: "samp" }).code);
-    expect(useExportStore.getState().settings.pawn.target).toBe("samp");
-    expect(notify.mock.lastCall?.[1]?.action?.label).toBe("Copy for open.mp");
-  });
-
-  it("should change nothing of another project that was gone to while the message still stood there", async () => {
-    const notify = vi.spyOn(toasts, "notify");
-
-    await copyScript();
-
-    const copied = clipboard.text;
-
-    useProjectStore.setState({ id: "another" });
-    notify.mock.lastCall?.[1]?.action?.run();
-
-    expect(notify.mock.lastCall?.[0]).toBe("Another project is open now. Go back to the one you copied to have its code for SA-MP.");
-    expect(useExportStore.getState().settings.pawn.target).toBe("open.mp");
-    expect(clipboard.text).toBe(copied);
+    expect(notify).toHaveBeenCalledExactlyOnceWith("Copied the code of 1 TextDraw");
   });
 
   it("should be downloaded as a script named after the project, in the bytes its letters need", async () => {

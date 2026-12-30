@@ -127,6 +127,7 @@ function toShown(value: TShared<number>): string {
  *   What is not a number changes nothing and is said to be wrong on Enter, and a number beyond the limits stops at them.
  *   What is typed is given up when the number changes under it, as it does when something else is selected.
  *   While nothing is typed in it the field says so, and undo and redo then act on the document from it.
+ *   Entering the field selects the whole number, and so does a double click, where Firefox takes the point in it for the end of a word.
  * - Arrow keys: up and down add and take away a step, ten steps with Shift and a tenth of one with Alt.
  * - Wheel: while the field has the focus, a notch of the wheel is a step.
  *   The panel the field is in does not scroll then. Without the focus the wheel is left alone.
@@ -466,6 +467,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         onPointerEnter={onPointerEnter}
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
         onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
+        onDoubleClick={event => event.currentTarget.select()}
         onKeyDown={onKeyDown}
         onBlur={commit}
       />

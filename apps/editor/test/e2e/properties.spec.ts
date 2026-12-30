@@ -102,6 +102,15 @@ test.describe("the properties", () => {
     await expect(property(page, "Position X")).toHaveValue(String(before));
   });
 
+  test("take a number that is typed over the one a double click selects, whatever is before and after its point", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await property(page, "Letters, letter size X").dblclick();
+    await page.keyboard.type("0.75");
+    await page.keyboard.press("Enter");
+
+    expect((await readTextDraws(page))[0]!.letterSize.x).toBe(0.75);
+  });
+
   test("undo and redo a number from its own field, once what was typed is set", async ({ page }) => {
     await addTextDraw(page, "Text");
 
