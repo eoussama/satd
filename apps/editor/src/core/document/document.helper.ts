@@ -1,9 +1,10 @@
+import type { TNullable } from "@eoussama/core";
 import type { IDocument, IGroup, ITextDraw, IVector2, TMember } from "@satd/model";
 
 import type { IDuplication } from "../types/duplication.type.ts";
 
 import { toDerivedId } from "@satd/dsl";
-import { EMemberKind, listMemberTextDraws, settleGroups, toMembers, withMembers } from "@satd/model";
+import { changeInside, EMemberKind, listMemberTextDraws, settleGroups, toMembers, withMembers } from "@satd/model";
 import { DUPLICATE_OFFSET } from "../consts/document.const.ts";
 import { findFreeGroupName } from "../group/name.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
@@ -38,15 +39,29 @@ export function renameDocument(document: IDocument, name: string): IDocument {
 
 /**
  * @description
+ * Put something over what stands in a group of a document, or over everything of it
+ *
+ * @param document - The document
+ * @param group - The id of the group, or null for outside of every group
+ * @param added - What is put there: TextDraws, and the groups they come in
+ * @returns The document with it
+ */
+function putOnTop(document: IDocument, group: TNullable<string>, added: Pick<IDocument, "groups" | "textdraws">): IDocument {
+  return withMembers(document, changeInside(toMembers(document), group, inside => [...inside, ...toMembers(added)]));
+}
+
+/**
+ * @description
  * Add a TextDraw to a document, after the ones it has, so that it is the last a script creates
- * and the game draws it over the others of its scope
+ * and the game draws it over the others of its scope. One that goes into a group is over what is in that.
  *
  * @param document - The document to add to
  * @param textdraw - The TextDraw to add, with an id and a name no TextDraw of the document has
- * @returns The document with the TextDraw at its end
+ * @param group - The id of the group it goes into, or null for none, which it is unless given
+ * @returns The document with the TextDraw at its end, or at that of the group
  */
-export function addTextDraw(document: IDocument, textdraw: ITextDraw): IDocument {
-  return { ...document, textdraws: [...document.textdraws, textdraw] };
+export function addTextDraw(document: IDocument, textdraw: ITextDraw, group: TNullable<string> = null): IDocument {
+  return group === null ? { ...document, textdraws: [...document.textdraws, textdraw] } : putOnTop(document, group, { groups: [], textdraws: [textdraw] });
 }
 
 /**
@@ -79,14 +94,15 @@ function nameGroups(document: IDocument, groups: ReadonlyArray<IGroup>, toName: 
  * @description
  * Add TextDraws from elsewhere to a document, over the others of their scope and in the order they have, with the groups they are in.
  * A name is kept unless the document has it already, as it does when what was copied is put back beside it,
- * and each has the id its name gives. They are in no group of the document, but in those that come with them.
+ * and each has the id its name gives. They are in no group of the document, but in those that come with them, unless they are to go into one.
  *
  * @param document - The document
  * @param textdraws - The TextDraws, where they go
  * @param groups - The groups they are in, one before those in it, none unless given
- * @returns The document with them, the id each was given, in the order they were given in, and the ids of the groups that are in no other
+ * @param into - The id of the group of the document they go into, or null for none, which it is unless given
+ * @returns The document with them, the id each was given, in the order they were given in, and the ids of the groups that are in no other of those that came with them
  */
-export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<ITextDraw>, groups: ReadonlyArray<IGroup> = []): readonly [document: IDocument, ids: ReadonlyArray<string>, groups: ReadonlyArray<string>] {
+export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<ITextDraw>, groups: ReadonlyArray<IGroup> = [], into: TNullable<string> = null): readonly [document: IDocument, ids: ReadonlyArray<string>, groups: ReadonlyArray<string>] {
   const names = new Set(document.textdraws.map(textdraw => textdraw.name));
   const ids = listIds(document);
   const skips = new Map<string, number>();
@@ -100,7 +116,7 @@ export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<IT
 
     return { ...textdraw, id, name, group: textdraw.group === null ? null : named.get(textdraw.group)?.id ?? null };
   });
-  const next = settleGroups({ ...document, textdraws: [...document.textdraws, ...added], groups: [...document.groups, ...named.values()] });
+  const next = putOnTop(document, into, { textdraws: added, groups: [...named.values()] });
 
   return [next, added.map(textdraw => textdraw.id), [...named.values()].filter(group => group.group === null).map(group => group.id)];
 }

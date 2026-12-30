@@ -13,6 +13,7 @@ import { KINDS } from "../consts/kind.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
 import { forgetTraces } from "../document/trace.helper.ts";
+import { readEntered } from "../group/entered.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { createNewTextDraw, moveTextDraw } from "../textdraw/textdraw.helper.ts";
@@ -42,7 +43,7 @@ function getMiddle(textdraw: ITextDraw, layout: IScreenLayout): IVector2 {
  * Add a TextDraw of a kind to the document, in the middle of what the camera shows, as one step, and select it.
  * One that is added from the menu of the canvas goes where the menu was opened.
  * It never lies right on one that is there: each that is added without looking elsewhere is a little down and to the right.
- * It is made for whom the settings have new TextDraws made for: the server, or each player.
+ * It is made for whom the settings have new TextDraws made for: the server, or each player. It goes into the group that was gone into, over what is in there.
  * A tool that is taken up to draw is put down with that.
  *
  * @param kind - The kind of TextDraw to add
@@ -58,10 +59,11 @@ export function addNewTextDraw(kind: TTextDrawKind, dress: TTextDrawEdit = dress
   const { textdraws } = history.present.state;
   const textdraw = dress(createNewTextDraw(history.present.state, layout, kind, center, scope));
   const offset = findFreeOffset(textdraws.map(other => getMiddle(other, layout)), [getMiddle(textdraw, layout)], 0);
+  const group = readEntered();
 
   take(null);
   forgetTraces([textdraw.id]);
-  change(`Add ${KINDS[kind].title.toLowerCase()}`, document => addTextDraw(document, moveTextDraw(textdraw, offset)), null, [textdraw.id]);
+  change(`Add ${KINDS[kind].title.toLowerCase()}`, document => addTextDraw(document, moveTextDraw(textdraw, offset), group), null, [textdraw.id]);
 }
 
 /**
