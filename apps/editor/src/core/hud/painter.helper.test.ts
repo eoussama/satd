@@ -41,7 +41,10 @@ describe("what the HUD is painted with", () => {
     TEST_SERVICE.current = { textures, keep: vi.fn(async () => null) } as unknown as IGameService;
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(document, "fonts");
+  });
 
   it("should be stand-ins alone while no game is known, which asks nothing of it", async () => {
     const kit = await getHudKit();
@@ -76,6 +79,31 @@ describe("what the HUD is painted with", () => {
 
     expect(kit.weapon).toEqual({ icon: "hud:fist", ammunition: null });
     expect(kit.data).toBe(HUD_FONT_DATA);
+  });
+
+  it("should wait for the font its stand-ins are written in, and go without one that does not come", async () => {
+    let arrive: () => void = () => {};
+    let isReady = false;
+    const load = vi.fn(async (): Promise<void> => new Promise((resolve) => {
+      arrive = resolve;
+    }));
+
+    Object.defineProperty(document, "fonts", { value: { load }, configurable: true });
+    knowGame([], true);
+    void getHudKit().then(() => {
+      isReady = true;
+    });
+    await vi.waitFor(() => expect(load).toHaveBeenCalledWith(expect.stringMatching(/^800 16px /)));
+
+    expect(isReady).toBe(false);
+
+    arrive();
+    await vi.waitFor(() => expect(isReady).toBe(true));
+
+    load.mockRejectedValueOnce(new Error("There is no network."));
+    knowGame([], true);
+
+    expect((await getHudKit()).weapon).toBeDefined();
   });
 
   it("should be stand-ins for a game that cannot be read", async () => {
