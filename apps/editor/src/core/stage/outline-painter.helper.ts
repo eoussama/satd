@@ -16,6 +16,7 @@ import { EBackground } from "../enums/background.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
+import { isTouching } from "../move/snapping.helper.ts";
 import { getLayoutBounds, toPaintedRect, toRect } from "../textdraw/bounds.helper.ts";
 import { getTextExtent } from "../textdraw/extent.helper.ts";
 import { labelScreen } from "../view/screen.helper.ts";
@@ -619,8 +620,9 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
    * @param context - The context to draw on
    * @param locate - Tells where a rectangle of the world lies on the canvas, in whole device pixels
    * @param line - How thick the lines are, in device pixels
+   * @param isDrawn - Tells whether a TextDraw is drawn, by its place among those that show
    */
-  const shade = (context: CanvasRenderingContext2D, locate: (rect: IRect) => IRect, line: number): void => {
+  const shade = (context: CanvasRenderingContext2D, locate: (rect: IRect) => IRect, line: number, isDrawn: (index: number) => boolean): void => {
     const add = (rect: IRect): void => {
       context.rect(rect.x + line / 2, rect.y + line / 2, Math.max(rect.width - line, 0), Math.max(rect.height - line, 0));
     };
@@ -630,7 +632,11 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
     context.lineWidth = line * 3;
     context.beginPath();
 
-    for (const outline of shown) {
+    for (const [index, outline] of shown.entries()) {
+      if (!isDrawn(index)) {
+        continue;
+      }
+
       if (outline.frame !== null) {
         const rect = locate(outline.frame);
 
@@ -706,7 +712,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
        */
       const draw = (colors: IOutlineColors, isShaded: boolean, isDrawn: (index: number) => boolean = () => true): void => {
         if (isShaded) {
-          shade(context, locate, line);
+          shade(context, locate, line, isDrawn);
         }
 
         const lines = isShaded ? colors.text : colors.outline;
@@ -880,20 +886,35 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       };
 
       // Black alone is sure to be dark. Anything else, and what the game view painted, may be as light as the lines are.
-      const isShaded = frame.mode === EViewMode.GAME || frame.background.kind !== EBackground.BLACK || frame.hud.some(image => !image.isOver);
+      const isShaded = frame.mode === EViewMode.GAME || frame.background.kind !== EBackground.BLACK;
       const inner = { outline: theme.outline, name: theme.name, text: theme.text };
       const outer = { outline: theme.outerOutline, name: theme.outerOutline, text: theme.outerText };
 
+      // The HUD over black is light in a few places. Only what lies over one of its parts is shaded for it, its name included,
+      // so that a screen full of TextDraws is drawn as fast with the HUD as without.
+      const parts = isShaded ? [] : frame.hud.filter(image => !image.isOver).map(image => worldToDevicePixelRect(camera, ratio, image.rect));
+      const lit = parts.length === 0 ? [] : places.map(({ x, y, width, height }) => parts.some(part => isTouching(part, { x, y: y - label, width, height: height + label })));
+
+      const drawInner = (): void => {
+        if (lit.includes(true)) {
+          draw(inner, false, index => lit[index] !== true);
+          draw(inner, true, index => lit[index] === true);
+        }
+        else {
+          draw(inner, isShaded);
+        }
+      };
+
       // Nothing tells the two sides of the edge apart where nothing lies beyond it, or where what surrounds the screen is as dark as it is.
       if (!beyond.includes(true) || (inner.outline === outer.outline && inner.text === outer.text)) {
-        draw(inner, isShaded);
+        drawInner();
 
         return;
       }
 
       // What crosses the edge of the screen is drawn on both sides of it, each time with the colors that are seen there.
       clip(context, [board]);
-      draw(inner, isShaded);
+      drawInner();
       context.restore();
       clip(context, [{ x: 0, y: 0, ...pixels }, board]);
       draw(outer, false, index => beyond[index] === true);

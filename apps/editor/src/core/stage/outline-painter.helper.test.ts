@@ -3,6 +3,7 @@ import type { ITextDraw } from "@satd/model";
 import type { IContextCall } from "../../test/context.ts";
 import type { IContentFrame } from "../types/frame.type.ts";
 
+import { EHudPart } from "@satd/hud";
 import { createDocument, createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
@@ -231,6 +232,16 @@ describe("the outline painter", () => {
 
       expect(isShaded({ mode: EViewMode.GAME })).toBe(true);
       expect(isShaded({})).toBe(false);
+    });
+
+    it("should do so over black for what lies over the HUD alone, and not for what the chat lies over", () => {
+      const far = createTextDraw({ ...SPRITE, id: "b", name: "Far", position: { x: 400, y: 300 } });
+      const image = document.createElement("canvas");
+      const listShaded = (isOver: boolean): Array<unknown> => paint(frame([SPRITE, far], { hud: [{ part: isOver ? EHudPart.CHAT : EHudPart.MAP, isOver, rect: { x: 90, y: 90, width: 40, height: 40 }, image }] })).filter(call => call.method === "strokeText").map(call => call.args[0]);
+
+      expect(listShaded(false)).toContain("Logo");
+      expect(listShaded(false)).not.toContain("Far");
+      expect(listShaded(true)).toEqual([]);
     });
   });
 
