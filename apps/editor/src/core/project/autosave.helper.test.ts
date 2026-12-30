@@ -549,6 +549,22 @@ describe("keeping the project in the browser", () => {
       expect(parseAsideProject(JSON.parse(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`) ?? "null"))?.record.count).toBe(2);
     });
 
+    it("should put it aside where the browser takes the focus from nothing any more, as Safari does on a page it puts away", () => {
+      const input = document.createElement("input");
+      const heard: Array<string> = [];
+
+      input.addEventListener("blur", () => heard.push("blur"));
+      document.body.addEventListener("focusout", () => add("typed"), { once: true });
+      document.body.append(input);
+      input.focus();
+      vi.spyOn(input, "blur").mockImplementation(() => {});
+      window.dispatchEvent(new Event("pagehide"));
+      input.remove();
+
+      expect(heard).toEqual(["blur"]);
+      expect(parseAsideProject(JSON.parse(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`) ?? "null"))?.record.count).toBe(2);
+    });
+
     it("should let go of what was put aside once the database has it", async () => {
       add("b");
       window.dispatchEvent(new Event("pagehide"));

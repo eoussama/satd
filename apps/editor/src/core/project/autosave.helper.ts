@@ -356,8 +356,16 @@ const FIELD = "input, textarea, [contenteditable='true']";
  * So it is with a field that waits under the command menu. Anything else that has the focus keeps it.
  */
 export function leaveField(): void {
-  if (document.activeElement instanceof HTMLElement && document.activeElement.matches(FIELD)) {
-    document.activeElement.blur();
+  const field = document.activeElement;
+
+  if (field instanceof HTMLElement && field.matches(FIELD)) {
+    field.blur();
+
+    // Safari takes the focus from nothing on a page it is putting away for the back button. The field is told that it is left all the same.
+    if (document.activeElement === field) {
+      field.dispatchEvent(new FocusEvent("blur"));
+      field.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    }
   }
 
   releaseField();
