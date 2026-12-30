@@ -167,6 +167,13 @@ describe("taking prefabs in from elsewhere", () => {
     expect(fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.get("p1")).toEqual(odd);
   });
 
+  it("should never take the place of a project that has the id", async () => {
+    const [id] = await importPrefabs([{ ...BUTTON, id: "one" }], "button.tdp");
+
+    expect(id).not.toBe("one");
+    expect((await readProject("one"))[1]?.project.document.name).toBe("one");
+  });
+
   it("should say what is wrong with a text, and that the storage is full", async () => {
     await importPrefabText("{}", "x.tdp");
     expect(toasts.at(-1)?.description).toBe("No prefab was taken from x.tdp. There are no SATD prefabs in it.");
