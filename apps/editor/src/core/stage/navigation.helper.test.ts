@@ -5,6 +5,7 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
+import { isFromPointer } from "../utils/menu.ts";
 import { attachNavigation } from "./navigation.helper.ts";
 
 
@@ -230,6 +231,20 @@ describe("the navigation of the stage", () => {
 
       expect(pinch.defaultPrevented).toBe(false);
       expect(wheel({ deltaY: -30, ctrlKey: true }, document.body).defaultPrevented).toBe(false);
+    });
+  });
+
+  describe("a menu", () => {
+    it("should be told from one a key asks for by where a button went down, for as long as the stage is navigated", () => {
+      const asked = new MouseEvent("contextmenu", { button: 2, clientX: 264, clientY: 874 });
+
+      pointer("pointerdown", 600, 400, { button: 2 });
+
+      expect(isFromPointer(asked)).toBe(false);
+
+      detach();
+
+      expect(isFromPointer(asked)).toBe(true);
     });
   });
 
