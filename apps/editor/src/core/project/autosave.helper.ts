@@ -276,7 +276,7 @@ async function write(id: string): Promise<void> {
     return;
   }
 
-  noteKept(summary, mark);
+  noteKept(summary, mark, project.editor.prefab);
 
   // What was put aside as the window was left is in the database now, and need not wait for the editor to open again.
   if (aside.delete(id)) {
@@ -396,8 +396,11 @@ function putAside(): void {
  */
 function followTabs(): void {
   for (const id of listLoaded()) {
-    if (id !== readOn() && !others.has(id) && findWork(id)?.project.status !== ESaveStatus.FAILED && hasUnkeptChanges(id)) {
-      others.set(id, setTimeout(() => void keepProject(id), wait));
+    const project = id === readOn() ? undefined : findWork(id)?.project;
+
+    if (project !== undefined && !others.has(id) && project.status !== ESaveStatus.FAILED && hasUnkeptChanges(id)) {
+      // The copies of a prefab are there to be seen as soon as it is left.
+      others.set(id, setTimeout(() => void keepProject(id), project.prefab === null ? wait : 0));
     }
   }
 }

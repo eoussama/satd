@@ -1,7 +1,9 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { IKnownPrefab } from "../types/prefab.type.ts";
 import type { ITab } from "../types/tab.type.ts";
 
+import { isDefined } from "@eoussama/core";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useNoticeStore } from "../../state/notice.state.ts";
@@ -12,6 +14,8 @@ import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { followGame } from "../game/game.helper.ts";
+import { toPrefabProject } from "../prefab/library.helper.ts";
+import { readPrefabs } from "../prefab/own.helper.ts";
 import { watchDatabase } from "../storage/database.helper.ts";
 import { countProjects, listProjects, writeProject } from "../storage/projects.helper.ts";
 import { keepTabs } from "../tabs/record.helper.ts";
@@ -29,21 +33,30 @@ import { keepTie } from "./tie.helper.ts";
 
 /**
  * @description
- * Keep what this window has of a project again, in a browser whose storage was cleared: the project as it is here, and what ties it to its file
+ * Keep what this window has of a project again, in a browser whose storage was cleared: the project as it is here, and what ties it to its file.
+ * Of a prefab that is not open the window has what is in it.
  *
  * @param id - The id of the project
+ * @param prefab - The prefab it is, or undefined for a project that is none
  * @returns A promise that settles with whether the project was kept
  */
-async function keepAgain(id: string): Promise<boolean> {
+async function keepAgain(id: string, prefab: IKnownPrefab | undefined): Promise<boolean> {
   const work = findAnyWork(id);
 
   if (work === null) {
-    return false;
+    const [, summary] = prefab === undefined ? [] : await writeProject(id, toPrefabProject(prefab), Date.now());
+
+    if (isDefined(summary)) {
+      useProjectStore.getState().keep(summary, null);
+    }
+
+    return isDefined(summary);
   }
 
   const { file } = work.project;
   const mark = readProjectMark(work);
-  const [error, summary] = await writeProject(id, snapshotProject(id === useProjectStore.getState().id ? null : work), Date.now());
+  const project = snapshotProject(id === useProjectStore.getState().id ? null : work);
+  const [error, summary] = await writeProject(id, project, Date.now());
 
   if (error !== null) {
     announceUnkept(error.failure, id);
@@ -53,7 +66,7 @@ async function keepAgain(id: string): Promise<boolean> {
 
   const { closed, shelve } = useTabsStore.getState();
 
-  noteKept(summary, mark);
+  noteKept(summary, mark, project.editor.prefab);
   shelve(closed.map(tab => tab.id === id ? { ...tab, keptAt: summary.updatedAt } : tab));
   if (file !== null) {
     await keepTie(id, file);
@@ -105,7 +118,9 @@ async function look(): Promise<void> {
     return;
   }
 
-  const again = gone.filter(project => findAnyWork(project.id) !== null);
+  // What is in the prefabs is known whether they are open or not. The store forgets them with the list.
+  const prefabs = readPrefabs();
+  const again = gone.filter(project => findAnyWork(project.id) !== null || prefabs.has(project.id));
   const names = gone.filter(project => !again.includes(project)).map(project => project.name);
   const lost = [
     ...(names.length === 0 ? [] : [`${names.length === 1 ? "the project" : "the projects"} ${joinNames(names)}`]),
@@ -119,8 +134,8 @@ async function look(): Promise<void> {
   list([...projects, ...others.filter(project => !ids.has(project.id))]);
 
   for (const { id } of again) {
-    if (await keepAgain(id)) {
-      kept.push(findAnyWork(id)?.document.history.present.state.name ?? "");
+    if (await keepAgain(id, prefabs.get(id))) {
+      kept.push(findAnyWork(id)?.document.history.present.state.name ?? prefabs.get(id)?.document.name ?? "");
     }
   }
 

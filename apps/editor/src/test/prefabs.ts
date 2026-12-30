@@ -1,5 +1,6 @@
 import type { IDocument, ITextDraw } from "@satd/model";
-import type { IPrefab } from "@satd/prefab";
+
+import type { IKnownPrefab } from "../core/types/prefab.type.ts";
 
 import { createTextDraw } from "@satd/model";
 import { createCopyContent, createPrefab, shiftCopies } from "@satd/prefab";
@@ -19,11 +20,11 @@ import { nest } from "./groups.ts";
  * @param name - What it is called
  * @returns The prefab, which nobody knows of yet
  */
-export function makePrefab(id: string = "p1", name: string = "Button"): IPrefab {
+export function makePrefab(id: string = "p1", name: string = "Button"): IKnownPrefab {
   const document = nest({ button: ["back", "label", { art: ["icon"] }] });
   const label = createTextDraw({ id: "label", name: "label", text: "Button", group: "button", position: { x: 110, y: 104 }, textSize: { x: 190, y: 10 } });
 
-  return createPrefab({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "label" ? label : textdraw) }, "button", { id, name, now: 1000 });
+  return { ...createPrefab({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "label" ? label : textdraw) }, "button", { id, name, now: 1000 }), customs: [] };
 }
 
 /**
@@ -32,7 +33,7 @@ export function makePrefab(id: string = "p1", name: string = "Button"): IPrefab 
  *
  * @param prefabs - The prefabs
  */
-export function knowPrefabs(...prefabs: ReadonlyArray<IPrefab>): void {
+export function knowPrefabs(...prefabs: ReadonlyArray<IKnownPrefab>): void {
   prefabs.forEach(prefab => usePrefabStore.getState().put(prefab));
 }
 
@@ -45,7 +46,7 @@ export function knowPrefabs(...prefabs: ReadonlyArray<IPrefab>): void {
  * @param offsets - How far across each copy stands from where the prefab does
  * @returns The document
  */
-export function editCopies(document: IDocument, prefab: IPrefab, ...offsets: ReadonlyArray<number>): IDocument {
+export function editCopies(document: IDocument, prefab: IKnownPrefab, ...offsets: ReadonlyArray<number>): IDocument {
   const { groups, textdraws } = createCopyContent(prefab);
   const copied = offsets.reduce((next, x) => insertTextDraws(next, textdraws.map(textdraw => shiftTextDraw(textdraw, { x, y: 0 })), shiftCopies(groups, { x, y: 0 }))[0], document);
 
@@ -63,7 +64,7 @@ export function editCopies(document: IDocument, prefab: IPrefab, ...offsets: Rea
  * @param change - What is other about it
  * @returns The prefab
  */
-export function revisePrefab(prefab: IPrefab, id: string, change: Partial<ITextDraw>): IPrefab {
+export function revisePrefab(prefab: IKnownPrefab, id: string, change: Partial<ITextDraw>): IKnownPrefab {
   const version = prefab.version + 1000;
 
   return { ...prefab, version, shaped: version, document: { ...prefab.document, textdraws: prefab.document.textdraws.map(textdraw => textdraw.id === id ? { ...textdraw, ...change } : textdraw) } };
