@@ -1,0 +1,184 @@
+import type { TNullable } from "@eoussama/core";
+import type { ICopy, IDocument } from "@satd/model";
+import type { TCopyChanged } from "@satd/prefab";
+
+import type { IKnownPrefab, IMeantCopy } from "../types/prefab.type.ts";
+import type { IDocumentState } from "../types/state/document-state.type.ts";
+
+import { EMemberKind, readHolders } from "@satd/model";
+import { ECopyChange, isBehind, listChanges, makeUnique, putBack } from "@satd/prefab";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { forgetTraces } from "../document/trace.helper.ts";
+import { getSelectedUnits } from "../group/unit.helper.ts";
+import { switchProject } from "../project/manage.helper.ts";
+import { findPrefab, listNew, updateHere } from "./follow.helper.ts";
+import { followIn } from "./naming.helper.ts";
+import { isPlaceable } from "./own.helper.ts";
+import { createScaler } from "./scale.helper.ts";
+
+
+
+/**
+ * @description
+ * What the step is called that puts back what was changed on a copy
+ */
+const PUT_BACK_LABEL = "Put back";
+
+/**
+ * @description
+ * What the step is called that has a copy follow nothing anymore
+ */
+const UNIQUE_LABEL = "Make unique";
+
+/**
+ * @description
+ * List the copies of prefabs that are meant by what is selected: each that is selected as one, with all of it,
+ * and the nearest one around anything else that is selected, with those parts of it alone
+ *
+ * @param state - The document and what is selected in it, as they are now unless given
+ * @returns The copies, each once. One of a prefab that this browser does not have is a plain group, and none of them.
+ */
+export function readCopies(state: Pick<IDocumentState, "history" | "selectedGroups" | "selection"> = useDocumentStore.getState()): ReadonlyArray<IMeantCopy> {
+  const { groups, textdraws } = state.history.present.state;
+  const found = new Map<string, IMeantCopy>();
+
+  if (!groups.some(({ copy }) => copy !== undefined)) {
+    return [];
+  }
+
+  const known = new Map(groups.map(group => [group.id, group]));
+  const drawn = new Map(textdraws.map(textdraw => [textdraw.id, textdraw]));
+  const holders = readHolders(groups);
+
+  for (const unit of getSelectedUnits(state)) {
+    const member = unit.kind === EMemberKind.GROUP ? known.get(unit.id) : drawn.get(unit.id);
+    const isWhole = unit.kind === EMemberKind.GROUP && findPrefab(known.get(unit.id)?.copy) !== null;
+    const id = isWhole ? unit.id : holders.get(member?.group ?? "") ?? "";
+    const { copy, name = "" } = known.get(id) ?? {};
+    const prefab = findPrefab(copy);
+    const { parts = new Set<string>() } = found.get(id) ?? {};
+
+    if (copy !== undefined && prefab !== null && (isWhole || member?.part !== undefined)) {
+      found.set(id, { id, name, copy, prefab, parts: isWhole || parts === null ? null : new Set([...parts, ...listPartsIn(state.history.present.state, unit.id, member?.part)]) });
+    }
+  }
+
+  return [...found.values()];
+}
+
+/**
+ * @description
+ * List the parts of a prefab a part of a copy stands for: itself, and what is in it when it is a group
+ *
+ * @param document - The document
+ * @param id - The id of the TextDraw or the group
+ * @param part - What it is in the prefab
+ * @returns The ids those have in the prefab
+ */
+function listPartsIn(document: IDocument, id: string, part: string | undefined): Array<string> {
+  const inside = [...document.groups, ...document.textdraws].filter(({ group }) => group === id);
+  const isGroup = document.groups.some(group => group.id === id);
+
+  return [...part === undefined ? [] : [part], ...isGroup ? inside.flatMap(member => listPartsIn(document, member.id, member.part)) : []];
+}
+
+/**
+ * @description
+ * Tell which prefab the copies that are meant are of
+ *
+ * @returns The prefab, or null when none is meant, or copies of several are
+ */
+export function readOriginal(): TNullable<IKnownPrefab> {
+  const [first, ...others] = new Set(readCopies().map(({ prefab }) => prefab));
+
+  return first === undefined || others.length > 0 ? null : first;
+}
+
+/**
+ * @description
+ * Open the prefab the copies that are meant are of, alone on a tab of its own
+ *
+ * @returns A promise that settles with whether it shows
+ */
+export async function editOriginal(): Promise<boolean> {
+  const prefab = readOriginal();
+
+  return prefab !== null && switchProject(prefab.id);
+}
+
+/**
+ * @description
+ * List what was changed on a copy, of the parts of it that are meant
+ *
+ * @param document - The document
+ * @param meant - The copy
+ * @returns The changes. What is of the copy as a whole is only among them when all of it is meant.
+ */
+export function listMeantChanges(document: IDocument, meant: IMeantCopy): ReadonlyArray<TCopyChanged> {
+  const { id, parts } = meant;
+
+  return listChanges(document, id).filter(change => parts === null || (change.kind === ECopyChange.FIELD && parts.has(change.part)));
+}
+
+/**
+ * @description
+ * Tell which of the copies that are meant are behind their prefab
+ *
+ * @returns The copies. None is in a prefab that is edited and that theirs holds by now, which it could not follow.
+ */
+export function listMeantBehind(): ReadonlyArray<IMeantCopy> {
+  return readCopies().filter(({ copy, prefab }) => isBehind(copy, prefab) && isPlaceable(prefab.id));
+}
+
+/**
+ * @description
+ * Bring the copies that are meant up to date with their prefabs, as one step
+ */
+export function updateMeant(): void {
+  const meant = listMeantBehind();
+  const ids = new Set(meant.map(({ id }) => id));
+
+  updateHere([...new Set(meant.map(({ prefab }) => prefab))], (_: ICopy, id) => ids.has(id));
+}
+
+/**
+ * @description
+ * Put back what was changed on copies, as one step: it is as the prefab has it again, and follows it
+ *
+ * @param changed - The copies, each with what is put back
+ */
+export function putBackOn(changed: ReadonlyArray<readonly [meant: IMeantCopy, changes: ReadonlyArray<TCopyChanged>]>): void {
+  const { change, history, selection } = useDocumentStore.getState();
+  const { state } = history.present;
+  const scale = createScaler(useGameStore.getState().data, useViewStore.getState().screen);
+  const next = changed.reduce((document, [{ id, prefab }, changes]) => putBack(document, id, prefab, followIn(document, scale), changes), state);
+
+  forgetTraces(listNew(state, next));
+  change(PUT_BACK_LABEL, () => next, null, selection);
+}
+
+/**
+ * @description
+ * List the copies that are meant on which something can be put back, with all that can: a copy that is behind is brought up to date first,
+ * as what it had is not there to be put back to
+ *
+ * @returns The copies, each with what was changed
+ */
+export function listMeantOwn(): ReadonlyArray<readonly [meant: IMeantCopy, changes: ReadonlyArray<TCopyChanged>]> {
+  const { state } = useDocumentStore.getState().history.present;
+
+  return readCopies().filter(({ copy, prefab }) => !isBehind(copy, prefab)).map(meant => [meant, listMeantChanges(state, meant)] as const).filter(([, changes]) => changes.length > 0);
+}
+
+/**
+ * @description
+ * Turn the copies that are meant into plain groups that follow nothing, as one step. Nothing that is drawn changes.
+ */
+export function makeMeantUnique(): void {
+  const { change, selection } = useDocumentStore.getState();
+  const ids = readCopies().map(({ id }) => id);
+
+  change(UNIQUE_LABEL, document => makeUnique(document, ids), null, selection);
+}

@@ -16,6 +16,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { KINDS } from "../consts/kind.const.ts";
 import { DRAG_SLOP } from "../consts/stage.const.ts";
+import { DRAW_CURSOR } from "../consts/tool.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { forgetTraces } from "../document/trace.helper.ts";
 import { EDragKind } from "../enums/drag-kind.enum.ts";
@@ -88,12 +89,6 @@ interface IDrawing {
    */
   readonly lines: ReadonlyArray<ISnapLine>;
 }
-
-/**
- * @description
- * The cursor of the stage while a tool is taken up that draws, as CSS names it
- */
-export const DRAW_CURSOR = "crosshair";
 
 /**
  * @description

@@ -1,0 +1,72 @@
+import type { FocusEvent, JSX, KeyboardEvent } from "react";
+
+import type { IPrefabNameProps } from "../../../core/types/props/prefab-name.props.type.ts";
+
+import { useRef } from "react";
+import { renamePrefab } from "../../../core/prefab/manage.helper.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
+import { Input } from "../../ui/input.tsx";
+
+
+
+/**
+ * @description
+ * The field a prefab is given another name with, in the place of its name. Enter and leaving it give the name, and Escape keeps the one it has,
+ * as an empty one does.
+ *
+ * @param props - The prefab name props
+ * @returns The rendered field
+ */
+function PrefabName(props: IPrefabNameProps): JSX.Element {
+  const { id, name, onClose } = props;
+  const isDoneRef = useRef(false);
+
+  /**
+   * @description
+   * Give the name that was typed, or keep the one there is, once
+   *
+   * @param typed - What was typed, or an empty text to keep the name
+   */
+  const close = (typed: string): void => {
+    if (!isDoneRef.current) {
+      isDoneRef.current = true;
+      void renamePrefab(id, typed);
+      onClose();
+    }
+  };
+
+  /**
+   * @description
+   * Take the name on Enter and give up on Escape, and keep every key from what the field is in
+   *
+   * @param event - The key press
+   */
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    event.stopPropagation();
+
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
+
+    if (isFieldEnter(event) || event.key === "Escape") {
+      event.preventDefault();
+      close(event.key === "Escape" ? "" : event.currentTarget.value);
+    }
+  };
+
+  return (
+    <Input
+      autoFocus
+      aria-label="Prefab name"
+      spellCheck={false}
+      autoComplete="off"
+      defaultValue={name}
+      className="h-6 px-1.5 text-xs"
+      onFocus={(event: FocusEvent<HTMLInputElement>) => event.currentTarget.select()}
+      onBlur={(event: FocusEvent<HTMLInputElement>) => close(event.currentTarget.value)}
+      onKeyDown={onKeyDown}
+    />
+  );
+}
+
+export default PrefabName;
