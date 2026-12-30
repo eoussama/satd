@@ -18,7 +18,7 @@ import { changeFrame } from "../group/frame.helper.ts";
 import { changeSelection } from "../properties/edit.helper.ts";
 import { createMoveDrag } from "../tool/move-drag.helper.ts";
 import { createScaleDrag } from "../tool/scale-drag.helper.ts";
-import { isPlaceable } from "./own.helper.ts";
+import { explainUnplaceable, isPlaceable } from "./own.helper.ts";
 
 
 
@@ -196,6 +196,7 @@ describe("a copy in a prefab that is edited", () => {
     expect(isPlaceable("p1")).toBe(false);
     expect(isPlaceable("p2")).toBe(false);
     expect(isPlaceable("p3")).toBe(true);
+    expect(["p1", "p2", "p3"].map(explainUnplaceable)).toEqual(["Cannot be in itself", "Holds this prefab", null]);
 
     useProjectStore.setState({ prefab: null });
 

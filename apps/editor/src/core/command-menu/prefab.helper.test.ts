@@ -57,7 +57,7 @@ describe("the prefabs in the command menu", () => {
   it("should say why one cannot be put into itself", () => {
     useProjectStore.setState({ id: "p1", prefab: { version: 1, shaped: 1, origin: { x: 0, y: 0 } } });
 
-    expect(listPrefabItems().find(({ id }) => id === "prefab:p1")?.problem).toBe("A prefab cannot be in itself");
+    expect(listPrefabItems().find(({ id }) => id === "prefab:p1")?.problem).toBe("Cannot be in itself");
     expect(listPrefabItems().find(({ id }) => id === "prefab:edit:p1")?.problem).toBe("It is open");
   });
 

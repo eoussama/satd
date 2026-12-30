@@ -9,7 +9,7 @@ import { getGroupPreview } from "../../../core/layers/preview.helper.ts";
 import { editPrefab } from "../../../core/prefab/copies.helper.ts";
 import { copyPrefab, savePrefab } from "../../../core/prefab/file.helper.ts";
 import { removePrefab } from "../../../core/prefab/manage.helper.ts";
-import { isPlaceable } from "../../../core/prefab/own.helper.ts";
+import { explainUnplaceable } from "../../../core/prefab/own.helper.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
 import { usePrefabPicture } from "../../../hooks/prefab-picture.hook.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
@@ -35,8 +35,9 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
   const canvasRef = usePrefabPicture(prefab);
   const menuRef = useRef<HTMLButtonElement>(null);
   const [isRenaming, setIsRenaming] = useState(false);
-  const placeable = useProjectStore(() => isPlaceable(id));
-  const count = placeable ? getGroupPreview(textdraws.length) : "Cannot be in itself";
+  const problem = useProjectStore(() => explainUnplaceable(id));
+  const placeable = problem === null;
+  const count = problem ?? getGroupPreview(textdraws.length);
 
   /**
    * @description

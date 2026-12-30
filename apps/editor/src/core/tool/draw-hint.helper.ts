@@ -7,7 +7,7 @@ import { KINDS } from "../consts/kind.const.ts";
 import { DRAW_TOOLS } from "../consts/tool.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EToolKind } from "../enums/tool-kind.enum.ts";
-import { isPlaceable } from "../prefab/own.helper.ts";
+import { explainUnplaceable } from "../prefab/own.helper.ts";
 import { readPickedPrefab } from "../prefab/pick.helper.ts";
 import { getKeymap } from "../shortcuts/keymap.helper.ts";
 import { getPlatform } from "../utils/platform.ts";
@@ -30,11 +30,12 @@ export function describeDrawTool(kind: TToolKind, shortcuts = useSettingsStore.g
   const key = formatCommandShortcut(keymap, ECommand.EDIT_CONTENT, getPlatform());
   const command = DRAW_TOOLS.find(tool => tool.kind === kind)?.command;
   const prefab = kind === EToolKind.PREFAB ? readPickedPrefab() : null;
+  const problem = prefab === null ? null : explainUnplaceable(prefab.id);
   const again = command === undefined || !hasPicker(kind) ? null : formatCommandShortcut(keymap, command, getPlatform());
 
   // On the tab of a prefab there may be no other one that can be put there.
-  if (prefab !== null && !isPlaceable(prefab.id)) {
-    return { drag: `${prefab.document.name} cannot be put here`, click: "A prefab cannot be in itself", key: null, pick: null };
+  if (prefab !== null && problem !== null) {
+    return { drag: `${prefab.document.name} cannot be put here`, click: `It ${problem.toLowerCase()}`, key: null, pick: null };
   }
 
   return {
