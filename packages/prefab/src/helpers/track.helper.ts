@@ -93,19 +93,18 @@ function describePlace(groups: ReadonlyMap<string, IGroup>, textdraw: ITextDraw)
 
 /**
  * @description
- * Check if the parts of a copy were put in another order or into other groups
+ * Make what checks if the parts of a copy were put in another order or into other groups. It reads the documents once, however many copies there are.
  *
  * @param before - The document before
  * @param after - The document after
- * @param pairs - The TextDraws of the copy that are in both, in the order of the document after
- * @returns True if they were, false otherwise
+ * @returns Tells of the TextDraws of a copy that are in both, in the order of the document after, whether they were
  */
-function isRearranged(before: IDocument, after: IDocument, pairs: ReadonlyArray<TPair>): boolean {
+function createArrangement(before: IDocument, after: IDocument): (pairs: ReadonlyArray<TPair>) => boolean {
   const read = ({ groups }: IDocument): ReadonlyMap<string, IGroup> => new Map(groups.map(group => [group.id, group]));
   const [old, now] = [read(before), read(after)];
   const places = new Map(before.textdraws.map(({ id }, index) => [id, index]));
 
-  return pairs.some(([textdraw, moved], index) => {
+  return pairs => pairs.some(([textdraw, moved], index) => {
     const last = pairs[index - 1]?.[0];
 
     return (last !== undefined && (places.get(last.id) ?? 0) > (places.get(textdraw.id) ?? 0)) || describePlace(old, textdraw) !== describePlace(now, moved);
@@ -198,6 +197,7 @@ export function trackCopies(before: IDocument, after: IDocument): IDocument {
   const changed = new Map<string, ReadonlyArray<TOwnField>>();
   const copies = new Map<string, ICopy>();
   const gone = new Map<string, Array<string>>();
+  const isRearranged = isMoved ? createArrangement(before, after) : () => false;
 
   if (isMoved) {
     const olds = readHolders(before.groups);
@@ -206,7 +206,10 @@ export function trackCopies(before: IDocument, after: IDocument): IDocument {
       const holder = olds.get(group ?? "");
 
       if (holder !== undefined && part !== undefined) {
-        gone.set(holder, [...gone.get(holder) ?? [], part]);
+        const known = gone.get(holder) ?? [];
+
+        known.push(part);
+        gone.set(holder, known);
       }
     }
   }
@@ -227,7 +230,7 @@ export function trackCopies(before: IDocument, after: IDocument): IDocument {
 
     const missing = isMoved ? (gone.get(from) ?? []).filter(part => !parts.has(part) && !copy.without.includes(part)) : [];
     const without = copy.without.some(part => parts.has(part)) || missing.length > 0 ? [...copy.without.filter(part => !parts.has(part)), ...missing] : copy.without;
-    const isArranged = copy.isArranged || (isMoved && !old.isArranged && isRearranged(before, after, pairs));
+    const isArranged = copy.isArranged || (!old.isArranged && isRearranged(pairs));
 
     if (isShifted || without !== copy.without || isArranged !== copy.isArranged) {
       copies.set(id, {

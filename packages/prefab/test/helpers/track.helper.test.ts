@@ -1,6 +1,6 @@
 import type { IDocument, ITextDraw } from "@satd/model";
 
-import { EFont, moveTextDraw, renameGroup, toMembers, ungroupMembers, withMembers } from "@satd/model";
+import { createTextDraw, EFont, moveTextDraw, renameGroup, toMembers, ungroupMembers, withMembers } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { stretchCopies, trackCopies } from "../../src/index.ts";
@@ -132,5 +132,32 @@ describe("what of a copy is its own", () => {
 
     expect(own(without)).toEqual({ label: ["color"] });
     expect(without.groups.flatMap(({ copy }) => copy === undefined ? [] : [copy.without])).toEqual([[], ["label"]]);
+  });
+
+  it("should be found by reading each TextDraw as often with many copies as with a few, since it is done with every move of a drag", () => {
+    /**
+     * @description
+     * Count how often the ids are read as a TextDraw goes over a screen of copies
+     *
+     * @param count - How many copies there are
+     * @returns How often for each TextDraw
+     */
+    const measure = (count: number): number => {
+      const screen = Array.from({ length: count }).reduce<IDocument>((document, _, index) => put(document, BUTTON, { x: index, y: 0 }), draw());
+      let reads = 0;
+      const textdraws = screen.textdraws.map(textdraw => new Proxy(textdraw, {
+        get(target, key) {
+          reads += key === "id" ? 1 : 0;
+
+          return Reflect.get(target, key) as unknown;
+        },
+      }));
+
+      trackCopies({ ...screen, textdraws }, { ...screen, textdraws: [...textdraws, createTextDraw({ id: "new", name: "new" })] });
+
+      return reads / textdraws.length;
+    };
+
+    expect(measure(40)).toBeLessThan(measure(4) + 1);
   });
 });
