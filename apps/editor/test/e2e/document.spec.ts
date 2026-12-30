@@ -142,10 +142,10 @@ test.describe("the document", () => {
 
   test("is renamed from its menu whatever had the focus before the menu, which the menu would give it back to", async ({ page }) => {
     // Another menu is opened and closed from the keyboard, which leaves the focus on its button.
-    await page.getByRole("button", { name: "View" }).click();
+    await page.getByRole("button", { name: "View", exact: true }).click();
     await expect(page.getByRole("menu")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "View" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "View", exact: true })).toBeFocused();
 
     await startRenaming(page);
 
