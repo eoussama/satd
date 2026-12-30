@@ -196,11 +196,15 @@ test.describe("the document as text", () => {
     await expect(panel(page)).toBeHidden();
   });
 
-  test("takes the place of the layers in a window that has no room for both, and leaves the canvas its own", async ({ page }) => {
+  test("takes the place of the side panel in a window that has no room for both, and leaves the canvas its own", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 700 });
     await openText(page);
-    await expect(page.getByRole("complementary", { name: "Layers" })).toBeHidden();
     await expect(page.getByRole("complementary", { name: "Properties" })).toBeVisible();
+    expect((await measure(page.getByRole("main"))).width).toBeGreaterThanOrEqual(320);
+
+    await page.setViewportSize({ width: 900, height: 700 });
+    await expect(page.getByRole("complementary", { name: "Layers" })).toBeHidden();
+    await expect(page.getByRole("complementary", { name: "Properties" })).toBeHidden();
     expect((await measure(page.getByRole("main"))).width).toBeGreaterThanOrEqual(320);
 
     await page.keyboard.press("ControlOrMeta+j");

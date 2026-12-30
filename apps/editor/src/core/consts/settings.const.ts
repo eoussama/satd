@@ -10,7 +10,7 @@ import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { ETheme } from "../enums/theme.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
-import { PANEL_DEFAULT_WIDTH, SHEET_PANEL_WIDTHS } from "./panel.const.ts";
+import { HALF_DEFAULT_SHARE, PANEL_DEFAULT_WIDTH, SHEET_PANEL_WIDTHS } from "./panel.const.ts";
 import { DEFAULT_SCREEN } from "./screen.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "./view.const.ts";
 
@@ -124,16 +124,16 @@ export const DEFAULT_HUD_SETTINGS: IHudSettings = {
 
 /**
  * @description
- * The settings of someone who has changed none: the layers and the properties open at their default width and the text closed, the view options, the canvas
+ * The settings of someone who has changed none: the side panel open at its default width, shared evenly, and the text closed, the view options, the canvas
  * and the editor as they come, and every command with the shortcuts it starts with
  */
 export const DEFAULT_SETTINGS: ISettings = {
   version: SETTINGS_VERSION,
   panels: {
-    [EPanel.LAYERS]: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
     [EPanel.SHEET]: { width: SHEET_PANEL_WIDTHS.initial, collapsed: true },
-    [EPanel.PROPERTIES]: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
+    [EPanel.SIDE]: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
   },
+  halves: { share: HALF_DEFAULT_SHARE, collapsed: null },
   view: DEFAULT_VIEW_OPTIONS,
   canvas: DEFAULT_CANVAS_SETTINGS,
   editor: DEFAULT_EDITOR_SETTINGS,

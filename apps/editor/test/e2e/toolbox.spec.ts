@@ -140,7 +140,7 @@ test.describe("the toolbox", () => {
 
     const box = (await picker(page).boundingBox())!;
 
-    expect([box.x - 264 - 44, box.width]).toEqual([8, 348]);
+    expect([box.x - 44, box.width]).toEqual([8, 348]);
 
     await page.keyboard.type("beat:cross");
     await page.keyboard.press("Enter");

@@ -70,15 +70,15 @@ describe("the command button", () => {
   });
 
   it("should show as pressed while what its command toggles is on", () => {
-    render(<CommandButton command={ECommand.TOGGLE_LAYERS}><Undo2 /></CommandButton>);
+    render(<CommandButton command={ECommand.TOGGLE_SIDE}><Undo2 /></CommandButton>);
 
-    const button = screen.getByRole("button", { name: "Toggle layers panel" });
+    const button = screen.getByRole("button", { name: "Toggle side panel" });
 
     expect(button.getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.click(button);
 
-    expect(useSettingsStore.getState().settings.panels[EPanel.LAYERS].collapsed).toBe(true);
+    expect(useSettingsStore.getState().settings.panels[EPanel.SIDE].collapsed).toBe(true);
     expect(button.getAttribute("aria-pressed")).toBe("false");
   });
 
@@ -89,9 +89,9 @@ describe("the command button", () => {
   });
 
   it("should not say that what it toggles is on when it is told not to", () => {
-    render(<CommandButton command={ECommand.TOGGLE_LAYERS} toggles={false}><Undo2 /></CommandButton>);
+    render(<CommandButton command={ECommand.TOGGLE_SIDE} toggles={false}><Undo2 /></CommandButton>);
 
-    expect(screen.getByRole("button", { name: "Toggle layers panel" }).hasAttribute("aria-pressed")).toBe(false);
+    expect(screen.getByRole("button", { name: "Toggle side panel" }).hasAttribute("aria-pressed")).toBe(false);
   });
 
   it("should be the smaller button when asked", () => {

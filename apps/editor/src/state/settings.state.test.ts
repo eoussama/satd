@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, SHEET_PANEL_WIDTHS } from "../core/consts/panel.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY, SNAP_THRESHOLD_MAX } from "../core/consts/settings.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "../core/consts/view.const.ts";
+import { EHalf } from "../core/enums/half.enum.ts";
 import { EPanel } from "../core/enums/panel.enum.ts";
 import { EWheelAction } from "../core/enums/wheel-action.enum.ts";
 import { toSettingsRecord } from "../core/settings/settings.helper.ts";
@@ -40,10 +41,10 @@ describe("the settings store", () => {
       const settings = {
         ...DEFAULT_SETTINGS,
         panels: {
-          layers: { width: 320, collapsed: true },
           sheet: { width: 700, collapsed: false },
-          properties: { width: 400, collapsed: false },
+          side: { width: 400, collapsed: false },
         },
+        halves: { share: 0.62, collapsed: EHalf.LAYERS },
         view: { grid: true, rulers: false, guides: true, snapping: true, outline: false, gridSize: 8 },
         editor: { ...DEFAULT_SETTINGS.editor, screen: { width: 2560, height: 1080 } },
         shortcuts: { "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }] },
@@ -91,29 +92,30 @@ describe("the settings store", () => {
 
   describe("resizing a panel", () => {
     it("should set the width of the panel", () => {
-      useSettingsStore.getState().resizePanel(EPanel.LAYERS, 300);
+      useSettingsStore.getState().resizePanel(EPanel.SIDE, 300);
 
-      expect(useSettingsStore.getState().settings.panels.layers.width).toBe(300);
-      expect(useSettingsStore.getState().settings.panels.properties.width).toBe(PANEL_DEFAULT_WIDTH);
+      expect(useSettingsStore.getState().settings.panels.side.width).toBe(300);
+      expect(useSettingsStore.getState().settings.panels.sheet.width).toBe(SHEET_PANEL_WIDTHS.initial);
     });
 
     it("should keep the width within what a panel can be", () => {
-      useSettingsStore.getState().resizePanel(EPanel.LAYERS, 12);
-      useSettingsStore.getState().resizePanel(EPanel.PROPERTIES, 2000);
+      useSettingsStore.getState().resizePanel(EPanel.SIDE, 12);
 
-      expect(useSettingsStore.getState().settings.panels.layers.width).toBe(PANEL_MIN_WIDTH);
-      expect(useSettingsStore.getState().settings.panels.properties.width).toBe(PANEL_MAX_WIDTH);
+      expect(useSettingsStore.getState().settings.panels.side.width).toBe(PANEL_MIN_WIDTH);
+
+      useSettingsStore.getState().resizePanel(EPanel.SIDE, 2000);
+
+      expect(useSettingsStore.getState().settings.panels.side.width).toBe(PANEL_MAX_WIDTH);
     });
 
     it("should keep the new width in the browser", () => {
-      useSettingsStore.getState().resizePanel(EPanel.PROPERTIES, 360);
+      useSettingsStore.getState().resizePanel(EPanel.SIDE, 360);
 
       expect(kept()).toEqual(toSettingsRecord({
         ...DEFAULT_SETTINGS,
         panels: {
-          layers: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
           sheet: { width: SHEET_PANEL_WIDTHS.initial, collapsed: true },
-          properties: { width: 360, collapsed: false },
+          side: { width: 360, collapsed: false },
         },
       }));
     });
@@ -122,7 +124,7 @@ describe("the settings store", () => {
       const listener = vi.fn();
       const unsubscribe = useSettingsStore.subscribe(listener);
 
-      useSettingsStore.getState().resizePanel(EPanel.LAYERS, PANEL_DEFAULT_WIDTH);
+      useSettingsStore.getState().resizePanel(EPanel.SIDE, PANEL_DEFAULT_WIDTH);
       unsubscribe();
 
       expect(listener).not.toHaveBeenCalled();
@@ -132,27 +134,36 @@ describe("the settings store", () => {
 
   describe("toggling a panel", () => {
     it("should collapse a panel that is open, and open it again at the width it had", () => {
-      useSettingsStore.getState().resizePanel(EPanel.LAYERS, 300);
-      useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+      useSettingsStore.getState().resizePanel(EPanel.SIDE, 300);
+      useSettingsStore.getState().togglePanel(EPanel.SIDE);
 
-      expect(useSettingsStore.getState().settings.panels.layers).toEqual({ width: 300, collapsed: true });
+      expect(useSettingsStore.getState().settings.panels.side).toEqual({ width: 300, collapsed: true });
 
-      useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+      useSettingsStore.getState().togglePanel(EPanel.SIDE);
 
-      expect(useSettingsStore.getState().settings.panels.layers).toEqual({ width: 300, collapsed: false });
+      expect(useSettingsStore.getState().settings.panels.side).toEqual({ width: 300, collapsed: false });
     });
 
     it("should keep the panel collapsed in the browser", () => {
-      useSettingsStore.getState().togglePanel(EPanel.PROPERTIES);
+      useSettingsStore.getState().togglePanel(EPanel.SIDE);
 
       expect(kept()).toEqual(toSettingsRecord({
         ...DEFAULT_SETTINGS,
         panels: {
-          layers: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
           sheet: { width: SHEET_PANEL_WIDTHS.initial, collapsed: true },
-          properties: { width: PANEL_DEFAULT_WIDTH, collapsed: true },
+          side: { width: PANEL_DEFAULT_WIDTH, collapsed: true },
         },
       }));
+    });
+  });
+
+  describe("sharing the side panel", () => {
+    it("should change what of it is asked for, and keep it in the browser", () => {
+      useSettingsStore.getState().setHalves({ share: 0.3 });
+      useSettingsStore.getState().setHalves({ collapsed: EHalf.PROPERTIES });
+
+      expect(useSettingsStore.getState().settings.halves).toEqual({ share: 0.3, collapsed: EHalf.PROPERTIES });
+      expect(kept()).toEqual(toSettingsRecord({ ...DEFAULT_SETTINGS, halves: { share: 0.3, collapsed: EHalf.PROPERTIES } }));
     });
   });
 
@@ -244,7 +255,7 @@ describe("the settings store", () => {
     });
 
     it("should put every setting back to its default", () => {
-      useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+      useSettingsStore.getState().togglePanel(EPanel.SIDE);
       useSettingsStore.getState().setCanvas({ nudge: 4 });
       useSettingsStore.getState().reset();
 
@@ -273,9 +284,9 @@ describe("the settings store", () => {
         },
       });
 
-      useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+      useSettingsStore.getState().togglePanel(EPanel.SIDE);
 
-      expect(useSettingsStore.getState().settings.panels.layers.collapsed).toBe(true);
+      expect(useSettingsStore.getState().settings.panels.side.collapsed).toBe(true);
       expect(useSettingsStore.getState().isKept).toBe(false);
     });
 

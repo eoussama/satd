@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { EPanel } from "../../../core/enums/panel.enum.ts";
+import { EHalf } from "../../../core/enums/half.enum.ts";
 import { useSelectedGuide } from "../../../hooks/selected-guide.hook.ts";
 import { useSelectedTextDraws } from "../../../hooks/selected-textdraws.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
@@ -11,7 +11,7 @@ import GuideHead from "../../properties/guide-head/GuideHead.tsx";
 import GuideProperties from "../../properties/guide-properties/GuideProperties.tsx";
 import SelectionHead from "../../properties/selection-head/SelectionHead.tsx";
 import SelectionProperties from "../../properties/selection-properties/SelectionProperties.tsx";
-import Panel from "../panel/Panel.tsx";
+import SideHalf from "../side-half/SideHalf.tsx";
 
 
 
@@ -28,14 +28,15 @@ function isWithin(content: TNullable<HTMLElement>): boolean {
 
 /**
  * @description
- * The properties panel, at the right of the stage. It shows the properties of the selected TextDraws, under the name of the one or how many there are,
+ * The properties, the upper half of the side panel. They are those of the selected TextDraws, under the name of the one or how many there are,
  * or those of the selected guide, and the settings of the screen, of the canvas and of the document while nothing is selected.
+ * Collapsed, they still say in their header what is selected.
  * The fields stay as they are from one selection to the next, which costs a fraction of making them anew:
  * each gives up what was half typed in it once it shows the value of something else.
  * When what has the focus goes away with the properties it was among, as the button that deletes does with what it deleted,
- * the focus stays in the panel, on what it shows in their place.
+ * the focus stays among them, on what shows in their place.
  *
- * @returns The rendered panel
+ * @returns The rendered properties
  */
 function PropertiesPanel(): JSX.Element {
   const textdraws = useSelectedTextDraws();
@@ -67,13 +68,13 @@ function PropertiesPanel(): JSX.Element {
   }
 
   return (
-    <Panel panel={EPanel.PROPERTIES} header={header}>
+    <SideHalf half={EHalf.PROPERTIES} header={header}>
       <div ref={ref} role="group" aria-label={`Properties of the ${subject}`} tabIndex={-1} className="flex flex-col focus-frame [--frame-offset:-2px]">
         {!empty && <SelectionProperties textdraws={textdraws} />}
         {empty && guide !== null && <GuideProperties guide={guide} />}
         {empty && guide === null && <DocumentProperties />}
       </div>
-    </Panel>
+    </SideHalf>
   );
 }
 

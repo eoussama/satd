@@ -32,10 +32,9 @@ import ToolGhost from "../../tools/tool-ghost/ToolGhost.tsx";
 import { ToastProvider } from "../../ui/toast.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import Announcer from "../announcer/Announcer.tsx";
-import LayersPanel from "../layers-panel/LayersPanel.tsx";
 import ProjectArea from "../project-area/ProjectArea.tsx";
-import PropertiesPanel from "../properties-panel/PropertiesPanel.tsx";
 import QuestionDialog from "../question-dialog/QuestionDialog.tsx";
+import SidePanel from "../side-panel/SidePanel.tsx";
 import StatusBar from "../status-bar/StatusBar.tsx";
 import Toaster from "../toaster/Toaster.tsx";
 import TopBar from "../top-bar/TopBar.tsx";
@@ -44,7 +43,7 @@ import TopBar from "../top-bar/TopBar.tsx";
 
 /**
  * @description
- * The editor's frame: the top bar, the stage with the tabs of the open projects over it between the layers panel and the properties panel, and the status bar.
+ * The editor's frame: the top bar, the toolbox, the stage with the tabs of the open projects over it, the side panel with the properties and the layers, and the status bar.
  * It fills the window, and is where it is given its look, dark or light, where key presses become commands and what is pasted is taken, where what is typed in a field comes in as what is meant by it,
  * where the document is validated and its model previews are rendered,
  * where the document and the text it is written as are kept one, where the project is kept in the browser as it changes,
@@ -88,12 +87,9 @@ function App(): JSX.Element {
           </div>
 
           <div className="relative flex min-h-0 flex-1">
-            <div inert={isAway} className="contents">
-              <LayersPanel />
-            </div>
             <ProjectArea />
             <div inert={isAway} className="contents">
-              <PropertiesPanel />
+              <SidePanel />
             </div>
           </div>
 

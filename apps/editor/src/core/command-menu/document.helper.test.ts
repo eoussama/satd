@@ -4,11 +4,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
-import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { fillDocument, findRow } from "../../test/menu.ts";
+import { EHalf } from "../enums/half.enum.ts";
 import { ELayersTab } from "../enums/layers-tab.enum.ts";
-import { EPanel } from "../enums/panel.enum.ts";
+import { isHalfShown, toggleHalf } from "../panel/half.helper.ts";
 import { listIssueItems, listTextDrawItems } from "./document.helper.ts";
 
 
@@ -52,7 +52,7 @@ describe("going to things from the command menu", () => {
   });
 
   it("should go to an issue: to its TextDraw, with the list of issues shown", () => {
-    useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+    toggleHalf(EHalf.LAYERS);
     useIssuesStore.getState().report([
       { code: "text-length" as never, severity: ESeverity.ERROR, message: "The text is too long.", textdrawId: "Far" },
       { code: "limit" as never, severity: ESeverity.WARNING, message: "There are too many.", textdrawId: null },
@@ -63,7 +63,7 @@ describe("going to things from the command menu", () => {
     listIssueItems()[0]?.run?.();
 
     expect(useDocumentStore.getState().selection).toEqual(["Far"]);
-    expect(useSettingsStore.getState().settings.panels[EPanel.LAYERS].collapsed).toBe(false);
+    expect(isHalfShown(EHalf.LAYERS)).toBe(true);
     expect(useLayersStore.getState().tab).toBe(ELayersTab.ISSUES);
   });
 });

@@ -12,6 +12,7 @@ import { COMMANDS } from "../consts/commands.const.ts";
 import { COMMAND_DEFAULTS, KEYMAP } from "../consts/keymap.const.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { EHalf } from "../enums/half.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { watchKeyboard } from "../utils/keyboard.ts";
 import { runCommand } from "./command.helper.ts";
@@ -314,7 +315,7 @@ describe("the shortcuts", () => {
       const event = press({ key: "!", code: "Digit1", ctrlKey: true, shiftKey: true }, mount("<input />"));
 
       expect(runKeyPress(event, KEYMAP, EPlatform.OTHER)?.id).toBe(ECommand.TOGGLE_LAYERS);
-      expect(useSettingsStore.getState().settings.panels.layers.collapsed).toBe(true);
+      expect(useSettingsStore.getState().settings.halves.collapsed).toBe(EHalf.LAYERS);
       expect(event.defaultPrevented).toBe(true);
     });
 
@@ -327,10 +328,10 @@ describe("the shortcuts", () => {
       expect(runKeyPress(settled, keymap, EPlatform.OTHER)).toBeNull();
       expect(typed.defaultPrevented).toBe(false);
       expect(settled.defaultPrevented).toBe(false);
-      expect(useSettingsStore.getState().settings.panels.layers.collapsed).toBe(false);
+      expect(useSettingsStore.getState().settings.halves.collapsed).toBeNull();
 
       expect(runKeyPress(press({ key: "x", code: "KeyX" }), keymap, EPlatform.OTHER)?.id).toBe(ECommand.TOGGLE_LAYERS);
-      expect(useSettingsStore.getState().settings.panels.layers.collapsed).toBe(true);
+      expect(useSettingsStore.getState().settings.halves.collapsed).toBe(EHalf.LAYERS);
     });
 
     it("should run a command that runs while typing by a function key it was given, which no field needs", () => {
