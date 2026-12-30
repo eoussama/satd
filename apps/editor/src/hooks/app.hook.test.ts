@@ -65,6 +65,19 @@ describe("useApp", () => {
     unmount();
   });
 
+  it("should open the editor anew when the back button brings it back, for as long as it shows", () => {
+    const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
+    const { unmount } = renderHook(() => useApp());
+
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    unmount();
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+
+    expect(reload).toHaveBeenCalledOnce();
+
+    reload.mockRestore();
+  });
+
   it("should have the browser keep nothing once the editor is gone before the parts were loaded", async () => {
     const { unmount } = renderHook(() => useApp());
 
