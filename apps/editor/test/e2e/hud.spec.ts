@@ -213,6 +213,20 @@ test.describe("what the game shows over a screen", () => {
     await expect.poll(async () => countClient(page)).toBeGreaterThan(0);
   });
 
+  test("has a chat of as many lines as are typed after a click into the field, and of no more than it can have", async ({ page }) => {
+    await page.getByRole("switch", { name: "Chat", exact: true }).click();
+
+    const lines = page.getByRole("spinbutton", { name: "Chat lines" });
+
+    for (const [typed, kept] of [["17", "17"], ["50", "20"], ["3", "10"]] as const) {
+      await lines.click();
+      await page.keyboard.type(typed);
+      await page.keyboard.press("Enter");
+      await expect(lines).toHaveValue(kept);
+      await page.keyboard.press("Escape");
+    }
+  });
+
   test("is in an exported picture only when it is asked for there", async ({ page }) => {
     await playGame(page, game);
     await page.evaluate("window.__SATD__.view.getState().setScreen({ width: 1024, height: 768 })");
