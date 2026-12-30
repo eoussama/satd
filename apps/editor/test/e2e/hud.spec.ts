@@ -186,8 +186,9 @@ test.describe("what the game shows over a screen", () => {
 
     await command(page, "show all of the HUD", /HUD/);
     await expect(page.getByRole("switch", { name: "Map", exact: true })).toBeChecked();
-    await clickCanvas(page, { x: 200, y: 900 });
-    await clickCanvas(page, { x: 100, y: 60 });
+    // On the map, and on the chat.
+    await clickCanvas(page, { x: 70, y: 380 });
+    await clickCanvas(page, { x: 33, y: 25 });
 
     expect(await readSelection(page)).toEqual([]);
     expect(await readSteps(page)).toBe(steps);
