@@ -4,12 +4,11 @@ import type { ITextDraw, TAlignment } from "@satd/model";
 import { APPROXIMATE_FONT_DATA } from "@satd/fonts";
 import { listPreviews } from "@satd/game";
 import { buildDisplayList, ELayoutKind, EMPTY_FONT_BUFFER, findSlotless, layoutTextDraw, toDrawOrder } from "@satd/layout";
-import { createTextDraw, EAlignment, EFont, EScope, MAX_TEXTURES } from "@satd/model";
+import { createTextDraw, EAlignment, EFont, EScope, MAX_TEXTURES, moveTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { TEST_FONT_DATA } from "../../test/fonts.ts";
 import { createRandom } from "../../test/random.ts";
-import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
 import { createLayouter } from "./layouter.helper.ts";
 
 

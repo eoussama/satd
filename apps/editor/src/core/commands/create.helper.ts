@@ -4,6 +4,7 @@ import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import type { TTextDrawEdit } from "../properties/edit.helper.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 
+import { moveTextDraw } from "@satd/model";
 import { screenToWorld } from "@satd/viewport";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -16,7 +17,7 @@ import { forgetTraces } from "../document/trace.helper.ts";
 import { readEntered } from "../group/entered.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
-import { createNewTextDraw, moveTextDraw } from "../textdraw/textdraw.helper.ts";
+import { createNewTextDraw } from "../textdraw/textdraw.helper.ts";
 import { dressPicked, hasPicker } from "../tool/picked.helper.ts";
 import { findCanvas } from "../utils/focus.ts";
 import { getCanvasCenter } from "../view/camera.helper.ts";
