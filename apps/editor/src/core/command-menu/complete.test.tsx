@@ -140,8 +140,8 @@ describe("everything the editor does and sets, in the command menu", () => {
   it("should have everything that is set in the preview, by the name it has there", () => {
     const labels = readLabels(<PlayBar />, "label, [data-slot=play-switches] > :last-child");
 
-    expect(labels).toEqual(["Selecting", "Click areas", "Hover color"]);
-    expect(findUntitled(labels, EMenuGroup.VIEW), "add these to core/command-menu/play.helper.ts").toEqual([]);
+    expect(labels).toEqual(["HUD", "Chat", "Selecting", "Click areas", "Hover color"]);
+    expect(findUntitled(labels, EMenuGroup.VIEW, EMenuGroup.COMMANDS), "add these to core/command-menu/play.helper.ts").toEqual([]);
     expect(findMissing(["view:copy-select"])).toEqual([]);
   });
 
