@@ -22,7 +22,7 @@ test.describe("scroll bars that take room", () => {
   test("lie at the edge of the properties, and move nothing in them as they come", async ({ page }) => {
     await openEditor(page);
     await addTextDraw(page, "Text");
-    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.setViewportSize({ width: 1280, height: 1800 });
     await expect.poll(async () => page.evaluate<number>(TAKEN)).toBe(0);
 
     const before = await property(page, "Text").boundingBox();
