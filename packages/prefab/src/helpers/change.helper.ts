@@ -35,16 +35,20 @@ export function listChanges(document: IDocument, group: string): Array<TCopyChan
 
 /**
  * @description
- * Put back what was changed on a copy: it is as the prefab has it again, and follows it
+ * Put back what was changed on a copy: it is as the prefab has it again, and follows it. A prefab with nothing in it has nothing to put it back to.
  *
  * @param document - The document
  * @param group - The id of the group of the copy
  * @param prefab - Its prefab, in the version the copy is as
  * @param following - What the document has to say to what comes into it
  * @param changes - What is put back
- * @returns The document after that, which is the very one it was when it has no such copy
+ * @returns The document after that, which is the very one it was when it has no such copy, or the prefab nothing in it
  */
 export function putBack(document: IDocument, group: string, prefab: IPrefab, following: IFollowing, changes: ReadonlyArray<TCopyChanged>): IDocument {
+  if (prefab.document.textdraws.length === 0) {
+    return document;
+  }
+
   const fields = new Map<string, Set<TOwnField>>();
   const kinds = new Set(changes.map(({ kind }) => kind));
   const back = new Set<string>();

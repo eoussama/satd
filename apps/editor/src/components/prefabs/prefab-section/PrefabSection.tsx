@@ -1,11 +1,11 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
-import { isBehind } from "@satd/prefab";
+import { isAhead, isBehind } from "@satd/prefab";
 import { useId, useRef } from "react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
-import { putBackOn } from "../../../core/prefab/copies.helper.ts";
+import { explainKept, putBackOn } from "../../../core/prefab/copies.helper.ts";
 import { describeChanges } from "../../../core/prefab/describe.helper.ts";
 import { useMeantCopies } from "../../../hooks/meant-copies.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
@@ -18,7 +18,7 @@ import PrefabChange from "../prefab-change/PrefabChange.tsx";
 /**
  * @description
  * The section of the properties for a copy of a prefab, or for something in one: which prefab it is of, that it is behind where it is, with the way to bring it up to date,
- * the way to the original and the way to follow nothing anymore, and all that was changed on it, each with the button that puts it back.
+ * or that this browser has an older one, the way to the original and the way to follow nothing anymore, and all that was changed on it, each with the button that puts it back.
  * Of something in a copy it lists what was changed on that alone.
  *
  * @returns The rendered section, or null when nothing of a copy is selected
@@ -37,6 +37,7 @@ function PrefabSection(): TNullable<JSX.Element> {
   const names = [...new Set(copies.map(({ prefab }) => prefab.document.name))];
   const isWhole = copies.every(({ parts }) => parts === null);
   const isLate = copies.some(({ copy, prefab }) => isBehind(copy, prefab));
+  const isEarly = copies.some(({ copy, prefab }) => isAhead(copy, prefab));
   const changes = others.length === 0 ? describeChanges(document, first) : [];
   const count = copies.length === 1 ? "" : `${copies.length} copies of `;
 
@@ -54,6 +55,8 @@ function PrefabSection(): TNullable<JSX.Element> {
         </div>
       )}
 
+      {isEarly && <p className="text-xs text-pretty text-muted-foreground">{copies.length === 1 ? "The prefab in this browser is older than this copy." : "The prefab in this browser is older than some of them."}</p>}
+
       <div className="flex gap-1.5">
         <CommandTextButton command={ECommand.EDIT_PREFAB} hint="Open the prefab on a tab of its own. Its copies follow what you change." />
         <CommandTextButton command={ECommand.MAKE_UNIQUE} hint={isWhole ? "Turn it into a plain group that follows nothing" : "Turn the copy around it into a plain group that follows nothing"} />
@@ -68,7 +71,7 @@ function PrefabSection(): TNullable<JSX.Element> {
                     <PrefabChange
                       key={difference.key}
                       difference={difference}
-                      problem={isLate ? "It is brought up to date first" : null}
+                      problem={explainKept(first)}
                       onPutBack={() => {
                         // The button goes with what it put back, and the focus would go with it.
                         listRef.current?.focus();
@@ -82,7 +85,7 @@ function PrefabSection(): TNullable<JSX.Element> {
               <div className="flex"><CommandTextButton command={ECommand.PUT_BACK} hint="Have all of it be as the prefab has it again" /></div>
             </>
           )
-        : <p className="text-xs text-muted-foreground">{isWhole ? "It is as the original, in its own place." : "Nothing was changed on it."}</p>}
+        : <p className="text-xs text-muted-foreground">{isWhole && !isLate && !isEarly ? "It is as the original, in its own place." : "Nothing was changed on it."}</p>}
     </section>
   );
 }

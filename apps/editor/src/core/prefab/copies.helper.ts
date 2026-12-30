@@ -6,7 +6,7 @@ import type { IKnownPrefab, IMeantCopy } from "../types/prefab.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
 import { EMemberKind, readHolders } from "@satd/model";
-import { ECopyChange, isBehind, listChanges, makeUnique, putBack, readParts } from "@satd/prefab";
+import { ECopyChange, isAhead, isBehind, listChanges, makeUnique, putBack, readParts } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -195,8 +195,25 @@ function isKeptByLock(document: IDocument, group: string, change: TCopyChanged):
 
 /**
  * @description
- * List the copies that are meant on which something can be put back, with all that can: a copy that is behind is brought up to date first,
- * as what it had is not there to be put back to, and what is locked stays as it is
+ * Tell why nothing can be put back on a copy: what it was as is not there. One that is behind is brought up to date first,
+ * one of a newer version than this browser has would take on all of the older one, and a prefab that was emptied has nothing.
+ *
+ * @param meant - The copy
+ * @returns The reason, or null when what was changed on it can be put back
+ */
+export function explainKept(meant: IMeantCopy): TNullable<string> {
+  const { copy, prefab } = meant;
+
+  if (prefab.document.textdraws.length === 0) {
+    return "There is nothing in the prefab";
+  }
+
+  return isBehind(copy, prefab) ? "It is brought up to date first" : isAhead(copy, prefab) ? "The prefab here is older than this copy" : null;
+}
+
+/**
+ * @description
+ * List the copies that are meant on which something can be put back, with all that can. What is locked stays as it is.
  *
  * @returns The copies, each with what was changed
  */
@@ -204,7 +221,7 @@ export function listMeantOwn(): ReadonlyArray<readonly [meant: IMeantCopy, chang
   const { state } = useDocumentStore.getState().history.present;
 
   return readCopies()
-    .filter(({ copy, prefab }) => !isBehind(copy, prefab))
+    .filter(meant => explainKept(meant) === null)
     .map(meant => [meant, listMeantChanges(state, meant).filter(change => !isKeptByLock(state, meant.id, change))] as const)
     .filter(([, changes]) => changes.length > 0);
 }

@@ -51,6 +51,19 @@ export function isBehind(copy: ICopy, prefab: IPrefab): boolean {
 
 /**
  * @description
+ * Check if a copy is of a newer version of a prefab than the one that is known, as in a project that comes from somebody who changed the prefab since.
+ * Nothing on it can be put back, since what it had is not there.
+ *
+ * @param copy - The copy
+ * @param prefab - The prefab, as it is known
+ * @returns True if it is, false otherwise
+ */
+export function isAhead(copy: ICopy, prefab: IPrefab): boolean {
+  return copy.version > prefab.version;
+}
+
+/**
+ * @description
  * Bring a TextDraw of a copy to what the prefab has, but for what is its own
  *
  * @param from - The TextDraw as the prefab has it, where the copy has it stand and as large

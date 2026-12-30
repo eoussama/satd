@@ -166,6 +166,27 @@ describe("the copies that are meant by what is selected", () => {
     expect(labels()).toEqual(["Button", "Button"]);
   });
 
+  it("should stay as they are where the prefab here is older, or has nothing in it, and say so", () => {
+    say("label", "Mine");
+    selectUnits([toGroupUnit("Button")]);
+
+    const said = (): string | null => runCommand(ECommand.PUT_BACK) ? null : explainCommand(findCommand(ECommand.PUT_BACK)!);
+
+    knowPrefabs({ ...BUTTON, version: BUTTON.version - 1 });
+    expect(said()).toBe("The prefab here is older than this copy");
+
+    knowPrefabs({ ...BUTTON, document: { ...BUTTON.document, groups: [], textdraws: [] } });
+    expect(said()).toBe("There is nothing in the prefab");
+
+    knowPrefabs(revisePrefab(BUTTON, "back", { text: "hud:arrow" }));
+    expect(said()).toBe("It is brought up to date first");
+    expect(labels()).toEqual(["Mine", "Button"]);
+
+    knowPrefabs(BUTTON);
+    expect(said()).toBeNull();
+    expect(said()).toBe("Nothing was changed on it");
+  });
+
   it("should keep what was changed on what is locked, unless that is put back by itself", () => {
     say("label", "Mine");
     say("back", "hud:arrow");

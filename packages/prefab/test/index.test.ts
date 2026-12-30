@@ -31,6 +31,7 @@ describe("the package", () => {
       "findGroupMember",
       "followPrefab",
       "holdsPrefab",
+      "isAhead",
       "isBehind",
       "isCopy",
       "listChanges",
