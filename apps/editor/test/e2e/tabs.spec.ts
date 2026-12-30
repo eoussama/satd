@@ -453,6 +453,31 @@ test.describe("the tabs of the open projects", () => {
     await expect.poll(async () => readTabs(page)).toEqual(["First", "Second"]);
   });
 
+  test("keep the menu of a right click open on a page too busy to hear of the button coming up at once", async ({ page }) => {
+    await openProjects(page, "First", "Second");
+    await page.evaluate(`window.addEventListener("contextmenu", () => requestAnimationFrame(() => {
+      const end = performance.now() + 900;
+
+      while (performance.now() < end) {}
+    }), { once: true })`);
+    await tab(page, "Second").click({ button: "right" });
+    await page.waitForTimeout(300);
+    await expect(page.getByRole("menuitem", { name: "Pin", exact: true })).toBeVisible();
+
+    // Held for longer than that and let go of beside the menu it goes, as the menus of a system do.
+    await page.keyboard.press("Escape");
+
+    const { x, y } = (await tab(page, "Second").boundingBox())!;
+
+    await page.mouse.move(x + 20, y + 16);
+    await page.mouse.down({ button: "right" });
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.waitForTimeout(700);
+    await page.mouse.move(x + 20, y + 500, { steps: 4 });
+    await page.mouse.up({ button: "right" });
+    await expect(page.getByRole("menu")).toHaveCount(0);
+  });
+
   test("are dragged to another place, one that is not pinned never before one that is", async ({ page }) => {
     await openProjects(page, "First", "A second project", "Third", "Fourth");
     await pickFromTab(page, "First", "Pin");
