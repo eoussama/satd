@@ -7,7 +7,7 @@ import { buildChunk, buildDictionary, buildSprite, join, toBytes } from "./game.
 /*
  * The files of model previews for the tests, made here from nothing: model files, archives, definition files,
  * collision files and animations in the formats the game reads, with made-up shapes, names and numbers.
- * Nothing of the game's own is in them or in the repository. See docs/models.md for the formats.
+ * Nothing of the game's own is in them, and no file of the game is in the repository. See docs/models.md for the formats.
  * This file draws on nothing of a browser, so that the end-to-end tests build their folder with it too.
  */
 
