@@ -1,4 +1,4 @@
-import type { IPrefab } from "@satd/prefab";
+import type { IKnownPrefab } from "../prefab.type.ts";
 
 
 
@@ -12,7 +12,7 @@ export interface IPrefabState {
    * @description
    * The prefabs, by their names. A list is never changed in place.
    */
-  readonly prefabs: ReadonlyArray<IPrefab>;
+  readonly prefabs: ReadonlyArray<IKnownPrefab>;
 
   /**
    * @description
@@ -26,7 +26,7 @@ export interface IPrefabState {
    *
    * @param prefab - The prefab
    */
-  readonly put: (prefab: IPrefab) => void;
+  readonly put: (prefab: IKnownPrefab) => void;
 
   /**
    * @description

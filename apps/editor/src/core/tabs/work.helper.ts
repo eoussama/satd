@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { IPrefabMark } from "@satd/prefab";
 
 import type { IProjectMark } from "../types/project.type.ts";
 import type { IProjectSummary } from "../types/storage.type.ts";
@@ -122,9 +123,14 @@ export function changeKeeping(id: string, change: Partial<ITabWork["project"]>):
  *
  * @param summary - What the lists show of the project as it was kept
  * @param mark - What the project held when it was kept
+ * @param prefab - What was kept of the prefab the project is, nothing unless given
  */
-export function noteKept(summary: IProjectSummary, mark: IProjectMark): void {
+export function noteKept(summary: IProjectSummary, mark: IProjectMark, prefab: TNullable<IPrefabMark> = null): void {
   const { id, keep } = useProjectStore.getState();
+
+  if (prefab !== null) {
+    changeKeeping(summary.id, { prefab });
+  }
 
   keep(summary, mark);
 
