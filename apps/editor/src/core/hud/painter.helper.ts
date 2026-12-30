@@ -76,12 +76,25 @@ function createKit(game: TNullable<IGameReport>, read: TNullable<Pick<ITextures,
 
 /**
  * @description
+ * Wait for the font of the interface to be there, which the letters that stand in for those of the game are drawn in once and for all.
+ * A browser draws them in another font for as long as it is not. One that cannot be loaded is not waited for any longer.
+ *
+ * @returns A promise that settles once it is there, or is known not to come
+ */
+async function awaitLetters(): Promise<void> {
+  await tryCatch(async () => document.fonts?.load(`800 16px ${readStageTheme().font}`));
+}
+
+/**
+ * @description
  * Read what the HUD is painted with, out of the user's game where it is known. A game that cannot be read is painted as if it were not known.
  *
  * @param game - What is known of the game, or null
  * @returns A promise that settles with what to paint with
  */
 async function readKit(game: TNullable<IGameReport>): Promise<IHudKit> {
+  await awaitLetters();
+
   if (game === null) {
     return createKit(null, null);
   }
