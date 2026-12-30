@@ -4,6 +4,7 @@ import type { IScreenSizeProps } from "../../../core/types/props/screen-size.pro
 
 import { useRef, useState } from "react";
 import { parseNumber } from "../../../core/properties/number.helper.ts";
+import { selectFocused } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { Input } from "../../ui/input.tsx";
 
@@ -109,7 +110,7 @@ function ScreenSize(props: IScreenSizeProps): JSX.Element {
           value={width}
           className="h-6 min-w-0 flex-1 px-1.5 text-right text-xs tabular-nums"
           onChange={event => setWidth(event.target.value)}
-          onFocus={event => event.target.select()}
+          onFocus={selectFocused}
           onKeyDown={onKeyDown}
         />
 
@@ -123,7 +124,7 @@ function ScreenSize(props: IScreenSizeProps): JSX.Element {
           value={height}
           className="h-6 min-w-0 flex-1 px-1.5 text-right text-xs tabular-nums"
           onChange={event => setHeight(event.target.value)}
-          onFocus={event => event.target.select()}
+          onFocus={selectFocused}
           onKeyDown={onKeyDown}
         />
       </div>

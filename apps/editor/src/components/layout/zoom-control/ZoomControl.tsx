@@ -1,10 +1,10 @@
 import type { TNullable } from "@eoussama/core";
-import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
+import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 
 import { ChevronDown, Maximize, Percent, SquareDashedMousePointer, ZoomIn, ZoomOut } from "lucide-react";
 import { useRef, useState } from "react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
-import { leaveField } from "../../../core/utils/focus.ts";
+import { leaveField, selectFocused } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { formatZoom, parseZoom } from "../../../core/view/zoom.helper.ts";
 import { useViewStore } from "../../../state/view.state.ts";
@@ -20,7 +20,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * @description
  * The zoom control of the bar over the stage: a field that shows the zoom as a percentage, and a menu of the ways to zoom.
  * A percentage typed in the field is zoomed to on Enter or when the field is left, around the middle of the view,
- * and Escape gives up on it. What cannot be read as a percentage changes nothing.
+ * and Escape gives up on it. What cannot be read as a percentage changes nothing, and until something is typed the field goes on showing the zoom.
  * The field renders again only when the percentage it shows changes, not with every move of the camera.
  *
  * @returns The rendered field and the button of its menu
@@ -53,17 +53,6 @@ function ZoomControl(): JSX.Element {
     }
 
     edit(null);
-  };
-
-  /**
-   * @description
-   * Select the whole percentage when the field is entered, so that typing replaces it.
-   * Until something is typed the field goes on showing the zoom, and leaving it changes nothing.
-   *
-   * @param event - The focus the field takes
-   */
-  const onFocus = (event: FocusEvent<HTMLInputElement>): void => {
-    event.target.select();
   };
 
   /**
@@ -101,7 +90,7 @@ function ZoomControl(): JSX.Element {
               value={draft ?? zoom}
               className="relative h-6 w-12 rounded-r-none border-transparent bg-transparent pr-0.5 pl-1 text-right text-xs leading-6 tabular-nums hover:bg-muted focus:bg-stage focus-visible:z-10"
               onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}
-              onFocus={onFocus}
+              onFocus={selectFocused}
               onKeyDown={onKeyDown}
               onBlur={commit}
             />

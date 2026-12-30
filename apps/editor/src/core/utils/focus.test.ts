@@ -1,9 +1,9 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useLayersStore } from "../../state/layers.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { EAsk } from "../enums/ask.enum.ts";
-import { findCanvas, leaveField, returnsFocus } from "./focus.ts";
+import { findCanvas, leaveField, returnsFocus, selectFocused } from "./focus.ts";
 
 
 
@@ -77,5 +77,41 @@ describe("the focus of a field that is left with Escape", () => {
     leaveField(field);
 
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("the focus a field takes", () => {
+  /**
+   * @description
+   * Give a field the focus, and have the button of the mouse come up on it and on it again
+   *
+   * @param isPressed - Whether a press on it gave it the focus
+   * @returns The field, and for each time whether the browser is left to put the caret where the pointer is
+   */
+  function take(isPressed: boolean): { field: HTMLInputElement; left: Array<boolean> } {
+    document.body.innerHTML = "<input value='41%'>";
+
+    const field = document.querySelector("input")!;
+
+    vi.spyOn(field, "matches").mockReturnValue(isPressed);
+    selectFocused({ target: field });
+
+    return { field, left: [1, 2].map(() => field.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }))) };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.replaceChildren();
+  });
+
+  it("should select all of what it holds, and stay so as the button that gave it comes up", () => {
+    const { field, left } = take(true);
+
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 3]);
+    expect(left).toEqual([false, true]);
+  });
+
+  it("should leave the caret to the first click after it came by itself or with a key", () => {
+    expect(take(false).left).toEqual([true, true]);
   });
 });

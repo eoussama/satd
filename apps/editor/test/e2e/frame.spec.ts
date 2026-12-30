@@ -182,6 +182,15 @@ test.describe("the frame of the editor", () => {
     }
   });
 
+  test("has what is typed take the place of all a field holds once it is clicked", async ({ page }) => {
+    for (const [field, typed, shown] of [[page.getByRole("textbox", { name: "Zoom" }), "150", "150%"], [page.getByRole("spinbutton", { name: "Width" }), "1280", "1280"]] as const) {
+      await field.click();
+      await page.keyboard.type(typed);
+      await page.keyboard.press("Enter");
+      await expect(field).toHaveValue(shown);
+    }
+  });
+
   test("has everything its menus had before", async ({ page }) => {
     const read = async (menu: string): Promise<Array<string>> => {
       await page.getByRole("banner").getByRole("button", { name: menu, exact: true }).click();

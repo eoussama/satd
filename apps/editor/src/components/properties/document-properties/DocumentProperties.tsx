@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { ISize } from "@satd/viewport";
-import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
+import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 
 import { EScope, MAX_TEXTURES } from "@satd/model";
 import { useRef, useState } from "react";
@@ -11,7 +11,7 @@ import { GRID_SIZE_MAX, GRID_SIZE_MIN } from "../../../core/consts/view.const.ts
 import { renameDocument } from "../../../core/document/document.helper.ts";
 import { EViewOption } from "../../../core/enums/view-option.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
-import { leaveField } from "../../../core/utils/focus.ts";
+import { leaveField, selectFocused } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
 import { useScreenLayout } from "../../../hooks/screen-layout.hook.ts";
@@ -212,7 +212,7 @@ function DocumentProperties(): JSX.Element {
             value={draft ?? name}
             className="h-6 px-2 text-xs"
             onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, name, (event.nativeEvent as Partial<InputEvent>).inputType))}
-            onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
+            onFocus={selectFocused}
             onKeyDown={onKeyDown}
             onBlur={commit}
           />

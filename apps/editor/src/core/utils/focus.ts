@@ -17,6 +17,29 @@ export function findCanvas(): TNullable<HTMLElement> {
 
 /**
  * @description
+ * Select all of what a field holds as it takes the focus, so that what is typed takes its place.
+ * Where a press gave it the focus, Safari puts the caret under the pointer as the button comes up, for which what is typed would go in between:
+ * that release is kept from the field.
+ *
+ * @param event - The focus the field takes
+ * @param event.target - The field
+ */
+export function selectFocused(event: { readonly target: HTMLInputElement }): void {
+  const { target } = event;
+
+  target.select();
+
+  if (target.matches(":active")) {
+    window.addEventListener("mouseup", (release) => {
+      if (release.target === target) {
+        release.preventDefault();
+      }
+    }, { capture: true, once: true });
+  }
+}
+
+/**
+ * @description
  * Leave a field with the Escape key, or that of a name with Enter. The focus goes to the canvas, whatever it came from, so that the keys act on what is selected again:
  * that is the one rule for every field of the editor. In a dialog there is no canvas to go to, and the field keeps it, with all of what it holds selected.
  *

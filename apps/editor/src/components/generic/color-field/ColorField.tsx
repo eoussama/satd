@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { TColor } from "@satd/model";
-import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
+import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 
 import type { TShared } from "../../../core/properties/mixed.helper.ts";
 import type { IColorFieldProps } from "../../../core/types/props/color-field.props.type.ts";
@@ -12,7 +12,7 @@ import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { PICKER_START } from "../../../core/consts/color.const.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
-import { leaveField } from "../../../core/utils/focus.ts";
+import { leaveField, selectFocused } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
 import { Input } from "../../ui/input.tsx";
@@ -192,7 +192,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
         placeholder={mixed ? "Mixed" : undefined}
         className="h-6 px-2 text-xs tabular-nums"
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
-        onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
+        onFocus={selectFocused}
         onKeyDown={onKeyDown}
         onBlur={onBlur}
       />
