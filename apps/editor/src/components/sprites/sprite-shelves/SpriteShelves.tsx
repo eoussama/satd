@@ -18,12 +18,12 @@ import SpriteNames from "../sprite-names/SpriteNames.tsx";
  * @returns The rendered browser
  */
 function SpriteShelves(props: ISpritePickerProps): JSX.Element {
-  const { text, onPick, onHold } = props;
+  const { text, ahead, onPick, onHold } = props;
   const shelves = useSpriteShelves();
 
   return shelves.length === 0
-    ? <SpriteNames text={text} onPick={onPick} onHold={onHold} />
-    : <SpriteBrowser shelves={shelves} text={text} onPick={onPick} onHold={onHold} />;
+    ? <SpriteNames text={text} ahead={ahead} onPick={onPick} onHold={onHold} />
+    : <SpriteBrowser shelves={shelves} text={text} ahead={ahead} onPick={onPick} onHold={onHold} />;
 }
 
 export default SpriteShelves;

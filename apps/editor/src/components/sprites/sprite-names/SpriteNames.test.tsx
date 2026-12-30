@@ -34,6 +34,15 @@ describe("the names of the sprites", () => {
     expect(field.value).toBe("");
   });
 
+  it("should go on with what was typed before it was loaded, Enter included", () => {
+    const onPick = vi.fn();
+
+    render(<SpriteNames text="hud:radardisc" ahead={{ text: "beat:cir", isEntered: true }} onPick={onPick} />);
+
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("beat:cir");
+    expect(onPick.mock.calls).toEqual([["LD_BEAT:circle"]]);
+  });
+
   it("should be gone to from the field with the arrow down, at the one that is set, and gone through with the arrow keys", () => {
     render(<SpriteNames text="hud:fist" onPick={() => {}} />);
     fireEvent.keyDown(screen.getByRole("searchbox"), { key: "ArrowDown" });

@@ -4,11 +4,14 @@ import type { ISpritePickerProps } from "../../../core/types/props/sprite-picker
 
 import { SPRITE_LIBRARIES } from "@satd/catalog";
 import { Search } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { SPRITE_SEARCH } from "../../../core/consts/picker.const.ts";
 import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { isSpriteText, matchesSprite, toSpriteQuery, toSpriteText } from "../../../core/sprite/sprite.helper.ts";
+import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
+import { usePickerStart } from "../../../hooks/picker-start.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { Input } from "../../ui/input.tsx";
@@ -19,14 +22,16 @@ import { Input } from "../../ui/input.tsx";
  * @description
  * The sprites every player has, to pick one from by name while nothing is known of the user's game: a field to search with, and the textures
  * of each library under its name. The way to have them shown as pictures is over them, which is to give the editor the game's files.
+ * It goes on with what was typed before it was loaded.
  * Enter picks the first texture that shows, the arrow down goes from the field to the textures, and Escape clears what was typed before it closes anything.
  *
  * @param props - The sprite picker props
  * @returns The rendered names
  */
 function SpriteNames(props: ISpritePickerProps): JSX.Element {
-  const { text, onPick, onHold } = props;
-  const [typed, setTyped] = useState("");
+  const { text, ahead, onPick, onHold } = props;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [typed, setTyped] = useState(ahead?.text ?? "");
   const query = toSpriteQuery(typed);
   const found = SPRITE_LIBRARIES
     .map(({ name, textures }) => ({ name, textures: textures.filter(texture => matchesSprite(name, texture, query)) }))
@@ -39,13 +44,25 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
 
   /**
    * @description
+   * Pick the texture that was found first, if any was
+   */
+  const pickFirst = (): void => {
+    const texture = first?.textures[0];
+
+    if (first !== undefined && texture !== undefined) {
+      onPick(toSpriteText(first.name, texture));
+    }
+  };
+
+  usePickerStart(inputRef, ahead, true, pickFirst);
+
+  /**
+   * @description
    * Clear what was typed on Escape, pick what was found first on Enter, and go to the textures with the arrow down
    *
    * @param event - The key press
    */
   const onFieldKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    const texture = first?.textures[0];
-
     if (event.nativeEvent.isComposing) {
       return;
     }
@@ -55,9 +72,9 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
       event.stopPropagation();
       setTyped("");
     }
-    else if (event.key === "Enter" && query !== "" && first !== undefined && texture !== undefined) {
+    else if (isFieldEnter(event) && query !== "") {
       event.preventDefault();
-      onPick(toSpriteText(first.name, texture));
+      pickFirst();
     }
     else if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -91,10 +108,11 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
         <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
 
         <Input
+          ref={inputRef}
           autoFocus
           type="search"
-          aria-label="Search sprites"
-          placeholder="Search libraries and textures"
+          aria-label={SPRITE_SEARCH.label}
+          placeholder={SPRITE_SEARCH.placeholder}
           spellCheck={false}
           autoComplete="off"
           value={typed}
