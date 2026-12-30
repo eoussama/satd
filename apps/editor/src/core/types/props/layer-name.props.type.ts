@@ -1,3 +1,7 @@
+import type { IMemberKey } from "@satd/model";
+
+
+
 /**
  * @description
  * Props of the LayerName component
@@ -6,13 +10,13 @@ export interface ILayerNameProps {
 
   /**
    * @description
-   * The id of the TextDraw being renamed
+   * The TextDraw or the group being renamed
    */
-  id: string;
+  unit: IMemberKey;
 
   /**
    * @description
-   * The name the TextDraw has, which the field starts with
+   * The name it has, which the field starts with
    */
   name: string;
 

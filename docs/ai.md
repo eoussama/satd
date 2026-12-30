@@ -108,6 +108,7 @@ $row: 14;
 }
 ```
 
+- A group is one thing to the person, who moves, hides and copies it as one, and finds it in the editor under its name. Give what belongs together one, such as a card with its texts, and put a group in another where a part has parts of its own: their origins add up.
 - A group places what is in it: `position` counts from its `origin`, and so does the place in the `text-size` of left aligned text. To move a panel, change one line. Pictures, models and centered widths stay sizes.
 - Whatever else a group says holds for all in it, unless one says otherwise itself.
 - `$name: value;` stands outside of every block and names one color or number. Sums go in parentheses.

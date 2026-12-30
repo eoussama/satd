@@ -272,7 +272,7 @@ test.describe("the tools of the canvas", () => {
       await layer(page, "Price").click({ modifiers: ["Shift"] });
       await dragCanvas(page, { x: 120, y: 120 }, { x: 220, y: 120 }, { keys: ["Alt"] });
 
-      await expect(page.getByRole("option").filter({ hasText: /^(Picture|Price|Arrow)/ })).toHaveText([/^Arrow/, /^Price2/, /^Picture2/, /^Price/, /^Picture/]);
+      await expect(page.getByRole("treeitem").filter({ hasText: /^(Picture|Price|Arrow)/ })).toHaveText([/^Arrow/, /^Price2/, /^Picture2/, /^Price/, /^Picture/]);
       expect(await readSelection(page)).toEqual(["Picture2", "Price2"]);
 
       await page.keyboard.press("ControlOrMeta+.");

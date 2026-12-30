@@ -5,8 +5,11 @@ import { createDocument, createTextDraw, EFont, EIssueCode, EScope, ESeverity } 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { LAYER_INDENT } from "../../../core/consts/layers.const.ts";
 import { addTextDraw } from "../../../core/document/document.helper.ts";
+import { getSelectedUnits, selectUnits, toGroupUnit, toTextDrawUnit } from "../../../core/group/unit.helper.ts";
 import { getLayerPreview } from "../../../core/layers/preview.helper.ts";
+import { toGroupRowKey } from "../../../core/layers/rows.helper.ts";
 import { goToTab } from "../../../core/tabs/going.helper.ts";
 import { watchKeyboard } from "../../../core/utils/keyboard.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
@@ -15,6 +18,7 @@ import { useIssuesStore } from "../../../state/issues.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
 import { useModelStore } from "../../../state/model.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
+import { editNest, toNest } from "../../../test/groups.ts";
 import { leaveFor } from "../../../test/tabs.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import LayerList from "./LayerList.tsx";
@@ -52,12 +56,12 @@ function list(): HTMLElement {
   add(["p", "q"], EScope.PLAYER);
   render(<TooltipProvider><LayerList /></TooltipProvider>);
 
-  return screen.getByRole("listbox", { name: "Layers" });
+  return screen.getByRole("tree", { name: "Layers" });
 }
 
 /**
  * @description
- * Render the same list, and find the part of it that scrolls and that the pointer is on, which holds the listbox
+ * Render the same list, and find the part of it that scrolls and that the pointer is on, which holds the tree
  *
  * @returns What scrolls
  */
@@ -73,7 +77,7 @@ function scroller(): HTMLElement {
  * @returns Its row
  */
 function row(name: string): HTMLElement {
-  return screen.getByRole("option", { name: new RegExp(`^${name}[ ,]`) });
+  return screen.getByRole("treeitem", { name: new RegExp(`^${name}[ ,]`) });
 }
 
 /**
@@ -128,7 +132,7 @@ describe("the layer list", () => {
     it("should say that there is no TextDraw yet in an empty document, and where to add one", () => {
       render(<LayerList />);
 
-      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(screen.queryByRole("tree")).toBeNull();
       expect(screen.getByText("No TextDraws yet")).toBeDefined();
       expect(screen.getByText(/New menu/)).toBeDefined();
     });
@@ -136,12 +140,12 @@ describe("the layer list", () => {
     it("should list a player's own TextDraws over the global ones, each scope from the one drawn over the others", () => {
       list();
 
-      expect(screen.getAllByRole("option").map(option => option.dataset.layer)).toEqual(["q", "p", "c", "b", "a"]);
+      expect(screen.getAllByRole("treeitem").map(item => item.dataset.layer)).toEqual(["q", "p", "c", "b", "a"]);
     });
 
     it("should head each scope with its name and how many TextDraws it has", () => {
-      const listbox = list();
-      const heads = [...listbox.querySelectorAll("[data-scope]")].map(head => head.textContent);
+      const tree = list();
+      const heads = [...tree.querySelectorAll("[data-scope]")].map(head => head.textContent);
 
       expect(heads).toEqual(["Per-player2 / 256", "Global3 / 2048"]);
     });
@@ -166,11 +170,11 @@ describe("the layer list", () => {
       list();
       add(["d"]);
 
-      expect(screen.getAllByRole("option").map(option => option.dataset.layer)).toEqual(["q", "p", "d", "c", "b", "a"]);
+      expect(screen.getAllByRole("treeitem").map(item => item.dataset.layer)).toEqual(["q", "p", "d", "c", "b", "a"]);
 
       act(() => useDocumentStore.getState().undo());
 
-      expect(screen.queryByRole("option", { name: "d" })).toBeNull();
+      expect(screen.queryByRole("treeitem", { name: "d" })).toBeNull();
     });
 
     it("should render again only the rows that show something else, and leave the others as they are", () => {
@@ -212,18 +216,18 @@ describe("the layer list", () => {
       act(() => useDocumentStore.getState().change("Fill", document => ({ ...document, textdraws })));
       render(<TooltipProvider><LayerList /></TooltipProvider>);
 
-      expect(screen.getAllByRole("option").length).toBeLessThan(40);
-      expect(screen.getAllByRole("option")[0]?.getAttribute("aria-setsize")).toBe("2304");
+      expect(screen.getAllByRole("treeitem").length).toBeLessThan(40);
+      expect(screen.getAllByRole("treeitem")[0]?.getAttribute("aria-setsize")).toBe("2304");
     });
   });
 
   describe("selecting", () => {
     it("should be a list that selects several, one stop of the Tab key, where the shortcuts are welcome", () => {
-      const listbox = list();
+      const tree = list();
 
-      expect(listbox.getAttribute("aria-multiselectable")).toBe("true");
-      expect(listbox.getAttribute("tabindex")).toBe("0");
-      expect(listbox.hasAttribute("data-shortcuts")).toBe(true);
+      expect(tree.getAttribute("aria-multiselectable")).toBe("true");
+      expect(tree.getAttribute("tabindex")).toBe("0");
+      expect(tree.hasAttribute("data-shortcuts")).toBe(true);
     });
 
     it("should select the row that is clicked, alone", () => {
@@ -258,10 +262,10 @@ describe("the layer list", () => {
     });
 
     it("should select nothing when the list is pressed off any row", () => {
-      const listbox = list();
+      const tree = list();
 
       click("b");
-      fireEvent.pointerDown(listbox, { button: 0, pointerId: 1 });
+      fireEvent.pointerDown(tree, { button: 0, pointerId: 1 });
 
       expect(selection()).toEqual([]);
     });
@@ -331,116 +335,116 @@ describe("the layer list", () => {
 
   describe("the keyboard", () => {
     it("should move to the next and the previous row with the arrow keys, and keep the keys from anything else", () => {
-      const listbox = list();
+      const tree = list();
 
       click("p");
 
-      expect(fireEvent.keyDown(listbox, { key: "ArrowDown" })).toBe(false);
+      expect(fireEvent.keyDown(tree, { key: "ArrowDown" })).toBe(false);
       expect(selection()).toEqual(["c"]);
 
-      fireEvent.keyDown(listbox, { key: "ArrowUp" });
-      fireEvent.keyDown(listbox, { key: "ArrowUp" });
+      fireEvent.keyDown(tree, { key: "ArrowUp" });
+      fireEvent.keyDown(tree, { key: "ArrowUp" });
 
       expect(selection()).toEqual(["q"]);
     });
 
     it("should say which row the keyboard is on", () => {
-      const listbox = list();
+      const tree = list();
 
-      expect(listbox.getAttribute("aria-activedescendant")).toBeNull();
+      expect(tree.getAttribute("aria-activedescendant")).toBeNull();
 
       click("b");
-      fireEvent.keyDown(listbox, { key: "ArrowDown" });
+      fireEvent.keyDown(tree, { key: "ArrowDown" });
 
-      expect(listbox.getAttribute("aria-activedescendant")).toBe(row("a").id);
+      expect(tree.getAttribute("aria-activedescendant")).toBe(row("a").id);
       expect(row("a").hasAttribute("data-active")).toBe(true);
     });
 
     it("should stretch the selection with Shift and the arrow keys", () => {
-      const listbox = list();
+      const tree = list();
 
       click("p");
-      fireEvent.keyDown(listbox, { key: "ArrowDown", shiftKey: true });
-      fireEvent.keyDown(listbox, { key: "ArrowDown", shiftKey: true });
+      fireEvent.keyDown(tree, { key: "ArrowDown", shiftKey: true });
+      fireEvent.keyDown(tree, { key: "ArrowDown", shiftKey: true });
 
       expect(selection()).toEqual(["p", "c", "b"]);
 
-      fireEvent.keyDown(listbox, { key: "ArrowUp", shiftKey: true });
+      fireEvent.keyDown(tree, { key: "ArrowUp", shiftKey: true });
 
       expect(selection()).toEqual(["p", "c"]);
     });
 
     it("should go to the first and the last row with Home and End", () => {
-      const listbox = list();
+      const tree = list();
 
       click("c");
-      fireEvent.keyDown(listbox, { key: "End" });
+      fireEvent.keyDown(tree, { key: "End" });
 
       expect(selection()).toEqual(["a"]);
 
-      fireEvent.keyDown(listbox, { key: "Home" });
+      fireEvent.keyDown(tree, { key: "Home" });
 
       expect(selection()).toEqual(["q"]);
     });
 
     it("should start at the top with the arrow down when nothing is selected", () => {
-      const listbox = list();
+      const tree = list();
 
-      fireEvent.keyDown(listbox, { key: "ArrowDown" });
+      fireEvent.keyDown(tree, { key: "ArrowDown" });
 
       expect(selection()).toEqual(["q"]);
     });
 
     it("should move on from a TextDraw that was selected elsewhere", () => {
-      const listbox = list();
+      const tree = list();
 
       click("q");
       act(() => useDocumentStore.getState().select(["b"]));
-      fireEvent.keyDown(listbox, { key: "ArrowDown" });
+      fireEvent.keyDown(tree, { key: "ArrowDown" });
 
       expect(selection()).toEqual(["a"]);
     });
 
     it("should leave the other keys to the shortcuts of the editor", () => {
-      const listbox = list();
+      const tree = list();
 
       click("b");
 
-      expect(fireEvent.keyDown(listbox, { key: "Delete" })).toBe(true);
-      expect(fireEvent.keyDown(listbox, { key: "ArrowRight" })).toBe(true);
-      expect(fireEvent.keyDown(listbox, { key: " " })).toBe(true);
+      expect(fireEvent.keyDown(tree, { key: "Delete" })).toBe(true);
+      expect(fireEvent.keyDown(tree, { key: "ArrowRight" })).toBe(true);
+      expect(fireEvent.keyDown(tree, { key: " " })).toBe(true);
       expect(selection()).toEqual(["b"]);
     });
 
     it("should leave the arrow keys to the canvas after a click, for them to nudge what was clicked, and take them again after the Tab key", () => {
-      const listbox = list();
+      const tree = list();
       const stop = watchKeyboard();
 
       click("b");
-      act(() => listbox.focus());
+      act(() => tree.focus());
 
       for (const init of [{ key: "ArrowDown" }, { key: "ArrowUp" }, { key: "ArrowDown", shiftKey: true }, { key: "ArrowUp", ctrlKey: true }]) {
-        expect(fireEvent.keyDown(listbox, init)).toBe(true);
+        expect(fireEvent.keyDown(tree, init)).toBe(true);
       }
 
       expect(selection()).toEqual(["b"]);
 
-      fireEvent.keyDown(listbox, { key: "Tab" });
+      fireEvent.keyDown(tree, { key: "Tab" });
 
-      expect(fireEvent.keyDown(listbox, { key: "ArrowDown" })).toBe(false);
+      expect(fireEvent.keyDown(tree, { key: "ArrowDown" })).toBe(false);
       expect(selection()).toEqual(["a"]);
 
       stop();
     });
 
     it("should go through the list with the arrow keys after a click that left nothing selected, and go on so", () => {
-      const listbox = list();
+      const tree = list();
       const stop = watchKeyboard();
 
-      act(() => listbox.focus());
-      fireEvent.pointerDown(listbox, { button: 0, pointerId: 1 });
-      fireEvent.keyDown(listbox, { key: "ArrowDown" });
-      fireEvent.keyDown(listbox, { key: "ArrowDown" });
+      act(() => tree.focus());
+      fireEvent.pointerDown(tree, { button: 0, pointerId: 1 });
+      fireEvent.keyDown(tree, { key: "ArrowDown" });
+      fireEvent.keyDown(tree, { key: "ArrowDown" });
 
       expect(selection()).toEqual(["p"]);
 
@@ -448,37 +452,37 @@ describe("the layer list", () => {
     });
 
     it("should go to a row with Control or Command and leave the selection, add the row with the space bar and take it out again", () => {
-      const listbox = list();
+      const tree = list();
       const stop = watchKeyboard();
 
       click("b");
-      act(() => listbox.focus());
-      fireEvent.keyDown(listbox, { key: "Tab" });
-      fireEvent.keyDown(listbox, { key: "ArrowDown", ctrlKey: true });
+      act(() => tree.focus());
+      fireEvent.keyDown(tree, { key: "Tab" });
+      fireEvent.keyDown(tree, { key: "ArrowDown", ctrlKey: true });
 
-      expect(listbox.getAttribute("aria-activedescendant")).toBe(row("a").id);
+      expect(tree.getAttribute("aria-activedescendant")).toBe(row("a").id);
       expect(selection()).toEqual(["b"]);
 
-      fireEvent.keyDown(listbox, { key: " " });
-      fireEvent.keyDown(listbox, { key: "Home", metaKey: true });
-      fireEvent.keyDown(listbox, { key: " " });
+      fireEvent.keyDown(tree, { key: " " });
+      fireEvent.keyDown(tree, { key: "Home", metaKey: true });
+      fireEvent.keyDown(tree, { key: " " });
 
       expect(selection()).toEqual(["b", "a", "q"]);
 
-      fireEvent.keyDown(listbox, { key: " " });
+      fireEvent.keyDown(tree, { key: " " });
 
       expect(selection()).toEqual(["b", "a"]);
-      expect(listbox.getAttribute("aria-activedescendant")).toBe(row("q").id);
+      expect(tree.getAttribute("aria-activedescendant")).toBe(row("q").id);
 
       // From there Shift stretches, and what is picked elsewhere takes the keyboard along.
-      fireEvent.keyDown(listbox, { key: "ArrowDown", shiftKey: true });
+      fireEvent.keyDown(tree, { key: "ArrowDown", shiftKey: true });
 
       expect(selection()).toEqual(["q", "p"]);
 
-      fireEvent.keyDown(listbox, { key: "End", ctrlKey: true });
+      fireEvent.keyDown(tree, { key: "End", ctrlKey: true });
       act(() => useDocumentStore.getState().select(["c"]));
 
-      expect(listbox.getAttribute("aria-activedescendant")).toBe(row("c").id);
+      expect(tree.getAttribute("aria-activedescendant")).toBe(row("c").id);
       stop();
     });
 
@@ -500,7 +504,7 @@ describe("the layer list", () => {
     });
 
     it("should rename the TextDraw on Enter, close the field and hand the focus back to the list", () => {
-      const listbox = list();
+      const tree = list();
 
       fireEvent.doubleClick(row("b"));
 
@@ -512,7 +516,7 @@ describe("the layer list", () => {
       expect(screen.queryByRole("textbox")).toBeNull();
       expect(row("Needle")).toBeDefined();
       expect(useLayersStore.getState().renaming).toBeNull();
-      expect(document.activeElement).toBe(listbox);
+      expect(document.activeElement).toBe(tree);
     });
 
     it("should follow the command that renames, wherever it is run from", () => {
@@ -522,10 +526,10 @@ describe("the layer list", () => {
 
       const field = screen.getByRole("textbox", { name: "TextDraw name" });
 
-      // It lies over the row, and an option holds no field.
+      // It lies over the row, and a row of a tree holds no field.
       expect(field.closest<HTMLElement>("[data-slot=layer-rename]")?.style.top).toBe(row("p").style.top);
       expect(row("p").textContent).not.toContain("p");
-      expect(screen.getByRole("listbox").contains(field)).toBe(false);
+      expect(screen.getByRole("tree").contains(field)).toBe(false);
     });
 
     it("should keep the arrow keys of the field from moving through the list", () => {
@@ -566,9 +570,9 @@ describe("the layer list", () => {
     });
 
     it("should not open off any row while nothing is selected", () => {
-      const listbox = list();
+      const tree = list();
 
-      fireEvent.contextMenu(listbox);
+      fireEvent.contextMenu(tree);
 
       expect(screen.queryByRole("menu")).toBeNull();
     });
@@ -639,7 +643,7 @@ describe("the layer list", () => {
       expect(useDocumentStore.getState().history.past).toHaveLength(steps + 1);
       expect(undoLabel(useDocumentStore.getState().history)).toBe("Reorder");
       expect(area.querySelector("[data-drop-line]")).toBeNull();
-      expect(screen.getAllByRole("option").map(option => option.dataset.layer)).toEqual(["q", "p", "a", "c", "b"]);
+      expect(screen.getAllByRole("treeitem").map(item => item.dataset.layer)).toEqual(["q", "p", "a", "c", "b"]);
     });
 
     it("should put the row back where it was with one undo", () => {
@@ -706,14 +710,14 @@ describe("the layer list", () => {
     });
 
     it("should give the drag up on Escape, and keep the key from anything else", () => {
-      const listbox = list();
+      const tree = list();
 
       const { history } = useDocumentStore.getState();
 
       dragTo("a", 4);
 
-      expect(fireEvent.keyDown(listbox, { key: "Escape" })).toBe(false);
-      expect(listbox.parentElement?.querySelector("[data-drop-line]")).toBeNull();
+      expect(fireEvent.keyDown(tree, { key: "Escape" })).toBe(false);
+      expect(tree.parentElement?.querySelector("[data-drop-line]")).toBeNull();
 
       fireEvent.pointerUp(row("a"), { pointerId: 1 });
 
@@ -762,11 +766,239 @@ describe("the layer list", () => {
     });
   });
 
+  describe("groups", () => {
+    /**
+     * @description
+     * Render the list of a document with a, the group Card with b and the group Icon with c and p1, and d
+     *
+     * @returns The tree
+     */
+    function grouped(): HTMLElement {
+      act(() => void editNest("a", { Card: ["b", { Icon: ["c", "p1"] }] }, "d"));
+      render(<TooltipProvider><LayerList /></TooltipProvider>);
+
+      return screen.getByRole("tree", { name: "Layers" });
+    }
+
+    /**
+     * @description
+     * Write the rows that show as text, each with a space for every group around it
+     *
+     * @returns The names, from the top of the list
+     */
+    const shownRows = (): Array<string> => screen.queryAllByRole("treeitem").map(item => `${" ".repeat(Number(item.getAttribute("aria-level")) - 1)}${item.querySelector("[data-layer-name]")?.textContent}`);
+
+    /**
+     * @description
+     * Find the rows of a group, one under each scope it stands in
+     *
+     * @param name - The name of the group
+     * @returns The rows, that of the per-player scope first
+     */
+    const groupRows = (name: string): Array<HTMLElement> => screen.getAllByRole("treeitem", { name: new RegExp(`^${name} \\d.*group`) });
+
+    /**
+     * @description
+     * Press and release the row of a group
+     *
+     * @param item - The row
+     * @param keys - The keys held with it
+     * @param keys.ctrlKey - Whether Control is held
+     */
+    const clickRow = (item: HTMLElement, keys: { ctrlKey?: boolean } = {}): void => {
+      fireEvent.pointerDown(item, { button: 0, pointerId: 1, ...keys });
+      fireEvent.pointerUp(item, { button: 0, pointerId: 1, ...keys });
+    };
+
+    it("should be a row each, closed, and one under each scope that something in them is of", () => {
+      grouped();
+
+      expect(shownRows()).toEqual(["Card", "d", "Card", "a"]);
+    });
+
+    it("should be opened with the arrow of the row, under both scopes, without a step of the history", () => {
+      grouped();
+      fireEvent.click(groupRows("Card")[1]!.querySelector("[data-row-action=fold]")!);
+
+      expect(shownRows()).toEqual(["Card", " Icon", "d", "Card", " Icon", " b", "a"]);
+      expect(useDocumentStore.getState().history.past).toHaveLength(0);
+      expect(selection()).toEqual([]);
+    });
+
+    it("should be selected as one by a click, which lights each of its rows and what is in it", () => {
+      grouped();
+      clickRow(groupRows("Card")[1]!);
+
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Card")]);
+      expect(selection()).toEqual(["b", "c", "p1"]);
+      expect(groupRows("Card").map(item => item.getAttribute("aria-selected"))).toEqual(["true", "true"]);
+      expect(shownRows()).toEqual(["Card", "d", "Card", "a"]);
+    });
+
+    it("should be opened by something in them that is selected elsewhere, and go on being so", () => {
+      grouped();
+      act(() => useDocumentStore.getState().select(["c"]));
+
+      expect(shownRows()).toEqual(["Card", " Icon", "  p1", "d", "Card", " Icon", "  c", " b", "a"]);
+
+      act(() => useDocumentStore.getState().select(["a"]));
+
+      expect(shownRows()).toHaveLength(9);
+    });
+
+    it("should be gone through with the arrow keys as any tree is", () => {
+      const tree = grouped();
+      const press = (key: string): boolean => fireEvent.keyDown(tree, { key });
+
+      act(() => selectUnits([toGroupUnit("Card")]));
+      act(() => useLayersStore.getState().track(toGroupRowKey(EScope.GLOBAL, "Card"), toGroupRowKey(EScope.GLOBAL, "Card")));
+      expect(press("ArrowRight")).toBe(false);
+      expect(shownRows()).toEqual(["Card", " Icon", "d", "Card", " Icon", " b", "a"]);
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Card")]);
+
+      press("ArrowRight");
+
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Icon")]);
+
+      press("ArrowDown");
+
+      expect(getSelectedUnits()).toEqual([toTextDrawUnit("b")]);
+
+      // A row that is no group has nothing to open.
+      press("ArrowRight");
+
+      expect(getSelectedUnits()).toEqual([toTextDrawUnit("b")]);
+
+      press("ArrowLeft");
+
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Card")]);
+
+      press("ArrowLeft");
+
+      expect(shownRows()).toEqual(["Card", "d", "Card", "a"]);
+
+      press("ArrowLeft");
+
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Card")]);
+    });
+
+    it("should let go of a group when something in it is added with Control, and of what is in one when that is", () => {
+      grouped();
+      act(() => selectUnits([toGroupUnit("Card"), toTextDrawUnit("a")]));
+      fireEvent.click(groupRows("Card")[1]!.querySelector("[data-row-action=fold]")!);
+      clickRow(row("b"), { ctrlKey: true });
+
+      expect(getSelectedUnits()).toEqual([toTextDrawUnit("a"), toTextDrawUnit("b")]);
+
+      clickRow(groupRows("Card")[1]!, { ctrlKey: true });
+
+      expect(getSelectedUnits()).toEqual([toTextDrawUnit("a"), toGroupUnit("Card")]);
+
+      clickRow(groupRows("Card")[0]!, { ctrlKey: true });
+
+      expect(getSelectedUnits()).toEqual([toTextDrawUnit("a")]);
+    });
+
+    it("should take what is dropped on a closed one, frame it before that, and open to show it, as one step", () => {
+      const tree = grouped();
+
+      // The rows are: the head of the player's, Card, the head of the global ones, d, Card, a.
+      fireEvent.pointerDown(row("a"), { button: 0, pointerId: 1, clientX: 50, clientY: 5.5 * 28 });
+      fireEvent.pointerMove(row("a"), { pointerId: 1, buttons: 1, clientX: 50, clientY: 4.5 * 28 });
+
+      expect(tree.parentElement?.querySelector<HTMLElement>("[data-drop-into]")?.style.top).toBe(`${4 * 28}px`);
+
+      fireEvent.pointerUp(row("a"), { pointerId: 1, clientX: 50, clientY: 4.5 * 28 });
+
+      expect(toNest()).toEqual([{ Card: ["b", { Icon: ["c", "p1"] }, "a"] }, "d"]);
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Move into the group");
+      expect(useDocumentStore.getState().history.past).toHaveLength(1);
+      expect(shownRows()).toContain(" a");
+    });
+
+    it("should be left by what is dragged under their last row to the left, where the line shows further out", () => {
+      const tree = grouped();
+
+      act(() => useLayersStore.getState().setOpen(useProjectStore.getState().id, ["Card"], true));
+      // The rows are: a head, Card, Icon, a head, d, Card, Icon, b, a.
+      fireEvent.pointerDown(row("b"), { button: 0, pointerId: 1, clientX: 60, clientY: 7.5 * 28 });
+      fireEvent.pointerMove(row("b"), { pointerId: 1, buttons: 1, clientX: 60, clientY: 8 * 28 });
+
+      const inside = Number.parseInt(tree.parentElement!.querySelector<HTMLElement>("[data-drop-line]")!.style.left, 10);
+
+      fireEvent.pointerMove(row("b"), { pointerId: 1, buttons: 1, clientX: 2, clientY: 8 * 28 });
+
+      expect(Number.parseInt(tree.parentElement!.querySelector<HTMLElement>("[data-drop-line]")!.style.left, 10)).toBe(inside - LAYER_INDENT);
+
+      fireEvent.pointerUp(row("b"), { pointerId: 1, clientX: 2, clientY: 8 * 28 });
+
+      expect(toNest()).toEqual(["a", "b", { Card: [{ Icon: ["c", "p1"] }] }, "d"]);
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Move out of the group");
+    });
+
+    it("should be renamed by a double click", () => {
+      grouped();
+      fireEvent.doubleClick(groupRows("Card")[1]!);
+
+      const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Group name" });
+
+      expect(field.value).toBe("Card");
+
+      fireEvent.change(field, { target: { value: "Window" } });
+      fireEvent.keyDown(field, { key: "Enter" });
+
+      expect(shownRows()).toEqual(["Window", "d", "Window", "a"]);
+    });
+
+    it("should be opened by what is found in them, and be closed again once nothing is searched for", () => {
+      grouped();
+      act(() => useLayersStore.getState().search(useProjectStore.getState().id, "c"));
+
+      expect(shownRows()).toEqual(["Card", "Card", " Icon", "  c"]);
+
+      // Closed by hand it stays closed for this search.
+      fireEvent.click(groupRows("Icon").at(-1)!.querySelector("[data-row-action=fold]")!);
+
+      expect(shownRows()).toEqual(["Card", "Card", " Icon"]);
+
+      act(() => useLayersStore.getState().search(useProjectStore.getState().id, ""));
+
+      expect(shownRows()).toEqual(["Card", "d", "Card", "a"]);
+    });
+
+    it("should be told to the canvas while the pointer is over their row", () => {
+      grouped();
+      fireEvent.pointerOver(groupRows("Card")[0]!);
+
+      expect(useHoverStore.getState()).toMatchObject({ id: null, group: "Card" });
+    });
+
+    it("should show the worst issue in them while they are closed", () => {
+      grouped();
+      act(() => useIssuesStore.setState({ severities: new Map([["c", ESeverity.WARNING], ["b", ESeverity.ERROR]]) }));
+
+      expect(groupRows("Card")[1]!.getAttribute("aria-label")).toContain("error");
+
+      fireEvent.click(groupRows("Card")[1]!.querySelector("[data-row-action=fold]")!);
+
+      expect(groupRows("Card")[1]!.getAttribute("aria-label")).not.toContain("error");
+      expect(groupRows("Icon")[1]!.getAttribute("aria-label")).toContain("warning");
+    });
+
+    it("should be as quick with as many TextDraws as a server holds in 500 groups", () => {
+      act(() => void editNest(...Array.from({ length: 500 }, (_, group) => ({ [`Group ${group}`]: Array.from({ length: group < 304 ? 5 : 4 }, (_, index) => `t${group}_${index}`) }))));
+      render(<TooltipProvider><LayerList /></TooltipProvider>);
+
+      expect(screen.getAllByRole("treeitem").length).toBeLessThan(40);
+      expect(screen.getAllByRole("treeitem")[0]?.getAttribute("aria-setsize")).toBe("500");
+    });
+  });
+
   it("should be scrolled to where it was left in each project that is open, whichever row the keyboard is on there", () => {
     leaveFor(createDocument({ name: "one", textdraws: Array.from({ length: 60 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}` })) }));
     render(<TooltipProvider><LayerList /></TooltipProvider>);
 
-    const area = screen.getByRole("listbox", { name: "Layers" }).parentElement!;
+    const area = screen.getByRole("tree", { name: "Layers" }).parentElement!;
 
     act(() => useDocumentStore.getState().select(["t59"]));
     area.scrollTop = 900;
@@ -808,27 +1040,27 @@ describe("the layer list", () => {
      *
      * @returns The ids of their TextDraws, from the top
      */
-    const shown = (): ReadonlyArray<string | undefined> => screen.queryAllByRole("option").map(option => option.dataset.layer);
+    const shown = (): ReadonlyArray<string | undefined> => screen.queryAllByRole("treeitem").map(item => item.dataset.layer);
 
     it("should show what is found alone, under the scope it is of, with how many there are", () => {
       search("buy");
 
       expect(shown()).toEqual(["buy_own", "buy_text", "buy_box"]);
       expect(document.querySelector("[data-slot=layer-found]")?.textContent).toBe("3");
-      expect(screen.getAllByRole("option").map(option => `${option.getAttribute("aria-posinset")} of ${option.getAttribute("aria-setsize")}`)).toEqual(["1 of 3", "2 of 3", "3 of 3"]);
+      expect(screen.getAllByRole("treeitem").map(item => `${item.getAttribute("aria-posinset")} of ${item.getAttribute("aria-setsize")}`)).toEqual(["1 of 3", "2 of 3", "3 of 3"]);
     });
 
     it("should leave out the head of a scope with nothing found, and count the rows from the first all the same", () => {
       search("price");
 
       expect([...document.querySelectorAll("[data-scope]")].map(head => head.textContent)).toEqual(["Global4 / 2048"]);
-      expect(screen.getByRole("option").getAttribute("aria-posinset")).toBe("1");
+      expect(screen.getByRole("treeitem").getAttribute("aria-posinset")).toBe("1");
     });
 
     it("should say that nothing is found, with a button that shows all again and gives the keys back to the field", () => {
       const field = search("speedometer");
 
-      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(screen.queryByRole("tree")).toBeNull();
       expect(screen.getByText("No layer has that in its name, its text or its kind.")).toBeDefined();
 
       fireEvent.click(screen.getByRole("button", { name: "Show all" }));
@@ -904,17 +1136,17 @@ describe("the layer list", () => {
       act(() => useDocumentStore.getState().select(["price"]));
       fireEvent.keyDown(field, { key: "ArrowDown" });
 
-      const listbox = screen.getByRole("listbox", { name: "Layers" });
+      const tree = screen.getByRole("tree", { name: "Layers" });
 
-      expect(document.activeElement).toBe(listbox);
-      expect(listbox.getAttribute("aria-activedescendant")).toBe("layer-buy_own");
+      expect(document.activeElement).toBe(tree);
+      expect(tree.getAttribute("aria-activedescendant")).toBe("layer-buy_own");
       expect(selection()).toEqual(["price"]);
 
-      expect(fireEvent.keyDown(listbox, { key: "Enter" })).toBe(false);
+      expect(fireEvent.keyDown(tree, { key: "Enter" })).toBe(false);
       expect(selection()).toEqual(["buy_own"]);
 
       // Enter on a row that is selected is a shortcut of the editor, as it is without a search.
-      expect(fireEvent.keyDown(listbox, { key: "Enter" })).toBe(true);
+      expect(fireEvent.keyDown(tree, { key: "Enter" })).toBe(true);
     });
 
     it("should select the first one that is found with Enter in the field, and go on from it with the arrow keys", () => {
@@ -924,7 +1156,7 @@ describe("the layer list", () => {
 
       expect(selection()).toEqual(["buy_own"]);
 
-      fireEvent.keyDown(screen.getByRole("listbox", { name: "Layers" }), { key: "ArrowDown" });
+      fireEvent.keyDown(screen.getByRole("tree", { name: "Layers" }), { key: "ArrowDown" });
 
       expect(selection()).toEqual(["buy_text"]);
     });
@@ -935,14 +1167,14 @@ describe("the layer list", () => {
       act(() => useDocumentStore.getState().select(["price"]));
       fireEvent.keyDown(field, { key: "ArrowDown" });
 
-      expect(screen.getByRole("listbox", { name: "Layers" }).getAttribute("aria-activedescendant")).toBe("layer-price");
+      expect(screen.getByRole("tree", { name: "Layers" }).getAttribute("aria-activedescendant")).toBe("layer-price");
     });
 
     it("should name no row the keyboard is on while that one is not found", () => {
       search("buy");
       act(() => useDocumentStore.getState().select(["price"]));
 
-      expect(screen.getByRole("listbox", { name: "Layers" }).hasAttribute("aria-activedescendant")).toBe(false);
+      expect(screen.getByRole("tree", { name: "Layers" }).hasAttribute("aria-activedescendant")).toBe(false);
     });
 
     it("should stretch a range over what is found alone, and begin one where the last pick is not there to count from", () => {
