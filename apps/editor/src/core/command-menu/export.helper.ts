@@ -201,6 +201,7 @@ export const PAWN_CONTROLS: Readonly<Record<keyof IPawnSettings, TMenuControl>> 
   keepsArguments: toSwitch("keepsArguments", { title: "Computed values", problem: explainImported }),
   keepsSetters: toSwitch("keepsSetters", { title: "Imported setters", problem: explainImported }),
   declarations: toSwitch("declarations", { title: "Declarations", words: "new, variables" }),
+  comments: toSwitch("comments", { title: "Comments", words: "group names, names of groups", problem: () => useDocumentStore.getState().history.present.state.groups.length > 0 ? null : "The project has no group" }),
   accents: toChoice("accents", { title: "Accented letters", words: "encoding, escapes, special characters" }, ACCENT_CHOICES),
   unknownDefaults: toSwitch("unknownDefaults", { title: "Unknown defaults", problem: unless(({ target }) => target === EPawnTarget.SAMP, "Only code for SA-MP has it") }),
   longNames: toSwitch("longNames", { title: "Long names", problem: unless(({ target }) => target === EPawnTarget.OPEN_MP, "Only code for open.mp has it") }),
