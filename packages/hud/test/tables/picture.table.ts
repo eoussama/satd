@@ -1,6 +1,6 @@
 import type { IScreen } from "@satd/layout";
 
-import type { THudClient } from "../../src/index.ts";
+import type { THudClient, TLetterSize } from "../../src/index.ts";
 import type { TEdges } from "./game.table.ts";
 
 import { EHudClient } from "../../src/index.ts";
@@ -120,3 +120,31 @@ export const KILLS_SEEN: ReadonlyArray<{ readonly screen: IScreen; readonly kill
   { screen: { width: 1440, height: 900 }, killerEnds: 1236, square: [1244, 395, 1266, 419] },
   { screen: { width: 1920, height: 1080 }, killerEnds: 1596 },
 ];
+
+/**
+ * @description
+ * How many pixels nearer the letters of a pair stand in pictures of the running game than each would alone: in the chat and the dialogs,
+ * which cut what the font says to whole pixels, and in the list of kills, which rounds it
+ */
+export const PAIRS_SEEN: ReadonlyArray<{ readonly size: TLetterSize; readonly inKills: boolean; readonly pair: string; readonly nearer: number }> = [
+  { size: 11, inKills: false, pair: "Yo", nearer: 0 },
+  { size: 11, inKills: false, pair: "To", nearer: 0 },
+  { size: 11, inKills: false, pair: "Ta", nearer: 0 },
+  { size: 11, inKills: false, pair: "Tr", nearer: 0 },
+  { size: 13, inKills: false, pair: "TA", nearer: 0 },
+  { size: 15, inKills: false, pair: "Yo", nearer: 1 },
+  { size: 15, inKills: false, pair: "Tc", nearer: 1 },
+  { size: 17, inKills: false, pair: "Yo", nearer: 1 },
+  { size: 17, inKills: false, pair: "Ta", nearer: 1 },
+  { size: 11, inKills: true, pair: "Tr", nearer: 1 },
+  { size: 11, inKills: true, pair: "Te", nearer: 1 },
+  { size: 11, inKills: true, pair: "Vo", nearer: 1 },
+  { size: 11, inKills: true, pair: "PA", nearer: 1 },
+];
+
+/**
+ * @description
+ * How far right of the pen the first pixels of some letters are in pictures of the running game, at 11 pixels to the em.
+ * They are the ones that are easily a pixel off: every one was seen in the pictures of several makers.
+ */
+export const LETTER_STARTS_SEEN: ReadonlyArray<readonly [character: string, left: number]> = [["d", -1], ["T", -1], ["L", 0], ["N", -1], ["[", -1]];

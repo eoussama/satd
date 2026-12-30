@@ -92,7 +92,7 @@ The client writes in Arial, bold. It asks Windows for a height, and Windows give
 | 20        | 17               | 19   | 15                     | 12        |
 
 - Every letter stands on a whole pixel. The pen moves by the width of the letter rounded to whole pixels, with one or two more or fewer that the hints of the font add.
-- Pairs such as `Yo` and `Ta` stand nearer, by what the font says, cut to whole pixels.
+- Pairs such as `Yo` and `Ta` stand nearer, by what the font says. The chat cuts that to whole pixels, and the list of kills rounds it, so that in 11 pixels to the em `Te` stands a pixel nearer there and not in the chat.
 - A pixel that a letter covers `k` sixteenths of has an alpha of `255 * (k / 16) ^ (1 / 2.33)`, so letters look heavier than what they cover.
 - An outline is black copies of the text. One of 1 pixel has four, straight up, down, left and right. One of 2 has eight, two pixels away on the axes and one pixel away on the diagonals.
 - A pixel of a text with its outline is `color * a * A + behind * (1 - A)`, where `a` is the alpha of the letter there and `A` the sum of the squares of the alphas of the letter and of all its copies, 1 at the most.
@@ -101,7 +101,7 @@ The client writes in Arial, bold. It asks Windows for a height, and Windows give
 
 A browser cannot give these letters. It has Arial on some systems only, and smooths it in a way of its own on each. So the letters are part of the editor: they were made from Liberation Sans Bold 2.1.5, a free font of the same widths, drawn by FreeType with the hints of the font in full, as Windows draws for the client. They are kept as how many sixteenths of each pixel they cover, for the characters from the space to the tilde, at the five sizes above.
 
-They were held to the letters in pictures of the game that lost nothing when they were saved, over every pixel of 55 lines of chat whose value does not hang on the scene behind. How far they are off, of 255, beside what the same font comes to without the hints, which is how a browser on a Mac draws one:
+They were held to the letters in pictures of the game that lost nothing when they were saved, over every pixel of 55 lines of chat whose value does not hang on the scene behind, and at 11 pixels to the em over 21 names in the lists of kills of five pictures, where every letter stands on its pixel. How far they are off, of 255, beside what the same font comes to without the hints, which is how a browser on a Mac draws one:
 
 | Pixels to the em | With the hints | Without |
 | ---------------- | -------------- | ------- |
@@ -167,6 +167,7 @@ The client draws the weapon with a font of its own, which the editor does not re
 | What the map shows, the tiles and the sea              | source              | `gta-m` `Radar.cpp` (`DrawMap`, `TransformRadarPointToScreenSpace`, `DrawRadarSection`). No picture was held to it                                                                             |
 | The clock is hidden from the start, stars by script    | source              | `samp-r3` `game/hooks/GtaPatches.cpp`, `game/CGameWorld.cpp`; `samp-r4` `docs/re/data/gta-patches-r4-annotated.csv`                                                                             |
 | Font, heights, and what Windows makes of them          | source, file, game  | `samp-r3` `gui/CFonts.cpp`; the tables of Arial Bold 2.82; 71 lines in pictures that end on the exact pixel                                                                                    |
+| Pairs of letters: cut in the chat, rounded in the list of kills | game       | The pairs in lines of chat and of dialogs at four sizes; `Tr`, `Te`, `Vo` and `PA` in the lists of kills of three pictures. Why the two differ was not read |
 | How a letter's edge is blended                         | game                | 2,070 pixels at the edge of letters in three sizes, within 0.009                                                                                                                              |
 | The chat, its place, step and outline                  | source, game        | `samp-r3` `gui/CChat.cpp`; `samp-r4` `docs/re/subsystems/ui-rendering.md`; pictures at eight sizes of screen                                                                                   |
 | The line a player types in, and the bar                | source, game        | `samp-r3` `gui/CInput.cpp`; `samp-r4`, the same page; pictures at 1280 by 768 and 1920 by 1080                                                                                                  |

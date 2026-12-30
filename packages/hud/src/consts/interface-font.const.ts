@@ -8,10 +8,10 @@ import type { IInterfaceFont, TLetterSize } from "../types/index.ts";
  * The client asks for a height of 20, 18, 16 or 14, and Windows gives what is here. A height of 20 gives lines of 19.
  */
 export const CHAT_FONTS: ReadonlyArray<readonly [width: number, font: IInterfaceFont]> = [
-  [1600, { size: 17, line: 19, ascent: 15 }],
-  [1400, { size: 15, line: 18, ascent: 14 }],
-  [1024, { size: 13, line: 16, ascent: 13 }],
-  [0, { size: 11, line: 14, ascent: 11 }],
+  [1600, { size: 17, line: 19, ascent: 15, roundsPairs: false }],
+  [1400, { size: 15, line: 18, ascent: 14, roundsPairs: false }],
+  [1024, { size: 13, line: 16, ascent: 13, roundsPairs: false }],
+  [0, { size: 11, line: 14, ascent: 11, roundsPairs: false }],
 ];
 
 /**
@@ -19,8 +19,8 @@ export const CHAT_FONTS: ReadonlyArray<readonly [width: number, font: IInterface
  * The font of the list of kills, by how wide a screen has to be at the least. The client asks for a height of 14 or 12.
  */
 export const KILLS_FONTS: ReadonlyArray<readonly [width: number, font: IInterfaceFont]> = [
-  [1024, { size: 11, line: 14, ascent: 11 }],
-  [0, { size: 10, line: 12, ascent: 10 }],
+  [1024, { size: 11, line: 14, ascent: 11, roundsPairs: true }],
+  [0, { size: 10, line: 12, ascent: 10, roundsPairs: true }],
 ];
 
 /**
@@ -76,11 +76,12 @@ export const HINTED_WIDTHS: Readonly<Record<TLetterSize, ReadonlyArray<readonly 
 /**
  * @description
  * How much nearer two letters stand that would leave a gap between them, in units of the font.
- * It is cut to whole pixels, so the font has more such pairs, which are left out: they stand less than a pixel nearer at every size there is.
+ * It comes to whole pixels, so the font has more such pairs, which are left out: that is less than a pixel for them at every size there is.
  */
 export const LETTER_PAIRS: ReadonlyArray<readonly [units: number, pairs: ReadonlyArray<string>]> = [
   [-264, ["P,", "P."]],
   [-227, ["F,", "F.", "T,", "T.", "T:", "T;", "Y,", "Y."]],
   [-188, ["AY", "LY", "V,", "V.", "YA"]],
   [-152, ["AT", "AV", "LT", "LV", "PA", "TA", "Ta", "Tc", "Te", "To", "Ts", "Tu", "Tw", "Ty", "VA", "Vo", "Y:", "Y;", "Yo", "Yq", "v,", "v.", "y,", "y."]],
+  [-113, ["11", "AW", "FA", "LW", "T-", "Tr", "V-", "V:", "V;", "Va", "Ve", "Vr", "W,", "W.", "WA", "Y-", "Ya", "Ye", "Yp", "Yu", "Yv", "r,", "r."]],
 ];

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { CHAT_FONTS, getAdvanceOf, getChatFont, getKillsFont, KILLS_FONTS, LONGEST_NAME, measureText } from "../../src/index.ts";
 import { CLIENT_ROWS, SAMPLE_LINE } from "../tables/client.table.ts";
-import { CHAT_STEPS } from "../tables/picture.table.ts";
+import { CHAT_STEPS, PAIRS_SEEN } from "../tables/picture.table.ts";
 
 
 
@@ -60,6 +60,12 @@ describe("the width of a text", () => {
     const pairs = ["Yo", "AVA", "P."];
 
     expect([LARGE, MIDDLE, SMALL, TINY].map(font => pairs.map(pair => font === undefined ? null : measureText(pair, font).width))).toEqual([[19, 31, 14], [18, 25, 13], [16, 27, 12], [14, 24, 9]]);
+  });
+
+  it.each(PAIRS_SEEN)("should stand $pair nearer by $nearer pixels at $size to the em, as the pictures of the game do (in the list of kills: $inKills)", ({ size, inKills, pair, nearer }) => {
+    const [, font] = (inKills ? KILLS_FONTS : CHAT_FONTS).find(([, { size: other }]) => other === size)!;
+
+    expect(Array.from(pair, character => getAdvanceOf(character, font)).reduce((sum, width) => sum + width) - measureText(pair, font).width).toBe(nearer);
   });
 
   it("should have every pen on a whole pixel, and none for nothing", () => {
