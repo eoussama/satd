@@ -3,8 +3,9 @@ import type { IWheelTurn } from "../types/wheel.type.ts";
 import { toZoomFactor } from "@satd/viewport";
 import { describe, expect, it } from "vitest";
 
+import { turnInFirefox } from "../../test/wheel.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
-import { readWheel } from "./wheel.helper.ts";
+import { countNotches, readWheel, toStepPixels } from "./wheel.helper.ts";
 
 
 
@@ -35,27 +36,7 @@ describe("what a turn of the wheel does", () => {
     });
 
     it("should pan as far as a page scrolls in a browser that tells of lines to whoever asks for the unit first", () => {
-      let isLines: boolean | null = null;
-      const notch: IWheelTurn = {
-        ...turn({}),
-        get deltaX() {
-          isLines ??= false;
-
-          return 0;
-        },
-        get deltaY() {
-          isLines ??= false;
-
-          return isLines ? 6 : 114;
-        },
-        get deltaMode() {
-          isLines ??= true;
-
-          return isLines ? 1 : 0;
-        },
-      };
-
-      expect(readWheel(notch, EWheelAction.PAN).pan.y).toBe(-114);
+      expect(readWheel(turnInFirefox(), EWheelAction.PAN).pan.y).toBe(-114);
     });
 
     it("should zoom with Control or Command held", () => {
@@ -81,6 +62,14 @@ describe("what a turn of the wheel does", () => {
 
     it("should pan sideways with a wheel that only turns sideways", () => {
       expect(readWheel(turn({ deltaX: 60 }), EWheelAction.ZOOM)).toEqual({ zoom: 1, pan: { x: -60, y: -0 } });
+    });
+  });
+
+  describe("a wheel that steps a number", () => {
+    it("should step it once with a notch, also in a browser that counts fewer pixels to the lines of one", () => {
+      expect(countNotches(0, toStepPixels(turnInFirefox(3)))[0]).toBe(1);
+      expect(countNotches(0, toStepPixels(turnInFirefox(5)))[0]).toBe(1);
+      expect(countNotches(0, toStepPixels(turn({ deltaY: 100 })))[0]).toBe(1);
     });
   });
 });

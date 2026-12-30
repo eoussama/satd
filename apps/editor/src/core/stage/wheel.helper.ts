@@ -81,10 +81,13 @@ export function countNotches(rest: number, pixels: number): readonly [notches: n
  * @description
  * Tell how far a turn of the wheel steps a number up or down. A browser takes a wheel that is turned with Shift held
  * for one that turns sideways, on most systems, and there it is the same turn.
+ * The unit is asked for before how far: a notch is told by the lines the system gives it, where Firefox tells in lines.
  *
  * @param turn - The turn of the wheel
  * @returns How far it goes, in pixels, below zero away from the user, and 0 for a turn that is sideways
  */
 export function toStepPixels(turn: IWheelTurn): number {
-  return toWheelPixels(turn.deltaY === 0 && turn.shiftKey ? turn.deltaX : turn.deltaY, turn.deltaMode as TWheelMode);
+  const { deltaMode, deltaX, deltaY } = turn;
+
+  return toWheelPixels(deltaY === 0 && turn.shiftKey ? deltaX : deltaY, deltaMode as TWheelMode);
 }
