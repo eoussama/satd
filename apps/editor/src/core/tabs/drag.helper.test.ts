@@ -126,6 +126,18 @@ describe("dragging a tab", () => {
     expect(readTabNames()).toEqual(["one", "two", "three", "four"]);
   });
 
+  it("should be given up when a shortcut puts a tab elsewhere meanwhile", () => {
+    press(3);
+    point("pointermove", 250);
+    pinTab("four", true);
+
+    expect((list.children[3] as HTMLElement).style.transform).toBe("");
+
+    point("pointerup", 250);
+
+    expect(readTabNames()).toEqual(["four", "one", "two", "three", "five"]);
+  });
+
   it("should pass a tab once it covers half of it, however wide each is", () => {
     // The second is three times as wide, and the others stand further for it.
     Array.from(list.children).forEach((tab, index) => {
