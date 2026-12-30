@@ -136,7 +136,7 @@ describe("the rows of groups", () => {
   });
 
   it("should have a key that is read back, also of a group whose id is empty or looks like a key", () => {
-    for (const id of ["Card", "", "\0001", "a b"]) {
+    for (const id of ["Card", "", "\u00001", "a b"]) {
       expect(readRowKey(toGroupRowKey(EScope.PLAYER, id))).toEqual(toGroupUnit(id));
     }
 

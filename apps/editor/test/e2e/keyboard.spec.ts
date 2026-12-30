@@ -87,7 +87,7 @@ test.describe("the editor without a mouse", () => {
     await press(page, "F2");
     await page.keyboard.type("Panel");
     await press(page, "Enter");
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
     await expect(layer(page, "Panel")).toBeVisible();
 
     // And out as a file, from the dialog.
@@ -108,7 +108,7 @@ test.describe("the editor without a mouse", () => {
 
     await press(page, "Escape");
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
   });
 
   test("stops at everything with the Tab key, in order, with a frame around each and nothing over it", async ({ page }) => {
@@ -117,7 +117,7 @@ test.describe("the editor without a mouse", () => {
 
     const stops = await walk(page);
     const names = stops.map(stop => stop.name);
-    const places = [/^button Document|^button .*Untitled/, /^tab Layers/, /^listbox Layers/, /^separator Resize layers/, /^application Canvas/, /^input Name/, /^spinbutton Position X/, /^separator Resize properties/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
+    const places = [/^button Document|^button .*Untitled/, /^tab Layers/, /^tree Layers/, /^separator Resize layers/, /^application Canvas/, /^input Name/, /^spinbutton Position X/, /^separator Resize properties/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
 
     expect(stops.length).toBeGreaterThan(30);
     expect(places).not.toContain(-1);
@@ -193,7 +193,7 @@ test.describe("the editor without a mouse", () => {
       expect.stringMatching(/^textarea Text$/),
       expect.stringMatching(/^button No issues/),
       expect.stringMatching(/^button Document/),
-      expect.stringMatching(/^listbox Layers/),
+      expect.stringMatching(/^tree Layers/),
       expect.stringMatching(/^textbox Text of the document/),
       expect.stringMatching(/^application Canvas/),
     ]);
@@ -278,7 +278,7 @@ test.describe("the editor without a mouse", () => {
   test("picks layers apart, and has the menu of what is picked under the row", async ({ page }) => {
     await setTextDraws(page, ICONS);
     await press(page, "n", "Shift+F6");
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
     expect(await readSelection(page)).toEqual(["C"]);
 
     await press(page, "ControlOrMeta+ArrowDown", "ControlOrMeta+ArrowDown");
@@ -301,7 +301,7 @@ test.describe("the editor without a mouse", () => {
     expect(Math.abs(menu.y - (row.y + row.height))).toBeLessThan(12);
 
     await press(page, "Escape");
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
   });
 
   test("chooses, pans and zooms on the canvas, and tells a screen reader once what a held key led to", async ({ page }) => {
