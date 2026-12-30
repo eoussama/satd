@@ -1,6 +1,8 @@
+import { createTextDraw } from "@satd/model";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { selectUnits, toGroupUnit, toTextDrawUnit } from "../../../core/group/unit.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { usePrefabStore } from "../../../state/prefab.state.ts";
@@ -62,6 +64,15 @@ describe("the section of the properties for a copy of a prefab", () => {
 
     expect(screen.queryByRole("region")).toBeNull();
     expect(useDocumentStore.getState().history.present.state.groups.find(({ id }) => id === "Button")).toEqual({ id: "Button", name: "Button", group: null });
+  });
+
+  it("should say that something was put into it, which is no change of what is the prefab's", () => {
+    act(() => {
+      useDocumentStore.getState().change("Add", document => addTextDraw(document, createTextDraw({ id: "new", name: "new" }), "Button"));
+      selectUnits([toGroupUnit("Button")]);
+    });
+
+    expect(screen.getByText("It is as the original, with something put into it.")).toBeDefined();
   });
 
   it("should list what was changed on it, and put back one of it or all, with the focus staying there", () => {
