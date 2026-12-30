@@ -6,7 +6,7 @@ import { TEST_FONT_DATA } from "./fonts.ts";
 
 /*
  * Game files for the tests, made here from nothing: a file of glyph widths and texture dictionaries in the formats
- * the game reads, with made-up numbers and made-up pictures. Nothing of the game's own is in them or in the repository.
+ * the game reads, with made-up numbers and made-up pictures. Nothing of the game's own is in them, and no file of the game is in the repository.
  * See "data/fonts.dat" and "Texture dictionaries (TXD)" in docs/assets.md for the formats.
  * This file draws on nothing of a browser, so that the end-to-end tests build their folder with it too.
  */

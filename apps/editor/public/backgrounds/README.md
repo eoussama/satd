@@ -4,7 +4,7 @@ Five pictures of Grand Theft Auto: San Andreas, to lay a screen of TextDraws ove
 
 ## They are not under the license of this project
 
-The pictures show a game that belongs to Rockstar Games and Take-Two Interactive. They are the one thing in this repository that shows it, and they are here as a backdrop to work on, for non-commercial use. They are **not** covered by the MIT license of the project. Whoever uses this repository for something else takes this folder out first.
+The pictures show a game that belongs to Rockstar Games and Take-Two Interactive. They are the only pictures of it in this repository, and they are here as a backdrop to work on, for non-commercial use. They are **not** covered by the MIT license of the project. Whoever uses this repository for something else takes this folder out first.
 
 This project has nothing to do with Rockstar Games or Take-Two Interactive, and neither has approved of it.
 

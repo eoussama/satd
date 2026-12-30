@@ -22,9 +22,9 @@ Every statement was checked against the source it names in [Sources](#sources), 
 
 ## Policy
 
-The editor ships no file made by Rockstar, whole or in part, converted or not. That covers the font atlases, the width tables of `fonts.dat`, the sprites, the models, the lists that say which model a number is, and anything cut or rendered from them. The repository holds none, the published site serves none, and the tests use files they generate themselves.
+The editor ships no file made by Rockstar, whole or in part, converted or not. That covers the font atlases, the width tables of `fonts.dat`, the sprites, the models, the lists that say which model a number is, and anything cut or rendered from them. The repository holds none, the published site serves none, and the tests use files they generate themselves. The two pictures of the editor in the README are the one place where letters of the game are seen: they show a screen as the editor draws it once it was given the game's files.
 
-Five pictures of the game are the one thing that shows it: the backgrounds in [`apps/editor/public/backgrounds`](../apps/editor/public/backgrounds), which players took and gave away, and which the owner of the project decided to ship. They are no files of the game, but what they show is Rockstar's, so they are not under the license of the project. Their folder says so, with who made each and how they are taken out.
+The editor comes with five pictures of the game, the backgrounds in [`apps/editor/public/backgrounds`](../apps/editor/public/backgrounds), which players took and gave away, and which the owner of the project decided to ship. They are no files of the game, but what they show is Rockstar's, so they are not under the license of the project. Their folder says so, with who made each and how they are taken out.
 
 Fonts, sprites and models are read in the browser from the copy of the game the user has installed. The files stay on the user's machine: they are parsed in the page, kept in the browser's own storage for that site, and never uploaded.
 
