@@ -3,7 +3,7 @@ import type { JSX } from "react";
 
 import type { ILoadedPartProps } from "../../../core/types/props/loaded-part.props.type.ts";
 
-import { createElement, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
+import { createElement, useLayoutEffect, useRef } from "react";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { useLoadedComponent } from "../../../hooks/loaded-component.hook.ts";
 import LoadFailure from "../load-failure/LoadFailure.tsx";
@@ -22,7 +22,7 @@ import LoadFailure from "../load-failure/LoadFailure.tsx";
  * @returns The rendered part, or what stands in its place
  */
 function LoadedPart<TProps extends object>(props: ILoadedPartProps<TProps>): JSX.Element {
-  const { part, what, props: given, standIn, leavesRoom = standIn === undefined, onFail } = props;
+  const { part, what, props: given, standIn, leavesRoom = standIn === undefined } = props;
   const { component, error, retry } = useLoadedComponent(part);
   const placeRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<TNullable<HTMLElement>>(null);
@@ -41,21 +41,13 @@ function LoadedPart<TProps extends object>(props: ILoadedPartProps<TProps>): JSX
     dialogRef.current = placeRef.current?.closest<HTMLElement>("[data-slot=dialog-content]") ?? null;
   }, [component, error]);
 
-  const tellFailure = useEffectEvent(() => onFail?.());
-
-  useEffect(() => {
-    if (error !== null) {
-      tellFailure();
-    }
-  }, [error]);
-
   if (component !== null) {
     return createElement(component, given);
   }
 
   return (
     <div ref={placeRef} className="flex flex-1 flex-col">
-      {standIn}
+      {typeof standIn === "function" ? standIn(error !== null) : standIn}
       {error === null
         ? leavesRoom && <p data-first-focus={standIn === undefined || undefined} tabIndex={standIn === undefined ? 0 : undefined} className="animate-late flex flex-1 items-center justify-center p-5 text-xs text-muted-foreground outline-none">Loading</p>
         : <LoadFailure what={what} error={error} onRetry={retry} />}

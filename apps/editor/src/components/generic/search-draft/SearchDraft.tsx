@@ -3,6 +3,7 @@ import type { JSX, KeyboardEvent } from "react";
 import type { ISearchDraftProps } from "../../../core/types/props/search-draft.props.type.ts";
 
 import { Search } from "lucide-react";
+import { useEffect, useEffectEvent } from "react";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { Input } from "../../ui/input.tsx";
 
@@ -13,13 +14,22 @@ import { Input } from "../../ui/input.tsx";
  * The field that stands where a picker is searched while the picker is on its way, so that nothing that is typed meanwhile is lost or runs a shortcut.
  * It looks as that one does, stands where it will, and has the focus. Escape clears what was typed before it closes anything,
  * and the arrow down and Enter are kept: they go to what is found and pick it once the picker is there. What is pressed after Enter is meant for nothing here.
+ * Once the picker could not be loaded they are forgotten: whoever pressed them was told that it is not there. What was typed stays.
  *
  * @param props - The search draft props
  * @returns The rendered field
  */
 function SearchDraft(props: ISearchDraftProps): JSX.Element {
-  const { label, placeholder, ahead, onChange } = props;
+  const { label, placeholder, ahead, isFailed = false, onChange } = props;
   const { text, rows, isEntered } = ahead;
+  const forget = useEffectEvent(() => onChange({ text, rows: 0, isEntered: false }));
+  const isForgotten = isFailed && (rows > 0 || isEntered);
+
+  useEffect(() => {
+    if (isForgotten) {
+      forget();
+    }
+  }, [isForgotten]);
 
   /**
    * @description

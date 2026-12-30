@@ -28,6 +28,12 @@ export interface ISearchDraftProps {
 
   /**
    * @description
+   * Whether the picker could not be loaded, which is said under the field. It is not, unless given.
+   */
+  isFailed?: boolean;
+
+  /**
+   * @description
    * Called with what was typed as it changes, and once Enter was pressed on it
    *
    * @param ahead - What was typed

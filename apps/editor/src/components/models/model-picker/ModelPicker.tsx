@@ -50,9 +50,8 @@ function ModelPicker(props: IModelPickerProps): JSX.Element {
           key={turn}
           part={MODELS_PART}
           what="The models"
-          standIn={<SearchDraft {...MODEL_SEARCH} ahead={ahead} onChange={setAhead} />}
+          standIn={isFailed => <SearchDraft {...MODEL_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
           leavesRoom
-          onFail={() => setAhead({ ...ahead, rows: 0, isEntered: false })}
           props={{
             value,
             ahead,
