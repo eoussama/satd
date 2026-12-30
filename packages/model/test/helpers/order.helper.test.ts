@@ -73,6 +73,8 @@ describe("raising and lowering", () => {
     // The group is over both, so it is not for it to go under p.
     expect(run(raiseMembers, "a +p (x b +q)", "a")).toBe("+p (x b +q) a");
     expect(run(raiseToTop, "a (x b +q) +p c", "x")).toBe("a +p c (x b +q)");
+    // A group that has to go over p takes what stood over it along, though that alone would go no further than c.
+    expect(run(raiseToTop, "(x a +q) b c +p", "x b")).toBe("c +p (x a +q) b");
     expect(run(raiseToTop, "(x b +q) c +p a", "x c")).toBe("+p a (x b +q) c");
   });
 
