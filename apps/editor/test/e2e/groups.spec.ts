@@ -51,10 +51,10 @@ test.describe("groups", () => {
     test("have Ctrl+A select what is beside in them first, and everything with the next press", async ({ page }) => {
       await doubleClick(page, 100);
       await page.keyboard.press("ControlOrMeta+a");
-      expect(await readUnits(page)).toEqual(["B", "[Buttons]"]);
+      expect(await readUnits(page)).toEqual(["[Buttons]", "B"]);
 
       await page.keyboard.press("ControlOrMeta+a");
-      expect(await readUnits(page)).toEqual(["A", "[Card]", "E"]);
+      expect(await readUnits(page)).toEqual(["[Card]", "A", "E"]);
     });
 
     test("are gone into with Enter where TextDraws are selected beside them, which stay selected", async ({ page }) => {
@@ -62,7 +62,7 @@ test.describe("groups", () => {
       await page.keyboard.press("ControlOrMeta+a");
       await page.keyboard.press("Enter");
 
-      expect(await readUnits(page)).toEqual(["A", "B", "[Buttons]", "E"]);
+      expect(await readUnits(page)).toEqual(["[Buttons]", "A", "B", "E"]);
     });
   });
 

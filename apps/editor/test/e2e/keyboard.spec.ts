@@ -502,7 +502,7 @@ test.describe("the editor without a mouse", () => {
     await page.keyboard.press("p");
     await expect(page.getByRole("searchbox", { name: "Search prefabs" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
-    await expect(prefabPicker(page).getByRole("button", { name: "Prefab 1, 1 TextDraw" })).toBeFocused();
+    await expect(prefabPicker(page).getByRole("button", { name: "Prefab 1 1 TextDraw" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(prefabPicker(page).getByRole("button", { name: "More of Prefab 1" })).toBeFocused();
     await page.keyboard.press("Enter");

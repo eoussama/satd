@@ -73,7 +73,7 @@ test.describe("prefabs", () => {
     expect((await readPlaces(page)).slice(3)).toEqual(["B2 100 60", "C2 160 60"]);
 
     await tool(page, "Prefab").click();
-    await carry(prefabPicker(page).getByRole("button", { name: "Card, 2 TextDraws" }), 400);
+    await carry(prefabPicker(page).getByRole("button", { name: "Card 2 TextDraws" }), 400);
     expect((await readPlaces(page)).slice(5)).toEqual(["B3 400 60", "C3 460 60"]);
     expect(await readSteps(page)).toBe(4);
   });
@@ -173,7 +173,7 @@ test.describe("prefabs", () => {
     await page.getByRole("menuitem", { name: "Rename" }).click();
     await page.getByRole("textbox", { name: "Prefab name" }).fill("Price card");
     await page.keyboard.press("Enter");
-    await expect(prefabPicker(page).getByRole("button", { name: "Price card, 2 TextDraws" })).toBeVisible();
+    await expect(prefabPicker(page).getByRole("button", { name: "Price card 2 TextDraws" })).toBeVisible();
     await expect(prefabPicker(page).getByRole("button", { name: "More of Price card" })).toBeFocused();
 
     await page.keyboard.press("Enter");
@@ -218,7 +218,7 @@ test.describe("prefabs", () => {
     await expect(toast(page2, "Card is among your prefabs.")).toBeVisible();
     expect(await readTabs(page2)).toEqual(["Untitled"]);
     await toast(page2, "Card is among your prefabs.").getByRole("button", { name: "Show" }).click();
-    await expect(prefabPicker(page2).getByRole("button", { name: "Card, 2 TextDraws" })).toBeVisible();
+    await expect(prefabPicker(page2).getByRole("button", { name: "Card 2 TextDraws" })).toBeVisible();
     await other.close();
 
     // The first has gone on with it meanwhile, and pastes the one from before.
@@ -284,7 +284,7 @@ test.describe("prefabs", () => {
     expect(download.suggestedFilename()).toBe("Card.tdp");
 
     await tool(page, "Prefab").click();
-    await expect(prefabPicker(page).getByRole("button", { name: "Card, Cannot be in itself" })).toHaveAttribute("aria-disabled", "true");
+    await expect(prefabPicker(page).getByRole("button", { name: "Card Cannot be in itself" })).toHaveAttribute("aria-disabled", "true");
     await page.keyboard.press("Escape");
     await pickFromMenu(page, "Delete prefab");
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
