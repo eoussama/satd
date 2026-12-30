@@ -47,6 +47,16 @@ describe("taking a shortcut over", () => {
     expect(findShortcuts(keymap, "edit.duplicate")).toEqual([MOD_D]);
   });
 
+  it("should leave a command alone that has the shortcut only where something else holds, and be the only one there that has it", () => {
+    const defaults = [...DEFAULTS, { command: "edit.inside", shortcuts: [MOD_D], context: "groups" }];
+    const shared = bindShortcut(defaults, {}, "edit.redo", MOD_D);
+    const keymap = createKeymap(defaults, takeOverShortcut(defaults, shared, "edit.redo", MOD_D));
+
+    expect(findShortcuts(keymap, "edit.duplicate")).toEqual([]);
+    expect(findShortcuts(keymap, "edit.inside")).toEqual([MOD_D]);
+    expect(takeOverShortcut(defaults, {}, "edit.inside", MOD_D)).toEqual({});
+  });
+
   it("should give back the shortcuts it was given when no other command has the shortcut", () => {
     const overrides = bindShortcut(DEFAULTS, {}, "edit.undo", { mod: true, alt: false, shift: false, key: "u" });
 

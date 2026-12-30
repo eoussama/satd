@@ -8,6 +8,7 @@ import { ECommand } from "../enums/command.enum.ts";
 import { toKeyPress } from "../shortcuts/press.helper.ts";
 import { isPointerWorked, isPressable } from "../utils/keyboard.ts";
 import { findCommand, isNativeShortcut } from "./command.helper.ts";
+import { readContexts } from "./context.helper.ts";
 
 
 
@@ -187,6 +188,21 @@ function isStray(event: KeyboardEvent): boolean {
 
 /**
  * @description
+ * Find the command a shortcut runs as things are: one that is bound to something that holds now, or else the one that has it otherwise
+ *
+ * @param keymap - The keymap in force
+ * @param shortcut - The shortcut
+ * @returns The command, or null when no command has the shortcut
+ */
+function findBound(keymap: TKeymap, shortcut: IShortcut): TNullable<ICommand> {
+  const usual = resolveCommand(keymap, shortcut);
+  const bound = readContexts().map(context => resolveCommand(keymap, shortcut, context)).find(command => command !== usual);
+
+  return findCommand(bound ?? usual ?? "");
+}
+
+/**
+ * @description
  * Run the command a key press stands for, if it stands for one that may run where the key is pressed.
  *
  * - A press something else has already handled, and one that only composes a character, run nothing.
@@ -220,7 +236,7 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
   }
 
   const shortcut = readShortcut(toKeyPress(event, platform), platform);
-  const command = shortcut === null ? null : findCommand(resolveCommand(keymap, shortcut) ?? "");
+  const command = shortcut === null ? null : findBound(keymap, shortcut);
 
   if (shortcut === null || command === null) {
     if (isStray(event) || (shortcut !== null && isNativeShortcut(serializeShortcut(shortcut)) && !takesKeys(event.target))) {

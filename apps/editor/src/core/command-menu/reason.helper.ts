@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { MAX_GROUP_DEPTH } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
@@ -34,6 +35,12 @@ const NOTHING_SELECTED = "Nothing is selected";
 
 /**
  * @description
+ * What is said of what is only done with a group, while none is selected
+ */
+const NO_GROUP = "No group is selected";
+
+/**
+ * @description
  * What is said of what is only done with TextDraws, while a guide is selected
  */
 const GUIDE_SELECTED = "A guide is selected, and no TextDraw";
@@ -47,6 +54,12 @@ const OUTLINE_REASONS: Readonly<Record<string, string>> = {
   [EOutlineReason.NO_WEBGL]: "This browser gives no WebGL2",
   [EOutlineReason.NOT_PAINTED]: "The graphics card paints nothing now",
 };
+
+/**
+ * @description
+ * What is said of mirroring where nothing that is selected can be
+ */
+const FLIP_REASON = "Only sprites, model previews and groups are mirrored";
 
 /**
  * @description
@@ -155,12 +168,16 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.HIDE_HUD]: () => "None of it shows",
   [ECommand.SELECT_ALL]: () => "Everything that can be is selected, or there is nothing",
   [ECommand.FIND_LAYER]: () => hasLayers() ? "A dialog is open over the layers" : "There is no TextDraw to find",
-  [ECommand.EDIT_CONTENT]: () => explainNothing() ?? "One TextDraw is edited at a time",
-  [ECommand.RENAME]: () => explainNothing() ?? "A name is given to one TextDraw",
+  [ECommand.EDIT_CONTENT]: () => explainNothing() ?? "One TextDraw is edited at a time, and no group",
+  [ECommand.RENAME]: () => explainNothing() ?? "A name is given to one TextDraw or one group",
+  [ECommand.GROUP]: () => explainNothing() ?? `Groups go ${MAX_GROUP_DEPTH} deep at most`,
+  [ECommand.UNGROUP]: () => explainNothing() ?? NO_GROUP,
+  [ECommand.SELECT_INSIDE]: () => explainNothing() ?? NO_GROUP,
+  [ECommand.SELECT_AROUND]: () => explainNothing() ?? "What is selected is in no group",
   [ECommand.DISTRIBUTE_HORIZONTALLY]: () => explainSelection() ?? explainDistribute(),
   [ECommand.DISTRIBUTE_VERTICALLY]: () => explainSelection() ?? explainDistribute(),
-  [ECommand.FLIP_HORIZONTALLY]: () => explainSelection() ?? "Only sprites and model previews are mirrored",
-  [ECommand.FLIP_VERTICALLY]: () => explainSelection() ?? "Only sprites and model previews are mirrored",
+  [ECommand.FLIP_HORIZONTALLY]: () => explainSelection() ?? FLIP_REASON,
+  [ECommand.FLIP_VERTICALLY]: () => explainSelection() ?? FLIP_REASON,
   [ECommand.COPY_AS_PAWN]: () => "There is no TextDraw to write",
   [ECommand.DOWNLOAD_AS_PAWN]: () => "There is no TextDraw to write",
   [ECommand.TOGGLE_OUTLINE]: () => OUTLINE_REASONS[readOutlineReason() ?? ""] ?? NOT_NOW,
@@ -187,12 +204,12 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
 
 /**
  * @description
- * Say how many TextDraws it takes to spread them
+ * Say how many TextDraws or groups it takes to spread them
  *
  * @returns What it takes
  */
 function explainDistribute(): string {
-  return readAlignTarget() === EAlignTarget.SCREEN ? "It takes two TextDraws that show" : "It takes three TextDraws that show";
+  return readAlignTarget() === EAlignTarget.SCREEN ? "It takes two that show" : "It takes three that show";
 }
 
 /**
