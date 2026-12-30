@@ -1,0 +1,154 @@
+import type { ICopy, IDocument, IGroup, IGroupMember, ITextDraw, TMember } from "@satd/model";
+
+import type { IPrefab } from "../types/index.ts";
+
+import { createDocument, EMemberKind, toMembers, withMembers } from "@satd/model";
+
+import { dropCopies } from "./hold.helper.ts";
+import { createMark } from "./version.helper.ts";
+
+
+
+/**
+ * @description
+ * What of a document can be put into another one: TextDraws, and the groups they are in
+ */
+export type TPrefabContent = Pick<IDocument, "groups" | "textdraws">;
+
+/**
+ * @description
+ * Find a group with what stands in it
+ *
+ * @param members - What stands in the document
+ * @param id - The id of the group
+ * @returns The group, or undefined when it is not there
+ */
+export function findGroupMember(members: ReadonlyArray<TMember>, id: string): IGroupMember | undefined {
+  for (const member of members) {
+    const found = member.kind === EMemberKind.TEXTDRAW ? undefined : member.group.id === id ? member : findGroupMember(member.members, id);
+
+    if (found !== undefined) {
+      return found;
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * @description
+ * Tell how a copy that was just made of a prefab stands to it: right where the prefab is, as large, and with nothing of its own
+ *
+ * @param prefab - The prefab
+ * @returns What the group of the copy says of it
+ */
+function createCopy(prefab: IPrefab): ICopy {
+  return { prefab: prefab.id, name: prefab.document.name, version: prefab.version, place: prefab.origin, scale: { x: 1, y: 1 }, without: [], isArranged: false };
+}
+
+/**
+ * @description
+ * Have a TextDraw be the part of a prefab it is there, with nothing of its own
+ *
+ * @param textdraw - The TextDraw, as the prefab has it
+ * @returns The part
+ */
+export function toTextDrawPart(textdraw: ITextDraw): ITextDraw {
+  const { own: _own, ...rest } = textdraw;
+
+  return { ...rest, part: textdraw.id };
+}
+
+/**
+ * @description
+ * Have a group be the part of a prefab it is there. A copy of another prefab that is in the prefab is a plain group in the copies of that:
+ * all that is in one of those follows the one it is of, and the prefab itself follows the other.
+ *
+ * @param group - The group, as the prefab has it
+ * @returns The part
+ */
+function toGroupPart(group: IGroup): IGroup {
+  const { copy: _copy, ...rest } = group;
+
+  return { ...rest, part: group.id };
+}
+
+/**
+ * @description
+ * Make a prefab of a group: what is in it, right where it stands, with everything under the name and the id it has.
+ * A copy of another prefab that is in the group is one in the prefab too. The document stays as it is.
+ *
+ * @param document - The document
+ * @param group - The id of the group
+ * @param init - The id of the prefab, what it is called, and the time, which is its first version
+ * @param init.id
+ * @param init.name
+ * @param init.now
+ * @returns The prefab, with nothing in it when the document has no such group
+ */
+export function createPrefab(document: Pick<IDocument, "groups" | "textdraws">, group: string, init: { readonly id: string; readonly name: string; readonly now: number }): IPrefab {
+  const content = withMembers(createDocument({ name: init.name }), findGroupMember(toMembers(document), group)?.members ?? []);
+
+  return { id: init.id, document: content, ...createMark(content, init.now) };
+}
+
+/**
+ * @description
+ * Have the group a prefab was made of be the first copy of it. Nothing that is drawn changes.
+ *
+ * @param document - The document, as it was when the prefab was made of the group
+ * @param group - The id of the group
+ * @param prefab - The prefab
+ * @returns The document with the copy
+ */
+export function becomeCopy(document: IDocument, group: string, prefab: IPrefab): IDocument {
+  // What the group was a copy of before, and what was one in it, follows the new prefab alone from now on.
+  const inside = new Set([group, ...prefab.document.groups.map(({ id }) => id)]);
+  const loose = dropCopies(document, (_, id) => inside.has(id));
+  const textdraws = new Set(prefab.document.textdraws.map(({ id }) => id));
+
+  return {
+    ...loose,
+    textdraws: loose.textdraws.map(textdraw => textdraws.has(textdraw.id) ? toTextDrawPart(textdraw) : textdraw),
+    groups: loose.groups.map(other => other.id === group ? { ...other, copy: createCopy(prefab) } : inside.has(other.id) ? toGroupPart(other) : other),
+  };
+}
+
+/**
+ * @description
+ * Make a new copy of a prefab, to be put into a document: a group that is called what the prefab is, with everything of it in there,
+ * right where the prefab has it. Whoever puts it in gives everything a name and an id that are free there.
+ *
+ * @param prefab - The prefab
+ * @returns The TextDraws and the groups, the one that is the copy the first
+ */
+export function createCopyContent(prefab: IPrefab): TPrefabContent {
+  const { groups, name, textdraws } = prefab.document;
+  const taken = new Set(groups.map(({ id }) => id));
+  let id = prefab.id;
+
+  while (taken.has(id)) {
+    id = `${id}_`;
+  }
+
+  const settle = <T extends IGroup | ITextDraw>(member: T): T => member.group === null ? { ...member, group: id } : member;
+
+  return {
+    textdraws: textdraws.map(textdraw => settle(toTextDrawPart(textdraw))),
+    groups: textdraws.length === 0 ? [] : [{ id, name, group: null, copy: createCopy(prefab) }, ...groups.map(group => settle(toGroupPart(group)))],
+  };
+}
+
+/**
+ * @description
+ * Turn copies into plain groups that follow nothing. A copy of another prefab that was put into one stays a copy.
+ *
+ * @param document - The document
+ * @param groups - The ids of the groups
+ * @returns The document, which is the very one it was when none of them is a copy
+ */
+export function makeUnique(document: IDocument, groups: ReadonlyArray<string>): IDocument {
+  const meant = new Set(groups);
+
+  return dropCopies(document, (_, id) => meant.has(id));
+}
