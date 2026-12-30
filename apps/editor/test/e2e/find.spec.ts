@@ -109,6 +109,20 @@ test.describe("finding a layer", () => {
     await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
   });
 
+  test("puts the caret where the field is clicked, also once its shortcut had all of it selected", async ({ page }) => {
+    const field = page.getByRole("searchbox", { name: "Find a layer" });
+
+    await field.fill("card of the shop");
+    await clickCanvas(page, { x: 600, y: 20 });
+    await page.keyboard.press("ControlOrMeta+f");
+    await expect(field).toBeFocused();
+    await clickCanvas(page, { x: 600, y: 20 });
+    await field.click({ position: { x: 50, y: 12 } });
+    await page.keyboard.type("|");
+
+    await expect(field).toHaveValue(/^c[^|]*\|[^|]*p$/);
+  });
+
   test("keeps what is typed and what is selected while the canvas and the list are worked on", async ({ page }) => {
     const field = page.getByRole("searchbox", { name: "Find a layer" });
 
