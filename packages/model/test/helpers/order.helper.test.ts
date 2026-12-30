@@ -134,6 +134,10 @@ describe("moveMembers", () => {
     expect(move("a (x b c) d", "a", null, group("x"))).toBe("(x b c) a d");
   });
 
+  it("should put it under all of the scope when what it is to go over is not of that scope", () => {
+    expect(move("a b +c", "b", null, textdraw("c"))).toBe("b a +c");
+  });
+
   it("should leave out a group whose last TextDraw is put elsewhere", () => {
     expect(move("a (x b)", "b", null, null)).toBe("b a");
   });
