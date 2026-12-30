@@ -175,6 +175,7 @@ $row: 15;
 
 - Give the whole text in one code block, also when only a line of it changed. Never shorten it with "the rest stays the same".
 - When you change a screen, change what was asked for and leave the rest as it is: names, order, comments, groups and named values.
+- A group with lines that start with `prefab` is a copy of something the person saved, and `part` and `own` say how what is in it follows that. Leave these lines as they are, take a `part` out with its TextDraw, and never write any yourself: the editor does.
 - Check before you answer: each text fits between its position and where its box or panel ends, counted with 18 × the first letter size for a character; the last row ends inside the panel; nothing leaves the screen; every property is in the table.
 - After the code, say in a sentence or two what you made and what the person may want to decide: colors, texts, places. Ask when you do not know what the screen is for.
 - When the person sends you a problem the editor lists, with its line, mend that line.
