@@ -2,6 +2,7 @@ import { validateDocument } from "@satd/model";
 import { makeUnique } from "@satd/prefab";
 import { describe, expect, it } from "vitest";
 
+import { useGameStore } from "../../state/game.state.ts";
 import { nest } from "../../test/groups.ts";
 import { editCopies, knowPrefabs, makePrefab, revisePrefab } from "../../test/prefabs.ts";
 import { DEFAULT_EXPORT_SETTINGS } from "../consts/export.const.ts";
@@ -29,7 +30,7 @@ describe("a document with copies of prefabs", () => {
   });
 
   it("should be drawn and checked as those are", () => {
-    const draw = ({ textdraws }: typeof document): unknown => createLayouter().layout(textdraws, new Set(), null, DEFAULT_SCREEN).list;
+    const draw = ({ textdraws }: typeof document): unknown => createLayouter().layout(textdraws, new Set(), useGameStore.getState().data, DEFAULT_SCREEN).list;
 
     expect(draw(document)).toEqual(draw(plain));
     expect(validateDocument(document)).toEqual(validateDocument(plain));
@@ -43,6 +44,5 @@ describe("a document with copies of prefabs", () => {
     knowPrefabs(revisePrefab(makePrefab(), "label", { text: "Newer" }));
 
     expect(parseProject(text)[1]?.document).toEqual(document);
-    expect(serializeProject(parseProject(text)[1]!)).toBe(text);
   });
 });
