@@ -17,7 +17,7 @@ import { describeFileError } from "../file/problem.helper.ts";
 import { deletePicture, readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { changeWork, findAnyWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
-import { findScene, readScene } from "./scene.helper.ts";
+import { findScene, readScene, withPicture } from "./scene.helper.ts";
 
 
 
@@ -166,10 +166,10 @@ async function layOver(scene: TNullable<string>, picture: () => Promise<TNullabl
 
   if (useProjectStore.getState().id === id) {
     usePictureStore.getState().show(found);
-    useViewStore.getState().setBackground({ ...useViewStore.getState().background, kind: EBackground.PICTURE, scene });
+    useViewStore.getState().setBackground(withPicture(useViewStore.getState().background, scene));
   }
   else {
-    changeWork(id, work => ({ ...work, picture: found, view: { ...work.view, background: { ...work.view.background, kind: EBackground.PICTURE, scene } } }));
+    changeWork(id, work => ({ ...work, picture: found, view: { ...work.view, background: withPicture(work.view.background, scene) } }));
   }
 
   return true;
@@ -190,15 +190,16 @@ export async function showScene(scene: IScene): Promise<void> {
 
 /**
  * @description
- * Lay the project over the picture of the user's own the browser keeps for it, as after one of San Andreas, or ask for one when it keeps none
+ * Lay the project over the picture of the user's own the browser keeps for it, as after one of San Andreas.
+ * One it no longer has, or cannot read, is said, with the way to choose another.
  *
- * @returns A promise that settles once the picture shows, or the user gave up
+ * @returns A promise that settles once the picture shows, or was said not to be had
  */
 export async function showOwnPicture(): Promise<void> {
   const { id } = useProjectStore.getState();
 
   if (!await layOver(null, async () => findPicture(id, null))) {
-    await choosePicture();
+    notify("This browser no longer has your picture for this project.", { tone: EToastTone.ERROR, action: { label: "Choose a picture", run: () => void choosePicture() } });
   }
 }
 
@@ -251,13 +252,13 @@ async function layPicture(file: File): Promise<boolean> {
   const [unkept] = await writePicture(id, record);
 
   if (useProjectStore.getState().id !== id) {
-    changeWork(id, work => ({ ...work, picture, view: { ...work.view, background: { ...work.view.background, kind: EBackground.PICTURE, scene: null } } }));
+    changeWork(id, work => ({ ...work, picture, view: { ...work.view, background: withPicture(work.view.background, null) } }));
 
     return false;
   }
 
   usePictureStore.getState().show(picture);
-  useViewStore.getState().setBackground({ ...useViewStore.getState().background, kind: EBackground.PICTURE, scene: null });
+  useViewStore.getState().setBackground(withPicture(useViewStore.getState().background, null));
 
   if (unkept !== null) {
     notify(`The picture is behind the TextDraws, but this browser could not keep it with the project, and it is gone once the project is left. ${unkept.message}`, { tone: EToastTone.ERROR });
