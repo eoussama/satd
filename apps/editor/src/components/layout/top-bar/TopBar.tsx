@@ -6,6 +6,7 @@ import { ESide } from "../../../core/enums/side.enum.ts";
 import { revealFocused } from "../../../core/utils/reveal.ts";
 import MenuButton from "../../command-menu/menu-button/MenuButton.tsx";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
+import PlayButton from "../../play/play-button/PlayButton.tsx";
 import { Separator } from "../../ui/separator.tsx";
 import EditMenu from "../edit-menu/EditMenu.tsx";
 import ExportMenu from "../export-menu/ExportMenu.tsx";
@@ -17,17 +18,17 @@ import ViewMenu from "../view-menu/ViewMenu.tsx";
 /**
  * @description
  * The top bar, along the top of the window. At its start are the editor's logo and name, the File, Edit and View menus, undo and redo.
- * In its middle is the search, which opens the command menu, and at its end what exports, and the button that opens the settings.
+ * In its middle is the search, which opens the command menu, and at its end the preview, what exports, and the button that opens the settings.
  * The search is in the exact middle of the window, whatever stands at the two ends: they have as much room as each other, and it is never wider than what they leave.
  * In a window narrower than 1024 pixels, as one zoomed to twice its size is, the editor's name, the arrows of the menus and the lines between the groups
  * are left out, and the search gets narrower. In one narrower than 640 pixels the search is an icon, and the bar scrolls sideways
- * and brings what the keyboard goes to into view.
+ * and brings what the keyboard goes to into view. In a low window it is lower, as the headers of the panels are.
  *
  * @returns The rendered top bar
  */
 function TopBar(): JSX.Element {
   return (
-    <header data-area="top-bar" onFocus={revealFocused} className="grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b bg-panel px-2 max-sm:flex max-sm:h-auto max-sm:min-h-11 max-sm:justify-between max-sm:overflow-x-auto max-sm:*:shrink-0 max-sm:scroll-px-2 max-sm:[scrollbar-width:thin]">
+    <header data-area="top-bar" onFocus={revealFocused} className="grid h-11 low:h-9 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b bg-panel px-2 max-sm:flex max-sm:h-auto max-sm:min-h-11 low:max-sm:min-h-9 max-sm:justify-between max-sm:overflow-x-auto max-sm:*:shrink-0 max-sm:scroll-px-2 max-sm:[scrollbar-width:thin]">
       <div className="flex items-center gap-0.5">
         <div className="flex shrink-0 items-center gap-2 px-1">
           <img className="block size-5" src="./favicon.svg" alt="" width="20" height="20" draggable={false} />
@@ -54,6 +55,7 @@ function TopBar(): JSX.Element {
       <MenuButton />
 
       <div className="flex items-center gap-1.5 justify-self-end">
+        <PlayButton />
         <ExportMenu />
 
         <CommandButton command={ECommand.SETTINGS} toggles={false} align={ESide.RIGHT}>

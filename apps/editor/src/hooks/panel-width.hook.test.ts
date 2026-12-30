@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PANEL_DEFAULT_WIDTH, SHEET_PANEL_WIDTHS } from "../core/consts/panel.const.ts";
+import { MIDDLE_MIN_WIDTH, PANEL_DEFAULT_WIDTH, SHEET_PANEL_WIDTHS } from "../core/consts/panel.const.ts";
 import { EPanel } from "../core/enums/panel.enum.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { usePanelWidth } from "./panel-width.hook.ts";
@@ -37,6 +37,6 @@ describe("usePanelWidth", () => {
     vi.stubGlobal("innerWidth", 1200);
     act(() => void window.dispatchEvent(new Event("resize")));
 
-    expect(result.current).toBe(1200 - 320 - 2 * PANEL_DEFAULT_WIDTH);
+    expect(result.current).toBe(1200 - MIDDLE_MIN_WIDTH - 2 * PANEL_DEFAULT_WIDTH);
   });
 });

@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { Braces, ChevronDown, Copy, FileOutput, ImageDown } from "lucide-react";
+import { Braces, ChevronDown, Copy, FileOutput, ImageDown, MessageSquareText } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import CommandMenuItem from "../../generic/command-menu-item/CommandMenuItem.tsx";
@@ -12,7 +12,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuT
 /**
  * @description
  * What takes the work out of the editor, in a menu of its own at the end of the top bar: as Pawn code, copied at once or with its options in a dialog,
- * as a picture, and as text. It is what everything else leads up to, so its button is the one of the editor that is filled.
+ * as a picture, and as text, and beside that the guide that has an AI chat write such a text.
+ * It is what everything else leads up to, so its button is the one of the editor that is filled.
  *
  * @returns The rendered button and its menu
  */
@@ -42,6 +43,10 @@ function ExportMenu(): JSX.Element {
 
         <CommandMenuItem command={ECommand.SAVE_AS_TEXT} label="Save as text…">
           <Braces />
+        </CommandMenuItem>
+
+        <CommandMenuItem command={ECommand.COPY_GUIDE}>
+          <MessageSquareText />
         </CommandMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
