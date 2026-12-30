@@ -431,7 +431,7 @@ function toFrameNumbers(id: string, init: TPropertyInit & Pick<IMenuNumbers, "ex
     problem: () => readSelected().length === 0 ? NOTHING_SELECTED : hasGroup() ? null : "No group is selected",
     kind: EMenuControl.NUMBERS,
     example: init.example,
-    parts: fields.map(({ min, title }) => ({ label: title.toLowerCase(), limits: { min } })),
+    parts: fields.map(({ key, min }) => ({ label: key, limits: { min } })),
     read: () => {
       const held = readFrame();
 
