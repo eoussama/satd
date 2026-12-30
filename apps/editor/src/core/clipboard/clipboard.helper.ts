@@ -1,10 +1,12 @@
 import type { TNullable, TResult } from "@eoussama/core";
+import type { IShortcut } from "@satd/keymap";
 import type { ITextDraw } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
 import type { IExportSettings } from "../types/export.type.ts";
 
 import { isObject, tryCatch } from "@eoussama/core";
+import { formatShortcut } from "@satd/keymap";
 import { createDocument } from "@satd/model";
 import { getBounds, roundToStep } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
@@ -28,6 +30,7 @@ import { takeSheetText } from "../sheet/open.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { readStep } from "../tool/subject.helper.ts";
+import { getPlatform } from "../utils/platform.ts";
 import { worldToCanvas, worldToCanvasRect } from "../view/units.helper.ts";
 
 
@@ -57,6 +60,12 @@ interface ICopied {
    */
   readonly read: IExportSettings["read"];
 }
+
+/**
+ * @description
+ * The keys every browser pastes with by itself
+ */
+const PASTE_KEYS: IShortcut = { mod: true, alt: false, shift: false, key: "v" };
 
 /**
  * @description
@@ -272,13 +281,20 @@ export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
 /**
  * @description
  * Paste what the clipboard holds, for a paste that is asked for from a menu. The browser may ask the user whether the editor
- * can read the clipboard, and what was copied last in this tab is pasted when it cannot.
+ * can read the clipboard, and what was copied last in this tab is pasted when it cannot. When nothing was, the user is told of the keys,
+ * which hand the clipboard over in every browser without being asked.
  *
  * @returns A promise that settles once it is pasted
  */
 export async function pasteFromClipboard(): Promise<void> {
   const place = readPastePlace();
-  const [, text] = await tryCatch<Error, string>(async () => navigator.clipboard.readText());
+  const [error, text] = await tryCatch<Error, string>(async () => navigator.clipboard.readText());
+
+  if (error !== null && copied === null) {
+    notify(`The browser did not let the editor read the clipboard. Press ${formatShortcut(PASTE_KEYS, getPlatform())} to paste.`, { tone: EToastTone.ERROR });
+
+    return;
+  }
 
   pasteText(text ?? copied?.text ?? "", place);
 }
