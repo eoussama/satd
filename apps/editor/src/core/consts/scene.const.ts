@@ -1,4 +1,4 @@
-import type { IScene } from "../types/background.type.ts";
+import type { IScene } from "../types/scene.type.ts";
 
 
 

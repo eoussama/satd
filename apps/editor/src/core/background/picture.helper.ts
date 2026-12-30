@@ -1,7 +1,8 @@
 import type { TNullable, TResult } from "@eoussama/core";
 
 import type { TBackground } from "../enums/background.enum.ts";
-import type { IBackdropPicture, IBackground, IScene } from "../types/background.type.ts";
+import type { IBackdropPicture, IBackground } from "../types/background.type.ts";
+import type { IScene } from "../types/scene.type.ts";
 import type { IPictureRecord } from "../types/picture.type.ts";
 
 import { tryCatch } from "@eoussama/core";
