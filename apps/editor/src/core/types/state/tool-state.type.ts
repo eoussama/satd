@@ -67,10 +67,16 @@ export interface IToolState {
 
   /**
    * @description
-   * The id of the TextDraw the last click reached under another one, or null when what it selected lies under none there.
+   * The TextDraw or the group the last click reached under another one, as toUnitText writes it, or null when what it selected lies under none there.
    * For as long as it alone is selected, a press or a menu over it is about it and not about what hides it.
    */
   reached: TNullable<string>;
+
+  /**
+   * @description
+   * Whether Control or Command is held, with which a press takes the TextDraw itself and not a group that is around it
+   */
+  isDeep: boolean;
 
   /**
    * @description
@@ -147,9 +153,17 @@ export interface IToolState {
    * @description
    * Take what the last click reached under another TextDraw
    *
-   * @param reached - The id of the TextDraw it reached, or null when it reached none
+   * @param reached - The TextDraw or the group it reached, or null when it reached none
    */
   reach: (reached: TNullable<string>) => void;
+
+  /**
+   * @description
+   * Take whether a press takes the TextDraw itself, whatever group it is in
+   *
+   * @param isDeep - Whether Control or Command is held
+   */
+  setDeep: (isDeep: boolean) => void;
 
   /**
    * @description
