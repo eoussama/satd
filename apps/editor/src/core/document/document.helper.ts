@@ -7,7 +7,7 @@ import { toDerivedId } from "@satd/dsl";
 import { changeInside, EMemberKind, listMemberTextDraws, moveTextDraw, settleGroups, toMembers, withMembers } from "@satd/model";
 import { readParts, shiftCopies } from "@satd/prefab";
 import { DUPLICATE_OFFSET } from "../consts/document.const.ts";
-import { findFreeGroupName } from "../group/name.helper.ts";
+import { findFreeCopyName } from "../group/name.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
 import { findFreeName } from "../textdraw/name.helper.ts";
 import { listIds } from "./id.helper.ts";
@@ -70,16 +70,17 @@ export function addTextDraw(document: IDocument, textdraw: ITextDraw, group: TNu
  *
  * @param document - The document
  * @param groups - The groups, one before those in it
- * @param toName - Makes the name of each, from the names that are taken by then and its own
+ * @param toName - Makes the name of each, from the names that are taken by then and what it is
  * @returns For each group, by its id, what it is in the document
  */
-function nameGroups(document: IDocument, groups: ReadonlyArray<IGroup>, toName: (taken: ReadonlySet<string>, name: string) => string): ReadonlyMap<string, IGroup> {
+function nameGroups(document: IDocument, groups: ReadonlyArray<IGroup>, toName: (taken: ReadonlySet<string>, group: IGroup) => string): ReadonlyMap<string, IGroup> {
   const names = new Set(document.groups.map(group => group.name));
   const ids = new Set(document.groups.map(group => group.id));
   const named = new Map<string, IGroup>();
 
-  for (const { group, id, name, ...rest } of groups) {
-    const next = { name: toName(names, name), group: group === null ? null : named.get(group)?.id ?? null };
+  for (const member of groups) {
+    const { group, id, name: _name, ...rest } = member;
+    const next = { name: toName(names, member), group: group === null ? null : named.get(group)?.id ?? null };
     const added = { ...next, id: toDerivedId(next.name, ids), ...rest };
 
     names.add(added.name);
@@ -106,7 +107,7 @@ export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<IT
   const names = new Set(document.textdraws.map(textdraw => textdraw.name));
   const ids = listIds(document);
   const skips = new Map<string, number>();
-  const named = nameGroups(document, groups, (taken, name) => taken.has(name) ? findFreeGroupName(taken, name) : name);
+  const named = nameGroups(document, groups, (taken, group) => taken.has(group.name) ? findFreeCopyName(taken, group) : group.name);
   const added = textdraws.map((textdraw) => {
     const name = names.has(textdraw.name) ? findFreeName(names, textdraw.name, skips) : textdraw.name;
     const id = toDerivedId(name, ids);
@@ -213,7 +214,7 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
 
     return missing.length === 0 || group.copy === undefined ? group : { ...group, copy: { ...group.copy, without: [...group.copy.without, ...missing] } };
   });
-  const named = nameGroups(document, moved, (used, name) => findFreeGroupName(used, name));
+  const named = nameGroups(document, moved, findFreeCopyName);
 
   /**
    * @description
