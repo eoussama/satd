@@ -17,9 +17,11 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { giveClipboard } from "../../test/clipboard.ts";
+import { editNest, toNest } from "../../test/groups.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
+import { getSelectedUnits, selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { parseProject } from "../project/project.helper.ts";
 import { copySelection, cutSelection, pasteFromClipboard, pasteText, readPastePlace, readTextDraws } from "./clipboard.helper.ts";
 
@@ -146,6 +148,59 @@ describe("the clipboard", () => {
     });
   });
 
+  describe("with groups", () => {
+    beforeEach(() => {
+      editNest("a", { Card: ["b", { Icon: ["c"] }] }, "d");
+    });
+
+    it("should copy a group with all that is in it, and paste it as another group that is selected as one", async () => {
+      selectUnits([toGroupUnit("Card")]);
+      await copySelection();
+
+      const [, project] = parseProject(clipboard.text);
+
+      expect(toNest(project!.document)).toEqual([{ Card: ["b", { Icon: ["c"] }] }]);
+
+      await pasteFromClipboard();
+
+      expect(toNest()).toEqual(["a", { Card: ["b", { Icon: ["c"] }] }, "d", { "Card 2": ["b2", { "Icon 2": ["c2"] }] }]);
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Card 2")]);
+      expect(useDocumentStore.getState().history.past).toHaveLength(1);
+    });
+
+    it("should copy a TextDraw of a group by itself, without the group", async () => {
+      selectUnits([toTextDrawUnit("c"), toTextDrawUnit("a")]);
+      await copySelection();
+      await pasteFromClipboard();
+
+      expect(toNest().slice(3)).toEqual(["a2", "c2"]);
+    });
+
+    it("should paste them in another project under the names they had", async () => {
+      selectUnits([toGroupUnit("Card")]);
+      await copySelection();
+
+      const { text } = clipboard;
+
+      useProjectStore.setState({ id: "another" });
+      editNest("x");
+      pasteText(text, null);
+
+      expect(toNest()).toEqual(["x", { Card: ["b", { Icon: ["c"] }] }]);
+    });
+
+    it("should cut a group whole, and give it back in one step", async () => {
+      selectUnits([toGroupUnit("Card")]);
+      await cutSelection();
+
+      expect(toNest()).toEqual(["a", "d"]);
+
+      await pasteFromClipboard();
+
+      expect(toNest()).toEqual(["a", "d", { Card: ["b", { Icon: ["c"] }] }]);
+    });
+  });
+
   it("should take what is cut out of the document as one step, and put it back where it was with its names", async () => {
     await cutSelection();
 
@@ -250,7 +305,7 @@ describe("the clipboard", () => {
       pasteText(serializeDocument(createDocument({ name: "One", textdraws: [createTextDraw({ id: "z", name: "z" })] })), null);
 
       expect(places().at(-1)).toBe("z 0 0");
-      expect(readTextDraws("nothing")).toEqual([null, []]);
+      expect(readTextDraws("nothing")).toEqual([null, { groups: [], textdraws: [] }]);
     });
 
     it("should take TextDraws that went through a chat, which changed their spaces and their quotes", async () => {

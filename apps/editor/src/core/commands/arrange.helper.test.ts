@@ -1,3 +1,4 @@
+import { groupMembers } from "@satd/model";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -15,7 +16,7 @@ describe("what the commands arrange", () => {
   });
 
   it("should be the selected TextDraws in the order of the document", () => {
-    expect(readArranged().map(textdraw => textdraw.id)).toEqual(["a", "b", "c"]);
+    expect(readArranged().map(part => part.map(({ id }) => id))).toEqual([["a"], ["b"], ["c"]]);
     expect(countArranged()).toBe(3);
   });
 
@@ -23,7 +24,21 @@ describe("what the commands arrange", () => {
     useDocumentStore.getState().setHidden(["a"], true);
     useDocumentStore.getState().setLocked(["b"], true);
 
-    expect(readArranged().map(textdraw => textdraw.id)).toEqual(["c"]);
+    expect(readArranged().map(part => part.map(({ id }) => id))).toEqual([["c"]]);
+    expect(countArranged()).toBe(1);
+  });
+
+  it("should be a group as one, with what of it shows and is not locked", () => {
+    useDocumentStore.getState().change("Group", document => groupMembers(document, { groups: [], textdraws: ["a", "b", "c"] }, { id: "g", name: "Card" }));
+    useDocumentStore.getState().select(["a", "b", "c", "d"], ["g"]);
+    useDocumentStore.getState().setHidden(["a"], true);
+
+    expect(readArranged().map(part => part.map(({ id }) => id))).toEqual([["b", "c"], ["d"]]);
+    expect(countArranged()).toBe(2);
+
+    useDocumentStore.getState().setLocked(["b", "c"], true);
+
+    expect(readArranged().map(part => part.map(({ id }) => id))).toEqual([["d"]]);
     expect(countArranged()).toBe(1);
   });
 
