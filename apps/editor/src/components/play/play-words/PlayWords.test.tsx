@@ -24,7 +24,7 @@ describe("the words of the preview", () => {
   });
 
   it("should say once that nothing can be clicked, and where that is switched on", () => {
-    expect(said()).toBe("Nothing on this screen can be clicked. Selectable, in the properties of a TextDraw, switches it on.");
+    expect(said()).toBe("Nothing on this screen can be clicked. “Players can click it”, in the properties of a TextDraw, switches it on.");
   });
 
   it("should say so when what can be clicked is only hidden in the editor", () => {
