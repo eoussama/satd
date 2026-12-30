@@ -1,4 +1,3 @@
-import type { TNullable } from "@eoussama/core";
 import type { TColor } from "@satd/model";
 
 import type { TBackground } from "../enums/background.enum.ts";
@@ -28,10 +27,10 @@ export interface IBackground {
 
   /**
    * @description
-   * Which picture of San Andreas the screen shows while it shows a picture, by its name, or nothing for a picture of the user's own.
-   * It is kept as it is even when this version of the editor has no picture of that name.
+   * Which picture of San Andreas the screen shows while it shows a picture, by its name. It is not there at all for a picture of the user's own,
+   * as in a project from before there were any. It is kept as it is even when this version of the editor has no picture of that name.
    */
-  readonly scene?: TNullable<string>;
+  readonly scene?: string;
 }
 
 /**

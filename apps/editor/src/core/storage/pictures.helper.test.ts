@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { closeDatabase } from "./database.helper.ts";
-import { deletePicture, parsePictureRecord, readPicture, writePicture } from "./pictures.helper.ts";
+import { deletePicture, hasPicture, parsePictureRecord, readPicture, writePicture } from "./pictures.helper.ts";
 
 
 
@@ -28,6 +28,17 @@ describe("the picture of a project as the browser keeps it", () => {
     expect(await writePicture("one", PICTURE)).toEqual([null, null]);
     expect(await readPicture("one")).toEqual([null, PICTURE]);
     expect(await readPicture("two")).toEqual([null, null]);
+  });
+
+  it("should be known to be there without being read, and not to be where the browser keeps nothing", async () => {
+    await writePicture("one", PICTURE);
+
+    expect(await Promise.all(["one", "two"].map(hasPicture))).toEqual([true, false]);
+
+    closeDatabase();
+    vi.stubGlobal("indexedDB", undefined);
+
+    expect(await hasPicture("one")).toBe(false);
   });
 
   it("should take the place of the one that was kept for the project", async () => {

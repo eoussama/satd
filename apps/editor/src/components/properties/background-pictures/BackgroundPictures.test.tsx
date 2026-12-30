@@ -4,12 +4,23 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SCENES } from "../../../core/consts/scene.const.ts";
 import { EBackground } from "../../../core/enums/background.enum.ts";
+import { closeDatabase } from "../../../core/storage/database.helper.ts";
+import { writePicture } from "../../../core/storage/pictures.helper.ts";
 import { usePictureStore } from "../../../state/picture.state.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
+import { createFakeIndexedDb } from "../../../test/indexeddb.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import BackgroundPictures from "./BackgroundPictures.tsx";
 
 
+
+const { pickFile } = vi.hoisted(() => ({ pickFile: vi.fn(async () => null) }));
+
+vi.mock("../../../core/file/file.helper.ts", async original => ({
+  ...await original<typeof import("../../../core/file/file.helper.ts")>(),
+  pickFile,
+}));
 
 /**
  * @description
@@ -33,6 +44,8 @@ function listPressed(): ReadonlyArray<string | null> {
 
 describe("the pictures to lay a project over", () => {
   beforeEach(() => {
+    pickFile.mockClear();
+    vi.stubGlobal("indexedDB", createFakeIndexedDb().factory);
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob(["picture"]) })));
     vi.stubGlobal("createImageBitmap", async () => ({ width: 1920, height: 1080 }));
     useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0xFF });
@@ -40,6 +53,7 @@ describe("the pictures to lay a project over", () => {
 
   afterEach(() => {
     cleanup();
+    closeDatabase();
     vi.unstubAllGlobals();
   });
 
@@ -59,5 +73,26 @@ describe("the pictures to lay a project over", () => {
     await waitFor(() => expect(listPressed()).toEqual(["San Fierro"]));
     expect(useViewStore.getState().background).toEqual({ kind: EBackground.PICTURE, color: 0xFF, scene: "san-fierro" });
     expect(usePictureStore.getState().picture).toMatchObject({ name: "San Fierro", isCover: true });
+  });
+
+  it("should ask for a picture of the user's own in the very click, which is when Safari opens the dialog for it, where the browser keeps none", () => {
+    render(<Pictures />);
+    fireEvent.click(screen.getByRole("button", { name: "Your own picture" }));
+
+    expect(pickFile).toHaveBeenCalledOnce();
+  });
+
+  it("should show the user's own picture again after one of San Andreas, where the browser keeps it", async () => {
+    await writePicture("one", { name: "server.png", type: "image/png", bytes: Uint8Array.from([137, 80]) });
+    useProjectStore.setState({ id: "one" });
+    render(<Pictures />);
+    fireEvent.click(screen.getByRole("button", { name: "Desert" }));
+    await waitFor(() => expect(listPressed()).toEqual(["Desert"]));
+
+    fireEvent.click(screen.getByRole("button", { name: "Your own picture" }));
+
+    await waitFor(() => expect(usePictureStore.getState().picture?.name).toBe("server.png"));
+    expect(listPressed()).toEqual(["Your own picture"]);
+    expect(pickFile).not.toHaveBeenCalled();
   });
 });

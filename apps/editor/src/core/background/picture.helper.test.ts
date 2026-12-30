@@ -9,7 +9,7 @@ import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
-import { PICTURE_MAX_BYTES } from "../consts/background.const.ts";
+import { DEFAULT_BACKGROUND, PICTURE_MAX_BYTES } from "../consts/background.const.ts";
 import { SCENES } from "../consts/scene.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
@@ -145,7 +145,7 @@ describe("the picture a project is laid over", () => {
       picked = file("server.png", [137, 80, 78, 71]);
       await choosePicture();
 
-      expect(useViewStore.getState().background).toEqual({ kind: EBackground.PICTURE, color: 0x112233FF, scene: null });
+      expect(useViewStore.getState().background).toStrictEqual({ kind: EBackground.PICTURE, color: 0x112233FF });
     });
 
     it("should change nothing when the user gives up", async () => {
@@ -405,21 +405,27 @@ describe("the picture a project is laid over", () => {
       expect(fetch).not.toHaveBeenCalled();
     });
 
-    it("should give way to the picture of the user's own the browser still keeps, or to one they are asked for", async () => {
+    it("should give way to the picture of the user's own the browser still keeps, and stay where it keeps none, with the way to choose one", async () => {
       await writePicture("one", RECORD);
       await showScene(desert);
       await showOwnPicture();
 
       expect(usePictureStore.getState().picture?.name).toBe("server.png");
-      expect(useViewStore.getState().background).toMatchObject({ kind: EBackground.PICTURE, scene: null });
+      expect(useViewStore.getState().background).toStrictEqual({ kind: EBackground.PICTURE, color: DEFAULT_BACKGROUND.color });
 
       await showScene(desert);
       await takePicture("one");
-      picked = file("mine.png", [137, 80]);
       await showOwnPicture();
 
+      expect(usePictureStore.getState().picture?.name).toBe("Desert");
+      expect(toasts()).toEqual([["This browser no longer has your picture for this project.", "error"]]);
+      expect(asked[0]?.actionProps?.children).toBe("Choose a picture");
+
+      picked = file("mine.png", [137, 80]);
+      await choosePicture();
+
       expect(usePictureStore.getState().picture?.name).toBe("mine.png");
-      expect(useViewStore.getState().background.scene).toBeNull();
+      expect(useViewStore.getState().background).not.toHaveProperty("scene");
     });
   });
 });

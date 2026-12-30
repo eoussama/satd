@@ -40,6 +40,19 @@ export async function readPicture(id: string): Promise<TResult<StorageError, TNu
 
 /**
  * @description
+ * Tell whether the browser keeps a picture for a project, without reading it. A browser that cannot be asked keeps none.
+ *
+ * @param id - The id of the project
+ * @returns A promise that settles with whether it does
+ */
+export async function hasPicture(id: string): Promise<boolean> {
+  const [, count] = await transact(PICTURES_STORE, "readonly", store => store.count(id));
+
+  return count === 1;
+}
+
+/**
+ * @description
  * Keep the picture of a project in the browser, in place of the one it kept for it
  *
  * @param id - The id of the project
