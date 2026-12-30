@@ -1,8 +1,10 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
+import { EFont } from "@satd/model";
 
 import { addTextDraw, layer, property, readSteps, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
+import { readShown } from "./helpers/game.helper.ts";
 import { menuRow } from "./helpers/menu.helper.ts";
 import { closeSettings, openSettings } from "./helpers/project.helper.ts";
 
@@ -185,6 +187,35 @@ test.describe("the properties", () => {
 
     expect(await field.evaluate(input => input.scrollWidth > input.clientWidth)).toBe(true);
     await expect(field).toHaveCSS("text-overflow", "ellipsis");
+  });
+
+  test("stand the letter of a number on the line the number stands on", async ({ page }) => {
+    await setTextDraws(page, [{ name: "Icon", font: EFont.SPRITE, position: { x: 142, y: 24 } }]);
+    await layer(page, "Icon").click();
+
+    const field = property(page, "Position X");
+    const [letter, number] = await Promise.all([(await scrubHandle(page, "Position X")).boundingBox(), field.boundingBox()]);
+
+    /**
+     * @description
+     * Find the lowest row of the window that something of what is written in a part of the field is in
+     *
+     * @param part - The part of the field
+     * @param part.x - Where it starts, across
+     * @param part.y - Where it starts, down
+     * @param part.width - How wide it is
+     * @param part.height - How tall it is
+     * @returns The row, in pixels from the top of the window
+     */
+    const findFoot = async ({ x, y, width, height }: { x: number; y: number; width: number; height: number }): Promise<number> => {
+      const clip = { x: Math.ceil(x) + 1, y: Math.ceil(y) + 2, width: Math.floor(width) - 2, height: Math.floor(height) - 4 };
+      const pixels = await readShown(page, clip);
+      const lit = pixels.flatMap((value, index) => index % 4 === 0 && value > 110 ? [Math.floor(index / 4 / clip.width)] : []);
+
+      return clip.y + Math.max(...lit);
+    };
+
+    expect(await findFoot(letter!)).toBe(await findFoot(number!));
   });
 
   test("leave a number as it is when what is typed is not one, and say so", async ({ page }) => {

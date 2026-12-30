@@ -415,18 +415,20 @@ function NumberField(props: INumberFieldProps): JSX.Element {
     input.title = input.scrollWidth > input.clientWidth ? input.value : "";
   };
 
+  // The letter and the number stand on one line in every browser for as long as what is left above and under them is whole pixels, as it is
+  // of 21 and not of 22: each browser rounds half a pixel its own way, and Safari one way in a field and the other beside it.
   return (
     <div
       data-slot="number-field"
       data-scrubbing={scrubbing ? "" : undefined}
-      className="relative flex h-6 min-w-0 flex-1 items-baseline rounded-md border border-input bg-stage text-xs transition-colors hover:border-muted-foreground focus-within:[outline:2px_solid_var(--frame-color,var(--ring))] focus-within:-outline-offset-1 has-aria-invalid:border-destructive has-aria-invalid:[--frame-color:var(--destructive)] data-scrubbing:border-ring"
+      className="relative flex h-6 min-w-0 flex-1 rounded-md border border-input bg-stage text-xs transition-colors hover:border-muted-foreground focus-within:[outline:2px_solid_var(--frame-color,var(--ring))] focus-within:-outline-offset-1 has-aria-invalid:border-destructive has-aria-invalid:[--frame-color:var(--destructive)] data-scrubbing:border-ring"
     >
       <Tooltip>
         <TooltipTrigger
           render={(
             <label
               htmlFor={id}
-              className="block h-full min-w-3 shrink-999 cursor-ew-resize touch-none truncate pr-px pl-1 leading-5.5 text-muted-foreground select-none hover:text-foreground"
+              className="block h-full min-w-3 shrink-999 cursor-ew-resize touch-none truncate pt-px pr-px pl-1 leading-5.25 text-muted-foreground select-none hover:text-foreground"
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
@@ -462,7 +464,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         data-settled={typed === null ? "" : undefined}
         value={typed ?? shown}
         placeholder={isMixed(value) ? MIXED_WORD : ""}
-        className="h-full min-w-0 flex-1 truncate bg-transparent pl-0.75 leading-5.5 text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
+        className="h-full min-w-0 flex-1 truncate bg-transparent pt-px pl-0.75 leading-5.25 text-foreground tabular-nums outline-none placeholder:text-muted-foreground"
         style={{ flexBasis: `calc(${((typed ?? shown).length || MIXED_LENGTH) * WIDEST_DIGIT}ch + 5px)` }}
         onPointerEnter={onPointerEnter}
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
