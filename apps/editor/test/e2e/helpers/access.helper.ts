@@ -45,7 +45,30 @@ export interface IFault {
 
 /**
  * @description
+ * Check if something is cut by the edge of what it scrolls in, such as a field at the end of the properties. It is as large as it is once it is scrolled to.
+ *
+ * @param page - The page the editor is on
+ * @param selector - What finds it
+ * @returns True if a part of it is out of view, false otherwise
+ */
+async function isCut(page: Page, selector: string): Promise<boolean> {
+  return page.evaluate<boolean>(`(() => {
+    const element = document.querySelector(${JSON.stringify(selector)});
+    const { top, bottom } = element.getBoundingClientRect();
+    let outer = element.parentElement;
+
+    while (outer !== null && !/auto|scroll/.test(getComputedStyle(outer).overflowY)) {
+      outer = outer.parentElement;
+    }
+
+    return outer !== null && (top < outer.getBoundingClientRect().top || bottom > outer.getBoundingClientRect().bottom);
+  })()`);
+}
+
+/**
+ * @description
  * Find what is wrong with the page as it is now. What a menu or a dialog lies over, and keeps from being used, is left out: a part of a button is seen there.
+ * So is how large something is that is cut by the edge of what it scrolls in.
  *
  * @param page - The page the editor is on
  * @returns What is wrong, nothing when all is well
@@ -53,7 +76,23 @@ export interface IFault {
 export async function findFaults(page: Page): Promise<Array<IFault>> {
   const { violations } = await new AxeBuilder({ page }).exclude("[data-base-ui-inert]").withTags(RULES).disableRules(LEFT_OUT).analyze();
 
-  return violations.map(({ id, nodes }) => ({ rule: id, elements: nodes.map(({ failureSummary, target }) => `${target.join(" ")}: ${failureSummary ?? ""}`) }));
+  const faults: Array<IFault> = [];
+
+  for (const { id, nodes } of violations) {
+    const elements: Array<string> = [];
+
+    for (const { failureSummary, target } of nodes) {
+      const selector = target.join(" ");
+
+      if (id !== "target-size" || !await isCut(page, selector)) {
+        elements.push(`${selector}: ${failureSummary ?? ""}`);
+      }
+    }
+
+    faults.push(...elements.length > 0 ? [{ rule: id, elements }] : []);
+  }
+
+  return faults;
 }
 
 /**
