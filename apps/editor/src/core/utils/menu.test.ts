@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { isFromPointer, placeMenu, watchMenus } from "./menu.ts";
+import { holdMenu, isFromPointer, placeMenu, watchMenus } from "./menu.ts";
 
 
 
@@ -94,5 +94,17 @@ describe("a menu", () => {
 
     expect(heard).toEqual(["canvas 264 874"]);
     expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("should not go with the click that opened it, however late the page hears of it, and go when the button was held", () => {
+    const cancel = vi.fn();
+    const change = (isOpen: boolean, timeStamp: number, reason: string = "cancel-open"): boolean => holdMenu(isOpen, { event: { timeStamp } as Event, reason, cancel });
+
+    expect(change(true, 1000, "trigger-press")).toBe(true);
+    expect(change(false, 1090)).toBe(false);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(change(false, 1100, "outside-press")).toBe(true);
+    expect(change(false, 1500)).toBe(true);
+    expect(cancel).toHaveBeenCalledOnce();
   });
 });
