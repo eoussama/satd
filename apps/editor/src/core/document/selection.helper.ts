@@ -3,8 +3,10 @@ import type { IDocument, ITextDraw } from "@satd/model";
 import type { IRect } from "@satd/snap";
 
 import type { IScreenLayout } from "../types/layout.type.ts";
+import type { ISelected } from "../types/selected.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
+import { listGroupTextDraws } from "@satd/model";
 import { getBounds } from "@satd/snap";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 
@@ -12,18 +14,62 @@ import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 
 /**
  * @description
- * Leave out of a selection what cannot be selected: the id of a TextDraw the document does not have,
- * and an id that is there a second time. What is left keeps its order.
+ * Make what is to be selected fit a document. An id the document does not have is left out, and so is one that is there a second time
+ * and a group that is in another one that is selected. What is in a group that is selected is selected with it.
  *
- * @param selection - The ids to select
+ * @param selected - What is to be selected
  * @param document - The document the ids are of
- * @returns The ids that can be selected, or the same list when that is all of them
+ * @returns What can be selected, with the very lists it was given where nothing of them is another
  */
-export function repairSelection(selection: ReadonlyArray<string>, document: IDocument): ReadonlyArray<string> {
+export function repairSelection(selected: ISelected, document: IDocument): ISelected {
+  const { selectedGroups, selection } = selected;
   const existing = new Set(document.textdraws.map(textdraw => textdraw.id));
-  const kept = [...new Set(selection)].filter(id => existing.has(id));
+  const inside = selectedGroups.length === 0 ? [] : listGroupTextDraws(document, selectedGroups);
+  const kept = [...new Set([...selection, ...inside])].filter(id => existing.has(id));
+  const groups = selectedGroups.length === 0 ? selectedGroups : listOutermostGroups(document, selectedGroups);
 
-  return kept.length === selection.length ? selection : kept;
+  return {
+    selection: isSameSelection(kept, selection) ? selection : kept,
+    selectedGroups: isSameSelection(groups, selectedGroups) ? selectedGroups : groups,
+  };
+}
+
+/**
+ * @description
+ * Leave out of some groups those the document does not have, those that are there a second time and those that are in another one of them
+ *
+ * @param document - The document
+ * @param ids - The ids of the groups
+ * @returns The ids of the groups that are left, in the order they were given
+ */
+export function listOutermostGroups(document: IDocument, ids: ReadonlyArray<string>): Array<string> {
+  const known = new Map(document.groups.map(group => [group.id, group.group]));
+  const listed = new Set(ids);
+
+  return [...listed].filter((id) => {
+    let around = known.get(id);
+
+    while (typeof around === "string" && !listed.has(around)) {
+      around = known.get(around);
+    }
+
+    return around === null;
+  });
+}
+
+/**
+ * @description
+ * Find which of the groups that are selected still are once other TextDraws are: those all of whose TextDraws are among them
+ *
+ * @param document - The document
+ * @param groups - The ids of the groups that are selected
+ * @param selection - The ids of the TextDraws that are to be selected
+ * @returns The ids of the groups that stay selected as one
+ */
+export function listWholeGroups(document: IDocument, groups: ReadonlyArray<string>, selection: ReadonlyArray<string>): ReadonlyArray<string> {
+  const selected = new Set(selection);
+
+  return groups.length === 0 ? groups : groups.filter(id => listGroupTextDraws(document, [id]).every(textdraw => selected.has(textdraw)));
 }
 
 /**
@@ -36,6 +82,21 @@ export function repairSelection(selection: ReadonlyArray<string>, document: IDoc
  */
 export function isSameSelection(first: ReadonlyArray<string>, second: ReadonlyArray<string>): boolean {
   return first.length === second.length && first.every((id, index) => id === second[index]);
+}
+
+/**
+ * @description
+ * Take what is to be selected with the very lists of what is selected where they hold the same, for whoever asks by which list it is
+ *
+ * @param next - What is to be selected
+ * @param current - What is selected
+ * @returns What is to be selected
+ */
+export function keepSelected(next: ISelected, current: ISelected): ISelected {
+  return {
+    selection: isSameSelection(next.selection, current.selection) ? current.selection : next.selection,
+    selectedGroups: isSameSelection(next.selectedGroups, current.selectedGroups) ? current.selectedGroups : next.selectedGroups,
+  };
 }
 
 /**
