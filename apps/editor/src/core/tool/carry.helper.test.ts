@@ -27,7 +27,7 @@ let stage: ITestStage;
  * @param init - What else the press says
  */
 function press(carried: ICarried = BOX, init: PointerEventInit = {}): void {
-  carryTool(new PointerEvent("pointerdown", { pointerId: 1, isPrimary: true, button: 0, clientX: 10, clientY: 10, ...init }), carried);
+  carryTool(new PointerEvent("pointerdown", { pointerId: 1, isPrimary: true, button: 0, pointerType: "mouse", clientX: 10, clientY: 10, ...init }), carried);
 }
 
 /**
@@ -134,6 +134,21 @@ describe("carrying a tool onto the canvas", () => {
     point("pointermove", 300, 300);
 
     expect(useToolStore.getState().carried).toBeNull();
+  });
+
+  it("should leave a finger that goes up or down on what scrolls to the browser, and carry once it goes to the side", () => {
+    const list = document.body.appendChild(document.createElement("div"));
+    const press = new PointerEvent("pointerdown", { pointerId: 1, isPrimary: true, button: 0, pointerType: "touch", clientX: 10, clientY: 100 });
+
+    // A word in it is what the finger is on.
+    list.style.touchAction = "pan-y";
+    Object.defineProperty(press, "target", { value: list.appendChild(document.createElement("span")) });
+    carryTool(press, BOX);
+    point("pointermove", 14, 60, { pointerType: "touch" });
+    expect(useToolStore.getState().carried).toBeNull();
+    point("pointermove", 90, 60, { pointerType: "touch" });
+    expect(useToolStore.getState().carried).toEqual(BOX);
+    list.remove();
   });
 
   it("should give up once the pointer comes back without its button, which was let go of where the page hears nothing", () => {
