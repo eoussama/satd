@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
+import { isKeyboardWorked } from "./keyboard.ts";
+
 
 
 /**
@@ -23,4 +25,29 @@ export function reveal(element: TNullable<Element>): void {
  */
 export function revealFocused(event: { readonly target: Element }): void {
   event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+/**
+ * @description
+ * Scroll a field the keyboard goes to into view whole, with room for its frame, wherever it is. Safari scrolls just far enough
+ * for what the field holds to show, which can leave the lower edge of it out of view. What is clicked stays where it is under the pointer.
+ *
+ * @returns Stops it
+ */
+export function revealFields(): () => void {
+  /**
+   * @description
+   * Bring a field into view that has just taken the focus
+   *
+   * @param event - The focus being taken
+   */
+  const onFocus = (event: FocusEvent): void => {
+    if (isKeyboardWorked() && (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) {
+      reveal(event.target);
+    }
+  };
+
+  window.addEventListener("focusin", onFocus);
+
+  return () => window.removeEventListener("focusin", onFocus);
 }

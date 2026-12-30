@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { reveal, revealFocused } from "./reveal.ts";
+import { workKeyboard } from "./keyboard.ts";
+import { reveal, revealFields, revealFocused } from "./reveal.ts";
 
 
 
@@ -27,5 +28,36 @@ describe("bringing what has the focus into view", () => {
     revealFocused({ target });
 
     expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: "nearest", inline: "nearest" });
+  });
+});
+
+describe("bringing a field into view", () => {
+  it("should scroll to all of a field the keyboard went to, and to none that is clicked and nothing else", () => {
+    const stop = revealFields();
+    const [field, button] = [document.createElement("input"), document.createElement("button")];
+    const scroll = vi.fn();
+
+    for (const element of [field, button]) {
+      element.scrollIntoView = scroll;
+      document.body.append(element);
+    }
+
+    workKeyboard(false);
+    field.focus();
+
+    expect(scroll).not.toHaveBeenCalled();
+
+    workKeyboard();
+    button.focus();
+
+    expect(scroll).not.toHaveBeenCalled();
+
+    field.focus();
+
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: "nearest" });
+
+    stop();
+    workKeyboard(false);
+    document.body.replaceChildren();
   });
 });
