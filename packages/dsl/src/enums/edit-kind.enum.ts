@@ -1,6 +1,6 @@
 /**
  * @description
- * What can be done to a TextDraw on the canvas and written back into a sheet.
+ * What can be done to a TextDraw or to a group on the canvas and written back into a sheet.
  * See "Writing a change back" in docs/dsl.md.
  */
 export const ESheetEditKind = {
@@ -33,6 +33,24 @@ export const ESheetEditKind = {
    * Put a TextDraw at another place in the order
    */
   MOVE: "move",
+
+  /**
+   * @description
+   * Hold TextDraws and groups together in a new group
+   */
+  GROUP: "group",
+
+  /**
+   * @description
+   * Take a group apart
+   */
+  UNGROUP: "ungroup",
+
+  /**
+   * @description
+   * Give a group another name, under the same id
+   */
+  RENAME_GROUP: "rename-group",
 } as const;
 
 export type TSheetEditKind = (typeof ESheetEditKind)[keyof typeof ESheetEditKind];

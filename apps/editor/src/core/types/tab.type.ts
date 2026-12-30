@@ -70,7 +70,7 @@ export interface ITabWork {
    * @description
    * The document with its whole history, and what is selected, hidden and locked in it
    */
-  readonly document: Readonly<Pick<IDocumentState, "hidden" | "history" | "locked" | "selection">>;
+  readonly document: Readonly<Pick<IDocumentState, "hidden" | "history" | "locked" | "selectedGroups" | "selection">>;
 
   /**
    * @description
