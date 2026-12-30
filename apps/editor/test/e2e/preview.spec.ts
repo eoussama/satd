@@ -12,7 +12,7 @@ import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.t
 import { command } from "./helpers/menu.helper.ts";
 import { expectPainted } from "./helpers/paint.helper.ts";
 import { waitForDrawing } from "./helpers/pixels.helper.ts";
-import { openEditor, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { onTab, openEditor, pickFromMenu, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { paintReference } from "./helpers/reference.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 
@@ -343,11 +343,10 @@ test.describe("the preview", () => {
     expect(await names()).toContain("Trade");
     await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
 
-    await page.getByRole("banner").getByRole("button", { name: "Untitled" }).click();
-    await page.getByRole("menuitem", { name: /^Rename/ }).click();
+    await pickFromMenu(page, "Rename project");
     await page.keyboard.type("Shop");
     await goBack();
-    await expect(page.getByRole("banner").getByRole("button", { name: "Shop" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Shop");
     await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
 
     await property(page, "Name").fill("Swap");
@@ -502,10 +501,16 @@ test.describe("the preview", () => {
     expect(JSON.parse(await readFile(await download.path(), "utf8"))).toMatchObject({ editor: { hoverColor: 0x0000FFFF } });
   });
 
-  test("opens from the view menu and from the command menu, and is dark in the light look as well", async ({ page }) => {
+  test("opens from the top bar, whose button has the focus again, from the view menu and from the command menu, and is dark in the light look as well", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
-    await page.getByRole("banner").getByRole("button", { name: "View" }).click();
-    await page.getByRole("menuitem", { name: /^Preview/ }).click();
+
+    const button = page.getByRole("banner").getByRole("button", { name: "Preview", exact: true });
+
+    await button.click();
+    await expect(page.getByRole("group", { name: "The game's screen" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(button).toBeFocused();
+    await pickFromMenu(page, /^Preview/, "View");
 
     const preview = page.getByRole("dialog", { name: "Preview" });
 
@@ -514,7 +519,7 @@ test.describe("the preview", () => {
     await expect(preview.getByText("Preview", { exact: true }).last()).toHaveCSS("color", "rgb(232, 235, 245)");
     await preview.getByRole("button", { name: "Back to editing" }).click();
     await expect(preview).toHaveCount(0);
-    await expect(page.getByRole("banner").getByRole("button", { name: "View" })).toBeFocused();
+    await expect(page.getByRole("banner").getByRole("button", { name: "View", exact: true })).toBeFocused();
 
     await page.getByRole("application", { name: "Canvas" }).focus();
     await command(page, "preview", /^Preview, View/);
