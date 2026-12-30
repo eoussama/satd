@@ -88,6 +88,20 @@ describe("what a screen reader is told of what changes", () => {
     expect(hear()).toBe("TextDraw1 added, sprite");
   });
 
+  it("should be what was drawn also when what picks its color or its picture has the focus by then", () => {
+    const slider = document.createElement("div");
+
+    slider.role = "slider";
+    slider.tabIndex = 0;
+    document.body.append(slider);
+    useToolStore.getState().take(ETextDrawKind.BOX);
+    hear();
+    addNewTextDraw(ETextDrawKind.BOX);
+    slider.focus();
+
+    expect(hear()).toBe("TextDraw1 added, box");
+  });
+
   it("should be how the model of a preview is turned and how near it is", () => {
     const car = createTextDraw({ id: "Car", name: "Car", font: EFont.PREVIEW, preview: { model: 411, rotation: { x: 0, y: 0, z: 0 }, zoom: 1 } });
     const turn = (preview: Partial<typeof car.preview>): void => useDocumentStore.getState().change("Rotate model", document => ({
