@@ -4,6 +4,7 @@ import { act, createEvent, fireEvent, render, screen } from "@testing-library/re
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MIXED } from "../../../core/properties/mixed.helper.ts";
+import { turnOverInFirefox } from "../../../test/wheel.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import NumberField from "./NumberField.tsx";
 
@@ -535,6 +536,15 @@ describe("the number field", () => {
       wheel(input, 400, { timeStamp: 5000 });
 
       expect(onStep.mock.calls.map(([delta]) => delta)).toEqual([-1, -1, -1]);
+    });
+
+    it("should step for a notch in Firefox, however few lines the system gives one", () => {
+      const input = field();
+
+      act(() => input.focus());
+      turnOverInFirefox(input, 3);
+
+      expect(onStep.mock.calls.map(([delta]) => delta)).toEqual([-1]);
     });
 
     it("should take a wheel that Shift turns sideways for what it is", () => {

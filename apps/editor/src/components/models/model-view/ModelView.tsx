@@ -205,14 +205,15 @@ function ModelView(props: IModelViewProps): JSX.Element {
      * @param event - The turn of the wheel
      */
     const onWheel = (event: WheelEvent): void => {
+      // What was left of a turn a while ago is no part of this one. Counted before anything else asks the turn how far it goes,
+      // which would have Firefox tell of it in pixels from then on, and not in the lines that are counted.
+      const [steps, left] = countZoomSteps(event.timeStamp - turned > STEP_REST ? 0 : rest, event);
+
       if (event.deltaY === 0 || event.timeStamp - scrolled < SCROLL_REST) {
         return;
       }
 
       event.preventDefault();
-
-      // What was left of a turn a while ago is no part of this one.
-      const [steps, left] = countZoomSteps(event.timeStamp - turned > STEP_REST ? 0 : rest, event);
 
       turned = event.timeStamp;
       rest = left;
