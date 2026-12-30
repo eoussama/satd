@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { isFromPointer, placeMenu } from "./menu.ts";
+import { isFromPointer, placeMenu, watchMenus } from "./menu.ts";
 
 
 
@@ -34,6 +34,25 @@ describe("a menu", () => {
     expect(isFromPointer(new MouseEvent("contextmenu"))).toBe(false);
   });
 
+  it("should be known to be asked for with a key where the browser tells of the right button and none was pressed there, as Safari does", () => {
+    const stop = watchMenus();
+    const press = (type: string, x: number, y: number): boolean => window.dispatchEvent(Object.assign(new Event(type), { clientX: x, clientY: y }));
+    const told = { button: 2, clientX: 264, clientY: 874 };
+
+    expect(isFromPointer(new MouseEvent("contextmenu", told))).toBe(false);
+
+    press("pointerdown", 700, 450);
+    expect(isFromPointer(new MouseEvent("contextmenu", told))).toBe(false);
+    expect(isFromPointer(new MouseEvent("contextmenu", { ...told, clientX: 700, clientY: 450 }))).toBe(true);
+
+    // Windows asks for the menu as the button is let go of, wherever that is.
+    press("pointerup", 720, 470);
+    expect(isFromPointer(new MouseEvent("contextmenu", { ...told, clientX: 720, clientY: 470 }))).toBe(true);
+
+    stop();
+    expect(isFromPointer(new MouseEvent("contextmenu", told))).toBe(true);
+  });
+
   it("should be asked for again beside what it is about when a key asked for it", () => {
     const { event, heard } = ask({}, true);
 
@@ -44,10 +63,36 @@ describe("a menu", () => {
   });
 
   it("should be left where a pointer asked for it, and where it was asked for again", () => {
-    for (const { event, heard } of [ask({ button: 2 }, true), ask({}, false)]) {
-      expect(placeMenu(event, { x: 40, y: 60 })).toBe(false);
-      expect(event.defaultPrevented).toBe(false);
-      expect(heard).not.toHaveBeenCalled();
-    }
+    const { event, heard } = ask({ button: 2 }, true);
+
+    expect(placeMenu(event, { x: 40, y: 60 })).toBe(false);
+    expect(event.defaultPrevented).toBe(false);
+    expect(heard).not.toHaveBeenCalled();
+
+    placeMenu(ask({}, true).event, { x: 40, y: 60 });
+
+    expect(placeMenu(heard.mock.calls[0]?.[0] as MouseEvent, { x: 80, y: 90 })).toBe(false);
+    expect(heard).toHaveBeenCalledOnce();
+  });
+
+  it("should be of what has the focus where the browser asks for it of what lies at its corner, as Safari does", () => {
+    const stop = watchMenus();
+    const [canvas, edge] = [document.createElement("div"), document.createElement("div")];
+    const heard: Array<string> = [];
+
+    canvas.tabIndex = 0;
+    canvas.addEventListener("contextmenu", event => heard.push(`canvas ${event.clientX} ${event.clientY}`));
+    edge.addEventListener("contextmenu", () => heard.push("edge"));
+    document.body.append(canvas, edge);
+    canvas.focus();
+
+    const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 264, clientY: 874 });
+
+    Object.defineProperty(event, "isTrusted", { value: true });
+    edge.dispatchEvent(event);
+    stop();
+
+    expect(heard).toEqual(["canvas 264 874"]);
+    expect(event.defaultPrevented).toBe(true);
   });
 });
