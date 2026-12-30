@@ -96,7 +96,7 @@ describe("useShortcuts", () => {
     renderHook(() => useShortcuts());
 
     expect(fireEvent.keyDown(document.body, { key: "d", code: "KeyD", ctrlKey: true })).toBe(false);
-    expect(fireEvent.keyDown(document.body, { key: "q", code: "KeyQ" })).toBe(true);
+    expect(fireEvent.keyDown(document.body, { key: "q", code: "KeyQ", ctrlKey: true })).toBe(true);
   });
 
   it("should not run a command while the user types in a field", () => {
