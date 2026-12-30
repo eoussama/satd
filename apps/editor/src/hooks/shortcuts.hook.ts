@@ -3,6 +3,7 @@ import { useLayoutEffect } from "react";
 import { announceCommand } from "../core/announce/command.helper.ts";
 import { runKeyPress, undoesElsewhere } from "../core/commands/shortcut.helper.ts";
 import { getKeymap } from "../core/shortcuts/keymap.helper.ts";
+import { watchAltKey } from "../core/utils/alt-key.ts";
 import { getPlatform } from "../core/utils/platform.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
@@ -19,7 +20,8 @@ import { useSettingsStore } from "../state/settings.state.ts";
  * Nothing runs while the editor asks something, and while another window has the project that is on only what goes to another one does.
  * It listens from before the editor is first painted, so there is no moment when the editor shows and its shortcuts do nothing.
  * What a shortcut does to the view is told to a screen reader, since the control that shows it does not have the focus.
- * It also keeps the browser's own undo in the field that has the focus, which a browser otherwise takes on to another field.
+ * It also keeps the browser's own undo in the field that has the focus, which a browser otherwise takes on to another field,
+ * and the menus of the browser shut when Alt was held for a drag.
  */
 export function useShortcuts(): void {
   useLayoutEffect(() => {
@@ -54,7 +56,10 @@ export function useShortcuts(): void {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("beforeinput", onBeforeInput, true);
 
+    const unwatch = watchAltKey();
+
     return () => {
+      unwatch();
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("beforeinput", onBeforeInput, true);
     };
