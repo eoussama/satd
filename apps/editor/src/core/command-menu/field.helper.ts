@@ -171,14 +171,19 @@ export function returnFocus(): void {
 /**
  * @description
  * Find what the preview gives the focus to as it closes. Opened from the menu it only knows of the menu, which is gone by then:
- * what had the focus before the menu has it again.
+ * what had the focus before the menu has it again. What a key opened in the moment the preview takes to go has the focus by then, and keeps it.
  *
- * @returns What had the focus, or true for what the dialog noted itself
+ * @returns What had the focus, true for what the dialog noted itself, or false to leave the focus where it is
  */
-export function findLastFocus(): HTMLElement | true {
+export function findLastFocus(): HTMLElement | boolean {
+  const { customs, dialog, menu, question, settings } = useDialogStore.getState();
   const last = awaited;
 
   awaited = null;
+
+  if (menu || settings || customs || dialog !== null || question !== null) {
+    return false;
+  }
 
   return last !== null && isReachable(last) ? last : true;
 }
