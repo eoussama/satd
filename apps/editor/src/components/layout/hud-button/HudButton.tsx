@@ -15,7 +15,8 @@ import HudItems from "../hud-items/HudItems.tsx";
  * @description
  * What the game and SA-MP show over the screen, in the bar over the stage: a button that opens the menu of all of it.
  * It is as bright as the screen and the zoom beside it once any of it shows, and as dim as the button of the code while none does.
- * Where the bar has little room it is an icon. Its tooltip says what it is about, since the short word is for those who know it.
+ * Where the bar has little room it is an icon, and where it has none for that either it goes: the view menu has the same menu, and the properties the same switches.
+ * Its tooltip says what it is about, since the short word is for those who know it.
  *
  * @returns The rendered button and its menu
  */
@@ -28,7 +29,7 @@ function HudButton(): JSX.Element {
         <TooltipTrigger
           render={(
             <DropdownMenuTrigger
-              render={<Button variant="ghost" size="sm" className={cn("gap-1.5 px-1.5 font-normal @max-[36rem]/bar:w-6 @max-[36rem]/bar:px-0", isShown && "text-foreground")} />}
+              render={<Button variant="ghost" size="sm" className={cn("gap-1.5 px-1.5 font-normal @max-[36rem]/bar:w-6 @max-[36rem]/bar:px-0 @max-[21rem]/bar:hidden", isShown && "text-foreground")} />}
             />
           )}
         >
