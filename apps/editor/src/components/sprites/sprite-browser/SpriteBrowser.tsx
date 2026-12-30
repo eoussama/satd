@@ -103,7 +103,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
    * @param event - The key press
    */
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.nativeEvent.isComposing) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
       return;
     }
 
