@@ -200,9 +200,6 @@ export async function followEverywhere(prefab: IKnownPrefab, since: number): Pro
   await waitForDrag();
 
   for (const id of listLoaded()) {
-    if (findWork(id)?.project.away !== null) {
-      continue;
-    }
 
     if (id === useProjectStore.getState().id) {
       updateHere([prefab], isMeant);
