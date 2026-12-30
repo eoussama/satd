@@ -40,7 +40,7 @@ function press(carried: ICarried = BOX, init: PointerEventInit = {}): void {
  * @param init - What else the event says
  */
 function point(type: string, clientX: number, clientY: number, init: PointerEventInit = {}): void {
-  window.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX, clientY, ...init }));
+  window.dispatchEvent(new PointerEvent(type, { pointerId: 1, buttons: type === "pointermove" ? 1 : 0, clientX, clientY, ...init }));
 }
 
 /**
@@ -134,6 +134,25 @@ describe("carrying a tool onto the canvas", () => {
     point("pointermove", 300, 300);
 
     expect(useToolStore.getState().carried).toBeNull();
+  });
+
+  it("should give up once the pointer comes back without its button, which was let go of where the page hears nothing", () => {
+    press();
+    point("pointermove", 300, 300);
+    point("pointermove", 320, 300, { buttons: 0 });
+    expect(useToolStore.getState().carried).toBeNull();
+    point("pointerup", 320, 300);
+    expect(places()).toEqual([]);
+  });
+
+  it("should keep a menu from opening over what is carried, and let one open after it", () => {
+    const ask = (): boolean => window.dispatchEvent(new MouseEvent("contextmenu", { cancelable: true }));
+
+    press();
+    point("pointermove", 300, 300);
+    expect(ask()).toBe(false);
+    point("pointerup", 50, 300);
+    expect(ask()).toBe(true);
   });
 
   it("should keep the click a browser makes of the drag from the button it began on, and none after it", () => {

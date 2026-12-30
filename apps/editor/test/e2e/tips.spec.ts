@@ -1,12 +1,15 @@
 import type { IShortcut } from "@satd/keymap";
 
+import { Buffer } from "node:buffer";
+
 import { expect, test } from "@playwright/test";
 import { createTextDraw, EFont } from "@satd/model";
 
-import { buildGameFiles } from "../../src/test/game.ts";
-import { buildModelFiles } from "../../src/test/models.ts";
+import { buildDictionary, buildGameFiles, buildSprite } from "../../src/test/game.ts";
+import { buildModel, buildModelFiles } from "../../src/test/models.ts";
 import { layer, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
+import { pullGuide } from "./helpers/guide.helper.ts";
 import { openMenu } from "./helpers/menu.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromMenu, toast } from "./helpers/project.helper.ts";
 import { checkTips } from "./helpers/tip.helper.ts";
@@ -48,7 +51,23 @@ const SHORTCUTS: Readonly<Record<string, ReadonlyArray<IShortcut>>> = {
   "file.settings": [toShortcut("f9")],
   "file.copy-as-text": [toShortcut("c", true)],
   "file.save-as-text": [toShortcut("x", true)],
+  "view.preview": [toShortcut("f7")],
 };
+
+/**
+ * @description
+ * A script with a line that is not read, so that something is said of it
+ */
+const SCRIPT = "new Text:Found;\nFound = TextDrawCreate(10.0, 20.0, \"Found\");\nTextDrawFont(Found, Unknown());";
+
+/**
+ * @description
+ * The two files of a custom model
+ */
+const CHAIR = [
+  { name: "chair.dff", mimeType: "", buffer: Buffer.from(buildModel({ texture: "logo", size: [1, 1, 1], colors: [[255, 255, 255, 255], [220, 220, 220, 255], [180, 180, 180, 255]] })) },
+  { name: "chair.txd", mimeType: "", buffer: Buffer.from(buildDictionary([buildSprite("logo", 32, [20, 160, 220, 255], [10, 60, 110, 255])])) },
+];
 
 test.describe("every button that shows an icon alone", () => {
   test.beforeEach(async ({ page }) => {
@@ -89,6 +108,14 @@ test.describe("every button that shows an icon alone", () => {
       }
     }
 
+    await pullGuide(page, "left", { x: 360, y: 60 });
+    await expect(page.locator("[data-slot=guide-head]")).toBeVisible();
+    await tips.look("the properties of a guide");
+    await page.getByRole("tab", { name: /^Issues/ }).click();
+    await tips.look("the issues");
+    await page.getByRole("tab", { name: "Layers" }).click();
+    await page.getByRole("application", { name: "Canvas" }).focus();
+
     await page.keyboard.press("ControlOrMeta+a");
     await expect(page.getByRole("button", { name: "Align left" })).toBeVisible();
     await tips.look("the properties of several");
@@ -107,7 +134,7 @@ test.describe("every button that shows an icon alone", () => {
     await page.getByRole("button", { name: "Code", exact: true }).click();
     await page.setViewportSize({ width: 400, height: 800 });
     await tips.look("a narrow window");
-    expect(tips.list()).toEqual(expect.arrayContaining([expect.stringMatching(/^Search or do anything/), "Code", expect.stringMatching(/^Target screen/)]));
+    expect(tips.list()).toEqual(expect.arrayContaining([expect.stringMatching(/^Search or do anything/), "Preview", "Code", expect.stringMatching(/^Target screen/)]));
   });
 
   test("does so in every dialog", async ({ page }) => {
@@ -125,6 +152,13 @@ test.describe("every button that shows an icon alone", () => {
       }
 
       await tips.look(`the dialog ${dialog}`);
+
+      if (dialog === "Import from Pawn") {
+        await page.getByRole("textbox", { name: "Pawn code" }).fill(SCRIPT);
+        await expect(page.getByRole("list", { name: "TextDraws that were found" }).getByText("Found")).toBeVisible();
+        await tips.look("what was found in some code");
+      }
+
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
     }
@@ -148,7 +182,23 @@ test.describe("every button that shows an icon alone", () => {
     await page.getByRole("button", { name: "Manage custom models" }).click();
     await expect(page.getByRole("dialog", { name: "Custom models" })).toBeVisible();
     await tips.look("the custom models");
+    await page.getByLabel("The model file and the texture dictionary").setInputFiles(CHAIR);
+    await page.getByRole("button", { name: "Add model" }).click();
+    await expect(page.locator("[data-slot=custom-row]")).toContainText("chair");
+    await tips.look("a custom model");
     await page.keyboard.press("Escape");
+
+    await page.keyboard.press("F7");
+    await expect(page.getByRole("group", { name: "The game's screen" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Copy the callback" })).toBeVisible();
+    await tips.look("the preview");
+    await page.getByRole("button", { name: "Pick the hover color" }).click();
+    await tips.look("what picks the hover color");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     await openMenu(page);
     await tips.look("the command menu");
@@ -166,7 +216,7 @@ test.describe("every button that shows an icon alone", () => {
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await tips.look("a question");
 
-    expect(tips.list()).toEqual(expect.arrayContaining(["Close", "Dismiss"]));
+    expect(tips.list()).toEqual(expect.arrayContaining(["Close", "Dismiss", "Remove chair", "Copy the callback", "Pick the hover color"]));
   });
 
   test("does so where the files of the game are shown: the pickers with pictures and the model that is turned", async ({ page }) => {
