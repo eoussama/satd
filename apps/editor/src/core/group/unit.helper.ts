@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IMemberKey, IPicked, ITextDraw } from "@satd/model";
+import type { IDocument, IGroup, IMemberKey, IPicked, ITextDraw } from "@satd/model";
 
 import type { ISelected } from "../types/selected.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
@@ -205,9 +205,15 @@ export function toSelected(document: Pick<IDocument, "groups" | "textdraws">, un
 
 /**
  * @description
- * What was selected last, thing by thing, with what it was found from: many ask for the same, and a document can hold thousands
+ * What was found selected in each document last, thing by thing, with what it was found from: many ask for the same, and a document can hold thousands
  */
-let known: TNullable<{ readonly from: ISelected & Pick<IDocument, "groups" | "textdraws">; readonly units: ReadonlyArray<IMemberKey> }> = null;
+const found = new WeakMap<IDocument, ISelected & { readonly units: ReadonlyArray<IMemberKey> }>();
+
+/**
+ * @description
+ * What was found last of all. The same things in another document are that very list, for whoever goes by which one it is.
+ */
+let last: ReadonlyArray<IMemberKey> = [];
 
 /**
  * @description
@@ -218,14 +224,32 @@ let known: TNullable<{ readonly from: ISelected & Pick<IDocument, "groups" | "te
  */
 export function getSelectedUnits(state: Pick<IDocumentState, "history" | "selectedGroups" | "selection"> = useDocumentStore.getState()): ReadonlyArray<IMemberKey> {
   const { selectedGroups, selection } = state;
-  const { groups, textdraws } = state.history.present.state;
-  const from = known?.from;
+  const document = state.history.present.state;
+  const known = found.get(document);
 
-  if (known === null || from?.selection !== selection || from.selectedGroups !== selectedGroups || from.groups !== groups || from.textdraws !== textdraws) {
-    known = { from: { selection, selectedGroups, groups, textdraws }, units: toUnits({ groups, textdraws }, { selection, selectedGroups }) };
+  if (known !== undefined && known.selection === selection && known.selectedGroups === selectedGroups) {
+    return known.units;
   }
 
-  return known.units;
+  const units = toUnits(document, { selection, selectedGroups });
+
+  last = units.length === last.length && units.every((unit, index) => isSameUnit(unit, last[index] ?? null)) ? last : units;
+  found.set(document, { selection, selectedGroups, units: last });
+
+  return last;
+}
+
+/**
+ * @description
+ * Find the group that is selected as one, and alone
+ *
+ * @param state - The state of the document, that of the store unless given
+ * @returns The group, or null when none, several or something beside it are selected
+ */
+export function getSelectedGroup(state: Pick<IDocumentState, "history" | "selectedGroups" | "selection"> = useDocumentStore.getState()): TNullable<IGroup> {
+  const [id] = state.selectedGroups;
+
+  return id === undefined || getSelectedUnits(state).length > 1 ? null : state.history.present.state.groups.find(group => group.id === id) ?? null;
 }
 
 /**

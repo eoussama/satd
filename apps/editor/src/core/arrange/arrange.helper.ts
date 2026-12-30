@@ -50,7 +50,7 @@ export function getAlignTarget(target: TAlignTarget, count: number): TAlignTarge
  * @param screen - The target screen, in pixels
  * @returns The document with the TextDraws moved, or the same document when none of them moves
  */
-function place(document: IDocument, parts: ReadonlyArray<TPart>, rects: ReadonlyArray<IRect>, places: ReadonlyArray<IPoint>, screen: ISize): IDocument {
+export function placeParts(document: IDocument, parts: ReadonlyArray<TPart>, rects: ReadonlyArray<IRect>, places: ReadonlyArray<IPoint>, screen: ISize): IDocument {
   const unit = getUnitSize(screen);
   const offsets = new Map<string, IVector2>(parts.flatMap((part, index) => {
     const toOffset = (axis: TAxis): number => {
@@ -107,7 +107,7 @@ export function alignTextDraws(document: IDocument, parts: ReadonlyArray<TPart>,
   const rects = toRects(parts, layout);
   const frame = getAlignTarget(target, parts.length) === EAlignTarget.SCREEN ? getScreenRect(layout.screen) : undefined;
 
-  return place(document, parts, rects, alignRects(rects, alignment, frame), layout.screen);
+  return placeParts(document, parts, rects, alignRects(rects, alignment, frame), layout.screen);
 }
 
 /**
@@ -127,7 +127,7 @@ export function distributeTextDraws(document: IDocument, parts: ReadonlyArray<TP
   const rects = toRects(parts, layout);
 
   if (getAlignTarget(target, parts.length) !== EAlignTarget.SCREEN) {
-    return place(document, parts, rects, distributeRects(rects, axis, EDistribution.GAPS), layout.screen);
+    return placeParts(document, parts, rects, distributeRects(rects, axis, EDistribution.GAPS), layout.screen);
   }
 
   // Over the screen they are laid one after the other from edge to edge, in the order they come in now, by their middles.
@@ -146,7 +146,7 @@ export function distributeTextDraws(document: IDocument, parts: ReadonlyArray<TP
     }
   }
 
-  return place(document, parts, rects, places, layout.screen);
+  return placeParts(document, parts, rects, places, layout.screen);
 }
 
 /**
@@ -199,5 +199,5 @@ export function flipParts(document: IDocument, parts: ReadonlyArray<TPart>, layo
     return { x: rect.x, y: rect.y, [axis]: (frame?.[axis] ?? 0) * 2 + (frame?.[size] ?? 0) - rect[axis] - rect[size] };
   });
 
-  return flipTextDraws(place(document, moved.map(([, textdraw]) => [textdraw]), rects, places, layout.screen), parts.flat().map(({ id }) => id), axis);
+  return flipTextDraws(placeParts(document, moved.map(([, textdraw]) => [textdraw]), rects, places, layout.screen), parts.flat().map(({ id }) => id), axis);
 }
