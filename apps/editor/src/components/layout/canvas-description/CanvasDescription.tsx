@@ -25,6 +25,7 @@ function CanvasDescription(props: ICanvasDescriptionProps): JSX.Element {
   const { id } = props;
   const history = useSettledDocument(state => state.history);
   const selection = useSettledDocument(state => state.selection);
+  const selectedGroups = useSettledDocument(state => state.selectedGroups);
   const guide = useSelectedGuide();
   const layout = useScreenLayout();
   const next = formatCommandShortcut(useKeymap(), ECommand.SELECT_NEXT, getPlatform());
@@ -32,7 +33,7 @@ function CanvasDescription(props: ICanvasDescriptionProps): JSX.Element {
 
   return (
     <p id={id} className="sr-only">
-      {describeCanvas({ history, selection }, guide, layout)}
+      {describeCanvas({ history, selectedGroups, selection }, guide, layout)}
       {isIdle && next !== null && ` ${next} selects the next one.`}
     </p>
   );

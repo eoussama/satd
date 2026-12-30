@@ -6,8 +6,12 @@ import { CopyPlus, Trash2 } from "lucide-react";
 import { KINDS } from "../../../core/consts/kind.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
+import { toGroupUnit, toTextDrawUnit } from "../../../core/group/unit.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
+import { useSelectedGroup } from "../../../hooks/selected-group.hook.ts";
+import { useSelectedUnits } from "../../../hooks/selected-units.hook.ts";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
+import GroupIcon from "../../generic/group-icon/GroupIcon.tsx";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 import NameProperty from "../name-property/NameProperty.tsx";
 
@@ -15,8 +19,8 @@ import NameProperty from "../name-property/NameProperty.tsx";
 
 /**
  * @description
- * The head of the properties while something is selected: the icon of its kind and its name, which is typed in place,
- * or how many TextDraws are selected, and the buttons that duplicate and delete them.
+ * The head of the properties while something is selected: the icon of its kind and its name, which is typed in place, of a TextDraw or of a group,
+ * or how many things are selected, a group as one, and the buttons that duplicate and delete them.
  *
  * @param props - The selected TextDraws
  * @returns The rendered head
@@ -24,19 +28,29 @@ import NameProperty from "../name-property/NameProperty.tsx";
 function SelectionHead(props: ITextDrawsProps): JSX.Element {
   const { textdraws } = props;
   const [textdraw] = textdraws;
+  const group = useSelectedGroup();
+  const units = useSelectedUnits();
   const kind = textdraw === undefined ? null : getTextDrawKind(textdraw);
 
   return (
     <div data-slot="selection-head" className="flex min-w-0 flex-1 items-center pl-1.5">
-      {textdraws.length === 1 && textdraw !== undefined && kind !== null
-        ? (
-            <>
-              <KindIcon kind={kind} className="size-3.5 shrink-0" />
-              <span className="sr-only">{KINDS[kind].title}</span>
-              <NameProperty textdraw={textdraw} />
-            </>
-          )
-        : <span className="min-w-0 flex-1 truncate text-sm font-semibold">{`${textdraws.length} selected`}</span>}
+      {group !== null && (
+        <>
+          <GroupIcon className="size-3.5 shrink-0" />
+          <span className="sr-only">Group</span>
+          <NameProperty unit={toGroupUnit(group.id)} name={group.name} />
+        </>
+      )}
+
+      {group === null && textdraws.length === 1 && textdraw !== undefined && kind !== null && (
+        <>
+          <KindIcon kind={kind} className="size-3.5 shrink-0" />
+          <span className="sr-only">{KINDS[kind].title}</span>
+          <NameProperty unit={toTextDrawUnit(textdraw.id)} name={textdraw.name} />
+        </>
+      )}
+
+      {group === null && textdraws.length !== 1 && <span className="min-w-0 flex-1 truncate text-sm font-semibold">{`${units.length} selected`}</span>}
 
       <div className="ml-1 flex shrink-0 gap-1">
         <CommandButton command={ECommand.DUPLICATE} small align={ESide.RIGHT}>

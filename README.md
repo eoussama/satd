@@ -26,6 +26,7 @@ Version 0.1.0 is a rewrite. The concept it replaces, from when the project was c
 ## What it does
 
 - **A canvas** to pan and zoom without end, with the game's screen on it at any resolution. Texts, boxes, sprites and model previews are drawn, moved, resized, aligned and spread on it, one or thousands at once, and catch on each other, on a grid, on the edges of the screen and on guides you drag out of the rulers.
+- **Groups.** Ctrl+G, or ⌘G on a Mac, holds TextDraws together, and groups in groups. A group is moved, resized, aligned, copied, locked and hidden as one, is gone into with a double click, and folds up in the layers. The game knows of none: the code is the same, with the name of the group in a comment over it.
 - **The game's own drawing.** Lines break, letters stand and colors blend by the rules of the game, which are [written down](docs/rendering.md) and checked against its code and against pictures of it.
 - **A preview as in the game.** Ctrl+Enter, or ⌘Enter on a Mac, shows the screen as a player sees it over the whole window. What can be clicked takes the hover color under the pointer, where the game tests it, and a click says what the script is told.
 - **Every property** a TextDraw has on either server, with pickers for the models, by name and with their pictures, the sprites and the vehicle colors.

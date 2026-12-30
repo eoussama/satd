@@ -30,6 +30,12 @@ export const EMenuMark = {
 
   /**
    * @description
+   * A group of the document
+   */
+  GROUP: "group",
+
+  /**
+   * @description
    * How much an issue matters
    */
   ISSUE: "issue",

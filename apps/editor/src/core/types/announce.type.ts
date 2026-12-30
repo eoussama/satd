@@ -10,7 +10,7 @@ import type { IToolState } from "./state/tool-state.type.ts";
  * @description
  * What the editor is like at one moment, as far as a screen reader is told of what changes
  */
-export interface IMoment extends Pick<IDocumentState, "hidden" | "history" | "locked" | "selection">, Pick<IToolState, "tool"> {
+export interface IMoment extends Pick<IDocumentState, "hidden" | "history" | "locked" | "selectedGroups" | "selection">, Pick<IToolState, "tool"> {
 
   /**
    * @description
