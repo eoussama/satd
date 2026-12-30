@@ -19,14 +19,15 @@ import { addNewTextDraw } from "./create.helper.ts";
 
 /**
  * @description
- * Find the TextDraw whose content is edited: the one that is selected alone
+ * Find the TextDraw whose content is edited: the one that is selected alone, and not a group that has no other in it
  *
- * @returns The TextDraw, or nothing when none or several are selected
+ * @returns The TextDraw, or nothing when none, several or a group are selected
  */
 function readEdited(): ITextDraw | undefined {
+  const { selectedGroups } = useDocumentStore.getState();
   const selected = getSelectedTextDraws(useDocumentStore.getState());
 
-  return selected.length === 1 ? selected[0] : undefined;
+  return selected.length === 1 && selectedGroups.length === 0 ? selected[0] : undefined;
 }
 
 /**
@@ -45,7 +46,7 @@ export const editContentCommand: ICommand = {
   shortcuts: ["enter"],
   whileTyping: false,
   repeats: false,
-  isAvailable: () => useDocumentStore.getState().selection.length === 1 || readSelectedGuide() !== null || useToolStore.getState().tool !== null,
+  isAvailable: () => readEdited() !== undefined || readSelectedGuide() !== null || useToolStore.getState().tool !== null,
   run: () => {
     const { tool } = useToolStore.getState();
 

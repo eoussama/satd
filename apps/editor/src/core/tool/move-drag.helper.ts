@@ -49,7 +49,7 @@ const COPY_LABEL = "Duplicate";
  * @returns The drag, or null when there is nothing to move
  */
 export function createMoveDrag(start: IPoint, leadId: string): TNullable<IToolDrag> {
-  const { history, hidden } = useDocumentStore.getState();
+  const { history, hidden, selectedGroups } = useDocumentStore.getState();
   const origin = history.present.state;
   const movable = readMovable();
   const shown = movable.filter(textdraw => !hidden.has(textdraw.id));
@@ -79,7 +79,7 @@ export function createMoveDrag(start: IPoint, leadId: string): TNullable<IToolDr
    */
   const readCopies = (): IDuplication => {
     if (copied === null) {
-      copied = duplicateTextDraws(origin, shown.map(textdraw => textdraw.id), { x: 0, y: 0 });
+      copied = duplicateTextDraws(origin, shown.map(textdraw => textdraw.id), { x: 0, y: 0 }, selectedGroups);
       copied.copies.forEach(id => copyIds.add(id));
       copyTraces(copied.document.textdraws.filter(textdraw => copyIds.has(textdraw.id)), copied.sources);
     }
@@ -116,9 +116,9 @@ export function createMoveDrag(start: IPoint, leadId: string): TNullable<IToolDr
       isPut = offset.x === 0 && offset.y === 0;
 
       if (copying) {
-        const { document, copies } = readCopies();
+        const { document, copies, groups } = readCopies();
 
-        useDocumentStore.getState().updateGesture(() => shiftTextDraws(document, copies, offset), copies);
+        useDocumentStore.getState().updateGesture(() => shiftTextDraws(document, copies, offset), copies, groups);
       }
       else {
         useDocumentStore.getState().updateGesture(document => shiftTextDraws(document, ids, offset));
