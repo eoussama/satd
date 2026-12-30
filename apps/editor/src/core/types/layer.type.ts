@@ -100,6 +100,12 @@ export interface ILayerGroupRow extends ILayerPlace {
    * The ids of the TextDraws in it at any depth, those of the other scope included
    */
   readonly textdraws: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * How many of them are of the scope the row stands under, and unfold under it
+   */
+  readonly here: number;
 }
 
 /**

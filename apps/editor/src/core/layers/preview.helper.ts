@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
-import type { IGroup, ITextDraw, TSeverity } from "@satd/model";
+import type { ITextDraw, TSeverity } from "@satd/model";
+
+import type { ILayerGroupRow } from "../types/layer.type.ts";
 
 import { KINDS } from "../consts/kind.const.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
@@ -35,10 +37,11 @@ export function getLayerPreview(textdraw: ITextDraw): string {
  * Tell what a row of the list of layers says of a group after its name
  *
  * @param count - How many TextDraws are in it, at any depth
- * @returns What the row says, such as "3 TextDraws"
+ * @param here - How many of them are of the scope the row stands under, all of them unless given
+ * @returns What the row says, such as "3 TextDraws" or "1 of 3 TextDraws"
  */
-export function getGroupPreview(count: number): string {
-  return count === 1 ? "1 TextDraw" : `${count} TextDraws`;
+export function getGroupPreview(count: number, here: number = count): string {
+  return here !== count ? `${here} of ${count} TextDraws` : count === 1 ? "1 TextDraw" : `${count} TextDraws`;
 }
 
 /**
@@ -66,18 +69,17 @@ export function getGroupMark(marked: ReadonlySet<string>, ids: ReadonlyArray<str
  * Say in words everything the row of a group shows, for whoever is read to, in the order the row of a TextDraw does.
  * That it is open or closed is said by the row itself.
  *
- * @param group - The group
- * @param count - How many TextDraws are in it, at any depth
+ * @param row - The row
  * @param marks - What the editor knows of them
  * @param marks.hidden - How much of it is hidden
  * @param marks.locked - How much of it is locked
  * @param marks.severity - How much the worst issue in it matters, or null when the row shows none
  * @returns The words, such as "Card 5 TextDraws, group, some locked"
  */
-export function describeGroup(group: IGroup, count: number, { hidden, locked, severity }: { readonly hidden: TGroupMark; readonly locked: TGroupMark; readonly severity: TNullable<TSeverity> }): string {
+export function describeGroup({ group, here, textdraws }: Pick<ILayerGroupRow, "group" | "here" | "textdraws">, { hidden, locked, severity }: { readonly hidden: TGroupMark; readonly locked: TGroupMark; readonly severity: TNullable<TSeverity> }): string {
   const say = (mark: TGroupMark, word: string): string => mark === "none" ? "" : mark === "all" ? word : `some ${word}`;
 
-  return [`${getGroupTitle(group)} ${getGroupPreview(count)}`, "group", say(hidden, "hidden"), say(locked, "locked"), severity === null ? "" : formatSeverity(severity).toLowerCase()].filter(part => part !== "").join(", ");
+  return [`${getGroupTitle(group)} ${getGroupPreview(textdraws.length, here)}`, "group", say(hidden, "hidden"), say(locked, "locked"), severity === null ? "" : formatSeverity(severity).toLowerCase()].filter(part => part !== "").join(", ");
 }
 
 /**

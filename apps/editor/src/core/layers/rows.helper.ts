@@ -134,8 +134,10 @@ export function toLayerRows(document: Pick<IDocument, "groups" | "textdraws">, v
       const shown = found === null ? member.members : listFound(member.members, found);
       const isFound = found !== null && shown.some(inner => inner.scopes.includes(scope));
       const isOpen = isFound ? !shut.has(id) : opened.has(id);
+      const textdraws = listMemberTextDraws(member.members);
+      const here = member.scopes.length === 1 ? textdraws.length : textdraws.filter(textdraw => textdraw.scope === scope).length;
 
-      rows.push({ type: "group", key: toGroupRowKey(scope, id), group: member.group, isOpen, isFound, textdraws: listMemberTextDraws(member.members).map(textdraw => textdraw.id), ...place });
+      rows.push({ type: "group", key: toGroupRowKey(scope, id), group: member.group, isOpen, isFound, textdraws: textdraws.map(textdraw => textdraw.id), here, ...place });
 
       if (isOpen) {
         add(isFound || found === null ? shown : member.members, scope, depth + 1);
@@ -254,5 +256,6 @@ export function isSameGroupRow(first: ILayerGroupRow, second: ILayerGroupRow): b
     && first.depth === second.depth
     && first.position === second.position
     && first.count === second.count
+    && first.here === second.here
     && isSameSelection(first.textdraws, second.textdraws);
 }

@@ -53,7 +53,7 @@ function PlaceSection(props: ITextDrawSectionProps): JSX.Element {
 
       {isPicture || isUnlike
         ? (
-            <PropertyRow label={!isPicture ? "Text size" : hasFrame ? "Each" : "Size"}>
+            <PropertyRow label={!isPicture ? "Text size" : hasFrame ? "Size of each" : "Size"}>
               {x}
               {y}
             </PropertyRow>

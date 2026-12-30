@@ -37,12 +37,12 @@ import LayerAction from "../layer-action/LayerAction.tsx";
  */
 function LayerGroup(props: ILayerGroupProps): JSX.Element {
   const { row, top, selected, within, active, severity, renaming, dragged } = props;
-  const { count, depth, group, isOpen, key, position, textdraws } = row;
+  const { count, depth, group, here, isOpen, key, position, textdraws } = row;
   const hidden = useDocumentStore(state => getGroupMark(state.hidden, textdraws));
   const locked = useDocumentStore(state => getGroupMark(state.locked, textdraws));
   const hovered = useHoverStore(state => state.group === group.id);
   const title = getGroupTitle(group);
-  const preview = getGroupPreview(textdraws.length);
+  const preview = getGroupPreview(textdraws.length, here);
 
   /**
    * @description
@@ -57,7 +57,7 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
     <div
       id={toLayerRowId(key)}
       role="treeitem"
-      aria-label={describeGroup(group, textdraws.length, { hidden, locked, severity })}
+      aria-label={describeGroup(row, { hidden, locked, severity })}
       aria-selected={selected}
       aria-expanded={isOpen}
       aria-level={depth + 1}
@@ -92,7 +92,7 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
             <>
               <span data-layer-name title={title} className={cn("min-w-0 truncate font-medium", hidden === "all" && !selected && "text-muted-foreground")}>{title}</span>
               {" "}
-              <span title={preview} className="min-w-0 flex-1 truncate text-muted-foreground tabular-nums">{textdraws.length}</span>
+              <span title={preview} className="min-w-0 flex-1 truncate text-muted-foreground tabular-nums">{here === textdraws.length ? here : `${here} of ${textdraws.length}`}</span>
             </>
           )}
 
