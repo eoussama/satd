@@ -1,10 +1,12 @@
 import type { TNullable, TResult } from "@eoussama/core";
+import type { IShortcut } from "@satd/keymap";
 import type { ITextDraw } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
 import type { IExportSettings } from "../types/export.type.ts";
 
 import { isObject, tryCatch } from "@eoussama/core";
+import { formatShortcut } from "@satd/keymap";
 import { createDocument } from "@satd/model";
 import { getBounds, roundToStep } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
@@ -28,6 +30,7 @@ import { takeSheetText } from "../sheet/open.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { readStep } from "../tool/subject.helper.ts";
+import { getPlatform } from "../utils/platform.ts";
 import { worldToCanvas, worldToCanvasRect } from "../view/units.helper.ts";
 
 
@@ -70,6 +73,18 @@ let copied: TNullable<ICopied> = null;
  * in which a quick hand has pasted already, and it never does when the browser does not let the editor write to it.
  */
 let isWritten = true;
+
+/**
+ * @description
+ * What a browser calls the error of a clipboard it does not let the editor read
+ */
+const REFUSED = "NotAllowedError";
+
+/**
+ * @description
+ * The keys a browser pastes with by itself, which hand over the clipboard without asking
+ */
+const PASTE_KEYS: IShortcut = { mod: true, alt: false, shift: false, key: "v" };
 
 /**
  * @description
@@ -271,14 +286,41 @@ export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
 
 /**
  * @description
+ * Check if the browser asks for itself, each time, whether the editor can read the clipboard. Safari and Firefox do, with a button at the pointer,
+ * and only for what was copied elsewhere. They know no permission for it, which the others do.
+ *
+ * @returns A promise that settles with true if it does, and with false otherwise
+ */
+async function asksEachTime(): Promise<boolean> {
+  const [unknown] = await tryCatch<Error, PermissionStatus>(async () => navigator.permissions.query({ name: "clipboard-read" as PermissionName }));
+
+  return unknown !== null;
+}
+
+/**
+ * @description
  * Paste what the clipboard holds, for a paste that is asked for from a menu. The browser may ask the user whether the editor
- * can read the clipboard, and what was copied last in this tab is pasted when it cannot.
+ * can read the clipboard. Nothing is pasted for whoever leaves the button it asks with. Where it lets nobody read it,
+ * what was copied last in this tab is pasted, and the user is told of the keys that need no leave when nothing was.
+ * What it did not let the editor write is pasted without asking for what is there in its place.
  *
  * @returns A promise that settles once it is pasted
  */
 export async function pasteFromClipboard(): Promise<void> {
   const place = readPastePlace();
-  const [, text] = await tryCatch<Error, string>(async () => navigator.clipboard.readText());
+  const [refused, text] = isWritten ? await tryCatch<Error, string>(async () => navigator.clipboard.readText()) : [null, ""];
 
-  pasteText(text ?? copied?.text ?? "", place);
+  if (refused?.name === REFUSED && await asksEachTime()) {
+    return;
+  }
+
+  if (refused === null) {
+    pasteText(text, place);
+  }
+  else if (copied === null) {
+    notify(`The browser does not let SATD read the clipboard. Paste with ${formatShortcut(PASTE_KEYS, getPlatform())}.`, { tone: EToastTone.ERROR });
+  }
+  else {
+    pasteText(copied.text, place);
+  }
 }
