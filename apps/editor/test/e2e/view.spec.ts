@@ -58,7 +58,7 @@ test.describe("the view", () => {
       expect(await readOverlay(page, 5, 5)).toBe(0);
       expect(await readOverlay(page, stage.width - 5, RULER - 5)).toBe(0);
 
-      await page.getByRole("button", { name: "View" }).click();
+      await page.getByRole("button", { name: "View", exact: true }).click();
 
       await expect(page.getByRole("menuitemcheckbox", { name: /Rulers/ })).toHaveAttribute("aria-checked", "false");
 
@@ -107,7 +107,7 @@ test.describe("the view", () => {
       expect(await readOverlay(page, x, y)).toBeGreaterThan(0);
       expect(await readOverlay(page, x + 3, y + 3)).toBe(0);
 
-      await page.getByRole("button", { name: "View" }).click();
+      await page.getByRole("button", { name: "View", exact: true }).click();
       await page.getByRole("menuitemcheckbox", { name: /Grid/ }).click();
 
       await expect(page.getByRole("menuitemcheckbox", { name: /Grid/ })).toHaveAttribute("aria-checked", "false");
@@ -137,7 +137,7 @@ test.describe("the view", () => {
 
       expect(await readOverlay(page, x, y)).toBe(0);
 
-      await page.getByRole("button", { name: "View" }).click();
+      await page.getByRole("button", { name: "View", exact: true }).click();
       await page.getByRole("menuitem", { name: "Grid size" }).click();
 
       await expect(page.getByRole("menuitemradio", { name: "10 units" })).toHaveAttribute("aria-checked", "true");
@@ -153,7 +153,7 @@ test.describe("the view", () => {
 
   test.describe("snapping", () => {
     test("is turned off and on from the view menu, where its item says which it is", async ({ page }) => {
-      await page.getByRole("button", { name: "View" }).click();
+      await page.getByRole("button", { name: "View", exact: true }).click();
 
       const item = page.getByRole("menuitemcheckbox", { name: /Snapping/ });
 
@@ -202,7 +202,7 @@ test.describe("the view", () => {
 
     test("is a size of the user's own, typed in place of the picker, which stays as wide as it was", async ({ page }) => {
       const picker = page.getByRole("button", { name: /^Target screen/ });
-      const view = page.getByRole("button", { name: "View" });
+      const view = page.getByRole("button", { name: "View", exact: true });
       const before = await view.boundingBox();
 
       await picker.click();
@@ -239,7 +239,7 @@ test.describe("the view", () => {
     });
 
     test("takes a custom size when its fields are left with a click, which lands on what was clicked", async ({ page }) => {
-      const view = page.getByRole("button", { name: "View" });
+      const view = page.getByRole("button", { name: "View", exact: true });
 
       await page.getByRole("button", { name: /^Target screen/ }).click();
       await page.getByRole("menuitem", { name: "Custom size" }).click();
@@ -513,7 +513,7 @@ test.describe("the view", () => {
       await expect(page.getByRole("menu")).toBeHidden();
       await page.keyboard.press("ControlOrMeta+'");
       await page.keyboard.press("Shift+R");
-      await page.getByRole("button", { name: "View" }).click();
+      await page.getByRole("button", { name: "View", exact: true }).click();
       await page.getByRole("menuitem", { name: "Grid size" }).click();
       await page.getByRole("menuitemradio", { name: "16 units" }).click();
       await expect(page.getByRole("menu")).toHaveCount(0);

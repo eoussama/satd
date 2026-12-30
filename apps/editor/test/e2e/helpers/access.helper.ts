@@ -45,13 +45,13 @@ export interface IFault {
 
 /**
  * @description
- * Find what is wrong with the page as it is now
+ * Find what is wrong with the page as it is now. What a menu or a dialog lies over, and keeps from being used, is left out: a part of a button is seen there.
  *
  * @param page - The page the editor is on
  * @returns What is wrong, nothing when all is well
  */
 export async function findFaults(page: Page): Promise<Array<IFault>> {
-  const { violations } = await new AxeBuilder({ page }).withTags(RULES).disableRules(LEFT_OUT).analyze();
+  const { violations } = await new AxeBuilder({ page }).exclude("[data-base-ui-inert]").withTags(RULES).disableRules(LEFT_OUT).analyze();
 
   return violations.map(({ id, nodes }) => ({ rule: id, elements: nodes.map(({ failureSummary, target }) => `${target.join(" ")}: ${failureSummary ?? ""}`) }));
 }
