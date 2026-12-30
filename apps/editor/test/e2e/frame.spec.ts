@@ -99,6 +99,15 @@ test.describe("the frame of the editor", () => {
     });
   }
 
+  test("has every control of its bars and its toolbox on whole pixels, and the button that is filled as tall as the outlined one beside it", async ({ page }) => {
+    await expect(page.getByRole("button", { name: "Preview", exact: true })).toBeVisible();
+
+    // One between two pixels has its icon and its edges blurred on a screen that is not a sharp one.
+    expect(await page.evaluate(`[...document.querySelectorAll("[data-area=top-bar] button, [data-area=stage-bar] button, [data-area=stage-bar] input")].filter(element => element.getBoundingClientRect().y % 1 !== 0).map(element => element.textContent)`)).toEqual([]);
+    expect(await page.evaluate(`[...document.querySelectorAll("[data-tool]")].map(element => element.getBoundingClientRect()).filter(({ x, y }) => x % 1 !== 0 || y % 1 !== 0).length`)).toBe(0);
+    expect(await page.evaluate(`[...document.querySelectorAll("[data-tool], [data-area=top-bar] [aria-haspopup=menu].bg-primary-fill")].filter(element => getComputedStyle(element).backgroundClip !== "border-box").length`)).toBe(0);
+  });
+
   test("has all of it at hand in a window zoomed to four times its size, where the top bar scrolls", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 256 });
 
