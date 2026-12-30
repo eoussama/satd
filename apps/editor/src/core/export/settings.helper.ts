@@ -83,6 +83,7 @@ function readPawnSettings(value: unknown): IPawnSettings {
     declarations: readFlag(given.declarations, initial.declarations),
     functions: readFlag(given.functions, initial.functions),
     functionName: readText(given.functionName, initial.functionName),
+    comments: readFlag(given.comments, initial.comments),
     floatStyle: readOneOf(given.floatStyle, Object.values(EFloatStyle), initial.floatStyle),
     decimals: isCount(given.decimals, MAX_FIXED_DECIMALS) ? given.decimals : initial.decimals,
     colorStyle: readOneOf(given.colorStyle, Object.values(EColorStyle), initial.colorStyle),
@@ -107,6 +108,7 @@ function readPictureSettings(value: unknown): IPictureSettings {
   return {
     scale: isCount(given.scale, PICTURE_SCALE_MAX) ? given.scale : DEFAULT_PICTURE_SETTINGS.scale,
     background: readFlag(given.background, DEFAULT_PICTURE_SETTINGS.background),
+    hud: readFlag(given.hud, DEFAULT_PICTURE_SETTINGS.hud),
   };
 }
 

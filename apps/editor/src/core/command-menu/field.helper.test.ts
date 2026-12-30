@@ -213,4 +213,15 @@ describe("the focus while the command menu is open", () => {
 
     expect(findLastFocus()).toBe(true);
   });
+
+  it("should stay with what a key opened in the moment the preview took to go", () => {
+    useDialogStore.getState().openMenu();
+
+    expect(findLastFocus()).toBe(false);
+
+    useDialogStore.getState().closeMenu();
+    useDialogStore.getState().openSettings();
+
+    expect(findLastFocus()).toBe(false);
+  });
 });

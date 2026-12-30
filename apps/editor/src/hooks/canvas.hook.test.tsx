@@ -22,12 +22,12 @@ function Probe(): JSX.Element {
 }
 
 describe("useCanvas", () => {
-  it("should put the canvases of the stage in the element: the game view over the content, and the overlay over both", () => {
+  it("should put the canvases of the stage in the element: the game view over the content, what SA-MP shows over that, and the overlay over all", () => {
     render(<Probe />);
 
     const layers = [...screen.getByTestId("stage").querySelectorAll("canvas")].map(canvas => canvas.dataset.layer);
 
-    expect(layers).toEqual(["content", "game", "overlay"]);
+    expect(layers).toEqual(["content", "game", "client", "overlay"]);
   });
 
   it("should make the element navigable: the wheel pans the view", () => {
@@ -56,7 +56,7 @@ describe("useCanvas", () => {
 
     stage.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true }));
 
-    expect(stage.querySelectorAll("canvas")).toHaveLength(3);
+    expect(stage.querySelectorAll("canvas")).toHaveLength(4);
     expect(useViewStore.getState().camera.y).toBe(100);
   });
 });

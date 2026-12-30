@@ -5,7 +5,7 @@ import type { IFiledProject, IProject } from "../types/project.type.ts";
 
 import { isObject, tryCatchSync } from "@eoussama/core";
 import { hashBytes } from "@satd/game";
-import { readDocument, serializeDocument } from "@satd/model";
+import { readDocument, serializeDocument, toWrittenDocument } from "@satd/model";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
@@ -70,8 +70,10 @@ export function hashText(text: string): string {
  * Write what a project holds as a text that is the same for two projects that hold the same. Where a project is looked at from is left out.
  * What a project does not say is written as what it is shown with: the document is brought to the order the model reads one in,
  * the custom models to that of their numbers, and the guides to that of their places.
- * The browser keeps the hash of this text for each file it knows. So the guides are only written when there are any, and the hover color only
- * when it is another than a new project has, since both came after it: a project from before has the hash it had.
+ * The browser keeps the hash of this text for each file it knows. So the guides are only written when there are any, the hover color only
+ * when it is another than a new project has, the comments of the code only when they are off, and the HUD in a picture only when it is asked for,
+ * since all of them came after it:
+ * a project from before has the hash it had.
  *
  * @param project - The project
  * @param screen - The target screen of a project that says none
@@ -81,12 +83,19 @@ function writeContent(project: IProject, screen: ISize): string {
   const { document, editor } = project;
   const [, read] = readDocument(document);
 
-  return JSON.stringify([read ?? document, {
+  return JSON.stringify([toWrittenDocument(read ?? document), {
     ...editor,
     screen: editor.screen ?? screen,
     camera: null,
     background: editor.background ?? DEFAULT_BACKGROUND,
     hoverColor: editor.hoverColor === DEFAULT_HOVER_COLOR ? undefined : editor.hoverColor ?? undefined,
+    export: editor.export === null
+      ? null
+      : {
+          ...editor.export,
+          pawn: { ...editor.export.pawn, comments: editor.export.pawn.comments ? undefined : false },
+          picture: { ...editor.export.picture, hud: editor.export.picture.hud ? true : undefined },
+        },
     customs: editor.customs.toSorted((first, second) => first.model - second.model),
     guides: editor.guides?.toSorted((first, second) => first.axis.localeCompare(second.axis) || first.position - second.position),
   }]);

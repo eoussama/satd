@@ -4,11 +4,14 @@ import type { ISpritePickerProps } from "../../../core/types/props/sprite-picker
 
 import { Images } from "lucide-react";
 import { SPRITES_PART } from "../../../core/consts/part.const.ts";
+import { SPRITE_SEARCH } from "../../../core/consts/picker.const.ts";
 import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
+import { useTypedAhead } from "../../../hooks/typed-ahead.hook.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
+import SearchDraft from "../../generic/search-draft/SearchDraft.tsx";
 import { Button } from "../../ui/button.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "../../ui/dialog.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
@@ -30,6 +33,7 @@ function SpritePicker(props: ISpritePickerProps): JSX.Element | null {
   const hasLibraries = useGameStore(state => (state.game?.libraries.length ?? 0) > 0);
   const hasCustoms = useCustomStore(state => state.customs.length > 0);
   const { open, turn, setOpen, triggerRef, findFocus } = useAskedOpen(EAsk.SPRITE);
+  const [ahead, setAhead] = useTypedAhead(turn);
 
   if (!hasLibraries && !hasCustoms) {
     return null;
@@ -56,8 +60,11 @@ function SpritePicker(props: ISpritePickerProps): JSX.Element | null {
           key={turn}
           part={SPRITES_PART}
           what="The sprites"
+          standIn={isFailed => <SearchDraft {...SPRITE_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
+          leavesRoom
           props={{
             text,
+            ahead,
             onPick: (picked) => {
               setOpen(false);
               onPick(picked);

@@ -39,6 +39,7 @@ function WebLink(props: IWebLinkProps): JSX.Element {
 
   return (
     <a
+      tabIndex={0}
       {...rest}
       target="_blank"
       rel="noreferrer"

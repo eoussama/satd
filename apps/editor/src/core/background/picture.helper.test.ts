@@ -1,5 +1,6 @@
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
 import type { IAskedToast } from "../../test/toasts.ts";
+import type { IScene } from "../types/scene.type.ts";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,13 +9,14 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { TEST_SCENES } from "../../test/scenes.ts";
 import { recordToasts } from "../../test/toasts.ts";
-import { PICTURE_MAX_BYTES } from "../consts/background.const.ts";
+import { DEFAULT_BACKGROUND, PICTURE_MAX_BYTES } from "../consts/background.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { findWork, takeWork } from "../tabs/work.helper.ts";
-import { choosePicture, copyPicture, dropPicture, loadPicture, showBackground, takePicture } from "./picture.helper.ts";
+import { choosePicture, copyPicture, dropPicture, loadPicture, showBackground, showOwnPicture, showScene, takePicture } from "./picture.helper.ts";
 
 
 
@@ -46,6 +48,11 @@ function file(name: string, bytes: ReadonlyArray<number> = [1, 2, 3]): File {
 function toasts(): ReadonlyArray<readonly [string, string]> {
   return asked.map(toast => [toast.description, toast.type] as const);
 }
+
+vi.mock("../consts/scene.const.ts", async original => ({
+  ...await original<typeof import("../consts/scene.const.ts")>(),
+  SCENES: (await import("../../test/scenes.ts")).TEST_SCENES,
+}));
 
 vi.mock("../file/file.helper.ts", async original => ({
   ...await original<typeof import("../file/file.helper.ts")>(),
@@ -120,7 +127,7 @@ describe("the picture a project is laid over", () => {
       const loading = loadPicture("one");
 
       useProjectStore.getState().open("two");
-      useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false }]);
+      useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false, isPinned: false }]);
       await loading;
 
       expect(usePictureStore.getState().picture).toBeNull();
@@ -144,7 +151,7 @@ describe("the picture a project is laid over", () => {
       picked = file("server.png", [137, 80, 78, 71]);
       await choosePicture();
 
-      expect(useViewStore.getState().background).toEqual({ kind: EBackground.PICTURE, color: 0x112233FF });
+      expect(useViewStore.getState().background).toStrictEqual({ kind: EBackground.PICTURE, color: 0x112233FF });
     });
 
     it("should change nothing when the user gives up", async () => {
@@ -179,7 +186,7 @@ describe("the picture a project is laid over", () => {
 
       // The other project is opened as the browser decodes the picture.
       vi.mocked(createImageBitmap).mockImplementationOnce(async () => {
-        useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false }]);
+        useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false, isPinned: false }]);
         useProjectStore.getState().open("two");
 
         return { width: 640, height: 448, close: () => {} };
@@ -197,7 +204,7 @@ describe("the picture a project is laid over", () => {
     it("should be put back behind the project it was dropped on, whichever is on by then", async () => {
       await writePicture("one", { ...RECORD, name: "old.png" });
       await dropPicture(file("new.png", [137, 80, 78, 71]));
-      useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false }]);
+      useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false, isPinned: false }]);
       useProjectStore.getState().open("two");
       usePictureStore.getState().show({ name: "other.png", width: 1, height: 1, image: {} as CanvasImageSource });
       asked.at(-1)?.actionProps?.onClick();
@@ -273,6 +280,204 @@ describe("the picture a project is laid over", () => {
       expect(await takePicture("one")).toEqual(RECORD);
       expect((await readPicture("one"))[1]).toBeNull();
       expect(await takePicture("one")).toBeNull();
+    });
+  });
+
+  describe("a picture of San Andreas", () => {
+    const [desert, base] = TEST_SCENES as readonly [IScene, IScene];
+    let answer: (name: string) => Promise<object>;
+
+    beforeEach(() => {
+      answer = async () => ({ ok: true, blob: async () => new Blob([RECORD.bytes]) });
+      vi.stubGlobal("fetch", vi.fn(async (url: string) => answer(url)));
+    });
+
+    it("should lie behind the TextDraws once it is there, with what lay there before until then", async () => {
+      const showing = showScene(desert);
+
+      expect(useViewStore.getState().background.kind).toBe(EBackground.BLACK);
+
+      await showing;
+
+      expect(useViewStore.getState().background).toMatchObject({ kind: EBackground.PICTURE, scene: "desert" });
+      expect(usePictureStore.getState().picture).toMatchObject({ name: "Desert", isCover: true });
+    });
+
+    it("should be the last of several that are picked, whichever arrives first", async () => {
+      let arrive: () => void = () => {};
+
+      answer = async url => new Promise((resolve) => {
+        const settle = (): void => resolve({ ok: true, blob: async () => new Blob([RECORD.bytes]) });
+
+        if (url.includes("desert")) {
+          arrive = settle;
+        }
+        else {
+          settle();
+        }
+      });
+
+      const slow = showScene(desert);
+
+      await showScene(base);
+      arrive();
+      await slow;
+
+      expect(useViewStore.getState().background.scene).toBe("base");
+      expect(usePictureStore.getState().picture?.name).toBe("Desert base");
+      expect(toasts()).toEqual([]);
+    });
+
+    it("should give way to a color or to black that is picked while it is on its way, and say nothing of it", async () => {
+      let settle: (isThere: boolean) => void = () => {};
+
+      answer = async () => new Promise((resolve, reject) => {
+        settle = isThere => isThere ? resolve({ ok: true, blob: async () => new Blob([RECORD.bytes]) }) : reject(new TypeError("Failed to fetch"));
+      });
+
+      for (const isThere of [true, false]) {
+        useViewStore.getState().setBackground(DEFAULT_BACKGROUND);
+
+        const slow = showScene(desert);
+
+        showBackground(EBackground.WHITE);
+        settle(isThere);
+        await slow;
+
+        expect(useViewStore.getState().background.kind).toBe(EBackground.WHITE);
+        expect(usePictureStore.getState().picture).toBeNull();
+        expect(toasts()).toEqual([]);
+      }
+    });
+
+    it("should come all the same when the pictures were asked for in the panel meanwhile, and stay when the user's own is read after it", async () => {
+      let arrive: () => void = () => {};
+      let decode: () => void = () => {};
+
+      await writePicture("one", RECORD);
+      answer = async () => new Promise((resolve) => {
+        arrive = () => resolve({ ok: true, blob: async () => new Blob([RECORD.bytes]) });
+      });
+      vi.mocked(createImageBitmap).mockImplementationOnce(async () => new Promise((resolve) => {
+        decode = () => resolve({ width: 640, height: 448, close: () => {} });
+      }));
+
+      const showing = showScene(desert);
+
+      showBackground(EBackground.PICTURE);
+      await vi.waitFor(() => expect(createImageBitmap).toHaveBeenCalledOnce());
+      arrive();
+      await showing;
+      decode();
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      expect(usePictureStore.getState().picture?.name).toBe("Desert");
+      expect(useViewStore.getState().background.scene).toBe("desert");
+    });
+
+    it("should change nothing when it cannot be had, and say so with the way to try again", async () => {
+      answer = async () => {
+        throw new TypeError("Failed to fetch");
+      };
+      await showScene(desert);
+
+      expect(useViewStore.getState().background.kind).toBe(EBackground.BLACK);
+      expect(toasts()).toEqual([["The picture of Desert could not be loaded. Look at your connection and try again.", "error"]]);
+      expect(asked[0]?.actionProps?.children).toBe("Try again");
+    });
+
+    it("should be there again as its project is opened, by the name the project keeps", async () => {
+      useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0xFF, scene: "desert" });
+      await writePicture("one", RECORD);
+      await loadPicture("one");
+
+      expect(usePictureStore.getState().picture?.name).toBe("Desert");
+    });
+
+    it("should not be fetched for a project that keeps its name while it shows something else, until it shows a picture again", async () => {
+      useViewStore.getState().setBackground({ kind: EBackground.CHECKERBOARD, color: 0xFF, scene: "desert" });
+      await loadPicture("one");
+
+      expect(fetch).not.toHaveBeenCalled();
+
+      showBackground(EBackground.PICTURE);
+
+      await vi.waitFor(() => expect(usePictureStore.getState().picture?.name).toBe("Desert"));
+    });
+
+    it("should not take the place of one that was picked while it was on its way as the project was opened", async () => {
+      let arrive: () => void = () => {};
+
+      answer = async url => new Promise((resolve) => {
+        const settle = (): void => resolve({ ok: true, blob: async () => new Blob([RECORD.bytes]) });
+
+        if (url.includes("desert")) {
+          arrive = settle;
+        }
+        else {
+          settle();
+        }
+      });
+      useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0xFF, scene: "desert" });
+
+      const opening = loadPicture("one");
+
+      await showScene(base);
+      arrive();
+      await opening;
+
+      expect(usePictureStore.getState().picture?.name).toBe("Desert base");
+    });
+
+    it("should say nothing of one that cannot be had once another was picked", async () => {
+      let fail: () => void = () => {};
+
+      answer = async url => url.includes("desert")
+        ? new Promise((_, reject) => {
+            fail = () => reject(new TypeError("Failed to fetch"));
+          })
+        : { ok: true, blob: async () => new Blob([RECORD.bytes]) };
+
+      const slow = showScene(desert);
+
+      await showScene(base);
+      fail();
+      await slow;
+
+      expect(toasts()).toEqual([]);
+      expect(usePictureStore.getState().picture?.name).toBe("Desert base");
+    });
+
+    it("should be black for a name this version has no picture of, which the project keeps", async () => {
+      useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0xFF, scene: "liberty-city" });
+      await loadPicture("one");
+
+      expect(usePictureStore.getState().picture).toBeNull();
+      expect(useViewStore.getState().background.scene).toBe("liberty-city");
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it("should give way to the picture of the user's own the browser still keeps, and stay where it keeps none, with the way to choose one", async () => {
+      await writePicture("one", RECORD);
+      await showScene(desert);
+      await showOwnPicture();
+
+      expect(usePictureStore.getState().picture?.name).toBe("server.png");
+      expect(useViewStore.getState().background).toStrictEqual({ kind: EBackground.PICTURE, color: DEFAULT_BACKGROUND.color });
+
+      await showScene(desert);
+      await takePicture("one");
+      await showOwnPicture();
+
+      expect(usePictureStore.getState().picture?.name).toBe("Desert");
+      expect(toasts()).toEqual([["This browser no longer has your picture for this project.", "error"]]);
+      expect(asked[0]?.actionProps?.children).toBe("Choose a picture");
+
+      picked = file("mine.png", [137, 80]);
+      await choosePicture();
+
+      expect(usePictureStore.getState().picture?.name).toBe("mine.png");
+      expect(useViewStore.getState().background).not.toHaveProperty("scene");
     });
   });
 });

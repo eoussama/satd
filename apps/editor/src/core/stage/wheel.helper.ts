@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { IPoint, TWheelMode } from "@satd/viewport";
 
 import type { TWheelAction } from "../enums/wheel-action.enum.ts";
@@ -17,6 +18,12 @@ const STILL: IPoint = { x: 0, y: 0 };
 
 /**
  * @description
+ * What CSS says of an element that the wheel scrolls sideways
+ */
+const SCROLLED: ReadonlyArray<string> = ["auto", "scroll"];
+
+/**
+ * @description
  * Tell how far a turn of the wheel pans.
  * Shift turns a wheel that only goes up and down sideways, where the browser has not done so already.
  *
@@ -24,9 +31,9 @@ const STILL: IPoint = { x: 0, y: 0 };
  * @returns How far what is shown moves, in CSS pixels
  */
 function toPan(turn: IWheelTurn): IPoint {
-  const mode = turn.deltaMode as TWheelMode;
-  const x = toWheelPixels(turn.deltaX, mode);
-  const y = toWheelPixels(turn.deltaY, mode);
+  const { deltaX, deltaY, deltaMode } = turn;
+  const x = toWheelPixels(deltaX, deltaMode as TWheelMode);
+  const y = toWheelPixels(deltaY, deltaMode as TWheelMode);
 
   return turn.shiftKey && x === 0 ? { x: -y, y: 0 } : { x: -x, y: -y };
 }
@@ -40,23 +47,25 @@ function toPan(turn: IWheelTurn): IPoint {
  * - A wheel that pans goes up, down and sideways as it turns, and sideways with Shift held.
  * - A wheel that zooms does so around the pointer. With Shift held it pans sideways, and so does a wheel
  *   that only turns sideways, which has no zoom to give.
+ * - How far is asked before in what unit. Firefox tells of a mouse wheel in pixels to whoever does, as many as it scrolls a page by,
+ *   and in lines to whoever asks for the unit first, of which it counts six to a notch: the canvas would fly past there.
  *
  * @param turn - The turn of the wheel, as the browser tells of it
  * @param action - What the wheel does by itself, as the settings have it
  * @returns What the turn multiplies the zoom by, and how far it pans
  */
 export function readWheel(turn: IWheelTurn, action: TWheelAction): IWheelMove {
-  const mode = turn.deltaMode as TWheelMode;
+  const { deltaY, deltaMode } = turn;
 
   if (turn.ctrlKey || turn.metaKey) {
-    return { zoom: toZoomFactor(turn.deltaY, mode, turn.ctrlKey), pan: STILL };
+    return { zoom: toZoomFactor(deltaY, deltaMode as TWheelMode, turn.ctrlKey), pan: STILL };
   }
 
-  if (action === EWheelAction.PAN || turn.shiftKey || turn.deltaY === 0) {
+  if (action === EWheelAction.PAN || turn.shiftKey || deltaY === 0) {
     return { zoom: 1, pan: toPan(turn) };
   }
 
-  return { zoom: toZoomFactor(turn.deltaY, mode, false), pan: STILL };
+  return { zoom: toZoomFactor(deltaY, deltaMode as TWheelMode, false), pan: STILL };
 }
 
 /**
@@ -79,10 +88,40 @@ export function countNotches(rest: number, pixels: number): readonly [notches: n
  * @description
  * Tell how far a turn of the wheel steps a number up or down. A browser takes a wheel that is turned with Shift held
  * for one that turns sideways, on most systems, and there it is the same turn.
+ * The unit is asked for before how far: a notch is told by the lines the system gives it, where Firefox tells in lines.
  *
  * @param turn - The turn of the wheel
  * @returns How far it goes, in pixels, below zero away from the user, and 0 for a turn that is sideways
  */
 export function toStepPixels(turn: IWheelTurn): number {
-  return toWheelPixels(turn.deltaY === 0 && turn.shiftKey ? turn.deltaX : turn.deltaY, turn.deltaMode as TWheelMode);
+  const { deltaMode, deltaX, deltaY } = turn;
+
+  return toWheelPixels(deltaY === 0 && turn.shiftKey ? deltaX : deltaY, deltaMode as TWheelMode);
+}
+
+/**
+ * @description
+ * Check if a turn of the wheel goes sideways over nothing that scrolls that way any further. Two fingers that do so on a trackpad
+ * go back a page, or on to the next, in Safari, whatever the style of the page says of it, unless the page has the turn for itself.
+ *
+ * @param turn - The turn of the wheel
+ * @param target - What the wheel is turned over
+ * @returns True if it is, false for a turn that is more up and down, and over what still scrolls
+ */
+export function isSwipe(turn: IWheelTurn, target: TNullable<EventTarget>): boolean {
+  if (Math.abs(turn.deltaX) <= Math.abs(turn.deltaY)) {
+    return false;
+  }
+
+  for (let element = target instanceof Element ? target : null; element !== null; element = element.parentElement) {
+    const { clientWidth, scrollLeft, scrollWidth } = element;
+    const room = turn.deltaX < 0 ? scrollLeft : scrollWidth - clientWidth - scrollLeft;
+
+    // The text of a field scrolls though its style says nothing of it.
+    if (room >= 1 && (element instanceof HTMLInputElement || SCROLLED.includes(getComputedStyle(element).overflowX))) {
+      return false;
+    }
+  }
+
+  return true;
 }

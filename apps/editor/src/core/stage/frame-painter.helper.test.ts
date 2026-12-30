@@ -1,7 +1,7 @@
 import type { IContextCall } from "../../test/context.ts";
 import type { IFrame } from "../types/frame.type.ts";
 
-import { createDocument, createTextDraw, EFont } from "@satd/model";
+import { createDocument, createTextDraw, EFont, groupMembers } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { createRecordingContext } from "../../test/context.ts";
@@ -145,12 +145,41 @@ describe("the frame painter", () => {
   });
 
   it("should frame what a marquee would select in place of what is selected, with nothing around it all", () => {
-    const calls = paint({ selection: ["text"], drag: { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 300, height: 200 }, ids: ["a", "b"] }, guides: null, readout: "" } });
+    const calls = paint({ selection: ["text"], drag: { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 300, height: 200 }, ids: ["a", "b"], groups: [] }, guides: null, readout: "" } });
 
     expect(fills(calls, "select").map(call => call.args[0])).toEqual([120, 120, 120, 319, 500, 500, 500, 579]);
   });
 
   it("should not frame what the pointer is over while a drag goes on", () => {
-    expect(paint({ hovered: "b", drag: { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 3, height: 3 }, ids: [] }, guides: null, readout: "" } })).toEqual([]);
+    expect(paint({ hovered: "b", drag: { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 3, height: 3 }, ids: [], groups: [] }, guides: null, readout: "" } })).toEqual([]);
+  });
+
+  describe("of a group", () => {
+    const document = groupMembers(DOCUMENT, { groups: [], textdraws: ["a", "b"] }, { id: "Card", name: "Card" });
+    // The frame around both sprites, as it is where several are selected.
+    const around = [[120, 100, 460, 1], [120, 339, 460, 1], [120, 100, 1, 240], [579, 100, 1, 240]];
+
+    it("should be one around all of it where it is selected as one, and none around what is in it", () => {
+      const frames = fills(paint({ document, selection: ["a", "b"], selectedGroups: ["Card"] }), "select").slice(0, 4);
+
+      expect(frames.map(call => call.args)).toEqual(around);
+      expect(frames.every(call => call.state.globalAlpha !== GROUP_ALPHA)).toBe(true);
+    });
+
+    it("should be around what shows of it alone", () => {
+      const [top] = fills(paint({ document, selection: ["a", "b"], selectedGroups: ["Card"], hidden: new Set(["b"]) }), "select");
+
+      expect(top?.args).toEqual([120, 100, 200, 1]);
+    });
+
+    it("should be one around all of it where the pointer is over it, which grows outward", () => {
+      expect(fills(paint({ document, hoveredGroup: "Card" }), "select").map(call => call.args)).toEqual([[119, 99, 462, 2], [119, 339, 462, 2], [119, 99, 2, 242], [579, 99, 2, 242]]);
+    });
+
+    it("should be one around all of it where a marquee would select it", () => {
+      const calls = paint({ document, drag: { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 300, height: 200 }, ids: ["a", "b"], groups: ["Card"] }, guides: null, readout: "" } });
+
+      expect(fills(calls, "select").map(call => call.args)).toEqual(around);
+    });
   });
 });

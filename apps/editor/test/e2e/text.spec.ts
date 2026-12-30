@@ -8,8 +8,9 @@ import { expect, test } from "@playwright/test";
 import { codeField, openText, readText, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { layer, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { dropFolder } from "./helpers/game.helper.ts";
+import { groupRow } from "./helpers/group.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
-import { openEditor, pickFromDocumentMenu, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { onTab, openEditor, pickFromMenu, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { dragCanvas, readTextDraw } from "./helpers/tool.helper.ts";
 
 
@@ -81,14 +82,14 @@ async function write(page: Page, source: string = BANK): Promise<Locator> {
 
 /**
  * @description
- * Open a file from the document menu, where the browser asks for it through a file input
+ * Open a file from the File menu, where the browser asks for it through a file input
  *
  * @param page - The page the editor is on
  * @param file - Where the file is, or what it holds
  * @returns A promise that settles once the file was handed to the editor
  */
 async function openFile(page: Page, file: Parameters<FileChooser["setFiles"]>[0]): Promise<void> {
-  await page.getByRole("button", { name: /^Document/ }).click();
+  await page.getByRole("button", { name: "File", exact: true }).click();
 
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: /^Open file/ }).click()]);
 
@@ -133,7 +134,7 @@ test.describe("the keys of the text", () => {
   });
 
   test("are the text's when the command menu opens it, and stay where they are when a button does", async ({ page }) => {
-    const button = page.getByRole("banner").getByRole("button", { name: "Toggle text panel" });
+    const button = page.getByRole("button", { name: "Code", exact: true });
 
     await command(page, "toggle text panel", /^Toggle text panel/);
     await page.keyboard.type("tbsm {");
@@ -158,7 +159,7 @@ test.describe("the document as text", () => {
   });
 
   test("shows beside the canvas once it is asked for, as wide as it was dragged, and is there again after a reload", async ({ page }) => {
-    const toggle = page.getByRole("banner").getByRole("button", { name: "Toggle text panel" });
+    const toggle = page.getByRole("button", { name: "Code", exact: true });
 
     await setTextDraws(page, [{ name: "title", text: "Bank" }]);
     await expect(panel(page)).toBeHidden();
@@ -168,14 +169,14 @@ test.describe("the document as text", () => {
     await expect(codeField(page, TEXT_FIELD)).toContainText("title {");
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
 
+    // It stands at the right of the canvas, so its edge is at its left and makes it narrower to the right.
     const edge = page.getByRole("separator", { name: "Resize text panel" });
     const { width } = await measure(panel(page));
-
     const { x, y } = await edge.evaluate(element => ({ x: element.getBoundingClientRect().x + element.getBoundingClientRect().width / 2, y: 400 }));
 
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x - 60, y, { steps: 5 });
+    await page.mouse.move(x + 60, y, { steps: 5 });
     await page.mouse.up();
     expect((await measure(panel(page))).width).toBe(width - 60);
 
@@ -186,7 +187,7 @@ test.describe("the document as text", () => {
 
     // From the View menu it goes, and with the shortcut it comes back, from inside the text too.
     await page.getByRole("button", { name: "View", exact: true }).click();
-    await page.getByRole("menuitemcheckbox", { name: /^Text panel/ }).click();
+    await page.getByRole("menuitemcheckbox", { name: /^Text/ }).click();
     await expect(panel(page)).toBeHidden();
     await page.keyboard.press("Escape");
     await openText(page);
@@ -213,7 +214,7 @@ test.describe("the document as text", () => {
       { id: "title", text: "Bank", color: 0xF2C14EFF },
       { id: "balance", position: { x: 100, y: 114 } },
     ]);
-    await expect(page.getByRole("button", { name: "Document Bank" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Bank");
 
     const steps = await readSteps(page);
 
@@ -315,6 +316,7 @@ test.describe("the document as text", () => {
   test("is written where it belongs by what is done on the canvas, and undone with it from either side", async ({ page }) => {
     await write(page);
     await page.keyboard.press("Escape");
+    await groupRow(page, "panel").locator("[data-row-action=fold]").click();
     await layer(page, "title").click();
     await expect(line(page, "title {")).toHaveClass(/cm-picked/);
 
@@ -418,7 +420,7 @@ test.describe("the document as text", () => {
     await writeFile(text, unnamed.replaceAll("\n", "\r\n"));
 
     await openFile(page, text);
-    await expect(page.getByRole("button", { name: "Document Bank HUD" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Bank HUD");
     await expect(line(page, "title {")).toBeVisible();
     expect(await readText(page)).toBe(unnamed);
 
@@ -438,7 +440,7 @@ test.describe("the document as text", () => {
     const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+s")]);
 
     await download.saveAs(project);
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await expect(line(page, "// moved by the script")).toHaveCount(0);
 
     await openFile(page, project);
@@ -453,9 +455,7 @@ test.describe("the document as text", () => {
     await setTextDraws(page, [{ name: "title", text: "Menu" }]);
     await renameDocument(page, "Menu");
 
-    await page.getByRole("button", { name: /^Document/ }).click();
-
-    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: /^Save as text/ }).click()]);
+    const [download] = await Promise.all([page.waitForEvent("download"), pickFromMenu(page, /^Save as text/, "Export")]);
 
     expect(download.suggestedFilename()).toBe("Menu.tds");
     await download.saveAs(path);
@@ -527,7 +527,7 @@ test.describe("the document as text", () => {
   test("opens a long message of a chat, which is a file of any text, as the screen that is in it", async ({ page }) => {
     await openFile(page, { name: "message.txt", mimeType: "text/plain", buffer: Buffer.from("Here is your bank:\n\n```\n@name \"Bank\";\n\ntitle { text: \"Bank\"; }\n```\n\nWhat colors do you want?\n") });
 
-    await expect(page.getByRole("button", { name: "Document Bank" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Bank");
     await expect(line(page, "title {")).toHaveText("title { text: \"Bank\"; }");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(await readTextDraws(page)).toHaveLength(1);

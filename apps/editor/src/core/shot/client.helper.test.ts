@@ -14,6 +14,8 @@ const REQUEST: IShotRequest = {
   textures: { sheets: [], sprites: [], buttons: [] },
   previews: [],
   backdrop: null,
+  under: [],
+  over: [],
 };
 
 let workers: Array<FakeWorker>;
@@ -73,7 +75,7 @@ describe("the worker a picture is painted in", () => {
 
   it("should be handed the picture that lies behind the TextDraws, give the painting, and be let go of", async () => {
     const image = {} as ImageBitmap;
-    const backdrop = { kind: EBackground.PICTURE, color: 0, squares: [0, 0], image } as const;
+    const backdrop = { kind: EBackground.PICTURE, color: 0, squares: [0, 0], isCover: false, image } as const;
     const painting = paintInWorker({ ...REQUEST, backdrop }, new AbortController().signal);
     const painted = { png: new Uint8Array(1), skipped: [] };
 

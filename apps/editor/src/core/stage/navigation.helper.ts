@@ -8,7 +8,8 @@ import { useViewStore } from "../../state/view.state.ts";
 import { keepMiddleButton } from "../clipboard/middle.helper.ts";
 import { takesKeys } from "../commands/shortcut.helper.ts";
 import { isPointerWorked, isPressable, watchKeyboard } from "../utils/keyboard.ts";
-import { readWheel } from "./wheel.helper.ts";
+import { watchMenus } from "../utils/menu.ts";
+import { isSwipe, readWheel } from "./wheel.helper.ts";
 
 
 
@@ -93,7 +94,7 @@ function getMiddle(first: IPoint, second: IPoint): IPoint {
  *
  * - The wheel pans, sideways with Shift held, or zooms around the pointer, whichever the settings have it do.
  *   With Control or Command held, and for the pinch of a trackpad, it always zooms around the pointer.
- *   Off the stage a pinch does nothing, and never zooms the interface.
+ *   Off the stage a pinch does nothing, and never zooms the interface, and two fingers that go sideways never leave the page.
  * - A drag with the middle button pans, and so does a drag with the main button while Space is held or the hand tool is on.
  *   The stage keeps the pointer for the whole drag, and shows a hand that is open before it and closed during it.
  *   Space held is the hand and nothing else: it does not press the button a click left the focus on.
@@ -156,13 +157,24 @@ export function attachNavigation(container: HTMLElement): () => void {
    * Keep a pinch, or a wheel turned with Control held, from zooming the whole interface when it happens off the stage:
    * over a panel or a bar it does nothing, where the browser would have made everything larger or smaller.
    * Over the stage it has zoomed the canvas by the time it is heard of here.
+   * Two fingers that go sideways where nothing scrolls are kept from going back a page.
    *
    * @param event - The turn of the wheel, anywhere in the window
    */
   const onWindowWheel = (event: WheelEvent): void => {
-    if (event.ctrlKey) {
+    if (event.ctrlKey || (!event.defaultPrevented && isSwipe(event, event.target))) {
       event.preventDefault();
     }
+  };
+
+  /**
+   * @description
+   * Keep a pinch from zooming the whole interface where the browser tells of it as Safari does
+   *
+   * @param event - The pinch, anywhere in the window
+   */
+  const onWindowGesture = (event: Event): void => {
+    event.preventDefault();
   };
 
   /**
@@ -369,12 +381,14 @@ export function attachNavigation(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Let go of the hand when Space is released, and keep the release from whatever has the focus as its press was
+   * Let go of the hand when Space is released, and keep the release from whatever has the focus as its press was.
+   * It is heard of on the way down, before a switch presses itself with it.
+   * A Mac tells of no key that is let go of while Command is held, so letting go of Command lets go of Space.
    *
    * @param event - The key going up
    */
   const onKeyUp = (event: KeyboardEvent): void => {
-    if (event.code === "Space" && space) {
+    if ((event.code === "Space" || event.key === "Meta") && space) {
       event.preventDefault();
       space = false;
       refresh();
@@ -416,6 +430,7 @@ export function attachNavigation(container: HTMLElement): () => void {
   };
 
   const unwatch = watchKeyboard();
+  const unmenu = watchMenus();
   const unkeep = keepMiddleButton(container);
 
   const unsubscribes = [
@@ -447,8 +462,10 @@ export function attachNavigation(container: HTMLElement): () => void {
   container.addEventListener("gesturestart", onGestureStart);
   container.addEventListener("gesturechange", onGestureChange);
   window.addEventListener("wheel", onWindowWheel, { passive: false });
+  window.addEventListener("gesturestart", onWindowGesture);
+  window.addEventListener("gesturechange", onWindowGesture);
   window.addEventListener("keydown", onKeyDown);
-  window.addEventListener("keyup", onKeyUp);
+  window.addEventListener("keyup", onKeyUp, true);
   window.addEventListener("contextmenu", onContextMenu, true);
   window.addEventListener("blur", onBlur);
   refresh();
@@ -456,6 +473,7 @@ export function attachNavigation(container: HTMLElement): () => void {
   return () => {
     unsubscribes.forEach(unsubscribe => unsubscribe());
     unwatch();
+    unmenu();
     unkeep();
     container.removeEventListener("wheel", onWheel);
     container.removeEventListener("pointerdown", onPointerDown);
@@ -468,8 +486,10 @@ export function attachNavigation(container: HTMLElement): () => void {
     container.removeEventListener("gesturestart", onGestureStart);
     container.removeEventListener("gesturechange", onGestureChange);
     window.removeEventListener("wheel", onWindowWheel);
+    window.removeEventListener("gesturestart", onWindowGesture);
+    window.removeEventListener("gesturechange", onWindowGesture);
     window.removeEventListener("keydown", onKeyDown);
-    window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("keyup", onKeyUp, true);
     window.removeEventListener("contextmenu", onContextMenu, true);
     window.removeEventListener("blur", onBlur);
     container.style.cursor = "";

@@ -7,9 +7,10 @@ import type { IExportSettings } from "../types/export.type.ts";
 import type { IEditorInit, IProject } from "../types/project.type.ts";
 
 import { isObject } from "@eoussama/core";
-import { DOCUMENT_VERSION, readDocument } from "@satd/model";
+import { DOCUMENT_VERSION, readDocument, toWrittenDocument } from "@satd/model";
 import { createCamera } from "@satd/viewport";
 import { CAMERA_REACH, PROJECT_VERSION } from "../consts/project.const.ts";
+import { SCENE_NAME_MAX } from "../consts/scene.const.ts";
 import { MADE_NEWER } from "../consts/version.const.ts";
 import { readCustomEntries } from "../custom/entry.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
@@ -105,7 +106,8 @@ function isColor(value: unknown): value is TColor {
  * Read what the game's screen shows behind the TextDraws from a value that is not trusted
  *
  * @param value - The value to read
- * @returns What the screen shows, or null if the value does not say one of the things a screen can show with a color
+ * @returns What the screen shows, or null if the value does not say one of the things a screen can show with a color.
+ * The name of a picture is taken as it is: a later version of the editor may have one this version does not.
  */
 function readBackground(value: unknown): TNullable<IBackground> {
   const kinds: ReadonlyArray<unknown> = Object.values(EBackground);
@@ -114,7 +116,10 @@ function readBackground(value: unknown): TNullable<IBackground> {
     return null;
   }
 
-  return { kind: Object.values(EBackground).find(known => known === value.kind) ?? EBackground.BLACK, color: value.color };
+  const kind = Object.values(EBackground).find(known => known === value.kind) ?? EBackground.BLACK;
+  const scene = typeof value.scene === "string" && value.scene !== "" && value.scene.length <= SCENE_NAME_MAX ? { scene: value.scene } : {};
+
+  return { kind, color: value.color, ...scene };
 }
 
 /**
@@ -184,7 +189,7 @@ export function createProject(document: IDocument, editor: IEditorInit = {}): IP
  * @returns The JSON text of the project
  */
 export function serializeProject(project: IProject): string {
-  return JSON.stringify(project, null, 2);
+  return JSON.stringify({ ...project, document: toWrittenDocument(project.document) }, null, 2);
 }
 
 /**

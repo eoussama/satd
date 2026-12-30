@@ -4,12 +4,13 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 import { createTextDraw, EFont } from "@satd/model";
+import { SCENES } from "../../src/core/consts/scene.const.ts";
 
 import { readEdges, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openText, readText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
-import { openEditor, openSettings, pickFromDocumentMenu, renameDocument, tab, toast } from "./helpers/project.helper.ts";
+import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
 
@@ -87,7 +88,7 @@ test.describe("the editor without a mouse", () => {
     await press(page, "F2");
     await page.keyboard.type("Panel");
     await press(page, "Enter");
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
     await expect(layer(page, "Panel")).toBeVisible();
 
     // And out as a file, from the dialog.
@@ -108,7 +109,7 @@ test.describe("the editor without a mouse", () => {
 
     await press(page, "Escape");
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
   });
 
   test("stops at everything with the Tab key, in order, with a frame around each and nothing over it", async ({ page }) => {
@@ -117,7 +118,7 @@ test.describe("the editor without a mouse", () => {
 
     const stops = await walk(page);
     const names = stops.map(stop => stop.name);
-    const places = [/^button Document|^button .*Untitled/, /^tab Layers/, /^listbox Layers/, /^separator Resize layers/, /^application Canvas/, /^input Name/, /^spinbutton Position X/, /^separator Resize properties/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
+    const places = [/^button File/, /^tab Layers/, /^tree Layers/, /^separator Resize layers/, /^tab Untitled/, /^button Code/, /^button Select/, /^application Canvas/, /^input Name/, /^spinbutton Position X/, /^separator Resize properties/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
 
     expect(stops.length).toBeGreaterThan(30);
     expect(places).not.toContain(-1);
@@ -140,6 +141,8 @@ test.describe("the editor without a mouse", () => {
       "button Buy, LD_TEST:white",
       "button Sell, LD_TEST:white",
       "button Copy the line that starts the selection",
+      "switch HUD",
+      "switch Chat",
       "switch Selecting",
       "switch Click areas",
       "button Pick the hover color",
@@ -148,6 +151,18 @@ test.describe("the editor without a mouse", () => {
       "button Game files",
     ]);
     expect(stops.filter(stop => !stop.isFramed)).toEqual([]);
+  });
+
+  test("stops at no part of a panel that scrolls, but at what it holds", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 480 });
+    await setTextDraws(page, Array.from({ length: 24 }, (_, index) => ({ name: `Icon${index}`, font: EFont.SPRITE, text: "hud:radardisc", textSize: { x: 40, y: 30 } })));
+    await press(page, "n");
+    await page.getByRole("searchbox", { name: "Find a layer" }).focus();
+
+    const stops = await walk(page, 50);
+
+    expect(stops.map(stop => stop.name)).toContainEqual(expect.stringMatching(/^spinbutton Position X/));
+    expect(stops.filter(stop => stop.name.startsWith("div")).map(stop => stop.name)).toEqual([]);
   });
 
   test("scrolls what the Tab key goes to into view with the whole of its frame", async ({ page }) => {
@@ -165,11 +180,11 @@ test.describe("the editor without a mouse", () => {
     await setTextDraws(page, ICONS);
     await openText(page);
     await page.getByRole("application", { name: "Canvas" }).focus();
-    await press(page, "Shift+F6");
+    await press(page, "F6");
     await expect(codeField(page, "Text of the document")).toBeFocused();
     expect(new Set(await readEdges(page.locator(".cm-editor")))).toEqual(new Set(["143, 139, 255"]));
 
-    await press(page, "F6");
+    await press(page, "Shift+F6");
     expect(new Set(await readEdges(page.getByRole("application", { name: "Canvas" })))).toEqual(new Set(["143, 139, 255"]));
 
     // The colors of a light contrast theme are dark ones on white, and the canvas is dark itself.
@@ -184,21 +199,23 @@ test.describe("the editor without a mouse", () => {
 
     const names: Array<string | undefined> = [];
 
-    for (let step = 0; step < 6; step++) {
+    for (let step = 0; step < 8; step++) {
       await press(page, "F6");
       names.push((await readStop(page))?.name);
     }
 
     expect(names).toEqual([
+      expect.stringMatching(/^textbox Text of the document/),
       expect.stringMatching(/^textarea Text$/),
       expect.stringMatching(/^button No issues/),
-      expect.stringMatching(/^button Document/),
-      expect.stringMatching(/^listbox Layers/),
-      expect.stringMatching(/^textbox Text of the document/),
+      expect.stringMatching(/^button File/),
+      expect.stringMatching(/^tree Layers/),
+      expect.stringMatching(/^tab Untitled/),
+      expect.stringMatching(/^button Select/),
       expect.stringMatching(/^application Canvas/),
     ]);
 
-    await press(page, "Shift+F6");
+    await press(page, "F6");
     await expect(codeField(page, "Text of the document")).toBeFocused();
 
     // A toast is a part as well, for as long as there is one, and gives the focus back to the canvas once it is dismissed.
@@ -218,14 +235,14 @@ test.describe("the editor without a mouse", () => {
     await renameDocument(page, "First");
 
     for (const name of ["Second", "Third"]) {
-      await pickFromDocumentMenu(page, /^New project/);
+      await pickFromMenu(page, /^New project/);
       await addTextDraw(page);
       await renameDocument(page, name);
     }
 
-    // The tabs are a part of the editor, right before the canvas.
+    // The bar over the canvas is a part of the editor, before the toolbox and the canvas, and starts at the tab that is on.
     await page.getByRole("application", { name: "Canvas" }).focus();
-    await press(page, "Shift+F6");
+    await press(page, "Shift+F6", "Shift+F6");
     await expect(tab(page, "Third")).toBeFocused();
     expect((await readStop(page))?.isFramed).toBe(true);
 
@@ -246,10 +263,11 @@ test.describe("the editor without a mouse", () => {
     await expect(tab(page, "Radar")).toHaveCount(0);
     await expect(tab(page, "Third")).toBeFocused();
 
-    // Once there is one left there are no tabs, and the canvas has the keys.
+    // The last one leaves an empty project in its place, whose tab has the keys then.
     await press(page, "Delete");
-    await expect(page.locator("[data-area=tabs]")).toHaveCount(0);
-    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+    await expect(page.locator("[data-tab]")).toHaveCount(1);
+    await press(page, "Delete");
+    await expect(tab(page, "Untitled")).toBeFocused();
   });
 
   test("keeps the focus in a menu and in a list of choices until they are closed, which F6 would leave open behind it", async ({ page }) => {
@@ -276,9 +294,11 @@ test.describe("the editor without a mouse", () => {
   });
 
   test("picks layers apart, and has the menu of what is picked under the row", async ({ page }) => {
+    // The menu is as long as a low window is high, and is moved up there to show whole.
+    await page.setViewportSize({ width: 1280, height: 900 });
     await setTextDraws(page, ICONS);
-    await press(page, "n", "Shift+F6");
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    await press(page, "n", "Shift+F6", "Shift+F6", "Shift+F6");
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
     expect(await readSelection(page)).toEqual(["C"]);
 
     await press(page, "ControlOrMeta+ArrowDown", "ControlOrMeta+ArrowDown");
@@ -301,7 +321,7 @@ test.describe("the editor without a mouse", () => {
     expect(Math.abs(menu.y - (row.y + row.height))).toBeLessThan(12);
 
     await press(page, "Escape");
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
   });
 
   test("chooses, pans and zooms on the canvas, and tells a screen reader once what a held key led to", async ({ page }) => {
@@ -376,7 +396,7 @@ test.describe("the editor without a mouse", () => {
 
   test("gives the focus to the canvas as the last of the layers is deleted from their list", async ({ page }) => {
     await setTextDraws(page, ICONS);
-    await press(page, "n", "Shift+F6", "ControlOrMeta+a", "Delete");
+    await press(page, "n", "Shift+F6", "Shift+F6", "Shift+F6", "ControlOrMeta+a", "Delete");
     await expect(page.getByText("No TextDraws yet")).toBeVisible();
     await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
   });
@@ -474,6 +494,36 @@ test.describe("the editor without a mouse", () => {
     await expect(page.getByRole("dialog", { name: "Pick a sprite" })).toBeHidden();
     await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
     await removeFolder(folder);
+  });
+
+  test("lays the project over a picture of San Andreas", async ({ page }) => {
+    test.skip(SCENES.length === 0, "This version comes with none");
+
+    const panel = page.getByRole("complementary", { name: "Properties" });
+    const last = panel.getByRole("button", { name: SCENES.at(-1)!.title, exact: true });
+
+    await panel.getByRole("combobox", { name: "Background" }).focus();
+    await press(page, "Enter", "End", "Enter");
+    await press(page, ...SCENES.map(() => "Tab"), "Enter");
+    await expect(last).toBeFocused();
+    await expect(last).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("turns on what the game shows, from the panel and from the View menu", async ({ page }) => {
+    const panel = page.getByRole("complementary", { name: "Properties" });
+
+    await panel.getByRole("switch", { name: "Money" }).focus();
+    await press(page, "Space");
+    await expect(panel.getByRole("switch", { name: "Money" })).toBeChecked();
+
+    await page.getByRole("button", { name: "View", exact: true }).focus();
+    await press(page, "Enter");
+    await page.getByRole("menuitem", { name: "HUD" }).press("ArrowRight");
+    await expect(page.getByRole("menuitemcheckbox", { name: "Map" })).toBeFocused();
+    await press(page, "Space");
+    await expect(page.getByRole("menuitemcheckbox", { name: "Map" })).toHaveAttribute("aria-checked", "true");
+    await press(page, "Escape", "Escape");
+    await expect(panel.getByRole("switch", { name: "Map", exact: true })).toBeChecked();
   });
 
   test("turns a list of choices, a switch and a slider with the keys the pattern of each has", async ({ page }) => {

@@ -12,7 +12,7 @@ import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenu
 
 /**
  * @description
- * The projects the browser keeps, as a submenu of the document menu: every project but the one being edited,
+ * The projects the browser keeps, as a submenu of the File menu: every project but the one being edited,
  * the one edited last first, each with how many TextDraws it has and how long ago it was edited, or that it is open.
  * Picking one opens it on a tab of its own, or goes to the one it has. With no other project the submenu says so.
  * How long ago is counted from when the menu opens, which is when the submenu is made.

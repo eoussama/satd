@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import { useId } from "react";
 import { noteCanvasMenu, openCanvasMenu } from "../../../core/tool/menu.helper.ts";
+import { holdMenu } from "../../../core/utils/menu.ts";
 import { useCanvas } from "../../../hooks/canvas.hook.ts";
 import { ContextMenu, ContextMenuTrigger } from "../../ui/context-menu.tsx";
 import CanvasDescription from "../canvas-description/CanvasDescription.tsx";
@@ -21,6 +22,7 @@ import StageNotice from "../stage-notice/StageNotice.tsx";
  * A right click opens its menu, which is about the TextDraw it is on, or about the place where there is none.
  * Beside it, over its top, stands what the stage has to say once: that it shows the document in outline, and why.
  * That is no part of the canvas, so that a click on it is not a click on the canvas.
+ * In a window so narrow that the panels lie over it, it lies over them once the keyboard goes to it, and not for a click on what shows of it.
  *
  * @returns The rendered stage
  */
@@ -29,8 +31,8 @@ function Stage(): JSX.Element {
   const id = useId();
 
   return (
-    <main data-area="stage" className="@container relative flex min-w-0 flex-1 max-sm:focus-within:z-30">
-      <ContextMenu onOpenChange={noteCanvasMenu}>
+    <main data-area="stage" className="@container relative flex min-w-0 flex-1 max-md:in-data-keyboard:focus-within:z-30">
+      <ContextMenu onOpenChange={(isOpen, details) => holdMenu(isOpen, details) && noteCanvasMenu(isOpen)}>
         <ContextMenuTrigger
           render={(
             <div

@@ -23,13 +23,14 @@ function PawnSettings(): JSX.Element {
   const settings = useExportStore(state => state.settings);
   const imported = useSettledDocument(state => state.history.present.state.textdraws.some(textdraw => Object.hasOwn(settings.read, textdraw.id)));
   const scripted = useSettledDocument(state => hasHome(state.history.present.state.textdraws, settings));
+  const grouped = useSettledDocument(state => state.history.present.state.groups.length > 0);
   const { setPawn } = useExportStore.getState();
   const initial = toInitialPawn(settings.pawn, scripted);
   const used = { ...settings.pawn, variables: toUsedVariables(settings.pawn.variables, scripted) };
 
   return (
     <>
-      <PawnOptions settings={settings.pawn} imported={imported} scripted={scripted} onChange={setPawn} />
+      <PawnOptions settings={settings.pawn} imported={imported} scripted={scripted} grouped={grouped} onChange={setPawn} />
 
       {!isSameOptions(used, initial) && (
         <Button variant="ghost" className="-mx-2 my-1 shrink-0 justify-start gap-1.5 px-2" onClick={() => setPawn(initial)}>

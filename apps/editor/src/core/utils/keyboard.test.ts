@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { isFieldEnter, isKeyboardWorked, isPointerWorked, isPressable, watchKeyboard } from "./keyboard.ts";
+import { isFieldEnter, isKeyboardWorked, isPointerWorked, isPressable, pressesItself, watchKeyboard } from "./keyboard.ts";
 
 
 
@@ -62,6 +62,27 @@ describe("working from the keyboard", () => {
     expect(isKeyboardWorked()).toBe(true);
   });
 
+  it("should show whole what the keys go to, and leave what the pointer is pressed on where it is", () => {
+    const [list, button] = [document.createElement("div"), document.createElement("button")];
+
+    document.body.append(list);
+    list.append(button);
+    list.style.overflowY = "auto";
+    Object.defineProperties(list, { scrollHeight: { value: 1000 }, clientHeight: { value: 200 } });
+    vi.spyOn(list, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 200, 200));
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 190, 100, 24));
+    window.dispatchEvent(new PointerEvent("pointerdown"));
+    button.focus();
+
+    expect(list.scrollTop).toBe(0);
+
+    button.blur();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
+    button.focus();
+
+    expect(list.scrollTop).toBe(18);
+  });
+
   it("should begin with an arrow that goes through a list whose rows have no focus of their own", () => {
     document.body.innerHTML = "<div tabindex='0' aria-activedescendant='row'></div>";
     document.querySelector<HTMLElement>("div")?.focus();
@@ -118,6 +139,13 @@ describe("working from the keyboard", () => {
     expect(isPressable(document.querySelector("svg"))).toBe(true);
     expect(isPressable(window)).toBe(false);
     expect(isPressable(null)).toBe(false);
+  });
+
+  it("should tell a switch, which presses itself, from a button the browser presses", () => {
+    document.body.innerHTML = "<span role='switch'></span><button></button><button role='tab'></button>";
+
+    expect([...document.body.children].map(pressesItself)).toEqual([true, false, false]);
+    expect(pressesItself(window)).toBe(false);
   });
 
   it("should tell Enter for a field from the shortcut it is with Control or Command", () => {

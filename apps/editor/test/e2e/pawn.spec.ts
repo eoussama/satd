@@ -10,7 +10,7 @@ import { EPawnTarget, exportPawn } from "@satd/pawn";
 
 import { codeField, openPawn, openText, readPawn, SCRIPT_FIELD, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { layer, property, putInMiddle, readSelection, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
-import { openEditor, pickFromDocumentMenu, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { openEditor, pickFromMenu, renameDocument, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 import { clickCanvas, dragCanvas, readTextDraw } from "./helpers/tool.helper.ts";
 
 
@@ -140,6 +140,12 @@ test.describe("the Pawn code beside the canvas", () => {
   test("loads what it is made of once it shows first, and nothing of what the text is made of", async ({ page }) => {
     const loaded: Array<string> = [];
 
+    // Nothing is loaded ahead, as it is in a moment with nothing else to do: what is asked for here is what the panel asks for.
+    await waitUntilSaved(page);
+    await page.addInitScript("window.requestIdleCallback = () => 0;");
+    await page.reload();
+    await expect(page.getByRole("status")).toHaveText(/TextDraws/);
+
     page.on("request", request => loaded.push(new URL(request.url()).pathname));
     await openPawn(page);
     expect(loaded.filter(path => path.includes("ScriptField"))).toHaveLength(1);
@@ -182,7 +188,7 @@ test.describe("the Pawn code beside the canvas", () => {
     await expectCurrent(page);
     await expect(marked(page).first()).toBeInViewport();
 
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await expect(codeField(page, SCRIPT_FIELD)).toContainText("There is no code yet");
     await page.keyboard.press("t");
     await putInMiddle(page);
@@ -310,7 +316,7 @@ test.describe("the Pawn code beside the canvas", () => {
     // All of the panel is beside the options, and none under them.
     const [panel, popover] = await Promise.all([page.getByRole("complementary", { name: "Text" }).boundingBox(), page.getByRole("dialog", { name: "Options of the code" }).boundingBox()]);
 
-    expect(popover!.x).toBeGreaterThanOrEqual(panel!.x + panel!.width);
+    expect(popover!.x + popover!.width).toBeLessThanOrEqual(panel!.x);
     await page.keyboard.press("Escape");
 
     const code = await write(page, options);

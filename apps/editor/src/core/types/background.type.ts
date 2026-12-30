@@ -24,6 +24,13 @@ export interface IBackground {
    * A screen hides all of what lies behind it, so the color is drawn solid whatever its alpha.
    */
   readonly color: TColor;
+
+  /**
+   * @description
+   * Which picture of San Andreas the screen shows while it shows a picture, by its name. It is not there at all for a picture of the user's own,
+   * as in a project from before there were any. It is kept as it is even when this version of the editor has no picture of that name.
+   */
+  readonly scene?: string;
 }
 
 /**
@@ -55,4 +62,11 @@ export interface IBackdropPicture {
    * The picture, as a canvas draws it
    */
   readonly image: CanvasImageSource;
+
+  /**
+   * @description
+   * Whether it covers the screen with its middle, and is cut where the screen has another shape, as a picture of San Andreas is.
+   * One of the user's own is stretched over the screen, as the game stretches its frame.
+   */
+  readonly isCover?: boolean;
 }

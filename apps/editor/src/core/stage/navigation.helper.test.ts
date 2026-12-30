@@ -5,6 +5,7 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
+import { isFromPointer } from "../utils/menu.ts";
 import { attachNavigation } from "./navigation.helper.ts";
 
 
@@ -210,10 +211,47 @@ describe("the navigation of the stage", () => {
       expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
     });
 
+    it("should be kept from it where the browser tells of it as Safari does, too", () => {
+      for (const type of ["gesturestart", "gesturechange"]) {
+        const pinch = new Event(type, { bubbles: true, cancelable: true });
+
+        document.body.dispatchEvent(pinch);
+
+        expect(pinch.defaultPrevented, type).toBe(true);
+      }
+
+      expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
+    });
+
     it("should be left to the browser again once the navigation is detached", () => {
+      const pinch = new Event("gesturestart", { bubbles: true, cancelable: true });
+
+      detach();
+      document.body.dispatchEvent(pinch);
+
+      expect(pinch.defaultPrevented).toBe(false);
+      expect(wheel({ deltaY: -30, ctrlKey: true }, document.body).defaultPrevented).toBe(false);
+    });
+  });
+
+  describe("a menu", () => {
+    it("should be told from one a key asks for by where a button went down, for as long as the stage is navigated", () => {
+      const asked = new MouseEvent("contextmenu", { button: 2, clientX: 264, clientY: 874 });
+
+      pointer("pointerdown", 600, 400, { button: 2 });
+
+      expect(isFromPointer(asked)).toBe(false);
+
       detach();
 
-      expect(wheel({ deltaY: -30, ctrlKey: true }, document.body).defaultPrevented).toBe(false);
+      expect(isFromPointer(asked)).toBe(true);
+    });
+  });
+
+  describe("two fingers that go sideways off the stage", () => {
+    it("should be kept from going back a page", () => {
+      expect(wheel({ deltaX: -30, deltaY: 4 }, document.body).defaultPrevented).toBe(true);
+      expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
     });
   });
 
@@ -368,6 +406,16 @@ describe("the navigation of the stage", () => {
       expect(container.style.cursor).toBe("");
     });
 
+    it("should be the arrow again once Command is let go of, during which a Mac does not tell that Space was", () => {
+      key("keydown", "Space");
+
+      expect(container.style.cursor).toBe("grab");
+
+      document.body.dispatchEvent(new KeyboardEvent("keyup", { key: "Meta", code: "MetaLeft", bubbles: true }));
+
+      expect(container.style.cursor).toBe("");
+    });
+
     it("should be an open hand for as long as the hand tool is on", () => {
       useViewStore.getState().toggleHand();
 
@@ -413,6 +461,27 @@ describe("the navigation of the stage", () => {
       expect(container.style.cursor).toBe("");
 
       button.remove();
+    });
+
+    it("should be kept from a switch a click left the focus on before the switch hears of its release, which would press it", () => {
+      const toggle = document.body.appendChild(document.createElement("span"));
+      const pressed = vi.fn();
+
+      toggle.role = "switch";
+      toggle.addEventListener("keyup", event => !event.defaultPrevented && pressed());
+      window.dispatchEvent(new PointerEvent("pointerdown"));
+      key("keydown", "Space", toggle);
+      key("keyup", "Space", toggle);
+
+      expect(pressed).not.toHaveBeenCalled();
+
+      key("keydown", "Tab");
+      key("keydown", "Space", toggle);
+      key("keyup", "Space", toggle);
+
+      expect(pressed).toHaveBeenCalledOnce();
+
+      toggle.remove();
     });
 
     it("should be left to a control the Tab key brought the focus to, which it presses", () => {

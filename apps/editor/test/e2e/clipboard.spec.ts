@@ -4,7 +4,7 @@ import { EFont } from "@satd/model";
 import { codeField, openText, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { canvasToWindow, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
-import { pickFromDocumentMenu, toast } from "./helpers/project.helper.ts";
+import { pickFromMenu, toast } from "./helpers/project.helper.ts";
 import { clickCanvas, readPlaces } from "./helpers/tool.helper.ts";
 
 
@@ -46,7 +46,8 @@ test.describe("the clipboard", () => {
     await page.keyboard.press("ControlOrMeta+v");
 
     await expect(page.getByRole("status")).toHaveText("4 TextDraws, 1 selected");
-    expect((await readPlaces(page)).at(-1)).toBe("A3 400 300");
+    // The pointer of Firefox stands on whole pixels, which can be the next unit.
+    expect((await readPlaces(page)).at(-1)).toMatch(/^A3 40[01] 30[01]$/);
   });
 
   test("cuts as one step, and pastes with the names and the order there were", async ({ page }) => {
@@ -75,7 +76,7 @@ test.describe("the clipboard", () => {
 
     // The first tab goes on with its project, so the other one starts its own.
     await other.goto("/");
-    await other.getByRole("button", { name: "New project" }).click();
+    await other.getByRole("alertdialog").getByRole("button", { name: "New project" }).click();
     await expect(other.getByRole("alertdialog")).toHaveCount(0);
     await setTextDraws(other, [sprite("C", 10, 10)]);
     await other.bringToFront();
@@ -109,7 +110,13 @@ test.describe("the clipboard", () => {
     await page.getByRole("menuitem", { name: /^Paste/ }).click();
 
     await expect(page.getByRole("status")).toHaveText("3 TextDraws, 1 selected");
-    expect((await readPlaces(page)).at(-1)).toBe("A2 400 300");
+
+    // The window hears of the click in whole pixels, each of which is a little more than a unit of the canvas here.
+    const [name, left, top] = (await readPlaces(page)).at(-1)!.split(" ");
+
+    expect(name).toBe("A2");
+    expect(Math.abs(Number(left) - 400)).toBeLessThanOrEqual(1);
+    expect(Math.abs(Number(top) - 300)).toBeLessThanOrEqual(1);
   });
 
   test("pastes on the canvas alone when something of the text of the document was selected before", async ({ page }) => {
@@ -132,7 +139,7 @@ test.describe("the clipboard", () => {
     await command(page, "copy as text", /^Copy as text/);
     await expect(toast(page, /^Copied/)).toBeVisible();
 
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     await page.keyboard.press("ControlOrMeta+v");
 

@@ -22,14 +22,15 @@ import ModelTile from "../model-tile/ModelTile.tsx";
  * @returns The rendered grid
  */
 function ModelGrid(props: IModelGridProps): JSX.Element {
-  const { title, models, value, onPick } = props;
+  const { title, models, value, onPick, onHold } = props;
   const isPictured = useGameStore(state => state.game !== null);
   const rowHeight = isPictured ? MODEL_ROW_HEIGHTS.pictures : MODEL_ROW_HEIGHTS.names;
   const { ref, window, height, reveal, columns } = useVirtualGrid<HTMLDivElement>(models.length, MODEL_TILE_WIDTH, rowHeight);
   const set = models.findIndex(model => model.id === value);
-  const [stop, setStop] = useState(set);
+  const [stop, setStop] = useState({ models, index: set });
   const goingRef = useRef<number | null>(null);
-  const current = stop >= 0 && stop < models.length ? stop : Math.max(set, 0);
+  // Where the keys were among other models, as before a letter more of a search, is nowhere among these.
+  const current = Math.max(stop.models === models ? stop.index : set, 0);
 
   // The grid opens on the model that is set, and starts at its top for other models, as after a letter more of a search.
   useLayoutEffect(() => {
@@ -49,6 +50,8 @@ function ModelGrid(props: IModelGridProps): JSX.Element {
     if (tile !== null && tile !== undefined) {
       goingRef.current = null;
       tile.focus({ preventScroll: true });
+      // Its row is in view in the grid, which itself can be out of view in a window too low for it.
+      tile.scrollIntoView({ block: "nearest" });
     }
   });
 
@@ -71,7 +74,7 @@ function ModelGrid(props: IModelGridProps): JSX.Element {
     event.preventDefault();
     goingRef.current = next;
     reveal(Math.floor(next / columns));
-    setStop(next);
+    setStop({ models, index: next });
   };
 
   const rows = Array.from({ length: Math.max(0, window.end - window.start) }, (_, offset) => window.start + offset);
@@ -96,6 +99,7 @@ function ModelGrid(props: IModelGridProps): JSX.Element {
                 isStop={isStopShown ? index === current : index === window.start * columns}
                 isPictured={isPictured}
                 onPick={() => onPick(model.id)}
+                onHold={onHold === undefined ? undefined : press => onHold(model.id, model.name, press)}
               />
             );
           })}

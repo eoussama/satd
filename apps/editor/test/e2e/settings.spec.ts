@@ -2,6 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
+import { SCENES } from "../../src/core/consts/scene.const.ts";
 import { addTextDraw, property, readTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, openEditor, openSettings, recordShortcut, shortcut, toast, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
@@ -56,7 +57,7 @@ test.describe("the settings", () => {
     const dialog = await openSettings(page);
 
     await expect(dialog.getByRole("button", { name: `Change ${UNDO}, a shortcut of Undo` })).toHaveText(UNDO);
-    await expect(dialog.getByRole("region", { name: "File" }).getByRole("listitem")).toHaveText([/^New project/, /^Open file/, /^Close project/, /^Close other projects/, /^Reopen closed project/, /^Save file/, /^Save file as/, /^Import from Pawn/, /^Export to Pawn/, /^Copy as Pawn/, /^Download as Pawn/, /^Export as a picture/, /^Copy as text/, /^Save as text/, /^Copy guide for AI chats/, /^Settings/, /^Command menu/]);
+    await expect(dialog.getByRole("region", { name: "File" }).getByRole("listitem")).toHaveText([/^New project/, /^Open file/, /^Close project/, /^Close other projects/, /^Close projects to the left/, /^Close projects to the right/, /^Close saved projects/, /^Reopen closed project/, /^Save file/, /^Save file as/, /^Import from Pawn/, /^Export to Pawn/, /^Copy as Pawn/, /^Download as Pawn/, /^Export as a picture/, /^Copy as text/, /^Save as text/, /^Copy guide for AI chats/, /^Settings/, /^Command menu/]);
 
     // T takes up the tool that draws a text on the canvas. In the dialog it is a letter, and does nothing.
     await dialog.getByRole("tab", { name: "About" }).focus();
@@ -278,7 +279,7 @@ test.describe("the settings", () => {
 
     await dialog.getByRole("switch", { name: "Show the grid" }).click();
     await closeSettings(page);
-    await page.getByRole("button", { name: "View" }).click();
+    await page.getByRole("button", { name: "View", exact: true }).click();
 
     await expect(page.getByRole("menuitemcheckbox", { name: /^Grid/ })).toHaveAttribute("aria-checked", "true");
   });
@@ -294,23 +295,25 @@ test.describe("the settings", () => {
     expect((await readTextDraws(page))[0]?.scope).toBe(1);
   });
 
-  test("say in the about section that nothing of the game's is shipped, where the references are and how the author is supported", async ({ page }) => {
+  test("say in the about section that no file of the game is shipped, where the references are and how the author is supported", async ({ page }) => {
     const dialog = await openSettings(page, "About");
 
-    await expect(dialog.getByText("SATD ships nothing of the game's.")).toBeVisible();
+    await expect(dialog.getByText("SATD ships no file of the game.")).toBeVisible();
     await expect(dialog.getByText(/it reads from your own copy of the game's files, in your browser/)).toBeVisible();
     await expect(dialog.getByRole("link", { name: "Repository" })).toHaveAttribute("href", "https://github.com/eoussama/satd");
     await expect(dialog.getByRole("link", { name: "MIT License" })).toBeVisible();
     await expect(dialog.getByRole("link", { name: "Leave a tip" })).toHaveAttribute("href", "https://to.ouss.es/tip");
     await expect(dialog.getByRole("link", { name: "Sponsor on GitHub" })).toHaveAttribute("href", "https://github.com/sponsors/eoussama");
     await expect(dialog.getByRole("link", { name: "TextDraws written as text" })).toBeVisible();
-    await expect(dialog.getByRole("link")).toHaveCount(9);
+    // Who made the pictures of San Andreas is said for as long as there are any.
+    await expect(dialog.getByRole("link")).toHaveCount(SCENES.length > 0 ? 10 : 9);
+    await expect(dialog.locator("a[href=\"https://github.com/eoussama/satd/tree/master/apps/editor/public/backgrounds\"]")).toHaveCount(SCENES.length > 0 ? 1 : 0);
 
     // The licenses of what the editor is made with are a file of the build.
     const response = await page.request.get(await dialog.getByRole("link", { name: "Third-party notices" }).getAttribute("href") ?? "");
 
     expect(response.ok()).toBe(true);
-    expect(await response.text()).toMatch(/^@fontsource-variable\/inter [\s\S]+^react \d/m);
+    expect(await response.text()).toMatch(/^@fontsource-variable\/inter [\s\S]+^react \d[\s\S]+^The letters of the chat/m);
   });
 
   test("are exported to a file, reset, and imported back from the file", async ({ page }, testInfo) => {

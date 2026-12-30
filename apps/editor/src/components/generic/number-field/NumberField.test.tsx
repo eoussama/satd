@@ -4,6 +4,7 @@ import { act, createEvent, fireEvent, render, screen } from "@testing-library/re
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MIXED } from "../../../core/properties/mixed.helper.ts";
+import { turnOverInFirefox } from "../../../test/wheel.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import NumberField from "./NumberField.tsx";
 
@@ -172,6 +173,16 @@ describe("the number field", () => {
 
       expect(input.selectionStart).toBe(0);
       expect(input.selectionEnd).toBe(3);
+    });
+
+    it("should select the whole number with a double click too, wherever a browser has a word of it end", () => {
+      const input = field();
+
+      act(() => input.focus());
+      input.setSelectionRange(1, 2);
+      fireEvent.doubleClick(input);
+
+      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 3]);
     });
 
     it("should set what was typed on Enter, and keep the field", () => {
@@ -527,6 +538,15 @@ describe("the number field", () => {
       expect(onStep.mock.calls.map(([delta]) => delta)).toEqual([-1, -1, -1]);
     });
 
+    it("should step for a notch in Firefox, however few lines the system gives one", () => {
+      const input = field();
+
+      act(() => input.focus());
+      turnOverInFirefox(input, 3);
+
+      expect(onStep.mock.calls.map(([delta]) => delta)).toEqual([-1]);
+    });
+
     it("should take a wheel that Shift turns sideways for what it is", () => {
       const input = field();
 
@@ -653,6 +673,20 @@ describe("the number field", () => {
       fireEvent.pointerMove(label, { pointerId: 1, clientX: 130 });
 
       expect(onScrubStart).not.toHaveBeenCalled();
+    });
+
+    it("should not scrub with Control held on a Mac, which opens a menu and never tells that the button was let go of", () => {
+      vi.stubGlobal("navigator", { platform: "MacIntel" });
+      field();
+
+      const label = screen.getByText("X");
+
+      fireEvent.pointerDown(label, { button: 0, pointerId: 1, clientX: 100, ctrlKey: true });
+      fireEvent.pointerMove(label, { pointerId: 1, clientX: 130 });
+
+      expect(onScrubStart).not.toHaveBeenCalled();
+
+      vi.unstubAllGlobals();
     });
 
     it("should set what was typed before it scrubs", () => {

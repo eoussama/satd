@@ -11,9 +11,9 @@ import { canvasToWindow, property, readSelection, readSteps, setTextDraws } from
 import { pullGuide, readGuides, rulerToWindow } from "./helpers/guide.helper.ts";
 import { activeRow, menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { readPixels } from "./helpers/pixels.helper.ts";
-import { openEditor, pickFromDocumentMenu, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { onTab, openEditor, pickFromMenu, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readStage, readStageCursor } from "./helpers/stores.helper.ts";
-import { clickCanvas, dragCanvas, readTextDraw } from "./helpers/tool.helper.ts";
+import { clickCanvas, dragCanvas, readTextDraw, showUnits } from "./helpers/tool.helper.ts";
 
 
 
@@ -114,6 +114,7 @@ test.describe("the guides", () => {
   });
 
   test("are moved by a drag, by the arrow keys and by typing, and deleted by Delete and by a drag onto the ruler", async ({ page }) => {
+    await showUnits(page);
     await pullGuide(page, "left", { x: 360, y: 60 });
     await dragCanvas(page, { x: 360, y: 30 }, { x: 330, y: 40 });
     expect(await readGuides(page)).toEqual(["x 330"]);
@@ -217,13 +218,14 @@ test.describe("the guides", () => {
   });
 
   test("are there again after a reload and in a duplicate, which is moved without the first", async ({ page }) => {
+    await showUnits(page);
     await pullGuide(page, "left", { x: 360, y: 60 });
     await pullGuide(page, "top", { x: 350, y: 60 });
     await waitUntilSaved(page);
     await page.reload();
     await expect.poll(() => readGuides(page)).toEqual(["x 360", "y 60"]);
 
-    await pickFromDocumentMenu(page, /^Duplicate/);
+    await pickFromMenu(page, "Duplicate project");
     await expect(toast(page, /^Duplicated as/)).toBeVisible();
     expect(await readGuides(page)).toEqual(["x 360", "y 60"]);
     await page.keyboard.press("Escape");
@@ -251,7 +253,7 @@ test.describe("the guides", () => {
     expect(await readText(page)).toBe(text);
     await expect(page.getByRole("status").filter({ hasText: "TextDraws" })).toHaveText("2 TextDraws");
 
-    await pickFromDocumentMenu(page, /^Export to Pawn/);
+    await pickFromMenu(page, /^Export to Pawn/, "Export");
     await expect(page.getByRole("dialog", { name: "Export to Pawn" })).not.toContainText(/guide/i);
   });
 
@@ -320,11 +322,12 @@ test.describe("the guides", () => {
     })()`);
     await expect.poll(async () => (await readGuides(page)).length).toBe(100);
     await waitUntilSaved(page);
+    await showUnits(page);
     await pullGuide(page, "left", { x: 500, y: 430 }, { holds: true });
     await page.evaluate(`(() => {
       window.__changed__ = 0;
       window.__observer__ = new MutationObserver(records => { window.__changed__ += records.length; });
-      document.querySelectorAll("[data-area=layers], [data-area=properties], [role=banner]").forEach(area => window.__observer__.observe(area, { subtree: true, childList: true, attributes: true, characterData: true }));
+      document.querySelectorAll("[data-area=top-bar], [data-area=stage-bar], [data-area=toolbox], [data-area=layers], [data-area=properties]").forEach(area => window.__observer__.observe(area, { subtree: true, childList: true, attributes: true, characterData: true }));
     })()`);
 
     const middle = await canvasToWindow(page, { x: 300, y: 430 });
@@ -362,12 +365,12 @@ test.describe("the guides, in a file", () => {
     expect(Object.keys(saved.document)).toEqual(["version", "name", "textdraws"]);
 
     const open = async (name: string): Promise<void> => {
-      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), pickFromDocumentMenu(page, /^Open file/)]);
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), pickFromMenu(page, /^Open file/)]);
       const { version, document, editor } = JSON.parse(await readFile(testInfo.outputPath(name), "utf8")) as { version: number; document: object; editor: object };
 
       // Without the id of the project it is a file of another one, as from another computer.
       await chooser.setFiles({ name, mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ version, document: { ...document, name }, editor })) });
-      await expect(page.getByRole("button", { name: `Document ${name}` })).toBeVisible();
+      await expect(onTab(page)).toHaveText(name);
     };
 
     await open("bare.satd.json");

@@ -5,7 +5,7 @@ import type { TPanel } from "../core/enums/panel.enum.ts";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, PANEL_RESIZE_STEP, STAGE_MIN_WIDTH } from "../core/consts/panel.const.ts";
+import { MIDDLE_MIN_WIDTH, PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, PANEL_RESIZE_STEP } from "../core/consts/panel.const.ts";
 import { EPanel } from "../core/enums/panel.enum.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { usePanelResize } from "./panel-resize.hook.ts";
@@ -134,6 +134,20 @@ describe("usePanelResize", () => {
       expect(widthOf(EPanel.LAYERS)).toBe(PANEL_DEFAULT_WIDTH);
     });
 
+    it("should not begin with Control held on a Mac, where that is a right click", () => {
+      vi.stubGlobal("navigator", { platform: "MacIntel" });
+      render(<Edge panel={EPanel.LAYERS} />);
+
+      const edge = screen.getByTestId("edge");
+
+      fireEvent.pointerDown(edge, { button: 0, pointerId: 1, clientX: 248, ctrlKey: true });
+      fireEvent.pointerMove(edge, { pointerId: 1, clientX: 300 });
+
+      expect(widthOf(EPanel.LAYERS)).toBe(PANEL_DEFAULT_WIDTH);
+
+      vi.unstubAllGlobals();
+    });
+
     it("should stop at the narrowest and the widest a panel can be", () => {
       render(<Edge panel={EPanel.LAYERS} />);
 
@@ -162,7 +176,7 @@ describe("usePanelResize", () => {
       fireEvent.pointerDown(edge, { button: 0, pointerId: 1, clientX: 248 });
       fireEvent.pointerMove(edge, { pointerId: 1, clientX: 800 });
 
-      expect(widthOf(EPanel.LAYERS)).toBe(900 - STAGE_MIN_WIDTH - PANEL_DEFAULT_WIDTH);
+      expect(widthOf(EPanel.LAYERS)).toBe(900 - MIDDLE_MIN_WIDTH - PANEL_DEFAULT_WIDTH);
     });
 
     it("should give the panel back the width it had when Escape is pressed in the middle of a drag", () => {

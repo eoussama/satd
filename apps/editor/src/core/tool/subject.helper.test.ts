@@ -1,3 +1,4 @@
+import { groupMembers } from "@satd/model";
 import { EAxis, ESnapSource } from "@satd/snap";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -8,6 +9,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { layGuides } from "../../test/guides.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
+import { selectUnits, toGroupUnit, toTextDrawUnit, toUnitText } from "../group/unit.helper.ts";
 import { createSnapping, readHandled, readHeld, readMovable, readStep } from "./subject.helper.ts";
 
 
@@ -49,35 +51,50 @@ describe("what the tools act on", () => {
   });
 
   describe("the one a press holds on to under others", () => {
+    const held = (...ids: ReadonlyArray<string>): string | null => readHeld(ids.map(id => toUnitText(toTextDrawUnit(id))));
+
     beforeEach(() => {
       addSprite("large", 80, 80, 200, 200);
       useDocumentStore.getState().select(["a"]);
     });
 
     it("should be a selected one that lies whole under another, which nothing else could take hold of", () => {
-      expect(readHeld(["large", "a"])).toBe("a");
+      expect(held("large", "a")).toBe("textdraw a");
     });
 
     it("should be none that another lies on, which is what a press there takes", () => {
       useDocumentStore.getState().select(["large"]);
 
-      expect(readHeld(["a", "large"])).toBeNull();
+      expect(held("a", "large")).toBeNull();
     });
 
     it("should be the one a click reached, however it lies", () => {
       useDocumentStore.getState().select(["large"]);
-      useToolStore.getState().reach("large");
+      useToolStore.getState().reach("textdraw large");
 
-      expect(readHeld(["a", "large"])).toBe("large");
+      expect(held("a", "large")).toBe("textdraw large");
+    });
+
+    it("should be a selected group that lies whole under another, all of it", () => {
+      useDocumentStore.getState().change("Group", document => groupMembers(document, { groups: [], textdraws: ["a"] }, { id: "g", name: "Card" }));
+      selectUnits([toGroupUnit("g")]);
+
+      expect(readHeld(["textdraw large", "group g"])).toBe("group g");
+
+      // The other sprite of it is far from under the large one.
+      useDocumentStore.getState().change("Group", document => groupMembers(document, { groups: ["g"], textdraws: ["b"] }, { id: "h", name: "Both" }));
+      selectUnits([toGroupUnit("h")]);
+
+      expect(readHeld(["textdraw large", "group h"])).toBeNull();
     });
 
     it("should be none on top, none elsewhere, and none of several", () => {
-      expect(readHeld(["a", "large"])).toBeNull();
-      expect(readHeld(["large"])).toBeNull();
+      expect(held("a", "large")).toBeNull();
+      expect(held("large")).toBeNull();
 
       useDocumentStore.getState().select(["a", "b"]);
 
-      expect(readHeld(["large", "a"])).toBeNull();
+      expect(held("large", "a")).toBeNull();
     });
   });
 

@@ -6,6 +6,7 @@ import type { ICamera, IPoint, ISize } from "@satd/viewport";
 import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
 import type { TViewMode } from "../enums/view-mode.enum.ts";
 import type { IBackdropPicture, IBackground } from "./background.type.ts";
+import type { IHudImage } from "./hud.type.ts";
 import type { IScreenLayout } from "./layout.type.ts";
 import type { IGuideState } from "./state/guide-state.type.ts";
 import type { IDragView } from "./tool.type.ts";
@@ -63,6 +64,13 @@ export interface IContentFrame {
    * The picture the project is laid over, or null when it has none. It shows while the background is a picture.
    */
   readonly picture: TNullable<IBackdropPicture>;
+
+  /**
+   * @description
+   * What shows of the HUD of the game and of SA-MP, in the order it is drawn. What the game shows lies between the background and the TextDraws,
+   * and what SA-MP shows lies over all of them.
+   */
+  readonly hud: ReadonlyArray<IHudImage>;
 
   /**
    * @description
@@ -133,9 +141,21 @@ export interface IFrame extends IContentFrame {
 
   /**
    * @description
+   * The ids of the groups that are selected as one, each of which has one frame around all that shows of it
+   */
+  readonly selectedGroups: ReadonlyArray<string>;
+
+  /**
+   * @description
    * The id of the TextDraw the pointer is over, on the canvas or in the list of layers, or null while it is over none
    */
   readonly hovered: TNullable<string>;
+
+  /**
+   * @description
+   * The id of the group the pointer is over as one, or null while it is over none
+   */
+  readonly hoveredGroup: TNullable<string>;
 
   /**
    * @description
@@ -161,6 +181,12 @@ export interface IStale {
    * Whether the content canvas is to be drawn again: the surround, the game's screen and the TextDraws
    */
   readonly content: boolean;
+
+  /**
+   * @description
+   * Whether the client canvas is to be drawn again, which has what SA-MP shows over the TextDraws
+   */
+  readonly client: boolean;
 
   /**
    * @description

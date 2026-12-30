@@ -6,10 +6,11 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
+import { SCENES } from "../../src/core/consts/scene.const.ts";
 import { openPawn, openText } from "./helpers/code.helper.ts";
 import { addTextDraw } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
-import { closeSettings, openRecent, openSettings, pickFromDocumentMenu, readTabs, recordShortcut, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { closeSettings, onTab, openRecent, openSettings, pickFromMenu, readTabs, recordShortcut, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { serveSite } from "./helpers/site.helper.ts";
 
 
@@ -216,7 +217,7 @@ test.describe("the editor as an app", () => {
     page.on("requestfailed", request => failed.push(request.url()));
     await reload(page);
 
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     await expect(page.getByRole("status")).toHaveText("1 TextDraw");
     expect(await page.evaluate<boolean>("document.fonts.ready.then(() => document.fonts.check('12px \"Inter Variable\"'))")).toBe(true);
 
@@ -247,7 +248,7 @@ test.describe("the editor as an app", () => {
     await expect(page.getByRole("status")).toHaveText(/^2 TextDraws/);
     await waitUntilSaved(page);
 
-    await pickFromDocumentMenu(page, /^New project/);
+    await pickFromMenu(page, /^New project/);
     await addTextDraw(page, "Sprite");
     await renameDocument(page, "Menu");
     await waitUntilSaved(page);
@@ -264,10 +265,44 @@ test.describe("the editor as an app", () => {
     await page.keyboard.press("ControlOrMeta+j");
 
     await reload(page);
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     await expect(page.getByRole("status")).toHaveText("2 TextDraws");
     await expect(page.getByText(/network|offline/i)).toHaveCount(0);
     expect(failed).toEqual([]);
+  });
+
+  test("has a picture of San Andreas with no network once it was picked, and in the next version too", async ({ page, context }) => {
+    test.skip(SCENES.length < 2, "This version comes with no two of them");
+
+    const [first, second] = [SCENES[0]!, SCENES[1]!];
+    const pick = async (name: string): Promise<void> => {
+      await page.getByRole("group", { name: "Pictures" }).getByRole("button", { name, exact: true }).click();
+      await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
+    };
+
+    await open(page);
+    await waitForWorker(page);
+    await page.evaluate("window.__SATD__.view.getState().setBackground({ kind: 'picture', color: 255 })");
+    await pick(first.title);
+    await waitUntilSaved(page);
+    expect(await page.evaluate<Array<string>>("caches.open('satd-pictures').then(cache => cache.keys()).then(keys => keys.map(key => new URL(key.url).pathname.split('/').pop()))")).toEqual([`${first.name}.webp`]);
+
+    await site.publish("second");
+    await reload(page);
+    await expect(toast(page, "A new version of SATD is ready")).toBeVisible();
+    await page.getByRole("button", { name: "Reload", exact: true }).click();
+    await expect.poll(async () => readVersion(page)).toBe("second");
+
+    await context.setOffline(true);
+    await site.close();
+    await reload(page);
+    await pick(first.title);
+
+    // The small pictures are there, and one that was never picked is said not to be.
+    expect(await page.evaluate("[...document.querySelectorAll('[aria-label=\"Pictures\"] img')].every(image => image.naturalWidth === 192)")).toBe(true);
+    await page.getByRole("button", { name: second.title, exact: true }).click();
+    await expect(toast(page, `The picture of ${second.title} could not be loaded.`)).toBeVisible();
+    await expect(page.getByRole("button", { name: first.title, exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 
   test("has the look that was chosen before anything of it is painted, with no network too", async ({ page, context }) => {
@@ -456,10 +491,10 @@ test.describe("the editor as an app", () => {
     expect(errors).toEqual([]);
   });
 
-  test("is installed from the document menu, the about section or a shortcut of the user's own, only while the browser offers to", async ({ page }) => {
+  test("is installed from the File menu, the about section or a shortcut of the user's own, only while the browser offers to", async ({ page }) => {
     await open(page);
 
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: /^Save file as/ })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: "Install SATD" })).toHaveCount(0);
     await page.keyboard.press("Escape");
@@ -483,7 +518,7 @@ test.describe("the editor as an app", () => {
     })()`);
     await reload(page);
 
-    await pickFromDocumentMenu(page, "Install SATD");
+    await pickFromMenu(page, "Install SATD");
     await expect.poll(async () => page.evaluate<number>("window.__asked__")).toBe(1);
 
     const dialog = await openSettings(page, "About");
@@ -499,7 +534,7 @@ test.describe("the editor as an app", () => {
 
     // Once the editor is installed there is nothing left to offer, anywhere.
     await page.evaluate("window.dispatchEvent(new Event('appinstalled'))");
-    await page.getByRole("button", { name: /^Document/ }).click();
+    await page.getByRole("button", { name: "File", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: /^Save file as/ })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: "Install SATD" })).toHaveCount(0);
     await page.keyboard.press("Escape");
@@ -519,10 +554,10 @@ test.describe("the editor as an app", () => {
     const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+s")]);
 
     await download.saveAs(path);
-    await pickFromDocumentMenu(page, /^New project/);
-    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await pickFromMenu(page, /^New project/);
+    await expect(onTab(page)).toHaveText("Untitled");
     await tab(page, "Speedometer").click({ button: "middle" });
-    await expect(page.locator("[data-area=tabs]")).toHaveCount(0);
+    await expect(page.locator("[data-tab]")).toHaveCount(1);
 
     /**
      * @description
@@ -537,7 +572,7 @@ test.describe("the editor as an app", () => {
     const other = (name: string): string => JSON.stringify({ version: 1, document: { version: 1, name, textdraws: [] }, editor: {} });
 
     await launch(["speedometer.satd.json", await readFile(path, "utf8")], ["menu.satd.json", other("Menu")]);
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     await expect(page.getByRole("status")).toHaveText(/^1 TextDraw(, 1 selected)?$/);
     await expect(saveStatus(page)).toHaveText("Saved to speedometer.satd.json");
     await expect.poll(async () => readTabs(page)).toEqual(["Speedometer", "Menu"]);
@@ -545,10 +580,10 @@ test.describe("the editor as an app", () => {
     // The project now has something its file does not, which is no reason to ask as another opens beside it.
     await addTextDraw(page, "Box");
     await launch(["radar.satd.json", other("Radar")]);
-    await expect(page.getByRole("button", { name: "Document Radar" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Radar");
     expect(await readTabs(page)).toEqual(["Speedometer", "Menu", "Radar"]);
     await launch(["menu.satd.json", other("Menu")]);
-    await expect(page.getByRole("button", { name: "Document Menu" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Menu");
     expect(await readTabs(page)).toEqual(["Speedometer", "Menu", "Radar"]);
     await tab(page, "Speedometer").click();
     await expect(page.getByRole("status")).toHaveText(/^2 TextDraws/);

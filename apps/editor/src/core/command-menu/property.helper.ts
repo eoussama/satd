@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { TProperty } from "../enums/property.enum.ts";
 import type { TTextDrawEdit } from "../properties/edit.helper.ts";
+import type { TFrameKey } from "../types/frame-field.type.ts";
 import type { IMenuChoice, IMenuColor, IMenuNumbers, IMenuOption, IMenuSwitch, IMenuText, TMenuControl } from "../types/menu.type.ts";
 import type { IField, INumberField, TColorField, TToggleField } from "../types/property.type.ts";
 
@@ -11,6 +12,7 @@ import { EAlignment, isSpriteFont } from "@satd/model";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { ALIGNMENT_FIELD, CLICK_FIELD, COLOR_FIELDS, EVEN_WIDTHS_FIELD, FONT_FIELD, NUMBER_FIELDS, TEXT_FIELD, TEXTURE_FIELD, TOGGLE_FIELDS } from "../consts/fields.const.ts";
+import { FRAME_FIELDS } from "../consts/group.const.ts";
 import { VIEW_OPTIONS } from "../consts/model-view.const.ts";
 import { FONT_OPTIONS, SCOPE_OPTIONS } from "../consts/options.const.ts";
 import { SCOPE_TITLES } from "../consts/scope.const.ts";
@@ -20,6 +22,9 @@ import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { EMenuMark } from "../enums/menu-mark.enum.ts";
 import { EProperty } from "../enums/property.enum.ts";
+import { giveGroupName } from "../group/change.helper.ts";
+import { changeFrame, getFrameNumbers, readFrame, setFrame } from "../group/frame.helper.ts";
+import { getSelectedGroup, getSelectedUnits } from "../group/unit.helper.ts";
 import { setScope } from "../layers/reorder.helper.ts";
 import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
@@ -361,30 +366,125 @@ const VIEW_CONTROL: IMenuChoice = {
 
 /**
  * @description
- * The name of the selected TextDraw, which is given to one
+ * The name of the selected TextDraw or group, which is given to one
  */
 const NAME_CONTROL: IMenuText = {
-  ...toBase(EProperty.NAME, EProperty.NAME, { title: "Name", words: "rename, variable" }),
+  ...toBase(EProperty.NAME, EProperty.NAME, { title: "Name", words: "rename, variable, group name" }),
   kind: EMenuControl.TEXT,
   problem: () => {
-    const { length } = readSelected();
+    const { length } = getSelectedUnits();
 
-    return length === 0 ? NOTHING_SELECTED : length > 1 ? "A name is given to one TextDraw" : null;
+    return length === 0 ? NOTHING_SELECTED : length > 1 ? "A name is given to one TextDraw or one group" : null;
   },
-  read: () => readShared({ property: EProperty.NAME, read: textdraw => textdraw.name }),
+  read: () => {
+    const group = getSelectedGroup();
+
+    return group === null ? readShared({ property: EProperty.NAME, read: textdraw => textdraw.name }) : group.name;
+  },
   check: (name) => {
     const [textdraw] = readSelected();
 
-    return textdraw === undefined ? null : checkName(useDocumentStore.getState().history.present.state, textdraw.id, name);
+    return textdraw === undefined || getSelectedGroup() !== null ? null : checkName(useDocumentStore.getState().history.present.state, textdraw.id, name);
   },
   write: (name) => {
     const [textdraw] = readSelected();
+    const group = getSelectedGroup();
 
-    if (textdraw !== undefined) {
+    if (group !== null) {
+      giveGroupName(group.id, name);
+    }
+    else if (textdraw !== undefined) {
       giveName(textdraw.id, name);
     }
   },
 };
+
+/**
+ * @description
+ * Check if a group is among what is selected
+ *
+ * @returns True if it is, false otherwise
+ */
+function hasGroup(): boolean {
+  return useDocumentStore.getState().selectedGroups.length > 0;
+}
+
+/**
+ * @description
+ * Make the control of numbers of the frame around what is selected while a group is among that, as the properties have them
+ *
+ * @param id - What tells the control from the others
+ * @param init - What it is called, and an example of what is typed
+ * @param keys - The numbers
+ * @returns The control
+ */
+function toFrameNumbers(id: string, init: TPropertyInit & Pick<IMenuNumbers, "example">, keys: ReadonlyArray<TFrameKey>): IMenuNumbers {
+  const fields = keys.map(key => FRAME_FIELDS[key]);
+  const [first] = fields;
+
+  invariant(first, `The frame has no number for ${id}`);
+
+  const toNumbersOf = (values: ReadonlyArray<number>): Partial<Record<TFrameKey, number>> => Object.fromEntries(keys.flatMap((key, index) => values[index] === undefined ? [] : [[key, values[index]]]));
+
+  return {
+    ...toBase(EProperty.POSITION, id, init),
+    problem: () => readSelected().length === 0 ? NOTHING_SELECTED : hasGroup() ? null : "No group is selected",
+    kind: EMenuControl.NUMBERS,
+    example: init.example,
+    parts: fields.map(({ key, min }) => ({ label: key, limits: { min } })),
+    read: () => {
+      const held = readFrame();
+
+      return keys.map(key => held === null ? null : getFrameNumbers(held)[key]);
+    },
+    write: values => changeFrame(first.action, toNumbersOf(values)),
+    show: (values) => {
+      const { beginGesture, cancelGesture, updateGesture } = useDocumentStore.getState();
+
+      // The frame is found where everything is as it was, and not where the numbers before these put it.
+      cancelGesture();
+      beginGesture(first.action);
+
+      const held = readFrame();
+
+      if (held !== null) {
+        updateGesture(document => setFrame(document, held, toNumbersOf(values)));
+      }
+    },
+    trial: toDocumentTrial(first.action),
+  };
+}
+
+/**
+ * @description
+ * Take a control of the position of each TextDraw for one of the place of the frame while a group is selected: what is in it is placed as one
+ *
+ * @param each - The control of the position of each
+ * @param frame - The control of the frame
+ * @returns The control that is the one or the other
+ */
+function toPlaceControl(each: IMenuNumbers, frame: IMenuNumbers): IMenuNumbers {
+  const pick = (): IMenuNumbers => hasGroup() ? frame : each;
+
+  return {
+    ...each,
+    problem: () => pick().problem?.() ?? null,
+    read: () => pick().read(),
+    write: values => pick().write(values),
+    show: values => pick().show?.(values),
+  };
+}
+
+/**
+ * @description
+ * The controls of the frame around what is selected
+ */
+const FRAME_CONTROLS = {
+  place: toFrameNumbers("frame", { title: "Position", example: "320 240" }, ["x", "y"]),
+  x: toFrameNumbers("frame-x", { title: "Position X", example: "320" }, ["x"]),
+  y: toFrameNumbers("frame-y", { title: "Position Y", example: "240" }, ["y"]),
+  size: toFrameNumbers("frame-size", { title: "Size of the group", words: "width, height, scale the group, dimensions", example: "200 80" }, ["width", "height"]),
+} as const;
 
 /**
  * @description
@@ -443,9 +543,10 @@ export function toPropertyControls(): Readonly<Record<TProperty, ReadonlyArray<T
     }],
     [EProperty.TEXT]: [TEXT_CONTROL, TEXTURE_CONTROL],
     [EProperty.POSITION]: [
-      toNumbers(EProperty.POSITION, EProperty.POSITION, { title: "Position", words: "place, move, move to, coordinates, xy", example: "320 240" }, [["x", positionX], ["y", positionY]]),
-      toNumbers(EProperty.POSITION, "position-x", { title: positionX.title, words: "x, horizontal", rare: true, example: "320" }, [["x", positionX]]),
-      toNumbers(EProperty.POSITION, "position-y", { title: positionY.title, words: "y, vertical", rare: true, example: "240" }, [["y", positionY]]),
+      toPlaceControl(toNumbers(EProperty.POSITION, EProperty.POSITION, { title: "Position", words: "place, move, move to, coordinates, xy", example: "320 240" }, [["x", positionX], ["y", positionY]]), FRAME_CONTROLS.place),
+      toPlaceControl(toNumbers(EProperty.POSITION, "position-x", { title: positionX.title, words: "x, horizontal", rare: true, example: "320" }, [["x", positionX]]), FRAME_CONTROLS.x),
+      toPlaceControl(toNumbers(EProperty.POSITION, "position-y", { title: positionY.title, words: "y, vertical", rare: true, example: "240" }, [["y", positionY]]), FRAME_CONTROLS.y),
+      FRAME_CONTROLS.size,
     ],
     [EProperty.LETTER_SIZE]: [
       toNumbers(EProperty.LETTER_SIZE, EProperty.LETTER_SIZE, { title: "Letter size", words: "letters, font size, scale, text scale, bigger, smaller", example: "0.3 1.5" }, [["x", letterX], ["y", letterY]]),

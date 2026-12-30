@@ -413,7 +413,7 @@ describe("what is done with the projects", () => {
 
       const recovered = useProjectStore.getState().projects.find(project => project.name === "Speedometer (recovered)");
 
-      expect(toasts[1]).toMatchObject({ description: "Speedometer was opened again or changed meanwhile, and stays as it is now. What you brought back is a project of its own, Speedometer (recovered). It is under Open recent in the document menu.", type: EToastTone.ERROR });
+      expect(toasts[1]).toMatchObject({ description: "Speedometer was opened again or changed meanwhile, and stays as it is now. What you brought back is a project of its own, Speedometer (recovered). It is under Open recent in the File menu.", type: EToastTone.ERROR });
       expect(kept("one")?.count).toBe(5);
       expect(recovered?.count).toBe(2);
       expect((await readPicture(recovered?.id ?? ""))[1]).toEqual(PICTURE);

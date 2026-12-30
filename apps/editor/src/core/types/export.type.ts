@@ -8,7 +8,7 @@ import type { IPawnExportOptions, IPawnHome, TPawnArgument, TPawnProperty } from
  * How a project is written as Pawn code: every option the pawn package has for a whole script,
  * and what is done with what was read of code that was imported
  */
-export interface IPawnSettings extends Omit<IPawnExportOptions, "design" | "explicit" | "homes" | "verbatim"> {
+export interface IPawnSettings extends Omit<IPawnExportOptions, "design" | "explicit" | "groups" | "homes" | "verbatim"> {
 
   /**
    * @description
@@ -86,6 +86,12 @@ export interface IPictureSettings {
    * Whether the picture has what the project shows behind the TextDraws. It is see-through there otherwise.
    */
   readonly background: boolean;
+
+  /**
+   * @description
+   * Whether the picture has what shows over the canvas of the HUD of the game and of SA-MP
+   */
+  readonly hud: boolean;
 }
 
 /**

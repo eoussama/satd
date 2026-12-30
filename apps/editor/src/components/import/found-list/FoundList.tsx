@@ -38,6 +38,7 @@ function FoundList(props: IFoundListProps): JSX.Element {
           <li key={textdraw.id} className="absolute inset-x-0" style={{ top: (window.start + offset) * FOUND_ROW_HEIGHT, height: FOUND_ROW_HEIGHT }}>
             <button
               type="button"
+              tabIndex={0}
               title={`${KINDS[kind].title}, ${SCOPE_TITLES[textdraw.scope].toLowerCase()}`}
               aria-current={textdraw.id === picked || undefined}
               className="flex size-full items-center gap-2 px-3 text-left text-xs transition-colors hover:bg-muted focus-frame [--frame-offset:-2px] aria-[current]:bg-selected aria-[current]:shadow-[inset_2px_0_0_var(--primary)] aria-[current]:hover:bg-accent"

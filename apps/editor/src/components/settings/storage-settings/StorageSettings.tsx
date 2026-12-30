@@ -23,7 +23,7 @@ import SettingRow from "../setting-row/SettingRow.tsx";
  * and two ways to make room, which are to let go of what no project uses anymore, and of the models of the game,
  * which the user's folder has. What no project uses goes by itself in time, so that button is only there while something is left.
  *
- * Under it is how long the browser keeps it: until the user clears it, or only until it runs short of room,
+ * Under it is how long the browser keeps it: until the user clears it, or only while it has room, and Safari while it is used,
  * with the button that asks it to keep it for good. A browser that does not agree says so by what is then said here.
  * While the storage is full that is said first, with what to do about it, and the group is brought into view once it shows what is kept.
  *
@@ -119,7 +119,7 @@ function StorageSettings(): JSX.Element {
           label="Not kept for good"
           hint={isRefused
             ? "This browser did not agree to keep it. Some agree once SATD is installed as an app, or was used for a while. Until then, save what matters to files."
-            : "This browser may clear all of it by itself when it runs short of room, your projects too. Ask it not to, and save what matters to files."}
+            : "This browser may clear all of it by itself, your projects too: when it runs short of room, and Safari when SATD was not used for a week. Ask it not to, and save what matters to files."}
         >
           <Button variant="outline" className="w-28" aria-label="Ask the browser to keep it for good" disabled={isBusy} onClick={() => run(async () => setIsRefused(!await askPersistence()))}>Keep for good</Button>
         </SettingRow>

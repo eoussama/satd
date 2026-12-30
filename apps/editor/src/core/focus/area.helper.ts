@@ -8,7 +8,7 @@ import { isReachable, listStops } from "./stops.helper.ts";
 
 /**
  * @description
- * The parts of the editor, marked with `data-area`: the top bar, the panels, the canvas, the status bar and the toasts.
+ * The parts of the editor, marked with `data-area`: the top bar, the panels, the bar over the stage, the toolbox, the canvas, the status bar and the toasts.
  * A dialog that stands over them is the one part there is beside the toasts.
  */
 const AREAS = "[data-area]";

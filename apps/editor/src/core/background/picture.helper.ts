@@ -1,8 +1,9 @@
 import type { TNullable, TResult } from "@eoussama/core";
 
 import type { TBackground } from "../enums/background.enum.ts";
-import type { IBackdropPicture } from "../types/background.type.ts";
+import type { IBackdropPicture, IBackground } from "../types/background.type.ts";
 import type { IPictureRecord } from "../types/picture.type.ts";
+import type { IScene } from "../types/scene.type.ts";
 
 import { tryCatch } from "@eoussama/core";
 import { usePictureStore } from "../../state/picture.state.ts";
@@ -15,8 +16,9 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { deletePicture, readPicture, writePicture } from "../storage/pictures.helper.ts";
-import { changeWork } from "../tabs/work.helper.ts";
+import { changeWork, findAnyWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
+import { findScene, readScene, withPicture } from "./scene.helper.ts";
 
 
 
@@ -60,19 +62,61 @@ async function decodePicture(record: IPictureRecord): Promise<TResult<Error, IBa
 
 /**
  * @description
- * Read the picture the browser keeps for a project and show it, as the project is opened.
- * A project with no picture shows none. A picture that arrives after another project was gone to is kept with the tab of the one it is of.
+ * How many times a picture was picked or chosen, which tells the last one that was from those before
+ */
+let turn = 0;
+
+/**
+ * @description
+ * Get the picture a project is laid over: the one of San Andreas it names, or the one of the user's own the browser keeps for it
+ *
+ * @param id - The id of the project
+ * @param scene - The name of the picture of San Andreas, or null for the user's own
+ * @returns A promise that settles with the picture, or with null when there is none or it could not be had
+ */
+async function findPicture(id: string, scene: TNullable<string>): Promise<TNullable<IBackdropPicture>> {
+  if (scene !== null) {
+    const found = findScene(scene);
+    const [, picture] = found === null ? [null, null] : await readScene(found);
+
+    return picture;
+  }
+
+  const [, record] = await readPicture(id);
+  const [, picture] = record === null ? [null, null] : await decodePicture(record);
+
+  return picture;
+}
+
+/**
+ * @description
+ * Get the picture of a project and show it, as the project is opened: the one of San Andreas it names, or the user's own the browser keeps for it.
+ * A project with no picture shows none, and one of San Andreas is not fetched for a project that only keeps its name while it shows something else.
+ * A picture that arrives after another project was gone to is kept with the tab of the one it is of, and one that arrives after another was picked
+ * is let go of: whoever goes back to a tab that has none for its project asks for it again.
  *
  * @param id - The id of the project that is being opened
  * @returns A promise that settles once the picture shows, or the project is known to have none
  */
 export async function loadPicture(id: string): Promise<void> {
-  if (useProjectStore.getState().id === id) {
+  const isShown = useProjectStore.getState().id === id;
+  const background = isShown ? useViewStore.getState().background : findAnyWork(id)?.view.background;
+  const scene = background?.scene ?? null;
+  const before = turn;
+
+  if (isShown) {
     usePictureStore.getState().show(null);
   }
 
-  const [, record] = await readPicture(id);
-  const [, picture] = record === null ? [null, null] : await decodePicture(record);
+  if (scene !== null && background?.kind !== EBackground.PICTURE) {
+    return;
+  }
+
+  const picture = await findPicture(id, scene);
+
+  if (turn !== before) {
+    return;
+  }
 
   if (useProjectStore.getState().id === id) {
     usePictureStore.getState().show(picture);
@@ -94,6 +138,85 @@ export function showBackground(kind: TBackground): void {
 
   if (kind === EBackground.PICTURE && usePictureStore.getState().picture === null) {
     void loadPicture(useProjectStore.getState().id);
+  }
+}
+
+/**
+ * @description
+ * Read what lies behind the TextDraws of a project, whether its tab is on or not
+ *
+ * @param id - The id of the project
+ * @returns What lies there, or null for a project the window has nothing of
+ */
+function readBackground(id: string): TNullable<IBackground> {
+  return useProjectStore.getState().id === id ? useViewStore.getState().background : findAnyWork(id)?.view.background ?? null;
+}
+
+/**
+ * @description
+ * Lay the project being edited over a picture, once it is there: until then what lay behind the TextDraws stays.
+ * Whoever picks several one after the other sees the last, and so does who picks a color or black while a picture is on its way.
+ *
+ * @param scene - The name of the picture of San Andreas, or null for the user's own
+ * @param picture - Gets the picture
+ * @returns A promise that settles with false when there is no picture to show, and with true when it shows,
+ * is with the tab of the project once another was gone to, or gave way to what was picked after it
+ */
+async function layOver(scene: TNullable<string>, picture: () => Promise<TNullable<IBackdropPicture>>): Promise<boolean> {
+  const { id } = useProjectStore.getState();
+  const mine = ++turn;
+  const asked = readBackground(id);
+  const found = await picture();
+  const now = readBackground(id);
+
+  // Another picture was picked meanwhile, or no picture at all, and nobody waits for this one anymore.
+  if (mine !== turn || (now !== asked && now?.kind !== EBackground.PICTURE)) {
+    return true;
+  }
+
+  if (found === null) {
+    return false;
+  }
+
+  // One the browser is still asked for on behalf of the project comes too late from now on.
+  turn++;
+
+  if (useProjectStore.getState().id === id) {
+    usePictureStore.getState().show(found);
+    useViewStore.getState().setBackground(withPicture(useViewStore.getState().background, scene));
+  }
+  else {
+    changeWork(id, work => ({ ...work, picture: found, view: { ...work.view, background: withPicture(work.view.background, scene) } }));
+  }
+
+  return true;
+}
+
+/**
+ * @description
+ * Lay the project over a picture of San Andreas, which is fetched the first time it is picked. One that cannot be had is said, with the way to try again.
+ *
+ * @param scene - The picture
+ * @returns A promise that settles once the picture shows, or was said not to be had
+ */
+export async function showScene(scene: IScene): Promise<void> {
+  if (!await layOver(scene.name, async () => findPicture("", scene.name))) {
+    notify(`The picture of ${scene.title} could not be loaded. Look at your connection and try again.`, { tone: EToastTone.ERROR, action: { label: "Try again", run: () => void showScene(scene) } });
+  }
+}
+
+/**
+ * @description
+ * Lay the project over the picture of the user's own the browser keeps for it, as after one of San Andreas.
+ * One it no longer has, or cannot read, is said, with the way to choose another.
+ *
+ * @returns A promise that settles once the picture shows, or was said not to be had
+ */
+export async function showOwnPicture(): Promise<void> {
+  const { id } = useProjectStore.getState();
+
+  if (!await layOver(null, async () => findPicture(id, null))) {
+    notify("This browser no longer has your picture for this project.", { tone: EToastTone.ERROR, action: { label: "Choose a picture", run: () => void choosePicture() } });
   }
 }
 
@@ -122,6 +245,9 @@ export function isPictureFile(file: File): boolean {
 async function layPicture(file: File): Promise<boolean> {
   const { id } = useProjectStore.getState();
 
+  // One of San Andreas that is still on its way gives way to this one.
+  turn++;
+
   if (file.size > PICTURE_MAX_BYTES) {
     notify(`${file.name} is too large. A picture can have ${PICTURE_MAX_BYTES / 1024 / 1024} MB at most.`, { tone: EToastTone.ERROR });
 
@@ -143,13 +269,13 @@ async function layPicture(file: File): Promise<boolean> {
   const [unkept] = await writePicture(id, record);
 
   if (useProjectStore.getState().id !== id) {
-    changeWork(id, work => ({ ...work, picture, view: { ...work.view, background: { ...work.view.background, kind: EBackground.PICTURE } } }));
+    changeWork(id, work => ({ ...work, picture, view: { ...work.view, background: withPicture(work.view.background, null) } }));
 
     return false;
   }
 
   usePictureStore.getState().show(picture);
-  useViewStore.getState().setBackground({ ...useViewStore.getState().background, kind: EBackground.PICTURE });
+  useViewStore.getState().setBackground(withPicture(useViewStore.getState().background, null));
 
   if (unkept !== null) {
     notify(`The picture is behind the TextDraws, but this browser could not keep it with the project, and it is gone once the project is left. ${unkept.message}`, { tone: EToastTone.ERROR });

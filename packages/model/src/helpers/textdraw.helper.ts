@@ -84,6 +84,7 @@ export function createTextDraw(init: TTextDrawInit): ITextDraw {
   return {
     id: init.id,
     name: init.name,
+    group: init.group ?? DEFAULT_TEXTDRAW.group,
     scope: init.scope ?? DEFAULT_TEXTDRAW.scope,
     text: init.text ?? DEFAULT_TEXTDRAW.text,
     position: toFloatVector2(init.position ?? DEFAULT_TEXTDRAW.position),

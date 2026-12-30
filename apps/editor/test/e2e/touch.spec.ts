@@ -2,9 +2,9 @@ import type { CDPSession, Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
-import { addTextDraw, canvasToWindow, property, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasToWindow, property, readSelection, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { readGuides, rulerToWindow } from "./helpers/guide.helper.ts";
-import { openEditor, pickFromDocumentMenu, readTabs, renameDocument, tab } from "./helpers/project.helper.ts";
+import { onTab, openEditor, pickFromMenu, readTabs, renameDocument, tab } from "./helpers/project.helper.ts";
 import { readCamera, toWorld } from "./helpers/stores.helper.ts";
 
 
@@ -122,8 +122,8 @@ test.describe("the canvas under fingers", () => {
 
     expect(await readCamera(page)).toEqual(before);
 
-    await page.getByRole("button", { name: "Hand tool" }).tap();
-    await expect(page.getByRole("button", { name: "Hand tool" })).toHaveAttribute("aria-pressed", "true");
+    await tool(page, "Hand").tap();
+    await expect(tool(page, "Hand")).toHaveAttribute("aria-pressed", "true");
 
     await slide(page, session, [{ x: 600, y: 300, id: 0 }], [{ x: 660, y: 340, id: 0 }]);
 
@@ -194,7 +194,7 @@ test.describe("the tabs under a finger", () => {
 
     for (const name of ["First", "Second", "Third"]) {
       if (name !== "First") {
-        await pickFromDocumentMenu(page, /^New project/);
+        await pickFromMenu(page, /^New project/);
       }
 
       await addTextDraw(page, "Text");
@@ -202,19 +202,19 @@ test.describe("the tabs under a finger", () => {
     }
 
     await tab(page, "First").tap();
-    await expect(page.getByRole("button", { name: "Document First" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("First");
 
     const session = await openTouch(page);
     const { x, y } = (await tab(page, "Second").boundingBox())!;
 
     await slide(page, session, [{ x: x + 90, y: y + 16, id: 0 }], [{ x: x + 20, y: y + 16, id: 0 }]);
-    await expect(page.getByRole("button", { name: "Document First" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("First");
 
     await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x + 40, y: y + 16 }] });
     await expect(page.getByRole("menu")).toBeVisible();
     await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await expect(page.locator("[data-tab][aria-selected=true]")).toHaveText("Second");
-    await page.getByRole("menuitem", { name: /^Close project/ }).tap();
+    await page.getByRole("menuitem", { name: /^Close(?! all)/ }).tap();
     await expect.poll(async () => readTabs(page)).toEqual(["First", "Third"]);
   });
 });

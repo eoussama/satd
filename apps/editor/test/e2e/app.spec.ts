@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { renameDocument } from "./helpers/project.helper.ts";
+import { onTab } from "./helpers/project.helper.ts";
 
 
 
@@ -15,7 +15,7 @@ test.describe("the editor", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("SATD");
   });
 
-  test("opens with its frame: the top bar, both panels around the stage, and the status bar", async ({ page }) => {
+  test("opens with its frame: the top bar, both panels around the stage and its toolbox, and the status bar", async ({ page }) => {
     const layers = page.getByRole("complementary", { name: "Layers" });
     const properties = page.getByRole("complementary", { name: "Properties" });
     const stage = page.getByRole("main");
@@ -31,14 +31,15 @@ test.describe("the editor", () => {
 
     expect(left!.x).toBe(0);
     expect(left!.width).toBe(264);
-    expect(middle!.x).toBe(264);
+    // The toolbox stands between them.
+    expect(middle!.x).toBe(264 + 44);
     expect(right!.x).toBe(middle!.x + middle!.width);
     expect(right!.width).toBe(264);
     expect(right!.x + right!.width).toBe(page.viewportSize()!.width);
   });
 
   test("opens with an empty document that has a name, and nothing to undo", async ({ page }) => {
-    await expect(page.getByRole("button", { name: "Document Untitled" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Untitled");
     await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Redo" })).toBeDisabled();
   });
@@ -57,8 +58,6 @@ test.describe("the editor", () => {
   });
 
   test("keeps every control of the top bar apart in a window zoomed to twice its size, and each under its name", async ({ page }) => {
-    // The name of the project is what gives way when there is no room for all of it.
-    await renameDocument(page, "The panels of every player");
     await page.setViewportSize({ width: 720, height: 450 });
 
     const banner = page.getByRole("banner");
@@ -69,15 +68,14 @@ test.describe("the editor", () => {
       return { left, right };
     }));
 
-    expect(boxes.length).toBeGreaterThan(8);
+    expect(boxes).toHaveLength(9);
 
-    // The zoom field and the button of its menu share the one border between them, a pixel wide.
     for (const [index, box] of boxes.entries()) {
-      expect(box.left).toBeGreaterThanOrEqual(index === 0 ? 0 : boxes[index - 1]!.right - 1);
+      expect(box.left).toBeGreaterThanOrEqual(index === 0 ? 0 : boxes[index - 1]!.right);
       expect(box.right).toBeLessThanOrEqual(720);
     }
 
-    await expect(banner.getByRole("button", { name: "New", exact: true })).toBeVisible();
+    await expect(banner.getByRole("button", { name: "Search or do anything" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("SATD");
   });
 
@@ -86,7 +84,7 @@ test.describe("the editor", () => {
 
     await expect(page.getByText(/^Undo(Ctrl\+Z|⌘Z)$/)).toBeVisible();
 
-    await page.getByRole("banner").getByRole("button", { name: "Toggle layers panel" }).hover();
+    await page.getByRole("button", { name: "Toggle layers panel" }).hover();
 
     await expect(page.getByText(/^Toggle layers panel(Ctrl\+Shift\+1|⇧⌘1)$/)).toBeVisible();
   });
@@ -94,43 +92,9 @@ test.describe("the editor", () => {
   test("reaches every control of the top bar with the keyboard, in order", async ({ page }) => {
     const banner = page.getByRole("banner");
 
-    await page.keyboard.press("Tab");
-    await expect(banner.getByRole("button", { name: "Document Untitled" })).toBeFocused();
-
-    await page.keyboard.press("Tab");
-    await expect(banner.getByRole("button", { name: "Undo" })).toBeFocused();
-
-    await page.keyboard.press("Tab");
-    await expect(banner.getByRole("button", { name: "Redo" })).toBeFocused();
-
-    await page.keyboard.press("Tab");
-    await expect(banner.getByRole("button", { name: "Edit" })).toBeFocused();
-
-    await page.keyboard.press("Tab");
-    await expect(banner.getByRole("button", { name: "Hand tool" })).toBeFocused();
-
-    await page.keyboard.press("Tab");
-    await expect(banner.getByRole("button", { name: "New", exact: true })).toBeFocused();
-
-    await page.keyboard.press("Tab");
-    await expect(banner.getByRole("button", { name: "Search" })).toBeFocused();
-
-    await page.keyboard.press("Tab");
-    await expect(banner.getByRole("button", { name: "View" })).toBeFocused();
-
-    await page.keyboard.press("Tab");
-    await expect(banner.getByRole("button", { name: /^Target screen/ })).toBeFocused();
-
-    await page.keyboard.press("Tab");
-    await expect(banner.getByRole("textbox", { name: "Zoom" })).toBeFocused();
-
-    await page.keyboard.press("Tab");
-    await expect(banner.getByRole("button", { name: "Zoom menu" })).toBeFocused();
-
-    await page.keyboard.press("Tab");
-    await expect(banner.getByRole("button", { name: "Toggle layers panel" })).toBeFocused();
-
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("complementary", { name: "Layers" })).toBeHidden();
+    for (const name of ["File", "Edit", "View", "Undo", "Redo", "Search or do anything", "Preview", "Export", "Settings"]) {
+      await page.keyboard.press("Tab");
+      await expect(banner.getByRole("button", { name, exact: true })).toBeFocused();
+    }
   });
 });

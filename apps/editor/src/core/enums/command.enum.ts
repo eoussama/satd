@@ -31,6 +31,24 @@ export const ECommand = {
 
   /**
    * @description
+   * Close the tabs before the one that is on
+   */
+  CLOSE_LEFT: "file.close-left",
+
+  /**
+   * @description
+   * Close the tabs behind the one that is on
+   */
+  CLOSE_RIGHT: "file.close-right",
+
+  /**
+   * @description
+   * Close the tabs that lose nothing by it
+   */
+  CLOSE_SAVED: "file.close-saved",
+
+  /**
+   * @description
    * Open the project again whose tab was closed last
    */
   REOPEN_PROJECT: "file.reopen",
@@ -151,6 +169,18 @@ export const ECommand = {
 
   /**
    * @description
+   * Select what is right in the selected groups
+   */
+  SELECT_INSIDE: "edit.select-inside",
+
+  /**
+   * @description
+   * Select the group around what is selected
+   */
+  SELECT_AROUND: "edit.select-around",
+
+  /**
+   * @description
    * Search the list of layers
    */
   FIND_LAYER: "edit.find-layer",
@@ -187,9 +217,21 @@ export const ECommand = {
 
   /**
    * @description
-   * Rename the selected TextDraw, in the list of layers
+   * Rename the selected TextDraw or group, in the list of layers
    */
   RENAME: "edit.rename",
+
+  /**
+   * @description
+   * Hold what is selected together in a group
+   */
+  GROUP: "edit.group",
+
+  /**
+   * @description
+   * Take the selected groups apart
+   */
+  UNGROUP: "edit.ungroup",
 
   /**
    * @description
@@ -601,6 +643,66 @@ export const ECommand = {
 
   /**
    * @description
+   * Show or hide the map of the game over the screen
+   */
+  TOGGLE_HUD_MAP: "view.toggle-hud-map",
+
+  /**
+   * @description
+   * Show or hide the bars of the health and the armour
+   */
+  TOGGLE_HUD_HEALTH: "view.toggle-hud-health",
+
+  /**
+   * @description
+   * Show or hide the money
+   */
+  TOGGLE_HUD_MONEY: "view.toggle-hud-money",
+
+  /**
+   * @description
+   * Show or hide the weapon in hand and its ammunition
+   */
+  TOGGLE_HUD_WEAPON: "view.toggle-hud-weapon",
+
+  /**
+   * @description
+   * Show or hide the clock
+   */
+  TOGGLE_HUD_CLOCK: "view.toggle-hud-clock",
+
+  /**
+   * @description
+   * Show or hide the wanted stars
+   */
+  TOGGLE_HUD_STARS: "view.toggle-hud-stars",
+
+  /**
+   * @description
+   * Show or hide the chat of SA-MP
+   */
+  TOGGLE_HUD_CHAT: "view.toggle-hud-chat",
+
+  /**
+   * @description
+   * Show or hide the list of kills of SA-MP
+   */
+  TOGGLE_HUD_KILLS: "view.toggle-hud-kills",
+
+  /**
+   * @description
+   * Show everything the game and SA-MP show over the screen
+   */
+  SHOW_HUD: "view.show-hud",
+
+  /**
+   * @description
+   * Hide everything the game and SA-MP show over the screen
+   */
+  HIDE_HUD: "view.hide-hud",
+
+  /**
+   * @description
    * Switch the stage between the game view and the outline view
    */
   TOGGLE_OUTLINE: "view.toggle-outline",
@@ -682,6 +784,12 @@ export const ECommand = {
    * Put the tab that is on after the one at its right
    */
   MOVE_TAB_RIGHT: "view.move-tab-right",
+
+  /**
+   * @description
+   * Pin the tab that is on, or unpin it
+   */
+  PIN_TAB: "view.pin-tab",
 
   /**
    * @description

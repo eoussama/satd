@@ -25,28 +25,30 @@ Version 0.1.0 is a rewrite. The concept it replaces, from when the project was c
 
 ## What it does
 
-- **A canvas** to pan and zoom without end, with the game's screen on it at any resolution. Texts, boxes, sprites and model previews are drawn, moved, resized, aligned and spread on it, one or thousands at once, and catch on each other, on a grid, on the edges of the screen and on guides you drag out of the rulers.
+- **A canvas** to pan and zoom without end, with the game's screen on it at any resolution. Texts, boxes, sprites and model previews are drawn on it or dragged onto it from the toolbox, moved, resized, aligned and spread, one or thousands at once, and catch on each other, on a grid, on the edges of the screen and on guides you drag out of the rulers.
+- **Groups.** Ctrl+G, or ⌘G on a Mac, holds TextDraws together, and groups in groups. A group is moved, resized, aligned, copied, locked and hidden as one, is gone into with a double click, and folds up in the layers. The game knows of none: the code is the same, with the name of the group in a comment over it.
 - **The game's own drawing.** Lines break, letters stand and colors blend by the rules of the game, which are [written down](docs/rendering.md) and checked against its code and against pictures of it.
-- **A preview as in the game.** Ctrl+Enter, or ⌘Enter on a Mac, shows the screen as a player sees it over the whole window. What can be clicked takes the hover color under the pointer, where the game tests it, and a click says what the script is told.
+- **A preview as in the game.** The Preview button, Ctrl+Enter, or ⌘Enter on a Mac, shows the screen as a player sees it over the whole window. What can be clicked takes the hover color under the pointer, where the game tests it, and a click says what the script is told.
+- **What else is on the screen.** The HUD of the game, its map, and the chat and the list of kills of SA-MP show under and over the TextDraws where a player has them, on the canvas and in the preview, on every shape of screen, each turned on by itself. Pictures of San Andreas lie behind them, or one of your own.
 - **Every property** a TextDraw has on either server, with pickers for the models, by name and with their pictures, the sprites and the vehicle colors.
 - **Pawn code** for SA-MP and for open.mp, live beside the canvas, copied, or downloaded as a script. The code of an existing script is read back, with what it computes kept as it was written, and goes out again under the script's own variables.
-- **Text.** A screen can be [written as text](docs/dsl.md) beside the canvas, and each follows the other. A [guide](docs/ai.md), which the panel of the text copies, has an AI chat write screens in it, and its answer is pasted back as it is.
+- **Text.** A screen can be [written as text](docs/dsl.md) beside the canvas, and each follows the other. A [guide](docs/ai.md), which the Export menu copies, has an AI chat write screens in it, and its answer is pasted back as it is.
 - **One search for everything.** Ctrl+K, or ⌘K on a Mac, finds whatever the editor does and sets by typing what it is called, and does it from there. Ctrl+F, or ⌘F, finds a layer by its name, by what it says, or by what it is.
 - **What would go wrong**, said while you work: a text the client refuses, a limit of the server, a name that does not compile.
-- **Projects** kept in the browser and saved to files, several of them open at once on tabs of their own, pictures of a screen, shortcuts of your own, a dark look and a light one. It can be installed as an app, and once opened it works with no network.
+- **Projects** kept in the browser and saved to files, several of them open at once on tabs of their own, which can be pinned, pictures of a screen, shortcuts of your own, a dark look and a light one. Once opened it works with no network, and it can be installed as an app where the browser offers to, as Chrome, Edge and Safari do.
 
 ![The text of the same shop beside the canvas, with the lines of the selected TextDraw marked](assets/text.png)
 
 ## The game's files
 
-SATD ships nothing of the game's. The pictures here show it with the game's files picked. Until it knows your copy of the game it draws in outline, with letters that are not the game's.
+SATD ships no file of the game. The pictures here show it with the game's files picked. Until it knows your copy of the game it draws in outline, with letters that are not the game's.
 
 To see a screen as players do, open the settings, pick **Game files**, and give it the folder GTA San Andreas is installed in, or drop that folder on the window. It reads the fonts, the sprites and the models from there, in the browser. The [reference on the game files](docs/assets.md) says which files those are.
 
 ## What it never does
 
 - It sends nothing anywhere. There is no server behind it, no account and no tracking: your projects, your settings and what it reads of the game stay in your browser.
-- It ships no file made by Rockstar Games, whole or in part, and fetches none.
+- It ships no file made by Rockstar Games, whole or in part, and fetches none: no font, no sprite and no model. Five pictures of the game that others took come with it as backgrounds. They are in [a folder of their own](apps/editor/public/backgrounds), which says whose they are.
 - It changes nothing in the folder of your game, and needs no plugin on your server.
 
 ## Packages
@@ -59,6 +61,7 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 | [`@satd/fonts`](packages/fonts)       | The game's two font sheets as data: the glyph a byte draws in each font, how wide it is, and where it is on the sheet                                                     |
 | [`@satd/layout`](packages/layout)     | Where the game puts a TextDraw on a screen, and in what order it paints a screen of them: lines, glyphs, boxes, click areas and the display list, by the game's own rules |
 | [`@satd/raster`](packages/raster)     | What the game puts on the screen, pixel for pixel: a display list painted into an image by the rules of its Direct3D 9 pass                                               |
+| [`@satd/hud`](packages/hud)           | What the game and SA-MP show over a screen besides the TextDraws: the bars, the map, the money, the chat and the rest, where each is and painted                          |
 | [`@satd/renderer`](packages/renderer) | What the editor draws with: a display list painted on the graphics card to the pixels the game shows, again where it changed, and shown on the canvas through a camera    |
 | [`@satd/pawn`](packages/pawn)         | From a TextDraw to the Pawn code that makes it, for SA-MP and open.mp, and back                                                                                           |
 | [`@satd/assets`](packages/assets)     | The game's own files, read from their bytes: the texture dictionaries that hold its fonts and sprites                                                                     |
@@ -117,4 +120,4 @@ SATD is free and open source. If you find it useful, you can [support its develo
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details. The work of others that is in the editor, and the licenses it is under, are listed in the editor itself, in the about section of the settings.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details. The five backgrounds in [`apps/editor/public/backgrounds`](apps/editor/public/backgrounds) are not under it: they show GTA San Andreas, which belongs to Rockstar Games and Take-Two Interactive, and are there for non-commercial use. SATD has nothing to do with either company. The work of others that is in the editor, and the licenses it is under, are listed in the editor itself, in the about section of the settings.

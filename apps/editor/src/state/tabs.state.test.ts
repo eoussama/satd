@@ -15,14 +15,14 @@ import { useTabsStore } from "./tabs.state.ts";
  * @returns The tab
  */
 function createTab(id: string): ITab {
-  return { id, name: id, work: null, isBehind: false, isAway: false, isNew: false };
+  return { id, name: id, work: null, isBehind: false, isAway: false, isNew: false, isPinned: false };
 }
 
 describe("the tabs store", () => {
   it("should start with the project the editor starts with, and none that was closed", () => {
     const { closed, going, renaming, tabs } = useTabsStore.getState();
 
-    expect(tabs).toEqual([{ id: useProjectStore.getState().id, name: "Untitled", work: null, isBehind: false, isAway: false, isNew: true }]);
+    expect(tabs).toEqual([{ id: useProjectStore.getState().id, name: "Untitled", work: null, isBehind: false, isAway: false, isNew: true, isPinned: false }]);
     expect(closed).toEqual([]);
     expect(going).toBeNull();
     expect(renaming).toBe(false);

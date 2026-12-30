@@ -140,7 +140,7 @@ describe("the custom models of a project", () => {
       const { tabs } = useTabsStore.getState();
 
       takeCustom.mockImplementation(async () => {
-        useTabsStore.getState().arrange([{ id, name: "Hud", work: takeWork(), isAway: false, isBehind: false, isNew: false }]);
+        useTabsStore.getState().arrange([{ id, name: "Hud", work: takeWork(), isAway: false, isBehind: false, isNew: false, isPinned: false }]);
         useProjectStore.getState().open("another");
 
         return { entry: CHAIR, problems: [] };

@@ -56,6 +56,41 @@ describe("useShortcuts", () => {
     expect(count()).toBe(0);
   });
 
+  it("should keep the browser from opening its menus as Alt is let go of after a drag, for as long as the editor is there", () => {
+    const { unmount } = renderHook(() => useShortcuts());
+    const drag = (): void => {
+      fireEvent.pointerDown(document.body, { altKey: true });
+      fireEvent.pointerUp(document.body, { altKey: true });
+    };
+
+    drag();
+
+    // What the page keeps from the browser comes back as false.
+    expect(fireEvent.keyUp(document.body, { key: "Alt" })).toBe(false);
+
+    unmount();
+    drag();
+
+    expect(fireEvent.keyUp(document.body, { key: "Alt" })).toBe(true);
+  });
+
+  it("should run a command on a switch before the switch hears of the key and presses itself, once and never twice", () => {
+    renderHook(() => useShortcuts());
+    addNewTextDraw(ETextDrawKind.TEXT);
+    addNewTextDraw(ETextDrawKind.TEXT);
+
+    const toggle = document.body.appendChild(document.createElement("span"));
+    const heard: Array<boolean> = [];
+
+    toggle.role = "switch";
+    toggle.addEventListener("keydown", event => heard.push(event.defaultPrevented));
+    fireEvent.keyDown(toggle, { key: "z", code: "KeyZ", ctrlKey: true });
+    fireEvent.keyDown(toggle, { key: "F9", code: "F9" });
+
+    expect(heard).toEqual([true, false]);
+    expect(count()).toBe(1);
+  });
+
   it("should run no command while the editor asks a question", () => {
     renderHook(() => useShortcuts());
     addNewTextDraw(ETextDrawKind.TEXT);
@@ -78,7 +113,7 @@ describe("useShortcuts", () => {
     renderHook(() => useShortcuts());
 
     expect(fireEvent.keyDown(document.body, { key: "d", code: "KeyD", ctrlKey: true })).toBe(false);
-    expect(fireEvent.keyDown(document.body, { key: "q", code: "KeyQ" })).toBe(true);
+    expect(fireEvent.keyDown(document.body, { key: "q", code: "KeyQ", ctrlKey: true })).toBe(true);
   });
 
   it("should not run a command while the user types in a field", () => {

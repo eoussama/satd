@@ -1,4 +1,4 @@
-import type { ITextDraw } from "@satd/model";
+import type { IMemberKey } from "@satd/model";
 
 
 
@@ -10,7 +10,13 @@ export interface INamePropertyProps {
 
   /**
    * @description
-   * The selected TextDraw, which is renamed in the field. A name is given to one.
+   * The selected TextDraw or group, which is renamed in the field. A name is given to one.
    */
-  textdraw: ITextDraw;
+  unit: IMemberKey;
+
+  /**
+   * @description
+   * The name it has
+   */
+  name: string;
 }

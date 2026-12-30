@@ -21,7 +21,7 @@ export const useTabsStore = create<ITabsState>((set, get) => ({
    * @description
    * The projects that are open, from the first tab to the last
    */
-  tabs: [{ id: useProjectStore.getState().id, name: DEFAULT_DOCUMENT_NAME, work: null, isBehind: false, isAway: false, isNew: true }],
+  tabs: [{ id: useProjectStore.getState().id, name: DEFAULT_DOCUMENT_NAME, work: null, isBehind: false, isAway: false, isNew: true, isPinned: false }],
 
   /**
    * @description

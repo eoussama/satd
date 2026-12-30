@@ -24,4 +24,21 @@ describe("the switch of the preview", () => {
 
     expect(onChange).toHaveBeenCalledTimes(2);
   });
+
+  it("should be pressed with Enter, and leave Enter with Control or Command to the shortcut that closes the preview", () => {
+    const onChange = vi.fn();
+
+    render(<TooltipProvider><PlaySwitch label="Selecting" hint="As after SelectTextDraw" checked onChange={onChange} /></TooltipProvider>);
+
+    const control = screen.getByRole("switch", { name: "Selecting" });
+
+    fireEvent.keyDown(control, { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(control, { key: "Enter", metaKey: true });
+
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(control, { key: "Enter" });
+
+    expect(onChange).toHaveBeenCalledOnce();
+  });
 });

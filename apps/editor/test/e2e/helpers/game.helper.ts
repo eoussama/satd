@@ -19,7 +19,7 @@ import { openSettings } from "./project.helper.ts";
  * What the end-to-end tests need of a game: a folder of game files made here from nothing, and the way to hand it
  * to the editor like a user. The files are written by the builders the unit tests use (src/test/game.ts):
  * made-up widths and made-up pictures in the formats the game reads. Nothing of the game's own is in them,
- * or anywhere in the repository.
+ * and no file of the game is anywhere in the repository.
  */
 
 /**
@@ -161,7 +161,8 @@ export async function playGame(page: Page, folder: string): Promise<void> {
 
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
-  await page.locator("[data-slot=toast]").getByLabel("Dismiss").click();
+  // It goes by itself after a while, which on a busy machine can be as the button is about to be pressed.
+  await page.locator("[data-slot=toast]").getByLabel("Dismiss").click({ timeout: 10_000 }).catch(() => {});
   await expect(page.locator("[data-slot=toast]")).toHaveCount(0);
   await expect(viewStatus(page)).toHaveText(/^Game/);
 }

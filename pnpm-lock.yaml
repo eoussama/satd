@@ -257,6 +257,9 @@ importers:
       '@satd/history':
         specifier: workspace:*
         version: link:../../packages/history
+      '@satd/hud':
+        specifier: workspace:*
+        version: link:../../packages/hud
       '@satd/keymap':
         specifier: workspace:*
         version: link:../../packages/keymap
@@ -414,6 +417,24 @@ importers:
       '@eoussama/core':
         specifier: ^0.1.2
         version: 0.1.2
+
+  packages/hud:
+    dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@satd/fonts':
+        specifier: workspace:*
+        version: link:../fonts
+      '@satd/layout':
+        specifier: workspace:*
+        version: link:../layout
+      '@satd/model':
+        specifier: workspace:*
+        version: link:../model
+      '@satd/raster':
+        specifier: workspace:*
+        version: link:../raster
 
   packages/keymap:
     dependencies:

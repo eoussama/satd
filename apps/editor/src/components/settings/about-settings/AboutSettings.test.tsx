@@ -8,6 +8,11 @@ import AboutSettings from "./AboutSettings.tsx";
 
 
 
+vi.mock("../../../core/consts/scene.const.ts", async original => ({
+  ...await original<typeof import("../../../core/consts/scene.const.ts")>(),
+  SCENES: (await import("../../../test/scenes.ts")).TEST_SCENES,
+}));
+
 describe("the about section of the settings", () => {
   it("should say what the editor is, and its version", () => {
     render(<AboutSettings />);
@@ -16,13 +21,14 @@ describe("the about section of the settings", () => {
     expect(screen.getByText(__APP_VERSION__)).toBeDefined();
   });
 
-  it("should link to the license, the repository, the two ways to support the author and the four references, each in a tab of its own", () => {
+  it("should link to the license, who made the backgrounds, the repository, the two ways to support the author and the four references, each in a tab of its own", () => {
     render(<AboutSettings />);
 
     const links = screen.getAllByRole<HTMLAnchorElement>("link");
 
     expect(links.map(link => [link.textContent, link.href])).toEqual([
       ["MIT License", "https://github.com/eoussama/satd/blob/master/LICENSE"],
+      ["Who made them", "https://github.com/eoussama/satd/tree/master/apps/editor/public/backgrounds"],
       ["Repository", "https://github.com/eoussama/satd"],
       ["Leave a tip", "https://to.ouss.es/tip"],
       ["Sponsor on GitHub", "https://github.com/sponsors/eoussama"],
@@ -42,8 +48,8 @@ describe("the about section of the settings", () => {
 
     const opened = screen.getAllByRole("link").map(link => fireEvent.click(link));
 
-    expect(opened).toEqual([false, false, false, false, false, false, false, false]);
-    expect(recording.toasts).toHaveLength(8);
+    expect(opened).toEqual(Array.from({ length: 9 }).fill(false));
+    expect(recording.toasts).toHaveLength(9);
     expect(recording.toasts[0]?.description).toBe("This opens on the web, and there is no network");
 
     recording.stop();
@@ -63,11 +69,13 @@ describe("the about section of the settings", () => {
     vi.unstubAllEnvs();
   });
 
-  it("should say that it ships nothing of the game's, and reads the user's own files in the browser", () => {
+  it("should say that it ships no file of the game, whose the backgrounds are, and that it reads the user's own files in the browser", () => {
     render(<AboutSettings />);
 
-    expect(screen.getByText(/SATD ships nothing of the game's\./)).toBeDefined();
+    expect(screen.getByText(/SATD ships no file of the game\./)).toBeDefined();
     expect(screen.getByText(/it reads from your own copy of the game's files, in your browser/)).toBeDefined();
+    expect(screen.getByText(/What they show belongs to Rockstar Games.*not under its license/)).toBeDefined();
+    expect(screen.getByRole("link", { name: "Who made them" }).getAttribute("href")).toBe("https://github.com/eoussama/satd/tree/master/apps/editor/public/backgrounds");
   });
 
   it("should say how the editor stands as an app once something is known of it, before what it says of the game's files", () => {

@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { TOGGLE_FIELDS } from "../../../core/consts/fields.const.ts";
+import { CLICK_FIELD } from "../../../core/consts/fields.const.ts";
 import { writeSelectCall } from "../../../core/play/select.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { usePlayStore } from "../../../state/play.state.ts";
@@ -38,7 +38,7 @@ function PlayWords(): JSX.Element {
         <p>
           {isHidden
             ? "What can be clicked on this screen is hidden in the editor."
-            : `Nothing on this screen can be clicked. ${TOGGLE_FIELDS.selectable.title}, in the properties of a TextDraw, switches it on.`}
+            : `Nothing on this screen can be clicked. “${CLICK_FIELD.title}”, in the properties of a TextDraw, switches it on.`}
         </p>
       );
     }

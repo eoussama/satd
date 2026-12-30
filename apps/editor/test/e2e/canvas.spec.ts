@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
-import { addTextDraw, canvasToWindow, property, readSelection, readTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasToWindow, property, readSelection, readTextDraws, tool } from "./helpers/document.helper.ts";
 import { findScreen, readPixels } from "./helpers/pixels.helper.ts";
 import { readCamera, readPosition, readScreen, readStage, readStageCursor, toWindow, toWorld } from "./helpers/stores.helper.ts";
 
@@ -282,7 +282,7 @@ test.describe("the canvas", () => {
 
       // The stage starts further left in the window from here on, and the pointer has not moved.
       await page.keyboard.press("ControlOrMeta+Shift+1");
-      await expect.poll(async () => (await readStage(page)).x).toBe(0);
+      await expect.poll(async () => (await readStage(page)).x).toBe(44);
       await page.mouse.move(700, 400, { steps: 4 });
 
       const under = await toWorld(page, { x: 700, y: 400 });
@@ -317,9 +317,9 @@ test.describe("the canvas", () => {
     });
 
     test("pans with Space after a button of the top bar was clicked, and does not click it again", async ({ page }) => {
-      await page.getByRole("button", { name: "Hand tool" }).click();
-      await page.getByRole("button", { name: "Hand tool" }).click();
-      await expect(page.getByRole("button", { name: "Hand tool" })).toHaveAttribute("aria-pressed", "false");
+      await tool(page, "Hand").click();
+      await tool(page, "Hand").click();
+      await expect(tool(page, "Hand")).toHaveAttribute("aria-pressed", "false");
 
       const before = await readCamera(page);
 
@@ -328,11 +328,11 @@ test.describe("the canvas", () => {
       await page.keyboard.up("Space");
 
       expect((await readCamera(page)).x).toBeCloseTo(before.x - 50 / before.zoom, 6);
-      await expect(page.getByRole("button", { name: "Hand tool" })).toHaveAttribute("aria-pressed", "false");
+      await expect(tool(page, "Hand")).toHaveAttribute("aria-pressed", "false");
     });
 
     test("takes Space for the hand alone over the canvas, and never presses the button a click left the focus on", async ({ page }) => {
-      const hand = page.getByRole("button", { name: "Hand tool" });
+      const hand = tool(page, "Hand");
 
       await hand.click();
       await expect(hand).toBeFocused();
@@ -347,21 +347,21 @@ test.describe("the canvas", () => {
 
       // A menu gives the focus back to its button when it closes, which Space would open again.
       // The menu is waited for before it is closed: a key pressed before it shows closes nothing.
-      await page.getByRole("button", { name: "View" }).click();
+      await page.getByRole("button", { name: "View", exact: true }).click();
       await expect(page.getByRole("menu")).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("menu")).toBeHidden();
-      await expect(page.getByRole("button", { name: "View" })).toBeFocused();
+      await expect(page.getByRole("button", { name: "View", exact: true })).toBeFocused();
       await page.keyboard.press("Space");
 
       await expect(page.getByRole("menu")).toBeHidden();
     });
 
-    test("leaves Space to the button the Tab key brought the focus to, which it presses", async ({ page }) => {
-      const hand = page.getByRole("button", { name: "Hand tool" });
+    test("leaves Space to the button the keyboard brought the focus to, which it presses", async ({ page }) => {
+      const hand = tool(page, "Hand");
 
-      await page.getByRole("button", { name: "Edit" }).focus();
-      await page.keyboard.press("Tab");
+      await tool(page, "Select").focus();
+      await page.keyboard.press("ArrowDown");
       await expect(hand).toBeFocused();
       await page.mouse.move(640, 360);
       await page.keyboard.press("Space");
@@ -392,7 +392,7 @@ test.describe("the canvas", () => {
 
   test.describe("the hand tool", () => {
     test("is turned on with H or from the top bar, and pans with a drag of the main button", async ({ page }) => {
-      const hand = page.getByRole("button", { name: "Hand tool" });
+      const hand = tool(page, "Hand");
       const before = await readCamera(page);
 
       await page.keyboard.press("h");
@@ -418,9 +418,9 @@ test.describe("the canvas", () => {
     });
 
     test("is named in a tooltip, with its shortcut", async ({ page }) => {
-      await page.getByRole("button", { name: "Hand tool" }).hover();
+      await tool(page, "Hand").hover();
 
-      await expect(page.getByText(/^Hand toolH$/)).toBeVisible();
+      await expect(page.getByText(/^HandH$/)).toBeVisible();
     });
   });
 
@@ -500,8 +500,8 @@ test.describe("the canvas", () => {
       const before = await toWindow(page, { x: 0, y: 0 });
       const { zoom } = await readCamera(page);
 
-      await page.getByRole("banner").getByRole("button", { name: "Toggle layers panel" }).click();
-      await expect.poll(async () => (await readStage(page)).x).toBe(0);
+      await page.getByRole("button", { name: "Toggle layers panel" }).click();
+      await expect.poll(async () => (await readStage(page)).x).toBe(44);
 
       const after = await toWindow(page, { x: 0, y: 0 });
 
@@ -536,12 +536,12 @@ test.describe("the canvas", () => {
     });
 
     test("is drawn anew, as sharp, when the display gives a pixel twice the device pixels and the window stays as large", async ({ page }) => {
-      const size = (): Promise<Array<number>> => page.evaluate<Array<number>>("[...document.querySelectorAll('main canvas')].flatMap(canvas => [canvas.width, canvas.height])");
+      const size = (): Promise<Array<number>> => page.evaluate<Array<number>>("[...document.querySelectorAll('main canvas:not([data-layer=client])')].flatMap(canvas => [canvas.width, canvas.height])");
       const stage = await readStage(page);
       const corner = await toWindow(page, { x: 0, y: 0 });
       const session = await page.context().newCDPSession(page);
 
-      // The stage has three canvases, one over the other: the content, the game view and the overlay.
+      // The stage has three canvases, one over the other: the content, the game view and the overlay. A fourth has no size while nothing of SA-MP shows.
       expect(await size()).toEqual(Array.from({ length: 3 }, () => [stage.width, stage.height]).flat());
 
       // The developer tools stand in for a display twice as dense, in a window of the same size, and tell the page of no change:

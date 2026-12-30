@@ -5,7 +5,7 @@ import { readPawn } from "./helpers/code.helper.ts";
 import { canvasToWindow, layer, layerAction, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, openSettings } from "./helpers/project.helper.ts";
 import { readCamera, readStage, readStageCursor } from "./helpers/stores.helper.ts";
-import { clickCanvas, dragCanvas, findCursor, readPlaces, readTextDraw } from "./helpers/tool.helper.ts";
+import { clickCanvas, dragCanvas, findCursor, readPlaces, readTextDraw, showUnits } from "./helpers/tool.helper.ts";
 
 
 
@@ -171,6 +171,7 @@ test.describe("the tools of the canvas", () => {
 
     test("takes the TextDraw that lies on the one a click selected, by a drag and by a right click", async ({ page }) => {
       await setTextDraws(page, [{ ...sprite("Panel", 100, 100), textSize: { x: 300, y: 200 } }, sprite("Button", 200, 150)]);
+      await showUnits(page);
       await clickCanvas(page, { x: 120, y: 280 });
 
       expect(await readSelection(page)).toEqual(["Panel"]);
@@ -192,6 +193,7 @@ test.describe("the tools of the canvas", () => {
 
     test("takes the one that was picked in the list, though it lies under a larger one", async ({ page }) => {
       await setTextDraws(page, [sprite("Button", 200, 150), { ...sprite("Cover", 100, 100), textSize: { x: 300, y: 200 } }]);
+      await showUnits(page);
       await layer(page, "Button").click();
       await dragCanvas(page, { x: 220, y: 170 }, { x: 250, y: 183 }, { keys: ["ControlOrMeta"] });
 
@@ -226,6 +228,7 @@ test.describe("the tools of the canvas", () => {
     });
 
     test("catches on the edge of another TextDraw, and not with Control or Command held", async ({ page }) => {
+      await showUnits(page);
       // Two units off the top of the other one, which is nearer than snapping reaches.
       await dragCanvas(page, { x: 120, y: 120 }, { x: 197, y: 221 });
 
@@ -238,6 +241,7 @@ test.describe("the tools of the canvas", () => {
     });
 
     test("keeps to one axis with Shift, drags a copy with Alt and gives up on Escape", async ({ page }) => {
+      await showUnits(page);
       await dragCanvas(page, { x: 120, y: 120 }, { x: 177, y: 131 }, { keys: ["Shift"] });
 
       expect((await readTextDraw(page, "Icon")).position).toEqual({ x: 157, y: 100 });
@@ -272,7 +276,7 @@ test.describe("the tools of the canvas", () => {
       await layer(page, "Price").click({ modifiers: ["Shift"] });
       await dragCanvas(page, { x: 120, y: 120 }, { x: 220, y: 120 }, { keys: ["Alt"] });
 
-      await expect(page.getByRole("option").filter({ hasText: /^(Picture|Price|Arrow)/ })).toHaveText([/^Arrow/, /^Price2/, /^Picture2/, /^Price/, /^Picture/]);
+      await expect(page.getByRole("treeitem").filter({ hasText: /^(Picture|Price|Arrow)/ })).toHaveText([/^Arrow/, /^Price2/, /^Picture2/, /^Price/, /^Picture/]);
       expect(await readSelection(page)).toEqual(["Picture2", "Price2"]);
 
       await page.keyboard.press("ControlOrMeta+.");
@@ -339,6 +343,7 @@ test.describe("the tools of the canvas", () => {
 
   test("moves as the settings have it: what it catches on, from how far, and on which step", async ({ page }) => {
     await setTextDraws(page, [sprite("Icon", 100, 100), sprite("Apart", 300, 163)]);
+    await showUnits(page);
 
     const settings = await openSettings(page, "Canvas");
 
@@ -371,6 +376,7 @@ test.describe("the tools of the canvas", () => {
   test.describe("resizing", () => {
     test("drags a corner of a sprite, whose size and position follow, and mirrors it past its other side", async ({ page }) => {
       await setTextDraws(page, [sprite("Icon", 200, 200)]);
+      await showUnits(page);
       await clickCanvas(page, { x: 220, y: 220 });
       await dragCanvas(page, { x: 200, y: 200 }, { x: 171, y: 183 });
 

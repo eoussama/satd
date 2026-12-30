@@ -6,6 +6,7 @@ import type { ISpriteShelf } from "../../../core/types/sprite.type.ts";
 
 import { Search, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { SPRITE_SEARCH } from "../../../core/consts/picker.const.ts";
 import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { findSpriteShelf, listSprites, WEAPON_SHELF } from "../../../core/sprite/shelf.helper.ts";
@@ -13,6 +14,7 @@ import { toSpriteQuery, toSpriteText } from "../../../core/sprite/sprite.helper.
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
 import { useLibraryListings } from "../../../hooks/library-listings.hook.ts";
+import { usePickerStart } from "../../../hooks/picker-start.hook.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import FolderButton from "../../models/folder-button/FolderButton.tsx";
 import { Button } from "../../ui/button.tsx";
@@ -36,6 +38,8 @@ import SpriteGrid from "../sprite-grid/SpriteGrid.tsx";
  *   the name of a library finds all of its textures, and the name of a texture finds it in every library.
  *   Searching reads every library, one after another, and lists each that has a match as soon as it is known to.
  *   Enter picks the first texture that shows.
+ * - It goes on with what was typed before it was loaded. Enter that came with it waits for all libraries to be read.
+ * - Beside the toolbox, in a window too low for the libraries and the textures under one another, it scrolls.
  * - A library that could not be read says why, in the words of the game package.
  * - A screen reader is told how many textures there are of the library that shows, or that none matches, once it is known.
  *
@@ -45,9 +49,9 @@ import SpriteGrid from "../sprite-grid/SpriteGrid.tsx";
  * @returns The rendered browser
  */
 function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
-  const { shelves, text, onPick } = props;
+  const { shelves, text, ahead, onPick, onHold } = props;
   const inputRef = useRef<HTMLInputElement>(null);
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useState(ahead?.text ?? "");
   const [chosen, setChosen] = useState<TNullable<string>>(() => isMixed(text) ? null : findSpriteShelf(text, shelves));
   const reach = useGameStore(state => state.game?.archives ?? null);
   const query = toSpriteQuery(typed);
@@ -68,26 +72,49 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
 
   /**
    * @description
+   * Pick the texture that was found first, if any was
+   */
+  const pickFirst = (): void => {
+    const [found] = sprites;
+
+    if (found !== undefined) {
+      onPick(toSpriteText(found[0], found[1].name));
+    }
+  };
+
+  const forgetEnter = usePickerStart(inputRef, ahead, !searching, pickFirst);
+
+  /**
+   * @description
+   * Take what is typed. What Enter was pressed on before the libraries were read was something else.
+   *
+   * @param next - What the field holds
+   */
+  const search = (next: string): void => {
+    setTyped(next);
+    forgetEnter();
+  };
+
+  /**
+   * @description
    * Clear what was typed on Escape, and keep the key from closing the dialog the field is in. Pick what was found first on Enter,
    * and go to the textures with the down arrow.
    *
    * @param event - The key press
    */
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    const [found] = sprites;
-
-    if (event.nativeEvent.isComposing) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
       return;
     }
 
     if (event.key === "Escape" && typed !== "") {
       event.preventDefault();
       event.stopPropagation();
-      setTyped("");
+      search("");
     }
-    else if (isFieldEnter(event) && query !== "" && found !== undefined) {
+    else if (isFieldEnter(event) && query !== "") {
       event.preventDefault();
-      onPick(toSpriteText(found[0], found[1].name));
+      pickFirst();
     }
     else if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -96,7 +123,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
   };
 
   return (
-    <div data-slot="sprite-browser" className="flex min-h-0 flex-1 flex-col">
+    <div data-slot="sprite-browser" className="@container flex min-h-0 flex-1 flex-col in-data-[slot=tool-picker]:overflow-y-auto">
       <p aria-live="polite" className="sr-only">{!searching && (active === null ? "No library and no texture matches" : `${active.title}: ${count}`)}</p>
 
       <div className="relative flex items-center border-b p-2">
@@ -106,13 +133,13 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
           ref={inputRef}
           autoFocus
           type="search"
-          aria-label="Search sprites"
-          placeholder="Search libraries and textures"
+          aria-label={SPRITE_SEARCH.label}
+          placeholder={SPRITE_SEARCH.placeholder}
           spellCheck={false}
           autoComplete="off"
           value={typed}
           className="px-7 [&::-webkit-search-cancel-button]:hidden"
-          onChange={(event: ChangeEvent<HTMLInputElement>) => setTyped(event.target.value)}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => search(event.target.value)}
           onKeyDown={onKeyDown}
         />
 
@@ -126,7 +153,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
                   aria-label="Clear the search"
                   className="absolute right-2.5"
                   onClick={() => {
-                    setTyped("");
+                    search("");
                     inputRef.current?.focus();
                   }}
                 />
@@ -140,13 +167,14 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 max-sm:h-96 max-sm:flex-none max-sm:flex-col">
-        <nav aria-label="Libraries" className="flex w-44 shrink-0 max-sm:h-28 max-sm:w-full max-sm:border-r-0 max-sm:border-b scroll-p-2 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2">
+      <div className="flex min-h-0 flex-1 in-data-[slot=tool-picker]:min-h-72 @max-[37rem]:flex-col max-sm:in-data-[slot=dialog-content]:h-96 max-sm:in-data-[slot=dialog-content]:flex-none">
+        <nav aria-label="Libraries" className="flex w-44 shrink-0 scroll-p-2 flex-col gap-0.5 overflow-y-auto border-r bg-panel p-2 @max-[37rem]:h-28 @max-[37rem]:w-full @max-[37rem]:border-r-0 @max-[37rem]:border-b">
           {listed.map(([shelf, found]) => (
             <button
               key={shelf.id}
               ref={shelf === active ? reveal : undefined}
               type="button"
+              tabIndex={0}
               aria-current={shelf === active ? "true" : undefined}
               className="flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors hover:bg-muted focus-frame aria-[current]:bg-selected aria-[current]:shadow-[inset_2px_0_0_var(--primary)] aria-[current]:hover:bg-accent"
               onClick={() => setChosen(shelf.id)}
@@ -168,7 +196,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
             </div>
           )}
 
-          {active !== null && sprites.length > 0 && <SpriteGrid title={active.title} sprites={sprites} text={text} onPick={onPick} />}
+          {active !== null && sprites.length > 0 && <SpriteGrid title={active.title} sprites={sprites} text={text} onPick={onPick} onHold={onHold} />}
 
           {active === null && !searching && <p className="p-2 text-xs text-muted-foreground">No library and no texture matches.</p>}
           {active !== null && !isKnown(active) && <p role="status" className="p-2 text-xs text-muted-foreground">{`Reading ${active.title}`}</p>}

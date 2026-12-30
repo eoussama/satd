@@ -92,6 +92,22 @@ describe("the sprite browser", () => {
     expect(within(screen.getByRole("navigation", { name: "Libraries" })).getByRole("button", { name: /^hud/ }).getAttribute("aria-current")).toBe("true");
   });
 
+  it("should pick for the Enter that came before it once every library was read, and not when something else is typed meanwhile", async () => {
+    const { unmount } = render(<SpriteBrowser shelves={SHELVES} text="_" ahead={{ text: "cring", rows: 0, isEntered: true }} onPick={onPick} />);
+
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("cring");
+    expect(onPick).not.toHaveBeenCalled();
+    await waitFor(() => expect(onPick.mock.calls).toEqual([["LD_BEAT:cring"]]));
+    unmount();
+    onPick.mockClear();
+
+    render(<SpriteBrowser shelves={SHELVES} text="_" ahead={{ text: "cring", rows: 0, isEntered: true }} onPick={onPick} />);
+    search("chit");
+    await waitFor(() => expect(tiles()).toEqual(["LD_BEAT:chit 32 × 32"]));
+    await waitFor(() => expect(screen.queryByText("Searching the libraries")).toBeNull());
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
   it("should read only the library that shows", async () => {
     mount();
 
@@ -258,6 +274,16 @@ describe("the sprite browser", () => {
       enter();
 
       expect(onPick).toHaveBeenCalledExactlyOnceWith("LD_BEAT:cring");
+    });
+
+    it("should leave to an input method the Enter that ends what it composes, which Safari tells of once that is over", async () => {
+      mount();
+      search("cring");
+      await waitFor(() => expect(tiles()).toEqual(["LD_BEAT:cring 64 × 64"]));
+      fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter", isComposing: true });
+      fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter", keyCode: 229 });
+
+      expect(onPick).not.toHaveBeenCalled();
     });
 
     it("should tell a screen reader how many textures there are once they are known, and that none matches", async () => {

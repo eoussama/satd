@@ -28,7 +28,7 @@ test.describe("the game's files", () => {
     test("the stage says once that it shows the outline view, with the way to hand the files over", async ({ page }) => {
       const notice = page.getByRole("note", { name: "Outline view" });
 
-      await expect(notice).toContainText("This is the outline view. SATD ships nothing of the game's");
+      await expect(notice).toContainText("This is the outline view. SATD ships no file of the game");
       await expect(viewStatus(page)).toHaveText("Outline · no game files");
       await expect(gameCanvas(page)).toBeHidden();
 
@@ -76,16 +76,18 @@ test.describe("the game's files", () => {
       }
     });
 
-    test("the settings say why the files are asked for, and offer every way to give them", async ({ page }) => {
+    test("the settings say why the files are asked for, and offer every way to give them the browser has", async ({ page }) => {
       const dialog = await openSettings(page, "Game files");
+      // Chrome and Edge alone have a picker that gives a folder for good.
+      const pickers = await page.evaluate<boolean>("'showDirectoryPicker' in window") ? 1 : 0;
 
-      await expect(dialog.getByText("SATD ships nothing of the game's.")).toBeVisible();
+      await expect(dialog.getByText("SATD ships no file of the game.")).toBeVisible();
       await expect(dialog.getByText("Nothing of them is uploaded, and nothing leaves this computer.")).toBeVisible();
-      await expect(dialog.getByRole("button", { name: "Pick folder" })).toBeVisible();
-      await expect(dialog.getByText("Chrome and Edge refuse a folder under Program Files")).toBeVisible();
       await expect(dialog.getByText("Drop the folder")).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Choose files" })).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Pick folder" })).toHaveCount(pickers);
+      await expect(dialog.getByText("Chrome and Edge refuse a folder under Program Files")).toHaveCount(pickers);
     });
 
     test("the status bar opens the settings on the game's files", async ({ page }) => {

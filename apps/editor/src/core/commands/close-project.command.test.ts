@@ -4,13 +4,14 @@ import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { addToTab, openTabs, readTabNames } from "../../test/tabs.ts";
 import { keepProject } from "../project/autosave.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
-import { closeOthersCommand } from "./close-others.command.ts";
+import { closeTabs } from "../tabs/closing.helper.ts";
+import { pinTab } from "../tabs/pin.helper.ts";
 import { closeProjectCommand } from "./close-project.command.ts";
 import { reopenProjectCommand } from "./reopen-project.command.ts";
 
 
 
-describe("the commands that close projects and open them again", () => {
+describe("the commands that close a project and open it again", () => {
   beforeEach(async () => {
     vi.stubGlobal("indexedDB", createFakeIndexedDb().factory);
     await openTabs("one", "two", "three");
@@ -34,17 +35,20 @@ describe("the commands that close projects and open them again", () => {
     await vi.waitFor(() => expect(readTabNames()).toEqual(["one", "two", "three"]));
   });
 
-  it("should close the others", async () => {
-    closeOthersCommand.run();
-    await vi.waitFor(() => expect(readTabNames()).toEqual(["one"]));
+  it("should leave a pinned one where it is", () => {
+    pinTab("one", true);
 
-    expect(closeOthersCommand.isAvailable()).toBe(false);
+    expect(closeProjectCommand.isAvailable()).toBe(false);
+
+    pinTab("one", false);
+
+    expect(closeProjectCommand.isAvailable()).toBe(true);
   });
 
   it("should have something to close for as long as anything is in the last one", async () => {
-    closeOthersCommand.run();
-    await vi.waitFor(() => expect(readTabNames()).toEqual(["one"]));
+    await closeTabs(["two", "three"]);
 
+    expect(readTabNames()).toEqual(["one"]);
     expect(closeProjectCommand.isAvailable()).toBe(true);
 
     closeProjectCommand.run();
@@ -60,6 +64,5 @@ describe("the commands that close projects and open them again", () => {
   it("should have shortcuts of their own, which no browser has for its own tabs", () => {
     expect(closeProjectCommand.shortcuts).toEqual(["alt+shift+w"]);
     expect(reopenProjectCommand.shortcuts).toEqual(["alt+shift+z"]);
-    expect(closeOthersCommand.shortcuts).toEqual([]);
   });
 });

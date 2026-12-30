@@ -1,10 +1,13 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
+import { EFont } from "@satd/model";
 
 import { addTextDraw, layer, property, readSteps, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
+import { readShown } from "./helpers/game.helper.ts";
 import { menuRow } from "./helpers/menu.helper.ts";
-import { closeSettings, openSettings } from "./helpers/project.helper.ts";
+import { closeSettings, onTab, openSettings } from "./helpers/project.helper.ts";
+import { readCamera } from "./helpers/stores.helper.ts";
 
 
 
@@ -37,13 +40,13 @@ test.describe("the properties", () => {
     const panel = page.getByRole("complementary", { name: "Properties" });
 
     await expect(panel.getByText("Nothing selected")).toBeVisible();
-    await expect(panel.getByRole("heading", { level: 3 })).toHaveText(["Screen", "Canvas", "Document"]);
+    await expect(panel.getByRole("heading", { level: 3 })).toHaveText(["Screen", "What the game shows", "Canvas", "Document"]);
     await expect(panel.getByRole("spinbutton", { name: "Width", exact: true })).toHaveValue("1920");
 
     await panel.getByRole("textbox", { name: "Name", exact: true }).fill("Speedometer");
     await page.keyboard.press("Enter");
 
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
 
     // The keys are the canvas's again: that of a tool takes it up, and is not typed over the name.
     await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
@@ -100,6 +103,15 @@ test.describe("the properties", () => {
 
     expect((await readTextDraws(page))[0]!.position.x).toBe(before);
     await expect(property(page, "Position X")).toHaveValue(String(before));
+  });
+
+  test("take a number that is typed over the one a double click selects, whatever is before and after its point", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await property(page, "Letters, letter size X").dblclick();
+    await page.keyboard.type("0.75");
+    await page.keyboard.press("Enter");
+
+    expect((await readTextDraws(page))[0]!.letterSize.x).toBe(0.75);
   });
 
   test("undo and redo a number from its own field, once what was typed is set", async ({ page }) => {
@@ -176,6 +188,70 @@ test.describe("the properties", () => {
 
     expect(await field.evaluate(input => input.scrollWidth > input.clientWidth)).toBe(true);
     await expect(field).toHaveCSS("text-overflow", "ellipsis");
+  });
+
+  test("keep a switch as it was clicked, whatever is done from the keys next: Space is the hand, Enter goes to the text and the preview opens", async ({ page }) => {
+    const clickable = page.getByRole("switch", { name: "Players can click it" });
+
+    await addTextDraw(page, "Text");
+    await layer(page, "TextDraw1").click();
+    await clickable.click();
+    await page.keyboard.press("Space");
+
+    await expect(clickable).toBeChecked();
+
+    const { x } = await readCamera(page);
+
+    await page.keyboard.down("Space");
+    await page.mouse.move(600, 500);
+    await page.mouse.down();
+    await page.mouse.move(640, 500);
+    await page.mouse.up();
+    await page.keyboard.up("Space");
+
+    expect((await readCamera(page)).x).not.toBe(x);
+    await expect(clickable).toBeChecked();
+
+    await clickable.click();
+    await page.keyboard.press("Enter");
+
+    await expect(property(page, "Text")).toBeFocused();
+    await expect(clickable).not.toBeChecked();
+
+    await clickable.click();
+    await page.keyboard.press("ControlOrMeta+Enter");
+
+    await expect(page.getByRole("dialog", { name: "Preview" })).toBeVisible();
+    expect((await readTextDraws(page))[0]?.selectable).toBe(true);
+  });
+
+  test("stand the letter of a number on the line the number stands on", async ({ page }) => {
+    await setTextDraws(page, [{ name: "Icon", font: EFont.SPRITE, position: { x: 142, y: 24 } }]);
+    await layer(page, "Icon").click();
+
+    const field = property(page, "Position X");
+    const [letter, number] = await Promise.all([(await scrubHandle(page, "Position X")).boundingBox(), field.boundingBox()]);
+
+    /**
+     * @description
+     * Find the lowest row of the window that something of what is written in a part of the field is in
+     *
+     * @param part - The part of the field
+     * @param part.x - Where it starts, across
+     * @param part.y - Where it starts, down
+     * @param part.width - How wide it is
+     * @param part.height - How tall it is
+     * @returns The row, in pixels from the top of the window
+     */
+    const findFoot = async ({ x, y, width, height }: { x: number; y: number; width: number; height: number }): Promise<number> => {
+      const clip = { x: Math.ceil(x) + 1, y: Math.ceil(y) + 2, width: Math.floor(width) - 2, height: Math.floor(height) - 4 };
+      const pixels = await readShown(page, clip);
+      const lit = pixels.flatMap((value, index) => index % 4 === 0 && value > 110 ? [Math.floor(index / 4 / clip.width)] : []);
+
+      return clip.y + Math.max(...lit);
+    };
+
+    expect(await findFoot(letter!)).toBe(await findFoot(number!));
   });
 
   test("leave a number as it is when what is typed is not one, and say so", async ({ page }) => {
@@ -574,7 +650,8 @@ test.describe("the properties", () => {
 
     await expect(even).toBeChecked();
     expect((await readTextDraws(page))[0]!.proportional).toBe(false);
-    expect(await code()).toMatch(/SetProportional\(\w+, (?:0|false)\)/);
+    // What was said of the copy before may still show, so the clipboard may have that one for a moment.
+    await expect.poll(code).toMatch(/SetProportional\(\w+, (?:0|false)\)/);
 
     await page.keyboard.press("ControlOrMeta+j");
     await expect(page.locator("[data-slot=sheet-field]")).toContainText("proportional: false;");

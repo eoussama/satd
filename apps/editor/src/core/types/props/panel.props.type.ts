@@ -25,16 +25,9 @@ export interface IPanelProps {
 
   /**
    * @description
-   * The buttons at the end of the header, before the one that collapses the panel
+   * What stands at the end of the header, such as its buttons
    */
   actions?: ReactNode;
-
-  /**
-   * @description
-   * Whether the button that collapses it only shows where the panels lie over the stage, in a window too narrow for them beside it:
-   * the top bar has one for it. It shows everywhere unless given.
-   */
-  bare?: boolean;
 
   /**
    * @description

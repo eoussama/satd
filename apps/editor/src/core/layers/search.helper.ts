@@ -1,12 +1,15 @@
 import type { TNullable } from "@eoussama/core";
-import type { ITextDraw } from "@satd/model";
+import type { IDocument, ITextDraw } from "@satd/model";
+
+import type { ILayerFound } from "../types/layer.type.ts";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { foldText } from "../command-menu/match.helper.ts";
-import { LAYER_CLICK_WORDS, LAYER_KIND_WORDS, LAYER_LIST, LAYER_MODEL_WORDS, LAYER_WORD_LENGTH } from "../consts/layer-search.const.ts";
+import { LAYER_CLICK_WORDS, LAYER_GROUP_WORDS, LAYER_KIND_WORDS, LAYER_LIST, LAYER_MODEL_WORDS, LAYER_WORD_LENGTH } from "../consts/layer-search.const.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { getGroupTitle } from "../group/name.helper.ts";
 import { isCustomSkinNumber, isObjectNumber, isVehicleNumber } from "../model/number.helper.ts";
 import { toModelNumber } from "../preview/command.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
@@ -18,7 +21,7 @@ import { getLayerPreview } from "./preview.helper.ts";
  * @description
  * Every word a TextDraw can be looked for by that is in neither its name nor its text
  */
-const KNOWN_WORDS: ReadonlySet<string> = new Set([...Object.values(LAYER_KIND_WORDS), ...Object.values(LAYER_MODEL_WORDS), LAYER_CLICK_WORDS].flat());
+const KNOWN_WORDS: ReadonlySet<string> = new Set([...Object.values(LAYER_KIND_WORDS), ...Object.values(LAYER_MODEL_WORDS), LAYER_CLICK_WORDS, LAYER_GROUP_WORDS].flat());
 
 /**
  * @description
@@ -70,26 +73,31 @@ function isWordFor(typed: string, known: string): boolean {
 
 /**
  * @description
- * Find the TextDraws the list of layers shows while something is searched for: those that have every word of it in their name
+ * Find what the list of layers shows while something is searched for: the TextDraws that have every word of it in their name
  * or in what their row says after it, whatever the size and the accents of the letters, or that go by it, as a sprite goes by "picture"
- * and one that players can click by "click".
+ * and one that players can click by "click". A group is found by its name, and as a group. What is in it is found by itself.
  *
- * @param textdraws - The TextDraws of the document
+ * @param document - The document
  * @param search - What is searched for
- * @returns The ids of the ones that are found, or null when nothing is searched for, which is not the same as nothing being found
+ * @returns What is found, or null when nothing is searched for, which is not the same as nothing being found
  */
-export function findLayers(textdraws: ReadonlyArray<ITextDraw>, search: string): TNullable<ReadonlySet<string>> {
+export function findLayers(document: Pick<IDocument, "groups" | "textdraws">, search: string): TNullable<ILayerFound> {
   const words = foldText(search).letters.split(/\s+/).filter(word => word !== "");
 
   if (words.length === 0) {
     return null;
   }
 
-  return new Set(textdraws.filter((textdraw) => {
-    const { letters } = foldText(`${textdraw.name} ${getLayerPreview(textdraw)}`);
+  const isFound = (text: string, known: () => ReadonlyArray<string>): boolean => {
+    const { letters } = foldText(text);
 
-    return words.every(word => letters.includes(word) || listWords(textdraw).some(known => isWordFor(word, known)));
-  }).map(textdraw => textdraw.id));
+    return words.every(word => letters.includes(word) || known().some(name => isWordFor(word, name)));
+  };
+
+  return {
+    textdraws: new Set(document.textdraws.filter(textdraw => isFound(`${textdraw.name} ${getLayerPreview(textdraw)}`, () => listWords(textdraw))).map(textdraw => textdraw.id)),
+    groups: new Set(document.groups.filter(group => isFound(getGroupTitle(group), () => LAYER_GROUP_WORDS)).map(group => group.id)),
+  };
 }
 
 /**
@@ -117,12 +125,12 @@ export function hasLayers(): boolean {
  * Read which TextDraws the list of layers shows while it has the keys and something is searched for in it.
  * What is done to all of the list from there, as selecting all of it, is done to those.
  *
- * @returns The ids of the ones that are found, or null when the list shows all of the document or something else has the keys
+ * @returns What is found, or null when the list shows all of the document or something else has the keys
  */
-export function readFoundInList(): TNullable<ReadonlySet<string>> {
+export function readFoundInList(): TNullable<ILayerFound> {
   const { activeElement } = document;
 
   return activeElement instanceof Element && activeElement.matches(LAYER_LIST)
-    ? findLayers(useDocumentStore.getState().history.present.state.textdraws, readLayerSearch())
+    ? findLayers(useDocumentStore.getState().history.present.state, readLayerSearch())
     : null;
 }

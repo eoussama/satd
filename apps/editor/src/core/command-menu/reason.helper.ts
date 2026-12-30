@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
+import { MAX_GROUP_DEPTH } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
@@ -14,6 +15,8 @@ import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EOutlineReason } from "../enums/outline-reason.enum.ts";
 import { hasLayers } from "../layers/search.helper.ts";
+import { readPlace } from "../tabs/going.helper.ts";
+import { isPinned } from "../tabs/pin.helper.ts";
 import { readOutlineReason } from "../view/mode.helper.ts";
 
 
@@ -29,6 +32,12 @@ export const NOT_NOW = "Not now";
  * What is said where there is nothing for a command to act on
  */
 const NOTHING_SELECTED = "Nothing is selected";
+
+/**
+ * @description
+ * What is said of what is only done with a group, while none is selected
+ */
+const NO_GROUP = "No group is selected";
 
 /**
  * @description
@@ -48,6 +57,12 @@ const OUTLINE_REASONS: Readonly<Record<string, string>> = {
 
 /**
  * @description
+ * What is said of mirroring where nothing that is selected can be
+ */
+const FLIP_REASON = "Only sprites, model previews and groups are mirrored";
+
+/**
+ * @description
  * What is said of a command that needs a second project
  */
 const ONE_PROJECT = "Only one project is open";
@@ -60,6 +75,39 @@ const ONE_PROJECT = "Only one project is open";
  */
 function explainTab(): TNullable<string> {
   return useTabsStore.getState().tabs.length > 1 ? null : ONE_PROJECT;
+}
+
+/**
+ * @description
+ * Tell why there are no tabs to close beside the one that is on
+ *
+ * @param isMeant - Tells of a tab whether it is meant, by where it stands and where the one that is on does
+ * @param none - What is said where no tab stands there at all
+ * @returns The reason
+ */
+function explainBeside(isMeant: (place: number, on: number) => boolean, none: string): string {
+  const { tabs } = useTabsStore.getState();
+  const on = readPlace();
+
+  return explainTab() ?? (tabs.some((_, place) => place !== on && isMeant(place, on)) ? "They are pinned" : none);
+}
+
+/**
+ * @description
+ * Tell why the tab that is on goes no further
+ *
+ * @param step - 1 to the right, and -1 to the left
+ * @returns The reason
+ */
+function explainMove(step: 1 | -1): string {
+  const { tabs } = useTabsStore.getState();
+  const isEnd = tabs[readPlace() + step] === undefined;
+
+  if (!isEnd) {
+    return step === 1 ? "It is the last of the pinned tabs" : "Only pinned tabs stand before it";
+  }
+
+  return explainTab() ?? (step === 1 ? "It is the last tab" : "It is the first tab");
 }
 
 /**
@@ -116,14 +164,20 @@ function explainLocked(): TNullable<string> {
 const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.UNDO]: () => "There is nothing to undo",
   [ECommand.REDO]: () => "There is nothing to redo",
+  [ECommand.SHOW_HUD]: () => "All of it shows already",
+  [ECommand.HIDE_HUD]: () => "None of it shows",
   [ECommand.SELECT_ALL]: () => "Everything that can be is selected, or there is nothing",
   [ECommand.FIND_LAYER]: () => hasLayers() ? "A dialog is open over the layers" : "There is no TextDraw to find",
-  [ECommand.EDIT_CONTENT]: () => explainNothing() ?? "One TextDraw is edited at a time",
-  [ECommand.RENAME]: () => explainNothing() ?? "A name is given to one TextDraw",
+  [ECommand.EDIT_CONTENT]: () => explainNothing() ?? "One TextDraw is edited at a time, and no group",
+  [ECommand.RENAME]: () => explainNothing() ?? "A name is given to one TextDraw or one group",
+  [ECommand.GROUP]: () => explainNothing() ?? `Groups go ${MAX_GROUP_DEPTH} deep at most`,
+  [ECommand.UNGROUP]: () => explainNothing() ?? NO_GROUP,
+  [ECommand.SELECT_INSIDE]: () => explainNothing() ?? NO_GROUP,
+  [ECommand.SELECT_AROUND]: () => explainNothing() ?? "What is selected is in no group",
   [ECommand.DISTRIBUTE_HORIZONTALLY]: () => explainSelection() ?? explainDistribute(),
   [ECommand.DISTRIBUTE_VERTICALLY]: () => explainSelection() ?? explainDistribute(),
-  [ECommand.FLIP_HORIZONTALLY]: () => explainSelection() ?? "Only sprites and model previews are mirrored",
-  [ECommand.FLIP_VERTICALLY]: () => explainSelection() ?? "Only sprites and model previews are mirrored",
+  [ECommand.FLIP_HORIZONTALLY]: () => explainSelection() ?? FLIP_REASON,
+  [ECommand.FLIP_VERTICALLY]: () => explainSelection() ?? FLIP_REASON,
   [ECommand.COPY_AS_PAWN]: () => "There is no TextDraw to write",
   [ECommand.DOWNLOAD_AS_PAWN]: () => "There is no TextDraw to write",
   [ECommand.TOGGLE_OUTLINE]: () => OUTLINE_REASONS[readOutlineReason() ?? ""] ?? NOT_NOW,
@@ -133,13 +187,16 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.ZOOM_ACTUAL]: () => "The zoom is at 100%",
   [ECommand.ZOOM_FIT]: () => "The whole screen is in view",
   [ECommand.SELECT_TOOL]: () => "The pointer selects already",
-  [ECommand.CLOSE_PROJECT]: () => "Only a new project is open, with nothing in it",
-  [ECommand.CLOSE_OTHERS]: () => ONE_PROJECT,
+  [ECommand.CLOSE_PROJECT]: () => isPinned() ? "It is pinned, unpin it first" : "Only a new project is open, with nothing in it",
+  [ECommand.CLOSE_OTHERS]: () => explainBeside(() => true, ONE_PROJECT),
+  [ECommand.CLOSE_LEFT]: () => explainBeside((place, on) => place < on, "It is the first tab"),
+  [ECommand.CLOSE_RIGHT]: () => explainBeside((place, on) => place > on, "It is the last tab"),
+  [ECommand.CLOSE_SAVED]: () => "None is saved that is not pinned",
   [ECommand.REOPEN_PROJECT]: () => "No project was closed",
   [ECommand.NEXT_PROJECT]: () => ONE_PROJECT,
   [ECommand.PREVIOUS_PROJECT]: () => ONE_PROJECT,
-  [ECommand.MOVE_TAB_LEFT]: () => explainTab() ?? "It is the first tab",
-  [ECommand.MOVE_TAB_RIGHT]: () => explainTab() ?? "It is the last tab",
+  [ECommand.MOVE_TAB_LEFT]: () => explainMove(-1),
+  [ECommand.MOVE_TAB_RIGHT]: () => explainMove(1),
   [ECommand.LAST_PROJECT]: () => explainTab() ?? "It is on already",
   ...Object.fromEntries(PLACE_COMMANDS.map((id, index) => [id, () => explainPlace(index)])),
   [ECommand.INSTALL]: () => "This browser does not offer to, or it is installed",
@@ -147,12 +204,12 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
 
 /**
  * @description
- * Say how many TextDraws it takes to spread them
+ * Say how many TextDraws or groups it takes to spread them
  *
  * @returns What it takes
  */
 function explainDistribute(): string {
-  return readAlignTarget() === EAlignTarget.SCREEN ? "It takes two TextDraws that show" : "It takes three TextDraws that show";
+  return readAlignTarget() === EAlignTarget.SCREEN ? "It takes two that show" : "It takes three that show";
 }
 
 /**

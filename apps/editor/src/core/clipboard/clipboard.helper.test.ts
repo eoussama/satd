@@ -17,9 +17,11 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { giveClipboard } from "../../test/clipboard.ts";
+import { editNest, toNest } from "../../test/groups.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
+import { getSelectedUnits, selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { parseProject } from "../project/project.helper.ts";
 import { copySelection, cutSelection, pasteFromClipboard, pasteText, readPastePlace, readTextDraws } from "./clipboard.helper.ts";
 
@@ -65,6 +67,14 @@ describe("the clipboard", () => {
     vi.unstubAllGlobals();
   });
 
+  it("should say how to paste where the browser lets nobody read the clipboard, before anything was copied in this tab", async () => {
+    clipboard.allows = false;
+    await pasteFromClipboard();
+
+    expect(textdraws()).toHaveLength(3);
+    expect(toasts.toasts.map(toast => toast.description)).toEqual(["The browser does not let SATD read the clipboard. Paste with Ctrl+V."]);
+  });
+
   describe("copying", () => {
     it("should write the selected TextDraws as a project a file could hold, in the order of the document", async () => {
       await copySelection();
@@ -93,6 +103,42 @@ describe("the clipboard", () => {
       expect(textdraws()).toHaveLength(7);
     });
 
+    it("should be what is pasted where the browser lets nobody read the clipboard", async () => {
+      await copySelection();
+      clipboard.allows = false;
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(5);
+    });
+
+    it("should paste nothing, and say nothing, for whoever leaves the button Safari and Firefox ask with", async () => {
+      await copySelection();
+      clipboard.allows = false;
+      clipboard.hasPermission = false;
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(3);
+      expect(toasts.toasts).toEqual([]);
+    });
+
+    it("should be what is pasted, with nothing asked, where the browser did not let the editor write it", async () => {
+      clipboard.allows = false;
+      clipboard.hasPermission = false;
+      await copySelection();
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(5);
+    });
+
+    it("should be what is pasted in a browser that has no way to read the clipboard, and so asks for nothing", async () => {
+      await copySelection();
+      clipboard.hasPermission = false;
+      Object.assign(navigator.clipboard, { readText: undefined });
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(5);
+    });
+
     it("should be pasted by a hand that is quicker than the clipboard", async () => {
       const copying = copySelection();
 
@@ -117,6 +163,59 @@ describe("the clipboard", () => {
       pasteText("What the first copy wrote", null);
 
       expect(places().slice(3)).toEqual(["b2 208 108"]);
+    });
+  });
+
+  describe("with groups", () => {
+    beforeEach(() => {
+      editNest("a", { Card: ["b", { Icon: ["c"] }] }, "d");
+    });
+
+    it("should copy a group with all that is in it, and paste it as another group that is selected as one", async () => {
+      selectUnits([toGroupUnit("Card")]);
+      await copySelection();
+
+      const [, project] = parseProject(clipboard.text);
+
+      expect(toNest(project!.document)).toEqual([{ Card: ["b", { Icon: ["c"] }] }]);
+
+      await pasteFromClipboard();
+
+      expect(toNest()).toEqual(["a", { Card: ["b", { Icon: ["c"] }] }, "d", { "Card 2": ["b2", { "Icon 2": ["c2"] }] }]);
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Card 2")]);
+      expect(useDocumentStore.getState().history.past).toHaveLength(1);
+    });
+
+    it("should copy a TextDraw of a group by itself, without the group", async () => {
+      selectUnits([toTextDrawUnit("c"), toTextDrawUnit("a")]);
+      await copySelection();
+      await pasteFromClipboard();
+
+      expect(toNest().slice(3)).toEqual(["a2", "c2"]);
+    });
+
+    it("should paste them in another project under the names they had", async () => {
+      selectUnits([toGroupUnit("Card")]);
+      await copySelection();
+
+      const { text } = clipboard;
+
+      useProjectStore.setState({ id: "another" });
+      editNest("x");
+      pasteText(text, null);
+
+      expect(toNest()).toEqual(["x", { Card: ["b", { Icon: ["c"] }] }]);
+    });
+
+    it("should cut a group whole, and give it back in one step", async () => {
+      selectUnits([toGroupUnit("Card")]);
+      await cutSelection();
+
+      expect(toNest()).toEqual(["a", "d"]);
+
+      await pasteFromClipboard();
+
+      expect(toNest()).toEqual(["a", "d", { Card: ["b", { Icon: ["c"] }] }]);
     });
   });
 
@@ -224,7 +323,7 @@ describe("the clipboard", () => {
       pasteText(serializeDocument(createDocument({ name: "One", textdraws: [createTextDraw({ id: "z", name: "z" })] })), null);
 
       expect(places().at(-1)).toBe("z 0 0");
-      expect(readTextDraws("nothing")).toEqual([null, []]);
+      expect(readTextDraws("nothing")).toEqual([null, { groups: [], textdraws: [] }]);
     });
 
     it("should take TextDraws that went through a chat, which changed their spaces and their quotes", async () => {

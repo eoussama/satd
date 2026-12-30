@@ -13,7 +13,7 @@ describe("the tool in the status bar", () => {
     render(<ToolStatus kind={ETextDrawKind.PREVIEW} />);
 
     expect(screen.getByText("Drag to draw a model preview.")).toBeDefined();
-    expect(screen.getByText("Click for the usual size, Enter for the middle.")).toBeDefined();
+    expect(screen.getByText("Click for the usual size, Enter for the middle, M to pick another.")).toBeDefined();
   });
 
   it("should say the key the user gave what puts one in the middle, and none when nothing does", () => {

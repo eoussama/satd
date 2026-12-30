@@ -3,12 +3,13 @@ import type { IGuide, TAxis, THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import type { ISelected } from "../types/selected.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
 import type { IEdgePan } from "./edge-pan.helper.ts";
 import type { IPick, IPickedPlace } from "./pick.helper.ts";
 
-import { EPlatform } from "@satd/keymap";
+import { EMemberKind } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -23,11 +24,13 @@ import { DRAG_SLOP, HANDLE_REACH, HANDLE_TOUCH_REACH, SECOND_CLICK_TIME } from "
 import { isSameSelection } from "../document/selection.helper.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { findInside, toThings, withAdded } from "../group/reach.helper.ts";
+import { getSelectedUnits, readUnitText, selectUnits, toUnitText } from "../group/unit.helper.ts";
 import { readGuideList } from "../guide/change.helper.ts";
 import { findGuide } from "../guide/guide.helper.ts";
 import { findRuler } from "../guide/place.helper.ts";
 import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helper.ts";
-import { getPlatform } from "../utils/platform.ts";
+import { isMainHeld, isMainPress } from "../utils/press.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
 import { readViewMode } from "../view/mode.helper.ts";
 import { createDrawDrag, DRAW_CURSOR, placeTextDraw } from "./draw-drag.helper.ts";
@@ -100,7 +103,7 @@ interface IPress {
 
   /**
    * @description
-   * What the press selected
+   * What the press selected, each TextDraw and each group as toUnitText writes it
    */
   readonly pick: IPick;
 
@@ -112,6 +115,12 @@ interface IPress {
 
   /**
    * @description
+   * What a press there takes of them, the group around some of them as one, from the one on top down
+   */
+  readonly things: ReadonlyArray<string>;
+
+  /**
+   * @description
    * Whether a key that adds to what is selected was held
    */
   readonly adds: boolean;
@@ -120,20 +129,14 @@ interface IPress {
    * @description
    * What was selected before it
    */
-  readonly previous: ReadonlyArray<string>;
+  readonly previous: ISelected;
+
+  /**
+   * @description
+   * The same thing by thing, each TextDraw and each group as toUnitText writes it
+   */
+  readonly selected: ReadonlyArray<string>;
 }
-
-/**
- * @description
- * The mouse button a browser numbers 0: the main one, the left for most
- */
-const MAIN_BUTTON = 0;
-
-/**
- * @description
- * The bit that says the main button is down among the buttons a browser says are held
- */
-const MAIN_BUTTON_HELD = 1;
 
 /**
  * @description
@@ -156,6 +159,17 @@ const DRAG_KEYS: ReadonlyArray<string> = ["Shift", "Alt", "Control", "Meta"];
  */
 function readKeys(event: Pick<MouseEvent, "shiftKey" | "altKey" | "ctrlKey" | "metaKey">): IDragKeys {
   return { shift: event.shiftKey, alt: event.altKey, mod: event.ctrlKey || event.metaKey };
+}
+
+/**
+ * @description
+ * Check if a press with Control or Command held takes a TextDraw out of a group for itself
+ *
+ * @param stack - The ids of the TextDraws under the press, from the one on top down
+ * @returns True if the one on top is in a group, false otherwise
+ */
+function isOnGrouped(stack: ReadonlyArray<string>): boolean {
+  return useDocumentStore.getState().history.present.state.textdraws.some(({ group, id }) => id === stack[0] && group !== null);
 }
 
 /**
@@ -210,7 +224,7 @@ function findOver(place: IPoint, isTouch: boolean, adds: boolean): Pick<IPress, 
  *
  * @param kind - The kind of TextDraw that was drawn, which is selected
  */
-function finishDrawing(kind: TTextDrawKind): void {
+export function finishDrawing(kind: TTextDrawKind): void {
   useToolStore.getState().take(null);
 
   if (kind === ETextDrawKind.TEXT) {
@@ -228,6 +242,9 @@ function finishDrawing(kind: TTextDrawKind): void {
  * - A click selects the TextDraw on top, and a click on nothing selects nothing. With Shift, Control or Command it adds
  *   the TextDraw or takes it out. A second click right after it in the same place, with nothing in between, reaches the TextDraw below,
  *   and a double click changes what the TextDraw shows: it edits a text, and opens what picks a sprite, a model or the color of a box.
+ * - A TextDraw in a group is clicked as that group, which a double click goes into: it selects what is right in it there, another group or the TextDraw.
+ *   What stands in the same group is clicked by itself from then on (core/group/reach.helper.ts). With Control or Command a click takes the TextDraw itself
+ *   at once, in place of what is selected, or beside it with Shift too.
  * - A drag of what is selected moves it, a drag of a handle resizes it, and a drag on nothing draws a rectangle that selects.
  * - A drag out of a ruler makes a guide, whatever tool is taken up. A drag of a guide moves it, and a click on one selects it. A second click right after it
  *   reaches the TextDraw below, and a double click has its number typed.
@@ -256,6 +273,17 @@ export function attachPointer(container: HTMLElement): () => void {
   let guided: TNullable<{ readonly id: string; readonly place: IPoint; readonly time: number }> = null;
   let last: IPoint = { x: 0, y: 0 };
   let keys = NO_KEYS;
+
+  /**
+   * @description
+   * Take which keys are held. What the pointer is over goes by them too.
+   *
+   * @param next - The keys
+   */
+  const setKeys = (next: IDragKeys): void => {
+    keys = next;
+    useToolStore.getState().setDeep(next.mod);
+  };
 
   /**
    * @description
@@ -288,7 +316,9 @@ export function attachPointer(container: HTMLElement): () => void {
       point(GUIDE_CURSORS[guide.axis], null);
     }
     else {
-      point(position !== null && useHoverStore.getState().id !== null ? keys.alt ? "copy" : "move" : "", null);
+      const { group, id } = useHoverStore.getState();
+
+      point(position !== null && (id !== null || group !== null) ? keys.alt ? "copy" : "move" : "", null);
     }
   };
 
@@ -368,11 +398,9 @@ export function attachPointer(container: HTMLElement): () => void {
       return;
     }
 
-    // On Apple's systems a click with Control held is a right click, which opens the menu.
-    const opensMenu = event.ctrlKey && getPlatform() === EPlatform.APPLE;
     const place = locate(event);
 
-    if (press !== null || event.button !== MAIN_BUTTON || opensMenu || (isTouch && useViewStore.getState().hand)) {
+    if (press !== null || !isMainPress(event) || (isTouch && useViewStore.getState().hand)) {
       return;
     }
 
@@ -389,20 +417,38 @@ export function attachPointer(container: HTMLElement): () => void {
       document.activeElement.blur();
     }
 
-    const { selection, select } = useDocumentStore.getState();
+    const { selectedGroups, selection } = useDocumentStore.getState();
+    const selected = getSelectedUnits().map(toUnitText);
 
-    keys = readKeys(event);
+    setKeys(readKeys(event));
     last = place;
 
     const draws = ruler === null ? useToolStore.getState().tool : null;
     const handle = draws === null && ruler === null ? findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) : null;
-    const adds = keys.shift || keys.mod;
     const isPick = draws === null && handle === null && ruler === null && guide === null;
     const { select: selectGuide, selected: previousGuide } = useGuideStore.getState();
     const stack = isPick ? findStack(place) : [];
-    const pick = isPick ? pickOnPress(stack, selection, adds, readHeld(stack)) : { found: null, wasSelected: true, selection };
+    const things = toThings(stack, keys.mod);
+    // With Control or Command a TextDraw is taken out of its group for itself. One that is in none is added, as with Shift.
+    const adds = keys.shift || (keys.mod && !isOnGrouped(stack));
+    const pick = isPick ? pickOnPress(things, selected, adds, readHeld(things)) : { found: null, wasSelected: true, selection: selected };
 
-    press = { pointer: event.pointerId, place, point: screenToWorld(useViewStore.getState().camera, place), ruler, guide, previousGuide, handle, draws, pick, stack, adds, previous: selection };
+    press = {
+      pointer: event.pointerId,
+      place,
+      point: screenToWorld(useViewStore.getState().camera, place),
+      ruler,
+      guide,
+      previousGuide,
+      handle,
+      draws,
+      pick,
+      stack,
+      things,
+      adds,
+      previous: { selection, selectedGroups },
+      selected,
+    };
     clicked = null;
     container.setPointerCapture(event.pointerId);
 
@@ -410,8 +456,11 @@ export function attachPointer(container: HTMLElement): () => void {
       selectGuide(guide?.id ?? null);
     }
 
-    if (guide === null) {
-      select(pick.selection);
+    if (guide === null && pick.selection !== selected) {
+      const added = pick.found === null || !adds ? null : readUnitText(pick.found);
+      const units = pick.selection.map(readUnitText);
+
+      selectUnits(added === null ? units : withAdded(useDocumentStore.getState().history.present.state, units, added));
     }
 
     refresh();
@@ -439,7 +488,9 @@ export function attachPointer(container: HTMLElement): () => void {
 
     const begun = from.handle !== null
       ? createResizeDrag(from.point, from.handle) ?? createScaleDrag(from.point, from.handle)
-      : from.pick.found === null ? createMarqueeDrag(from.point, from.previous) : createMoveDrag(from.point, from.pick.found);
+      : from.pick.found === null
+        ? createMarqueeDrag(from.point, from.previous)
+        : createMoveDrag(from.point, from.stack.find(id => toThings([id], false)[0] === from.pick.found) ?? from.stack[0] ?? "");
 
     if (begun === null) {
       hold(null);
@@ -456,7 +507,7 @@ export function attachPointer(container: HTMLElement): () => void {
    */
   const onPointerMove = (event: PointerEvent): void => {
     if (press === null) {
-      keys = readKeys(event);
+      setKeys(readKeys(event));
       refresh();
 
       return;
@@ -466,7 +517,7 @@ export function attachPointer(container: HTMLElement): () => void {
       return;
     }
 
-    keys = readKeys(event);
+    setKeys(readKeys(event));
     last = locate(event);
 
     if (drag === null && Math.hypot(last.x - press.place.x, last.y - press.place.y) >= DRAG_SLOP) {
@@ -525,7 +576,7 @@ export function attachPointer(container: HTMLElement): () => void {
    */
   const onGuideClick = (id: string, place: IPoint, event: MouseEvent): void => {
     const isAgain = guided?.id === id && event.timeStamp - guided.time <= SECOND_CLICK_TIME && isSamePlace(guided.place, place);
-    const [below] = isAgain ? findStack(place) : [];
+    const [below] = isAgain ? toThings(findStack(place), false) : [];
 
     guided = { id, place, time: event.timeStamp };
 
@@ -535,7 +586,7 @@ export function attachPointer(container: HTMLElement): () => void {
     }
     else if (below !== undefined) {
       guided = null;
-      useDocumentStore.getState().select([below]);
+      selectUnits([readUnitText(below)]);
       refresh();
     }
   };
@@ -544,7 +595,7 @@ export function attachPointer(container: HTMLElement): () => void {
    * @description
    * Put a TextDraw where a tool that draws is clicked, select what a click picks, or change what the TextDraw shows that a double click is on. The browser counts the clicks, by the pace
    * the user has set the system to. The first click of a double click may have reached a TextDraw below
-   * the one that was selected, which is the one that was meant.
+   * the one that was selected, which is the one that was meant. A double click on a group goes into it, and another one right after that further in.
    *
    * @param event - The click
    */
@@ -572,29 +623,41 @@ export function attachPointer(container: HTMLElement): () => void {
       return;
     }
 
-    const { history, select } = useDocumentStore.getState();
+    const { history } = useDocumentStore.getState();
     const { reach } = useToolStore.getState();
-    const { place, stack } = from;
-    const [top] = stack;
+    const { place, stack, things } = from;
+    const [top] = things;
     const click = { place, stack, history, time: event.timeStamp };
-    const isAgain = isSecondClick(picked, { ...click, previous: from.previous });
-    const isDouble = event.detail === 2 && isAgain && !from.adds;
-    const meant = isDouble ? picked?.from ?? picked?.id ?? null : null;
-    const textdraw = history.present.state.textdraws.find(candidate => candidate.id === meant);
+    const isAgain = isSecondClick(picked, { ...click, previous: from.selected });
+    const isDouble = event.detail > 0 && event.detail % 2 === 0 && isAgain && !from.adds;
+    const text = isDouble ? picked?.from ?? picked?.id ?? null : null;
+    const meant = text === null ? null : readUnitText(text);
 
-    if (textdraw !== undefined) {
-      select([textdraw.id]);
-      reach(textdraw.id === top ? null : textdraw.id);
+    if (meant !== null) {
+      const inside = meant.kind === EMemberKind.GROUP ? findInside(history.present.state, meant.id, stack) : meant;
+      const next = toUnitText(inside ?? meant);
+
+      selectUnits([inside ?? meant]);
+      reach(next === toThings(stack, false)[0] ? null : next);
       picked = null;
-      runCommand(ECommand.EDIT_CONTENT);
+
+      if (meant.kind === EMemberKind.TEXTDRAW) {
+        runCommand(ECommand.EDIT_CONTENT);
+      }
+
+      refresh();
 
       return;
     }
 
-    const selection = pickOnClick(from.pick, from.stack, from.adds, isAgain);
+    const before = getSelectedUnits().map(toUnitText);
+    const selection = pickOnClick(from.pick, things, from.adds, isAgain);
     const [id] = selection;
 
-    select(selection);
+    if (!isSameSelection(selection, before)) {
+      selectUnits(selection.map(readUnitText));
+    }
+
     picked = selection.length === 1 && id !== undefined && from.pick.found !== null
       ? { ...click, id, from: from.pick.wasSelected && from.pick.found !== id ? from.pick.found : null }
       : null;
@@ -610,7 +673,7 @@ export function attachPointer(container: HTMLElement): () => void {
    * @param event - The pointer going down, anywhere in the window
    */
   const onPressElsewhere = (event: PointerEvent): void => {
-    if (event.button !== MAIN_BUTTON || !(event.target instanceof Node) || !container.contains(event.target)) {
+    if (!isMainPress(event) || !(event.target instanceof Node) || !container.contains(event.target)) {
       picked = null;
       guided = null;
     }
@@ -628,7 +691,7 @@ export function attachPointer(container: HTMLElement): () => void {
       return;
     }
 
-    if ((event.buttons & MAIN_BUTTON_HELD) === 0) {
+    if (!isMainHeld(event)) {
       release(true);
     }
     else {
@@ -666,7 +729,7 @@ export function attachPointer(container: HTMLElement): () => void {
    */
   const onModifier = (event: KeyboardEvent): void => {
     if (DRAG_KEYS.includes(event.key)) {
-      keys = readKeys(event);
+      setKeys(readKeys(event));
       follow();
     }
   };
@@ -687,9 +750,9 @@ export function attachPointer(container: HTMLElement): () => void {
         const { previous, previousGuide } = press;
 
         release(false);
-        useDocumentStore.getState().select(previous);
+        useDocumentStore.getState().select(previous.selection, previous.selectedGroups);
 
-        if (previous.length === 0) {
+        if (previous.selection.length === 0) {
           useGuideStore.getState().select(previousGuide);
         }
       }
@@ -710,7 +773,7 @@ export function attachPointer(container: HTMLElement): () => void {
    * The click that comes back to the window is a first one.
    */
   const onBlur = (): void => {
-    keys = NO_KEYS;
+    setKeys(NO_KEYS);
     picked = null;
     guided = null;
     follow();
@@ -731,7 +794,7 @@ export function attachPointer(container: HTMLElement): () => void {
 
     const { reached, reach } = useToolStore.getState();
 
-    if (reached !== null && !isSameSelection(state.selection, [reached])) {
+    if (reached !== null && !isSameSelection(getSelectedUnits(state).map(toUnitText), [reached])) {
       reach(null);
     }
 

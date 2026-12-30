@@ -5,6 +5,7 @@ import type { IPoint, IRect } from "@satd/viewport";
 import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
+import { layoutHealth } from "@satd/hud";
 import { createTextDraw, EAlignment, EFont, EScope } from "@satd/model";
 
 import { layer, property, readSelection, setTextDraws } from "./helpers/document.helper.ts";
@@ -12,7 +13,7 @@ import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.t
 import { command } from "./helpers/menu.helper.ts";
 import { expectPainted } from "./helpers/paint.helper.ts";
 import { waitForDrawing } from "./helpers/pixels.helper.ts";
-import { openEditor, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { onTab, openEditor, pickFromMenu, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { paintReference } from "./helpers/reference.helper.ts";
 import { readCamera, waitUntilStill } from "./helpers/stores.helper.ts";
 
@@ -114,7 +115,7 @@ async function paintPointed(...pointed: ReadonlyArray<string>): Promise<Uint8Arr
 }
 
 test.describe("the preview", () => {
-  test.use({ viewport: { width: 900, height: 604 } });
+  test.use({ viewport: { width: 1100, height: 604 } });
 
   test.beforeEach(async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -122,7 +123,7 @@ test.describe("the preview", () => {
   });
 
   test.describe("with the game's files", () => {
-    test.use({ viewport: { width: 900, height: 572 } });
+    test.use({ viewport: { width: 1100, height: 572 } });
 
     let game = "";
 
@@ -264,6 +265,48 @@ test.describe("the preview", () => {
     await expect(page.locator("[data-slot=announcer]")).toContainText("The script is told OnPlayerClickTextDraw(playerid, Text:Under)");
   });
 
+  test("has the HUD and the chat as over the canvas, switches them for both, and reacts under them as in the game", async ({ page }) => {
+    await prepare(page, [
+      createTextDraw({ id: "Talk", name: "Talk", text: "TALK", position: { x: 45, y: 60 }, textSize: { x: 200, y: 60 }, letterSize: { x: 0.5, y: 2 }, shadow: 0, selectable: true }),
+      createTextDraw({ id: "Heal", name: "Heal", text: "LD_TEST:white", font: EFont.SPRITE, position: { x: 540, y: 60 }, textSize: { x: 80, y: 30 }, color: 0, selectable: true }),
+    ]);
+    await page.getByRole("switch", { name: "Health and armour" }).click();
+    await page.getByRole("switch", { name: "Chat" }).click();
+
+    const preview = await openPreview(page);
+    const { rectangle } = layoutHealth(SCREEN, 100);
+    const bar = { x: Math.round((rectangle.left + rectangle.right) / 2), y: Math.round((rectangle.top + rectangle.bottom) / 2) };
+    const readRed = async (): Promise<number> => page.evaluate(`document.querySelector("[data-slot=play-board] canvas[data-layer=ground]").getContext("2d").getImageData(${bar.x}, ${bar.y}, 1, 1).data[0]`);
+    const hasChat = async (): Promise<boolean> => page.evaluate(`document.querySelector("[data-slot=play-board] canvas[data-layer=client]").width === ${SCREEN.width}`);
+
+    await expect.poll(readRed).toBeGreaterThan(150);
+    await expect.poll(hasChat).toBe(true);
+    await expect(preview.getByRole("switch", { name: "HUD" })).toBeChecked();
+    await expect(preview.getByRole("switch", { name: "Chat" })).toBeChecked();
+
+    // Neither takes the cursor away from what lies under it.
+    for (const [place, name] of [[{ x: 60, y: 90 }, "Talk"], [bar, "Heal"]] as const) {
+      await pointAt(page, preview, place);
+      await page.mouse.down();
+      await page.mouse.up();
+      await expect(preview.getByText(`OnPlayerClickTextDraw(playerid, Text:${name})`)).toBeVisible();
+    }
+
+    await preview.getByRole("switch", { name: "HUD" }).click();
+    await expect.poll(readRed).toBe(0);
+    expect(await hasChat()).toBe(true);
+    await preview.getByRole("switch", { name: "Chat" }).click();
+    await expect.poll(hasChat).toBe(false);
+
+    await preview.getByRole("switch", { name: "HUD" }).click();
+    await expect.poll(readRed).toBeGreaterThan(150);
+    await page.keyboard.press("Escape");
+    await expect(preview).toHaveCount(0);
+    await expect(page.getByRole("switch", { name: "Health and armour" })).toBeChecked();
+    await expect(page.getByRole("switch", { name: "Map", exact: true })).not.toBeChecked();
+    await expect(page.getByRole("switch", { name: "Chat" })).not.toBeChecked();
+  });
+
   test("points under a finger, and clicks as it is lifted", async ({ page }) => {
     await prepare(page);
 
@@ -341,13 +384,12 @@ test.describe("the preview", () => {
     await page.keyboard.type("Trade");
     await goBack();
     expect(await names()).toContain("Trade");
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
 
-    await page.getByRole("banner").getByRole("button", { name: "Untitled" }).click();
-    await page.getByRole("menuitem", { name: /^Rename/ }).click();
+    await pickFromMenu(page, "Rename project");
     await page.keyboard.type("Shop");
     await goBack();
-    await expect(page.getByRole("banner").getByRole("button", { name: "Shop" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Shop");
     await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
 
     await property(page, "Name").fill("Swap");
@@ -502,10 +544,27 @@ test.describe("the preview", () => {
     expect(JSON.parse(await readFile(await download.path(), "utf8"))).toMatchObject({ editor: { hoverColor: 0x0000FFFF } });
   });
 
-  test("opens from the view menu and from the command menu, and is dark in the light look as well", async ({ page }) => {
+  test("leaves the keys to the command menu that is opened right after it was closed", async ({ page }) => {
+    await prepare(page);
+    await page.getByRole("switch", { name: "Rulers" }).click();
+    await openPreview(page);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(page.getByRole("dialog", { name: "Preview" })).toHaveCount(0);
+    await page.keyboard.type("grid");
+    await expect(page.locator("[data-command-menu]").getByRole("combobox")).toHaveValue("grid");
+  });
+
+  test("opens from the top bar, whose button has the focus again, from the view menu and from the command menu, and is dark in the light look as well", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
-    await page.getByRole("banner").getByRole("button", { name: "View" }).click();
-    await page.getByRole("menuitem", { name: /^Preview/ }).click();
+
+    const button = page.getByRole("banner").getByRole("button", { name: "Preview", exact: true });
+
+    await button.click();
+    await expect(page.getByRole("group", { name: "The game's screen" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(button).toBeFocused();
+    await pickFromMenu(page, /^Preview/, "View");
 
     const preview = page.getByRole("dialog", { name: "Preview" });
 
@@ -514,7 +573,7 @@ test.describe("the preview", () => {
     await expect(preview.getByText("Preview", { exact: true }).last()).toHaveCSS("color", "rgb(232, 235, 245)");
     await preview.getByRole("button", { name: "Back to editing" }).click();
     await expect(preview).toHaveCount(0);
-    await expect(page.getByRole("banner").getByRole("button", { name: "View" })).toBeFocused();
+    await expect(page.getByRole("banner").getByRole("button", { name: "View", exact: true })).toBeFocused();
 
     await page.getByRole("application", { name: "Canvas" }).focus();
     await command(page, "preview", /^Preview, View/);

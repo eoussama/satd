@@ -11,7 +11,7 @@ import { addTextDraw, layer, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { activeRow, command, openMenu } from "./helpers/menu.helper.ts";
 import { findScreen, readPixels } from "./helpers/pixels.helper.ts";
-import { closeSettings, openEditor, openSettings, pickFromDocumentMenu, recordShortcut } from "./helpers/project.helper.ts";
+import { closeSettings, openEditor, openSettings, pickFromMenu, recordShortcut } from "./helpers/project.helper.ts";
 import { EVERYTHING } from "./helpers/reference.helper.ts";
 import { readStage } from "./helpers/stores.helper.ts";
 
@@ -257,8 +257,8 @@ test.describe("the theme", () => {
 
         return getComputedStyle(probe).color;
       };
-      const row = getComputedStyle(document.querySelector("[role=option][data-layer=Title]"));
-      const icon = name => getComputedStyle(document.querySelector("[role=option][data-layer=" + name + "] [data-kind]")).color;
+      const row = getComputedStyle(document.querySelector("[role=treeitem][data-layer=Title]"));
+      const icon = name => getComputedStyle(document.querySelector("[role=treeitem][data-layer=" + name + "] [data-kind]")).color;
       const line = " 2px 0px 0px 0px inset";
       const pairs = [
         [row.backgroundColor, token("selected")],
@@ -357,7 +357,7 @@ test.describe("what the game shows, in one look and in the other", () => {
 
     for (const theme of ["dark", "light"]) {
       await page.evaluate(`window.__SATD__.settings.getState().setEditor({ theme: "${theme}" })`);
-      await pickFromDocumentMenu(page, /^Export as a picture/);
+      await pickFromMenu(page, /^Export as a picture/, "Export");
 
       const dialog = page.getByRole("dialog", { name: "Export as a picture" });
 

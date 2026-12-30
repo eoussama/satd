@@ -1,11 +1,14 @@
+import type { IShortcut } from "@satd/keymap";
+
 import type { ICommand } from "../types/command.type.ts";
 
-import { EPlatform, findConflicts, findReserved, findShortcuts, resolveCommand } from "@satd/keymap";
+import { createKeymap, EPlatform, findConflicts, findReserved, findShortcuts, resolveCommand } from "@satd/keymap";
 import { describe, expect, it } from "vitest";
 
 import { COMMANDS } from "../consts/commands.const.ts";
 import { KEYMAP } from "../consts/keymap.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { EShortcutContext } from "../enums/shortcut-context.enum.ts";
 import { formatCommandShortcut, toCommandDefaults } from "./keymap.helper.ts";
 import { undoCommand } from "./undo.command.ts";
 
@@ -37,12 +40,21 @@ describe("the keymap of the editor", () => {
   });
 
   describe("the shortcuts in force", () => {
-    it("should run each command with its first default shortcut", () => {
+    it("should run each command with its first default shortcut, where it counts", () => {
       for (const command of COMMANDS) {
         const [shortcut] = findShortcuts(KEYMAP, command.id);
 
-        expect(shortcut === undefined ? null : resolveCommand(KEYMAP, shortcut)).toBe(command.shortcuts.length > 0 ? command.id : null);
+        expect(shortcut === undefined ? null : resolveCommand(KEYMAP, shortcut, command.context)).toBe(command.shortcuts.length > 0 ? command.id : null);
       }
+    });
+
+    it("should leave a shortcut to the command that has it everywhere, where that of another does not count", () => {
+      const [enter, escape] = ["enter", "escape"].map(key => ({ key, mod: false, alt: false, shift: false })) as [IShortcut, IShortcut];
+
+      expect(resolveCommand(KEYMAP, enter)).toBe(ECommand.EDIT_CONTENT);
+      expect(resolveCommand(KEYMAP, enter, EShortcutContext.GROUPS)).toBe(ECommand.SELECT_INSIDE);
+      expect(resolveCommand(KEYMAP, escape)).toBe(ECommand.DESELECT);
+      expect(resolveCommand(KEYMAP, escape, EShortcutContext.INSIDE)).toBe(ECommand.SELECT_AROUND);
     });
 
     it("should have no shortcut that two commands share", () => {
@@ -61,6 +73,14 @@ describe("the keymap of the editor", () => {
     it("should be the first of its shortcuts, written the way the platform writes one", () => {
       expect(formatCommandShortcut(KEYMAP, ECommand.REDO, EPlatform.OTHER)).toBe("Ctrl+Shift+Z");
       expect(formatCommandShortcut(KEYMAP, ECommand.REDO, EPlatform.APPLE)).toBe("⇧⌘Z");
+    });
+
+    it("should be the key every Mac has of the two that delete, unless the other alone does", () => {
+      const alone = createKeymap(toCommandDefaults([{ ...undoCommand, shortcuts: ["delete"] }]));
+
+      expect(formatCommandShortcut(KEYMAP, ECommand.DELETE, EPlatform.APPLE)).toBe("⌫");
+      expect(formatCommandShortcut(KEYMAP, ECommand.DELETE, EPlatform.OTHER)).toBe("Delete");
+      expect(formatCommandShortcut(alone, ECommand.UNDO, EPlatform.APPLE)).toBe("⌦");
     });
 
     it("should be nothing for a command no shortcut runs", () => {

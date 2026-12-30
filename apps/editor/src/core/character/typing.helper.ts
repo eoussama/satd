@@ -245,6 +245,11 @@ export function watchTyping(): () => void {
     if (plain !== data) {
       event.preventDefault();
 
+      // Safari takes what a page types for more of what was typed before it, and an undo would take back both. Setting what is selected ends the typing.
+      if (inputType !== "insertText") {
+        field.setSelectionRange(field.selectionStart, field.selectionEnd);
+      }
+
       if (plain !== "") {
         insert(field, plain);
       }

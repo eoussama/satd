@@ -25,8 +25,11 @@ const FRAME: IFrame = {
   revision: 0,
   background: DEFAULT_BACKGROUND,
   picture: null,
+  hud: [],
   selection: [],
+  selectedGroups: [],
   hovered: null,
+  hoveredGroup: null,
   locked: new Set<string>(),
   drag: null,
   camera: { x: -40, y: -60, zoom: 0.5 },
@@ -40,14 +43,15 @@ const FRAME: IFrame = {
   cursor: { x: 300, y: 200 },
 };
 
-const NOTHING = { content: false, overlay: false };
-const BOTH = { content: true, overlay: true };
-const CONTENT = { content: true, overlay: false };
-const OVERLAY = { content: false, overlay: true };
+const NOTHING = { content: false, client: false, overlay: false };
+const ALL = { content: true, client: true, overlay: true };
+const BOTH = { content: true, client: false, overlay: true };
+const CONTENT = { content: true, client: false, overlay: false };
+const OVERLAY = { content: false, client: false, overlay: true };
 
 describe("what of the stage needs redrawing", () => {
-  it("should be both canvases when nothing was drawn yet", () => {
-    expect(findStale(null, FRAME)).toEqual(BOTH);
+  it("should be every canvas when nothing was drawn yet", () => {
+    expect(findStale(null, FRAME)).toEqual(ALL);
   });
 
   it("should be nothing when nothing changed, however many times the stores said something did", () => {
@@ -60,24 +64,24 @@ describe("what of the stage needs redrawing", () => {
     expect(findStale(FRAME, { ...FRAME, pixels: { width: 944, height: 0 } })).toEqual(NOTHING);
   });
 
-  it("should be both canvases when the camera moves or zooms", () => {
-    expect(findStale(FRAME, { ...FRAME, camera: { ...FRAME.camera, x: -41 } })).toEqual(BOTH);
-    expect(findStale(FRAME, { ...FRAME, camera: { ...FRAME.camera, y: 0 } })).toEqual(BOTH);
-    expect(findStale(FRAME, { ...FRAME, camera: { ...FRAME.camera, zoom: 0.75 } })).toEqual(BOTH);
+  it("should be every canvas when the camera moves or zooms", () => {
+    expect(findStale(FRAME, { ...FRAME, camera: { ...FRAME.camera, x: -41 } })).toEqual(ALL);
+    expect(findStale(FRAME, { ...FRAME, camera: { ...FRAME.camera, y: 0 } })).toEqual(ALL);
+    expect(findStale(FRAME, { ...FRAME, camera: { ...FRAME.camera, zoom: 0.75 } })).toEqual(ALL);
   });
 
-  it("should be both canvases when they change size, or the display changes how many of its pixels a pixel takes", () => {
-    expect(findStale(FRAME, { ...FRAME, pixels: { width: 1192, height: 834 } })).toEqual(BOTH);
-    expect(findStale(FRAME, { ...FRAME, pixels: { width: 944, height: 600 } })).toEqual(BOTH);
-    expect(findStale(FRAME, { ...FRAME, ratio: 2 })).toEqual(BOTH);
+  it("should be every canvas when they change size, or the display changes how many of its pixels a pixel takes", () => {
+    expect(findStale(FRAME, { ...FRAME, pixels: { width: 1192, height: 834 } })).toEqual(ALL);
+    expect(findStale(FRAME, { ...FRAME, pixels: { width: 944, height: 600 } })).toEqual(ALL);
+    expect(findStale(FRAME, { ...FRAME, ratio: 2 })).toEqual(ALL);
   });
 
-  it("should be both canvases when the target screen changes", () => {
-    expect(findStale(FRAME, { ...FRAME, screen: { width: 1024, height: 768 } })).toEqual(BOTH);
+  it("should be every canvas when the target screen changes", () => {
+    expect(findStale(FRAME, { ...FRAME, screen: { width: 1024, height: 768 } })).toEqual(ALL);
   });
 
   it("should be the overlay alone when a drag shows something else, and when it is over", () => {
-    const drag = { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 10, height: 10 }, ids: [] }, guides: null, readout: "" };
+    const drag = { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 10, height: 10 }, ids: [], groups: [] }, guides: null, readout: "" };
 
     expect(findStale(FRAME, { ...FRAME, drag })).toEqual(OVERLAY);
     expect(findStale({ ...FRAME, drag }, { ...FRAME, drag: { ...drag } })).toEqual(OVERLAY);
@@ -92,6 +96,11 @@ describe("what of the stage needs redrawing", () => {
     expect(findStale(FRAME, { ...FRAME, locked: new Set(["a"]) })).toEqual(NOTHING);
   });
 
+  it("should be the overlay alone when a group is selected as one, or pointed at", () => {
+    expect(findStale({ ...FRAME, selection: ["a"] }, { ...FRAME, selection: ["a"], selectedGroups: ["g"] })).toEqual(OVERLAY);
+    expect(findStale(FRAME, { ...FRAME, hoveredGroup: "g" })).toEqual(OVERLAY);
+  });
+
   it("should be the content alone when the TextDraws of the document change", () => {
     const document = { ...FRAME.document, textdraws: [createTextDraw({ id: "a", name: "A" })] };
 
@@ -102,13 +111,17 @@ describe("what of the stage needs redrawing", () => {
     expect(findStale(FRAME, { ...FRAME, layout: layOut([], { data: TEST_FONT_DATA }) })).toEqual(CONTENT);
   });
 
-  it("should be both canvases when the view changes, from outline to the way the game draws and back", () => {
-    expect(findStale(FRAME, { ...FRAME, mode: EViewMode.GAME })).toEqual(BOTH);
-    expect(findStale({ ...FRAME, mode: EViewMode.GAME }, FRAME)).toEqual(BOTH);
+  it("should be every canvas when the view changes, from outline to the way the game draws and back", () => {
+    expect(findStale(FRAME, { ...FRAME, mode: EViewMode.GAME })).toEqual(ALL);
+    expect(findStale({ ...FRAME, mode: EViewMode.GAME }, FRAME)).toEqual(ALL);
   });
 
   it("should be the content alone when textures of the game arrive in the outline view, which draws none of them", () => {
     expect(findStale(FRAME, { ...FRAME, revision: 1 })).toEqual(CONTENT);
+  });
+
+  it("should be the content and the client when what shows of the HUD changes, and not the overlay", () => {
+    expect(findStale(FRAME, { ...FRAME, hud: [] })).toEqual({ content: true, client: true, overlay: false });
   });
 
   it("should be both canvases when the content changes in the game view, where the overlay outlines what could not be painted", () => {
@@ -120,9 +133,9 @@ describe("what of the stage needs redrawing", () => {
   });
 
   it("should be the content alone when the screen shows something else behind the TextDraws, or another picture", () => {
-    expect(findStale(FRAME, { ...FRAME, background: { ...FRAME.background, kind: EBackground.CHECKERBOARD } })).toEqual({ content: true, overlay: false });
-    expect(findStale(FRAME, { ...FRAME, background: { ...FRAME.background, color: 0x010203FF } })).toEqual({ content: true, overlay: false });
-    expect(findStale(FRAME, { ...FRAME, picture: { name: "server.png", width: 1, height: 1, image: {} as CanvasImageSource } })).toEqual({ content: true, overlay: false });
+    expect(findStale(FRAME, { ...FRAME, background: { ...FRAME.background, kind: EBackground.CHECKERBOARD } })).toEqual(CONTENT);
+    expect(findStale(FRAME, { ...FRAME, background: { ...FRAME.background, color: 0x010203FF } })).toEqual(CONTENT);
+    expect(findStale(FRAME, { ...FRAME, picture: { name: "server.png", width: 1, height: 1, image: {} as CanvasImageSource } })).toEqual(CONTENT);
     expect(findStale(FRAME, { ...FRAME, background: { ...FRAME.background } })).toEqual(NOTHING);
   });
 

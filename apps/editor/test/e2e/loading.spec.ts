@@ -57,6 +57,22 @@ async function holdFile(page: Page, name: string): Promise<() => void> {
   return arrive;
 }
 
+/**
+ * @description
+ * Tell whether the browser asks again for a file of the page that could not be had once. Chrome does. Firefox and Safari go on with what they heard first,
+ * and what the editor says there is tested by itself.
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles with true if it does, and with false otherwise
+ */
+async function asksAgain(page: Page): Promise<boolean> {
+  let asked = 0;
+
+  await page.route("**/again.js", async route => asked++ === 0 ? route.abort() : route.fulfill({ contentType: "text/javascript", body: "export {};" }));
+
+  return page.evaluate<boolean>("import('/again.js').catch(() => import('/again.js')).then(() => true, () => false)");
+}
+
 test.describe("the parts of the editor that show only once they are opened", () => {
   test("are loaded once the editor shows and has nothing else to do, and open at once from then on", async ({ page }) => {
     const loaded = new Set<string>();
@@ -138,10 +154,106 @@ test.describe("the parts of the editor that show only once they are opened", () 
     expect(await readTextDraws(page)).toMatchObject([{ name: "a", text: "Hi", font: 3 }]);
   });
 
+  test("have the search of a picker take what is typed before they arrive, which runs no shortcut, and go on with it", async ({ page }) => {
+    const [arriveModels, arriveSprites] = [await holdFile(page, "ModelBrowser"), await holdFile(page, "SpriteShelves")];
+    const picker = page.locator("[data-slot=tool-picker]");
+
+    await openEditor(page);
+    await page.keyboard.type("mm");
+    await page.keyboard.type("bvtsultan");
+    await expect(picker.getByRole("searchbox", { name: "Search models" })).toHaveValue("bvtsultan");
+    await expect(picker.getByText("Loading")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(picker.getByRole("searchbox")).toHaveValue("");
+    await page.keyboard.type("sultan");
+    await page.keyboard.press("Enter");
+    arriveModels();
+    await expect(picker).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await readTextDraws(page)).map(({ preview }) => preview.model)).toEqual([560]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await page.keyboard.type("ss");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.type("beat:");
+    await expect(picker.getByRole("searchbox", { name: "Search sprites" })).toHaveValue("beat:");
+    arriveSprites();
+    await expect(picker.locator("[data-slot=sprite-names]")).toBeVisible();
+    await expect(picker.getByRole("searchbox")).toBeFocused();
+    await page.keyboard.type("cross");
+    await expect(picker.getByRole("searchbox")).toHaveValue("beat:cross");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await readTextDraws(page)).at(-1)?.text).toBe("LD_BEAT:cross");
+  });
+
+  test("have the arrow keys and Enter go through what a picker lists though they came before it", async ({ page }) => {
+    const arrive = await holdFile(page, "SpriteShelves");
+    const picker = page.locator("[data-slot=tool-picker]");
+
+    await openEditor(page);
+    await page.keyboard.type("ss");
+
+    for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp", "Enter"]) {
+      await page.keyboard.press(key);
+    }
+
+    arrive();
+    await expect(picker).toHaveCount(0);
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await readTextDraws(page))[0]?.text).toBe("hud:radarRingPlane");
+  });
+
+  test("leave the keys to the canvas as soon as a picker closes, on a computer far too slow for it to be gone by then", async ({ page }) => {
+    await openEditor(page);
+    await page.waitForLoadState("networkidle");
+
+    const session = await page.context().newCDPSession(page);
+
+    await session.send("Emulation.setCPUThrottlingRate", { rate: 20 });
+    await page.keyboard.type("ss");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("b");
+    await expect(page.locator("[data-tool=box]")).toHaveAttribute("aria-pressed", "true", { timeout: 15_000 });
+    await page.keyboard.type("ssbeat:cross");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await readTextDraws(page)).map(({ text }) => text), { timeout: 15_000 }).toEqual(["LD_BEAT:cross"]);
+  });
+
+  test("say that a picker could not be loaded, and do not do afterward what was pressed for it", async ({ page }) => {
+    await page.route("**/assets/ModelBrowser-*.js", async route => route.abort());
+    await page.route(WORKER_FILE, async route => route.abort());
+    await openEditor(page);
+    await page.keyboard.type("mm");
+
+    const picker = page.locator("[data-slot=tool-picker]");
+    const field = picker.getByRole("searchbox", { name: "Search models" });
+
+    await page.keyboard.type("sultan");
+    await page.keyboard.press("Enter");
+    await expect(picker.getByRole("alert")).toHaveText(/^The models could not be loaded\./);
+    await expect(field).toHaveValue("sultan");
+    await expect(field).toBeEditable();
+
+    // Nor what is pressed while it says so.
+    await page.keyboard.press("Enter");
+    await expect(field).toBeEditable();
+    await page.unroute("**/assets/ModelBrowser-*.js");
+    await page.unroute(WORKER_FILE);
+    await picker.getByRole("button", { name: "Try again" }).click();
+    await expect(picker.getByRole("button", { name: "Sultan 560" })).toBeVisible();
+    expect(await readTextDraws(page)).toEqual([]);
+  });
+
   test("say that they could not be loaded with no network, and are there once it is back", async ({ page }) => {
     await page.route(SETTINGS_FILE, async route => route.abort());
     await page.route(WORKER_FILE, async route => route.abort());
     await openEditor(page);
+    test.skip(!await asksAgain(page), "This browser asks for a file once");
     await askForSettings(page);
 
     const dialog = page.getByRole("dialog", { name: "Settings" });
@@ -178,6 +290,7 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await page.route(TEXT_FILES, async route => route.abort());
     await page.route(WORKER_FILE, async route => route.abort());
     await openEditor(page);
+    test.skip(!await asksAgain(page), "This browser asks for a file once");
     await addTextDraw(page);
     await page.keyboard.press("ControlOrMeta+j");
     await expect(page.getByRole("alert")).toHaveText(/^The text could not be loaded\. Check the connection and try again\./);

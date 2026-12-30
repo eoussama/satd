@@ -2,10 +2,10 @@ import type { IPoint } from "@satd/viewport";
 
 import { expect, test } from "@playwright/test";
 
-import { addTextDraw, canvasToWindow, layer, property, readSelection, readSteps, readTextDraws, setTextDraws, takeTool } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasToWindow, layer, property, readSelection, readSteps, readTextDraws, setTextDraws, takeTool, tool } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { readStage, readStageCursor } from "./helpers/stores.helper.ts";
-import { clickCanvas, dragCanvas } from "./helpers/tool.helper.ts";
+import { clickCanvas, dragCanvas, showUnits } from "./helpers/tool.helper.ts";
 
 
 
@@ -18,7 +18,7 @@ test.describe("creating TextDraws", () => {
     await expect(page.getByRole("status")).toBeVisible();
   });
 
-  test("adds text from the New menu, with a word to show and the game's own values", async ({ page }) => {
+  test("adds text from the toolbox, with a word to show and the game's own values", async ({ page }) => {
     await addTextDraw(page, "Text");
 
     const [text] = await readTextDraws(page);
@@ -128,6 +128,7 @@ test.describe("creating TextDraws", () => {
     // The game's screen is 640 by 448 pixels, so that a canvas unit is as wide as it is tall, and nothing is near anything else.
     test.beforeEach(async ({ page }) => {
       await setTextDraws(page, []);
+      await showUnits(page);
     });
 
     test("draws a box, a sprite and a model preview where the drag goes and as large, each as one step that is selected", async ({ page }) => {
@@ -175,7 +176,7 @@ test.describe("creating TextDraws", () => {
       expect(await readSelection(page)).toEqual(["TextDraw1"]);
     });
 
-    test("begins from the New menu and from the command menu too, which leave the keys with the canvas", async ({ page }) => {
+    test("begins from the toolbox and from the command menu too, which leave the keys with the canvas", async ({ page }) => {
       await takeTool(page, "Sprite");
       await dragCanvas(page, { x: 30, y: 40 }, { x: 70, y: 80 }, { keys: ["ControlOrMeta"] });
       await command(page, "new box", /^New box/);
@@ -185,16 +186,17 @@ test.describe("creating TextDraws", () => {
       expect((await readTextDraws(page)).map(({ font, useBox }) => [font, useBox])).toEqual([[4, false], [1, true]]);
     });
 
-    test("says in the status bar what is drawn, and shows the tool on the New button until it is put down", async ({ page }) => {
+    test("says in the status bar what is drawn, and fills the tool in the toolbox until it is put down", async ({ page }) => {
       const status = page.locator("[data-slot=tool-status]");
-      const button = page.getByRole("button", { name: "New", exact: true });
+      const button = tool(page, "Model");
 
       await page.keyboard.press("m");
       await expect(status).toHaveText(/^Drag to draw a model preview\./);
-      await expect(button.locator("[data-kind=preview]")).toBeVisible();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
       await page.keyboard.press("Escape");
       await expect(status).toHaveCount(0);
-      await expect(button.locator("[data-kind]")).toHaveCount(0);
+      await expect(button).toHaveAttribute("aria-pressed", "false");
+      await expect(tool(page, "Select")).toHaveAttribute("aria-pressed", "true");
       expect(await readTextDraws(page)).toEqual([]);
     });
 

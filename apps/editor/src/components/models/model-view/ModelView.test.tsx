@@ -16,6 +16,7 @@ import { usePreviewStore } from "../../../state/preview.state.ts";
 import { getRecording } from "../../../test/context.ts";
 import { TEST_REPORT } from "../../../test/report.ts";
 import { readTextDraws, renderSelected } from "../../../test/selection.tsx";
+import { turnOverInFirefox } from "../../../test/wheel.ts";
 import ModelView from "./ModelView.tsx";
 
 
@@ -118,6 +119,17 @@ describe("the small view of a model", () => {
     fireEvent.pointerUp(view(), { pointerId: 1 });
   });
 
+  it("should not turn the model with Control held on a Mac, where that is a right click", () => {
+    vi.stubGlobal("navigator", { platform: "MacIntel" });
+    renderSelected(First, { id: "a", preview: { model: 411 } });
+    fireEvent.pointerDown(view(), { button: 0, pointerId: 1, clientX: 100, clientY: 100, ctrlKey: true });
+    fireEvent.pointerMove(view(), { pointerId: 1, clientX: 120, clientY: 130 });
+
+    expect(angles()).toEqual([[0, 0, 0]]);
+
+    vi.unstubAllGlobals();
+  });
+
   it("should give a drag up on Escape, and make no step of a click", () => {
     renderSelected(First, { id: "a", preview: { model: 411 } });
 
@@ -153,6 +165,13 @@ describe("the small view of a model", () => {
     for (let turn = 0; turn < 60; turn++) {
       fireEvent.wheel(view(), { deltaY: 2 });
     }
+
+    expect(readTextDraws()[0]?.preview.zoom).toBe(toFloat32(1.1));
+  });
+
+  it("should move the camera with every notch in Firefox, however few lines the system gives one", () => {
+    renderSelected(First, { id: "a", preview: { model: 411 } });
+    act(() => turnOverInFirefox(view(), 3));
 
     expect(readTextDraws()[0]?.preview.zoom).toBe(toFloat32(1.1));
   });

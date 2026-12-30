@@ -21,7 +21,7 @@ export function findCanvas(): TNullable<HTMLElement> {
  * that is the one rule for every field of the editor. In a dialog there is no canvas to go to, and the field keeps it, with all of what it holds selected.
  *
  * A field that took the place of something, as the one a layer is renamed in did, is not left: it goes away, and what is there again has the focus.
- * The name of the project in the top bar is the exception, once it is taken: the canvas has the focus then as well.
+ * The name of the project on its tab is the exception, once it is taken: the canvas has the focus then as well.
  *
  * @param field - The field, once what was typed in it is kept or given up
  */

@@ -10,6 +10,7 @@ import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { useHudStore } from "../../state/hud.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { usePlayStore } from "../../state/play.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -159,6 +160,7 @@ export function openStage(room: HTMLElement, board: HTMLElement, host: HTMLEleme
       revision,
       background,
       picture: usePictureStore.getState().picture,
+      hud: useHudStore.getState().images,
       camera: { x: 0, y: 0, zoom: size.zoom },
       screen,
       pixels: size.pixels,
@@ -430,6 +432,7 @@ export function openStage(room: HTMLElement, board: HTMLElement, host: HTMLEleme
       follow();
     }),
     usePictureStore.subscribe(schedule),
+    useHudStore.subscribe(schedule),
     usePlayStore.subscribe((state, previous) => {
       if (state.isSelecting !== previous.isSelecting) {
         point();

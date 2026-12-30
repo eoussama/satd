@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
+import { revealStop } from "./reveal.ts";
+
 
 
 /**
@@ -7,6 +9,12 @@ import type { TNullable } from "@eoussama/core";
  * What a key can press: Enter and the space bar, on the control that has the focus
  */
 const PRESSED = "button, a[href], summary, [role='button'], [role='tab'], [role='switch'], [role='combobox']";
+
+/**
+ * @description
+ * What is no button of the browser's and presses itself as it hears of the key
+ */
+const SELF_PRESSED = "[role='switch']";
 
 /**
  * @description
@@ -89,11 +97,17 @@ export function watchKeyboard(): () => void {
   /**
    * @description
    * Take the focus going elsewhere while a key that moves it is held as working from the keyboard.
-   * One that nudges a TextDraw on the canvas moves no focus, and is not.
+   * One that nudges a TextDraw on the canvas moves no focus, and is not. What the keys went to is shown whole.
+   *
+   * @param event - The focus going to something
    */
-  const onFocus = (): void => {
+  const onFocus = (event: FocusEvent): void => {
     if (isMoving) {
       setWorked(true);
+    }
+
+    if (worked) {
+      revealStop(event.target);
     }
   };
 
@@ -198,4 +212,16 @@ export function isFieldEnter(event: { readonly key: string; readonly ctrlKey: bo
  */
 export function isPressable(target: TNullable<EventTarget>): boolean {
   return target instanceof Element && target.closest(PRESSED) !== null;
+}
+
+/**
+ * @description
+ * Check if something is a control that presses itself once it hears of a key. A browser presses a button after the whole window has heard
+ * of the key, and not where the key was kept from it. A switch is no such button: what is to be kept from it has to be so before it hears of it.
+ *
+ * @param target - What the key is pressed on
+ * @returns True if it is, false otherwise
+ */
+export function pressesItself(target: TNullable<EventTarget>): boolean {
+  return target instanceof Element && target.matches(SELF_PRESSED);
 }

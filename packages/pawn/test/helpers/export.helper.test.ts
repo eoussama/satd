@@ -1289,6 +1289,64 @@ describe("exportPawn", () => {
     }
   });
 
+  describe("the groups", () => {
+    const groups = [{ id: "window", name: "Window", group: null }, { id: "buttons", name: "Buttons", group: "window" }, { id: "none", name: "", group: null }];
+    const frame = make("frame", { group: "window" });
+    const buy = make("buy", { group: "buttons" });
+    const sell = make("sell", { group: "buttons" });
+    const title = make("title", { group: "window", scope: EScope.PLAYER });
+    const clock = make("clock");
+    const all = [frame, buy, sell, title, clock];
+
+    it("should write the name of a group over the first of what is in it, that of the group around it before it", () => {
+      expect(lines([buy, sell, clock], { groups, declarations: false })).toEqual([
+        "// Window",
+        "// Buttons",
+        "buy = TextDrawCreate(0.0, 0.0, \"_\");",
+        "",
+        "sell = TextDrawCreate(0.0, 0.0, \"_\");",
+        "",
+        "clock = TextDrawCreate(0.0, 0.0, \"_\");",
+      ]);
+
+      expect(lines(all, { groups, declarations: false }).filter(line => line.startsWith("//"))).toEqual(["// Window", "// Buttons"]);
+    });
+
+    it("should write it in each function that creates something of the group, with the indent of the function, and in no other", () => {
+      const code = lines(all, { groups, functions: true });
+
+      expect(code.filter(line => line.includes("//"))).toEqual(["\t// Window", "\t// Buttons", "\t// Window"]);
+      expect(code[code.indexOf("stock CreatePlayerTextDraws(playerid)") + 2]).toBe("\t// Window");
+    });
+
+    it("should write the very same code without groups, with the comments off, and with them but for the comments", () => {
+      for (const init of [{}, { functions: true }, { variables: EVariableShape.ARRAY }, { target: EPawnTarget.SAMP, setters: ESetterPolicy.ALL }]) {
+        const plain = exportPawn(all.map(textdraw => ({ ...textdraw, group: null })), init);
+        const grouped = exportPawn(all, { ...init, groups });
+
+        expect(exportPawn(all, { ...init, groups, comments: false })).toEqual(plain);
+        expect(grouped.code.split("\n").filter(line => !line.trimStart().startsWith("//")).join("\n")).toBe(plain.code);
+        expect(grouped.issues).toEqual(plain.issues);
+      }
+    });
+
+    it("should have the lines of a TextDraw begin at its call, under the comment", () => {
+      const { code, places } = exportPawn(all, { groups });
+
+      expect(places.map(({ lines: { start } }) => code.split("\n")[start])).toEqual(["frame", "buy", "sell", "title[playerid]", "clock"].map(handle => expect.stringMatching(new RegExp(`^${handle.replaceAll(/[[\]]/g, "\\$&")} = `))));
+    });
+
+    it("should be read back as the same TextDraws, whatever the names of the groups are", () => {
+      for (const name of ["a\nnew Text:x;", "ends in \\", "*/ x /*", "\"", "#include <a>", "\u2028stock x() {}", "x".repeat(5000)]) {
+        const { code, issues } = exportPawn(all, { groups: groups.map(group => ({ ...group, name })) });
+
+        expect(issues).toEqual([]);
+        expect(importPawn(code).textdraws.map(({ textdraw }) => textdraw.name)).toEqual(all.map(textdraw => textdraw.name));
+        expect(importPawn(code).issues).toEqual([]);
+      }
+    });
+  });
+
   describe("the options", () => {
     it("should find nothing by the id of a TextDraw that is called as something every object has", () => {
       for (const id of ["constructor", "toString", "hasOwnProperty", "__proto__"]) {

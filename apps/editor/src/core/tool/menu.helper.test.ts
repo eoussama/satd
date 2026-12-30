@@ -23,6 +23,7 @@ function open(x: number, y: number, init: PointerEventInit = { button: 2, pointe
   const event = new PointerEvent("contextmenu", init);
 
   Object.defineProperties(event, { clientX: { value: x }, clientY: { value: y } });
+  window.dispatchEvent(Object.assign(new Event("pointerdown"), { clientX: x, clientY: y, button: init.button }));
   openCanvasMenu(stage.container, event);
 }
 

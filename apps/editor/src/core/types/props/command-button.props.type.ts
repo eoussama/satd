@@ -25,16 +25,9 @@ export interface ICommandButtonProps {
 
   /**
    * @description
-   * Whether the button is the smaller one, for the header of a panel, rather than the one of the top bar
+   * Whether the button is the smaller one, for the header of a panel and the bar over the stage, rather than the one of the top bar
    */
   small?: boolean;
-
-  /**
-   * @description
-   * Whether the command picks a tool. The button of a tool is filled with the accent while its tool is on,
-   * which says at a glance what the pointer does, where the button of any other toggle only lights up.
-   */
-  tool?: boolean;
 
   /**
    * @description

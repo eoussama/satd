@@ -10,6 +10,11 @@ import BackgroundProperty from "./BackgroundProperty.tsx";
 
 
 
+vi.mock("../../../core/consts/scene.const.ts", async original => ({
+  ...await original<typeof import("../../../core/consts/scene.const.ts")>(),
+  SCENES: (await import("../../../test/scenes.ts")).TEST_SCENES,
+}));
+
 vi.mock("../../../core/background/picture.helper.ts", async original => ({
   ...await original<typeof import("../../../core/background/picture.helper.ts")>(),
   choosePicture: vi.fn(async () => {}),
@@ -106,5 +111,25 @@ describe("the background of the project in the properties", () => {
     fireEvent.click(screen.getByRole("button", { name: "Replace" }));
 
     expect(choosePicture).toHaveBeenCalledOnce();
+  });
+
+  it("should have the pictures of San Andreas to pick, and nothing of a picture of the user's own while one of them shows", () => {
+    useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0x112233FF, scene: "desert" });
+    mount();
+
+    expect(screen.getByRole("group", { name: "Pictures" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Choose" })).toBeNull();
+    expect(screen.getByText(/^The picture is not there yet, and black shows in its place\./)).toBeDefined();
+
+    act(() => usePictureStore.getState().show({ name: "Desert", width: 2560, height: 1264, image: {} as CanvasImageSource, isCover: true }));
+
+    expect(screen.queryByText(/^The picture is not there yet/)).toBeNull();
+  });
+
+  it("should say so when a project is laid over a picture this version does not have", () => {
+    useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0x112233FF, scene: "liberty-city" });
+    mount();
+
+    expect(screen.getByText("This version of SATD has no picture called liberty-city, and shows black. The project keeps its name.")).toBeDefined();
   });
 });

@@ -38,6 +38,7 @@ function NoteList(props: INoteListProps): JSX.Element {
         <li key={note.key} className="absolute inset-x-0" style={{ top: (window.start + offset) * rowHeight, height: rowHeight }}>
           <button
             type="button"
+            tabIndex={0}
             title={note.message}
             aria-current={note.key === picked || undefined}
             data-severity={formatSeverity(note.severity).toLowerCase()}

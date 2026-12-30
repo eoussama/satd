@@ -26,6 +26,12 @@ class FakeRequest extends EventTarget {
    * Why the request failed, once it did
    */
   error: TNullable<Error> = null;
+
+  /**
+   * @description
+   * What a database is given its stores in, while it is opened for the first time or at a later version
+   */
+  transaction: TNullable<EventTarget & { error: TNullable<Error> }> = null;
 }
 
 /**
@@ -71,6 +77,12 @@ export interface IFakeIndexedDb {
    * Whether there is no room left, so that whatever writes fails and its transaction keeps nothing
    */
   full: boolean;
+
+  /**
+   * @description
+   * Whether there is not even room for a new database, which is then not given its stores
+   */
+  cramped: boolean;
 
   /**
    * @description
@@ -140,6 +152,7 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
     refused: null,
     silent: false,
     full: false,
+    cramped: false,
     late: false,
     handles: true,
     blocked: false,
@@ -335,6 +348,10 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
           keyPaths.set(records, options?.keyPath ?? null);
         },
         transaction: (store: string) => {
+          if (!opened.has(database)) {
+            throw new DOMException("The database is closed.", "InvalidStateError");
+          }
+
           const records = stores.get(store);
 
           if (records === undefined) {
@@ -350,7 +367,23 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
       request.result = database;
 
       if (upgraded) {
+        const transaction: NonNullable<FakeRequest["transaction"]> = Object.assign(new EventTarget(), { error: null });
+
+        request.transaction = transaction;
         request.dispatchEvent(new Event("upgradeneeded"));
+
+        // What gives a database its stores is a transaction too, and only that says why it kept nothing.
+        if (fake.cramped) {
+          opened.delete(database);
+          fake.databases.delete(name);
+          fake.versions.delete(name);
+          transaction.error = new DOMException("The quota has been exceeded.", "QuotaExceededError");
+          transaction.dispatchEvent(new Event("abort"));
+          request.error = new DOMException("The transaction was aborted.", "AbortError");
+          request.dispatchEvent(new Event("error"));
+
+          return;
+        }
       }
 
       request.dispatchEvent(new Event("success"));

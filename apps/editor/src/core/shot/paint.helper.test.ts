@@ -1,6 +1,7 @@
 import type { IShotBackdrop, IShotRequest } from "../types/shot.type.ts";
 
 import { findGameFolder, loadTextures } from "@satd/game";
+import { EHudPart } from "@satd/hud";
 import { buildDisplayList } from "@satd/layout";
 import { createTextDraw, EFont } from "@satd/model";
 import { createSurface, ESkipReason, paintDisplayList, toPlainPixels } from "@satd/raster";
@@ -16,7 +17,7 @@ import { cropPixels, paintShot } from "./paint.helper.ts";
 
 const SCREEN = { width: 96, height: 64 };
 const WHOLE = { x: 0, y: 0, ...SCREEN };
-const BLACK: IShotBackdrop = { kind: EBackground.BLACK, color: 0x000000FF, squares: [0x101112FF, 0x202122FF], image: null };
+const BLACK: IShotBackdrop = { kind: EBackground.BLACK, color: 0x000000FF, squares: [0x101112FF, 0x202122FF], image: null, isCover: false };
 
 const LIST = buildDisplayList([
   createTextDraw({ id: "box", name: "box", text: "_", useBox: true, boxColor: 0x20306080, position: { x: 100, y: 100 }, textSize: { x: 500, y: 0 }, letterSize: { x: 0, y: 20 } }),
@@ -41,6 +42,8 @@ function request(init: Partial<IShotRequest> = {}): IShotRequest {
     textures: { sheets: [...textures.sheets], sprites: [...textures.sprites], buttons: [...textures.buttons] },
     previews: [],
     backdrop: BLACK,
+    under: [],
+    over: [],
     ...init,
   };
 }
@@ -58,6 +61,33 @@ function expected(color: number): Uint8Array {
   const [, pixels] = toPlainPixels(painting!.surface);
 
   return pixels!;
+}
+
+/**
+ * @description
+ * Give the test environment a canvas that is black once it is filled and white once a picture is drawn on it, for the length of a test
+ *
+ * @param give - What the browser makes of a pixel that is read back, which is nothing unless given
+ * @returns What is drawn on it, as it is
+ */
+function giveCanvas(give: (color: Uint8ClampedArray) => Uint8ClampedArray = color => color): ReadonlyArray<ReadonlyArray<unknown>> {
+  const drawn: Array<ReadonlyArray<unknown>> = [];
+
+  vi.stubGlobal("OffscreenCanvas", class {
+    public getContext(): object {
+      return {
+        fillRect: (...args: ReadonlyArray<unknown>) => drawn.push(["fill", ...args]),
+        drawImage: (_: unknown, ...args: ReadonlyArray<unknown>) => drawn.push(["image", ...args]),
+        getImageData: (_x: number, _y: number, width: number, height: number) => {
+          const color = give(drawn.at(-1)?.[0] === "fill" ? Uint8ClampedArray.of(0, 0, 0, 255) : Uint8ClampedArray.of(255, 255, 255, 255));
+
+          return { data: Uint8ClampedArray.from({ length: width * height * 4 }, (_, index) => color[index % 4]!) };
+        },
+      };
+    }
+  });
+
+  return drawn;
 }
 
 describe("the painting of a picture of the game's screen", () => {
@@ -102,22 +132,37 @@ describe("the painting of a picture of the game's screen", () => {
   });
 
   it("should stretch a picture over the screen, with black behind what of it is see-through, and paint on it", async () => {
-    const drawn: Array<ReadonlyArray<unknown>> = [];
-
-    vi.stubGlobal("OffscreenCanvas", class {
-      public getContext(): object {
-        return {
-          fillRect: (...args: ReadonlyArray<unknown>) => drawn.push(["fill", ...args]),
-          drawImage: (_: unknown, ...args: ReadonlyArray<unknown>) => drawn.push(["image", ...args]),
-          getImageData: () => ({ data: new Uint8ClampedArray(SCREEN.width * SCREEN.height * 4).fill(255) }),
-        };
-      }
-    });
-
+    const drawn = giveCanvas();
     const { pixels } = await readPng((await paintShot(request({ backdrop: { ...BLACK, kind: EBackground.PICTURE, image: {} as ImageBitmap } }))).png, inflate);
 
     expect(drawn).toEqual([["fill", 0, 0, 96, 64], ["image", 0, 0, 96, 64]]);
     expect(pixels).toEqual(expected(0xFFFFFFFF));
+  });
+
+  it("should have the screen covered by the middle of a picture of San Andreas", async () => {
+    const drawImage = vi.fn();
+    const image = { width: 1920, height: 1080 } as ImageBitmap;
+
+    vi.stubGlobal("OffscreenCanvas", class {
+      public getContext(): object {
+        return { fillRect: () => {}, drawImage, getImageData: (_x: number, _y: number, width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4).map((_, index) => index % 4 === 3 ? 255 : 0) }) };
+      }
+    });
+
+    await paintShot(request({ backdrop: { ...BLACK, kind: EBackground.PICTURE, image, isCover: true } }));
+
+    expect(drawImage.mock.calls).toEqual([[image, 150, 0, 1620, 1080, 0, 0, 96, 64]]);
+  });
+
+  it("should not be painted over a picture the browser does not give back, but say why", async () => {
+    giveCanvas(() => Uint8ClampedArray.of(219, 120, 60, 255));
+
+    await expect(paintShot(request({ backdrop: { ...BLACK, kind: EBackground.PICTURE, image: {} as ImageBitmap } }))).rejects.toThrow("This browser is set to keep sites from reading pictures");
+
+    // What nobody sees of it is let pass.
+    giveCanvas(color => color.map(value => Math.abs(value - 1)));
+
+    await expect(paintShot(request({ backdrop: { ...BLACK, kind: EBackground.PICTURE, image: {} as ImageBitmap } }))).resolves.toBeDefined();
   });
 
   it("should be over black for a picture this browser does not have", async () => {
@@ -158,5 +203,24 @@ describe("the painting of a picture of the game's screen", () => {
 
   it("should say why a screen of no size cannot be painted", async () => {
     await expect(paintShot(request({ screen: { width: 0, height: 0 } }))).rejects.toThrow("0 by 0");
+  });
+
+  it("should have what the game shows under the TextDraws, and what SA-MP shows over them", async () => {
+    const [, green] = createSurface(20, 10, 0x00FF00FF);
+    const [, red] = createSurface(20, 10, 0xFF0000FF);
+    const under = { part: EHudPart.HEALTH, left: 45, top: 28, surface: green! };
+    const over = { part: EHudPart.CHAT, left: 52, top: 28, surface: red! };
+    const read = async (init: Partial<IShotRequest>): Promise<(x: number, y: number) => Array<number>> => {
+      const { pixels } = await readPng((await paintShot(request(init))).png, inflate);
+
+      return (x, y) => Array.from(pixels.slice((y * SCREEN.width + x) * 4, (y * SCREEN.width + x) * 4 + 3));
+    };
+    const [plain, both] = [await read({}), await read({ under: [under], over: [over] })];
+
+    // The box of the list lies over the green, half see-through, and the red lies over the box.
+    expect(both(55, 33)).toEqual([255, 0, 0]);
+    expect(both(49, 33)[1]).toBeGreaterThan(plain(49, 33)[1]! + 60);
+    expect(both(49, 33)[1]).toBeLessThan(255);
+    expect(both(30, 20)).toEqual(plain(30, 20));
   });
 });

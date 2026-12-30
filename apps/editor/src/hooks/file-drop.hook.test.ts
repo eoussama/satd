@@ -61,7 +61,7 @@ describe("useFileDrop", () => {
     expect(result.current).toBe(false);
   });
 
-  it("should tell the browser a file can be dropped, and leave a drag of anything else alone", () => {
+  it("should tell the browser a file can be dropped, and take nothing of a drag of anything else", () => {
     const { result } = renderHook(() => useFileDrop());
 
     expect(drag("dragenter")).toBe(true);
@@ -70,9 +70,26 @@ describe("useFileDrop", () => {
     drag("dragleave");
 
     expect(drag("dragenter", [])).toBe(false);
-    expect(drag("dragover", [])).toBe(false);
-    expect(drag("drop", [])).toBe(false);
     expect(result.current).toBe(false);
+  });
+
+  it("should let a text or a link be dropped in a field alone, and keep the browser from opening it anywhere else", () => {
+    const field = document.body.appendChild(document.createElement("textarea"));
+
+    renderHook(() => useFileDrop());
+
+    for (const type of ["dragover", "drop"]) {
+      for (const [target, isKept] of [[field, false], [document.body, true]] as const) {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+
+        Object.defineProperty(event, "dataTransfer", { value: { types: ["text/uri-list", "text/plain"] } });
+        target.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(isKept);
+      }
+    }
+
+    field.remove();
   });
 
   it("should show the code of a script that is dropped in the dialog that imports", async () => {

@@ -4,7 +4,7 @@ import { openPawn, openText, readPawn } from "./helpers/code.helper.ts";
 import { addTextDraw, property, putInMiddle, readSelection, readSteps, readTextDraws, scrubHandle } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { activeRow, command, menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
-import { closeSettings, openEditor, openSettings, renameDocument, shortcut, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
+import { closeSettings, onTab, openEditor, openSettings, renameDocument, shortcut, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera, readScreen } from "./helpers/stores.helper.ts";
 
 
@@ -42,9 +42,9 @@ test.describe("the command menu", () => {
     });
 
     test("is done from the top bar, which says the shortcut, and from the View menu", async ({ page }) => {
-      const button = page.getByRole("banner").getByRole("button", { name: "Search" });
+      const button = page.getByRole("banner").getByRole("button", { name: "Search or do anything" });
 
-      await expect(button).toHaveText(`Search${shortcut("Ctrl+K", "⌘K")}`);
+      await expect(button).toHaveText(`Search or do anything${shortcut("Ctrl+K", "⌘K")}`);
       await button.click();
       await expect(menuField(page)).toBeFocused();
       await page.keyboard.press("Escape");
@@ -209,7 +209,7 @@ test.describe("the command menu", () => {
     });
 
     test("leaves the space bar to the canvas after a button was clicked, whatever keys went through it", async ({ page }) => {
-      await page.getByRole("banner").getByRole("button", { name: "Toggle layers panel" }).click();
+      await page.getByRole("button", { name: "Toggle layers panel" }).click();
       await expect(page.getByRole("complementary", { name: "Layers" })).toBeHidden();
 
       await openMenu(page);
@@ -227,7 +227,7 @@ test.describe("the command menu", () => {
       await addTextDraw(page, "Box");
       await page.getByRole("tab", { name: "Layers" }).click();
       await page.keyboard.press("Tab");
-      await page.getByRole("listbox", { name: "Layers" }).focus();
+      await page.getByRole("tree", { name: "Layers" }).focus();
       await command(page, "delete", /^Delete, Edit/);
       await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
     });
@@ -257,7 +257,7 @@ test.describe("the command menu", () => {
   test("does a whole small job with the keyboard alone: a project, a screen, texts, a sprite, a setting, an issue and the code", async ({ page }) => {
     await command(page, "new project", /^New project/);
     await command(page, "rename the project Race hud", /^Rename the project: Race hud/);
-    await expect(page.getByRole("button", { name: "Document Race hud", exact: true })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Race hud");
 
     await command(page, "1366x768", /^Resolution: 1366 × 768/);
     expect(await readScreen(page)).toEqual({ width: 1366, height: 768 });
@@ -367,9 +367,9 @@ test.describe("the command menu", () => {
       await renameDocument(page, "Login screen");
       await waitUntilSaved(page);
       await command(page, "new project", /^New project/);
-      await expect(page.getByRole("button", { name: "Document Untitled", exact: true })).toBeVisible();
+      await expect(onTab(page)).toHaveText("Untitled");
       await command(page, "login", /^Login screen, Open, 1 TextDraw/);
-      await expect(page.getByRole("button", { name: "Document Login screen", exact: true })).toBeVisible();
+      await expect(onTab(page)).toHaveText("Login screen");
     });
 
     test("changes a shortcut, which runs at once", async ({ page }) => {
