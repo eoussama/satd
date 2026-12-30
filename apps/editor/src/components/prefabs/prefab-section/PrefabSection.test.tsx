@@ -106,6 +106,29 @@ describe("the section of the properties for a copy of a prefab", () => {
     expect(changes()).toEqual(["labelText", "labelColor"]);
   });
 
+  it("should say that the prefab here is older than the copy, as in a project of somebody who changed it since, and put nothing back then", () => {
+    const newer = revisePrefab(BUTTON, "back", { text: "hud:arrow" });
+
+    act(() => {
+      editCopies(nest("a"), newer, 0);
+      selectUnits([toGroupUnit("Button")]);
+    });
+    expect(screen.getByText("The prefab in this browser is older than this copy.")).toBeDefined();
+    expect(screen.getByText("Nothing was changed on it.")).toBeDefined();
+
+    say("label", "Mine");
+    fireEvent.click(screen.getByRole("button", { name: "Put back label: text" }));
+
+    expect(changes()).toEqual(["labelText", "labelColor"]);
+    expect(screen.getByRole("button", { name: "Put back what was changed" }).getAttribute("aria-disabled")).toBe("true");
+    expect(useDocumentStore.getState().history.present.state.textdraws.find(({ id }) => id === "back")?.text).toBe("hud:arrow");
+
+    act(() => knowPrefabs(newer));
+    fireEvent.click(screen.getByRole("button", { name: "Put back label: text" }));
+
+    expect(changes()).toEqual(["labelColor"]);
+  });
+
   it("should count several, and do to all of them what it does to one", () => {
     say("label", "Mine");
     say("label2", "Yours");
