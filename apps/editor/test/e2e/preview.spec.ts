@@ -5,6 +5,7 @@ import type { IPoint, IRect } from "@satd/viewport";
 import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
+import { layoutHealth } from "@satd/hud";
 import { createTextDraw, EAlignment, EFont, EScope } from "@satd/model";
 
 import { layer, property, readSelection, setTextDraws } from "./helpers/document.helper.ts";
@@ -114,7 +115,7 @@ async function paintPointed(...pointed: ReadonlyArray<string>): Promise<Uint8Arr
 }
 
 test.describe("the preview", () => {
-  test.use({ viewport: { width: 900, height: 604 } });
+  test.use({ viewport: { width: 1100, height: 604 } });
 
   test.beforeEach(async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -122,7 +123,7 @@ test.describe("the preview", () => {
   });
 
   test.describe("with the game's files", () => {
-    test.use({ viewport: { width: 900, height: 572 } });
+    test.use({ viewport: { width: 1100, height: 572 } });
 
     let game = "";
 
@@ -262,6 +263,47 @@ test.describe("the preview", () => {
     await page.keyboard.press("Enter");
     await expect(preview.getByText("OnPlayerClickTextDraw(playerid, Text:Under)")).toBeVisible();
     await expect(page.locator("[data-slot=announcer]")).toContainText("The script is told OnPlayerClickTextDraw(playerid, Text:Under)");
+  });
+
+  test("has the HUD and the chat as over the canvas, switches them for both, and reacts under them as in the game", async ({ page }) => {
+    await prepare(page, [
+      createTextDraw({ id: "Talk", name: "Talk", text: "TALK", position: { x: 45, y: 60 }, textSize: { x: 200, y: 60 }, letterSize: { x: 0.5, y: 2 }, shadow: 0, selectable: true }),
+      createTextDraw({ id: "Heal", name: "Heal", text: "LD_TEST:white", font: EFont.SPRITE, position: { x: 540, y: 60 }, textSize: { x: 80, y: 30 }, color: 0, selectable: true }),
+    ]);
+    await page.getByRole("switch", { name: "Health and armour" }).click();
+    await page.getByRole("switch", { name: "Chat" }).click();
+
+    const preview = await openPreview(page);
+    const { rectangle } = layoutHealth(SCREEN, 100);
+    const bar = { x: Math.round((rectangle.left + rectangle.right) / 2), y: Math.round((rectangle.top + rectangle.bottom) / 2) };
+    const readRed = async (): Promise<number> => page.evaluate(`document.querySelector("[data-slot=play-board] canvas[data-layer=ground]").getContext("2d").getImageData(${bar.x}, ${bar.y}, 1, 1).data[0]`);
+    const hasChat = async (): Promise<boolean> => page.evaluate(`document.querySelector("[data-slot=play-board] canvas[data-layer=client]").width === ${SCREEN.width}`);
+
+    await expect.poll(readRed).toBeGreaterThan(150);
+    await expect.poll(hasChat).toBe(true);
+    await expect(preview.getByRole("switch", { name: "HUD" })).toBeChecked();
+    await expect(preview.getByRole("switch", { name: "Chat" })).toBeChecked();
+
+    // Neither takes the cursor away from what lies under it.
+    for (const [place, name] of [[{ x: 60, y: 90 }, "Talk"], [bar, "Heal"]] as const) {
+      await pointAt(page, preview, place);
+      await page.mouse.down();
+      await page.mouse.up();
+      await expect(preview.getByText(`OnPlayerClickTextDraw(playerid, Text:${name})`)).toBeVisible();
+    }
+
+    await preview.getByRole("switch", { name: "HUD" }).click();
+    await expect.poll(readRed).toBe(0);
+    expect(await hasChat()).toBe(true);
+    await preview.getByRole("switch", { name: "Chat" }).click();
+    await expect.poll(hasChat).toBe(false);
+
+    await preview.getByRole("switch", { name: "HUD" }).click();
+    await expect.poll(readRed).toBeGreaterThan(150);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("switch", { name: "Health and armour" })).toBeChecked();
+    await expect(page.getByRole("switch", { name: "Map", exact: true })).not.toBeChecked();
+    await expect(page.getByRole("switch", { name: "Chat" })).not.toBeChecked();
   });
 
   test("points under a finger, and clicks as it is lifted", async ({ page }) => {

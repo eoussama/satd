@@ -1,9 +1,11 @@
 import type { ITextDraw } from "@satd/model";
 
 import type { IContextCall } from "../../test/context.ts";
+import type { IHudImage } from "../types/hud.type.ts";
 import type { IGamePainter } from "../types/painter.type.ts";
 import type { IPlayFrame, IPlayPainter } from "../types/play.type.ts";
 
+import { EHudPart } from "@satd/hud";
 import { createDocument, createTextDraw, EFont } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,6 +22,10 @@ const SCREEN = { width: 640, height: 448 };
 const BUY = createTextDraw({ id: "buy", name: "", text: "Buy", position: { x: 100, y: 100 }, shadow: 0, useBox: true, textSize: { x: 200, y: 20 } });
 const SELL = createTextDraw({ id: "sell", name: "", text: "Sell", position: { x: 100, y: 300 }, shadow: 0 });
 const ICON = createTextDraw({ id: "icon", name: "", font: EFont.SPRITE, text: "hud:radardisc", position: { x: 150, y: 90 }, textSize: { x: 200, y: 64 } });
+
+const NO_HUD: ReadonlyArray<IHudImage> = [];
+const HEALTH: IHudImage = { part: EHudPart.HEALTH, isOver: false, rect: { x: 500, y: 60, width: 60, height: 9 }, image: document.createElement("canvas") };
+const CHAT: IHudImage = { part: EHudPart.CHAT, isOver: true, rect: { x: 45, y: 10, width: 200, height: 150 }, image: document.createElement("canvas") };
 
 let host: HTMLElement;
 
@@ -45,6 +51,7 @@ function frame(change: Partial<IPlayFrame> = {}, textdraws: ReadonlyArray<ITextD
     revision: 0,
     background: DEFAULT_BACKGROUND,
     picture: null,
+    hud: NO_HUD,
     camera: { x: 0, y: 0, zoom: 1 },
     screen: SCREEN,
     pixels: SCREEN,
@@ -94,13 +101,13 @@ describe("the painter of the preview", () => {
     document.documentElement.removeAttribute("style");
   });
 
-  it("should have a canvas for what lies behind and one for what is in outline, as large as the screen shows, that nothing is said of", () => {
+  it("should have a canvas for what lies behind, one for what is in outline and one for SA-MP, as large as the screen shows, that nothing is said of", () => {
     painter.paint(frame());
 
     const canvases = [...host.querySelectorAll("canvas")];
 
-    expect(canvases.map(canvas => canvas.dataset.layer)).toEqual(["ground", "lines"]);
-    expect(canvases.map(({ width, height }) => [width, height])).toEqual([[640, 448], [640, 448]]);
+    expect(canvases.map(canvas => canvas.dataset.layer)).toEqual(["ground", "lines", "client"]);
+    expect(canvases.map(({ width, height }) => [width, height])).toEqual([[640, 448], [640, 448], [0, 0]]);
     expect(canvases.every(canvas => canvas.getAttribute("aria-hidden") === "true")).toBe(true);
   });
 
@@ -162,6 +169,25 @@ describe("the painter of the preview", () => {
     expect(callsOf("ground").at(-1)).toMatchObject({ method: "fillRect", args: [0, 0, 640, 448] });
   });
 
+  it("should paint the HUD over what lies behind and the chat over everything, each where it is on the screen, and only as they change", () => {
+    const base = frame({ hud: [HEALTH, CHAT], pixels: { width: 1280, height: 896 }, camera: { x: 0, y: 0, zoom: 2 } });
+    const drawn = (layer: string): Array<ReadonlyArray<unknown>> => callsOf(layer).filter(call => call.method === "drawImage").map(call => call.args);
+
+    painter.paint(base);
+
+    expect(callsOf("ground").at(-2)).toMatchObject({ method: "drawImage", args: [HEALTH.image, 1000, 120, 120, 18] });
+    expect(drawn("client")).toEqual([[CHAT.image, 90, 20, 400, 300]]);
+
+    painter.paint({ ...base, pointed: new Set(["buy"]) });
+
+    expect([drawn("ground"), drawn("client")].map(calls => calls.length)).toEqual([1, 1]);
+
+    painter.paint({ ...base, hud: [HEALTH] });
+
+    expect([drawn("ground"), drawn("client")].map(calls => calls.length)).toEqual([2, 1]);
+    expect(host.querySelector<HTMLCanvasElement>("[data-layer=client]")).toMatchObject({ width: 0, height: 0 });
+  });
+
   describe("with the graphics card", () => {
     const canvas = document.createElement("canvas");
     const game = { paint: vi.fn<IGamePainter["paint"]>() };
@@ -177,7 +203,7 @@ describe("the painter of the preview", () => {
 
       expect(written(() => expect(painter.paint(frame({ mode: EViewMode.GAME, tint: () => tinted, pointed: new Set(["buy"]) }))).toBe(true))).toEqual([]);
       expect(game.paint).toHaveBeenCalledWith(expect.objectContaining({ layout: tinted }));
-      expect([...host.querySelectorAll("canvas")].map(({ dataset }) => dataset.layer)).toEqual(["ground", "game", "lines"]);
+      expect([...host.querySelectorAll("canvas")].map(({ dataset }) => dataset.layer)).toEqual(["ground", "game", "lines", "client"]);
       expect(canvas.style.visibility).toBe("visible");
     });
 

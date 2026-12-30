@@ -61,6 +61,12 @@ async function decodePicture(record: IPictureRecord): Promise<TResult<Error, IBa
 
 /**
  * @description
+ * How many times a picture was picked or chosen, which tells the last one that was from those before
+ */
+let turn = 0;
+
+/**
+ * @description
  * Get the picture a project is laid over: the one of San Andreas it names, or the one of the user's own the browser keeps for it
  *
  * @param id - The id of the project
@@ -84,7 +90,8 @@ async function findPicture(id: string, scene: TNullable<string>): Promise<TNulla
 /**
  * @description
  * Get the picture of a project and show it, as the project is opened: the one of San Andreas it names, or the user's own the browser keeps for it.
- * A project with no picture shows none. A picture that arrives after another project was gone to is kept with the tab of the one it is of.
+ * A project with no picture shows none, and one of San Andreas is not fetched for a project that only keeps its name while it shows something else.
+ * A picture that arrives after another project was gone to is kept with the tab of the one it is of, and one that arrives after another was picked is let go of.
  *
  * @param id - The id of the project that is being opened
  * @returns A promise that settles once the picture shows, or the project is known to have none
@@ -92,15 +99,23 @@ async function findPicture(id: string, scene: TNullable<string>): Promise<TNulla
 export async function loadPicture(id: string): Promise<void> {
   const isShown = useProjectStore.getState().id === id;
   const background = isShown ? useViewStore.getState().background : findAnyWork(id)?.view.background;
+  const scene = background?.scene ?? null;
+  const before = turn;
 
   if (isShown) {
     usePictureStore.getState().show(null);
   }
 
-  const picture = await findPicture(id, background?.scene ?? null);
+  if (scene !== null && background?.kind !== EBackground.PICTURE) {
+    return;
+  }
+
+  const picture = await findPicture(id, scene);
 
   if (useProjectStore.getState().id === id) {
-    usePictureStore.getState().show(picture);
+    if (turn === before) {
+      usePictureStore.getState().show(picture);
+    }
   }
   else {
     changeWork(id, work => ({ ...work, picture }));
@@ -121,12 +136,6 @@ export function showBackground(kind: TBackground): void {
     void loadPicture(useProjectStore.getState().id);
   }
 }
-
-/**
- * @description
- * How many times a picture was asked for, which tells the last one that was from those before
- */
-let turn = 0;
 
 /**
  * @description

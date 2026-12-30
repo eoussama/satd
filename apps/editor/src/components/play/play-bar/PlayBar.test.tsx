@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { usePlayStore } from "../../../state/play.state.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import PlayBar from "./PlayBar.tsx";
@@ -14,6 +15,26 @@ describe("the bar of the preview", () => {
 
   it("should say which screen it is", () => {
     expect(document.querySelector("[data-slot=play-bar]")?.textContent).toContain("Preview1920 × 1080");
+  });
+
+  it("should switch the HUD and the chat, each without the other, where they are switched for the canvas", () => {
+    const [hud, chat] = ["HUD", "Chat"].map(name => screen.getByRole("switch", { name }));
+    const read = (): Readonly<Record<string, boolean>> => useSettingsStore.getState().settings.hud.parts;
+
+    expect([hud, chat].map(part => part?.getAttribute("aria-checked"))).toEqual(["false", "false"]);
+
+    fireEvent.click(chat!);
+
+    expect(read()).toMatchObject({ chat: true, map: false, health: false });
+
+    fireEvent.click(hud!);
+
+    expect([hud, chat].map(part => part?.getAttribute("aria-checked"))).toEqual(["true", "true"]);
+    expect(read()).toMatchObject({ chat: true, map: true, health: true });
+
+    fireEvent.click(chat!);
+
+    expect(read()).toMatchObject({ chat: false, map: true });
   });
 
   it("should switch the selecting off, and the rectangles on", () => {
