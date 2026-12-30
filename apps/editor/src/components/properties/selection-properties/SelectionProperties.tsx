@@ -5,9 +5,13 @@ import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.
 import { EMemberKind, isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { useState } from "react";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
+import { findPrefab } from "../../../core/prefab/follow.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
+import { useSelectedGroup } from "../../../hooks/selected-group.hook.ts";
 import { useSelectedUnits } from "../../../hooks/selected-units.hook.ts";
+import { usePrefabStore } from "../../../state/prefab.state.ts";
 import ModelProperties from "../../models/model-properties/ModelProperties.tsx";
+import PrefabSection from "../../prefabs/prefab-section/PrefabSection.tsx";
 import ArrangeSection from "../arrange-section/ArrangeSection.tsx";
 import BehindSection from "../behind-section/BehindSection.tsx";
 import BoxSection from "../box-section/BoxSection.tsx";
@@ -24,6 +28,7 @@ import TextSection from "../text-section/TextSection.tsx";
  * @description
  * The properties of the selected TextDraws: every value the game is given for a TextDraw, in the order they are changed most, which goes by the kind.
  *
+ * - Something of a copy of a prefab: which one, and what was changed on it, before everything else.
  * - Several, and a group: what arranges them, and what holds them together or takes them apart, come first, and then what they share.
  *   Where a group is among them, what is said of their place is where the frame around all of them is and how large.
  * - A text: what it says and how it is written, its place, its box, its outline and shadow, and how it is in the game.
@@ -45,6 +50,7 @@ import TextSection from "../text-section/TextSection.tsx";
 function SelectionProperties(props: ITextDrawsProps): JSX.Element {
   const { textdraws } = props;
   const units = useSelectedUnits();
+  const group = useSelectedGroup();
   const hasGroup = units.some(unit => unit.kind === EMemberKind.GROUP);
   const hasTexts = textdraws.some(textdraw => isTextFont(textdraw.font));
   const hasSprites = textdraws.some(textdraw => isSpriteFont(textdraw.font));
@@ -69,12 +75,14 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
     hasModels && model,
   ];
   const isOneGroup = hasGroup && units.length === 1;
+  const isOneCopy = usePrefabStore(() => isOneGroup && findPrefab(group?.copy) !== null);
   const together = <GroupSection isOne={isOneGroup} hasGroup={hasGroup} />;
   const behind = hasModels && <BehindSection key="behind" textdraws={textdraws} />;
 
   return (
     <div className="flex flex-col">
-      {isOneGroup && together}
+      <PrefabSection />
+      {isOneGroup && !isOneCopy && together}
       {(hasGroup || textdraws.length > 1) && <ArrangeSection />}
       {!isOneGroup && textdraws.length > 1 && together}
 

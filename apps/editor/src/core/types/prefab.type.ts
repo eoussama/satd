@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { ICopy } from "@satd/model";
-import type { IPrefab } from "@satd/prefab";
+import type { IPrefab, TCopyChanged } from "@satd/prefab";
 
 import type { ICustomEntry } from "./custom.type.ts";
 
@@ -54,4 +54,35 @@ export interface IMeantCopy {
    * The parts of the prefab that are meant, by the ids they have there, or null when all of the copy is
    */
   readonly parts: TNullable<ReadonlySet<string>>;
+}
+
+/**
+ * @description
+ * Something that was changed on a copy of a prefab, in words
+ */
+export interface ICopyDifference {
+
+  /**
+   * @description
+   * What tells it from the others of the copy
+   */
+  readonly key: string;
+
+  /**
+   * @description
+   * What it was changed on, such as the name of a TextDraw, or an empty text for the copy as a whole
+   */
+  readonly subject: string;
+
+  /**
+   * @description
+   * What was changed about that, such as Color
+   */
+  readonly what: string;
+
+  /**
+   * @description
+   * The change
+   */
+  readonly change: TCopyChanged;
 }
