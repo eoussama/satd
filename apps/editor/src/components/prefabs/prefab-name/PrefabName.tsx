@@ -37,14 +37,15 @@ function PrefabName(props: IPrefabNameProps): JSX.Element {
 
   /**
    * @description
-   * Take the name on Enter and give up on Escape, and keep every key from what the field is in
+   * Take the name on Enter and give up on Escape, and keep every key from what the field is in.
+   * A key that only settles what an input method is composing is neither. Safari tells of one once that is over, by its key code, 229.
    *
    * @param event - The key press
    */
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     event.stopPropagation();
 
-    if (event.nativeEvent.isComposing) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) {
       return;
     }
 
