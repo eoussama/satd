@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { IPoint, TWheelMode } from "@satd/viewport";
 
 import type { TWheelAction } from "../enums/wheel-action.enum.ts";
@@ -14,6 +15,12 @@ import { EWheelAction } from "../enums/wheel-action.enum.ts";
  * How far what is shown moves when a turn of the wheel does not pan
  */
 const STILL: IPoint = { x: 0, y: 0 };
+
+/**
+ * @description
+ * What CSS says of an element that the wheel scrolls sideways
+ */
+const SCROLLED: ReadonlyArray<string> = ["auto", "scroll"];
 
 /**
  * @description
@@ -90,4 +97,31 @@ export function toStepPixels(turn: IWheelTurn): number {
   const { deltaMode, deltaX, deltaY } = turn;
 
   return toWheelPixels(deltaY === 0 && turn.shiftKey ? deltaX : deltaY, deltaMode as TWheelMode);
+}
+
+/**
+ * @description
+ * Check if a turn of the wheel goes sideways over nothing that scrolls that way any further. Two fingers that do so on a trackpad
+ * go back a page, or on to the next, in Safari, whatever the style of the page says of it, unless the page has the turn for itself.
+ *
+ * @param turn - The turn of the wheel
+ * @param target - What the wheel is turned over
+ * @returns True if it is, false for a turn that is more up and down, and over what still scrolls
+ */
+export function isSwipe(turn: IWheelTurn, target: TNullable<EventTarget>): boolean {
+  if (Math.abs(turn.deltaX) <= Math.abs(turn.deltaY)) {
+    return false;
+  }
+
+  for (let element = target instanceof Element ? target : null; element !== null; element = element.parentElement) {
+    const { clientWidth, scrollLeft, scrollWidth } = element;
+    const room = turn.deltaX < 0 ? scrollLeft : scrollWidth - clientWidth - scrollLeft;
+
+    // The text of a field scrolls though its style says nothing of it.
+    if (room >= 1 && (element instanceof HTMLInputElement || SCROLLED.includes(getComputedStyle(element).overflowX))) {
+      return false;
+    }
+  }
+
+  return true;
 }

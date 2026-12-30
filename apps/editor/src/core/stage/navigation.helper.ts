@@ -8,7 +8,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { keepMiddleButton } from "../clipboard/middle.helper.ts";
 import { takesKeys } from "../commands/shortcut.helper.ts";
 import { isPointerWorked, isPressable, watchKeyboard } from "../utils/keyboard.ts";
-import { readWheel } from "./wheel.helper.ts";
+import { isSwipe, readWheel } from "./wheel.helper.ts";
 
 
 
@@ -93,7 +93,7 @@ function getMiddle(first: IPoint, second: IPoint): IPoint {
  *
  * - The wheel pans, sideways with Shift held, or zooms around the pointer, whichever the settings have it do.
  *   With Control or Command held, and for the pinch of a trackpad, it always zooms around the pointer.
- *   Off the stage a pinch does nothing, and never zooms the interface.
+ *   Off the stage a pinch does nothing, and never zooms the interface, and two fingers that go sideways never leave the page.
  * - A drag with the middle button pans, and so does a drag with the main button while Space is held or the hand tool is on.
  *   The stage keeps the pointer for the whole drag, and shows a hand that is open before it and closed during it.
  *   Space held is the hand and nothing else: it does not press the button a click left the focus on.
@@ -156,13 +156,24 @@ export function attachNavigation(container: HTMLElement): () => void {
    * Keep a pinch, or a wheel turned with Control held, from zooming the whole interface when it happens off the stage:
    * over a panel or a bar it does nothing, where the browser would have made everything larger or smaller.
    * Over the stage it has zoomed the canvas by the time it is heard of here.
+   * Two fingers that go sideways where nothing scrolls are kept from going back a page.
    *
    * @param event - The turn of the wheel, anywhere in the window
    */
   const onWindowWheel = (event: WheelEvent): void => {
-    if (event.ctrlKey) {
+    if (event.ctrlKey || (!event.defaultPrevented && isSwipe(event, event.target))) {
       event.preventDefault();
     }
+  };
+
+  /**
+   * @description
+   * Keep a pinch from zooming the whole interface where the browser tells of it as Safari does
+   *
+   * @param event - The pinch, anywhere in the window
+   */
+  const onWindowGesture = (event: Event): void => {
+    event.preventDefault();
   };
 
   /**
@@ -447,6 +458,8 @@ export function attachNavigation(container: HTMLElement): () => void {
   container.addEventListener("gesturestart", onGestureStart);
   container.addEventListener("gesturechange", onGestureChange);
   window.addEventListener("wheel", onWindowWheel, { passive: false });
+  window.addEventListener("gesturestart", onWindowGesture);
+  window.addEventListener("gesturechange", onWindowGesture);
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("contextmenu", onContextMenu, true);
@@ -468,6 +481,8 @@ export function attachNavigation(container: HTMLElement): () => void {
     container.removeEventListener("gesturestart", onGestureStart);
     container.removeEventListener("gesturechange", onGestureChange);
     window.removeEventListener("wheel", onWindowWheel);
+    window.removeEventListener("gesturestart", onWindowGesture);
+    window.removeEventListener("gesturechange", onWindowGesture);
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("contextmenu", onContextMenu, true);

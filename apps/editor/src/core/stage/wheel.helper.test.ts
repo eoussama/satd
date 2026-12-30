@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { turnInFirefox } from "../../test/wheel.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
-import { countNotches, readWheel, toStepPixels } from "./wheel.helper.ts";
+import { countNotches, isSwipe, readWheel, toStepPixels } from "./wheel.helper.ts";
 
 
 
@@ -71,5 +71,47 @@ describe("what a turn of the wheel does", () => {
       expect(countNotches(0, toStepPixels(turnInFirefox(5)))[0]).toBe(1);
       expect(countNotches(0, toStepPixels(turn({ deltaY: 100 })))[0]).toBe(1);
     });
+  });
+});
+
+describe("a turn of the wheel that would go back a page", () => {
+  /**
+   * @description
+   * Put something on the page that holds more than there is room for, with an element in it
+   *
+   * @param tag - What it is
+   * @param overflow - What its style says of what there is no room for
+   * @param scrollLeft - How far it is scrolled, of the 100 pixels there are
+   * @returns The element in it
+   */
+  function overfill(tag: "div" | "input", overflow: string, scrollLeft: number): HTMLElement {
+    const box = document.createElement(tag);
+    const inside = document.createElement("span");
+
+    box.style.overflowX = overflow;
+    Object.defineProperties(box, { clientWidth: { value: 200 }, scrollWidth: { value: 300 }, scrollLeft: { value: scrollLeft } });
+    document.body.replaceChildren(box);
+    box.append(inside);
+
+    return tag === "input" ? box : inside;
+  }
+
+  it("should be one that goes sideways where nothing scrolls, and none that goes up and down", () => {
+    expect(isSwipe(turn({ deltaX: -8, deltaY: 1 }), document.body)).toBe(true);
+    expect(isSwipe(turn({ deltaX: 8 }), null)).toBe(true);
+    expect(isSwipe(turn({ deltaX: 3, deltaY: 9 }), document.body)).toBe(false);
+    expect(isSwipe(turn({ deltaX: 5, deltaY: 5 }), document.body)).toBe(false);
+  });
+
+  it("should be none over what still scrolls that way, and one again at its end", () => {
+    expect(isSwipe(turn({ deltaX: -8 }), overfill("div", "auto", 40))).toBe(false);
+    expect(isSwipe(turn({ deltaX: 8 }), overfill("div", "auto", 40))).toBe(false);
+    expect(isSwipe(turn({ deltaX: -8 }), overfill("div", "auto", 0))).toBe(true);
+    expect(isSwipe(turn({ deltaX: 8 }), overfill("div", "scroll", 100))).toBe(true);
+  });
+
+  it("should be one over what is cut off and does not scroll, and none over the text of a field", () => {
+    expect(isSwipe(turn({ deltaX: 8 }), overfill("div", "hidden", 0))).toBe(true);
+    expect(isSwipe(turn({ deltaX: 8 }), overfill("input", "", 0))).toBe(false);
   });
 });
