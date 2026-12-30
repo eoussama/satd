@@ -136,16 +136,13 @@ export function stepZoom(zoom: number, steps: number): number {
  * Count the steps a turn of the wheel moves the camera of a preview by. A step is as long as a notch of a mouse wheel,
  * however many turns it is told in, so a trackpad takes the camera no further than a wheel does. A pinch goes further
  * for each pixel, as it does on the canvas. No single turn is more than a step.
- * The unit is asked for before how far: a notch is told by the lines the system gives it, where Firefox tells in lines.
  *
  * @param rest - How far the wheel turned since the last step, in pixels
  * @param turn - The turn of the wheel, as the browser tells of it
  * @returns The steps, below zero to come closer, and how far the wheel has turned since the last of them
  */
 export function countZoomSteps(rest: number, turn: IWheelTurn): readonly [steps: number, rest: number] {
-  const { deltaMode, deltaY } = turn;
-
-  return countNotches(rest, toWheelPixels(deltaY, deltaMode as TWheelMode) * (turn.ctrlKey ? PINCH_ZOOM_RATE / WHEEL_ZOOM_RATE : 1));
+  return countNotches(rest, toWheelPixels(turn.deltaY, turn.deltaMode as TWheelMode) * (turn.ctrlKey ? PINCH_ZOOM_RATE / WHEEL_ZOOM_RATE : 1));
 }
 
 /**

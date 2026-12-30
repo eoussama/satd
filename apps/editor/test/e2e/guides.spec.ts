@@ -46,19 +46,6 @@ async function countAcross(page: Page): Promise<number> {
   return Array.from({ length: row.length / 4 }, (_, index) => row.slice(index * 4, index * 4 + 4)).filter(pixel => pixel.join() === GUIDELINE.join()).length;
 }
 
-/**
- * @description
- * Show the game's screen at 100%, where a canvas unit is a pixel of the window, for a drag that is to end at one unit and no other:
- * a mouse stands on whole pixels, and Firefox tells of no others
- *
- * @param page - The page the editor is on
- * @returns A promise that settles once it shows so
- */
-async function showUnits(page: Page): Promise<void> {
-  await page.keyboard.press("ControlOrMeta+0");
-  await expect(page.getByRole("textbox", { name: "Zoom" })).toHaveValue("100%");
-}
-
 test.describe("the guides", () => {
   test.beforeEach(async ({ page }) => {
     await openEditor(page);
@@ -127,7 +114,6 @@ test.describe("the guides", () => {
   });
 
   test("are moved by a drag, by the arrow keys and by typing, and deleted by Delete and by a drag onto the ruler", async ({ page }) => {
-    await showUnits(page);
     await pullGuide(page, "left", { x: 360, y: 60 });
     await dragCanvas(page, { x: 360, y: 30 }, { x: 330, y: 40 });
     expect(await readGuides(page)).toEqual(["x 330"]);
@@ -231,7 +217,6 @@ test.describe("the guides", () => {
   });
 
   test("are there again after a reload and in a duplicate, which is moved without the first", async ({ page }) => {
-    await showUnits(page);
     await pullGuide(page, "left", { x: 360, y: 60 });
     await pullGuide(page, "top", { x: 350, y: 60 });
     await waitUntilSaved(page);
@@ -335,7 +320,6 @@ test.describe("the guides", () => {
     })()`);
     await expect.poll(async () => (await readGuides(page)).length).toBe(100);
     await waitUntilSaved(page);
-    await showUnits(page);
     await pullGuide(page, "left", { x: 500, y: 430 }, { holds: true });
     await page.evaluate(`(() => {
       window.__changed__ = 0;

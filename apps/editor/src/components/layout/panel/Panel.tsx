@@ -26,8 +26,7 @@ const CODE_FIELD = "[contenteditable='true'], [data-slot=sheet-place]";
  * @description
  * A panel at a side of the stage: a header with its title, or what it is given in its place, its own buttons and the one that collapses it
  * where the top bar has none for it or is far away,
- * what it holds in a part that scrolls by itself, and the edge that resizes it. What it holds is as wide with a scroll bar as without one,
- * which lies in the empty room at the edge, so that nothing in it moves or finds no place as one comes.
+ * what it holds in a part that scrolls by itself, and the edge that resizes it.
  * It is as wide as it was left, or as the window has room for beside the others, and is not rendered at all while it is collapsed.
  * In a window too narrow for the panels beside the stage, as one zoomed to four times its size is, they lie over it,
  * and the one with the focus lies over the others, as the stage does while it has it. None of them lies over the tabs of the open projects.
@@ -67,7 +66,7 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
       aria-label={title}
       data-area={panel}
       className={cn(
-        "@container relative flex min-w-0 shrink-0 flex-col bg-panel max-sm:absolute max-sm:top-[var(--strip,0px)] max-sm:bottom-0 max-sm:z-20 max-sm:max-w-[calc(100%-3rem)] max-sm:focus-within:z-30",
+        "relative flex min-w-0 shrink-0 flex-col bg-panel max-sm:absolute max-sm:top-[var(--strip,0px)] max-sm:bottom-0 max-sm:z-20 max-sm:max-w-[calc(100%-3rem)] max-sm:focus-within:z-30",
         side === ESide.LEFT ? "border-r max-sm:left-0" : "border-l max-sm:right-0",
       )}
       style={{ width }}
@@ -87,7 +86,7 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
         </div>
       </div>
 
-      <div data-area-start="" className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto *:w-[100cqw]">
+      <div data-area-start="" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {children}
       </div>
 
