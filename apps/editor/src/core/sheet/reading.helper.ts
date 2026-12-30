@@ -9,7 +9,6 @@ import { applySheetChanges, ESheetProblemCode, ESheetProperty, findLineEnd, find
 import { SHEET_LONG } from "../consts/sheet.const.ts";
 import { explainProblem } from "./explain.helper.ts";
 import { createFragment } from "./fragment.helper.ts";
-import { deriveGroupIds } from "./groups.helper.ts";
 import { isSameTextDraw } from "./same.helper.ts";
 
 
@@ -157,19 +156,6 @@ function listUnsaid(rule: ISheetRule, textdraw: ITextDraw | undefined, around: R
 
 /**
  * @description
- * Find the id a rule or a group writes, unless another had it before
- *
- * @param declarations - Its declarations
- * @returns The id, or null when it leaves that to its name
- */
-function readClaim(declarations: ISheetRule["declarations"]): TNullable<string> {
-  const claim = declarations.findLast(({ property, values }) => property === ESheetProperty.ID && isDefined(values[0]?.value))?.values[0]?.value;
-
-  return isDefined(claim) ? String(claim) : null;
-}
-
-/**
- * @description
  * Take the rules of a text
  *
  * @param sheet - The text as the package read it
@@ -185,18 +171,22 @@ function toPlaces(sheet: ISheet): Array<ISheetPlace> {
     around.push([readWritten(declarations), ...isNil(parent) ? [] : around[parent] ?? []]);
   }
 
-  return outline.rules.map((rule, index) => ({
-    id: rule.id,
-    name: rule.name,
-    head: rule.head,
-    open: rule.open,
-    closed: rule.closed,
-    group: rule.group,
-    claim: readClaim(rule.declarations),
-    unsaid: listUnsaid(rule, document.textdraws[index], isNil(rule.group) ? [] : around[rule.group] ?? []),
-    start: rule.start,
-    end: rule.end,
-  }));
+  return outline.rules.map((rule, index) => {
+    const claim = rule.declarations.findLast(({ property, values }) => property === ESheetProperty.ID && isDefined(values[0]?.value))?.values[0]?.value;
+
+    return {
+      id: rule.id,
+      name: rule.name,
+      head: rule.head,
+      open: rule.open,
+      closed: rule.closed,
+      group: rule.group,
+      claim: isDefined(claim) ? String(claim) : null,
+      unsaid: listUnsaid(rule, document.textdraws[index], isNil(rule.group) ? [] : around[rule.group] ?? []),
+      start: rule.start,
+      end: rule.end,
+    };
+  });
 }
 
 /**
@@ -207,9 +197,7 @@ function toPlaces(sheet: ISheet): Array<ISheetPlace> {
  * @returns Where each group stands
  */
 function toClusters(outline: ISheetOutline): Array<ISheetCluster> {
-  return outline.groups.map(({ id, name, head, open, closed, parent, declarations, start, end }) => ({
-    id,
-    claim: readClaim(declarations),
+  return outline.groups.map(({ name, head, open, closed, parent, declarations, start, end }) => ({
     name,
     head,
     open,
@@ -450,7 +438,7 @@ function deriveIds(rules: ReadonlyArray<ISheetPlace>): TNullable<Array<string>> 
  * @param source - The text after it
  * @param part - The part, where it stood before the change
  * @param read - What was read of it
- * @returns What the text says, or null when an id is written twice, for a rule or for a group
+ * @returns What the text says, or null when an id is written twice
  */
 function replacePart(reading: ISheetReading, source: string, part: IPart, read: ISheetPart): TNullable<ISheetReading> {
   const { faults, groups, rules, statements, textdraws, title } = reading;
@@ -470,15 +458,7 @@ function replacePart(reading: ISheetReading, source: string, part: IPart, read: 
   const isNamedAlike = read.rules.length === lastRule - firstRule && read.rules.every((rule, index) => rule.name === rules[firstRule + index]?.name && rule.claim === rules[firstRule + index]?.claim);
   const ids = isNamedAlike ? rules.map(rule => rule.id) : deriveIds(nextRules);
 
-  const nextGroups = [
-    ...groups.slice(0, firstGroup).map(group => group.end > part.start ? { ...group, end: group.end + by, declarations: group.declarations.map(range => range.start >= part.end ? shift(range, by) : range) } : group),
-    ...read.groups.map(group => ({ ...shiftBlock(group, part.start), parent: toOwn(group.parent), declarations: group.declarations.map(range => shift(range, part.start)) })),
-    ...groups.slice(lastGroup).map(group => ({ ...shiftBlock(group, by), parent: toLater(group.parent), declarations: group.declarations.map(range => shift(range, by)) })),
-  ];
-
-  const groupIds = deriveGroupIds(nextGroups, nextRules);
-
-  if (ids === null || groupIds === null) {
+  if (ids === null) {
     return null;
   }
 
@@ -487,7 +467,7 @@ function replacePart(reading: ISheetReading, source: string, part: IPart, read: 
 
   /**
    * @description
-   * Give a TextDraw its id among all the others and the group its rule stands in, or find the one it was
+   * Give a TextDraw its id among all the others, or find the one it was
    *
    * @param textdraw - The TextDraw
    * @param index - Its place
@@ -495,8 +475,7 @@ function replacePart(reading: ISheetReading, source: string, part: IPart, read: 
    */
   const settle = (textdraw: ITextDraw, index: number): ITextDraw => {
     const id = ids[index] ?? textdraw.id;
-    const group = groupIds[nextRules[index]?.group ?? -1] ?? null;
-    const named = textdraw.id === id && textdraw.group === group ? textdraw : { ...textdraw, id, group };
+    const named = textdraw.id === id ? textdraw : { ...textdraw, id };
     const before = known.get(id);
 
     return before !== undefined && before !== textdraw && isSameTextDraw(before, named) ? before : named;
@@ -508,7 +487,11 @@ function replacePart(reading: ISheetReading, source: string, part: IPart, read: 
     title: title !== null && title.start >= part.end ? shift(title, by) : title,
     textdraws: nextTextDraws.map(settle),
     rules: nextRules.map((rule, index) => rule.id === ids[index] ? rule : { ...rule, id: ids[index] ?? rule.id }),
-    groups: nextGroups.map((group, index) => group.id === groupIds[index] ? group : { ...group, id: groupIds[index] ?? null }),
+    groups: [
+      ...groups.slice(0, firstGroup).map(group => group.end > part.start ? { ...group, end: group.end + by, declarations: group.declarations.map(range => range.start >= part.end ? shift(range, by) : range) } : group),
+      ...read.groups.map(group => ({ ...shiftBlock(group, part.start), parent: toOwn(group.parent), declarations: group.declarations.map(range => shift(range, part.start)) })),
+      ...groups.slice(lastGroup).map(group => ({ ...shiftBlock(group, by), parent: toLater(group.parent), declarations: group.declarations.map(range => shift(range, by)) })),
+    ],
     statements: statements.map(statement => statement.start >= part.end ? shift(statement, by) : statement),
     variables: reading.variables,
     faults: [

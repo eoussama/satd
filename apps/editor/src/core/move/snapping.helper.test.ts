@@ -31,7 +31,7 @@ function sprite(id: string, x: number): ITextDraw {
 describe("what a drag can catch on", () => {
   it("should be the edges and the middle of the screen, and the sides and the middles of the others", () => {
     const others = [sprite("b", 100)];
-    const { candidates, neighbors } = createTargets(layOut(others), [], others.map(other => [other]), VIEW, ALL);
+    const { candidates, neighbors } = createTargets(layOut(others), [], others, VIEW, ALL);
 
     expect(candidates.x.map(candidate => [candidate.position, candidate.source])).toEqual([
       [0, ESnapSource.FRAME],
@@ -46,8 +46,8 @@ describe("what a drag can catch on", () => {
 
   it("should leave out what the settings turn off", () => {
     const others = [sprite("b", 100)];
-    const screenOnly = createTargets(layOut(others), [], others.map(other => [other]), VIEW, { ...ALL, [ESnapTarget.TEXTDRAWS]: false });
-    const othersOnly = createTargets(layOut(others), [], others.map(other => [other]), VIEW, { ...ALL, [ESnapTarget.SCREEN]: false });
+    const screenOnly = createTargets(layOut(others), [], others, VIEW, { ...ALL, [ESnapTarget.TEXTDRAWS]: false });
+    const othersOnly = createTargets(layOut(others), [], others, VIEW, { ...ALL, [ESnapTarget.SCREEN]: false });
 
     expect(screenOnly.candidates.x.map(candidate => candidate.position)).toEqual([0, 960, 1920]);
     expect(screenOnly.neighbors.x).toEqual([]);
@@ -64,18 +64,9 @@ describe("what a drag can catch on", () => {
     expect(none.candidates).toEqual({ x: [], y: [] });
   });
 
-  it("should be the frame of a group, and what is in it by itself too, while its neighbor is the group alone", () => {
-    const group = [sprite("b", 100), sprite("c", 140)];
-    const { candidates, neighbors } = createTargets(layOut(group), [], [group], VIEW, { ...ALL, [ESnapTarget.SCREEN]: false });
-
-    // The middle of the group is at 125 units, where nothing of what is in it is.
-    expect(new Set(candidates.x.map(({ position }) => position))).toEqual(new Set([300, 315, 330, 375, 420, 435, 450]));
-    expect(neighbors.x).toMatchObject([{ start: 300, end: 450 }]);
-  });
-
   it("should leave out a TextDraw that is not in view", () => {
     const others = [sprite("b", 100), sprite("c", 400)];
-    const { neighbors } = createTargets(layOut(others), [], others.map(other => [other]), { x: 0, y: 0, width: 600, height: 600 }, ALL);
+    const { neighbors } = createTargets(layOut(others), [], others, { x: 0, y: 0, width: 600, height: 600 }, ALL);
 
     expect(neighbors.x.map(neighbor => neighbor.start)).toEqual([300]);
   });

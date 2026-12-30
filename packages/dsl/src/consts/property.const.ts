@@ -13,7 +13,7 @@ import { ESheetProperty, ESheetPropertyKind } from "../enums/index.ts";
  * See "Properties" in docs/dsl.md.
  */
 export const SHEET_PROPERTY_SPECS: Readonly<Record<TSheetProperty, ISheetPropertySpec>> = {
-  [ESheetProperty.ID]: { name: ESheetProperty.ID, kind: ESheetPropertyKind.TEXT, count: 1, rule: true, group: true },
+  [ESheetProperty.ID]: { name: ESheetProperty.ID, kind: ESheetPropertyKind.TEXT, count: 1, rule: true, group: false },
   [ESheetProperty.SCOPE]: { name: ESheetProperty.SCOPE, kind: ESheetPropertyKind.SCOPE, count: 1, rule: true, group: true },
   [ESheetProperty.TEXT]: { name: ESheetProperty.TEXT, kind: ESheetPropertyKind.TEXT, count: 1, rule: true, group: true },
   [ESheetProperty.POSITION]: { name: ESheetProperty.POSITION, kind: ESheetPropertyKind.FLOAT, count: 2, rule: true, group: false },

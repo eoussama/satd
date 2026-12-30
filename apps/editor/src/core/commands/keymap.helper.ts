@@ -19,7 +19,6 @@ import { findShortcuts, formatShortcut, parseShortcut } from "@satd/keymap";
 export function toCommandDefaults(commands: ReadonlyArray<ICommand>): ReadonlyArray<ICommandDefault> {
   return commands.map(command => ({
     command: command.id,
-    ...command.context !== undefined && { context: command.context },
     shortcuts: command.shortcuts.map((text) => {
       const [error, shortcut] = parseShortcut(text);
 

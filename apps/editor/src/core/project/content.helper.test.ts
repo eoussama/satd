@@ -1,13 +1,8 @@
-import type { IPawnSettings } from "../types/export.type.ts";
-import type { IProject } from "../types/project.type.ts";
-
 import { createDocument, createTextDraw } from "@satd/model";
-import { EPawnTarget } from "@satd/pawn";
 import { EAxis } from "@satd/snap";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
-import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
 import { withGuides } from "../guide/keep.helper.ts";
@@ -109,21 +104,6 @@ describe("what a project holds", () => {
     it("should have the hash it had before there were guides when it has none", () => {
       // Taken with version 0.1.0, which knew of no guides.
       expect(hashContent(createProject(DOCUMENT))).toBe("faf0af51ef2f2547759e4122a2bf382f68b4a297557bc4e4790ca28e168bbc35");
-    });
-  });
-
-  describe("with the names of groups in its code", () => {
-    const exportedAs = (pawn: Partial<IPawnSettings>): IProject => createProject(DOCUMENT, { export: { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, ...pawn } } });
-
-    it("should have the hash it had before the code had comments, unless they are off", () => {
-      // Taken with version 0.1.0, which wrote none.
-      expect(hashContent(exportedAs({ target: EPawnTarget.SAMP }))).toBe("bf88e9c12b50d78196e132c3d71dee7a74a449127214c4d0aef42a9f326f519e");
-      expect(hashContent(exportedAs({ target: EPawnTarget.SAMP, comments: false }))).not.toBe(hashContent(exportedAs({ target: EPawnTarget.SAMP })));
-    });
-
-    it("should differ by whether it has them", () => {
-      expect(isSameProject(exportedAs({ comments: false }), exportedAs({}))).toBe(false);
-      expect(isSameProject(exportedAs({ comments: false }), exportedAs({ comments: false }))).toBe(true);
     });
   });
 

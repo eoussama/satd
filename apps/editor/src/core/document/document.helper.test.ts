@@ -4,7 +4,6 @@ import { createDocument, createTextDraw, MAX_GLOBAL_TEXTDRAWS, MAX_PLAYER_TEXTDR
 import { EAxis } from "@satd/snap";
 import { describe, expect, it, vi } from "vitest";
 
-import { nest, toNest } from "../../test/groups.ts";
 import { getGuides, withGuides } from "../guide/keep.helper.ts";
 import { addTextDraw, duplicateTextDraws, insertTextDraws, removeTextDraws, renameDocument } from "./document.helper.ts";
 
@@ -100,31 +99,7 @@ describe("a document", () => {
     });
   });
 
-  describe("adding groups from elsewhere", () => {
-    it("should put them on top, outside of every group, with what is in them, under names that are free", () => {
-      const from = nest({ Card: ["a", { Icon: ["b"] }] }, "c");
-      const [document, ids, groups] = insertTextDraws(nest({ Card: ["a"] }), from.textdraws, from.groups);
-
-      expect(toNest(document)).toEqual([{ Card: ["a"] }, { "Card 2": ["a2", { Icon: ["b"] }] }, "c"]);
-      expect(ids).toEqual(["a2", "b", "c"]);
-      expect(groups).toEqual(["Card 2"]);
-      expect(validateDocument(document)).toEqual([]);
-    });
-
-    it("should leave a TextDraw in no group whose group does not come with it", () => {
-      const from = nest({ Card: ["a"] });
-
-      expect(toNest(insertTextDraws(nest({ Card: ["b"] }), from.textdraws)[0])).toEqual([{ Card: ["b"] }, "a"]);
-    });
-  });
-
   describe("removing TextDraws", () => {
-    it("should remove a group with the last TextDraw in it, and the group around that has nothing else", () => {
-      const document = nest("a", { Card: [{ Icon: ["b"] }] }, { Other: ["c", "d"] });
-
-      expect(toNest(removeTextDraws(document, ["b", "c"]))).toEqual(["a", { Other: ["d"] }]);
-    });
-
     it("should remove the ones named and keep the others in their order", () => {
       const removed = removeTextDraws(documentOf("A", "B", "C", "D"), ["c", "a"]);
 
@@ -212,25 +187,8 @@ describe("a document", () => {
     it("should be the same document, with no copies, when it has none of the TextDraws", () => {
       const document = documentOf("A");
 
-      expect(duplicateTextDraws(document, [])).toEqual({ document, copies: [], groups: [], sources: [] });
+      expect(duplicateTextDraws(document, [])).toEqual({ document, copies: [], sources: [] });
       expect(duplicateTextDraws(document, ["z"]).document).toBe(document);
-    });
-
-    it("should put a copy in the group of what it copies, right after the last one there", () => {
-      const before = nest("a", { Card: ["b", "c", { Icon: ["d"] }] });
-
-      expect(toNest(duplicateTextDraws(before, ["b", "d"]).document)).toEqual(["a", { Card: ["b", "b2", "c", { Icon: ["d", "d2"] }] }]);
-    });
-
-    it("should copy a group that is copied as one to another group beside it, with the groups in it, under names of their own", () => {
-      const before = nest("a", { Card: ["b", { Icon: ["c"] }] }, { "Card 2": ["d"] }, "e");
-      const { copies, document, groups, sources } = duplicateTextDraws(before, ["b", "c", "a"], undefined, ["Card"]);
-
-      expect(toNest(document)).toEqual(["a", { Card: ["b", { Icon: ["c"] }] }, "a2", { "Card 3": ["b2", { "Icon 2": ["c2"] }] }, { "Card 2": ["d"] }, "e"]);
-      expect(groups).toEqual(["Card 3"]);
-      expect(sources).toEqual(["a", "b", "c"]);
-      expect(copies).toEqual(["a2", "b2", "c2"]);
-      expect(validateDocument(document)).toEqual([]);
     });
 
     it("should copy a TextDraw once however many times it is named", () => {

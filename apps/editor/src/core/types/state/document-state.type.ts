@@ -29,18 +29,10 @@ export interface IDocumentState {
 
   /**
    * @description
-   * The ids of the selected TextDraws, in the order they were selected, those in the selected groups included.
+   * The ids of the selected TextDraws, in the order they were selected.
    * Each is the id of a TextDraw the document has now, and none is there twice.
    */
   selection: ReadonlyArray<string>;
-
-  /**
-   * @description
-   * The ids of the groups that are selected as one, each with all that is in it, which is in the selection too.
-   * Each is the id of a group the document has now, none is in another of them, and none is there twice.
-   * Whatever is done to TextDraws goes by the selection. What treats a group as one goes by this as well.
-   */
-  selectedGroups: ReadonlyArray<string>;
 
   /**
    * @description
@@ -78,18 +70,8 @@ export interface IDocumentState {
    * @param mergeKey - What tells the changes that belong together, such as the letters typed in one field:
    * a change under the key of the change right before it becomes part of its step
    * @param selection - The ids to select with the change, such as those of what it adds. What is selected stays so unless given.
-   * @param groups - The ids of the groups to select as one with them. Those that are selected and all of whose TextDraws still are stay so unless given.
    */
-  change: (label: string, updater: TDocumentUpdater, mergeKey?: TNullable<string>, selection?: ReadonlyArray<string>, groups?: ReadonlyArray<string>) => void;
-
-  /**
-   * @description
-   * Take another document as the one there is now, as no step of the history: for something that belongs to it and is only known later,
-   * such as the groups of the text a project was kept with. What is selected, hidden and locked stays so.
-   *
-   * @param document - The document
-   */
-  amend: (document: IDocument) => void;
+  change: (label: string, updater: TDocumentUpdater, mergeKey?: TNullable<string>, selection?: ReadonlyArray<string>) => void;
 
   /**
    * @description
@@ -109,9 +91,8 @@ export interface IDocumentState {
    *
    * @param updater - Makes the document the gesture is at out of the document it began at
    * @param selection - The ids to select with it, such as those of the copies a drag makes. What is selected stays so unless given.
-   * @param groups - The ids of the groups to select as one with them, as for a change
    */
-  updateGesture: (updater: TDocumentUpdater, selection?: ReadonlyArray<string>, groups?: ReadonlyArray<string>) => void;
+  updateGesture: (updater: TDocumentUpdater, selection?: ReadonlyArray<string>) => void;
 
   /**
    * @description
@@ -145,9 +126,8 @@ export interface IDocumentState {
    * and so is one given a second time. An empty list selects nothing.
    *
    * @param ids - The ids of the TextDraws to select
-   * @param groups - The ids of the groups to select as one, with all that is in them. None are unless given.
    */
-  select: (ids: ReadonlyArray<string>, groups?: ReadonlyArray<string>) => void;
+  select: (ids: ReadonlyArray<string>) => void;
 
   /**
    * @description

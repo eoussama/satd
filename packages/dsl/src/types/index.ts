@@ -1,5 +1,4 @@
 export * from "./arithmetic.type.ts";
-export * from "./arrange.type.ts";
 export * from "./edit.type.ts";
 export * from "./outline.type.ts";
 export * from "./problem.type.ts";

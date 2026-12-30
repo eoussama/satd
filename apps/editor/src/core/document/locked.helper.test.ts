@@ -1,13 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
-import { editNest } from "../../test/groups.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
-import { readSelectable, readSelectableUnits, readUnlocked, readUnlockedPicked } from "./locked.helper.ts";
+import { readSelectable, readUnlocked } from "./locked.helper.ts";
 
 
 
@@ -29,26 +27,6 @@ describe("what a lock keeps", () => {
 
   it("should tell what everything is selected with, in the order of the document", () => {
     expect(readSelectable()).toEqual(["a", "c"]);
-  });
-
-  describe("of a group", () => {
-    beforeEach(() => {
-      editNest("a", { Card: ["b", "c"] }, { Shut: ["d", { Deep: ["e"] }] });
-      useDocumentStore.getState().setLocked(["b", "d", "e"], true);
-    });
-
-    it("should let everything be selected with a group that has one in it that is not locked", () => {
-      expect(readSelectableUnits()).toEqual([toTextDrawUnit("a"), toGroupUnit("Card")]);
-      expect(readSelectableUnits("Card")).toEqual([toTextDrawUnit("c")]);
-      expect(readSelectableUnits("Shut")).toEqual([]);
-    });
-
-    it("should let a group go elsewhere in the order whole, unless all of it is locked", () => {
-      selectUnits([toGroupUnit("Card"), toGroupUnit("Shut"), toTextDrawUnit("a")]);
-
-      expect(readUnlockedPicked()).toEqual({ groups: ["Card"], textdraws: ["a"] });
-      expect(readUnlocked()).toEqual(["c", "a"]);
-    });
   });
 
   describe("every command that changes what is selected", () => {

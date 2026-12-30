@@ -4,9 +4,9 @@ import type { MockInstance } from "vitest";
 import type { TSheetTab } from "../enums/sheet-tab.enum.ts";
 import type { ISheetTyping } from "../types/sheet.type.ts";
 
-import { parseSheet, printSheet } from "@satd/dsl";
+import { printSheet } from "@satd/dsl";
 import { undoLabel } from "@satd/history";
-import { createDocument, createTextDraw, groupMembers } from "@satd/model";
+import { createDocument, createTextDraw } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -449,7 +449,7 @@ describe("the text and the document", () => {
     it("should give the text back when a drag is given up", () => {
       open();
       useDocumentStore.getState().beginGesture("Move");
-      useDocumentStore.getState().updateGesture(document => createDocument({ ...document, textdraws: [] }));
+      useDocumentStore.getState().updateGesture(document => ({ ...document, textdraws: [] }));
       vi.advanceTimersByTime(SHEET_LIVE);
 
       expect(text()).not.toContain("title");
@@ -866,68 +866,6 @@ describe("the text and the document", () => {
     pickFromSheet(0, 0);
 
     expect(useDocumentStore.getState().selection).toEqual(["back", "title"]);
-  });
-
-  describe("groups", () => {
-    const read = () => useDocumentStore.getState().history.present.state;
-
-    it("should be those of the document as they are typed, and be told apart from what they share", () => {
-      open("a { }\n\nb { }\n");
-      type("a { }\n\nb { }\n", "@group card {\n  origin: 5 5;\n\n  a { }\n\n  b { }\n}\n");
-
-      expect(read().groups).toEqual([{ id: "card", name: "card", group: null }]);
-      expect(read().textdraws.map(({ group, position }) => [group, position.x])).toEqual([["card", 5], ["card", 5]]);
-    });
-
-    it("should be written around what is grouped on the canvas, and taken out again with an undo", () => {
-      open();
-      useDocumentStore.getState().change("Group", document => groupMembers(document, { groups: [], textdraws: ["title"] }, { id: "Group 1", name: "Group 1" }));
-
-      expect(text()).toBe(SOURCE.replace(/ {2}title \{[\s\S]*?\n {2}\}\n/, `  @group "Group 1" {
-    title {
-      text: "Bank";
-      position: 8 4;  // inside
-      color: $gold;
-    }
-  }
-`));
-
-      useDocumentStore.getState().undo();
-
-      expect(text()).toBe(SOURCE);
-      expect(read().groups.map(({ id }) => id)).toEqual(["panel"]);
-    });
-
-    it("should be given to a document that was kept before there were any, as no step, and leave the text as it is", () => {
-      stop = watchSheet();
-      useSheetStore.getState().open(SOURCE);
-      useDocumentStore.getState().open(createDocument({ name: "Bank", textdraws: parseSheet(SOURCE).document.textdraws.map(textdraw => ({ ...textdraw, group: null })) }));
-
-      expect(read().groups.map(({ id }) => id)).toEqual(["panel"]);
-      expect(text()).toBe(SOURCE);
-      expect(useSheetStore.getState().note).toBeNull();
-      expect(steps()).toBe(0);
-    });
-
-    it("should be selected as one from a line of their own, and stay so under another name", () => {
-      open();
-      pickFromSheet(SOURCE.indexOf("origin"), SOURCE.indexOf("origin"));
-
-      expect(useDocumentStore.getState()).toMatchObject({ selectedGroups: ["panel"], selection: ["back", "title"] });
-
-      type("@group panel", "@group panels", { from: 0, to: 0 });
-
-      expect(useDocumentStore.getState()).toMatchObject({ selectedGroups: ["panels"], selection: ["back", "title"] });
-      expect(read().groups).toEqual([{ id: "panels", name: "panels", group: null }]);
-    });
-
-    it("should be let go of as one once the caret goes to a rule in it", () => {
-      open();
-      pickFromSheet(SOURCE.indexOf("panel {"), SOURCE.indexOf("panel {"));
-      pickFromSheet(SOURCE.indexOf("back"), SOURCE.indexOf("back"));
-
-      expect(useDocumentStore.getState()).toMatchObject({ selectedGroups: [], selection: ["back"] });
-    });
   });
 
   it("should take what was typed before the window is left, and leave it to wait when only the writing is asked for", () => {

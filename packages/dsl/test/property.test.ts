@@ -1,13 +1,13 @@
-import type { IDocument, ITextDraw } from "@satd/model";
+import type { IDocument } from "@satd/model";
 
 import type { ISheetRange, TSheetEdit, TSheetSetFields } from "../src/index.ts";
 import type { IRandom } from "./fixtures/random.fixture.ts";
 
-import { canGroup, createTextDraw, EAlignment, EFont, EScope, groupMembers, listGroupsAround, parseDocument, renameGroup, serializeDocument, settleGroups, ungroupMembers } from "@satd/model";
+import { createTextDraw, EAlignment, EFont, EScope, parseDocument, serializeDocument } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { applySheetChanges, editSheet, ESheetEditKind, ESheetProperty, formatSheetName, parseSheet, parseSheetColor, printSheet, SHEET_PROPERTY_SPECS, tokenizeSheet } from "../src/index.ts";
-import { createRandom, randomDocument, randomGarbage, randomPicked, randomSheet, randomText } from "./fixtures/random.fixture.ts";
+import { createRandom, randomDocument, randomGarbage, randomSheet, randomText } from "./fixtures/random.fixture.ts";
 
 
 
@@ -136,55 +136,6 @@ function randomFields(random: IRandom): TSheetSetFields {
 
 /**
  * @description
- * Put a TextDraw at a place in the order of a document, in the innermost group that holds both what stands before the place and what stands after it
- *
- * @param document - The document, without the TextDraw
- * @param textdraw - The TextDraw
- * @param place - The place
- * @returns The document with it
- */
-function putAt(document: IDocument, textdraw: ITextDraw, place: number): IDocument {
-  const [before = [], after = []] = [document.textdraws[place - 1], document.textdraws[place]].map(other => listGroupsAround(document, other?.group ?? null));
-  const group = before.filter((id, depth) => id === after[depth]).at(-1) ?? null;
-
-  return settleGroups({ ...document, textdraws: document.textdraws.toSpliced(place, 0, { ...textdraw, group }) });
-}
-
-/**
- * @description
- * Draw an edit of the groups of a sheet, and work out the document it asks for
- *
- * @param random - The source of numbers
- * @param document - The document of the sheet
- * @returns The edit and the document with exactly that change, or null when there is nothing to do it to
- */
-function randomGroupEdit(random: IRandom, document: IDocument): readonly [edit: TSheetEdit, wanted: IDocument] | null {
-  const group = document.groups[random.below(document.groups.length)];
-
-  if (group === undefined || random.chance(0.4)) {
-    const picked = randomPicked(random, document);
-    let id = random.pick(["Group 1", "panel", "menu"]);
-
-    while (document.groups.some(other => other.id === id)) {
-      id += "x";
-    }
-
-    const init = { id, name: random.pick([id, "panel", "", "x y"]) };
-
-    return canGroup(document, picked) ? [{ kind: ESheetEditKind.GROUP, group: init, ...picked }, groupMembers(document, picked, init)] : null;
-  }
-
-  if (random.chance(0.6)) {
-    return [{ kind: ESheetEditKind.UNGROUP, id: group.id }, ungroupMembers(document, [group.id])];
-  }
-
-  const name = random.pick(["panel", "", "card 2"]);
-
-  return [{ kind: ESheetEditKind.RENAME_GROUP, id: group.id, name }, renameGroup(document, group.id, { id: group.id, name })];
-}
-
-/**
- * @description
  * Draw an edit a sheet can take, and work out the document it asks for
  *
  * @param random - The source of numbers
@@ -207,7 +158,7 @@ function randomEdit(random: IRandom, document: IDocument): readonly [edit: TShee
     const textdraw = createTextDraw({ id, name: random.pick(["fresh", "row", "x y"]), ...randomFields(random) });
     const place = random.below(textdraws.length + 1);
 
-    return [{ kind, textdraw, index: place }, putAt(document, textdraw, place)];
+    return [{ kind, textdraw, index: place }, { ...document, textdraws: textdraws.toSpliced(place, 0, textdraw) }];
   }
 
   if (current === undefined) {
@@ -222,7 +173,7 @@ function randomEdit(random: IRandom, document: IDocument): readonly [edit: TShee
   }
 
   if (kind === ESheetEditKind.REMOVE) {
-    return [{ kind, id: current.id }, settleGroups({ ...document, textdraws: textdraws.toSpliced(index, 1) })];
+    return [{ kind, id: current.id }, { ...document, textdraws: textdraws.toSpliced(index, 1) }];
   }
 
   if (kind === ESheetEditKind.RENAME) {
@@ -233,7 +184,7 @@ function randomEdit(random: IRandom, document: IDocument): readonly [edit: TShee
 
   const place = random.below(textdraws.length);
 
-  return [{ kind, id: current.id, index: place }, place === index ? document : putAt({ ...document, textdraws: textdraws.toSpliced(index, 1) }, current, place)];
+  return [{ kind, id: current.id, index: place }, { ...document, textdraws: textdraws.toSpliced(index, 1).toSpliced(place, 0, current) }];
 }
 
 /**
@@ -243,16 +194,15 @@ function randomEdit(random: IRandom, document: IDocument): readonly [edit: TShee
  * @param seed - Where the numbers start from
  * @param count - How many sheets to edit
  * @param isBroken - Whether the sheets may be broken
- * @param draw - Draws an edit and what it asks for, which is one of the rules unless given
  * @returns How many of the sheets were printed anew
  */
-function expectEdits(seed: number, count: number, isBroken: boolean, draw: typeof randomEdit = randomEdit): number {
+function expectEdits(seed: number, count: number, isBroken: boolean): number {
   const random = createRandom(seed);
   let reprinted = 0;
 
   for (let round = 0; round < count; round++) {
     const source = randomSheet(random, isBroken);
-    const drawn = draw(random, parseSheet(source).document);
+    const drawn = randomEdit(random, parseSheet(source).document);
 
     if (drawn !== null) {
       const [edit, wanted] = drawn;
@@ -450,32 +400,6 @@ describe("a write-back", () => {
 
   it("should give the document with exactly the change for a sheet that is broken", () => {
     expect(expectEdits(202, 500, true)).toBeLessThan(500);
-  });
-
-  it("should give the document with exactly the change, in place, when groups are made, taken apart and named", () => {
-    expect(expectEdits(606, 1200, false, randomGroupEdit)).toBe(0);
-  });
-
-  it("should give the document with exactly the change of its groups for a sheet that is broken", () => {
-    expect(expectEdits(707, 500, true, randomGroupEdit)).toBeLessThan(500);
-  });
-
-  it("should keep every comment, every named value and every rule there is when groups are made and taken apart", () => {
-    const random = createRandom(808);
-    const list = (source: string, kind: string) => tokenizeSheet(source).tokens.filter(token => token.kind === kind).map(token => slice(source, token).trimEnd()).sort();
-
-    for (let round = 0; round < 600; round++) {
-      const source = randomSheet(random);
-      const drawn = randomGroupEdit(random, parseSheet(source).document);
-
-      if (drawn !== null) {
-        const [, edited] = editSheet(source, [drawn[0]]);
-        const context = `round ${round}: ${JSON.stringify(drawn[0])} in\n${source}\ngives\n${edited?.source}`;
-
-        expect(list(edited?.source ?? "", "comment"), context).toEqual(list(source, "comment"));
-        expect(edited?.sheet.outline.definitions.map(({ name, value }) => [name, value?.value]), context).toEqual(parseSheet(source).outline.definitions.map(({ name, value }) => [name, value?.value]));
-      }
-    }
   });
 
   it("should leave every rule it does not touch as it is written", () => {

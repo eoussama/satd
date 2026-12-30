@@ -113,12 +113,11 @@ function panelDocument(box: number, title: number, body?: number): IDocument {
   return createDocument({
     name: "Bank",
     textdraws: [
-      createTextDraw({ id: "back", name: "back", group: "panel", position: { x: 200, y: 140 }, letterSize: { x: 0.48, y: 7 }, textSize: { x: 440, y: 0 }, useBox: true, boxColor: box }),
-      createTextDraw({ id: "title", name: "title", group: "panel", text: "Bank of San Andreas", position: { x: 208, y: 144 }, letterSize: { x: 0.36, y: 1.4 }, color: title, font: EFont.PRICEDOWN }),
-      createTextDraw({ id: "balance", name: "balance", group: "body", text: "Balance: ~g~$1,500", position: { x: 208, y: 166 }, letterSize: { x: 0.25, y: 1 }, color: body, shadow: 1 }),
-      createTextDraw({ id: "debt", name: "debt", group: "body", text: "Debt: ~r~$200", position: { x: 208, y: 178 }, letterSize: { x: 0.25, y: 1 }, color: body, shadow: 1 }),
+      createTextDraw({ id: "back", name: "back", position: { x: 200, y: 140 }, letterSize: { x: 0.48, y: 7 }, textSize: { x: 440, y: 0 }, useBox: true, boxColor: box }),
+      createTextDraw({ id: "title", name: "title", text: "Bank of San Andreas", position: { x: 208, y: 144 }, letterSize: { x: 0.36, y: 1.4 }, color: title, font: EFont.PRICEDOWN }),
+      createTextDraw({ id: "balance", name: "balance", text: "Balance: ~g~$1,500", position: { x: 208, y: 166 }, letterSize: { x: 0.25, y: 1 }, color: body, shadow: 1 }),
+      createTextDraw({ id: "debt", name: "debt", text: "Debt: ~r~$200", position: { x: 208, y: 178 }, letterSize: { x: 0.25, y: 1 }, color: body, shadow: 1 }),
     ],
-    groups: [{ id: "panel", name: "panel", group: null }, { id: "body", name: "body", group: "panel" }],
   });
 }
 
@@ -155,8 +154,7 @@ const MENU: IScreen = {
   document: createDocument({
     name: "",
     textdraws: [["resume", "Resume", 150], ["stats", "Statistics", 168], ["options", "Options", 186], ["credits", "Credits", 204], ["quit", "Quit", 222]].map(([name, text, y]) =>
-      createTextDraw({ id: String(name), name: String(name), group: "menu", text: String(text), position: { x: 320, y: Number(y) }, letterSize: { x: 0.3, y: 1.2 }, alignment: EAlignment.CENTER, outline: 1, font: EFont.MENU })),
-    groups: [{ id: "menu", name: "menu", group: null }],
+      createTextDraw({ id: String(name), name: String(name), text: String(text), position: { x: 320, y: Number(y) }, letterSize: { x: 0.3, y: 1.2 }, alignment: EAlignment.CENTER, outline: 1, font: EFont.MENU })),
   }),
 };
 

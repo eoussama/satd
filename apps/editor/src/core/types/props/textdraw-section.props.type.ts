@@ -20,10 +20,4 @@ export interface ITextDrawSectionProps extends ITextDrawsProps {
    * Whether what is selected is laid out as boxes alone, which show no letter. Not unless given.
    */
   isBox?: boolean;
-
-  /**
-   * @description
-   * Whether a group is among what is selected, so that the place that is told is that of the frame around all of it. Not unless given.
-   */
-  hasFrame?: boolean;
 }

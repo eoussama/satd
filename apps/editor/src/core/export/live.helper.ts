@@ -103,12 +103,12 @@ function readSource(): IScriptSource {
   const { selection } = readSettledDocument();
   const { settings } = useExportStore.getState();
   const { id: project } = useProjectStore.getState();
-  const { groups, textdraws: design } = history.present.state;
+  const { textdraws: design } = history.present.state;
   const selected = useScriptStore.getState().reach === EReach.SELECTED ? getSelectedTextDraws({ history, selection }) : [];
 
   return selected.length === 0
-    ? { textdraws: design, design, groups, settings, project, picked: null }
-    : { textdraws: selected, design, groups, settings, project, picked: selection };
+    ? { textdraws: design, design, settings, project, picked: null }
+    : { textdraws: selected, design, settings, project, picked: selection };
 }
 
 /**
@@ -123,7 +123,6 @@ function readSource(): IScriptSource {
 function isCurrent(script: TNullable<ILiveScript>, source: IScriptSource): script is ILiveScript {
   return script !== null
     && script.textdraws === source.textdraws
-    && script.groups === source.groups
     && script.project === source.project
     && script.settings.pawn === source.settings.pawn
     && script.settings.read === source.settings.read;
@@ -167,7 +166,7 @@ function write(source: IScriptSource): void {
 
   giveUp();
 
-  const script = writeScript(source.textdraws, source.settings, source.design, source.groups);
+  const script = writeScript(source.textdraws, source.settings, source.design);
 
   useScriptStore.getState().take({ ...script, ...source }, toNotes(script.issues, source.textdraws, useDocumentStore.getState().history.present.state.name));
 
@@ -291,7 +290,7 @@ export function readScript(): ILiveScript {
 
   const { script } = useScriptStore.getState();
 
-  return isCurrent(script, source) ? script : { ...writeScript(source.textdraws, source.settings, source.design, source.groups), ...source };
+  return isCurrent(script, source) ? script : { ...writeScript(source.textdraws, source.settings, source.design), ...source };
 }
 
 /**

@@ -145,12 +145,12 @@ describe("the frame painter", () => {
   });
 
   it("should frame what a marquee would select in place of what is selected, with nothing around it all", () => {
-    const calls = paint({ selection: ["text"], drag: { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 300, height: 200 }, ids: ["a", "b"], groups: [] }, guides: null, readout: "" } });
+    const calls = paint({ selection: ["text"], drag: { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 300, height: 200 }, ids: ["a", "b"] }, guides: null, readout: "" } });
 
     expect(fills(calls, "select").map(call => call.args[0])).toEqual([120, 120, 120, 319, 500, 500, 500, 579]);
   });
 
   it("should not frame what the pointer is over while a drag goes on", () => {
-    expect(paint({ hovered: "b", drag: { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 3, height: 3 }, ids: [], groups: [] }, guides: null, readout: "" } })).toEqual([]);
+    expect(paint({ hovered: "b", drag: { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 3, height: 3 }, ids: [] }, guides: null, readout: "" } })).toEqual([]);
   });
 });

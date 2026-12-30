@@ -33,12 +33,10 @@ describe("the properties", () => {
   });
 
   it("should have a property for every field a TextDraw starts with, under the name of the field", () => {
-    const { group, preview, ...fields } = DEFAULT_TEXTDRAW;
+    const { preview, ...fields } = DEFAULT_TEXTDRAW;
     const names = [...Object.keys(fields), ...Object.keys(preview).map(field => `preview-${field}`)];
     const hyphened = names.map(name => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`));
 
-    // Which group it is in is said by where its rule stands.
-    expect(group).toBeNull();
     expect(Object.values(ESheetProperty)).toEqual(["id", ...hyphened, "origin"]);
   });
 });

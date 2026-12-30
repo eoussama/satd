@@ -6,16 +6,13 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
-import { getSelectedUnits } from "../group/unit.helper.ts";
-import { openAroundSelection } from "../layers/fold.helper.ts";
-import { findRowKey } from "../layers/rows.helper.ts";
 
 
 
 /**
  * @description
- * Rename the selected TextDraw or group: turn its name into a field in the list of layers, which is opened and shown for it.
- * It takes one of them, since a name is given to one.
+ * Rename the selected TextDraw: turn its name into a field in the list of layers, which is opened and shown for it.
+ * It takes one TextDraw, since a name is given to one.
  */
 export const renameCommand: ICommand = {
   id: ECommand.RENAME,
@@ -25,18 +22,15 @@ export const renameCommand: ICommand = {
   shortcuts: ["f2"],
   whileTyping: false,
   repeats: false,
-  isAvailable: () => getSelectedUnits().length === 1,
+  isAvailable: () => useDocumentStore.getState().selection.length === 1,
   run: () => {
-    const [unit] = getSelectedUnits();
+    const [id = null] = useDocumentStore.getState().selection;
     const { settings, togglePanel } = useSettingsStore.getState();
 
     if (settings.panels[EPanel.LAYERS].collapsed) {
       togglePanel(EPanel.LAYERS);
     }
 
-    if (unit !== undefined) {
-      openAroundSelection();
-      useLayersStore.getState().rename(findRowKey(useDocumentStore.getState().history.present.state, unit));
-    }
+    useLayersStore.getState().rename(id);
   },
 };

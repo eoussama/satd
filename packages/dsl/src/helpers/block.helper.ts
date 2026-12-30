@@ -1,9 +1,9 @@
-import type { ISheetChange, ISheetDeclaration, ISheetGroup, ISheetOutline, ISheetRange, ISheetRemoval, ISheetRule, ISheetSlot } from "../types/index.ts";
+import type { ISheetChange, ISheetDeclaration, ISheetOutline, ISheetRange, ISheetRemoval, ISheetRule, ISheetSlot } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 
 import { ESheetTokenKind } from "../enums/index.ts";
-import { findLineEnd, findLineStart, findPreviousLine, getIndent, getIndentUnit, isBlank, skipLineEnding } from "./line.helper.ts";
+import { findLineEnd, findLineStart, findPreviousLine, getIndent, isBlank, skipLineEnding } from "./line.helper.ts";
 import { tokenizeSheet } from "./token.helper.ts";
 
 
@@ -136,35 +136,12 @@ export function removeSheetRule(source: string, comments: ReadonlyArray<ISheetRa
 
 /**
  * @description
- * Work out where to write rules into a group that has none: at its end, on lines of their own,
- * with a blank line between them and whatever else the group holds
- *
- * @param source - The text of the sheet
- * @param group - The group
- * @param block - The rules as they are to be written, indented, with no line end after the last line
- * @param ending - What ends a line in the sheet
- * @returns What to put into the text
- */
-function insertIntoGroup(source: string, group: ISheetGroup, block: string, ending: string): ISheetChange {
-  const close = group.closed ? group.end - 1 : group.end;
-  const body = source.slice(group.open + 1, close);
-  const braceLine = findLineStart(source, close);
-  const before = findPreviousLine(source, braceLine);
-  const isParted = body.trim() === "" || (isDefined(before) && isBlank(source.slice(before.start, before.end)));
-
-  return group.closed && braceLine > group.open && isBlank(source.slice(braceLine, close))
-    ? { start: braceLine, end: braceLine, text: `${isParted ? "" : ending}${block}${ending}` }
-    : { start: group.open + 1 + body.trimEnd().length, end: close, text: `${ending}${isParted ? "" : ending}${block}${ending}${getIndent(source, group.start)}` };
-}
-
-/**
- * @description
  * Work out where to write a rule into a text, and with what around it: a blank line between it and its neighbors,
  * and lines of its own
  *
  * @param source - The text of the sheet
  * @param comments - Where the comments of the sheet stand, in the order of the text
- * @param slot - The block the rule goes after or before, or the group it goes in
+ * @param slot - The block the rule goes after or before
  * @param block - The rule as it is to be written, indented, with no line end after its last line
  * @param ending - What ends a line in the sheet
  * @returns What to put into the text
@@ -187,10 +164,6 @@ export function insertSheetRule(source: string, comments: ReadonlyArray<ISheetRa
       : { start: top, end: top, text: `${block}${ending}` };
   }
 
-  if (isDefined(slot.within)) {
-    return insertIntoGroup(source, slot.within, block, ending);
-  }
-
   const isEmpty = source.trim() === "";
   const lead = isEmpty || /[\r\n]$/.test(source) ? "" : ending;
 
@@ -202,18 +175,13 @@ export function insertSheetRule(source: string, comments: ReadonlyArray<ISheetRa
  * Tell what the line a slot is on is indented by, which is what a rule written there is indented by
  *
  * @param source - The text of the sheet
- * @param slot - The block the rule goes after or before, or the group it goes in
- * @param unit - What the sheet indents by, for a rule that goes in a group that has none. It is looked up unless given.
+ * @param slot - The block the rule goes after or before
  * @returns The blanks to start each line of the rule with
  */
-export function getSlotIndent(source: string, slot: ISheetSlot, unit: string = getIndentUnit(source)): string {
+export function getSlotIndent(source: string, slot: ISheetSlot): string {
   const block = slot.after ?? slot.before;
 
-  if (isNil(block)) {
-    return isNil(slot.within) ? "" : `${getIndent(source, slot.within.start)}${unit}`;
-  }
-
-  return getIndent(source, block.start);
+  return isNil(block) ? "" : getIndent(source, block.start);
 }
 
 /**

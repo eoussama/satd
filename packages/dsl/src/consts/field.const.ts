@@ -39,7 +39,7 @@ export const DEFAULT_SHEET_FIELDS: TSheetFields = {
 /**
  * @description
  * The property a sheet writes each field of a TextDraw as, by the name of the field.
- * A model preview is not among them, as each of its own fields has a property, nor is the group, which where a rule stands tells.
+ * A model preview is not among them: each of its own fields has a property.
  */
 export const FIELD_PROPERTIES: Readonly<Record<string, TSheetProperty>> = {
   scope: ESheetProperty.SCOPE,

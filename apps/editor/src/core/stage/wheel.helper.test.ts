@@ -34,6 +34,30 @@ describe("what a turn of the wheel does", () => {
       expect(readWheel(turn({ deltaY: 3, deltaMode: 1 }), EWheelAction.PAN).pan.y).toBeLessThan(-3);
     });
 
+    it("should pan as far as a page scrolls in a browser that tells of lines to whoever asks for the unit first", () => {
+      let isLines: boolean | null = null;
+      const notch: IWheelTurn = {
+        ...turn({}),
+        get deltaX() {
+          isLines ??= false;
+
+          return 0;
+        },
+        get deltaY() {
+          isLines ??= false;
+
+          return isLines ? 6 : 114;
+        },
+        get deltaMode() {
+          isLines ??= true;
+
+          return isLines ? 1 : 0;
+        },
+      };
+
+      expect(readWheel(notch, EWheelAction.PAN).pan.y).toBe(-114);
+    });
+
     it("should zoom with Control or Command held", () => {
       expect(readWheel(turn({ deltaY: -100, ctrlKey: true }), EWheelAction.PAN)).toEqual({ zoom: toZoomFactor(-100, 0, true), pan: { x: 0, y: 0 } });
       expect(readWheel(turn({ deltaY: -100, metaKey: true }), EWheelAction.PAN).zoom).toBe(toZoomFactor(-100, 0, false));

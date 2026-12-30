@@ -28,12 +28,6 @@ export interface IPawnOptionsProps {
 
   /**
    * @description
-   * Whether the document has a group, whose name can be written over what is in it
-   */
-  grouped: boolean;
-
-  /**
-   * @description
    * Called with the options that change
    *
    * @param change - Those options, with their new values

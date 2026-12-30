@@ -1,4 +1,3 @@
-import { EMemberKind } from "@satd/model";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -9,7 +8,6 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { GUIDE_REACH } from "../consts/guide.const.ts";
 import { HOVER_SLACK } from "../consts/stage.const.ts";
-import { readReach } from "../group/reach.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { findGuideAt } from "../tool/guide-pick.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
@@ -20,8 +18,7 @@ import { findTextDrawAt } from "./hit.helper.ts";
 
 /**
  * @description
- * Keep the hover store told of what the pointer is over on the canvas, with no component in between: the TextDraw there, or the group around it
- * that a click takes as one, by what is selected and whether Control or Command is held.
+ * Keep the hover store told of the TextDraw the pointer is over on the canvas, with no component in between.
  * It is found from the layout of the document, by what the game paints where the pointer is.
  * It is found again whenever the pointer moves, and whenever what is under a pointer that has not moved may have changed:
  * the camera, the target screen, the rulers, the document, what is hidden or locked, the widths text is laid out with.
@@ -81,9 +78,7 @@ export function trackHover(): () => void {
       ? null
       : findTextDrawAt(readScreenLayout(), history.present.state.textdraws, screenToWorld(camera, position), HOVER_SLACK / camera.zoom, id => hidden.has(id) || locked.has(id));
 
-    const thing = found === null ? null : readReach(useToolStore.getState().isDeep)(found);
-
-    useHoverStore.getState().hover(thing?.kind === EMemberKind.TEXTDRAW ? thing.id : null, thing?.kind === EMemberKind.GROUP ? thing.id : null);
+    useHoverStore.getState().hover(found);
   });
 
   const unsubscribes = [

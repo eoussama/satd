@@ -6,10 +6,8 @@ import type { IDocumentState } from "../types/state/document-state.type.ts";
 
 import { KINDS } from "../consts/kind.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
-import { getGroupTitle } from "../group/name.helper.ts";
-import { getSelectedGroup, getSelectedUnits } from "../group/unit.helper.ts";
 import { describeGuide } from "../guide/guide.helper.ts";
-import { getGroupPreview, getLayerPreview } from "../layers/preview.helper.ts";
+import { getLayerPreview } from "../layers/preview.helper.ts";
 import { formatNumber } from "../properties/number.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { formatScreen } from "../view/screen.helper.ts";
@@ -28,7 +26,7 @@ import { describeSize } from "../view/size.helper.ts";
  * @param layout - The layout of the document on the target screen
  * @returns The words, a sentence for each
  */
-export function describeCanvas(state: Pick<IDocumentState, "history" | "selectedGroups" | "selection">, guide: TNullable<IGuide>, layout: IScreenLayout): string {
+export function describeCanvas(state: Pick<IDocumentState, "history" | "selection">, guide: TNullable<IGuide>, layout: IScreenLayout): string {
   const { textdraws } = state.history.present.state;
   const selected = getSelectedTextDraws(state);
   const [first] = selected;
@@ -47,15 +45,8 @@ export function describeCanvas(state: Pick<IDocumentState, "history" | "selected
     return `${count}${picked === "" ? " Nothing is selected." : picked}`;
   }
 
-  const group = getSelectedGroup(state);
-  const units = getSelectedUnits(state);
-
-  if (group !== null) {
-    return `${count} ${getGroupTitle(group)} is selected: group of ${getGroupPreview(selected.length)}, ${size} in all.`;
-  }
-
   if (selected.length > 1) {
-    return `${count} ${units.length} are selected, ${size} in all.`;
+    return `${count} ${selected.length} are selected, ${size} in all.`;
   }
 
   const shown = [KINDS[getTextDrawKind(first)].title.toLowerCase(), getLayerPreview(first), `at ${formatNumber(first.position.x)}, ${formatNumber(first.position.y)}`, size];

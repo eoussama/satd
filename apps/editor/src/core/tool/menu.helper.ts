@@ -6,8 +6,6 @@ import { useGuideStore } from "../../state/guide.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getSelectionBounds } from "../document/selection.helper.ts";
-import { toThings } from "../group/reach.helper.ts";
-import { getSelectedUnits, readUnitText, selectUnits, toUnitText } from "../group/unit.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { isFromPointer, placeMenu } from "../utils/menu.ts";
 import { pickOnPress } from "./pick.helper.ts";
@@ -40,7 +38,7 @@ function getKeyPlace(bounds: DOMRect): IPoint {
 /**
  * @description
  * Make the menu of the canvas about what is under the pointer as it opens, which is what a press there would take hold of.
- * A TextDraw or a group that is not selected is selected alone first, and one that is keeps the others with it.
+ * A TextDraw that is not selected is selected alone first, and one that is keeps the others with it.
  * On nothing nothing is selected, and the menu is about the place. A guide is passed through: the menu is about what lies under it.
  * A menu asked for from the keyboard is about what is selected, and opens beside it.
  *
@@ -48,6 +46,7 @@ function getKeyPlace(bounds: DOMRect): IPoint {
  * @param event - The right click, or whatever else asked for the menu
  */
 export function openCanvasMenu(container: HTMLElement, event: MouseEvent): void {
+  const { selection, select } = useDocumentStore.getState();
   const bounds = container.getBoundingClientRect();
 
   if (placeMenu(event, getKeyPlace(bounds)) || !isFromPointer(event)) {
@@ -55,16 +54,11 @@ export function openCanvasMenu(container: HTMLElement, event: MouseEvent): void 
   }
 
   const place = { x: event.clientX - bounds.x, y: event.clientY - bounds.y };
-  const things = toThings(findStack(place), false);
-  const selected = getSelectedUnits().map(toUnitText);
-  const { selection } = pickOnPress(things, selected, false, readHeld(things));
+  const stack = findStack(place);
 
   useToolStore.getState().openMenu(place);
   useGuideStore.getState().select(null);
-
-  if (selection !== selected) {
-    selectUnits(selection.map(readUnitText));
-  }
+  select(pickOnPress(stack, selection, false, readHeld(stack)).selection);
 }
 
 /**

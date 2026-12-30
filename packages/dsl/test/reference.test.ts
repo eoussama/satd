@@ -81,7 +81,7 @@ footer {
   position: 10 430;
 }
 `;
-    const row = { group: "menu", position: { x: 320, y: 150 }, letterSize: { x: 0.3, y: DEFAULT_TEXTDRAW.letterSize.y } };
+    const row = { position: { x: 320, y: 150 }, letterSize: { x: 0.3, y: DEFAULT_TEXTDRAW.letterSize.y } };
 
     expect(list(source)).toEqual([
       "3:13 1 unclosed-block The group \"menu\" is not closed. It was taken to end before \"footer\", on line 12, which starts no further right than it.",

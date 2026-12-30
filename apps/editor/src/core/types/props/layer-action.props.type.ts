@@ -14,7 +14,7 @@ export interface ILayerActionProps {
    * @description
    * What the mark does, by which it is found in its row
    */
-  action: "fold" | "hide" | "hide-scope" | "issues" | "lock";
+  action: "hide" | "hide-scope" | "issues" | "lock";
 
   /**
    * @description
@@ -33,12 +33,6 @@ export interface ILayerActionProps {
    * Whether it says something of the TextDraw, as a closed lock does, and stands out from the ones that only say what they would do
    */
   shown: boolean;
-
-  /**
-   * @description
-   * Whether what it says is true of some of what is in the group of the row and not of the rest, which a dot beside its icon tells. It is not unless given.
-   */
-  partial?: boolean;
 
   /**
    * @description

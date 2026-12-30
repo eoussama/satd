@@ -40,7 +40,7 @@ import { getShared, isMixed } from "../properties/mixed.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { listCommandItems, listShortcutItems } from "./command.helper.ts";
 import { readTypedValue, toChoiceItems, toControlItem, toPickedItem } from "./control.helper.ts";
-import { listGroupItems, listIssueItems, listTextDrawItems, showLayersTab } from "./document.helper.ts";
+import { listIssueItems, listTextDrawItems, showLayersTab } from "./document.helper.ts";
 import { AREA_CONTROL, PAWN_CONTROLS, PICTURE_CONTROLS, REACH_CONTROL, toResetOptionsItem } from "./export.helper.ts";
 import { listCustomItems, listGameItems, listStorageItems } from "./game.helper.ts";
 import { GUIDE_CONTROLS, listGuideItems } from "./guide.helper.ts";
@@ -286,7 +286,6 @@ const LISTS: ReadonlyArray<IMenuList> = [
   { id: "list:commands", group: EMenuGroup.COMMANDS, title: "Commands", words: "all commands, actions, everything", placeholder: "Search the commands", read: () => sectionByPlace([...listCommandItems(), toControlItem(PROJECT_NAME_CONTROL), ...PROJECT_ITEMS]) },
   { id: "list:properties", group: EMenuGroup.PROPERTIES, title: "Properties", words: "selection, inspector", placeholder: "Search the properties", read: whole(() => omitRare(listControlItems(EMenuGroup.PROPERTIES))), empty: "Nothing is selected. The properties are those of the selected TextDraws." },
   { id: "list:textdraws", group: EMenuGroup.TEXTDRAWS, title: "TextDraws", words: "go to, find, select, layers", placeholder: "Search by name or text", read: whole(listTextDrawItems), count: () => listTextDrawItems().length, empty: "The document has no TextDraw yet." },
-  { id: "list:groups", group: EMenuGroup.GROUPS, title: "Groups", words: "go to, find, select, layers, folders", placeholder: "Search by name", read: whole(listGroupItems), count: () => listGroupItems().length, empty: "The document has no group yet." },
   { id: "list:issues", group: EMenuGroup.ISSUES, title: "Issues", words: "problems, errors, warnings, go to", placeholder: "Search the issues", read: whole(listIssueItems), count: () => useIssuesStore.getState().issues.length, empty: "No issues. The game takes the document as it is." },
   { id: "list:projects", group: EMenuGroup.PROJECTS, title: "Projects", words: "open recent, open project, switch, tabs", placeholder: "Search the projects", read: whole(listProjectItems), count: () => listProjectItems().length, empty: "No other project" },
   { id: "list:models", group: EMenuGroup.MODELS, title: "Models", words: "vehicles, cars, skins, weapons, objects, add a model preview", placeholder: "Search by name or number", read: whole(listModelItems), count: () => listModelItems().length },
@@ -364,7 +363,7 @@ export const listOwnItems: () => ReadonlyArray<IMenuItem> = remember(readStores,
  * @description
  * What a document, a browser or a game has any number of: the TextDraws, the guides, the issues, the projects, the models and the textures
  */
-const LIBRARIES: ReadonlyArray<() => ReadonlyArray<IMenuItem>> = [listTextDrawItems, listGroupItems, listGuideItems, listIssueItems, listProjectItems, listModelItems, listSpriteItems];
+const LIBRARIES: ReadonlyArray<() => ReadonlyArray<IMenuItem>> = [listTextDrawItems, listGuideItems, listIssueItems, listProjectItems, listModelItems, listSpriteItems];
 
 /**
  * @description

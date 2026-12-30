@@ -14,8 +14,6 @@ import { addNewTextDraw } from "../commands/create.helper.ts";
 import { ANNOUNCE_REST } from "../consts/announce.const.ts";
 import { giveName } from "../document/rename.helper.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
-import { giveGroupName, groupSelection, selectInside, ungroupSelection } from "../group/change.helper.ts";
-import { selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { addGuide, changeGuide, clearGuides, readSelectedGuide } from "../guide/change.helper.ts";
 import { shiftTextDraws } from "../move/move.helper.ts";
 import { watchChanges } from "./watch.helper.ts";
@@ -129,49 +127,6 @@ describe("what a screen reader is told of what changes", () => {
     useDocumentStore.getState().select(["A", "B"]);
     useDocumentStore.getState().change("Nudge", document => shiftTextDraws(document, ["A", "B"], { x: 0, y: 5 }));
     expect(hear()).toBe("2 TextDraws selected. 2 TextDraws moved");
-  });
-
-  describe("of groups", () => {
-    beforeEach(() => {
-      useDocumentStore.getState().select(["A", "B"]);
-      hear();
-    });
-
-    it("should be that one was made, of how many, taken apart, or given another name", () => {
-      groupSelection();
-      expect(hear()).toBe("Group 1 made of 2 TextDraws");
-
-      giveGroupName("Group 1", "Card");
-      expect(hear()).toBe("Group 1 renamed to Card");
-
-      ungroupSelection();
-      expect(hear()).toBe("Card taken apart");
-
-      useDocumentStore.getState().undo();
-      expect(hear()).toContain("Card made of 2 TextDraws");
-    });
-
-    it("should be which one is selected, and that it is one of several", () => {
-      groupSelection();
-      hear();
-      useDocumentStore.getState().select([]);
-      hear();
-      selectUnits([toGroupUnit("Group 1")]);
-      expect(hear()).toBe("Group 1 selected, group of 2 TextDraws");
-
-      selectInside();
-      expect(hear()).toBe("2 TextDraws selected");
-
-      selectUnits([toGroupUnit("Group 1"), toTextDrawUnit("C")]);
-      expect(hear()).toBe("2 selected, 3 TextDraws in all");
-    });
-
-    it("should be that all of one was moved, by its name", () => {
-      groupSelection();
-      hear();
-      useDocumentStore.getState().change("Nudge", document => shiftTextDraws(document, ["A", "B"], { x: 0, y: 5 }));
-      expect(hear()).toBe("Group 1 moved");
-    });
   });
 
   it("should be the place in the order and the scope that something has now, and otherwise what the step is called", () => {

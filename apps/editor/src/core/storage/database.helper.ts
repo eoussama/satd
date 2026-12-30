@@ -1,6 +1,6 @@
 import type { TNullable, TResult } from "@eoussama/core";
 
-import { toError, tryCatch, wait, withTimeout } from "@eoussama/core";
+import { toError, tryCatch, tryCatchSync, wait, withTimeout } from "@eoussama/core";
 import { DATABASE_NAME, DATABASE_STORES, DATABASE_TIMEOUT, DATABASE_VERSION } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { StorageError, toStorageError } from "../errors/storage.error.ts";
@@ -13,6 +13,12 @@ import { StorageError, toStorageError } from "../errors/storage.error.ts";
  * It is forgotten when it fails to open or is closed, so that the next asking opens it anew.
  */
 let connection: TNullable<Promise<IDBDatabase>> = null;
+
+/**
+ * @description
+ * The database that is open, or null while none is
+ */
+let opened: TNullable<IDBDatabase> = null;
 
 /**
  * @description
@@ -31,6 +37,13 @@ const OUTDATED = "VersionError";
  * What a browser calls the error of a database that is asked for while it is still clearing it away
  */
 const CLEARING = "AbortError";
+
+/**
+ * @description
+ * What a browser calls the error of a transaction that is begun with a database it has closed without a word. Firefox gives it as well
+ * for the first one that writes after another found no room, and takes the next.
+ */
+const CLOSED = "InvalidStateError";
 
 /**
  * @description
@@ -123,6 +136,7 @@ async function connect(attempts: number = ATTEMPTS): Promise<IDBDatabase> {
     closeDatabase();
     onTaken?.();
   });
+  opened = database;
 
   return database;
 }
@@ -150,6 +164,7 @@ export function closeDatabase(): void {
   const open = connection;
 
   connection = null;
+  opened = null;
   void open?.then(database => database.close(), () => {});
 }
 
@@ -179,21 +194,37 @@ export async function openDatabase(): Promise<TResult<StorageError, IDBDatabase>
  * what it wrote is then all there, and when it fails none of it is.
  * The one thing may ask the store for more than it answers with: every request it makes is of the one transaction,
  * so several records are written together or not at all.
+ * A database that no longer lets one begin is opened anew, once, and asked for the same again.
  *
  * @param name - The store to do it to
  * @param mode - Whether the store is only read from, or written to
  * @param work - Asks the store for the one thing, and gives the request whose answer is wanted
+ * @param isAgain - Whether it is asked for again, which it is not unless given
  * @returns A promise that settles with what the store answered, or with the error that says why it did not
  */
-export async function transact<T>(name: string, mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<TResult<StorageError, T>> {
+export async function transact<T>(name: string, mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>, isAgain: boolean = false): Promise<TResult<StorageError, T>> {
   const [unavailable, database] = await openDatabase();
 
   if (unavailable !== null) {
     return [unavailable, null];
   }
 
+  const [refused, transaction] = tryCatchSync<Error, IDBTransaction>(() => database.transaction(name, mode));
+
+  if (refused !== null) {
+    if (refused.name !== CLOSED || isAgain) {
+      return [toStorageError(refused), null];
+    }
+
+    // Whoever found out first has let go of it already.
+    if (opened === database) {
+      closeDatabase();
+    }
+
+    return transact(name, mode, work, true);
+  }
+
   const [error, result] = await tryCatch<Error, T>(async () => {
-    const transaction = database.transaction(name, mode);
     const [answer] = await Promise.all([settle(work(transaction.objectStore(name))), finish(transaction)]);
 
     return answer;

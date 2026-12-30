@@ -6,7 +6,6 @@ import type { IMenuMarkProps } from "../../../core/types/props/menu-mark.props.t
 import { toCssColor } from "../../../core/color/color.helper.ts";
 import { EMenuMark } from "../../../core/enums/menu-mark.enum.ts";
 import { useGameStore } from "../../../state/game.state.ts";
-import GroupIcon from "../../generic/group-icon/GroupIcon.tsx";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 import IssueMark from "../../layers/issue-mark/IssueMark.tsx";
 import ModelPortrait from "../../models/model-portrait/ModelPortrait.tsx";
@@ -16,7 +15,7 @@ import MenuTexture from "../menu-texture/MenuTexture.tsx";
 
 /**
  * @description
- * The small picture a row of the command menu starts with: a color, the kind of a TextDraw, a group, how much an issue matters,
+ * The small picture a row of the command menu starts with: a color, the kind of a TextDraw, how much an issue matters,
  * or a texture or a model of the user's own game. The last two are only there where files of the game are known.
  *
  * @param props - The menu mark props
@@ -33,9 +32,6 @@ function MenuMark(props: IMenuMarkProps): TNullable<JSX.Element> {
           <span className="block size-full" style={{ backgroundColor: mark.color === null ? undefined : toCssColor(mark.color) }} />
         </span>
       );
-
-    case EMenuMark.GROUP:
-      return <GroupIcon className="size-3.5 shrink-0" />;
 
     case EMenuMark.ISSUE:
       return <IssueMark severity={mark.severity} />;

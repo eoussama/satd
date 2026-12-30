@@ -56,7 +56,7 @@ describe("the tool painter", () => {
   });
 
   it("should draw the rectangle of a marquee, lightly filled and with an edge", () => {
-    const calls = fills(paint({ kind: EDragKind.MARQUEE, marquee: { rect: { x: 10, y: 20, width: 30, height: 40 }, ids: [], groups: [] } }), "select");
+    const calls = fills(paint({ kind: EDragKind.MARQUEE, marquee: { rect: { x: 10, y: 20, width: 30, height: 40 }, ids: [] } }), "select");
 
     expect(calls[0]).toMatchObject({ args: [120, 100, 60, 80], state: { globalAlpha: MARQUEE_ALPHA } });
     expect(calls.slice(1)).toHaveLength(4);
@@ -111,7 +111,7 @@ describe("the tool painter", () => {
     });
 
     it("should be told under the rectangle of a marquee", () => {
-      const calls = paint({ kind: EDragKind.MARQUEE, marquee: { rect: { x: 10, y: 20, width: 30, height: 40 }, ids: ["a"], groups: [] }, readout: "1 touched" });
+      const calls = paint({ kind: EDragKind.MARQUEE, marquee: { rect: { x: 10, y: 20, width: 30, height: 40 }, ids: ["a"] }, readout: "1 touched" });
 
       expect(calls.find(call => call.method === "roundRect")?.args[1]).toBe(188);
     });

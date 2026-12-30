@@ -1,9 +1,4 @@
-import type { TNullable } from "@eoussama/core";
-import type { IMemberKey, IPicked } from "@satd/model";
-
 import { useDocumentStore } from "../../state/document.state.ts";
-import { listInside } from "../group/inside.helper.ts";
-import { getSelectedUnits, toPicked, toSelected } from "../group/unit.helper.ts";
 
 
 
@@ -18,9 +13,6 @@ import { getSelectedUnits, toPicked, toSelected } from "../group/unit.helper.ts"
  *   It is selected by its row in the list of layers, or where it is locked while it is selected.
  * - What is done to one TextDraw by its own name is done: its row in the list of layers can be renamed and dragged,
  *   and the fields of the properties change what they show.
- * - A group is locked where everything in it is. One with some that are not goes on without the locked ones as any selection does,
- *   but for its place in the order: what is in a group stands together, so the group goes elsewhere whole.
- * - Which TextDraws are held together is nothing of what they are. Whatever is selected is grouped, and any group is taken apart.
  *
  * A hidden TextDraw that is selected was picked in the list of layers too, and is not kept from anything:
  * only what goes by where something is seen, as aligning does, leaves it out.
@@ -48,34 +40,4 @@ export function readSelectable(): ReadonlyArray<string> {
   const { history, hidden, locked } = useDocumentStore.getState();
 
   return history.present.state.textdraws.filter(({ id }) => !hidden.has(id) && !locked.has(id)).map(({ id }) => id);
-}
-
-/**
- * @description
- * List what everything right in a group is selected with, or everything outside of every group: the TextDraws that are neither hidden nor locked,
- * and the groups that have one in them that is not, each as one
- *
- * @param group - The id of the group, or null for what is in none, which it is unless given
- * @returns The groups and the TextDraws, in the order they are drawn
- */
-export function readSelectableUnits(group: TNullable<string> = null): ReadonlyArray<IMemberKey> {
-  const { history } = useDocumentStore.getState();
-  const document = history.present.state;
-  const selectable = new Set(readSelectable());
-
-  return listInside(document, group === null ? null : [group]).filter(unit => toSelected(document, [unit]).selection.some(id => selectable.has(id)));
-}
-
-/**
- * @description
- * Tell what of the selection can be put elsewhere in the order: each TextDraw that is not locked, and each group that is selected as one
- * and has one in it that is not
- *
- * @returns The groups and the TextDraws
- */
-export function readUnlockedPicked(): IPicked {
-  const { history, locked } = useDocumentStore.getState();
-  const units = getSelectedUnits();
-
-  return toPicked(locked.size === 0 ? units : units.filter(unit => toSelected(history.present.state, [unit]).selection.some(id => !locked.has(id))));
 }

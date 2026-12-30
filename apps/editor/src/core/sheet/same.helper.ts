@@ -11,12 +11,12 @@ import type { ITextDraw } from "@satd/model";
  * @returns True if nothing tells one from the other, false otherwise
  */
 export function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
-  return first === second || (first.id === second.id && first.name === second.name && first.group === second.group && isAlike(first, second));
+  return first === second || (first.id === second.id && first.name === second.name && isAlike(first, second));
 }
 
 /**
  * @description
- * Check if two TextDraws have the same value in every field but what they are told apart by, their ids and their names, and the group they are in
+ * Check if two TextDraws have the same value in every field but what they are told apart by: their ids and their names
  *
  * @param first - A TextDraw
  * @param second - Another TextDraw

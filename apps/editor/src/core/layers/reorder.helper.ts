@@ -1,19 +1,163 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IMemberKey, TMember, TScope } from "@satd/model";
+import type { IDocument, ITextDraw, TScope } from "@satd/model";
 
-import type { IDropPlace, TLayerRow } from "../types/layer.type.ts";
+import type { IDropPlace, IStackTarget, TLayerRow } from "../types/layer.type.ts";
 
-import { EMemberKind, findPickedMembers, getMemberDepth, MAX_GROUP_DEPTH, toMembers } from "@satd/model";
+import { EScope } from "@satd/model";
 import { LAYER_SCROLL_EDGE, LAYER_SCROLL_MOST, LAYER_SCROLL_RAMP, LAYER_SCROLL_SPEED } from "../consts/layers.const.ts";
-import { isSameUnit, toGroupUnit, toPicked, toTextDrawUnit, toUnitText } from "../group/unit.helper.ts";
-import { readRowKey } from "./rows.helper.ts";
 
 
 
 /**
  * @description
- * Give TextDraws a scope. Each keeps its place in the order of the document, which is its place among those of its new scope,
- * and the group it is in, which can hold TextDraws of both.
+ * Put a new list of TextDraws in a document, unless it is the list the document has
+ *
+ * @param document - The document
+ * @param textdraws - The TextDraws it is to have
+ * @returns The document with the TextDraws, or the same document when each is the one it has at that place
+ */
+function withTextDraws(document: IDocument, textdraws: ReadonlyArray<ITextDraw>): IDocument {
+  const same = textdraws.length === document.textdraws.length && textdraws.every((textdraw, index) => textdraw === document.textdraws[index]);
+
+  return same ? document : { ...document, textdraws };
+}
+
+/**
+ * @description
+ * Move TextDraws to another place in the order the game stacks them, which within a scope is the order a script creates them in.
+ * They go right over a TextDraw of the target's scope, or under all of that scope, and keep the order they have among themselves.
+ * One that is of the other scope takes the target's. Every other TextDraw stays where it is among the others.
+ *
+ * @param document - The document to reorder
+ * @param ids - The ids of the TextDraws to move
+ * @param target - The scope they go to, and the TextDraw of it they go right over
+ * @returns The reordered document, or the same document when nothing of it changes
+ */
+export function moveTextDraws(document: IDocument, ids: ReadonlyArray<string>, target: IStackTarget): IDocument {
+  const picked = new Set(ids);
+  const moved = document.textdraws
+    .filter(textdraw => picked.has(textdraw.id))
+    .map(textdraw => textdraw.scope === target.scope ? textdraw : { ...textdraw, scope: target.scope });
+  const rest = document.textdraws.filter(textdraw => !picked.has(textdraw.id));
+  const above = rest.findIndex(textdraw => textdraw.id === target.above && textdraw.scope === target.scope);
+  const first = rest.findIndex(textdraw => textdraw.scope === target.scope);
+
+  if (moved.length === 0) {
+    return document;
+  }
+
+  // Over a TextDraw is right after it. Under all of a scope is right before its first, and a scope with none is joined at the end.
+  const at = above !== -1 ? above + 1 : first !== -1 ? first : rest.length;
+
+  return withTextDraws(document, [...rest.slice(0, at), ...moved, ...rest.slice(at)]);
+}
+
+/**
+ * @description
+ * Move TextDraws over all the others of their scope, so that the game draws them last. Each stays in its scope.
+ *
+ * @param document - The document to reorder
+ * @param ids - The ids of the TextDraws to bring to the front
+ * @returns The reordered document, or the same document when they are at the front already
+ */
+export function bringToFront(document: IDocument, ids: ReadonlyArray<string>): IDocument {
+  const picked = new Set(ids);
+  const scopes = new Set(document.textdraws.filter(textdraw => picked.has(textdraw.id)).map(textdraw => textdraw.scope));
+
+  return [...scopes].reduce((reordered, scope) => {
+    const members = reordered.textdraws.filter(textdraw => textdraw.scope === scope);
+    const last = members.findLast(textdraw => !picked.has(textdraw.id));
+
+    return moveTextDraws(reordered, members.filter(textdraw => picked.has(textdraw.id)).map(textdraw => textdraw.id), { scope, above: last?.id ?? null });
+  }, document);
+}
+
+/**
+ * @description
+ * Move TextDraws under all the others of their scope, so that the game draws them first. Each stays in its scope.
+ *
+ * @param document - The document to reorder
+ * @param ids - The ids of the TextDraws to send to the back
+ * @returns The reordered document, or the same document when they are at the back already
+ */
+export function sendToBack(document: IDocument, ids: ReadonlyArray<string>): IDocument {
+  const picked = new Set(ids);
+  const scopes = new Set(document.textdraws.filter(textdraw => picked.has(textdraw.id)).map(textdraw => textdraw.scope));
+
+  return [...scopes].reduce((reordered, scope) => {
+    const members = reordered.textdraws.filter(textdraw => textdraw.scope === scope && picked.has(textdraw.id));
+
+    return moveTextDraws(reordered, members.map(textdraw => textdraw.id), { scope, above: null });
+  }, document);
+}
+
+/**
+ * @description
+ * Move TextDraws one place on in the order of their scope, each past the one next to it, unless that one moves too.
+ * One that is at the end already stays, and so do the ones that are lined up behind it, so that they keep their order.
+ *
+ * @param document - The document to reorder
+ * @param ids - The ids of the TextDraws to move
+ * @param step - Which way they go: 1 toward the front, over the next one, and -1 toward the back
+ * @returns The reordered document, or the same document when none of them can move
+ */
+function stepInOrder(document: IDocument, ids: ReadonlyArray<string>, step: 1 | -1): IDocument {
+  const picked = new Set(ids);
+  const textdraws = [...document.textdraws];
+
+  for (const scope of [EScope.GLOBAL, EScope.PLAYER]) {
+    // The places the scope has in the document stay its own, and its TextDraws trade them among themselves.
+    // They are gone through from the end they move toward, where the first ones have nowhere further to go.
+    const members = document.textdraws.filter(textdraw => textdraw.scope === scope);
+    const toward = step === 1 ? members.reverse() : members;
+    const stepped: Array<ITextDraw> = [];
+
+    for (const textdraw of toward) {
+      const ahead = stepped.at(-1);
+      const passes = ahead !== undefined && picked.has(textdraw.id) && !picked.has(ahead.id);
+
+      stepped.splice(passes ? -1 : stepped.length, 0, textdraw);
+    }
+
+    const next = step === 1 ? stepped.reverse() : stepped;
+
+    document.textdraws.forEach((textdraw, index) => {
+      if (textdraw.scope === scope) {
+        textdraws[index] = next.shift() ?? textdraw;
+      }
+    });
+  }
+
+  return withTextDraws(document, textdraws);
+}
+
+/**
+ * @description
+ * Move TextDraws over the next one of their scope, so that the game draws them after it. Each stays in its scope.
+ *
+ * @param document - The document to reorder
+ * @param ids - The ids of the TextDraws to bring forward
+ * @returns The reordered document, or the same document when they are at the front already
+ */
+export function bringForward(document: IDocument, ids: ReadonlyArray<string>): IDocument {
+  return stepInOrder(document, ids, 1);
+}
+
+/**
+ * @description
+ * Move TextDraws under the one before them in their scope, so that the game draws them before it. Each stays in its scope.
+ *
+ * @param document - The document to reorder
+ * @param ids - The ids of the TextDraws to send backward
+ * @returns The reordered document, or the same document when they are at the back already
+ */
+export function sendBackward(document: IDocument, ids: ReadonlyArray<string>): IDocument {
+  return stepInOrder(document, ids, -1);
+}
+
+/**
+ * @description
+ * Give TextDraws a scope. Each keeps its place in the order of the document, which is its place among those of its new scope.
  *
  * @param document - The document to change
  * @param ids - The ids of the TextDraws
@@ -23,200 +167,78 @@ import { readRowKey } from "./rows.helper.ts";
 export function setScope(document: IDocument, ids: ReadonlyArray<string>, scope: TScope): IDocument {
   const picked = new Set(ids);
 
-  const textdraws = document.textdraws.map(textdraw => picked.has(textdraw.id) && textdraw.scope !== scope ? { ...textdraw, scope } : textdraw);
-
-  return textdraws.every((textdraw, index) => textdraw === document.textdraws[index]) ? document : { ...document, textdraws };
+  return withTextDraws(document, document.textdraws.map(textdraw => picked.has(textdraw.id) && textdraw.scope !== scope ? { ...textdraw, scope } : textdraw));
 }
 
 /**
  * @description
- * Where the pointer of a drag is over the list of layers
- */
-export interface IDragPoint {
-
-  /**
-   * @description
-   * How far down the list it is, in rows from the top
-   */
-  readonly row: number;
-
-  /**
-   * @description
-   * How far across the list it is, in steps of what a row is indented by for each group it is in
-   */
-  readonly level: number;
-}
-
-/**
- * @description
- * How much of the height of the row of a closed group, over and under its middle, takes what is dragged into the group.
- * Over and under that it goes between the rows.
- */
-const INTO = 0.25;
-
-/**
- * @description
- * What is left of the rows of the list while some of them are dragged: every row but those, with the group each stands in
- */
-interface IStill {
-
-  /**
-   * @description
-   * Which row of the list it is
-   */
-  readonly index: number;
-
-  /**
-   * @description
-   * The row
-   */
-  readonly row: TLayerRow;
-
-  /**
-   * @description
-   * The id of the group it is right in, or null when it is in none
-   */
-  readonly group: TNullable<string>;
-}
-
-/**
- * @description
- * List the rows that stay where they are while some are dragged: those of nothing that is dragged, and of nothing in a group that is
+ * Find where a drag over the list of layers would drop the TextDraws it carries, from the gap between rows the pointer is nearest to.
+ * A gap belongs to the scope of the row over it, so the gap right under the head of a scope is the top of that scope,
+ * and the gap before the head of the next is its bottom. The gap over the first head is the top of its scope too.
+ * The TextDraws go right over the first row under the gap that stays where it is, and under all of the scope when there is none.
  *
  * @param rows - The rows of the list, from the top
- * @param dragged - What is dragged
- * @returns The rows that stay
+ * @param ids - The ids of the TextDraws that are dragged
+ * @param gap - The gap the pointer is nearest to: the number of rows above it
+ * @returns Where they would go and the gap to show it at, or null when the list has no row
  */
-function listStill(rows: ReadonlyArray<TLayerRow>, dragged: ReadonlySet<string>): Array<IStill> {
-  const around: Array<TNullable<string>> = [];
-  let hidden = Number.POSITIVE_INFINITY;
-
-  return rows.flatMap((row, index): Array<IStill> => {
-    if (row.type === "scope") {
-      hidden = Number.POSITIVE_INFINITY;
-
-      return [{ index, row, group: null }];
-    }
-
-    if (row.type === "group") {
-      around[row.depth] = row.group.id;
-    }
-
-    if (row.depth > hidden) {
-      return [];
-    }
-
-    hidden = dragged.has(toUnitText(readRowKey(row.key))) ? row.depth : Number.POSITIVE_INFINITY;
-
-    return hidden === row.depth ? [] : [{ index, row, group: row.depth === 0 ? null : around[row.depth - 1] ?? null }];
-  });
-}
-
-/**
- * @description
- * List what stands right in a group in a scope, as the list of layers has it, without what is dragged
- *
- * @param document - The document
- * @param group - The id of the group, or null for what is in none
- * @param scope - The scope
- * @param dragged - What is dragged, nothing unless given
- * @returns The groups and the TextDraws, the one drawn over the others first
- */
-export function listSiblings(document: IDocument, group: TNullable<string>, scope: TScope, dragged: ReadonlySet<string> = new Set()): Array<IMemberKey> {
-  const find = (members: ReadonlyArray<TMember>): ReadonlyArray<TMember> => members.flatMap(member => member.kind === EMemberKind.TEXTDRAW ? [] : member.group.id === group ? member.members : find(member.members));
-  const members = toMembers(document);
-
-  return (group === null ? members : find(members))
-    .filter(member => member.scopes.includes(scope))
-    .map(member => member.kind === EMemberKind.GROUP ? toGroupUnit(member.group.id) : toTextDrawUnit(member.textdraw.id))
-    .filter(unit => !dragged.has(toUnitText(unit)))
-    .reverse();
-}
-
-/**
- * @description
- * Find where a drag over the list of layers would drop what it carries, from where the pointer is.
- *
- * - Over the middle of the row of a closed group it goes into that group, over all that is in it.
- * - Anywhere else it goes into the gap between two rows the pointer is nearest to, over the row under the gap. A gap belongs to the scope of the row over it,
- *   so the gap right under the head of a scope is the top of that scope, and the gap before the head of the next is its bottom.
- *   The gap over the first head is the top of its scope too.
- * - The gap under the last row of a group is both the bottom of that group and the place right under it: how far across the pointer is tells which,
- *   as far as there are groups around the row over the gap.
- *
- * While the list shows only some, as while something is searched for, it lands where it is seen to: between the two rows it is dropped between, whatever lies there
- * that the list does not show. That is right over the row under the gap, and where there is none, right under the last one over it, and not under all of the group.
- * A drop that would leave the rows that show in the order they are in moves nothing then, since it could only move past what does not show.
- *
- * @param document - The document
- * @param rows - The rows of the list, from the top
- * @param units - What is dragged
- * @param point - Where the pointer is
- * @param isPart - Whether the list shows only some of the document, which it does not unless given
- * @returns Where it would go, with the gap or the row to show that at, or null where it cannot go: the list has no row, groups would stand deeper in one another
- * than they can, or it would stay where it is
- */
-export function findDropPlace(document: IDocument, rows: ReadonlyArray<TLayerRow>, units: ReadonlyArray<IMemberKey>, point: IDragPoint, isPart: boolean = false): TNullable<IDropPlace> {
-  const dragged = new Set(units.map(toUnitText));
-  const still = listStill(rows, dragged);
-  const room = MAX_GROUP_DEPTH - getMemberDepth(findPickedMembers(toMembers(document), toPicked(units)));
-  const pointed = still.find(({ index }) => index === Math.floor(point.row))?.row;
-
-  if (pointed?.type === "group" && !pointed.isOpen && Math.abs(point.row % 1 - 0.5) <= INTO) {
-    const { depth, group: { id }, key, scope } = pointed;
-    const [top = null] = listSiblings(document, id, scope, dragged);
-
-    return depth + 1 > room ? null : { target: { scope, group: id, above: top }, gap: Math.floor(point.row) + 1, depth: depth + 1, into: key };
-  }
-
-  const gap = Math.min(rows.length, Math.max(1, Math.round(point.row)));
-  const at = still.findLastIndex(({ index }) => index < gap);
-  const over = still[at]?.row;
+export function findDropPlace(rows: ReadonlyArray<TLayerRow>, ids: ReadonlyArray<string>, gap: number): TNullable<IDropPlace> {
+  const at = Math.min(rows.length, Math.max(1, Math.round(gap)));
+  const over = rows[at - 1];
 
   if (over === undefined) {
     return null;
   }
 
-  const next = still[at + 1];
-  const under = next?.row.type === "scope" ? undefined : next;
-  const underDepth = under === undefined || under.row.type === "scope" ? 0 : under.row.depth;
-  const deepest = over.type === "scope" ? 0 : over.type === "group" && over.isOpen ? over.depth + 1 : over.depth;
-  const depth = Math.max(underDepth, Math.min(deepest, Math.floor(point.level)));
+  const dragged = new Set(ids);
+  const scope = over.type === "group" ? over.scope : over.textdraw.scope;
+  const end = rows.findIndex((row, index) => index >= at && row.type === "group");
+  const under = rows.slice(at, end === -1 ? rows.length : end).find(row => row.type === "textdraw" && !dragged.has(row.textdraw.id));
 
-  // The group it goes in is the nearest over the gap that is one step less deep, the row right over the gap included.
-  const holder = depth === 0 ? undefined : still.slice(0, at + 1).findLast(({ row }) => row.type === "group" && row.depth === depth - 1)?.row;
-  const group = holder?.type === "group" ? holder.group.id : null;
-  const isUnder = under !== undefined && underDepth === depth;
-  const target = { scope: over.scope, group, above: isUnder && under.row.type !== "scope" ? readRowKey(under.row.key) : null };
-  const place = { target, gap, depth, into: null };
+  return { target: { scope, above: under?.type === "textdraw" ? under.textdraw.id : null }, gap: at };
+}
 
-  if (depth > room) {
+/**
+ * @description
+ * Find where a drag over the list of layers would drop the TextDraws it carries while the list shows only some, as while something is searched for.
+ * They land where they are seen to: between the two rows they are dropped between, whatever lies there that the list does not show.
+ * That is right over the row under the gap, and where there is none, right under the last one over it, and not under all of the scope.
+ * A drop that would leave the rows that show in the order they are in moves nothing, since it could only move past what does not show.
+ *
+ * @param textdraws - The TextDraws of the document
+ * @param rows - The rows that show, from the top
+ * @param ids - The ids of the TextDraws that are dragged, which all show
+ * @param gap - The gap the pointer is nearest to: the number of rows above it
+ * @returns Where they would go and the gap to show it at, or null when they would stay where they are
+ */
+export function findShownDropPlace(textdraws: ReadonlyArray<ITextDraw>, rows: ReadonlyArray<TLayerRow>, ids: ReadonlyArray<string>, gap: number): TNullable<IDropPlace> {
+  const place = findDropPlace(rows, ids, gap);
+
+  if (place === null) {
     return null;
   }
 
-  if (!isPart) {
-    return place;
-  }
+  const { scope, above } = place.target;
+  const dragged = new Set(ids);
+  const shown = rows.flatMap(row => row.type === "textdraw" && row.textdraw.scope === scope ? [row.textdraw.id] : []);
+  const stays = shown.filter(id => !dragged.has(id));
+  const at = above === null ? stays.length : stays.indexOf(above);
+  const carried = rows.flatMap(row => row.type === "textdraw" && dragged.has(row.textdraw.id) ? [row.textdraw.id] : []);
+  const next = [...stays.slice(0, at), ...carried, ...stays.slice(at)];
 
-  const isSibling = (entry: IStill): boolean => entry.row.type !== "scope" && entry.row.scope === over.scope && entry.group === group && entry.row.depth === depth;
-  const shown = listStill(rows, new Set()).filter(isSibling);
-  const [before, after] = [still.slice(0, at + 1).filter(isSibling), still.slice(at + 1).filter(isSibling)];
-  const carried = shown.filter(entry => !still.some(({ index }) => index === entry.index));
-  const landed = [...before, ...carried, ...after].map(({ index }) => index);
-
-  if (carried.length === units.length && landed.every((index, order) => index === shown[order]?.index)) {
+  if (next.length === shown.length && next.every((id, index) => id === shown[index])) {
     return null;
   }
 
-  if (target.above !== null) {
+  if (above !== null) {
     return place;
   }
 
-  const siblings = listSiblings(document, group, over.scope, dragged);
-  const last = before.at(-1)?.row;
-  const [below = null] = siblings.slice(last === undefined || last.type === "scope" ? 0 : siblings.findIndex(unit => isSameUnit(unit, readRowKey(last.key))) + 1);
+  // In the order of the list, from the one that is drawn over the others.
+  const members = textdraws.filter(textdraw => textdraw.scope === scope).map(textdraw => textdraw.id).reverse();
+  const last = members.indexOf(stays.at(-1) ?? shown.at(-1) ?? "");
 
-  return { ...place, target: { ...target, above: below } };
+  return { ...place, target: { scope, above: members.slice(last + 1).find(id => !dragged.has(id)) ?? null } };
 }
 
 /**

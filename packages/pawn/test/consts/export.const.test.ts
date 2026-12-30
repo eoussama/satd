@@ -20,7 +20,6 @@ describe("the default export options", () => {
       declarations: true,
       functions: false,
       functionName: "TextDraws",
-      comments: true,
       floatStyle: "shortest",
       decimals: 3,
       colorStyle: "hex",
@@ -31,7 +30,6 @@ describe("the default export options", () => {
       verbatim: {},
       homes: {},
       design: [],
-      groups: [],
     });
   });
 

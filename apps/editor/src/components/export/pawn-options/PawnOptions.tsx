@@ -28,7 +28,7 @@ import OptionSwitch from "../option-switch/OptionSwitch.tsx";
  * @description
  * The options that are put away under More
  */
-const RARE: ReadonlyArray<keyof IPawnSettings> = ["declarations", "comments", "accents", "longNames", "unknownDefaults", "indent", "lineEnding", "keepsArguments", "keepsSetters"];
+const RARE: ReadonlyArray<keyof IPawnSettings> = ["declarations", "accents", "longNames", "unknownDefaults", "indent", "lineEnding", "keepsArguments", "keepsSetters"];
 
 /**
  * @description
@@ -36,7 +36,7 @@ const RARE: ReadonlyArray<keyof IPawnSettings> = ["declarations", "comments", "a
  * The server is what is changed most, and stands where whoever shows the options has it at hand.
  *
  * - An option shows only while it does something: how many decimals there are while they are fixed, what the arrays are called
- *   while there are arrays, the names of groups while there are groups, and what one server alone has while the code is for that server.
+ *   while there are arrays, and what one server alone has while the code is for that server.
  * - The ones a scripter seldom touches are under More, which starts open when one of them was changed.
  * - What was read of imported code has two options of its own, while one of the TextDraws was imported, and the names of its script are a choice among the variables.
  *
@@ -44,7 +44,7 @@ const RARE: ReadonlyArray<keyof IPawnSettings> = ["declarations", "comments", "a
  * @returns The rendered options
  */
 function PawnOptions(props: IPawnOptionsProps): JSX.Element {
-  const { settings, imported, scripted, grouped, onChange } = props;
+  const { settings, imported, scripted, onChange } = props;
   const decimalsId = useId();
   const isArray = settings.variables === EVariableShape.ARRAY;
   const isSamp = settings.target === EPawnTarget.SAMP;
@@ -101,15 +101,6 @@ function PawnOptions(props: IPawnOptionsProps): JSX.Element {
           checked={settings.declarations}
           onChange={declarations => onChange({ declarations })}
         />
-
-        {grouped && (
-          <OptionSwitch
-            label="Comments"
-            hint="Writes the name of each group over what is in it. The code is the same without."
-            checked={settings.comments}
-            onChange={comments => onChange({ comments })}
-          />
-        )}
 
         <OptionChoice label="Accented letters" value={settings.accents} choices={ACCENT_CHOICES} onChange={accents => onChange({ accents })} />
 

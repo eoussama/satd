@@ -9,7 +9,6 @@ import type {
   IPawnHandle,
   IPawnHandleIndex,
   IPawnHandleParts,
-  IPawnHeading,
   IPawnHome,
   IPawnImport,
   IPawnImported,
@@ -114,7 +113,6 @@ describe("the pawn package", () => {
       "FIRST_CP1252_SPECIAL_BYTE",
       "FLOAT32_DIGITS",
       "FONT_NAMES",
-      "MAX_COMMENT_LENGTH",
       "MAX_FIXED_DECIMALS",
       "MAX_LINE_LENGTH",
       "MAX_NAME_LENGTH",
@@ -131,7 +129,6 @@ describe("the pawn package", () => {
       "TEXT_PROPERTIES",
       "canBeSamePlayer",
       "cellToFloat",
-      "createHeadings",
       "createLocatedIssue",
       "createPawnIssue",
       "encodeCp1252",
@@ -176,7 +173,6 @@ describe("the pawn package", () => {
       "tokenize",
       "withPawnNames",
       "withPlayer",
-      "writeComment",
     ]);
   });
 
@@ -191,7 +187,6 @@ describe("the pawn package", () => {
     expectType<IPawnHandle>();
     expectType<IPawnHandleIndex>();
     expectType<IPawnHandleParts>();
-    expectType<IPawnHeading>();
     expectType<IPawnHome>();
     expectType<IPawnImport>();
     expectType<IPawnImported>();

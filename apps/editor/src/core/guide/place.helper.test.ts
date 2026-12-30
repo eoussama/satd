@@ -40,7 +40,7 @@ function snapping(options: Partial<typeof DEFAULT_VIEW_OPTIONS> = {}): ISnapping
   const others = [sprite()];
 
   return {
-    targets: createTargets(layOut(others), [], [others], { x: 0, y: 0, ...SCREEN }, DEFAULT_CANVAS_SETTINGS.snapTargets),
+    targets: createTargets(layOut(others), [], others, { x: 0, y: 0, ...SCREEN }, DEFAULT_CANVAS_SETTINGS.snapTargets),
     options: getSnapOptions(CAMERA, SCREEN, { ...DEFAULT_VIEW_OPTIONS, ...options }, DEFAULT_CANVAS_SETTINGS),
   };
 }

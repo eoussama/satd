@@ -8,11 +8,6 @@ import { isSameSelection } from "../document/selection.helper.ts";
 
 
 
-/*
- * What a press and a click on the canvas select. A TextDraw and a group are both one thing here, told by the text toUnitText makes of it:
- * which of the two a press takes is told before, by core/group/reach.helper.ts.
- */
-
 /**
  * @description
  * A press of the pointer on the canvas, as far as selecting goes
@@ -21,13 +16,13 @@ export interface IPick {
 
   /**
    * @description
-   * What the press is on, or null when it is on nothing
+   * The id of the TextDraw the press is on, or null when it is on none
    */
   readonly found: TNullable<string>;
 
   /**
    * @description
-   * Whether that was selected before the press. What a click then does waits for the button to be released:
+   * Whether that TextDraw was selected before the press. What a click then does waits for the button to be released:
    * until then the press may be the start of a drag of everything that is selected.
    */
   readonly wasSelected: boolean;
@@ -41,7 +36,7 @@ export interface IPick {
 
 /**
  * @description
- * A click that picked one thing alone
+ * A click that picked a TextDraw alone
  */
 export interface IPickedPlace {
 
@@ -65,13 +60,13 @@ export interface IPickedPlace {
 
   /**
    * @description
-   * What it left selected
+   * The id of the TextDraw it left selected
    */
   readonly id: string;
 
   /**
    * @description
-   * What was selected there before, when the click went from that one to another, or null
+   * The id of the TextDraw that was selected there before, when the click went from that one to another, or null
    */
   readonly from: TNullable<string>;
 
@@ -127,10 +122,10 @@ export function isSecondClick(picked: TNullable<IPickedPlace>, next: Pick<IPicke
  * A selected TextDraw that is held on to is the one a press takes hold of, though others lie over it: the ones that hide it
  * are not what is meant.
  *
- * @param stack - What is under the pointer, from the one on top down
+ * @param stack - The ids of the TextDraws under the pointer, from the one on top down
  * @param selection - What is selected
- * @param adds - Whether a key is held that adds to what is selected
- * @param held - What is selected and held on to under others, or null when there is none
+ * @param adds - Whether Shift, Control or Command is held, which adds to what is selected
+ * @param held - The id of the selected TextDraw that is held on to under others, or null when there is none
  * @returns The press
  */
 export function pickOnPress(stack: ReadonlyArray<string>, selection: ReadonlyArray<string>, adds: boolean, held: TNullable<string>): IPick {
@@ -158,7 +153,7 @@ export function pickOnPress(stack: ReadonlyArray<string>, selection: ReadonlyArr
  * - Any other click has selected what it does as the button went down.
  *
  * @param pick - The press
- * @param stack - What is under the pointer, from the one on top down
+ * @param stack - The ids of the TextDraws under the pointer, from the one on top down
  * @param adds - Whether a key that adds to what is selected was held
  * @param isAgain - Whether it is a second click, right after another in the same place
  * @returns What is selected after the click

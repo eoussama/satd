@@ -1,6 +1,6 @@
 import type { ITextDraw } from "@satd/model";
 
-import { createDocument, createTextDraw, groupMembers, renameGroup } from "@satd/model";
+import { createDocument, createTextDraw } from "@satd/model";
 import { EPawnArgument, EPawnTarget, EVariableShape, exportPawn } from "@satd/pawn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -182,19 +182,6 @@ describe("the code that follows the document", () => {
     vi.advanceTimersByTime(FRAME);
 
     expect(useScriptStore.getState().script?.project).toBe("copy");
-  });
-
-  it("should follow what is grouped, and what a group is called", () => {
-    hold();
-    useDocumentStore.getState().change("Group", document => groupMembers(document, { groups: [], textdraws: ["t1", "t2"] }, { id: "arrows", name: "Arrows" }));
-    vi.advanceTimersByTime(WRITING_DELAY);
-
-    expect(shown()).toContain("// Arrows\nt1 = ");
-
-    useDocumentStore.getState().change("Rename", document => renameGroup(document, "arrows", { id: "arrows", name: "Hands" }));
-    vi.advanceTimersByTime(WRITING_DELAY);
-
-    expect(shown()).toContain("// Hands\nt1 = ");
   });
 
   it("should not be written again for what changes nothing of it, such as a name of the document or what is selected", () => {

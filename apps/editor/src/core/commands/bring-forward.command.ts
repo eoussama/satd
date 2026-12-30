@@ -1,10 +1,10 @@
 import type { ICommand } from "../types/command.type.ts";
 
-import { raiseMembers } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
-import { readUnlocked, readUnlockedPicked } from "../document/locked.helper.ts";
+import { readUnlocked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { bringForward } from "../layers/reorder.helper.ts";
 
 
 
@@ -22,8 +22,8 @@ export const bringForwardCommand: ICommand = {
   repeats: true,
   isAvailable: () => readUnlocked().length > 0,
   run: () => {
-    const picked = readUnlockedPicked();
+    const ids = readUnlocked();
 
-    useDocumentStore.getState().change("Bring forward", document => raiseMembers(document, picked));
+    useDocumentStore.getState().change("Bring forward", document => bringForward(document, ids));
   },
 };

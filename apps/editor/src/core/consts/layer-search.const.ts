@@ -42,9 +42,3 @@ export const LAYER_MODEL_WORDS = {
  * The words a TextDraw that players can click is looked for by
  */
 export const LAYER_CLICK_WORDS: ReadonlyArray<string> = ["click", "clickable", "selectable", "button"];
-
-/**
- * @description
- * The words a group is looked for by beside its name
- */
-export const LAYER_GROUP_WORDS: ReadonlyArray<string> = ["group", "folder"];

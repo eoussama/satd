@@ -1,21 +1,17 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IGroup, ITextDraw } from "@satd/model";
+import type { ITextDraw } from "@satd/model";
 import type { IGuide } from "@satd/snap";
 
 import type { IMoment, ISaidElsewhere } from "../types/announce.type.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 
 import { redoLabel, undoLabel } from "@satd/history";
-import { listGroupTextDraws } from "@satd/model";
 import { KINDS } from "../consts/kind.const.ts";
 import { SCOPE_TITLES } from "../consts/scope.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
-import { getGroupTitle } from "../group/name.helper.ts";
-import { getSelectedGroup, getSelectedUnits } from "../group/unit.helper.ts";
 import { describeGuide, findGuide, getGuideWay } from "../guide/guide.helper.ts";
 import { getGuides } from "../guide/keep.helper.ts";
 import { formatIssueCount, formatSeverity } from "../issues/issue.helper.ts";
-import { getGroupPreview } from "../layers/preview.helper.ts";
 import { formatNumber } from "../properties/number.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { describeDrawTool } from "../tool/draw-hint.helper.ts";
@@ -30,17 +26,12 @@ import { describeSize } from "../view/size.helper.ts";
 
 /**
  * @description
- * Count TextDraws in words, by the name of the one where there is one, or of the group they are selected as
+ * Count TextDraws in words, by the name of the one where there is one
  *
  * @param textdraws - The TextDraws
- * @param group - The group that is selected as one and holds them, none unless given
  * @returns The name, or how many there are
  */
-function toSubject(textdraws: ReadonlyArray<ITextDraw>, group: TNullable<IGroup> = null): string {
-  if (group !== null) {
-    return getGroupTitle(group);
-  }
-
+function toSubject(textdraws: ReadonlyArray<ITextDraw>): string {
   return textdraws.length === 1 ? textdraws[0]!.name : `${textdraws.length} TextDraws`;
 }
 
@@ -93,38 +84,6 @@ function describeMembers(before: ReadonlyArray<ITextDraw>, after: ReadonlyArray<
 
 /**
  * @description
- * Tell which groups were made, taken apart or have another name. The id of a group goes by its name, so one that is renamed
- * is another one at the same place of a list that is as long.
- *
- * @param before - The document before
- * @param after - The document after
- * @returns What happened to them, or null when the same ones are there
- */
-function describeGroups(before: IDocument, after: IDocument): TNullable<string> {
-  if (before.groups === after.groups) {
-    return null;
-  }
-
-  const [known, left] = [before, after].map(({ groups }) => new Set(groups.map(({ id }) => id))) as [Set<string>, Set<string>];
-  const added = after.groups.filter(({ id }) => !known.has(id));
-  const removed = before.groups.filter(({ id }) => !left.has(id));
-  const renamed = before.groups.length === after.groups.length ? after.groups.flatMap((group, index) => before.groups[index]!.name === group.name ? [] : [[before.groups[index]!, group] as const]) : [];
-  const [names] = renamed;
-
-  if (renamed.length === 1 && names !== undefined && added.length === removed.length) {
-    return `${getGroupTitle(names[0])} renamed to ${getGroupTitle(names[1])}`;
-  }
-
-  const parts = [
-    ...added.map(group => `${getGroupTitle(group)} made of ${getGroupPreview(listGroupTextDraws(after, [group.id]).length)}`),
-    ...removed.map(group => `${getGroupTitle(group)} taken apart`),
-  ];
-
-  return parts.length === 0 ? null : parts.join(". ");
-}
-
-/**
- * @description
  * Tell what changed of the TextDraws that are selected: where they are, how large they are, how the model of a preview is turned and how near it is,
  * their place in the order they are drawn in, or their scope.
  *
@@ -141,7 +100,6 @@ function describeEdits(before: IMoment, after: IMoment, layout: IScreenLayout, o
   const changed = selected.filter(textdraw => known.get(textdraw.id) !== textdraw);
   const [first] = selected;
   const [edited] = changed;
-  const group = getSelectedGroup(after);
   const old = edited === undefined ? undefined : known.get(edited.id);
 
   if (edited === undefined || old === undefined) {
@@ -169,15 +127,15 @@ function describeEdits(before: IMoment, after: IMoment, layout: IScreenLayout, o
   const wasSize = isResized ? describeSize([old], layout)?.units : undefined;
 
   if (size !== undefined && size !== wasSize) {
-    parts.push(`${changed.length > 1 ? `${toSubject(changed, group)} resized` : `Resized to ${size}`}`);
+    parts.push(`${changed.length > 1 ? `${toSubject(changed)} resized` : `Resized to ${size}`}`);
   }
 
   if (isMoved) {
-    parts.push(changed.length > 1 ? `${toSubject(changed, group)} moved` : `Moved to ${formatNumber(edited.position.x)}, ${formatNumber(edited.position.y)}`);
+    parts.push(changed.length > 1 ? `${toSubject(changed)} moved` : `Moved to ${formatNumber(edited.position.x)}, ${formatNumber(edited.position.y)}`);
   }
 
   if (isTurned) {
-    parts.push(changed.length > 1 ? `${toSubject(changed, group)} turned` : `Turned to ${formatNumber(rotation.x)}, ${formatNumber(rotation.y)}, ${formatNumber(rotation.z)}`);
+    parts.push(changed.length > 1 ? `${toSubject(changed)} turned` : `Turned to ${formatNumber(rotation.x)}, ${formatNumber(rotation.y)}, ${formatNumber(rotation.z)}`);
   }
 
   if (zoom !== old.preview.zoom && changed.length === 1) {
@@ -299,29 +257,6 @@ function describeIssues(before: IMoment, after: IMoment): TNullable<string> {
 
 /**
  * @description
- * Tell what is selected: the one TextDraw with its kind, the one group with how much is in it, or how many things there are
- *
- * @param after - The moment
- * @param selected - The TextDraws that are selected, at least one
- * @returns What is
- */
-function describePicked(after: IMoment, selected: ReadonlyArray<ITextDraw>): string {
-  const group = getSelectedGroup(after);
-  const units = getSelectedUnits(after);
-
-  if (group !== null) {
-    return `${getGroupTitle(group)} selected, group of ${getGroupPreview(selected.length)}`;
-  }
-
-  if (selected.length === 1) {
-    return `${selected[0]!.name} selected, ${KINDS[getTextDrawKind(selected[0]!)].title.toLowerCase()}`;
-  }
-
-  return units.length === selected.length ? `${toSubject(selected)} selected` : `${units.length} selected, ${toSubject(selected)} in all`;
-}
-
-/**
- * @description
  * Say what changed from one moment to another, in a few words: what was selected, what became of it, and what is wrong with it,
  * and what the pointer draws now.
  * What has the focus and says a part of it by itself is not repeated, unless it was done from the command menu, which had the focus then.
@@ -355,22 +290,20 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
   const guides = describeGuides(before, after);
   const isTold = isChanged && (travel !== null || done !== null || !elsewhere.edits);
   const members = isTold ? describeMembers(before.history.present.state.textdraws, textdraws) : null;
-  const groups = isTold && members === null ? describeGroups(before.history.present.state, after.history.present.state) : null;
   const selected = getSelectedTextDraws(after);
   // A guide that is selected or let go of is told of in the place of the TextDraws, of which none is selected then.
   const isLetGo = before.guide !== null && after.guide === null && after.selection.length === 0 && guides === null;
-  const isPicked = (isLetGo || ((after.selection !== before.selection || after.selectedGroups !== before.selectedGroups) && after.guide === null)) && members === null && groups === null && (done !== null || (!elsewhere.selection && !elsewhere.edits));
-  const picked = selected.length === 0 ? "Nothing selected" : describePicked(after, selected);
+  const isPicked = (isLetGo || (after.selection !== before.selection && after.guide === null)) && members === null && (done !== null || (!elsewhere.selection && !elsewhere.edits));
+  const picked = selected.length === 0 ? "Nothing selected" : `${toSubject(selected)} selected${selected.length === 1 ? `, ${KINDS[getTextDrawKind(selected[0]!)].title.toLowerCase()}` : ""}`;
 
   const changes = [
     travel,
     members,
-    groups,
     elsewhere.edits && travel === null && done === null ? null : guides,
     // What was drawn says by itself that the tool did what it was taken up for.
     members === null ? describeTool(before, after) : null,
     isPicked ? picked : null,
-    isTold && members === null && groups === null && guides === null ? describeEdits(before, after, layout, travel === null ? done ?? describeStep(after) : null) : null,
+    isTold && members === null && guides === null ? describeEdits(before, after, layout, travel === null ? done ?? describeStep(after) : null) : null,
     describeMarks(before.hidden, after.hidden, textdraws, ["hidden", "shown"]),
     describeMarks(before.locked, after.locked, textdraws, ["locked", "unlocked"]),
   ].filter(part => part !== null);

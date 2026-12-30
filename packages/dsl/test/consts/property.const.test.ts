@@ -50,7 +50,7 @@ describe("the properties of a sheet", () => {
     expect(SHEET_PROPERTIES.filter(spec => !spec.rule).map(spec => spec.name)).toEqual(["origin"]);
   });
 
-  it("should let a group have every property but the position", () => {
-    expect(SHEET_PROPERTIES.filter(spec => !spec.group).map(spec => spec.name)).toEqual(["position"]);
+  it("should let a group have every property but the id and the position", () => {
+    expect(SHEET_PROPERTIES.filter(spec => !spec.group).map(spec => spec.name)).toEqual(["id", "position"]);
   });
 });

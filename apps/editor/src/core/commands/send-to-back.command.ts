@@ -1,10 +1,10 @@
 import type { ICommand } from "../types/command.type.ts";
 
-import { lowerToBottom } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
-import { readUnlocked, readUnlockedPicked } from "../document/locked.helper.ts";
+import { readUnlocked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { sendToBack } from "../layers/reorder.helper.ts";
 
 
 
@@ -22,8 +22,8 @@ export const sendToBackCommand: ICommand = {
   repeats: false,
   isAvailable: () => readUnlocked().length > 0,
   run: () => {
-    const picked = readUnlockedPicked();
+    const ids = readUnlocked();
 
-    useDocumentStore.getState().change("Send to back", document => lowerToBottom(document, picked));
+    useDocumentStore.getState().change("Send to back", document => sendToBack(document, ids));
   },
 };

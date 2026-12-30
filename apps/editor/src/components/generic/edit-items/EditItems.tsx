@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import type { TArrangeCommand } from "../../../core/consts/arrange.const.ts";
 
 import { EScope } from "@satd/model";
-import { ClipboardPaste, Copy, CopyPlus, CornerDownRight, Eye, EyeOff, Globe, Group, Layers, Lock, LockOpen, PencilLine, Scissors, TextCursor, Trash2, Ungroup, User } from "lucide-react";
+import { ClipboardPaste, Copy, CopyPlus, Eye, EyeOff, Globe, Layers, Lock, LockOpen, PencilLine, Scissors, TextCursor, Trash2, User } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { getNextScope } from "../../../core/commands/toggle-scope.command.ts";
 import { ALIGN_IDS, DISTRIBUTE_IDS, FLIP_IDS, ORDER_IDS } from "../../../core/consts/arrange.const.ts";
@@ -14,7 +14,6 @@ import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
 import { useCommand } from "../../../hooks/command.hook.ts";
 import { useSelectedTextDraws } from "../../../hooks/selected-textdraws.hook.ts";
-import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "../../ui/dropdown-menu.tsx";
 import ArrangeIcon from "../arrange-icon/ArrangeIcon.tsx";
@@ -45,8 +44,7 @@ function toItems(commands: ReadonlyArray<TArrangeCommand>): ReadonlyArray<JSX.El
  * in the menu of the canvas and in the one of the list of layers.
  *
  * - Cut, copy, paste, duplicate and delete.
- * - Change what one shows, by what it is: its text, its texture, its model or the color of its box, or go into a group. And rename it.
- * - Hold them together in a group, and take a group apart.
+ * - Change what one shows, by what it is: its text, its texture, its model or the color of its box. And rename it.
  * - Move them in the order of their scope, align and distribute them, and mirror pictures, each in a menu of its own.
  * - Give the other scope, hide or show and lock or unlock in the editor.
  *
@@ -57,7 +55,6 @@ function toItems(commands: ReadonlyArray<TArrangeCommand>): ReadonlyArray<JSX.El
  */
 function EditItems(): JSX.Element {
   const selected = useSelectedTextDraws();
-  const hasGroup = useSettledDocument(state => state.selectedGroups.length > 0);
   const [first] = selected;
   const kind = first === undefined || selected.length > 1 ? null : getTextDrawKind(first);
   const scope = useSyncExternalStore(useDocumentStore.subscribe, getNextScope);
@@ -88,30 +85,12 @@ function EditItems(): JSX.Element {
 
       <DropdownMenuSeparator />
 
-      {hasGroup
-        ? (
-            <CommandMenuItem command={ECommand.SELECT_INSIDE}>
-              <CornerDownRight />
-            </CommandMenuItem>
-          )
-        : (
-            <CommandMenuItem command={ECommand.EDIT_CONTENT} label={kind === null ? undefined : ASK_TITLES[kind]}>
-              {kind === null || kind === ETextDrawKind.TEXT ? <TextCursor /> : <KindIcon kind={kind} />}
-            </CommandMenuItem>
-          )}
+      <CommandMenuItem command={ECommand.EDIT_CONTENT} label={kind === null ? undefined : ASK_TITLES[kind]}>
+        {kind === null || kind === ETextDrawKind.TEXT ? <TextCursor /> : <KindIcon kind={kind} />}
+      </CommandMenuItem>
 
       <CommandMenuItem command={ECommand.RENAME}>
         <PencilLine />
-      </CommandMenuItem>
-
-      <DropdownMenuSeparator />
-
-      <CommandMenuItem command={ECommand.GROUP}>
-        <Group />
-      </CommandMenuItem>
-
-      <CommandMenuItem command={ECommand.UNGROUP}>
-        <Ungroup />
       </CommandMenuItem>
 
       <DropdownMenuSeparator />

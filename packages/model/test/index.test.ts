@@ -1,4 +1,4 @@
-import type { IColorChannels, IDocument, IGroup, IGroupMember, IIssue, IMemberKey, IMemberPlace, IParseProblem, IPicked, IPreview, ISpriteText, ITextDraw, ITextDrawMember, IVector2, IVector3, TAlignment, TArrange, TColor, TDocumentInit, TFont, TIssueCode, TKeyAction, TMember, TMemberKind, TPreviewFont, TScope, TSeverity, TSpriteFont, TSpriteLibrary, TTextDrawInit, TTextFont } from "../src/index.ts";
+import type { IColorChannels, IDocument, IIssue, IParseProblem, IPreview, ISpriteText, ITextDraw, IVector2, IVector3, TAlignment, TColor, TDocumentInit, TFont, TIssueCode, TKeyAction, TPreviewFont, TScope, TSeverity, TSpriteFont, TSpriteLibrary, TTextDrawInit, TTextFont } from "../src/index.ts";
 
 import { isObject } from "@eoussama/core";
 import { describe, expect, it } from "vitest";
@@ -42,12 +42,10 @@ describe("the model", () => {
       "EFont",
       "EIssueCode",
       "EKeyAction",
-      "EMemberKind",
       "EScope",
       "ESeverity",
       "ESpriteLibrary",
       "MAX_GLOBAL_TEXTDRAWS",
-      "MAX_GROUP_DEPTH",
       "MAX_KEY_TOKEN_TEXT_LENGTH",
       "MAX_NAME_LENGTH",
       "MAX_PLAYER_TEXTDRAWS",
@@ -57,80 +55,48 @@ describe("the model", () => {
       "MAX_TEXT_LENGTH",
       "MAX_TILDE_CODE_LENGTH",
       "RESERVED_NAMES",
-      "canGroup",
-      "changeInside",
       "createDocument",
       "createTextDraw",
-      "findPickedMembers",
       "formatDecimalColor",
       "formatFloat32",
       "formatHexColor",
-      "getGroupDepth",
-      "getMemberDepth",
-      "groupMembers",
-      "isDrawnWith",
       "isPreviewFont",
       "isSpriteFont",
       "isTextFont",
       "isTextSizePlace",
       "isVariableName",
-      "listGroupTextDraws",
-      "listGroupsAround",
-      "listMemberTextDraws",
-      "lowerMembers",
-      "lowerToBottom",
-      "moveMembers",
       "parseColor",
       "parseDocument",
       "parseFloat32",
-      "raiseMembers",
-      "raiseToTop",
       "readDocument",
-      "renameGroup",
       "serializeDocument",
-      "settleGroups",
       "splitSpriteText",
-      "takeOut",
       "toChannels",
       "toColor",
       "toFloat32",
-      "toGroupMember",
-      "toMembers",
-      "toWrittenDocument",
-      "ungroupMembers",
       "validateDocument",
       "validateName",
       "validateTextDraw",
       "withAlpha",
-      "withMembers",
     ]);
   });
 
   it("should export its types", () => {
     expectType<IColorChannels>();
     expectType<IDocument>();
-    expectType<IGroup>();
-    expectType<IGroupMember>();
     expectType<IIssue>();
-    expectType<IMemberKey>();
-    expectType<IMemberPlace>();
     expectType<IParseProblem>();
-    expectType<IPicked>();
     expectType<IPreview>();
     expectType<ISpriteText>();
     expectType<ITextDraw>();
-    expectType<ITextDrawMember>();
     expectType<IVector2>();
     expectType<IVector3>();
     expectType<TAlignment>();
-    expectType<TArrange>();
     expectType<TColor>();
     expectType<TDocumentInit>();
     expectType<TFont>();
     expectType<TIssueCode>();
     expectType<TKeyAction>();
-    expectType<TMember>();
-    expectType<TMemberKind>();
     expectType<TPreviewFont>();
     expectType<TScope>();
     expectType<TSeverity>();

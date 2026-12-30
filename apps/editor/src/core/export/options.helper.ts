@@ -1,4 +1,4 @@
-import type { IGroup, ITextDraw } from "@satd/model";
+import type { ITextDraw } from "@satd/model";
 import type { TPawnArgument, TPawnExportInit } from "@satd/pawn";
 
 import type { IExportSettings, IReadTextDraw } from "../types/export.type.ts";
@@ -72,10 +72,9 @@ export function hasHome(textdraws: ReadonlyArray<ITextDraw>, settings: IExportSe
  * @param settings - How the project is exported
  * @param textdraws - The TextDraws to write
  * @param design - Every TextDraw of the document, which the names of a script are given out among
- * @param groups - The groups of the document, none unless given
  * @returns The options, as the package takes them
  */
-export function toExportOptions(settings: IExportSettings, textdraws: ReadonlyArray<ITextDraw>, design: ReadonlyArray<ITextDraw> = textdraws, groups: ReadonlyArray<IGroup> = []): TPawnExportInit {
+export function toExportOptions(settings: IExportSettings, textdraws: ReadonlyArray<ITextDraw>, design: ReadonlyArray<ITextDraw> = textdraws): TPawnExportInit {
   const { keepsArguments, keepsSetters, ...options } = settings.pawn;
   const known = design.flatMap((textdraw) => {
     const read = Object.hasOwn(settings.read, textdraw.id) ? settings.read[textdraw.id] : undefined;
@@ -89,6 +88,5 @@ export function toExportOptions(settings: IExportSettings, textdraws: ReadonlyAr
     verbatim: Object.fromEntries(keepsArguments ? known.map(([textdraw, read]) => [textdraw.id, findKeptArguments(textdraw, read)]) : []),
     homes: Object.fromEntries(known.flatMap(([{ id }, { home }]) => home === undefined ? [] : [[id, home]])),
     design,
-    groups,
   };
 }

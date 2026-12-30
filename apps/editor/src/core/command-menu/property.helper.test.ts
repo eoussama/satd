@@ -1,4 +1,4 @@
-import type { IMenuItem, IMenuNumbers, IMenuPage, TMenuControl } from "../types/menu.type.ts";
+import type { IMenuItem, IMenuPage, TMenuControl } from "../types/menu.type.ts";
 
 import { invariant } from "@eoussama/core";
 import { EAlignment, EFont, EScope } from "@satd/model";
@@ -6,10 +6,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
-import { editNest, toNest } from "../../test/groups.ts";
 import { countSteps, fillDocument, findRow, readTextDraw, toRows } from "../../test/menu.ts";
 import { EProperty } from "../enums/property.enum.ts";
-import { selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { readTypedValue, toControlItem, toControlPage } from "./control.helper.ts";
 import { toPropertyControls } from "./property.helper.ts";
 
@@ -185,7 +183,7 @@ describe("the properties in the command menu", () => {
     it("should say which differ", () => {
       expect(toControlItem(control("position")).value).toBe("Mixed, 5");
       expect(toControlItem(control("color")).value).toBe("Mixed");
-      expect(toControlItem(control("name")).problem).toBe("A name is given to one TextDraw or one group");
+      expect(toControlItem(control("name")).problem).toBe("A name is given to one TextDraw");
     });
 
     it("should be set for all of them, as one step", () => {
@@ -195,55 +193,6 @@ describe("the properties in the command menu", () => {
 
       expect([readTextDraw("One").position.x, readTextDraw("Two").position.x]).toEqual([300, 300]);
       expect(countSteps()).toBe(steps + 1);
-    });
-  });
-
-  describe("of a group", () => {
-    // From 100 to 250 across and from 100 to 150 down.
-    beforeEach(() => {
-      editNest("a", { Card: ["b", "c"] });
-      selectUnits([toGroupUnit("Card")]);
-    });
-
-    it("should be its name, which can be any text", () => {
-      expect(toControlItem(control("name")).value).toBe("Card");
-
-      set("name", "Price & buttons");
-
-      expect(toNest()).toEqual(["a", { "Price & buttons": ["b", "c"] }]);
-    });
-
-    it("should be where its frame is and how large, by which all of it is moved and scaled", () => {
-      expect(toControlItem(control("position")).value).toBe("100, 100");
-      expect(toControlItem(control("frame-size")).value).toBe("150, 50");
-
-      set("position", "0 10");
-      set("frame-size", "300 50");
-
-      expect([readTextDraw("b"), readTextDraw("c")].map(({ position, textSize }) => [position.x, position.y, textSize.x, textSize.y])).toEqual([[0, 10, 100, 50], [200, 10, 100, 50]]);
-      expect(countSteps()).toBe(2);
-    });
-
-    it("should show on the canvas while it is typed, from where it was, and leave it so when it is given up", () => {
-      const { show, trial } = control("position-x") as IMenuNumbers;
-      const stop = trial?.();
-
-      show?.([40]);
-      show?.([50]);
-
-      expect([readTextDraw("b").position.x, readTextDraw("c").position.x]).toEqual([50, 150]);
-
-      stop?.();
-
-      expect(readTextDraw("b").position.x).toBe(100);
-      expect(countSteps()).toBe(0);
-    });
-
-    it("should have a size of its own only while a group is selected", () => {
-      selectUnits([toTextDrawUnit("a")]);
-
-      expect(toControlItem(control("frame-size")).problem).toBe("No group is selected");
-      expect(toControlItem(control("position")).value).toBe("0, 100");
     });
   });
 

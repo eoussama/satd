@@ -1,6 +1,5 @@
 export * from "./argument.type.ts";
 export * from "./export.type.ts";
-export * from "./heading.type.ts";
 export * from "./home.type.ts";
 export * from "./import.type.ts";
 export * from "./invocation.type.ts";

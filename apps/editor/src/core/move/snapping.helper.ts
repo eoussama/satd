@@ -6,7 +6,7 @@ import type { IScreenLayout } from "../types/layout.type.ts";
 import type { ICanvasSettings } from "../types/settings.type.ts";
 import type { IViewOptions } from "../types/view.type.ts";
 
-import { createSnapTargets, EAxis, getBounds, toFrameCandidates, toGuideCandidates, toRectCandidates } from "@satd/snap";
+import { createSnapTargets, EAxis, toFrameCandidates, toGuideCandidates, toRectCandidates } from "@satd/snap";
 import { screenToWorldDistance } from "@satd/viewport";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
@@ -63,17 +63,16 @@ function isInView(guide: IGuide, view: IRect): boolean {
  * @description
  * Lay out what something that is dragged can catch on, by what the settings have it catch on: the guides, the edges and the middle
  * of the game's screen, and the sides and the middles of the other TextDraws, with which it can be evenly spaced too.
- * A group is one thing to be spaced with, and the frame around it is something to catch on beside the TextDraws in it.
  * Only the guides and the TextDraws in view are counted. Catching on something nobody sees would only look like a drag that sticks.
  *
  * @param layout - The layout of the document on the target screen
  * @param guides - The guides that show, in canvas units
- * @param things - The TextDraws that are shown and are not dragged themselves, those of a group that nothing dragged is in together
+ * @param others - The TextDraws that are shown and are not dragged themselves
  * @param view - The part of the world in view
  * @param snapTargets - What the settings have things catch on
  * @returns What there is to catch on, ready to be searched
  */
-export function createTargets(layout: IScreenLayout, guides: ReadonlyArray<IGuide>, things: ReadonlyArray<ReadonlyArray<ITextDraw>>, view: IRect, snapTargets: ICanvasSettings["snapTargets"]): ISnapTargets {
+export function createTargets(layout: IScreenLayout, guides: ReadonlyArray<IGuide>, others: ReadonlyArray<ITextDraw>, view: IRect, snapTargets: ICanvasSettings["snapTargets"]): ISnapTargets {
   const unit = getUnitSize(layout.screen);
   const candidates: Array<ISnapCandidate> = snapTargets[ESnapTarget.SCREEN] ? toFrameCandidates(getScreenRect(layout.screen)) : [];
   const neighbors: Array<IRect> = [];
@@ -85,25 +84,13 @@ export function createTargets(layout: IScreenLayout, guides: ReadonlyArray<IGuid
   }
 
   if (snapTargets[ESnapTarget.TEXTDRAWS]) {
-    for (const thing of things) {
-      const rects = thing.map(textdraw => [textdraw.id, tidyRect(getTextDrawBounds(textdraw, layout))] as const);
-      const frame = getBounds(rects.map(([, rect]) => rect));
+    for (const textdraw of others) {
+      const bounds = tidyRect(getTextDrawBounds(textdraw, layout));
 
-      if (frame === null || !isTouching(frame, view)) {
-        continue;
+      if (isTouching(bounds, view)) {
+        candidates.push(...toRectCandidates(bounds, textdraw.id));
+        neighbors.push(bounds);
       }
-
-      for (const [id, rect] of rects) {
-        if (isTouching(rect, view)) {
-          candidates.push(...toRectCandidates(rect, id));
-        }
-      }
-
-      if (thing.length > 1) {
-        candidates.push(...toRectCandidates(frame, thing.map(({ id }) => id).join(" ")));
-      }
-
-      neighbors.push(frame);
     }
   }
 

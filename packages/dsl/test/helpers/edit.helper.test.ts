@@ -525,9 +525,8 @@ describe("editSheet", () => {
       expect(edit("a { }\n\n// about b\nb { }\n\nc { }\n", [{ kind: ESheetEditKind.REMOVE, id: "b" }]).source).toBe("a { }\n\nc { }\n");
     });
 
-    it("should take out a group with its last rule, and leave one that never had any", () => {
-      expect(edit("// g\n@group g {\n  origin: 1 1;\n  a { }\n}\n\nb { }\n", [{ kind: ESheetEditKind.REMOVE, id: "a" }]).source).toBe("b { }\n");
-      expect(edit("@group g {\n  origin: 1 1;\n}\n\na { }\n\nb { }\n", [{ kind: ESheetEditKind.REMOVE, id: "a" }]).source).toBe("@group g {\n  origin: 1 1;\n}\n\nb { }\n");
+    it("should leave a group whose last rule goes", () => {
+      expect(edit("@group g {\n  origin: 1 1;\n  a { }\n}\n", [{ kind: ESheetEditKind.REMOVE, id: "a" }]).source).toBe("@group g {\n  origin: 1 1;\n}\n");
     });
 
     it("should leave a definition that nothing uses any longer", () => {
@@ -669,7 +668,7 @@ describe("editSheet", () => {
 
       expect(edited.source).toBe("@group g {\n  origin: 100 50;\n  outline: 1;\n\n  a { text: \"A\"; }\n\n  c {\n    text: \"C\";\n    position: -100 -50;\n    outline: 0;\n  }\n\n  b { text: \"B\"; position: 0 18; }\n}\n");
       expect(edited.effects).toEqual([{ kind: "adjusted", id: "c", property: "position" }, { kind: "adjusted", id: "c", property: "outline" }]);
-      expect(edited.sheet.document.textdraws[1]).toEqual(createTextDraw({ id: "c", name: "c", group: "g", text: "C" }));
+      expect(edited.sheet.document.textdraws[1]).toEqual(createTextDraw({ id: "c", name: "c", text: "C" }));
     });
 
     it("should keep the ids of the rules whose name gave them one by their place", () => {
@@ -677,108 +676,6 @@ describe("editSheet", () => {
 
       expect(edited.source).toBe("row { text: \"2\"; id: \"row#2\"; }\n\nrow { text: \"1\"; }\n");
       expect(edited.sheet.document.textdraws.map(textdraw => [textdraw.id, textdraw.text])).toEqual([["row#2", "2"], ["row", "1"]]);
-    });
-  });
-
-  describe("groups", () => {
-    /**
-     * @description
-     * Hold TextDraws and groups together in a group named Group 1
-     *
-     * @param source - The text of the sheet
-     * @param textdraws - The ids of the TextDraws
-     * @param groups - The ids of the groups, none unless given
-     * @returns The sheet after that
-     */
-    const group = (source: string, textdraws: ReadonlyArray<string>, groups: ReadonlyArray<string> = []) => edit(source, [{ kind: ESheetEditKind.GROUP, group: { id: "Group 1", name: "Group 1" }, textdraws, groups }]);
-
-    it("should wrap the rules of a group and leave every comment and every line of theirs", () => {
-      const edited = group("// first\na {\n  text: \"A\"; // here\n}\n\n// between\n\nb { outline: 1; } // b\n\n/* about\n   c */\nc {\n}\n\nd { }\n", ["a", "b", "c"]);
-
-      expect(edited.source).toBe("@group \"Group 1\" {\n  // first\n  a {\n    text: \"A\"; // here\n  }\n\n  // between\n\n  b { outline: 1; } // b\n\n  /* about\n     c */\n  c {\n  }\n}\n\nd { }\n");
-      expect(edited.effects).toEqual([]);
-      expect(edited.sheet.document.groups).toEqual([{ id: "Group 1", name: "Group 1", group: null }]);
-    });
-
-    it("should bring together what is apart where the topmost stands", () => {
-      expect(group("a { }\n\nb { }\n\n// c\nc { }\n\nd { }\n", ["a", "c"]).source).toBe("b { }\n\n@group \"Group 1\" {\n  a { }\n\n  // c\n  c { }\n}\n\nd { }\n");
-    });
-
-    it("should leave the origin and what a group shares alone when it goes into another", () => {
-      const panel = "@group panel {\n  origin: 200 140;\n  shadow: 1;\n\n  back { }\n}";
-
-      expect(group(`a { }\n\n${panel}\n`, ["a"], ["panel"]).source).toBe(`@group "Group 1" {\n  a { }\n\n${panel.split("\n").map(line => line === "" ? line : `  ${line}`).join("\n")}\n}\n`);
-    });
-
-    it("should make a group in a group, which goes on to place and dress what is in it", () => {
-      const edited = group("@group panel {\n  origin: 200 140;\n  shadow: 1;\n\n  a { position: 4 4; }\n\n  b { }\n\n  c { }\n}\n", ["a", "b"]);
-
-      expect(edited.source).toBe("@group panel {\n  origin: 200 140;\n  shadow: 1;\n\n  @group \"Group 1\" {\n    a { position: 4 4; }\n\n    b { }\n  }\n\n  c { }\n}\n");
-      expect(edited.sheet.document.textdraws[0]).toMatchObject({ position: { x: 204, y: 144 }, shadow: 1 });
-    });
-
-    it("should have a rule that leaves its group for another say what that group gave it", () => {
-      const edited = group("@group panel {\n  origin: 200 140;\n  shadow: 1;\n\n  a { position: 4 4; }\n\n  b { }\n}\n\nc { }\n", ["a", "c"]);
-
-      expect(edited.source).toBe("@group panel {\n  origin: 200 140;\n  shadow: 1;\n\n  b { }\n}\n\n@group \"Group 1\" {\n  a { position: 204 144; shadow: 1; }\n\n  c { }\n}\n");
-      expect(edited.effects).toEqual([{ kind: "adjusted", id: "a", property: "position" }, { kind: "adjusted", id: "a", property: "shadow" }]);
-    });
-
-    it("should put a named value that stands among the rules above the group", () => {
-      expect(group("a { }\n\n// gold\n$gold: #F2C14E; // the title\n\nb { color: $gold; }\n", ["a", "b"]).source).toBe("// gold\n$gold: #F2C14E; // the title\n\n@group \"Group 1\" {\n  a { }\n\n  b { color: $gold; }\n}\n");
-    });
-
-    it("should give rules that share a line lines of their own", () => {
-      expect(group("a { } b { } c { }\n", ["b"]).source).toBe("a { } \n@group \"Group 1\" {\n  b { }\n}\nc { }\n");
-    });
-
-    it("should end its lines as the sheet does, and indent as it does", () => {
-      expect(group("a {\r\n\toutline: 1;\r\n}\r\n\r\nb { }\r\n", ["a", "b"]).source).toBe("@group \"Group 1\" {\r\n\ta {\r\n\t\toutline: 1;\r\n\t}\r\n\r\n\tb { }\r\n}\r\n");
-    });
-
-    it("should take a group apart: its rules say what it gave them, and its comments stay", () => {
-      const edited = edit("a { }\n\n// the panel\n@group panel { // open\n  origin: 200 140;\n  shadow: 1; // soft\n\n  // back\n  back {\n    text-size: 240 0;\n  }\n\n  @group body {\n    origin: 8 26;\n\n    debt { }\n  }\n  // the end\n}\n\nb { }\n", [{ kind: ESheetEditKind.UNGROUP, id: "panel" }]);
-
-      expect(edited.source).toBe("a { }\n\n// the panel\n// open\n// soft\n\n// back\nback {\n  text-size: 440 0;\n  position: 200 140;\n  shadow: 1;\n}\n\n@group body {\n  origin: 8 26;\n\n  debt { position: 200 140; shadow: 1; }\n}\n// the end\n\nb { }\n");
-      expect(edited.sheet.document.groups).toEqual([{ id: "body", name: "body", group: null }]);
-    });
-
-    it("should give back the text there was when what was held together is taken apart", () => {
-      const source = "// a\na {\n  outline: 1; // yes\n}\n\nb { }\n\n// c\n\nc {\n}\n\nd { }\n";
-      const grouped = group(source, ["a", "b", "c"]).source;
-
-      expect(edit(grouped, [{ kind: ESheetEditKind.UNGROUP, id: "Group 1" }]).source).toBe(source);
-    });
-
-    it("should take apart one that stands on one line", () => {
-      expect(edit("@group g { outline: 1; a { } b { } }\n", [{ kind: ESheetEditKind.UNGROUP, id: "g" }]).source).toBe("a { outline: 1; } b { outline: 1; }\n");
-    });
-
-    it("should name a group, and have it write its id when the name gives another", () => {
-      const edited = edit("@group g {\n  a { }\n}\n", [{ kind: ESheetEditKind.RENAME_GROUP, id: "g", name: "Shop front" }]);
-
-      expect(edited.source).toBe("@group \"Shop front\" {\n  id: \"g\";\n\n  a { }\n}\n");
-      expect(edited.effects).toEqual([{ kind: "adjusted", id: "g", property: "id", isGroup: true }]);
-      expect(edit(edited.source, [{ kind: ESheetEditKind.RENAME_GROUP, id: "g", name: "" }]).source).toBe("@group {\n  id: \"g\";\n\n  a { }\n}\n");
-    });
-
-    it("should keep the id of a group of the same name when the one above it goes", () => {
-      const edited = edit("@group row {\n  a { }\n}\n\n@group row {\n  shadow: 1;\n\n  b { }\n}\n", [{ kind: ESheetEditKind.UNGROUP, id: "row" }]);
-
-      expect(edited.source).toBe("a { }\n\n@group row {\n  id: \"row#2\";\n  shadow: 1;\n\n  b { }\n}\n");
-    });
-
-    it("should put a TextDraw into the group it says it is in, at its end as well", () => {
-      const source = "@group g {\n  a { }\n}\n\nb { }\n";
-      const textdraw = createTextDraw({ id: "c", name: "c", group: "g" });
-
-      expect(edit(source, [{ kind: ESheetEditKind.ADD, index: 1, textdraw }]).source).toBe("@group g {\n  a { }\n\n  c {\n  }\n}\n\nb { }\n");
-      expect(edit(source, [{ kind: ESheetEditKind.MOVE, id: "b", index: 1, group: "g" }]).source).toBe("@group g {\n  a { }\n\n  b { }\n}\n");
-      expect(edit(source, [{ kind: ESheetEditKind.MOVE, id: "b", index: 0, group: null }]).source).toBe("b { }\n\n@group g {\n  a { }\n}\n");
-    });
-
-    it("should take the last rule out of a group, and the group with it", () => {
-      expect(edit("@group g {\n  // note\n\n  a { }\n}\n\nb { }\n", [{ kind: ESheetEditKind.MOVE, id: "a", index: 1, group: null }]).source).toBe("// note\n\nb { }\n\na { }\n");
     });
   });
 
@@ -816,8 +713,8 @@ describe("editSheet", () => {
       const edited = edit(source, [set("a", { position: { x: 5, y: 5 } })]);
 
       expect(edited.reprinted).toBe(true);
-      expect(edited.source).toBe("@group g {\n  a {\n    position: 5 5;\n  }\n}\n");
-      expect(edited.changes).toEqual([{ start: 0, end: source.length, text: edited.source }]);
+      expect(edited.source).toBe("a {\n  position: 5 5;\n}\n");
+      expect(edited.changes).toEqual([{ start: 0, end: source.length, text: "a {\n  position: 5 5;\n}\n" }]);
       expect(edited.effects).toEqual([]);
     });
 
@@ -826,7 +723,7 @@ describe("editSheet", () => {
       const edited = edit(source, [set("a", { position: { x: 5, y: 5 } }), set("a", { outline: 1 })]);
 
       expect(edited.reprinted).toBe(true);
-      expect(edited.source).toBe("@group g {\n  a {\n    position: 5 5;\n    outline: 1;\n  }\n}\n");
+      expect(edited.source).toBe("a {\n  position: 5 5;\n  outline: 1;\n}\n");
     });
   });
 
@@ -908,26 +805,6 @@ describe("editSheet", () => {
       const edits: ReadonlyArray<TSheetEdit> = [{ kind: ESheetEditKind.REMOVE, id: "a" }, set("a", { outline: 1 })];
 
       expect(refuse("a { }", edits).index).toBe(1);
-    });
-
-    it("should tell of a group that is not there, that is there already, and that would hold nothing", () => {
-      const source = "@group g {\n  a { }\n}\n\nb { }\n";
-      const group = { id: "g", name: "g" };
-
-      expect(refuse(source, [{ kind: ESheetEditKind.UNGROUP, id: "x" }])).toMatchObject({ code: "unknown-group", message: "The sheet has no group with the id \"x\"." });
-      expect(refuse(source, [{ kind: ESheetEditKind.GROUP, group: { id: "n", name: "" }, groups: ["x"], textdraws: [] }]).code).toBe("unknown-group");
-      expect(refuse(source, [{ kind: ESheetEditKind.GROUP, group: { id: "n", name: "" }, groups: [], textdraws: ["x"] }]).code).toBe("unknown-textdraw");
-      expect(refuse(source, [{ kind: ESheetEditKind.GROUP, group, groups: [], textdraws: ["b"] }]).code).toBe("duplicate-id");
-      expect(refuse(source, [{ kind: ESheetEditKind.GROUP, group: { id: "n", name: "" }, groups: [], textdraws: [] }]).code).toBe("cannot-group");
-    });
-
-    it("should tell of a TextDraw that is put into a group there is none of, or away from the group it is to be in", () => {
-      const source = "@group g {\n  a { }\n}\n\nb { }\n\nc { }\n";
-
-      expect(refuse(source, [{ kind: ESheetEditKind.ADD, index: 0, textdraw: createTextDraw({ id: "n", name: "n", group: "x" }) }]).code).toBe("unknown-group");
-      expect(refuse(source, [{ kind: ESheetEditKind.ADD, index: 3, textdraw: createTextDraw({ id: "n", name: "n", group: "g" }) }])).toMatchObject({ code: "index-out-of-range", message: "Place 3 is not one of the group \"g\"." });
-      expect(refuse(source, [{ kind: ESheetEditKind.MOVE, id: "b", index: 2, group: "g" }]).code).toBe("index-out-of-range");
-      expect(refuse(source, [{ kind: ESheetEditKind.MOVE, id: "b", index: 2, group: "x" }]).code).toBe("unknown-group");
     });
   });
 

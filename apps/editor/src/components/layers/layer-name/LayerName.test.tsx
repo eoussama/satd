@@ -4,9 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
-import { toGroupUnit, toTextDrawUnit } from "../../../core/group/unit.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
-import { editNest, toNest } from "../../../test/groups.ts";
 import LayerName from "./LayerName.tsx";
 
 
@@ -20,7 +18,7 @@ const onClose = vi.fn<(left: boolean) => void>();
  * @returns The field
  */
 function field(): HTMLInputElement {
-  render(<LayerName unit={toTextDrawUnit("a")} name="Frame" onClose={onClose} />);
+  render(<LayerName id="a" name="Frame" onClose={onClose} />);
 
   return screen.getByRole<HTMLInputElement>("textbox", { name: "TextDraw name" });
 }
@@ -156,26 +154,10 @@ describe("the layer name", () => {
     expect(onClose).toHaveBeenCalledExactlyOnceWith(true);
   });
 
-  it("should give a group any name that says something, and leave it the one it has for one that does not", () => {
-    editNest("b", { Card: ["a"] });
-    render(<LayerName unit={toGroupUnit("Card")} name="Card" onClose={onClose} />);
-
-    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Group name" });
-
-    fireEvent.change(input, { target: { value: "Price & buttons" } });
-
-    expect(input.getAttribute("aria-invalid")).not.toBe("true");
-
-    fireEvent.keyDown(input, { key: "Enter" });
-
-    expect(toNest()).toEqual(["b", { "Price & buttons": ["a"] }]);
-    expect(onClose).toHaveBeenCalledExactlyOnceWith(false);
-  });
-
   it("should keep its keys from what it is in", () => {
     const onKeyDown = vi.fn();
 
-    render(<div onKeyDown={onKeyDown}><LayerName unit={toTextDrawUnit("a")} name="Frame" onClose={onClose} /></div>);
+    render(<div onKeyDown={onKeyDown}><LayerName id="a" name="Frame" onClose={onClose} /></div>);
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "ArrowDown" });
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Delete" });
 

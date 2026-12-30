@@ -43,45 +43,41 @@ describe("the six screens of the reference", () => {
   it("should print screens A and E as they are written, which use nothing but plain rules", () => {
     const [welcome, , , , button] = SCREENS;
 
-    expect(printSheet(welcome?.document ?? { version: 1, name: "", textdraws: [], groups: [] })).toBe(welcome?.source);
-    expect(printSheet(button?.document ?? { version: 1, name: "", textdraws: [], groups: [] })).toBe(button?.source);
+    expect(printSheet(welcome?.document ?? { version: 1, name: "", textdraws: [] })).toBe(welcome?.source);
+    expect(printSheet(button?.document ?? { version: 1, name: "", textdraws: [] })).toBe(button?.source);
   });
 
-  it("should print screen B as the reference shows it: plain rules, in the groups they stand in", () => {
-    expect(printSheet(SCREENS[1]?.document ?? { version: 1, name: "", textdraws: [], groups: [] })).toBe(`@name "Bank";
+  it("should print screen B as the plain rules the reference shows", () => {
+    expect(printSheet(SCREENS[1]?.document ?? { version: 1, name: "", textdraws: [] })).toBe(`@name "Bank";
 
-@group panel {
-  back {
-    position: 200 140;
-    letter-size: 0.48 7;
-    text-size: 440 0;
-    use-box: true;
-    box-color: #000000B4;
-  }
+back {
+  position: 200 140;
+  letter-size: 0.48 7;
+  text-size: 440 0;
+  use-box: true;
+  box-color: #000000B4;
+}
 
-  title {
-    text: "Bank of San Andreas";
-    position: 208 144;
-    letter-size: 0.36 1.4;
-    color: #F2C14EFF;
-    font: 3;
-  }
+title {
+  text: "Bank of San Andreas";
+  position: 208 144;
+  letter-size: 0.36 1.4;
+  color: #F2C14EFF;
+  font: 3;
+}
 
-  @group body {
-    balance {
-      text: "Balance: ~g~$1,500";
-      position: 208 166;
-      letter-size: 0.25 1;
-      shadow: 1;
-    }
+balance {
+  text: "Balance: ~g~$1,500";
+  position: 208 166;
+  letter-size: 0.25 1;
+  shadow: 1;
+}
 
-    debt {
-      text: "Debt: ~r~$200";
-      position: 208 178;
-      letter-size: 0.25 1;
-      shadow: 1;
-    }
-  }
+debt {
+  text: "Debt: ~r~$200";
+  position: 208 178;
+  letter-size: 0.25 1;
+  shadow: 1;
 }
 `);
   });

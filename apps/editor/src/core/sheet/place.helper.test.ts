@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findPicked, findPickedGroups } from "./place.helper.ts";
+import { findPicked } from "./place.helper.ts";
 import { readSheet } from "./reading.helper.ts";
 
 
@@ -47,44 +47,5 @@ describe("the TextDraws of a stretch of the text", () => {
     expect(at("\n\n  a {")).toEqual(["title"]);
     expect(at("\n  a {")).toEqual([]);
     expect(findPicked(readSheet(""), 0, 0)).toEqual([]);
-  });
-});
-
-describe("the groups of a stretch of the text", () => {
-  const source = `@group panel {
-  origin: 1 1;
-
-  title { }
-
-  @group "my rows" {
-    row { }
-  }
-}
-
-@group empty {
-}
-`;
-  const reading = readSheet(source);
-  const at = (find: string, to: string = find): Array<string> => findPickedGroups(reading, source.indexOf(find), source.indexOf(to));
-
-  it("should be the one whose own lines a caret is on, the innermost where two are", () => {
-    expect(at("panel")).toEqual(["panel"]);
-    expect(at("origin")).toEqual(["panel"]);
-    expect(at("  @group")).toEqual(["my rows"]);
-    expect(at("}\n}\n")).toEqual(["my rows"]);
-    expect(at("}\n\n@group empty")).toEqual(["panel"]);
-  });
-
-  it("should be each a selection goes over whole", () => {
-    expect(at("@group panel", "@group empty")).toEqual(["panel", "my rows"]);
-    expect(at("title", "@group empty")).toEqual(["my rows"]);
-    expect(at("@group panel", "row {")).toEqual([]);
-  });
-
-  it("should be none elsewhere, nor one the document does not have", () => {
-    expect(at("\n  title")).toEqual([]);
-    expect(at("\n\n@group empty")).toEqual(["panel"]);
-    expect(at("empty")).toEqual([]);
-    expect(findPickedGroups(readSheet(""), 0, 0)).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { createDocument, createTextDraw, EFont, EScope } from "@satd/model";
+import { createTextDraw, EFont, EScope } from "@satd/model";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -27,16 +27,14 @@ const TEXTDRAWS = [
  * @returns The ids, in the order of the document
  */
 function found(search: string): ReadonlyArray<string> {
-  return [...findLayers(createDocument({ name: "Shop", textdraws: TEXTDRAWS }), search)?.textdraws ?? []];
+  return [...findLayers(TEXTDRAWS, search) ?? []];
 }
 
 describe("searching the list of layers", () => {
   it("should search for nothing while nothing is typed, which is not the same as finding nothing", () => {
-    const document = createDocument({ name: "Shop", textdraws: TEXTDRAWS });
-
-    expect(findLayers(document, "")).toBeNull();
-    expect(findLayers(document, "  ")).toBeNull();
-    expect(findLayers(document, "speedometer")).toEqual({ textdraws: new Set(), groups: new Set() });
+    expect(findLayers(TEXTDRAWS, "")).toBeNull();
+    expect(findLayers(TEXTDRAWS, "  ")).toBeNull();
+    expect(findLayers(TEXTDRAWS, "speedometer")).toEqual(new Set());
   });
 
   it("should find by a part of the name, in any letter case", () => {
@@ -89,16 +87,6 @@ describe("searching the list of layers", () => {
     expect(found("bo")).toEqual([]);
   });
 
-  it("should find a group by its name and as a group, and not by what is in it", () => {
-    const groups = [{ id: "g", name: "Pr\u00EAt window", group: null }, { id: "none", name: "", group: "g" }];
-    const document = createDocument({ name: "Shop", groups, textdraws: TEXTDRAWS.map(textdraw => ({ ...textdraw, group: textdraw.id === "panel" ? "none" : null })) });
-
-    expect(findLayers(document, "pret window")).toEqual({ textdraws: new Set(), groups: new Set(["g"]) });
-    expect(findLayers(document, "group")?.groups).toEqual(new Set(["g", "none"]));
-    expect(findLayers(document, "panel")?.groups).toEqual(new Set());
-    expect(findLayers(document, "panel")?.textdraws).toEqual(new Set(["panel"]));
-  });
-
   it("should find what players can click by typing click", () => {
     expect(found("click")).toEqual(["buy"]);
     expect(found("clickable")).toEqual(["buy"]);
@@ -137,7 +125,7 @@ describe("what the list of layers of the project shows", () => {
 
     list.focus();
 
-    expect(readFoundInList()).toEqual({ textdraws: new Set(["panel"]), groups: new Set() });
+    expect(readFoundInList()).toEqual(new Set(["panel"]));
 
     useLayersStore.getState().search(useProjectStore.getState().id, "");
 

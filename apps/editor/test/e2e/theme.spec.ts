@@ -257,8 +257,8 @@ test.describe("the theme", () => {
 
         return getComputedStyle(probe).color;
       };
-      const row = getComputedStyle(document.querySelector("[role=treeitem][data-layer=Title]"));
-      const icon = name => getComputedStyle(document.querySelector("[role=treeitem][data-layer=" + name + "] [data-kind]")).color;
+      const row = getComputedStyle(document.querySelector("[role=option][data-layer=Title]"));
+      const icon = name => getComputedStyle(document.querySelector("[role=option][data-layer=" + name + "] [data-kind]")).color;
       const line = " 2px 0px 0px 0px inset";
       const pairs = [
         [row.backgroundColor, token("selected")],

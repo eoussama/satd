@@ -3,22 +3,19 @@ import type { JSX } from "react";
 
 import { useEffect, useRef } from "react";
 import { getSelectedTextDraws } from "../../../core/document/selection.helper.ts";
-import { getGroupTitle } from "../../../core/group/name.helper.ts";
 import { readScreenLayout } from "../../../core/layout/screen.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
 import { describeSize } from "../../../core/view/size.helper.ts";
 import { useScreenLayout } from "../../../hooks/screen-layout.hook.ts";
-import { useSelectedGroup } from "../../../hooks/selected-group.hook.ts";
 import { useSelectedTextDraws } from "../../../hooks/selected-textdraws.hook.ts";
 import { followDrag } from "../../../state/stores.helper.ts";
-import GroupIcon from "../../generic/group-icon/GroupIcon.tsx";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 
 
 
 /**
  * @description
- * What is selected, in the status bar: the kind and the name of the one TextDraw that is, or the name of the one group, and how large it is on the game's screen,
+ * What is selected, in the status bar: the kind and the name of the one TextDraw that is, and how large it is on the game's screen,
  * in canvas units and in pixels of the target screen, told apart as where the pointer is. Of several it is the size of the rectangle around them all.
  * The size goes along with a drag on the canvas, without rendering.
  * In a narrow window the pixels go first, as those of the pointer do, so that the name stays one that can be read, and then the whole of it.
@@ -27,7 +24,6 @@ import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
  */
 function SelectionStatus(): TNullable<JSX.Element> {
   const textdraws = useSelectedTextDraws();
-  const group = useSelectedGroup();
   const layout = useScreenLayout();
   const unitsRef = useRef<HTMLSpanElement>(null);
   const pixelsRef = useRef<HTMLSpanElement>(null);
@@ -49,14 +45,7 @@ function SelectionStatus(): TNullable<JSX.Element> {
 
   return (
     <div className="ml-2 flex min-w-0 items-center gap-3 max-md:hidden">
-      {group !== null && (
-        <span title="Selection" className="flex min-w-0 items-center gap-1.5 text-foreground">
-          <GroupIcon className="size-3.5 shrink-0" />
-          <span className="max-w-32 truncate">{getGroupTitle(group)}</span>
-        </span>
-      )}
-
-      {group === null && textdraws.length === 1 && (
+      {textdraws.length === 1 && (
         <span title="Selection" className="flex min-w-0 items-center gap-1.5 text-foreground">
           <KindIcon kind={getTextDrawKind(first)} className="size-3.5 shrink-0" />
           <span className="max-w-32 truncate">{first.name}</span>

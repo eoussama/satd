@@ -6,9 +6,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
-import { toGroupUnit, toTextDrawUnit } from "../../../core/group/unit.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
-import { editNest, toNest } from "../../../test/groups.ts";
 import NameProperty from "./NameProperty.tsx";
 
 
@@ -22,7 +20,7 @@ import NameProperty from "./NameProperty.tsx";
 function Selected(): JSX.Element {
   const textdraw = useDocumentStore(state => state.history.present.state.textdraws.find(({ id }) => state.selection.includes(id)));
 
-  return <>{textdraw !== undefined && <NameProperty unit={toTextDrawUnit(textdraw.id)} name={textdraw.name} />}</>;
+  return <>{textdraw !== undefined && <NameProperty textdraw={textdraw} />}</>;
 }
 
 /**
@@ -65,27 +63,6 @@ describe("the name property", () => {
   beforeEach(() => {
     useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "Frame" })));
     useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "b", name: "Needle" })));
-  });
-
-  describe("of a group", () => {
-    beforeEach(() => {
-      editNest({ Card: ["a"] });
-      render(<NameProperty unit={toGroupUnit("Card")} name="Card" />);
-    });
-
-    it("should take any name, as one step, and be let go of when it holds nothing", () => {
-      const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Name" });
-
-      type(input, "Price & buttons");
-
-      expect(input.getAttribute("aria-invalid")).not.toBe("true");
-
-      fireEvent.keyDown(input, { key: "Enter" });
-
-      expect(toNest()).toEqual([{ "Price & buttons": ["a"] }]);
-      expect(undoLabel(useDocumentStore.getState().history)).toBe("Rename");
-      expect(useDocumentStore.getState().history.past).toHaveLength(1);
-    });
   });
 
   it("should show the name of the selected TextDraw", () => {

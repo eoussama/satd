@@ -482,7 +482,7 @@ test.describe("every screen, for everybody", () => {
     const stops = await walk(page);
 
     expect(stops.filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
-    expect(stops.map(stop => stop.name)).toEqual(expect.arrayContaining([expect.stringMatching(/^button Settings/), expect.stringMatching(/^application Canvas/), expect.stringMatching(/^tree Layers/)]));
+    expect(stops.map(stop => stop.name)).toEqual(expect.arrayContaining([expect.stringMatching(/^button Settings/), expect.stringMatching(/^application Canvas/), expect.stringMatching(/^listbox Layers/)]));
 
     // What opens beside a field stays in the window, over the field where there is no room beside it.
     await page.evaluate("window.__SATD__.document.getState().select(['Car'])");

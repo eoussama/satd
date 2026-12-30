@@ -1,4 +1,4 @@
-import type { IGroup, ITextDraw } from "@satd/model";
+import type { ITextDraw } from "@satd/model";
 
 import type { TAccentStyle, TColorStyle, TFloatStyle, TLineEnding, TPawnArgument, TPawnProperty, TPawnTarget, TSetterPolicy, TVariableShape } from "../enums/index.ts";
 import type { IPawnHome } from "./home.type.ts";
@@ -85,13 +85,6 @@ export interface IPawnExportOptions {
 
   /**
    * @description
-   * Whether comments are written: the name of each group, on a line of its own over what is in it.
-   * The code is the same without them, and nothing in it goes by them.
-   */
-  readonly comments: boolean;
-
-  /**
-   * @description
    * How floats are written
    */
   readonly floatStyle: TFloatStyle;
@@ -155,12 +148,6 @@ export interface IPawnExportOptions {
    * The script shape gives each what it has when all of them are. Empty, the ones that are written are all there are.
    */
   readonly design: ReadonlyArray<ITextDraw>;
-
-  /**
-   * @description
-   * The groups the TextDraws are held together in, whose names the comments are. A script knows of no group.
-   */
-  readonly groups: ReadonlyArray<IGroup>;
 }
 
 /**
@@ -204,7 +191,7 @@ export interface IPawnPlace {
   /**
    * @description
    * The lines of the call that creates it and of its setters. The declaration of its variable is not among them,
-   * nor are the calls that show and hide it, nor a comment over it.
+   * nor are the calls that show and hide it.
    */
   readonly lines: IPawnLines;
 }

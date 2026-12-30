@@ -38,7 +38,7 @@ describe("the layers panel", () => {
     panel();
 
     expect(screen.getByRole("tab", { name: "Layers" }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("tree", { name: "Layers" })).toBeDefined();
+    expect(screen.getByRole("listbox", { name: "Layers" })).toBeDefined();
   });
 
   it("should show the list of issues from its tab, and the layers again from theirs", () => {
@@ -47,11 +47,11 @@ describe("the layers panel", () => {
 
     expect(useLayersStore.getState().tab).toBe(ELayersTab.ISSUES);
     expect(screen.getByRole("list", { name: "Issues" })).toBeDefined();
-    expect(screen.queryByRole("tree", { name: "Layers" })).toBeNull();
+    expect(screen.queryByRole("listbox", { name: "Layers" })).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: "Layers" }));
 
-    expect(screen.getByRole("tree", { name: "Layers" })).toBeDefined();
+    expect(screen.getByRole("listbox", { name: "Layers" })).toBeDefined();
   });
 
   it("should show the tab the layers store says, wherever that was set from", () => {
@@ -83,7 +83,7 @@ describe("the layers panel", () => {
     panel();
     fireEvent.click(screen.getByRole("tab", { name: /Issues/ }));
 
-    expect(screen.getByRole("treeitem", { name: /^Score[ ,]/, hidden: true })).toBeDefined();
+    expect(screen.getByRole("option", { name: /^Score[ ,]/, hidden: true })).toBeDefined();
   });
 
   it("should collapse as any panel does", () => {

@@ -2,13 +2,10 @@ import type { THandle } from "@satd/snap";
 import type { ICamera, IRect } from "@satd/viewport";
 
 import type { IFrame } from "../types/frame.type.ts";
-import type { ISelected } from "../types/selected.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
-import { getBounds } from "@satd/snap";
 import { worldToDevicePixelRect } from "@satd/viewport";
 import { GROUP_ALPHA, HANDLE_SIZE } from "../consts/stage.const.ts";
-import { findHeld } from "../group/unit.helper.ts";
 import { getFrameRect, getResizeFrame } from "../resize/frame.helper.ts";
 import { getHandled } from "../resize/handled.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
@@ -79,27 +76,13 @@ function paintHandles(context: CanvasRenderingContext2D, rect: IRect, handles: R
 
 /**
  * @description
- * Tell what is framed as selected: what is, or what a marquee would select while one is drawn
+ * Tell which TextDraws are framed as selected: the selected ones, or those a marquee would select while one is drawn
  *
  * @param frame - The frame being drawn
- * @returns The TextDraws, and the groups that have one frame
+ * @returns The ids of the TextDraws
  */
-function getFramed(frame: IFrame): ISelected {
-  const marquee = frame.drag?.marquee ?? null;
-
-  return marquee === null ? { selection: frame.selection, selectedGroups: frame.selectedGroups } : { selection: marquee.ids, selectedGroups: marquee.groups };
-}
-
-/**
- * @description
- * Check if two rectangles are the same
- *
- * @param first - A rectangle, in whole device pixels
- * @param second - Another one
- * @returns True if they are, false otherwise
- */
-function isSameRect(first: IRect, second: IRect): boolean {
-  return first.x === second.x && first.y === second.y && first.width === second.width && first.height === second.height;
+function getFramed(frame: IFrame): ReadonlyArray<string> {
+  return frame.drag?.marquee?.ids ?? frame.selection;
 }
 
 /**
@@ -113,10 +96,8 @@ function isSameRect(first: IRect, second: IRect): boolean {
  *   the game fills for that rectangle, so that nothing of what is framed sticks out of the frame however far the view is zoomed in.
  * - The one TextDraw that is selected alone is framed by what its handles resize, and has the handles that change something of it.
  *   It has none while it is locked, and while a drag goes on they are out of the way.
- * - A group that is selected as one has one frame, around all that shows of it, and so has one that is pointed at as one. What is in it has none of its own.
  * - Several that are selected have a quieter frame around them all, which is what catches on things as they are moved,
  *   and the handles that scale them together. What is locked or hidden is not in it: it is not moved with the others.
- *   Where that is the frame of the one group that is selected, it is not drawn over it.
  * - The frame of the one pointed at grows outward, so that it shows around the frame of a selected one. There is none while
  *   a drag goes on, which has its own say of what is under the pointer.
  *
@@ -129,81 +110,38 @@ function isSameRect(first: IRect, second: IRect): boolean {
  */
 export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, camera: ICamera, theme: IStageTheme): void {
   const { document, hidden, layout, mode, ratio, drag } = frame;
-  const { selectedGroups, selection } = getFramed(frame);
+  const framed = getFramed(frame);
   const hovered = drag === null ? frame.hovered : null;
-  const hoveredGroup = drag === null ? frame.hoveredGroup : null;
 
-  if (selection.length === 0 && hovered === null && hoveredGroup === null) {
+  if (framed.length === 0 && hovered === null) {
     return;
   }
 
-  const selected = new Set(selection);
-  const held = findHeld(document, selectedGroups);
-  const pointed = findHeld(document, hoveredGroup === null ? [] : [hoveredGroup]);
+  const selected = new Set(framed);
   const line = getLineWidth(ratio);
   const handled = drag?.marquee == null ? getHandled(document.textdraws, frame, layout) : null;
-  const sole = drag?.marquee != null ? null : selection.length === 1 ? selection[0] : handled?.textdraws.length === 1 ? handled.textdraws[0]?.id : null;
+  const sole = drag?.marquee != null ? null : framed.length === 1 ? framed[0] : handled?.textdraws.length === 1 ? handled.textdraws[0]?.id : null;
   const locate = (rect: IRect): IRect => worldToDevicePixelRect(camera, ratio, getShownRect(rect, mode));
 
   const frames: Array<readonly [rect: IRect, thick: number]> = [];
-  const wholes = new Map<string, Array<IRect>>(selectedGroups.map(id => [id, []]));
-  const shownOfPointed: Array<IRect> = [];
-  const allOfPointed: Array<IRect> = [];
-
-  /**
-   * @description
-   * Add a frame around a rectangle, no thinner than its line
-   *
-   * @param bounds - The rectangle, in world units
-   * @param isPointed - Whether it is what the pointer is over, whose frame grows outward
-   */
-  const add = (bounds: IRect, isPointed: boolean): void => {
-    const rect = locate(bounds);
-    const grown = isPointed ? line : 0;
-
-    frames.push([grow({ ...rect, width: Math.max(rect.width, line), height: Math.max(rect.height, line) }, grown), line + grown]);
-  };
 
   for (const textdraw of document.textdraws) {
-    const { id } = textdraw;
-    const isPointed = id === hovered;
-    const isShown = selected.has(id) && !hidden.has(id);
-    const isOfPointed = pointed.has(id);
+    const isPointed = textdraw.id === hovered;
+    const isShown = selected.has(textdraw.id) && !hidden.has(textdraw.id);
 
-    if (!isPointed && !isShown && !isOfPointed) {
+    if (!isPointed && !isShown) {
       continue;
     }
 
-    const resized = isShown && id === sole ? getResizeFrame(textdraw, layout) : null;
-    const bounds = resized === null ? getTextDrawBounds(textdraw, layout) : getFrameRect(resized);
+    const resized = isShown && textdraw.id === sole ? getResizeFrame(textdraw, layout) : null;
+    const rect = locate(resized === null ? getTextDrawBounds(textdraw, layout) : getFrameRect(resized));
+    const grown = isPointed ? line : 0;
 
-    if (isOfPointed) {
-      (hidden.has(id) ? allOfPointed : shownOfPointed).push(bounds);
-    }
-
-    const holder = held.get(id);
-
-    if (isPointed || (isShown && holder === undefined)) {
-      add(bounds, isPointed);
-    }
-
-    if (isShown && holder !== undefined) {
-      wholes.get(holder)?.push(bounds);
-    }
-  }
-
-  const rects = [...wholes].filter(([id]) => id !== hoveredGroup).flatMap(([, list]) => getBounds(list) ?? []);
-  const over = getBounds(shownOfPointed.length === 0 ? allOfPointed : shownOfPointed);
-
-  rects.forEach(rect => add(rect, false));
-
-  if (over !== null) {
-    add(over, true);
+    frames.push([grow({ ...rect, width: Math.max(rect.width, line), height: Math.max(rect.height, line) }, grown), line + grown]);
   }
 
   const around = handled === null ? null : locate(handled.rect);
-  const isFramed = around !== null && selectedGroups.length === 1 && [...rects, ...over === null ? [] : [over]].some(rect => isSameRect(locate(rect), around));
-  const group = handled !== null && handled.textdraws.length > 1 && !isFramed ? around : null;
+  const group = handled !== null && handled.textdraws.length > 1 ? around : null;
 
   context.fillStyle = theme.casing;
   frames.forEach(([rect]) => strokeFrame(context, grow(rect, line), line));

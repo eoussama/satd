@@ -1,10 +1,10 @@
 import type { ICommand } from "../types/command.type.ts";
 
-import { raiseToTop } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
-import { readUnlocked, readUnlockedPicked } from "../document/locked.helper.ts";
+import { readUnlocked } from "../document/locked.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { bringToFront } from "../layers/reorder.helper.ts";
 
 
 
@@ -22,8 +22,8 @@ export const bringToFrontCommand: ICommand = {
   repeats: false,
   isAvailable: () => readUnlocked().length > 0,
   run: () => {
-    const picked = readUnlockedPicked();
+    const ids = readUnlocked();
 
-    useDocumentStore.getState().change("Bring to front", document => raiseToTop(document, picked));
+    useDocumentStore.getState().change("Bring to front", document => bringToFront(document, ids));
   },
 };

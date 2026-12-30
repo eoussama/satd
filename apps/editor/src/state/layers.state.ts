@@ -5,14 +5,13 @@ import type { ILayersState } from "../core/types/state/layers-state.type.ts";
 
 import { create } from "zustand";
 import { ELayersTab } from "../core/enums/layers-tab.enum.ts";
-import { withMembers } from "../core/utils/set.ts";
 
 
 
 /**
  * @description
  * State management store for the layers panel.
- * It starts on the list of layers, with nothing searched for, every group closed, nothing being renamed and no row to count from.
+ * It starts on the list of layers, with nothing searched for, no TextDraw being renamed and no row to count from.
  */
 export const useLayersStore = create<ILayersState>((set, get) => ({
 
@@ -24,19 +23,19 @@ export const useLayersStore = create<ILayersState>((set, get) => ({
 
   /**
    * @description
-   * The key of the row whose name is a field in the list, or null while none is being renamed
+   * The id of the TextDraw whose name is a field in the list, or null while none is being renamed
    */
   renaming: null,
 
   /**
    * @description
-   * The key of the row a range is stretched from with Shift, or null when there is none
+   * The id of the row a range is stretched from with Shift, or null when there is none
    */
   anchor: null,
 
   /**
    * @description
-   * The key of the row the arrow keys move from, or null when there is none
+   * The id of the row the arrow keys move from, or null when there is none
    */
   active: null,
 
@@ -51,18 +50,6 @@ export const useLayersStore = create<ILayersState>((set, get) => ({
    * What is searched for in the list of each project, by the id of the project
    */
   searches: new Map(),
-
-  /**
-   * @description
-   * The ids of the groups that are open in the list of each project, by the id of the project
-   */
-  opened: new Map(),
-
-  /**
-   * @description
-   * The ids of the groups that were closed while something in them was found
-   */
-  shut: new Set<string>(),
 
   /**
    * @description
@@ -84,13 +71,13 @@ export const useLayersStore = create<ILayersState>((set, get) => ({
 
   /**
    * @description
-   * Turn the name of a TextDraw or of a group into a field in the list, or close the field
+   * Turn the name of a TextDraw into a field in the list, or close the field
    *
-   * @param key - The key of its row, or null when the renaming is over
+   * @param id - The id of the TextDraw to rename, or null when the renaming is over
    */
-  rename(key: TNullable<string>): void {
-    if (key !== get().renaming) {
-      set(key === null ? { renaming: null } : { renaming: key, tab: ELayersTab.LAYERS });
+  rename(id: TNullable<string>): void {
+    if (id !== get().renaming) {
+      set(id === null ? { renaming: null } : { renaming: id, tab: ELayersTab.LAYERS });
     }
   },
 
@@ -107,40 +94,7 @@ export const useLayersStore = create<ILayersState>((set, get) => ({
     if (text !== (searches.get(project) ?? "")) {
       const others = [...searches].filter(([id]) => id !== project);
 
-      set({ searches: new Map(text === "" ? others : [...others, [project, text]]), shut: new Set() });
-    }
-  },
-
-  /**
-   * @description
-   * Open groups in the list of a project, or close them
-   *
-   * @param project - The id of the project
-   * @param groups - The ids of the groups
-   * @param isOpen - Whether they are to be open
-   */
-  setOpen(project: string, groups: ReadonlyArray<string>, isOpen: boolean): void {
-    const { opened } = get();
-    const own = opened.get(project) ?? new Set<string>();
-    const next = withMembers(own, groups, isOpen);
-
-    if (next !== own) {
-      set({ opened: new Map([...opened, [project, next]]) });
-    }
-  },
-
-  /**
-   * @description
-   * Close a group that is open for what is found in it, or open it again
-   *
-   * @param group - The id of the group
-   * @param isShut - Whether it is to be closed
-   */
-  setShut(group: string, isShut: boolean): void {
-    const shut = withMembers(get().shut, [group], isShut);
-
-    if (shut !== get().shut) {
-      set({ shut });
+      set({ searches: new Map(text === "" ? others : [...others, [project, text]]) });
     }
   },
 
@@ -166,8 +120,8 @@ export const useLayersStore = create<ILayersState>((set, get) => ({
    * @description
    * Take the rows the keyboard and Shift count from
    *
-   * @param anchor - The key of the row a range is stretched from, or null
-   * @param active - The key of the row the arrow keys move from, or null
+   * @param anchor - The id of the row a range is stretched from, or null
+   * @param active - The id of the row the arrow keys move from, or null
    * @param roamed - What is selected, when the keyboard went to the active row without picking it
    */
   track(anchor: TNullable<string>, active: TNullable<string>, roamed: TNullable<ReadonlyArray<string>> = null): void {

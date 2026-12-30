@@ -2,7 +2,7 @@ import type { ISheetChange } from "@satd/dsl";
 import type { IDocument, ITextDraw } from "@satd/model";
 
 import { applySheetChanges } from "@satd/dsl";
-import { createDocument, createTextDraw, groupMembers, moveMembers, renameGroup, ungroupMembers } from "@satd/model";
+import { createDocument, createTextDraw } from "@satd/model";
 
 
 
@@ -204,7 +204,7 @@ const SET: ReadonlyArray<Partial<ITextDraw>> = [
 /**
  * @description
  * Draw something that is done to a document on the canvas: values that are set, a TextDraw that is made, deleted, renamed or put elsewhere
- * in the order, a group that is made, taken apart, renamed or gets another TextDraw, or another name for the document
+ * in the order, or another name for the document
  *
  * @param draw - The source of numbers
  * @param document - The document
@@ -218,10 +218,10 @@ export function drawDocument(draw: IDraw, document: IDocument, fresh: string): I
   const added = createTextDraw({ id: fresh, name: draw.pick([fresh, "row", "my new"]), outline: draw.below(2), position: { x: 5, y: 9 } });
 
   if (current === undefined) {
-    return createDocument({ ...document, textdraws: [added] });
+    return createDocument({ name: document.name, textdraws: [added] });
   }
 
-  switch (draw.below(13)) {
+  switch (draw.below(9)) {
     case 0: {
       textdraws.splice(draw.below(textdraws.length + 1), 0, added);
       break;
@@ -244,27 +244,7 @@ export function drawDocument(draw: IDraw, document: IDocument, fresh: string): I
     }
 
     case 4: {
-      return createDocument({ ...document, name: draw.pick(["Shop", "Bank", ""]), textdraws });
-    }
-
-    case 5: {
-      return groupMembers(document, { groups: document.groups.filter(() => draw.below(3) === 0).map(group => group.id), textdraws: textdraws.filter(() => draw.below(2) === 0).map(({ id }) => id) }, { id: fresh, name: draw.pick([fresh, "", "Group 1"]) });
-    }
-
-    case 6: {
-      return ungroupMembers(document, document.groups.filter(() => draw.below(2) === 0).map(group => group.id));
-    }
-
-    case 7: {
-      const group = document.groups[draw.below(document.groups.length)];
-
-      return group === undefined ? document : renameGroup(document, group.id, { id: draw.pick([fresh, group.id]), name: fresh });
-    }
-
-    case 8: {
-      const isInGroup = document.groups.length > 0 && draw.below(2) === 0;
-
-      return moveMembers(document, { groups: [], textdraws: [current.id] }, { scope: current.scope, group: isInGroup ? draw.pick(document.groups).id : null, above: null });
+      return createDocument({ name: draw.pick(["Shop", "Bank", ""]), textdraws });
     }
 
     default: {
@@ -272,5 +252,5 @@ export function drawDocument(draw: IDraw, document: IDocument, fresh: string): I
     }
   }
 
-  return createDocument({ ...document, textdraws });
+  return createDocument({ name: document.name, textdraws });
 }

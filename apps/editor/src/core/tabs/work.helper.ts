@@ -156,7 +156,7 @@ export function takeWork(): ITabWork {
   const work = readWork();
   const { camera, screen, stage } = work.view;
   const { options, placed } = useViewStore.getState();
-  const { selectedGroups, selection, history, hidden, locked } = work.document;
+  const { selection, history, hidden, locked } = work.document;
   const { customs, statuses } = work.customs;
   const { area, settings } = work.exported;
   const { asked, caret, draft, kept: text, note, said, typed } = work.sheet;
@@ -165,7 +165,7 @@ export function takeWork(): ITabWork {
   const { issues, severities } = work.issues;
 
   return {
-    document: { hidden, history, locked, selectedGroups, selection },
+    document: { hidden, history, locked, selection },
     view: { ...work.view, isFitted: !placed || isSameCamera(camera, fitView(getScreenRect(screen), stage, options)) },
     customs: { customs, statuses },
     exported: { area, settings },

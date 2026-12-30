@@ -2,7 +2,6 @@ import type { TNullable } from "@eoussama/core";
 
 import type { TCommandGroup } from "../enums/command-group.enum.ts";
 import type { TCommand } from "../enums/command.enum.ts";
-import type { TShortcutContext } from "../enums/shortcut-context.enum.ts";
 
 
 
@@ -45,13 +44,6 @@ export interface ICommand {
    * such as "mod+shift+z". The first is the one shown for the command. A command can have none.
    */
   readonly shortcuts: ReadonlyArray<string>;
-
-  /**
-   * @description
-   * What has to hold for its shortcuts to run the command. While it does, they run it before any command that has them too and names nothing,
-   * as Enter goes into a group that is selected and edits a TextDraw otherwise. Few commands have one.
-   */
-  readonly context?: TShortcutContext;
 
   /**
    * @description

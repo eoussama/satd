@@ -1,7 +1,6 @@
 import type { IEditorIssue } from "../types/issue.type.ts";
 import type { IMenuItem } from "../types/menu.type.ts";
 
-import { listGroupTextDraws } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
@@ -13,12 +12,10 @@ import { ELayersTab } from "../enums/layers-tab.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { EMenuMark } from "../enums/menu-mark.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
-import { getGroupTitle } from "../group/name.helper.ts";
-import { selectUnits, toGroupUnit } from "../group/unit.helper.ts";
 import { formatSeverity } from "../issues/issue.helper.ts";
 import { pickTextDraw } from "../layers/pick.helper.ts";
-import { getGroupPreview, getLayerPreview } from "../layers/preview.helper.ts";
-import { findRowKey, listLayers } from "../layers/rows.helper.ts";
+import { getLayerPreview } from "../layers/preview.helper.ts";
+import { toLayerOrder, toLayerRows } from "../layers/rows.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { revealRect } from "../view/reveal.helper.ts";
@@ -28,41 +25,18 @@ import { remember } from "./library.helper.ts";
 
 /**
  * @description
- * Bring what is selected into view
- */
-function revealSelection(): void {
-  const { history, selection } = useDocumentStore.getState();
-  const bounds = getSelectionBounds(selection, history.present.state, readScreenLayout());
-
-  if (bounds !== null) {
-    revealRect(bounds);
-  }
-}
-
-/**
- * @description
  * Go to a TextDraw: select it alone, the way a click on it does, and bring it into view
  *
  * @param id - The id of the TextDraw
  */
 function goToTextDraw(id: string): void {
   pickTextDraw(id, { range: false, toggle: false });
-  revealSelection();
-}
 
-/**
- * @description
- * Go to a group: select it as one, the way a click on its row does, and bring it into view
- *
- * @param id - The id of the group
- */
-function goToGroup(id: string): void {
-  const unit = toGroupUnit(id);
-  const key = findRowKey(useDocumentStore.getState().history.present.state, unit);
+  const bounds = getSelectionBounds([id], useDocumentStore.getState().history.present.state, readScreenLayout());
 
-  selectUnits([unit]);
-  useLayersStore.getState().track(key, key);
-  revealSelection();
+  if (bounds !== null) {
+    revealRect(bounds);
+  }
 }
 
 /**
@@ -91,7 +65,7 @@ export const listTextDrawItems: () => ReadonlyArray<IMenuItem> = remember(
     const { textdraws } = useDocumentStore.getState().history.present.state;
     const known = new Map(textdraws.map(textdraw => [textdraw.id, textdraw]));
 
-    return listLayers({ textdraws }).flatMap((id): ReadonlyArray<IMenuItem> => {
+    return toLayerOrder(toLayerRows(textdraws)).flatMap((id): ReadonlyArray<IMenuItem> => {
       const textdraw = known.get(id);
 
       if (textdraw === undefined) {
@@ -112,32 +86,6 @@ export const listTextDrawItems: () => ReadonlyArray<IMenuItem> = remember(
         run: () => goToTextDraw(id),
         said: () => `Selected ${textdraw.name}`,
       }];
-    });
-  },
-);
-
-/**
- * @description
- * List the groups of the document, one before those in it, each to go to. They are found by their names.
- */
-export const listGroupItems: () => ReadonlyArray<IMenuItem> = remember(
-  () => [useDocumentStore.getState().history.present.state],
-  () => {
-    const { state } = useDocumentStore.getState().history.present;
-
-    return state.groups.map((group): IMenuItem => {
-      const title = getGroupTitle(group);
-
-      return {
-        id: `group:${group.id}`,
-        title,
-        group: EMenuGroup.GROUPS,
-        value: getGroupPreview(listGroupTextDraws(state, [group.id]).length),
-        mark: { kind: EMenuMark.GROUP },
-        noted: "list:groups",
-        run: () => goToGroup(group.id),
-        said: () => `Selected ${title}`,
-      };
     });
   },
 );

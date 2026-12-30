@@ -19,7 +19,7 @@ const ROW = 28;
  * @returns The name of the TextDraw of each row
  */
 async function names(page: Page): Promise<Array<string>> {
-  return page.getByRole("treeitem").evaluateAll(rows => rows.map(row => row.querySelector("[data-layer-name]")?.textContent ?? ""));
+  return page.getByRole("option").evaluateAll(rows => rows.map(row => row.querySelector("[data-layer-name]")?.textContent ?? ""));
 }
 
 /**
@@ -32,7 +32,7 @@ async function names(page: Page): Promise<Array<string>> {
  * @returns A promise that settles once the mouse is over the gap, with its button still down
  */
 async function dragTo(page: Page, name: string, gap: number): Promise<void> {
-  const list = (await page.getByRole("tree", { name: "Layers" }).boundingBox())!;
+  const list = (await page.getByRole("listbox", { name: "Layers" }).boundingBox())!;
   const row = (await layer(page, name).boundingBox())!;
 
   await page.mouse.move(row.x + 60, row.y + row.height / 2);
@@ -108,8 +108,8 @@ test.describe("the layers", () => {
     await addTextDraw(page, "Sprite");
 
     expect(await names(page)).toEqual(["TextDraw3", "TextDraw2", "TextDraw1"]);
-    await expect(page.getByRole("tree", { name: "Layers" })).toContainText("Per-player0 / 256");
-    await expect(page.getByRole("tree", { name: "Layers" })).toContainText("Global3 / 2048");
+    await expect(page.getByRole("listbox", { name: "Layers" })).toContainText("Per-player0 / 256");
+    await expect(page.getByRole("listbox", { name: "Layers" })).toContainText("Global3 / 2048");
     await expect(layer(page, "TextDraw3")).toContainText("hud:radardisc");
   });
 
@@ -144,7 +144,7 @@ test.describe("the layers", () => {
 
     expect(await readSelection(page)).toEqual(["B"]);
     expect((await readTextDraws(page)).map(({ position }) => position)).toEqual([{ x: 100, y: 100 }, { x: 199, y: 111 }, { x: 300, y: 100 }]);
-    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
   });
 
   test("move through the list with the arrow keys, and take the shortcuts of the editor", async ({ page }) => {
@@ -197,7 +197,7 @@ test.describe("the layers", () => {
 
     await expect(field).toBeHidden();
     await expect(layer(page, "Speed")).toBeVisible();
-    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
     expect((await readTextDraws(page))[0]!.name).toBe("Speed");
 
     await page.keyboard.press("ControlOrMeta+z");
@@ -287,7 +287,7 @@ test.describe("the layers", () => {
 
     expect(moved).toMatchObject({ name: "TextDraw1", scope: 1 });
     expect(await names(page)).toEqual(["TextDraw1", "TextDraw2"]);
-    await expect(page.getByRole("tree", { name: "Layers" })).toContainText("Per-player1 / 256");
+    await expect(page.getByRole("listbox", { name: "Layers" })).toContainText("Per-player1 / 256");
 
     await page.getByRole("button", { name: "Undo" }).hover();
     await expect(page.getByText(/^Undo Move to per-player/)).toBeVisible();
@@ -323,20 +323,20 @@ test.describe("the layers", () => {
     await addTextDraw(page, "Box");
     await page.evaluate("window.__SATD__.document.getState().change('Scope', document => ({ ...document, textdraws: document.textdraws.map((textdraw, index) => index === 0 ? { ...textdraw, scope: 1 } : textdraw) }))");
 
-    const list = page.getByRole("tree", { name: "Layers" });
+    const list = page.getByRole("listbox", { name: "Layers" });
     const button = list.locator("[data-scope='0'] [data-row-action=hide-scope]");
-    const selected = await list.getByRole("treeitem", { selected: true }).count();
+    const selected = await list.getByRole("option", { selected: true }).count();
 
     await button.click();
 
     await expect(button).toHaveAttribute("data-shown", "true");
-    await expect(list.locator("[role=treeitem][data-hidden]")).toHaveCount(1);
-    await expect(list.getByRole("treeitem", { selected: true })).toHaveCount(selected);
+    await expect(list.locator("[role=option][data-hidden]")).toHaveCount(1);
+    await expect(list.getByRole("option", { selected: true })).toHaveCount(selected);
     await expect(list.locator("[data-scope='1'] [data-row-action=hide-scope]")).not.toHaveAttribute("data-shown");
 
     await button.click();
 
-    await expect(list.locator("[role=treeitem][data-hidden]")).toHaveCount(0);
+    await expect(list.locator("[role=option][data-hidden]")).toHaveCount(0);
   });
 
   test("give a drag up on Escape, and keep what was selected", async ({ page }) => {
@@ -481,7 +481,7 @@ test.describe("the layers", () => {
     await fill(page);
 
     // The list lies in what scrolls it.
-    const list = page.getByRole("tree", { name: "Layers" }).locator("..");
+    const list = page.getByRole("listbox", { name: "Layers" }).locator("..");
     const box = (await list.boundingBox())!;
     const row = (await layer(page, "T2303").boundingBox())!;
 
@@ -513,12 +513,12 @@ test.describe("the layers", () => {
   test("stay instant with as many TextDraws as a server holds, of which only the rows in view are rendered", async ({ page }) => {
     await fill(page);
 
-    const list = page.getByRole("tree", { name: "Layers" });
+    const list = page.getByRole("listbox", { name: "Layers" });
 
     await expect(page.getByRole("status")).toHaveText("2304 TextDraws");
     await expect(list).toContainText("Per-player256 / 256");
     await expect(layer(page, "T2303")).toBeVisible();
-    expect(await page.getByRole("treeitem").count()).toBeLessThan(60);
+    expect(await page.getByRole("option").count()).toBeLessThan(60);
 
     // The whole list is scrolled through, and each place shows its rows within a frame or two.
     const started = Date.now();
@@ -528,7 +528,7 @@ test.describe("the layers", () => {
         element.scrollTop = value;
       }, top);
       await waitForDrawing(page);
-      expect(await page.getByRole("treeitem").count()).toBeGreaterThan(10);
+      expect(await page.getByRole("option").count()).toBeGreaterThan(10);
     }
 
     await expect(layer(page, "T0")).toBeVisible();

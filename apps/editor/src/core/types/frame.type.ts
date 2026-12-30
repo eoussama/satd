@@ -133,21 +133,9 @@ export interface IFrame extends IContentFrame {
 
   /**
    * @description
-   * The ids of the groups that are selected as one, each of which has one frame around all that shows of it
-   */
-  readonly selectedGroups: ReadonlyArray<string>;
-
-  /**
-   * @description
    * The id of the TextDraw the pointer is over, on the canvas or in the list of layers, or null while it is over none
    */
   readonly hovered: TNullable<string>;
-
-  /**
-   * @description
-   * The id of the group the pointer is over as one, or null while it is over none
-   */
-  readonly hoveredGroup: TNullable<string>;
 
   /**
    * @description

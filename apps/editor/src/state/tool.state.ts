@@ -50,15 +50,9 @@ export const useToolStore = create<IToolState>((set, get) => ({
 
   /**
    * @description
-   * The TextDraw or the group the last click reached under another one, or null when it reached none
+   * The id of the TextDraw the last click reached under another one, or null when it reached none
    */
   reached: null,
-
-  /**
-   * @description
-   * Whether a press takes the TextDraw itself, whatever group it is in
-   */
-  isDeep: false,
 
   /**
    * @description
@@ -123,23 +117,11 @@ export const useToolStore = create<IToolState>((set, get) => ({
    * @description
    * Take what the last click reached under another TextDraw
    *
-   * @param reached - The TextDraw or the group it reached, or null when it reached none
+   * @param reached - The id of the TextDraw it reached, or null when it reached none
    */
   reach(reached: TNullable<string>): void {
     if (reached !== get().reached) {
       set({ reached });
-    }
-  },
-
-  /**
-   * @description
-   * Take whether a press takes the TextDraw itself, whatever group it is in
-   *
-   * @param isDeep - Whether Control or Command is held
-   */
-  setDeep(isDeep: boolean): void {
-    if (isDeep !== get().isDeep) {
-      set({ isDeep });
     }
   },
 

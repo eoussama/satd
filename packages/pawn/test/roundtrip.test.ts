@@ -316,7 +316,7 @@ describe("the round trip", () => {
     const styles = Object.values(EPawnTarget).flatMap(target => Object.values(EColorStyle).flatMap(colorStyle => Object.values(EAccentStyle).flatMap(accents => Object.values(ELineEnding).map(lineEnding => ({ target, colorStyle, accents, lineEnding })))));
 
     it("should be a design the game takes as it is", () => {
-      expect(validateDocument({ version: 1, name: "Design", textdraws: design, groups: [] })).toEqual([]);
+      expect(validateDocument({ version: 1, name: "Design", textdraws: design })).toEqual([]);
     });
 
     it("should hold the floats of the design as the model does, which is as the code it writes passes them", () => {

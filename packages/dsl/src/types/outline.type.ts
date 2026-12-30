@@ -116,12 +116,6 @@ export interface ISheetGroup extends ISheetRange {
 
   /**
    * @description
-   * The id of the group of the document it is, or null when no TextDraw stands in it: the document has no such group
-   */
-  readonly id: TNullable<string>;
-
-  /**
-   * @description
    * The name it is given, or null when it is given none
    */
   readonly name: TNullable<string>;
@@ -158,7 +152,7 @@ export interface ISheetGroup extends ISheetRange {
 
   /**
    * @description
-   * Its declarations, in the order they are written: its id, its origin and what its rules share
+   * Its declarations, in the order they are written: its origin and what its rules share
    */
   readonly declarations: ReadonlyArray<ISheetDeclaration>;
 

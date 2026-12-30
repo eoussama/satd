@@ -97,34 +97,9 @@ interface IFrame {
 
 /**
  * @description
- * An id that a block writes
- */
-interface IClaim {
-
-  /**
-   * @description
-   * The id
-   */
-  readonly id: string;
-
-  /**
-   * @description
-   * The value it is written as
-   */
-  readonly value: ISheetWrittenValue;
-}
-
-/**
- * @description
  * A group of the outline while the rules in it are still being read
  */
-interface IOpenGroup extends Omit<ISheetGroup, "id"> {
-
-  /**
-   * @description
-   * The id it writes, with where that stands, or null when it writes none that can be read
-   */
-  readonly claim: TNullable<IClaim>;
+interface IOpenGroup extends ISheetGroup {
 
   /**
    * @description
@@ -486,7 +461,7 @@ function coerce(state: IState, value: ISheetWrittenValue, operand: IOperand, spe
  *
  * @param state - The reading
  * @param statements - The declarations, in the order they are written
- * @param isGroup - Whether the block is a group, which takes an origin and no position
+ * @param isGroup - Whether the block is a group, which takes an origin and no position, and no id
  * @returns What the declarations give, and each of them as the outline holds it
  */
 function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclarationStatement>, isGroup: boolean): readonly [written: TWritten, declarations: Array<ISheetDeclaration>] {
@@ -507,7 +482,7 @@ function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclara
     else if (isGroup ? !spec.group : !spec.rule) {
       const where = spec.name === ESheetProperty.ORIGIN
         ? "Only a group has an origin. A rule says where it is with position."
-        : `A group has no ${spec.name}. Its origin says where it is.`;
+        : `A group has no ${spec.name}. ${spec.name === ESheetProperty.POSITION ? "Its origin says where it is." : "An id belongs to one TextDraw."}`;
 
       report(state, ESheetProblemCode.MISPLACED_PROPERTY, where, word);
     }
@@ -628,32 +603,6 @@ function findWritten(own: TWritten, frames: ReadonlyArray<IFrame>, property: TSh
 
 /**
  * @description
- * Find the id a block writes: the last one that could be read
- *
- * @param statements - The declarations of the block, in the order they are written
- * @param declarations - The same declarations as the outline holds them
- * @returns The id and where it is written, or null when the block writes none
- */
-function findClaim(statements: ReadonlyArray<ISheetDeclarationStatement>, declarations: ReadonlyArray<ISheetDeclaration>): TNullable<IClaim> {
-  const place = declarations.findLastIndex(declaration => declaration.property === ESheetProperty.ID && isDefined(declaration.values[0]?.value));
-  const [value, id] = [statements[place]?.values[0], declarations[place]?.values[0]?.value];
-
-  return isDefined(value) && isDefined(id) ? { id: String(id), value } : null;
-}
-
-/**
- * @description
- * Give the declarations of a block whose id was refused as the outline holds them then: an id that was taken set nothing
- *
- * @param declarations - The declarations
- * @returns The same declarations, with no value in those of the id
- */
-function withoutClaim(declarations: ReadonlyArray<ISheetDeclaration>): Array<ISheetDeclaration> {
-  return declarations.map(declaration => declaration.property === ESheetProperty.ID ? { ...declaration, values: declaration.values.map(value => ({ ...value, value: null })) } : declaration);
-}
-
-/**
- * @description
  * Make the TextDraw of a rule, and add it to the document and to the outline.
  * Each property comes from the rule itself, else from the nearest group around it that has it, else from the defaults.
  * The offset of the groups is added to its places, and its id is the one it writes, when no TextDraw above
@@ -690,12 +639,14 @@ function readRule(state: IState, statement: ISheetRuleStatement, frames: Readonl
   // The id a rule writes is its id when no TextDraw above has it. Otherwise its name gives it one, as it does
   // for a rule that writes none.
   const index = state.textdraws.length;
-  const claim = findClaim(statement.declarations, declarations);
-  const isTaken = claim !== null && state.taken.has(claim.id);
-  const id = claim !== null && !isTaken ? claim.id : toDerivedId(statement.name, state.taken, state.cursors);
+  const place = declarations.findLastIndex(declaration => declaration.property === ESheetProperty.ID && isDefined(declaration.values[0]?.value));
+  const anchor = statement.declarations[place]?.values[0];
+  const written = declarations[place]?.values[0]?.value;
+  const isTaken = isDefined(written) && state.taken.has(String(written));
+  const id = isDefined(written) && !isTaken ? String(written) : toDerivedId(statement.name, state.taken, state.cursors);
 
-  if (claim !== null && isTaken) {
-    report(state, ESheetProblemCode.DUPLICATE_ID, `A TextDraw above has the id "${claim.id}". This one took the id its name gives, "${id}".`, claim.value.tokens[0], claim.value.end);
+  if (isTaken && isDefined(anchor)) {
+    report(state, ESheetProblemCode.DUPLICATE_ID, `A TextDraw above has the id "${written}". This one took the id its name gives, "${id}".`, anchor.tokens[0], anchor.end);
   }
 
   state.taken.add(id);
@@ -708,7 +659,8 @@ function readRule(state: IState, statement: ISheetRuleStatement, frames: Readonl
     closed: statement.closed,
     group: frames.at(-1)?.index ?? null,
     offset,
-    declarations: isTaken ? withoutClaim(declarations) : declarations,
+    // An id that was taken set nothing, and the outline says so of every declaration that wrote one.
+    declarations: declarations.map(declaration => declaration.property === ESheetProperty.ID && isTaken ? { ...declaration, values: declaration.values.map(value => ({ ...value, value: null })) } : declaration),
     start: statement.start,
     end: statement.end,
   });
@@ -729,14 +681,12 @@ function readRule(state: IState, statement: ISheetRuleStatement, frames: Readonl
  */
 function readGroup(state: IState, statement: ISheetGroupStatement, frames: ReadonlyArray<IFrame>): void {
   const members = statement.statements;
-  const statements = members.filter((member): member is ISheetDeclarationStatement => member.kind === ESheetStatementKind.DECLARATION);
-  const [written, declarations] = readDeclarations(state, statements, true);
+  const [written, declarations] = readDeclarations(state, members.filter((member): member is ISheetDeclarationStatement => member.kind === ESheetStatementKind.DECLARATION), true);
   const [x, y] = written.get(ESheetProperty.ORIGIN) ?? [];
   const origin = { x: Number(x ?? 0), y: Number(y ?? 0) };
   const index = state.groups.length;
 
   state.groups.push({
-    claim: findClaim(statements, declarations),
     name: statement.name,
     head: statement.head,
     open: statement.open.start,
@@ -773,36 +723,6 @@ function readBlocks(state: IState, statements: ReadonlyArray<TSheetStatement | I
 
 /**
  * @description
- * Give each group its id: the one it writes, when no group above has it, or else the one its name gives, as a TextDraw gets its own.
- * A group no TextDraw stands in is none of the document, and takes no id from another.
- *
- * @param state - The reading, with every group in it
- * @returns The groups as the outline holds them
- */
-function identifyGroups(state: IState): Array<ISheetGroup> {
-  const taken = new Set<string>();
-  const cursors = new Map<string, number>();
-
-  return state.groups.map(({ claim, ...group }) => {
-    if (group.rules.length === 0) {
-      return { ...group, id: null };
-    }
-
-    const isTaken = claim !== null && taken.has(claim.id);
-    const id = claim !== null && !isTaken ? claim.id : toDerivedId(group.name ?? "", taken, cursors);
-
-    if (claim !== null && isTaken) {
-      report(state, ESheetProblemCode.DUPLICATE_ID, `A group above has the id "${claim.id}". This one took the id its name gives, "${id}".`, claim.value.tokens[0], claim.value.end);
-    }
-
-    taken.add(id);
-
-    return { ...group, id, declarations: isTaken ? withoutClaim(group.declarations) : group.declarations };
-  });
-}
-
-/**
- * @description
  * Read a sheet: the document it describes, what is wrong with its text, and where everything in it stands.
  * It never throws, whatever the text is, and always gives a document the model accepts. A typo costs the least
  * it can: one value, else one line. A rule always makes its TextDraw, so a typo never changes how many there are,
@@ -822,18 +742,9 @@ export function parseSheet(source: string): ISheet {
 
   readBlocks(state, statements, []);
 
-  const groups = identifyGroups(state);
-  const toGroupId = (index: TNullable<number>): TNullable<string> => groups[index ?? -1]?.id ?? null;
-
-  const textdraws = state.textdraws.map((textdraw, index) => {
-    const group = toGroupId(state.rules[index]?.group ?? null);
-
-    return group === null ? textdraw : { ...textdraw, group };
-  });
-
   return {
-    document: createDocument({ name, textdraws, groups: groups.flatMap(({ id, name: called, parent }) => id === null ? [] : [{ id, name: called ?? "", group: toGroupId(parent) }]) }),
+    document: createDocument({ name, textdraws: state.textdraws }),
     problems: sortSheetProblems(state.problems),
-    outline: { rules: state.rules, groups, definitions, name: title },
+    outline: { rules: state.rules, groups: state.groups, definitions, name: title },
   };
 }

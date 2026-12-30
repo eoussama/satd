@@ -8,7 +8,7 @@ import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
 import { formatSeverity } from "../../../core/issues/issue.helper.ts";
 import { describeLayer, getLayerPreview } from "../../../core/layers/preview.helper.ts";
-import { getRowIndent, toLayerRowId } from "../../../core/layers/rows.helper.ts";
+import { toLayerRowId } from "../../../core/layers/rows.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { useModelName } from "../../../hooks/model-name.hook.ts";
@@ -27,9 +27,7 @@ import LayerAction from "../layer-action/LayerAction.tsx";
  * The row of a TextDraw in the list of layers: the icon of its kind, its name, what it shows, a mark when the game
  * would refuse or distort something of it, one when players can click it, and the marks that lock it and hide it in the editor.
  * Its name to a screen reader says all of that.
- * It is indented by the groups it is in.
- * It is lit while the TextDraw is selected, with a line at its left, and while the pointer is over it, here or on the canvas,
- * and faintly while a group around it is selected as one.
+ * It is lit while the TextDraw is selected, with a line at its left, and while the pointer is over it, here or on the canvas.
  * A hidden TextDraw is written fainter. While it is renamed the list has a field where its name stands.
  * The name has the room it needs first, and what it shows has the rest. One that is cut is whole in its tooltip.
  * The row listens to nothing itself but its marks: the list picks, drags and renames by where the pointer is.
@@ -40,7 +38,7 @@ import LayerAction from "../layer-action/LayerAction.tsx";
  * @returns The rendered row
  */
 function LayerRow(props: ILayerRowProps): JSX.Element {
-  const { textdraw, top, depth, position, count, selected, within, active, severity, renaming, dragged } = props;
+  const { textdraw, top, position, count, selected, active, severity, renaming, dragged } = props;
   const { id, name } = textdraw;
   const hidden = useDocumentStore(state => state.hidden.has(id));
   const locked = useDocumentStore(state => state.locked.has(id));
@@ -63,26 +61,24 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
   return (
     <div
       id={toLayerRowId(id)}
-      role="treeitem"
+      role="option"
       aria-label={describeLayer(textdraw, { hidden, locked, severity })}
       aria-selected={selected}
-      aria-level={depth + 1}
       aria-setsize={count}
       aria-posinset={position}
       data-layer={id}
-      data-row={id}
       data-active={active || undefined}
       data-hovered={hovered || undefined}
       data-hidden={hidden || undefined}
       data-locked={locked || undefined}
       className={cn(
-        "absolute inset-x-0 flex h-7 items-center gap-1.5 pr-1 text-xs outline-none",
+        "absolute inset-x-0 flex h-7 items-center gap-1.5 pr-1 pl-7.5 text-xs outline-none",
         "group-focus-visible/list:data-active:[outline:2px_solid_var(--ring)] group-focus-visible/list:data-active:-outline-offset-2",
-        selected ? "bg-selected shadow-[inset_2px_0_0_var(--primary)]" : hovered ? "bg-muted" : within && "bg-selected/50",
+        selected ? "bg-selected shadow-[inset_2px_0_0_var(--primary)]" : hovered && "bg-muted",
         selected && hovered && "bg-accent",
         dragged && "opacity-50",
       )}
-      style={{ top, paddingLeft: getRowIndent(depth) }}
+      style={{ top }}
     >
       <KindIcon kind={getTextDrawKind(textdraw)} className="size-3.5 shrink-0" />
 

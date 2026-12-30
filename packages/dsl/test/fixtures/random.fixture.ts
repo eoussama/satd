@@ -1,7 +1,7 @@
-import type { IDocument, IPicked, ITextDraw } from "@satd/model";
+import type { IDocument, ITextDraw } from "@satd/model";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { createDocument, createTextDraw, EAlignment, EFont, EScope, groupMembers } from "@satd/model";
+import { createDocument, createTextDraw, EAlignment, EFont, EScope } from "@satd/model";
 
 
 
@@ -134,25 +134,7 @@ export function randomTextDraw(random: IRandom, id: string): ITextDraw {
 
 /**
  * @description
- * Pick some of what stands in a document: groups, and TextDraws of any group
- *
- * @param random - The source of numbers
- * @param document - The document
- * @returns What is picked, at least one TextDraw when there is any
- */
-export function randomPicked(random: IRandom, document: IDocument): IPicked {
-  const { groups, textdraws } = document;
-  const [first, chance] = [textdraws[random.below(textdraws.length)], random.pick([0.1, 0.4, 0.8])];
-
-  return {
-    groups: groups.filter(() => random.chance(chance / 2)).map(group => group.id),
-    textdraws: textdraws.filter(textdraw => textdraw === first || random.chance(chance)).map(textdraw => textdraw.id),
-  };
-}
-
-/**
- * @description
- * Draw a document the model accepts: up to seven TextDraws, each under an id no other has, some of them held in groups and those in others
+ * Draw a document the model accepts: up to seven TextDraws, each under an id no other has
  *
  * @param random - The source of numbers
  * @returns The document
@@ -171,17 +153,7 @@ export function randomDocument(random: IRandom): IDocument {
     return randomTextDraw(random, id);
   });
 
-  let document = createDocument({ name: random.chance(0.5) ? "" : randomText(random), textdraws });
-
-  for (let count = random.below(4); count > 0; count--) {
-    const id = random.pick([...NAMES, "Group 1", randomText(random)]);
-
-    if (document.groups.every(group => group.id !== id)) {
-      document = groupMembers(document, randomPicked(random, document), { id, name: random.chance(0.6) ? id : random.pick(NAMES) });
-    }
-  }
-
-  return document;
+  return createDocument({ name: random.chance(0.5) ? "" : randomText(random), textdraws });
 }
 
 /**
@@ -287,20 +259,13 @@ function randomGroup(random: IRandom, indent: string, ending: string, isBroken: 
     "color: $gold",
     "outline: 1",
     "scope: player",
-    ...random.chance(0.1) ? ["id: \"g1\""] : [],
   ]));
-  const note = random.chance(0.2) ? [`${indent}  // in ${depth}`] : [];
   const members = Array.from({ length: random.below(4) }, () =>
     depth < 2 && random.chance(0.25) ? randomGroup(random, `${indent}  `, ending, isBroken, depth + 1) : randomRule(random, `${indent}  `, ending, isBroken));
   const name = random.chance(0.6) ? ` ${random.pick(["panel", "menu", "\"my group\""])}` : "";
-
-  if (depth === 0 && random.chance(0.1)) {
-    return `@group${name} { ${random.pick(["origin: 10 20; ", "", "color: red; "])}row { position: 1 2; } ${random.chance(0.5) ? "/* here */ last { } " : ""}}${random.chance(0.3) ? " title { }" : ""}`;
-  }
-
   const close = isBroken && random.chance(0.1) ? [] : [`${indent}}`];
 
-  return [`${indent}@group${name} {`, ...shared.map(declaration => `${indent}  ${declaration};`), ...note, ...(members.length > 0 ? [""] : []), members.join(`${ending}${ending}`), ...close].join(ending);
+  return [`${indent}@group${name} {`, ...shared.map(declaration => `${indent}  ${declaration};`), ...(members.length > 0 ? [""] : []), members.join(`${ending}${ending}`), ...close].join(ending);
 }
 
 /**
@@ -322,10 +287,6 @@ export function randomSheet(random: IRandom, isBroken: boolean = false): string 
   }
 
   for (let count = random.below(5); count > 0; count--) {
-    if (random.chance(0.1)) {
-      blocks.push(`$more${count}: ${count}; // more ${count}`);
-    }
-
     blocks.push(random.chance(0.35) ? randomGroup(random, "", ending, isBroken, 0) : randomRule(random, "", ending, isBroken));
   }
 
