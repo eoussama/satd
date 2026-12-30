@@ -204,7 +204,7 @@ test.describe("the export to Pawn", () => {
   });
 
   test("gives the focus back to what had it, after another dialog took its place too", async ({ page }) => {
-    const layers = page.getByRole("listbox", { name: "Layers" });
+    const layers = page.getByRole("tree", { name: "Layers" });
 
     await layers.focus();
     await page.keyboard.press("ControlOrMeta+e");

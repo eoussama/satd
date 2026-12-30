@@ -542,7 +542,7 @@
   }
 
   /* The frame of the focus lies inside these, on that color */
-  [role="option"][aria-selected="true"],
+  :is([role="option"], [role="treeitem"])[aria-selected="true"],
   [data-highlighted] {
     --ring: HighlightText;
   }

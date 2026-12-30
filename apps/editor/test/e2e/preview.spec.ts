@@ -384,7 +384,7 @@ test.describe("the preview", () => {
     await page.keyboard.type("Trade");
     await goBack();
     expect(await names()).toContain("Trade");
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
 
     await pickFromMenu(page, "Rename project");
     await page.keyboard.type("Shop");

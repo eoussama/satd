@@ -25,7 +25,7 @@ const SAYS_ITS_VALUE = "input, textarea, [contenteditable='true'], [role='slider
  * @description
  * What says by itself what is selected
  */
-const SAYS_ITS_SELECTION = "[role='listbox']";
+const SAYS_ITS_SELECTION = "[role='listbox'], [role='tree']";
 
 /**
  * @description

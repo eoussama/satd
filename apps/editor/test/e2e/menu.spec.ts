@@ -227,7 +227,7 @@ test.describe("the command menu", () => {
       await addTextDraw(page, "Box");
       await page.getByRole("tab", { name: "Layers" }).click();
       await page.keyboard.press("Tab");
-      await page.getByRole("listbox", { name: "Layers" }).focus();
+      await page.getByRole("tree", { name: "Layers" }).focus();
       await command(page, "delete", /^Delete, Edit/);
       await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
     });
