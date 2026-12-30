@@ -10,6 +10,7 @@ import { useIssues } from "../../../hooks/issues.hook.ts";
 import { useKeptFocus } from "../../../hooks/kept-focus.hook.ts";
 import { useLook } from "../../../hooks/look.hook.ts";
 import { usePanelRoom } from "../../../hooks/panel-room.hook.ts";
+import { usePrefabs } from "../../../hooks/prefabs.hook.ts";
 import { usePreviews } from "../../../hooks/previews.hook.ts";
 import { useProject } from "../../../hooks/project.hook.ts";
 import { useShortcuts } from "../../../hooks/shortcuts.hook.ts";
@@ -69,6 +70,7 @@ function App(): JSX.Element {
   useText();
   useProject();
   useWindows();
+  usePrefabs();
   useApp();
   useToasts();
   useAnnouncements();

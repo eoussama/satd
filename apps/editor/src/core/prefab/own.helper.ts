@@ -1,5 +1,6 @@
 import type { IDocument } from "@satd/model";
-import type { IPrefab } from "@satd/prefab";
+
+import type { IKnownPrefab } from "../types/prefab.type.ts";
 
 import { canHold, dropCopies, isCopy, trackCopies } from "@satd/prefab";
 import { usePrefabStore } from "../../state/prefab.state.ts";
@@ -11,7 +12,7 @@ import { useProjectStore } from "../../state/project.state.ts";
  * @description
  * The prefabs of the store by their ids, by the list they were found in: every change of a document asks for them
  */
-const known = new WeakMap<ReadonlyArray<IPrefab>, ReadonlyMap<string, IPrefab>>();
+const known = new WeakMap<ReadonlyArray<IKnownPrefab>, ReadonlyMap<string, IKnownPrefab>>();
 
 /**
  * @description
@@ -19,7 +20,7 @@ const known = new WeakMap<ReadonlyArray<IPrefab>, ReadonlyMap<string, IPrefab>>(
  *
  * @returns The prefabs
  */
-export function readPrefabs(): ReadonlyMap<string, IPrefab> {
+export function readPrefabs(): ReadonlyMap<string, IKnownPrefab> {
   const { prefabs } = usePrefabStore.getState();
   const found = known.get(prefabs) ?? new Map(prefabs.map(prefab => [prefab.id, prefab]));
 
