@@ -76,7 +76,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
       </button>
 
       {isRenaming && (
-        <div className="absolute inset-x-1 bottom-5 z-10">
+        <div className="absolute right-8 bottom-5 left-1">
           <PrefabName
             id={id}
             name={name}
