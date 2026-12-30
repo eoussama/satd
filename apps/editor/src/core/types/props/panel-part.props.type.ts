@@ -35,6 +35,12 @@ export interface IPanelPartProps {
 
   /**
    * @description
+   * The line between it and the part over it, by which the two share the panel
+   */
+  line?: ReactNode;
+
+  /**
+   * @description
    * The edge of the panel, by which that is resized
    */
   edge?: ReactNode;
