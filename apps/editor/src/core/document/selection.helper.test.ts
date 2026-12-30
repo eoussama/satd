@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { layOut } from "../../test/layout.ts";
 import { addSprite } from "../../test/pointer.ts";
-import { getSelectedTextDraws, getSelectionBounds, isSameSelection, repairSelection } from "./selection.helper.ts";
+import { getSelectedTextDraws, getSelectionBounds, isSameSelection, listWholeGroups, repairSelection } from "./selection.helper.ts";
 
 
 
@@ -13,30 +13,75 @@ const document = createDocument({
   textdraws: ["a", "b", "c"].map(id => createTextDraw({ id, name: id.toUpperCase() })),
 });
 
+/**
+ * @description
+ * A document with a group in a group: "a", then "b" and "c" in the outer one, of which "c" is in the inner one, then "d"
+ */
+const grouped = createDocument({
+  name: "Untitled",
+  textdraws: [["a", null], ["b", "outer"], ["c", "inner"], ["d", null]].map(([id, group]) => createTextDraw({ id: String(id), name: String(id), group: group ?? null })),
+  groups: [{ id: "outer", name: "Outer", group: null }, { id: "inner", name: "Inner", group: "outer" }],
+});
+
 describe("a selection", () => {
   describe("repairing", () => {
+    /**
+     * @description
+     * Repair a selection without groups
+     *
+     * @param selection - The ids of the TextDraws
+     * @param of - The document they are of
+     * @returns The ids that are left
+     */
+    const repair = (selection: ReadonlyArray<string>, of = document): ReadonlyArray<string> => repairSelection({ selection, selectedGroups: [] }, of).selection;
+
     it("should be the same list when the document has every TextDraw of it", () => {
       const selection = ["c", "a"];
 
-      expect(repairSelection(selection, document)).toBe(selection);
+      expect(repair(selection)).toBe(selection);
     });
 
     it("should leave out the TextDraws the document does not have, and keep the order of the others", () => {
-      expect(repairSelection(["c", "z", "a", "y"], document)).toEqual(["c", "a"]);
+      expect(repair(["c", "z", "a", "y"])).toEqual(["c", "a"]);
     });
 
     it("should leave out an id that is there a second time", () => {
-      expect(repairSelection(["b", "a", "b"], document)).toEqual(["b", "a"]);
+      expect(repair(["b", "a", "b"])).toEqual(["b", "a"]);
     });
 
     it("should be empty when the document has no TextDraws", () => {
-      expect(repairSelection(["a"], createDocument({ name: "Untitled" }))).toEqual([]);
+      expect(repair(["a"], createDocument({ name: "Untitled" }))).toEqual([]);
     });
 
     it("should keep an empty selection as it is", () => {
       const selection: Array<string> = [];
 
-      expect(repairSelection(selection, document)).toBe(selection);
+      expect(repair(selection)).toBe(selection);
+    });
+
+    it("should select all that is in a group with it", () => {
+      expect(repairSelection({ selection: ["d"], selectedGroups: ["outer"] }, grouped)).toEqual({ selection: ["d", "b", "c"], selectedGroups: ["outer"] });
+    });
+
+    it("should leave out a group the document does not have, and one that is in another that is selected", () => {
+      expect(repairSelection({ selection: ["a"], selectedGroups: ["gone"] }, grouped)).toEqual({ selection: ["a"], selectedGroups: [] });
+      expect(repairSelection({ selection: ["b", "c"], selectedGroups: ["inner", "outer", "outer"] }, grouped)).toEqual({ selection: ["b", "c"], selectedGroups: ["outer"] });
+    });
+
+    it("should be the same lists when nothing of them is another", () => {
+      const selected = { selection: ["c", "b"], selectedGroups: ["outer"] };
+      const repaired = repairSelection(selected, grouped);
+
+      expect(repaired.selection).toBe(selected.selection);
+      expect(repaired.selectedGroups).toBe(selected.selectedGroups);
+    });
+  });
+
+  describe("its groups", () => {
+    it("should stay as one as long as all that is in them is selected", () => {
+      expect(listWholeGroups(grouped, ["outer"], ["c", "b", "a"])).toEqual(["outer"]);
+      expect(listWholeGroups(grouped, ["outer"], ["b"])).toEqual([]);
+      expect(listWholeGroups(grouped, ["inner"], ["c"])).toEqual(["inner"]);
     });
   });
 

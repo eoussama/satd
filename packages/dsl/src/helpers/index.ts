@@ -1,4 +1,5 @@
 export * from "./arithmetic.helper.ts";
+export * from "./arrange.helper.ts";
 export * from "./block.helper.ts";
 export * from "./change.helper.ts";
 export * from "./color.helper.ts";
@@ -14,6 +15,7 @@ export * from "./outline.helper.ts";
 export * from "./place.helper.ts";
 export * from "./print.helper.ts";
 export * from "./problem.helper.ts";
+export * from "./rising.helper.ts";
 export * from "./sheet.helper.ts";
 export * from "./statement.helper.ts";
 export * from "./text.helper.ts";
