@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import { addTextDraw, layer, property, readSteps, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
 import { menuRow } from "./helpers/menu.helper.ts";
-import { closeSettings, openSettings, toast } from "./helpers/project.helper.ts";
+import { closeSettings, openSettings } from "./helpers/project.helper.ts";
 
 
 
@@ -554,11 +554,13 @@ test.describe("the properties", () => {
     await layer(page, "Clock").click();
 
     const even = page.getByRole("complementary", { name: "Properties" }).getByRole("switch", { name: "Even letter widths" });
+    // The message of the copy before may still show, so what was copied is waited for and not the message.
     const code = async (): Promise<string> => {
+      await page.evaluate("navigator.clipboard.writeText('')");
       await page.keyboard.press("ControlOrMeta+k");
       await page.keyboard.type("copy as pawn");
       await page.keyboard.press("Enter");
-      await expect(toast(page, /^Copied the code/).last()).toBeVisible();
+      await expect.poll(() => page.evaluate<string>("navigator.clipboard.readText()")).not.toBe("");
 
       return page.evaluate<string>("navigator.clipboard.readText()");
     };
