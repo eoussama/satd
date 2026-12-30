@@ -1,0 +1,71 @@
+import type { IDocument } from "@satd/model";
+
+import type { TCopyChanged } from "../../src/index.ts";
+
+import { moveTextDraw, toMembers, withMembers } from "@satd/model";
+import { describe, expect, it } from "vitest";
+
+import { ECopyChange, listChanges, putBack, trackCopies } from "../../src/index.ts";
+import { BUTTON, draw, edit, nameIn, put, tell } from "../fixtures/prefab.fixture.ts";
+
+
+
+const SCREEN = put(draw({ id: "a", name: "a" }), BUTTON, { x: 10, y: 5 });
+
+/**
+ * @description
+ * Change the copy of the screen in every way there is
+ *
+ * @returns The screen
+ */
+function changeAll(): IDocument {
+  const own = trackCopies(SCREEN, edit(edit(SCREEN, "label", { text: "Buy", color: 5 }), "back", { color: 5 }));
+  const moved = trackCopies(own, { ...own, textdraws: own.textdraws.map(textdraw => textdraw.id === "back" ? moveTextDraw(textdraw, { x: 3, y: 0 }) : textdraw) });
+  const without = trackCopies(moved, withMembers(moved, toMembers({ ...moved, textdraws: moved.textdraws.filter(({ id }) => id !== "icon") })));
+  const [a, back, label] = without.textdraws;
+  const arranged = trackCopies(without, { ...without, textdraws: [a!, label!, back!] });
+
+  return { ...arranged, groups: arranged.groups.map(group => group.copy === undefined ? group : { ...group, copy: { ...group.copy, scale: { x: 2, y: 2 } } }) };
+}
+
+describe("what was changed on a copy", () => {
+  it("should be listed: of its parts first, then what was taken out, then of all of it", () => {
+    expect(listChanges(changeAll(), "Button")).toEqual([
+      { kind: ECopyChange.FIELD, part: "label", field: "text" },
+      { kind: ECopyChange.FIELD, part: "label", field: "color" },
+      { kind: ECopyChange.FIELD, part: "back", field: "position" },
+      { kind: ECopyChange.FIELD, part: "back", field: "color" },
+      { kind: ECopyChange.WITHOUT, part: "icon" },
+      { kind: ECopyChange.ORDER },
+      { kind: ECopyChange.SIZE },
+    ]);
+    expect(listChanges(SCREEN, "Button")).toEqual([]);
+    expect(listChanges(SCREEN, "gone")).toEqual([]);
+  });
+
+  it("should be put back one by one, and leave the others", () => {
+    const back = (changes: ReadonlyArray<TCopyChanged>): ReadonlyArray<TCopyChanged> => listChanges(trackCopies(changeAll(), putBack(changeAll(), "Button", BUTTON, nameIn(changeAll()), changes)), "Button");
+
+    for (const change of listChanges(changeAll(), "Button")) {
+      expect(back([change])).toEqual(listChanges(changeAll(), "Button").filter(other => JSON.stringify(other) !== JSON.stringify(change)).toSorted((first, second) => change.kind === ECopyChange.ORDER ? Number(second.kind === ECopyChange.FIELD && second.part === "back") - Number(first.kind === ECopyChange.FIELD && first.part === "back") : 0));
+    }
+  });
+
+  it("should be put back all at once, for the copy to be as a new one, but for its names and where it stands", () => {
+    const all = putBack(changeAll(), "Button", BUTTON, nameIn(changeAll()), listChanges(changeAll(), "Button"));
+
+    expect(tell(all)).toBe(tell(SCREEN));
+    expect(all).toEqual(SCREEN);
+  });
+
+  it("should not be looked up again where nothing of where a part is was put back", () => {
+    const own = trackCopies(SCREEN, edit(SCREEN, "label", { color: 5 }));
+    const astray = { ...edit(own, "icon", { position: { x: 1, y: 1 } }) };
+
+    expect(putBack(astray, "Button", BUTTON, nameIn(own), listChanges(own, "Button")).textdraws.at(-1)?.position).toEqual({ x: 1, y: 1 });
+  });
+
+  it("should be nothing to put back of a group that is no copy of the prefab", () => {
+    expect(putBack(SCREEN, "Button", { ...BUTTON, id: "b2" }, nameIn(SCREEN), [])).toBe(SCREEN);
+  });
+});
