@@ -4,12 +4,11 @@ import type { IDocument, IGroup, ITextDraw, IVector2, TMember } from "@satd/mode
 import type { IDuplication } from "../types/duplication.type.ts";
 
 import { toDerivedId } from "@satd/dsl";
-import { changeInside, EMemberKind, listMemberTextDraws, settleGroups, toMembers, withMembers } from "@satd/model";
+import { changeInside, EMemberKind, listMemberTextDraws, moveTextDraw, settleGroups, toMembers, withMembers } from "@satd/model";
 import { DUPLICATE_OFFSET } from "../consts/document.const.ts";
 import { findFreeGroupName } from "../group/name.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
 import { findFreeName } from "../textdraw/name.helper.ts";
-import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
 import { listIds } from "./id.helper.ts";
 
 

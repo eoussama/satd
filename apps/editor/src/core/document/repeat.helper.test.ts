@@ -1,10 +1,9 @@
 import type { IVector2 } from "@satd/model";
 
-import { createTextDraw } from "@satd/model";
+import { createTextDraw, moveTextDraw } from "@satd/model";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
-import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
 import { duplicateTextDraws } from "./document.helper.ts";
 import { carryCopies, findRepeatOffset, noteCopies } from "./repeat.helper.ts";
 
