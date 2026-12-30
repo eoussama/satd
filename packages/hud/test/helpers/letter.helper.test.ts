@@ -4,6 +4,7 @@ import type { TLetterSize } from "../../src/index.ts";
 
 import { describe, expect, it } from "vitest";
 import { getChatFont, LETTERS, placeLine, readLetter, writeLines } from "../../src/index.ts";
+import { LETTER_STARTS_SEEN } from "../tables/picture.table.ts";
 
 
 
@@ -49,6 +50,10 @@ describe("the letters of the client's interface", () => {
     });
 
     expect(heights).toEqual([[12, 9, 3], [11, 8, 3], [10, 7, 3], [8, 6, 2]]);
+  });
+
+  it.each(LETTER_STARTS_SEEN)("should have %s start where the pictures of the game have it at 11 pixels to the em", (character, left) => {
+    expect(readLetter(character, 11)?.left).toBe(left);
   });
 
   it("should be hard at the edge at the smallest size", () => {

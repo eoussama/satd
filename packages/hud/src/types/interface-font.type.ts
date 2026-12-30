@@ -32,6 +32,12 @@ export interface IInterfaceFont {
    * How far the baseline is under the top of a line, in pixels
    */
   readonly ascent: number;
+
+  /**
+   * @description
+   * Whether how much nearer the letters of a pair stand is rounded to whole pixels, as in the list of kills, or cut to them, as in the chat
+   */
+  readonly roundsPairs: boolean;
 }
 
 /**

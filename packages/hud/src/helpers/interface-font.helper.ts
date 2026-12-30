@@ -76,7 +76,7 @@ export function getAdvanceOf(character: string, font: IInterfaceFont): number {
 /**
  * @description
  * Find where each letter of a text stands in a font of the client's interface: every one on a whole pixel, with the pairs moved together
- * that the font has nearer. See "The letters" in docs/rendering/hud.md.
+ * that the font has nearer, by what that comes to in whole pixels: cut in the chat, and rounded in the list of kills. See "The letters" in docs/rendering/hud.md.
  *
  * @param text - The text
  * @param font - The font
@@ -84,12 +84,13 @@ export function getAdvanceOf(character: string, font: IInterfaceFont): number {
  */
 export function measureText(text: string, font: IInterfaceFont): ITextMeasure {
   const characters = Array.from(text);
+  const toWhole = font.roundsPairs ? Math.round : Math.trunc;
   const pens: Array<number> = [];
   let width = 0;
 
   for (const [index, character] of characters.entries()) {
     pens.push(width);
-    width += getAdvanceOf(character, font) + Math.trunc((PAIRS.get(`${character}${characters[index + 1] ?? ""}`) ?? 0) * font.size / FONT_UNITS);
+    width += getAdvanceOf(character, font) + toWhole((PAIRS.get(`${character}${characters[index + 1] ?? ""}`) ?? 0) * font.size / FONT_UNITS);
   }
 
   return { pens, width };
