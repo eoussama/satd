@@ -25,7 +25,7 @@ const SAYS_ITS_VALUE = "input, textarea, [contenteditable='true'], [role='slider
  * @description
  * What says by itself what is selected
  */
-const SAYS_ITS_SELECTION = "[role='listbox']";
+const SAYS_ITS_SELECTION = "[role='listbox'], [role='tree']";
 
 /**
  * @description
@@ -34,7 +34,7 @@ const SAYS_ITS_SELECTION = "[role='listbox']";
  * @returns The moment
  */
 function readMoment(): IMoment {
-  const { hidden, history, locked, selection } = useDocumentStore.getState();
+  const { hidden, history, locked, selectedGroups, selection } = useDocumentStore.getState();
   const { tabs } = useTabsStore.getState();
   const { id } = useProjectStore.getState();
 
@@ -42,6 +42,7 @@ function readMoment(): IMoment {
     hidden,
     history,
     locked,
+    selectedGroups,
     selection,
     issues: useIssuesStore.getState().issues,
     tool: useToolStore.getState().tool,

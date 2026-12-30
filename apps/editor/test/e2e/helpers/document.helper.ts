@@ -129,7 +129,7 @@ export async function readSteps(page: Page): Promise<number> {
  * @returns The row
  */
 export function layer(page: Page, name: string): Locator {
-  return page.getByRole("option", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ ,]`) });
+  return page.getByRole("treeitem", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ ,]`) });
 }
 
 /**

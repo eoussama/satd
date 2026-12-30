@@ -18,6 +18,7 @@ import { listIds } from "../document/id.helper.ts";
 import { carryTraces, forgetTraces } from "../document/trace.helper.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
+import { carryOpen } from "../layers/fold.helper.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
@@ -567,16 +568,17 @@ function apply(said: ISheetSaid, reading: ISheetReading): void {
 
   const picked = findSelected(reading, typing);
 
+  const groups = new Map([...pairGroups(said.document, document, pairs)].map(([after, before]) => [before, after]));
+
   resting = giveUp(resting);
   stopShowing();
   job = null;
   forgetTraces(fresh);
   carryTraces(renamed);
+  carryOpen(groups);
   take({ reading, document }, reading);
 
   if (picked === null) {
-    const groups = new Map([...pairGroups(said.document, document, pairs)].map(([after, before]) => [before, after]));
-
     change(SHEET_STEP, () => document, `sheet-${burst.count}`, selection.map(id => renamed.get(id) ?? id), selectedGroups.flatMap(id => groups.get(id) ?? []));
   }
   else {
