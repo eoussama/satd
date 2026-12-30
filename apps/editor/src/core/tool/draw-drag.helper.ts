@@ -16,10 +16,12 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { KINDS } from "../consts/kind.const.ts";
 import { DRAG_SLOP } from "../consts/stage.const.ts";
+import { DRAW_CURSOR } from "../consts/tool.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { forgetTraces } from "../document/trace.helper.ts";
 import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { readEntered } from "../group/entered.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { putTextDraw, stretchTextDraw } from "../resize/draw.helper.ts";
 import { getFrameRect, getResizeFrame } from "../resize/frame.helper.ts";
@@ -87,12 +89,6 @@ interface IDrawing {
    */
   readonly lines: ReadonlyArray<ISnapLine>;
 }
-
-/**
- * @description
- * The cursor of the stage while a tool is taken up that draws, as CSS names it
- */
-export const DRAW_CURSOR = "crosshair";
 
 /**
  * @description
@@ -250,6 +246,7 @@ function fitDrawing(created: ITextDraw, drawing: IDrawing, isSquare: boolean): I
 /**
  * @description
  * Begin to draw a new TextDraw with the pointer. It is one gesture, which becomes one step, and the TextDraw is what is selected.
+ * It goes into the group that was gone into as the drag begins, over what is in there.
  * What is seen of it fills the rectangle from where the pointer went down to where it is: a box with the pixels the game adds around it,
  * and a text with its lines as wide as that and its letters as large as they start.
  *
@@ -267,6 +264,7 @@ export function createDrawDrag(start: IPoint, kind: TTextDrawKind): IToolDrag {
   const read = createSnapping(new Set([created.id]));
   const free: ICorner = { point: start, caught: FREE, lines: [] };
   const caught = catchCorner(start, read());
+  const group = readEntered();
 
   forgetTraces([created.id]);
   useDocumentStore.getState().beginGesture(toLabel(kind));
@@ -282,7 +280,7 @@ export function createDrawDrag(start: IPoint, kind: TTextDrawKind): IToolDrag {
         ? putTextDraw(created, from.point, from.caught, readScreenLayout(), readStep())
         : fitDrawing(created, drawing, keys.shift && kind !== ETextDrawKind.TEXT);
 
-      useDocumentStore.getState().updateGesture(document => addTextDraw(document, drawn), [drawn.id]);
+      useDocumentStore.getState().updateGesture(document => addTextDraw(document, drawn, group), [drawn.id]);
 
       const frame = getResizeFrame(drawn, readScreenLayout());
       // In the middle of what is drawn where it began is no edge, and shows no line.
@@ -311,6 +309,7 @@ export function createDrawDrag(start: IPoint, kind: TTextDrawKind): IToolDrag {
 /**
  * @description
  * Put a new TextDraw of the usual size where the pointer clicked, as one step, and select it: the corner a drag would have begun with.
+ * It goes into the group that was gone into.
  *
  * @param point - Where it clicked, in world units
  * @param kind - The kind of TextDraw
@@ -320,7 +319,8 @@ export function placeTextDraw(point: IPoint, kind: TTextDrawKind, isFree: boolea
   const created = createDrawn(kind);
   const from = catchCorner(point, isFree ? null : createSnapping(new Set())());
   const placed = putTextDraw(created, from.point, from.caught, readScreenLayout(), readStep());
+  const group = readEntered();
 
   forgetTraces([placed.id]);
-  useDocumentStore.getState().change(toLabel(kind), document => addTextDraw(document, placed), null, [placed.id]);
+  useDocumentStore.getState().change(toLabel(kind), document => addTextDraw(document, placed, group), null, [placed.id]);
 }

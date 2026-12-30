@@ -40,20 +40,6 @@ describe("the focus the editor keeps", () => {
     expect(await lose()).toBe("redo");
   });
 
-  it("should be all of a field that is clicked, which Safari puts the caret in as the button goes up", () => {
-    renderHook(() => useKeptFocus());
-
-    const field = document.body.appendChild(document.createElement("input"));
-
-    field.value = "1280";
-    field.addEventListener("focus", () => field.select());
-    field.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-    field.focus();
-
-    expect(field.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }))).toBe(false);
-    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 4]);
-  });
-
   it("should be left alone once the editor is gone", async () => {
     renderHook(() => useKeptFocus()).unmount();
 

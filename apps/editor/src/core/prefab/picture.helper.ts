@@ -1,0 +1,106 @@
+import type { ISize } from "@satd/viewport";
+
+import type { IContentFrame } from "../types/frame.type.ts";
+import type { IKnownPrefab } from "../types/prefab.type.ts";
+
+import { getBounds } from "@satd/snap";
+import { useGameStore } from "../../state/game.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { EViewMode } from "../enums/view-mode.enum.ts";
+import { createLayouter } from "../layout/layouter.helper.ts";
+import { takeShot } from "../shot/shot.helper.ts";
+import { createOutlinePainter } from "../stage/outline-painter.helper.ts";
+import { readStageTheme } from "../stage/theme.helper.ts";
+import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+
+
+
+/**
+ * @description
+ * How far what a picture shows stays from its edges, in CSS pixels
+ */
+const MARGIN = 6;
+
+/**
+ * @description
+ * Draw the picture of a prefab in outline, the way the canvas shows it while nothing is known of the user's game: as large as fits, in the middle
+ *
+ * @param canvas - The canvas to draw on, which is given its size
+ * @param prefab - The prefab
+ * @param size - How large the picture is, in CSS pixels
+ * @param ratio - How many pixels of the screen a CSS pixel takes
+ */
+function paintOutline(canvas: HTMLCanvasElement, prefab: IKnownPrefab, size: ISize, ratio: number): void {
+  const context = canvas.getContext("2d");
+  const { data } = useGameStore.getState();
+  const { screen } = useViewStore.getState();
+  const { document } = prefab;
+  const hidden = new Set<string>();
+  const layout = createLayouter().layout(document.textdraws, hidden, data, screen);
+  const bounds = getBounds(document.textdraws.map(textdraw => getTextDrawBounds(textdraw, layout)));
+
+  canvas.width = Math.round(size.width * ratio);
+  canvas.height = Math.round(size.height * ratio);
+
+  if (context === null || bounds === null) {
+    return;
+  }
+
+  const zoom = Math.min((size.width - MARGIN * 2) / Math.max(bounds.width, 1), (size.height - MARGIN * 2) / Math.max(bounds.height, 1));
+  const frame: IContentFrame = {
+    document,
+    hidden,
+    layout,
+    mode: EViewMode.OUTLINE,
+    revision: 0,
+    background: DEFAULT_BACKGROUND,
+    picture: null,
+    hud: [],
+    camera: { x: bounds.x + bounds.width / 2 - size.width / 2 / zoom, y: bounds.y + bounds.height / 2 - size.height / 2 / zoom, zoom },
+    screen,
+    pixels: { width: canvas.width, height: canvas.height },
+    ratio,
+  };
+  const theme = readStageTheme();
+
+  // The names of what is in it would hide it at this size.
+  createOutlinePainter({ ...theme, name: "transparent", outerOutline: theme.outline, outerText: theme.text }).paint(context, frame);
+}
+
+/**
+ * @description
+ * Draw a small picture of a prefab: as the game draws it where the user's game is known, and in outline otherwise, or where it could not be painted
+ *
+ * @param canvas - The canvas to draw on, which is given its size
+ * @param prefab - The prefab
+ * @param size - How large the picture is, in CSS pixels
+ * @param signal - Told when the picture is no longer wanted
+ * @returns A promise that settles once the picture is drawn, or is no longer wanted
+ */
+export async function paintPrefab(canvas: HTMLCanvasElement, prefab: IKnownPrefab, size: ISize, signal: AbortSignal): Promise<void> {
+  const ratio = Math.max(1, devicePixelRatio);
+
+  paintOutline(canvas, prefab, size, ratio);
+
+  if (useGameStore.getState().game === null) {
+    return;
+  }
+
+  const image = await takeShot({ scale: null, background: false, hud: false, around: prefab.document.textdraws.map(({ id }) => id), document: prefab.document }, signal).then(async shot => createImageBitmap(shot.file)).catch(() => null);
+  const context = canvas.getContext("2d");
+
+  if (signal.aborted || image === null || context === null) {
+    return;
+  }
+
+  // Nothing is shown larger than it is on the screen, where it would only be blurred.
+  const scale = Math.min(ratio, (canvas.width - MARGIN * 2 * ratio) / image.width, (canvas.height - MARGIN * 2 * ratio) / image.height);
+  const [width, height] = [image.width * scale, image.height * scale];
+
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.globalAlpha = 1;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+}

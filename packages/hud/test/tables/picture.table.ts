@@ -148,37 +148,3 @@ export const PAIRS_SEEN: ReadonlyArray<{ readonly size: TLetterSize; readonly in
  * They are the ones that are easily a pixel off: every one was seen in the pictures of several makers.
  */
 export const LETTER_STARTS_SEEN: ReadonlyArray<readonly [character: string, left: number]> = [["d", -1], ["T", -1], ["L", 0], ["N", -1], ["[", -1]];
-
-/**
- * @description
- * How two texts stand in a picture of the running game at 800 by 600, whose letters have 10 pixels to the em and hard edges:
- * where each run of colored pixels starts and how long it is, row by row from the top of a capital on, counted from where the text starts
- */
-export const HARD_TEXTS_SEEN: ReadonlyArray<{ readonly text: string; readonly rows: ReadonlyArray<ReadonlyArray<readonly [start: number, length: number]>> }> = [
-  {
-    text: "Chat Bubble",
-    rows: [
-      [[2, 3], [7, 1], [19, 1], [26, 4], [38, 1], [44, 1], [50, 1]],
-      [[1, 1], [5, 1], [7, 1], [19, 1], [26, 1], [30, 1], [38, 1], [44, 1], [50, 1]],
-      [[1, 1], [7, 4], [13, 4], [19, 2], [26, 1], [30, 1], [32, 1], [36, 1], [38, 4], [44, 4], [50, 1], [54, 3]],
-      [[1, 1], [7, 1], [11, 1], [17, 1], [19, 1], [26, 4], [32, 1], [36, 1], [38, 1], [42, 1], [44, 1], [48, 1], [50, 1], [53, 1], [57, 1]],
-      [[1, 1], [7, 1], [11, 1], [14, 4], [19, 1], [26, 1], [30, 1], [32, 1], [36, 1], [38, 1], [42, 1], [44, 1], [48, 1], [50, 1], [53, 5]],
-      [[1, 1], [5, 1], [7, 1], [11, 1], [13, 1], [17, 1], [19, 1], [26, 1], [30, 1], [32, 1], [36, 1], [38, 1], [42, 1], [44, 1], [48, 1], [50, 1], [53, 1]],
-      [[2, 3], [7, 1], [11, 1], [14, 4], [19, 2], [26, 4], [33, 4], [38, 4], [44, 4], [50, 1], [54, 4]],
-    ],
-  },
-  {
-    text: "Ted (0)",
-    rows: [
-      [[0, 5], [15, 1], [21, 1], [24, 3], [30, 1]],
-      [[2, 1], [15, 1], [20, 1], [23, 1], [27, 1], [31, 1]],
-      [[2, 1], [6, 3], [12, 4], [20, 1], [23, 1], [27, 1], [31, 1]],
-      [[2, 1], [5, 1], [9, 1], [11, 1], [15, 1], [20, 1], [23, 1], [27, 1], [31, 1]],
-      [[2, 1], [5, 5], [11, 1], [15, 1], [20, 1], [23, 1], [27, 1], [31, 1]],
-      [[2, 1], [5, 1], [11, 1], [15, 1], [20, 1], [23, 1], [27, 1], [31, 1]],
-      [[2, 1], [6, 4], [12, 4], [20, 1], [24, 3], [31, 1]],
-      [[20, 1], [31, 1]],
-      [[21, 1], [30, 1]],
-    ],
-  },
-];

@@ -1,8 +1,7 @@
 import type { TNullable, TResult } from "@eoussama/core";
 import type { IRect, ISize } from "@satd/viewport";
 
-import type { IBackdropPicture, IBackground } from "../types/background.type.ts";
-import type { IScene } from "../types/scene.type.ts";
+import type { IBackdropPicture, IBackground, IScene } from "../types/background.type.ts";
 
 import { tryCatch } from "@eoussama/core";
 import { SCENE_FOLDER, SCENES } from "../consts/scene.const.ts";

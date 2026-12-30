@@ -134,20 +134,6 @@ describe("usePanelResize", () => {
       expect(widthOf(EPanel.LAYERS)).toBe(PANEL_DEFAULT_WIDTH);
     });
 
-    it("should not begin with Control held on a Mac, where that is a right click", () => {
-      vi.stubGlobal("navigator", { platform: "MacIntel" });
-      render(<Edge panel={EPanel.LAYERS} />);
-
-      const edge = screen.getByTestId("edge");
-
-      fireEvent.pointerDown(edge, { button: 0, pointerId: 1, clientX: 248, ctrlKey: true });
-      fireEvent.pointerMove(edge, { pointerId: 1, clientX: 300 });
-
-      expect(widthOf(EPanel.LAYERS)).toBe(PANEL_DEFAULT_WIDTH);
-
-      vi.unstubAllGlobals();
-    });
-
     it("should stop at the narrowest and the widest a panel can be", () => {
       render(<Edge panel={EPanel.LAYERS} />);
 

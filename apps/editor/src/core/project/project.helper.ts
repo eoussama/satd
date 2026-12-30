@@ -1,5 +1,6 @@
 import type { TNullable, TResult } from "@eoussama/core";
 import type { IDocument, TColor } from "@satd/model";
+import type { IPrefabMark } from "@satd/prefab";
 import type { ICamera, ISize } from "@satd/viewport";
 
 import type { IBackground } from "../types/background.type.ts";
@@ -124,6 +125,23 @@ function readBackground(value: unknown): TNullable<IBackground> {
 
 /**
  * @description
+ * Read what is kept of the prefab a project is from a value that is not trusted
+ *
+ * @param value - The value to read
+ * @returns What is kept of it, or null for a project that is none
+ */
+function readPrefabMark(value: unknown): TNullable<IPrefabMark> {
+  if (!isObject(value) || !isFinite(value.version) || !isObject(value.origin) || !isFinite(value.origin.x) || !isFinite(value.origin.y)) {
+    return null;
+  }
+
+  const { origin: { x, y }, shaped, version } = value;
+
+  return { version, shaped: isFinite(shaped) ? Math.min(shaped, version) : version, origin: { x, y } };
+}
+
+/**
+ * @description
  * Tell what a project says of how it is exported: nothing when it is exported as any new one is.
  * What was read of imported code is kept only for the TextDraws the document has.
  *
@@ -155,12 +173,12 @@ function toSaidExport(document: IDocument, settings: TNullable<IExportSettings>)
  *
  * @param document - The document
  * @param editor - What the editor keeps beside it: what is hidden and locked, the target screen, the camera,
- * what the screen shows behind the TextDraws, the color what a player points at takes, the custom models, how the project is exported
- * and the text it is written as
+ * what the screen shows behind the TextDraws, the color what a player points at takes, the custom models, how the project is exported,
+ * the text it is written as, and what is kept of the prefab it is
  * @returns The project, in the current version of the format
  */
 export function createProject(document: IDocument, editor: IEditorInit = {}): IProject {
-  const { hidden = [], locked = [], screen = null, camera = null, background = null, hoverColor = null, customs = [], export: exported = null, sheet = null } = editor;
+  const { hidden = [], locked = [], screen = null, camera = null, background = null, hoverColor = null, customs = [], export: exported = null, sheet = null, prefab = null } = editor;
   const guides = toSavedGuides(document);
 
   return {
@@ -177,6 +195,7 @@ export function createProject(document: IDocument, editor: IEditorInit = {}): IP
       export: toSaidExport(document, exported),
       sheet,
       ...guides === undefined ? null : { guides },
+      ...prefab === null ? null : { prefab },
     },
   };
 }
@@ -225,7 +244,7 @@ export function readDocumentValue(value: unknown): TResult<Error, IDocument> {
  * and a project whose document cannot be read is not read.
  * What the editor keeps beside the document is read leniently: whatever of it is missing or is not what the format expects
  * is taken as nothing hidden, nothing locked, no screen, no camera, no background, no hover color, no custom model,
- * nothing said of how it is exported, no text and no guides, since none of it is worth refusing a project for.
+ * nothing said of how it is exported, no text, no guides and no prefab, since none of it is worth refusing a project for.
  *
  * @param value - The value to read
  * @returns The project, or an error that says why the value is not one
@@ -259,6 +278,7 @@ export function readProjectValue(value: unknown): TResult<Error, IProject> {
     customs: readCustomEntries(editor.customs),
     export: readExportSettings(editor.export),
     sheet: typeof editor.sheet === "string" ? editor.sheet.replaceAll(/\r\n?/g, "\n") : null,
+    prefab: readPrefabMark(editor.prefab),
   })];
 }
 

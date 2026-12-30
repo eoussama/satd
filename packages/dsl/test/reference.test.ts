@@ -193,3 +193,34 @@ describe("the sheet the reference shows its edits on", () => {
     expect(edited?.effects).toEqual([{ kind: "adjusted", id: "title", property: "id" }]);
   });
 });
+
+describe("the copy of a prefab of the reference", () => {
+  it("should be read as one, with its parts and what of them is its own", () => {
+    const source = `@group Buy {
+  prefab: "Button" "p4k9x2m7qa";
+  prefab-version: 1798629482123;
+  prefab-place: 200 140;
+
+  buy_back {
+    part: "back";
+    position: 200 140;
+    text-size: 280 0;
+    use-box: true;
+  }
+
+  buy_label {
+    part: "label";
+    own: "text, color";
+    text: "Buy";
+    position: 208 142;
+    color: gold;
+  }
+}
+`;
+    const { document, problems } = parseSheet(source);
+
+    expect(problems).toEqual([]);
+    expect(document.groups[0]?.copy).toEqual({ prefab: "p4k9x2m7qa", name: "Button", version: 1_798_629_482_123, place: { x: 200, y: 140 }, scale: { x: 1, y: 1 }, without: [], isArranged: false });
+    expect(document.textdraws.map(({ own, part }) => [part, own])).toEqual([["back", undefined], ["label", ["text", "color"]]]);
+  });
+});

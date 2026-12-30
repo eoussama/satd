@@ -111,8 +111,6 @@ They were held to the letters in pictures of the game that lost nothing when the
 
 What is left is the shape of Arial itself, whose round letters are a little wider. A few letters stand a pixel further left or right in Arial, such as the `7`, and were moved there. At 11 pixels the stems of the free font are a pixel and a half wide where those of Arial are two, so they were made that wide. At 17 pixels the letters that reach under the baseline are one row shorter, as in the pictures.
 
-At 10 pixels, which only the list of kills has here, on a screen below 1024 wide, every pixel is there or is not. The free font drawn that way loses its thin parts: a `t` had no bar and a comma no tail. A third of the small letters and a few others were mended by hand, with stems of one pixel. One picture at 800 by 600 has a name and a bubble in letters of that size, and both texts are the same as there, pixel by pixel. The letters that are not in it were mended the way the others are made.
-
 ## The chat
 
 | Screen               | Pixels to the em | From line to line | Outline |

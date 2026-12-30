@@ -48,7 +48,7 @@ export async function closeFocused(id: string): Promise<void> {
   const index = useTabsStore.getState().tabs.findIndex(tab => tab.id === id);
 
   if (isPinned(id)) {
-    useAnnounceStore.getState().say("It is pinned, unpin it first");
+    useAnnounceStore.getState().say("It is pinned, and unpinned first");
   }
   else if (await closeTab(id)) {
     const { tabs } = useTabsStore.getState();

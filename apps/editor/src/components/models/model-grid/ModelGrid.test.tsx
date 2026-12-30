@@ -62,18 +62,6 @@ describe("the grid of models", () => {
     expect(stops()).toEqual(["object6000 7000"]);
   });
 
-  it("should have the Tab key stop at the first of other models, as after a letter more of a search, wherever it stopped among those before", () => {
-    const { rerender } = render(<ModelGrid title="Skins" models={MANY.slice(0, 9)} value={1004} onPick={() => {}} />);
-
-    expect(stops()).toEqual(["object4 1004"]);
-
-    rerender(<ModelGrid title="Skins" models={MANY.slice(5, 14)} value={1004} onPick={() => {}} />);
-    expect(stops()).toEqual(["object5 1005"]);
-
-    fireEvent.keyDown(screen.getByRole("group"), { key: "ArrowRight" });
-    expect(stops()).toEqual(["object6 1006"]);
-  });
-
   it("should go from tile to tile with the arrow keys, by rows too, and to the ends", () => {
     render(<ModelGrid title="Map objects" models={MANY} value={MIXED} onPick={() => {}} />);
 

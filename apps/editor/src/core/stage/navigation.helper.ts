@@ -382,7 +382,6 @@ export function attachNavigation(container: HTMLElement): () => void {
   /**
    * @description
    * Let go of the hand when Space is released, and keep the release from whatever has the focus as its press was.
-   * It is heard of on the way down, before a switch presses itself with it.
    * A Mac tells of no key that is let go of while Command is held, so letting go of Command lets go of Space.
    *
    * @param event - The key going up
@@ -465,7 +464,7 @@ export function attachNavigation(container: HTMLElement): () => void {
   window.addEventListener("gesturestart", onWindowGesture);
   window.addEventListener("gesturechange", onWindowGesture);
   window.addEventListener("keydown", onKeyDown);
-  window.addEventListener("keyup", onKeyUp, true);
+  window.addEventListener("keyup", onKeyUp);
   window.addEventListener("contextmenu", onContextMenu, true);
   window.addEventListener("blur", onBlur);
   refresh();
@@ -489,7 +488,7 @@ export function attachNavigation(container: HTMLElement): () => void {
     window.removeEventListener("gesturestart", onWindowGesture);
     window.removeEventListener("gesturechange", onWindowGesture);
     window.removeEventListener("keydown", onKeyDown);
-    window.removeEventListener("keyup", onKeyUp, true);
+    window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("contextmenu", onContextMenu, true);
     window.removeEventListener("blur", onBlur);
     container.style.cursor = "";

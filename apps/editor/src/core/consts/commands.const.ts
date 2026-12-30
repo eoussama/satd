@@ -17,6 +17,7 @@ import { DISTRIBUTE_COMMANDS } from "../commands/distribute.command.ts";
 import { downloadAsPawnCommand } from "../commands/download-as-pawn.command.ts";
 import { duplicateCommand } from "../commands/duplicate.command.ts";
 import { editContentCommand } from "../commands/edit-content.command.ts";
+import { editPrefabCommand } from "../commands/edit-prefab.command.ts";
 import { exportPawnCommand } from "../commands/export-pawn.command.ts";
 import { exportPictureCommand } from "../commands/export-picture.command.ts";
 import { findLayerCommand } from "../commands/find-layer.command.ts";
@@ -28,9 +29,12 @@ import { handToolCommand } from "../commands/hand-tool.command.ts";
 import { HUD_COMMANDS } from "../commands/hud.command.ts";
 import { importPawnCommand } from "../commands/import-pawn.command.ts";
 import { installCommand } from "../commands/install.command.ts";
+import { makePrefabCommand } from "../commands/make-prefab.command.ts";
+import { makeUniqueCommand } from "../commands/make-unique.command.ts";
 import { MOVE_TAB_COMMANDS } from "../commands/move-tab.command.ts";
 import { newBoxCommand } from "../commands/new-box.command.ts";
 import { NEW_GUIDE_COMMANDS } from "../commands/new-guide.command.ts";
+import { newPrefabCommand } from "../commands/new-prefab.command.ts";
 import { newPreviewCommand } from "../commands/new-preview.command.ts";
 import { newProjectCommand } from "../commands/new-project.command.ts";
 import { newSpriteCommand } from "../commands/new-sprite.command.ts";
@@ -41,6 +45,7 @@ import { PAN_COMMANDS } from "../commands/pan.command.ts";
 import { pasteCommand } from "../commands/paste.command.ts";
 import { pinTabCommand } from "../commands/pin-tab.command.ts";
 import { previewCommand } from "../commands/preview.command.ts";
+import { putBackCommand } from "../commands/put-back.command.ts";
 import { redoCommand } from "../commands/redo.command.ts";
 import { removeGuidesCommand } from "../commands/remove-guides.command.ts";
 import { renameCommand } from "../commands/rename.command.ts";
@@ -75,6 +80,8 @@ import { toggleSheetCommand } from "../commands/toggle-sheet.command.ts";
 import { toggleSnappingCommand } from "../commands/toggle-snapping.command.ts";
 import { undoCommand } from "../commands/undo.command.ts";
 import { ungroupCommand } from "../commands/ungroup.command.ts";
+import { updateCopiesCommand } from "../commands/update-copies.command.ts";
+import { updateCopyCommand } from "../commands/update-copy.command.ts";
 import { zoomActualCommand } from "../commands/zoom-actual.command.ts";
 import { zoomFitCommand } from "../commands/zoom-fit.command.ts";
 import { zoomInCommand } from "../commands/zoom-in.command.ts";
@@ -112,6 +119,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   newBoxCommand,
   newSpriteCommand,
   newPreviewCommand,
+  newPrefabCommand,
   undoCommand,
   redoCommand,
   selectAllCommand,
@@ -129,6 +137,12 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   renameCommand,
   groupCommand,
   ungroupCommand,
+  makePrefabCommand,
+  editPrefabCommand,
+  updateCopyCommand,
+  updateCopiesCommand,
+  putBackCommand,
+  makeUniqueCommand,
   toggleScopeCommand,
   toggleHiddenCommand,
   ...TOGGLE_HIDDEN_SCOPE_COMMANDS,

@@ -1,7 +1,7 @@
 import type { IDocument, IPicked, ITextDraw } from "@satd/model";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { createDocument, createTextDraw, EAlignment, EFont, EScope, groupMembers } from "@satd/model";
+import { createDocument, createTextDraw, EAlignment, EFont, EOwnField, EScope, groupMembers, settleGroups } from "@satd/model";
 
 
 
@@ -181,14 +181,40 @@ export function randomDocument(random: IRandom): IDocument {
     }
   }
 
-  return document;
+  return random.chance(0.4) ? randomCopies(random, document) : document;
+}
+
+/**
+ * @description
+ * Have some of the groups of a document be copies of a prefab, with parts of it in them
+ *
+ * @param random - The source of numbers
+ * @param document - The document
+ * @returns The document
+ */
+function randomCopies(random: IRandom, document: IDocument): IDocument {
+  const own = Object.values(EOwnField);
+  const toPart = (): string => random.pick([...NAMES, "row#2", randomText(random)]);
+  const number = (): number => Math.fround(random.pick([0, 1, 0.5, 140.1, -3, 2.25]));
+
+  return settleGroups({
+    ...document,
+    textdraws: document.textdraws.map(textdraw => random.chance(0.7) ? { ...textdraw, part: toPart(), ...random.chance(0.4) ? { own: own.filter((field, index) => index === 1 || random.chance(0.2)) } : null } : textdraw),
+    groups: document.groups.map(group => ({
+      ...group,
+      ...random.chance(0.4) ? { part: toPart() } : null,
+      ...random.chance(0.7)
+        ? { copy: { prefab: random.pick(["b1", "p4k9x2", "0f"]), name: randomText(random), version: random.below(1e13), place: { x: number(), y: number() }, scale: { x: number(), y: number() }, without: random.chance(0.3) ? [toPart()].filter(part => part.trim() === part) : [], isArranged: random.chance(0.2) } }
+        : null,
+    })),
+  });
 }
 
 /**
  * @description
  * Pieces garbage is made of: everything a sheet is written in, whole and broken
  */
-const PIECES: ReadonlyArray<string> = ["a", "title", "{", "}", ":", ";", ",", "(", ")", "+", "-", "*", "/", "$x", "$y", "@group", "@name", "@media", "position", "text", "color", "origin", "id", "font", "1", "2.5", ".5", "12px", "#fff", "#12345", "0x12345678", "0xFF", "\"s\"", "\"open", "'q'", "// c", "/* c */", "/* open", "\n", "\n", " ", "  ", "\t", "\r\n", "\r", "red", "true", "center", "!", "\\", "ñ", "\uFEFF", "\uD83D\uDE00", "\uD800", "letter-size", "text-size", "alignment", "use-box", "shadow", "\u0000"];
+const PIECES: ReadonlyArray<string> = ["a", "title", "{", "}", ":", ";", ",", "(", ")", "+", "-", "*", "/", "$x", "$y", "@group", "@name", "@media", "position", "text", "color", "origin", "id", "font", "1", "2.5", ".5", "12px", "#fff", "#12345", "0x12345678", "0xFF", "\"s\"", "\"open", "'q'", "// c", "/* c */", "/* open", "\n", "\n", " ", "  ", "\t", "\r\n", "\r", "red", "true", "center", "!", "\\", "ñ", "\uFEFF", "\uD83D\uDE00", "\uD800", "letter-size", "text-size", "alignment", "use-box", "shadow", "part", "own", "prefab", "prefab-place", "\u0000"];
 
 /**
  * @description

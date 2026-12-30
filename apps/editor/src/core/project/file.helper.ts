@@ -7,13 +7,15 @@ import { tryCatch } from "@eoussama/core";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
-import { PROJECT_FILE } from "../consts/file.const.ts";
+import { PREFAB_FILE, PROJECT_FILE } from "../consts/file.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { readText } from "../file/decode.helper.ts";
 import { canWriteFile, saveFile, toFileName } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
+import { listWithHeld, serializePrefabs } from "../prefab/file.helper.ts";
+import { toPrefab } from "../prefab/library.helper.ts";
 import { changeKeeping, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { hashText, serializeFile } from "./content.helper.ts";
@@ -69,6 +71,7 @@ async function lookAtFile(file: IProjectFile, handle: FileSystemFileHandle): Pro
  * - Otherwise the user is asked where to save where the browser can ask, and the file is downloaded elsewhere:
  *   under the name of the file the project is tied to, or under the name of the project when it has none.
  * - Saving anew forgets the file the project is tied to first, so the user is asked, or handed a file named after the project.
+ * - A prefab is saved as one, with those that it holds.
  * - A file that something else changed meanwhile is written over only when the user says so, and one that is gone is asked for again.
  *
  * A file that cannot be written is said so, and the project stays tied to what it was tied to.
@@ -88,8 +91,10 @@ export async function saveProjectFile(anew: boolean = false, id: string = usePro
   const tied = anew ? null : work.project.file;
   const project = snapshotProject(id === useProjectStore.getState().id ? null : work);
   const mark = readProjectMark(work);
-  const name = toFileName(tied?.name ?? project.document.name, PROJECT_FILE);
-  const text = serializeFile(project, id);
+  const prefab = toPrefab(id, project);
+  const kind = prefab === null ? PROJECT_FILE : PREFAB_FILE;
+  const name = toFileName(tied?.name ?? project.document.name, kind);
+  const text = prefab === null ? serializeFile(project, id) : serializePrefabs([prefab, ...listWithHeld(id).slice(1)]);
   let handle = tied?.handle ?? null;
 
   if (tied !== null && handle !== null) {
@@ -112,7 +117,7 @@ export async function saveProjectFile(anew: boolean = false, id: string = usePro
     handle = answer === null ? null : handle;
   }
 
-  const [error, saved] = await saveFile(PROJECT_FILE, name, text, handle);
+  const [error, saved] = await saveFile(kind, name, text, handle);
 
   if (error !== null) {
     notify(`${name} could not be saved. ${describeFileError(error)}`, { tone: EToastTone.ERROR });

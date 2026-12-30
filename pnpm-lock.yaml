@@ -275,6 +275,9 @@ importers:
       '@satd/pawn':
         specifier: workspace:*
         version: link:../../packages/pawn
+      '@satd/prefab':
+        specifier: workspace:*
+        version: link:../../packages/prefab
       '@satd/preview':
         specifier: workspace:*
         version: link:../../packages/preview
@@ -480,6 +483,15 @@ importers:
       '@satd/fonts':
         specifier: workspace:*
         version: link:../fonts
+      '@satd/model':
+        specifier: workspace:*
+        version: link:../model
+
+  packages/prefab:
+    dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
       '@satd/model':
         specifier: workspace:*
         version: link:../model

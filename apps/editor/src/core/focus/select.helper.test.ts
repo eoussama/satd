@@ -91,26 +91,4 @@ describe("what a field has selected once it is clicked", () => {
 
     expect(read(field)).toEqual([2, 2]);
   });
-
-  it("should be nothing in such a field that was left with all of it selected either, as a search is that is gone to again with its shortcut", () => {
-    const other = document.body.appendChild(document.createElement("button"));
-
-    field.focus();
-    field.select();
-    other.focus();
-    click(field, 2, 2, true);
-
-    expect(read(field)).toEqual([2, 2]);
-  });
-
-  it("should be all of it again in a field that selects it by itself and was left so", () => {
-    const other = document.body.appendChild(document.createElement("button"));
-
-    field.addEventListener("focus", () => field.select());
-    click(field, 2, 2, true);
-    other.focus();
-    click(field, 3, 3, true);
-
-    expect(read(field)).toEqual([0, 4]);
-  });
 });

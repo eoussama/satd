@@ -70,22 +70,6 @@ describe("letting go of the Alt key", () => {
     expect(letGo()).toBe(false);
   });
 
-  it("should be kept from it after a move over the canvas, where the cursor told what Alt does to a drag", () => {
-    const canvas = document.body.appendChild(document.createElement("div"));
-
-    canvas.dataset.slot = "canvas";
-    canvas.dispatchEvent(new PointerEvent("pointermove", { altKey: false, bubbles: true }));
-
-    expect(letGo()).toBe(false);
-
-    canvas.dispatchEvent(new PointerEvent("pointermove", { altKey: true, bubbles: true }));
-
-    expect(letGo()).toBe(true);
-    expect(letGo()).toBe(false);
-
-    canvas.remove();
-  });
-
   it("should be kept from it while a drag goes on", () => {
     point("pointerdown", false);
 

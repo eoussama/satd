@@ -46,8 +46,7 @@ test.describe("the clipboard", () => {
     await page.keyboard.press("ControlOrMeta+v");
 
     await expect(page.getByRole("status")).toHaveText("4 TextDraws, 1 selected");
-    // The pointer of Firefox stands on whole pixels, which can be the next unit.
-    expect((await readPlaces(page)).at(-1)).toMatch(/^A3 40[01] 30[01]$/);
+    expect((await readPlaces(page)).at(-1)).toBe("A3 400 300");
   });
 
   test("cuts as one step, and pastes with the names and the order there were", async ({ page }) => {
