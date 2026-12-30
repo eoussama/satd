@@ -88,12 +88,6 @@ const REFUSED = "NotAllowedError";
 
 /**
  * @description
- * The keys a browser pastes with by itself, which hand over the clipboard without asking
- */
-const PASTE_KEYS: IShortcut = { mod: true, alt: false, shift: false, key: "v" };
-
-/**
- * @description
  * Read TextDraws from a text of the clipboard: a project, which is what copying writes and what a project file holds,
  * or a document alone
  *
