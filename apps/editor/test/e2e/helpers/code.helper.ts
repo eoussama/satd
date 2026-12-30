@@ -46,7 +46,8 @@ export async function openText(page: Page): Promise<Locator> {
 
   const field = codeField(page, TEXT_FIELD);
 
-  await expect(field).toContainText("@name");
+  // It opens where its caret is, and holds only what is near that of a long text.
+  await expect(field).toContainText(/\S/);
 
   return field;
 }

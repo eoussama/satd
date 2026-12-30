@@ -214,7 +214,7 @@ test.describe("the tabs under a finger", () => {
     await expect(page.getByRole("menu")).toBeVisible();
     await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await expect(page.locator("[data-tab][aria-selected=true]")).toHaveText("Second");
-    await page.getByRole("menuitem", { name: /^Close project/ }).tap();
+    await page.getByRole("menuitem", { name: /^Close(?! all)/ }).tap();
     await expect.poll(async () => readTabs(page)).toEqual(["First", "Third"]);
   });
 });

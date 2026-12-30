@@ -168,14 +168,14 @@ test.describe("the document as text", () => {
     await expect(codeField(page, TEXT_FIELD)).toContainText("title {");
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
 
+    // It stands at the right of the canvas, so its edge is at its left and makes it narrower to the right.
     const edge = page.getByRole("separator", { name: "Resize text panel" });
     const { width } = await measure(panel(page));
-
     const { x, y } = await edge.evaluate(element => ({ x: element.getBoundingClientRect().x + element.getBoundingClientRect().width / 2, y: 400 }));
 
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x - 60, y, { steps: 5 });
+    await page.mouse.move(x + 60, y, { steps: 5 });
     await page.mouse.up();
     expect((await measure(panel(page))).width).toBe(width - 60);
 
@@ -186,7 +186,7 @@ test.describe("the document as text", () => {
 
     // From the View menu it goes, and with the shortcut it comes back, from inside the text too.
     await page.getByRole("button", { name: "View", exact: true }).click();
-    await page.getByRole("menuitemcheckbox", { name: /^Text panel/ }).click();
+    await page.getByRole("menuitemcheckbox", { name: /^Text/ }).click();
     await expect(panel(page)).toBeHidden();
     await page.keyboard.press("Escape");
     await openText(page);
@@ -453,9 +453,7 @@ test.describe("the document as text", () => {
     await setTextDraws(page, [{ name: "title", text: "Menu" }]);
     await renameDocument(page, "Menu");
 
-    await page.getByRole("button", { name: "File", exact: true }).click();
-
-    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: /^Save as text/ }).click()]);
+    const [download] = await Promise.all([page.waitForEvent("download"), pickFromMenu(page, /^Save as text/, "Export")]);
 
     expect(download.suggestedFilename()).toBe("Menu.tds");
     await download.saveAs(path);
