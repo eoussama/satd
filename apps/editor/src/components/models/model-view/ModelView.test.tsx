@@ -118,6 +118,17 @@ describe("the small view of a model", () => {
     fireEvent.pointerUp(view(), { pointerId: 1 });
   });
 
+  it("should not turn the model with Control held on a Mac, where that is a right click", () => {
+    vi.stubGlobal("navigator", { platform: "MacIntel" });
+    renderSelected(First, { id: "a", preview: { model: 411 } });
+    fireEvent.pointerDown(view(), { button: 0, pointerId: 1, clientX: 100, clientY: 100, ctrlKey: true });
+    fireEvent.pointerMove(view(), { pointerId: 1, clientX: 120, clientY: 130 });
+
+    expect(angles()).toEqual([[0, 0, 0]]);
+
+    vi.unstubAllGlobals();
+  });
+
   it("should give a drag up on Escape, and make no step of a click", () => {
     renderSelected(First, { id: "a", preview: { model: 411 } });
 

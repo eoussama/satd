@@ -13,6 +13,7 @@ import { countZoomSteps, isView, toTurnEdit, toViewEdit, toZoomEdit } from "../.
 import { formatNumber } from "../../../core/properties/number.helper.ts";
 import { changeField, updateFieldGesture } from "../../../core/properties/readers.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { asksForMenu } from "../../../core/utils/menu.ts";
 import { useModelName } from "../../../hooks/model-name.hook.ts";
 import { usePreviewPicture } from "../../../hooks/preview-picture.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -242,7 +243,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
    * @param event - The pointer going down
    */
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
-    if (shown && event.button === 0 && dragRef.current === null) {
+    if (shown && event.button === 0 && !asksForMenu(event) && dragRef.current === null) {
       dragRef.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, started: false };
       event.currentTarget.setPointerCapture?.(event.pointerId);
     }
