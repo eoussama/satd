@@ -37,9 +37,21 @@ const HOLD_TIME = 500;
 
 /**
  * @description
+ * How far the pointer goes with the button held before it goes to something, in pixels: a hand that holds one still moves it a little
+ */
+const STILL_DISTANCE = 5;
+
+/**
+ * @description
  * When the menu was asked for that opened last, by the clock of the events
  */
 let askedAt = 0;
+
+/**
+ * @description
+ * Where that menu was asked for in the window, or null when it was with no pointer
+ */
+let askedFrom: TNullable<IPoint> = null;
 
 /**
  * @description
@@ -148,20 +160,41 @@ export function watchMenus(): () => void {
 
 /**
  * @description
+ * Tell where the pointer was as something happened
+ *
+ * @param event - What happened
+ * @returns The place in the window, or null when it is not told of a pointer
+ */
+function readPlace(event: Event): TNullable<IPoint> {
+  return event instanceof MouseEvent ? { x: event.clientX, y: event.clientY } : null;
+}
+
+/**
+ * @description
  * Keep a menu that a right click opened from going with the very click that opened it. On a Mac and on Linux it is asked for as the button goes down.
  * It goes when the button comes up half a second after that, and counts from when it heard of both: on a page that is busy that is longer than the click took,
  * and the menu was gone as soon as it was there. The events themselves say when they were.
+ * A button that comes up where it went down was not held to pick something, however slow the click was, so the menu stays then too.
  *
  * @param isOpen - Whether it opens
  * @param details - What it does so for, and what keeps it as it is
  * @returns True if it opens or closes, false when it was kept open
  */
 export function holdMenu(isOpen: boolean, details: IMenuChange): boolean {
+  const { cancel, event, reason } = details;
+  const place = readPlace(event);
+
   if (isOpen) {
-    askedAt = details.event.timeStamp;
+    askedAt = event.timeStamp;
+    askedFrom = place;
+
+    return true;
   }
-  else if (details.reason === "cancel-open" && details.event.timeStamp - askedAt < HOLD_TIME) {
-    details.cancel();
+
+  const isStill = place !== null && askedFrom !== null && Math.hypot(place.x - askedFrom.x, place.y - askedFrom.y) < STILL_DISTANCE;
+
+  if (reason === "cancel-open" && (isStill || event.timeStamp - askedAt < HOLD_TIME)) {
+    cancel();
 
     return false;
   }
