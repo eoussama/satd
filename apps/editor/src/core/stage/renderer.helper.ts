@@ -167,7 +167,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
    */
   const read = (): IFrame => {
     const { camera, screen, options, webgl, background } = useViewStore.getState();
-    const { history, hidden, locked, selection } = useDocumentStore.getState();
+    const { history, hidden, locked, selectedGroups, selection } = useDocumentStore.getState();
     const { game: known, revision } = useGameStore.getState();
 
     return {
@@ -180,7 +180,9 @@ export function createRenderer(container: HTMLElement): IRenderer {
       picture: usePictureStore.getState().picture,
       hud: useHudStore.getState().images,
       selection,
+      selectedGroups,
       hovered: useHoverStore.getState().id,
+      hoveredGroup: useHoverStore.getState().group,
       locked,
       drag: useToolStore.getState().drag,
       camera,

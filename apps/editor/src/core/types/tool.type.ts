@@ -25,6 +25,12 @@ export interface IMarquee {
    * The ids of the TextDraws that are selected once the drag ends as it is now
    */
   readonly ids: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * The ids of the groups that are selected as one then, whose TextDraws are among those
+   */
+  readonly groups: ReadonlyArray<string>;
 }
 
 /**
