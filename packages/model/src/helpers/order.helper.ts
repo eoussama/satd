@@ -207,7 +207,7 @@ export function moveMembers(document: IDocument, picked: IPicked, place: IMember
   }
 
   const put: TArrange = (inside) => {
-    const over = above === null ? -1 : inside.findIndex(member => isNamed(member, above));
+    const over = above === null ? -1 : inside.findIndex(member => isNamed(member, above) && member.scopes.includes(scope));
     const first = inside.findIndex(member => member.scopes.includes(scope));
 
     return inside.toSpliced(over !== -1 ? over + 1 : first !== -1 ? first : inside.length, 0, ...moved.map(member => withScope(member, scope)));
