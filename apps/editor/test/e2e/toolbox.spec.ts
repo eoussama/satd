@@ -179,6 +179,11 @@ test.describe("the toolbox", () => {
     await expect(picker(page)).toBeVisible();
     expect(await readTextDraws(page)).toEqual([]);
 
+    // What is typed goes on in the search, and takes no other tool up.
+    await expect(picker(page).locator("input")).toBeFocused();
+    await page.keyboard.type(" ");
+    await expect(picker(page).locator("input")).toHaveValue("sultan ");
+
     await carry(page, tile, { x: 300, y: 200 });
     await page.mouse.up();
     await expect(picker(page)).toHaveCount(0);
