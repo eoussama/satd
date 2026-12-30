@@ -1,0 +1,270 @@
+import type { TNullable } from "@eoussama/core";
+import type { IKnownPrefab } from "../types/prefab.type.ts";
+import type { IVersionQuestion } from "../types/question.type.ts";
+
+import { countVersion } from "@satd/prefab";
+import { useCustomStore } from "../../state/custom.state.ts";
+import { useDialogStore } from "../../state/dialog.state.ts";
+import { usePrefabStore } from "../../state/prefab.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
+import { PREFAB_FILE } from "../consts/file.const.ts";
+import { settleCustoms } from "../custom/custom.helper.ts";
+import { withCustom } from "../custom/entry.helper.ts";
+import { EAnswer } from "../enums/answer.enum.ts";
+import { EStorageFailure } from "../enums/storage-failure.enum.ts";
+import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { EToolKind } from "../enums/tool-kind.enum.ts";
+import { askForFiles, readHandedFile } from "../file/file.helper.ts";
+import { describeFileError } from "../file/problem.helper.ts";
+import { isSameProject } from "../project/content.helper.ts";
+import { describeDifference } from "../project/versions.helper.ts";
+import { readProject, writeProject } from "../storage/projects.helper.ts";
+import { changeWork, findWork } from "../tabs/work.helper.ts";
+import { notify } from "../toast/toast.helper.ts";
+import { createPrefabId } from "../utils/id.ts";
+import { joinNames } from "../utils/names.ts";
+import { parsePrefabs } from "./file.helper.ts";
+import { toPrefabProject } from "./library.helper.ts";
+import { changePrefab, withHeld } from "./manage.helper.ts";
+import { readPrefabs } from "./own.helper.ts";
+
+
+
+/**
+ * @description
+ * Keep a prefab that came from elsewhere, and know it at once
+ *
+ * @param prefab - The prefab
+ * @returns A promise that settles with whether the browser keeps it, which is said when it does not
+ */
+async function keep(prefab: IKnownPrefab): Promise<boolean> {
+  const [error, summary] = await writeProject(prefab.id, toPrefabProject(prefab), Date.now());
+
+  if (error !== null) {
+    notify(`${prefab.document.name} could not be kept in this browser. ${error.message}`, { tone: EToastTone.ERROR });
+
+    return false;
+  }
+
+  usePrefabStore.getState().put(prefab);
+  useProjectStore.getState().keep(summary, null);
+
+  return true;
+}
+
+/**
+ * @description
+ * Put what came from elsewhere in place of what this browser has of a prefab. Its copies follow it as they follow any change of it,
+ * and where it is open it is a step that can be undone.
+ *
+ * @param known - The prefab as this browser has it
+ * @param given - The prefab as it came
+ * @returns A promise that settles with whether it took the place
+ */
+async function replace(known: IKnownPrefab, given: IKnownPrefab): Promise<boolean> {
+  const { document, id } = given;
+
+  if (findWork(id) !== null) {
+    if (id === useProjectStore.getState().id) {
+      given.customs.forEach(custom => useCustomStore.getState().put(custom));
+      void settleCustoms();
+    }
+    else {
+      changeWork(id, work => ({ ...work, customs: { ...work.customs, customs: given.customs.reduce(withCustom, work.customs.customs) } }));
+    }
+
+    return changePrefab(id, "Take another version", () => document);
+  }
+
+  // The copies that came along are as the version they came with. What is older than what is here is newer from now on, for the copies to go along with it.
+  const mark = given.version > known.version ? given : countVersion(known, known.document, document, Date.now());
+
+  return withHeld(id, async () => {
+    const [error, summary] = await writeProject(id, toPrefabProject({ ...given, version: mark.version, shaped: mark.shaped, origin: mark.origin }), Date.now());
+
+    if (error === null) {
+      useProjectStore.getState().keep(summary, null);
+    }
+    else {
+      notify(`${document.name} could not be kept in this browser. ${error.message}`, { tone: EToastTone.ERROR });
+    }
+
+    return error === null;
+  });
+}
+
+/**
+ * @description
+ * Ask which is to be kept of a prefab this browser has and the one of the same id that came from elsewhere
+ *
+ * @param known - The prefab as this browser has it
+ * @param given - The prefab as it came
+ * @param from - What it came in, such as the name of a file
+ * @returns The question
+ */
+function createQuestion(known: IKnownPrefab, given: IKnownPrefab, from: string): IVersionQuestion {
+  return {
+    title: `Which ${known.document.name} do you want to keep?`,
+    message: `This browser has the prefab already, and the one from ${from} is not the same. ${describeDifference(known.document, given.document)}`,
+    versions: [
+      {
+        title: "In this browser",
+        name: known.document.name,
+        count: known.document.textdraws.length,
+        changedAt: known.version,
+        outcome: "Everything stays as it is.",
+        choose: "Keep this browser's",
+      },
+      {
+        title: `From ${from}`,
+        name: given.document.name,
+        count: given.document.textdraws.length,
+        changedAt: given.version,
+        outcome: "It takes the place of the one in this browser, and the copies in the projects that are open follow it.",
+        choose: "Take the other",
+      },
+    ],
+    alternative: "Keep both",
+  };
+}
+
+/**
+ * @description
+ * Have the copies of a prefab in another one be of the id that one was given here
+ *
+ * @param prefab - The prefab that holds the copies
+ * @param ids - The new id of each prefab that has one, by the id it came with
+ * @returns The prefab, under its new id where it has one itself
+ */
+function renumber(prefab: IKnownPrefab, ids: ReadonlyMap<string, string>): IKnownPrefab {
+  const groups = prefab.document.groups.map(group => group.copy !== undefined && ids.has(group.copy.prefab)
+    ? { ...group, copy: { ...group.copy, prefab: ids.get(group.copy.prefab) ?? group.copy.prefab } }
+    : group);
+
+  return { ...prefab, id: ids.get(prefab.id) ?? prefab.id, document: { ...prefab.document, groups } };
+}
+
+/**
+ * @description
+ * Take prefabs from elsewhere in among those of this browser. One that is not here yet is kept as it is, and one that is and holds the same stays.
+ * Where it is here and does not, the user is asked which to keep: the one that is here, the other, or both. The project that is on is left as it is.
+ *
+ * @param given - The prefabs
+ * @param from - What they came in, such as the name of a file
+ * @returns A promise that settles with the prefabs that are here now of those, or were
+ */
+export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: string): Promise<ReadonlyArray<string>> {
+  const ids = new Map<string, string>();
+  const [taken, same, asked]: [Array<IKnownPrefab>, Array<IKnownPrefab>, Array<readonly [IKnownPrefab, IKnownPrefab]>] = [[], [], []];
+
+  for (const prefab of given) {
+    const known = readPrefabs().get(prefab.id);
+    const [error] = known === undefined ? await readProject(prefab.id) : [null];
+
+    if (known === undefined) {
+      // Something is under the id that cannot be read, such as the prefab as a newer version of the editor kept it. It stays as it is.
+      if (error?.failure === EStorageFailure.UNREADABLE) {
+        ids.set(prefab.id, createPrefabId());
+      }
+
+      taken.push(prefab);
+    }
+    else if (isSameProject(toPrefabProject({ ...known, version: 0, shaped: 0 }), toPrefabProject({ ...prefab, version: 0, shaped: 0 }))) {
+      same.push(prefab);
+    }
+    else {
+      asked.push([known, prefab]);
+    }
+  }
+
+  const replaced: Array<IKnownPrefab> = [];
+
+  for (const [known, prefab] of asked) {
+    const answer = await useDialogStore.getState().ask(createQuestion(known, prefab, from));
+
+    if (answer === EAnswer.SECOND) {
+      replaced.push(prefab);
+    }
+    else if (answer === EAnswer.ALTERNATIVE) {
+      ids.set(prefab.id, createPrefabId());
+      taken.push(prefab);
+    }
+  }
+
+  const kept: Array<IKnownPrefab> = [];
+
+  for (const prefab of taken.map(one => renumber(one, ids))) {
+    if (await keep(prefab)) {
+      kept.push(prefab);
+    }
+  }
+
+  for (const prefab of replaced) {
+    const known = readPrefabs().get(prefab.id);
+
+    if (known !== undefined && await replace(known, renumber(prefab, new Map([...ids].filter(([id]) => id !== prefab.id))))) {
+      kept.push(prefab);
+    }
+  }
+
+  const [first] = [...kept, ...same];
+
+  if (first !== undefined) {
+    useToolStore.getState().pick({ prefab: first.id });
+  }
+
+  if (kept.length > 0) {
+    notify(`${joinNames(kept.map(({ document }) => document.name))} ${kept.length === 1 ? "is" : "are"} among your prefabs.`, { action: { label: "Show", run: () => useToolStore.getState().openPicker(EToolKind.PREFAB) } });
+  }
+  else if (same.length > 0 && asked.length === 0) {
+    notify(`${joinNames(same.map(({ document }) => document.name))} ${same.length === 1 ? "is" : "are"} among your prefabs already, just as ${from} has ${same.length === 1 ? "it" : "them"}.`);
+  }
+
+  return [...kept, ...same].map(({ id }) => id);
+}
+
+/**
+ * @description
+ * Take the prefabs of a text in, as the one of a file or one that was pasted. What is wrong with it is said.
+ *
+ * @param text - The text, which is not trusted
+ * @param from - What it came in, such as the name of a file
+ * @returns A promise that settles with the ids of the prefabs that are here now of those in it
+ */
+export async function importPrefabText(text: string, from: string): Promise<ReadonlyArray<string>> {
+  const [error, prefabs] = parsePrefabs(text);
+
+  if (error !== null) {
+    notify(`No prefab was taken from ${from}. ${error.message}`, { tone: EToastTone.ERROR });
+
+    return [];
+  }
+
+  return importPrefabs(prefabs, from);
+}
+
+/**
+ * @description
+ * Ask the user for files of prefabs, and take in what they hold
+ *
+ * @returns A promise that settles once they are taken in or refused, or the user gave up
+ */
+export async function importPrefabFiles(): Promise<void> {
+  const [error, files] = await askForFiles(PREFAB_FILE, true);
+  let unread: TNullable<Error> = error;
+
+  for (const handed of files ?? []) {
+    const [problem, file] = await readHandedFile(handed);
+
+    unread = problem ?? unread;
+
+    if (file !== null) {
+      await importPrefabText(file.text, file.name);
+    }
+  }
+
+  if (unread !== null) {
+    notify(`A file could not be opened. ${describeFileError(unread)}`, { tone: EToastTone.ERROR });
+  }
+}

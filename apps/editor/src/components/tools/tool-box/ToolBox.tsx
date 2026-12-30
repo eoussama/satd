@@ -3,6 +3,7 @@ import type { JSX, KeyboardEvent } from "react";
 import { Hand, MousePointer2 } from "lucide-react";
 import { DRAW_TOOLS } from "../../../core/consts/tool.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
 import { revealFocused } from "../../../core/utils/reveal.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
@@ -15,15 +16,16 @@ import ToolPicker from "../tool-picker/ToolPicker.tsx";
 
 /**
  * @description
- * The toolbox, standing at the left edge of the canvas: what selects, the hand, and a tool for each kind of TextDraw, each with the color of its kind.
+ * The toolbox, standing at the left edge of the canvas: what selects, the hand, a tool for each kind of TextDraw and one for prefabs, each with the color of its kind.
  * The one that is taken up is filled: one always is, and what selects is while no other is.
  * To the keyboard it is one stop, at the tool that is taken up, and the arrow keys, Home and End go from tool to tool.
- * In a window too low for all of them it scrolls. What a sprite and a model show is picked right beside it.
+ * In a window too low for all of them it scrolls. What a sprite and a model show, and which prefab is put on the canvas, is picked right beside it.
  *
  * @returns The rendered toolbox
  */
 function ToolBox(): JSX.Element {
-  const tool = useToolStore(state => state.tool);
+  // The tool for prefabs is not taken up while there is none, and its picker says why.
+  const tool = useToolStore(state => state.tool ?? (state.picker === EToolKind.PREFAB ? state.picker : null));
   const hand = useViewStore(state => state.hand);
 
   /**

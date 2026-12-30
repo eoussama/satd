@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ReactNode } from "react";
 
 import type { TCommand } from "../../enums/command.enum.ts";
-import type { TTextDrawKind } from "../../enums/textdraw-kind.enum.ts";
+import type { TToolKind } from "../../enums/tool-kind.enum.ts";
 
 
 
@@ -26,9 +26,9 @@ export interface IToolButtonProps {
 
   /**
    * @description
-   * The kind of TextDraw it draws, or null for a tool that draws nothing. What draws can be dragged onto the canvas.
+   * What it draws or puts on the canvas, or null for a tool that does neither. What does can be dragged onto the canvas.
    */
-  kind: TNullable<TTextDrawKind>;
+  kind: TNullable<TToolKind>;
 
   /**
    * @description

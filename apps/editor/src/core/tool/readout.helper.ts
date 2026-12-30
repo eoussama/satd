@@ -36,6 +36,17 @@ function formatDistance(value: number): string {
 
 /**
  * @description
+ * Tell where something is
+ *
+ * @param place - The place, in canvas units
+ * @returns What to say of it
+ */
+export function describePlace(place: IVector2): string {
+  return `X ${formatNumber(place.x)}  Y ${formatNumber(place.y)}`;
+}
+
+/**
+ * @description
  * Tell where a move takes what it moves: the position of the one TextDraw, or how far several of them went
  *
  * @param lead - The TextDraw the pointer took hold of, where it is now
@@ -45,7 +56,7 @@ function formatDistance(value: number): string {
  */
 export function describeMove(lead: ITextDraw, offset: IVector2, count: number): string {
   return count === 1
-    ? `X ${formatNumber(lead.position.x)}  Y ${formatNumber(lead.position.y)}`
+    ? describePlace(lead.position)
     : `X ${formatDistance(offset.x)}  Y ${formatDistance(offset.y)}`;
 }
 

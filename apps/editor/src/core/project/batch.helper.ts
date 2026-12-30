@@ -6,7 +6,9 @@ import type { IFiledProject } from "../types/project.type.ts";
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { dropPicture, isPictureFile } from "../background/picture.helper.ts";
-import { PROJECT_FILE } from "../consts/file.const.ts";
+import { PREFAB_FILE, PROJECT_FILE } from "../consts/file.const.ts";
+import { readText } from "../file/decode.helper.ts";
+import { importPrefabText } from "../prefab/import.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { askForFiles, readHandedFile, takeDroppedFiles, takeFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
@@ -114,6 +116,7 @@ async function openProjects(files: ReadonlyArray<IProjectOfFile>): Promise<boole
  *
  * - Each that holds a project is opened on a tab of its own, and the first is the one that shows.
  *   When it is a file of text, its text is shown beside the canvas.
+ * - Prefabs go among those of this browser, and no project is opened for them.
  * - A picture is laid behind the TextDraws of the project that shows then.
  * - The code of a script is shown in the dialog that imports, over that project.
  *
@@ -129,8 +132,14 @@ export async function openFiles(handed: ReadonlyArray<IHandedFile>): Promise<voi
   const files = await Promise.all(handed.map(async ({ file, handle }): Promise<IHandedFile> => ({ file: await nameByText(file), handle })));
   const scripts = files.filter(({ file }) => isScriptFile(file.name));
   const pictures = files.filter(({ file }) => !isScriptFile(file.name) && isPictureFile(file));
-  const others = files.filter(file => !scripts.includes(file) && !pictures.includes(file));
+  const prefabs = files.filter(({ file }) => file.name.toLowerCase().endsWith(PREFAB_FILE.extension));
+  const others = files.filter(file => !scripts.includes(file) && !pictures.includes(file) && !prefabs.includes(file));
   const projects = (await Promise.all(others.map(readProjectOf))).filter(project => project !== null);
+
+  for (const { file } of prefabs) {
+    await importPrefabText(await readText(file), file.name);
+  }
+
   const [project] = projects;
   const isShown = project === undefined ? others.length === 0 : await openProjects(projects);
 

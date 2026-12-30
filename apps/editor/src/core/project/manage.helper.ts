@@ -24,7 +24,7 @@ import { goToTab } from "../tabs/going.helper.ts";
 import { endWork } from "../tabs/show.helper.ts";
 import { changeKeeping, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
-import { createId } from "../utils/id.ts";
+import { createId, createPrefabId } from "../utils/id.ts";
 import { claimProject } from "../window/claim.helper.ts";
 import { holdProject, releaseProject } from "../window/hold.helper.ts";
 import { keepEveryChange } from "./autosave.helper.ts";
@@ -90,7 +90,7 @@ export async function duplicateProject(): Promise<void> {
   const { id: from } = useProjectStore.getState();
   const project = snapshotProject();
   const copy = { ...project, document: renameDocument(project.document, `${project.document.name}${COPY_SUFFIX}`) };
-  const id = createId();
+  const id = project.editor.prefab === undefined ? createId() : createPrefabId();
   const [error, summary] = await writeProject(id, copy, Date.now());
 
   if (error !== null) {
@@ -207,29 +207,44 @@ function describeGoing(project: IProject): string {
 
 /**
  * @description
- * Delete the project being edited: take it out of the browser, and close its tab, which leaves the next one on, or a new project when there is no other.
+ * Ask before a project or a prefab is deleted, which the settings may have the editor do
+ *
+ * @param project - The project
+ * @returns A promise that settles with whether it is to be deleted
+ */
+export async function askToDelete(project: IProject): Promise<boolean> {
+  const { name } = project.document;
+  const isPrefab = project.editor.prefab !== undefined;
+
+  return await askFirst(EConfirmation.DELETE_PROJECT, {
+    title: `Delete ${name}?`,
+    message: isPrefab
+      ? "The prefab is taken out of this browser. Its copies stay where they are, as plain groups, and a file it was saved to stays too."
+      : `The project is taken out of this browser. A file it was saved to stays where it is.${describeGoing(project)}`,
+    confirm: "Delete",
+    destructive: true,
+    alternative: null,
+  }) === EAnswer.CONFIRM;
+}
+
+/**
+ * @description
+ * Delete a project that is open: take it out of the browser, and close its tab, which leaves the next one on, or a new project when there is no other.
  * The settings may have the editor ask first.
  * Either way a toast offers to bring the project back for a moment, as it was, with the picture it was laid over.
  * A file it was saved to stays where it is.
  * A project that could not be taken out of the browser stays, and that is said.
  *
+ * @param id - The id of the project, which is the one being edited unless given
  * @returns A promise that settles once the project is deleted, or was not
  */
-export async function removeProject(): Promise<void> {
-  const { id, projects } = useProjectStore.getState();
-  const project = snapshotProject();
+export async function removeProject(id: string = useProjectStore.getState().id): Promise<void> {
+  const { id: on, projects } = useProjectStore.getState();
+  const project = snapshotProject(id === on ? null : findWork(id));
   const { name } = project.document;
   const listed = projects.find(item => item.id === id);
 
-  const answer = await askFirst(EConfirmation.DELETE_PROJECT, {
-    title: `Delete ${name}?`,
-    message: `The project is taken out of this browser. A file it was saved to stays where it is.${describeGoing(project)}`,
-    confirm: "Delete",
-    destructive: true,
-    alternative: null,
-  });
-
-  if (answer !== EAnswer.CONFIRM) {
+  if (!await askToDelete(project)) {
     return;
   }
 

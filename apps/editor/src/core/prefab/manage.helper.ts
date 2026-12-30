@@ -1,0 +1,202 @@
+import type { IDocument } from "@satd/model";
+
+import type { IProjectRecord } from "../types/storage.type.ts";
+
+import { record } from "@satd/history";
+import { countVersion } from "@satd/prefab";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
+import { holdUntilGone } from "../cleaning/clean.helper.ts";
+import { listProjectUses } from "../cleaning/uses.helper.ts";
+import { renameDocument } from "../document/document.helper.ts";
+import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { carryGuides } from "../guide/keep.helper.ts";
+import { askToDelete, removeProject } from "../project/manage.helper.ts";
+import { deleteProject, readProject, readProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
+import { deleteTie } from "../storage/ties.helper.ts";
+import { takeTabOut } from "../tabs/closing.helper.ts";
+import { keepTabs } from "../tabs/record.helper.ts";
+import { changeWork, findWork } from "../tabs/work.helper.ts";
+import { notify } from "../toast/toast.helper.ts";
+import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
+import { readPrefabs } from "./own.helper.ts";
+
+
+
+/*
+ * What is done with a prefab from outside of its own tab. One that is open is changed there, as a step that can be undone in it.
+ * One that is not is read, changed and kept again, in the one window that has it.
+ */
+
+/**
+ * @description
+ * Read a prefab the browser keeps and hold on to it while something is done with it, unless another window has it open, which is said
+ *
+ * @param id - The id of the prefab
+ * @param act - What is done with it
+ * @returns A promise that settles once it is done, with false when nothing was
+ */
+export async function withHeld(id: string, act: () => Promise<boolean>): Promise<boolean> {
+  const wasHeld = isHeld(id);
+
+  if (!await holdProject(id)) {
+    notify(`${readPrefabs().get(id)?.document.name ?? "The prefab"} is open in another window. Change it there.`, { tone: EToastTone.ERROR });
+
+    return false;
+  }
+
+  const isDone = await act();
+
+  if (!wasHeld) {
+    releaseProject(id);
+  }
+
+  return isDone;
+}
+
+/**
+ * @description
+ * Change the document of a prefab that may be open or not
+ *
+ * @param id - The id of the prefab
+ * @param label - What the step is called where it is open
+ * @param make - Makes the changed document
+ * @returns A promise that settles with whether it was changed
+ */
+export async function changePrefab(id: string, label: string, make: (document: IDocument) => IDocument): Promise<boolean> {
+  if (id === useProjectStore.getState().id) {
+    useDocumentStore.getState().change(label, make);
+
+    return true;
+  }
+
+  if (findWork(id) !== null) {
+    changeWork(id, (work) => {
+      const { state } = work.document.history.present;
+      const next = make(state);
+
+      carryGuides(state, next);
+
+      return { ...work, document: { ...work.document, history: record(work.document.history, next, { label }) } };
+    });
+
+    return true;
+  }
+
+  return withHeld(id, async () => {
+    const [unread, kept] = await readProject(id);
+
+    if (unread !== null) {
+      notify(`The prefab could not be changed. ${unread.message}`, { tone: EToastTone.ERROR });
+
+      return false;
+    }
+
+    const { document, editor } = kept.project;
+    const next = make(document);
+    // The text it was written as is of the document before. It is written again from this one.
+    const changed = { ...editor, sheet: null, ...editor.prefab === undefined ? null : { prefab: countVersion(editor.prefab, document, next, Date.now()) } };
+    const [error, summary] = next === document ? [null, null] : await writeProject(id, { ...kept.project, document: next, editor: changed }, Date.now(), kept.summary.updatedAt);
+
+    if (error !== null) {
+      notify(`${document.name} could not be changed. ${error.message}`, { tone: EToastTone.ERROR });
+    }
+
+    if (summary !== null) {
+      useProjectStore.getState().keep(summary, null);
+    }
+
+    return summary !== null;
+  });
+}
+
+/**
+ * @description
+ * Give a prefab another name. A name with nothing in it is none, and the prefab keeps the one it has. Its copies keep the names their groups have.
+ *
+ * @param id - The id of the prefab
+ * @param name - The new name, whose spaces around it do not count
+ * @returns A promise that settles with whether it was given
+ */
+export async function renamePrefab(id: string, name: string): Promise<boolean> {
+  const trimmed = name.trim();
+
+  return trimmed !== "" && trimmed !== readPrefabs().get(id)?.document.name && changePrefab(id, "Rename", document => renameDocument(document, trimmed));
+}
+
+/**
+ * @description
+ * Put a prefab that was deleted back among those of the browser, where its copies know it again. One that is there again by now, as from a file, stays as it is.
+ *
+ * @param kept - The record of the prefab, as it went
+ * @returns A promise that settles once it is there, or was said not to be
+ */
+async function bringBack(kept: IProjectRecord): Promise<void> {
+  const [, now] = await readProjectRecord(kept.id);
+  const [error, summary] = now === null ? await writeProjectRecord(kept) : [null, null];
+
+  if (error !== null) {
+    notify(`${kept.name} could not be brought back. ${error.message}`, { tone: EToastTone.ERROR });
+  }
+  else if (summary !== null) {
+    useProjectStore.getState().keep(summary, null);
+  }
+}
+
+/**
+ * @description
+ * Take a prefab nobody has open out of the browser, with a toast that offers to bring it back
+ *
+ * @param id - The id of the prefab
+ * @returns A promise that settles with whether it is gone
+ */
+async function takeOut(id: string): Promise<boolean> {
+  const [, kept] = await readProject(id);
+  const [, raw] = await readProjectRecord(id);
+
+  if (kept === null || raw === null || !await askToDelete(kept.project)) {
+    return false;
+  }
+
+  const [error] = await deleteProject(id);
+
+  if (error !== null) {
+    notify(`${raw.name} could not be deleted. ${error.message}`, { tone: EToastTone.ERROR });
+
+    return false;
+  }
+
+  await deleteTie(id);
+  useProjectStore.getState().forget(id);
+
+  // Its tab may be there without having been gone to since the window opened, and one that was closed is not to be opened again.
+  if (useTabsStore.getState().tabs.some(tab => tab.id === id)) {
+    await takeTabOut(id, false);
+  }
+
+  useTabsStore.getState().shelve(useTabsStore.getState().closed.filter(tab => tab.id !== id));
+  keepTabs();
+
+  const letGo = holdUntilGone(listProjectUses(kept.project));
+
+  notify(`Deleted ${raw.name}. Its copies are plain groups.`, { action: { label: "Undo", run: () => void bringBack(raw).finally(letGo) }, onExpire: letGo });
+
+  return true;
+}
+
+/**
+ * @description
+ * Delete a prefab. Its copies stay where they are and follow nothing: each is a plain group, until the prefab is brought back or comes from a file again.
+ *
+ * @param id - The id of the prefab
+ * @returns A promise that settles once it is deleted, or was not
+ */
+export async function removePrefab(id: string): Promise<void> {
+  if (findWork(id) === null) {
+    await withHeld(id, async () => takeOut(id));
+  }
+  else {
+    await removeProject(id);
+  }
+}

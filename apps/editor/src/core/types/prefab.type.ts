@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+import type { ICopy } from "@satd/model";
 import type { IPrefab } from "@satd/prefab";
 
 import type { ICustomEntry } from "./custom.type.ts";
@@ -15,4 +17,41 @@ export interface IKnownPrefab extends IPrefab {
    * The custom models of the prefab, each with the names and the hashes of its two files
    */
   readonly customs: ReadonlyArray<ICustomEntry>;
+}
+
+/**
+ * @description
+ * A copy of a prefab that is meant by what is selected
+ */
+export interface IMeantCopy {
+
+  /**
+   * @description
+   * The id of its group
+   */
+  readonly id: string;
+
+  /**
+   * @description
+   * What its group is called
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * What the group says of the prefab
+   */
+  readonly copy: ICopy;
+
+  /**
+   * @description
+   * The prefab
+   */
+  readonly prefab: IKnownPrefab;
+
+  /**
+   * @description
+   * The parts of the prefab that are meant, by the ids they have there, or null when all of the copy is
+   */
+  readonly parts: TNullable<ReadonlySet<string>>;
 }

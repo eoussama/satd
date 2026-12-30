@@ -61,7 +61,7 @@ function toLabel(prefabs: ReadonlyArray<IKnownPrefab>): string {
  * @param after - The document
  * @returns Their ids
  */
-function listNew(before: IDocument, after: IDocument): Array<string> {
+export function listNew(before: IDocument, after: IDocument): Array<string> {
   const known = new Set(before.textdraws.map(({ id }) => id));
 
   return after.textdraws.filter(({ id }) => !known.has(id)).map(({ id }) => id);
