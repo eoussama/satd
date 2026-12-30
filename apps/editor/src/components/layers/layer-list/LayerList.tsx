@@ -11,7 +11,7 @@ import { LAYER_SCOPES, toLayerOrder, toLayerRowId, toLayerRows } from "../../../
 import { findStep, pickInList, settleSelection, stepInList } from "../../../core/layers/selection.helper.ts";
 import { keepWithTab } from "../../../core/tabs/keeper.helper.ts";
 import { isArrow, isKeyboardWorked, isPointerWorked, workKeyboard } from "../../../core/utils/keyboard.ts";
-import { placeMenu } from "../../../core/utils/menu.ts";
+import { asksForMenu, placeMenu } from "../../../core/utils/menu.ts";
 import { useLayerSearch } from "../../../hooks/layer-search.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
@@ -378,14 +378,14 @@ function LayerList(): JSX.Element {
   /**
    * @description
    * Select the row that is pressed, and remember the press: it becomes a drag if the pointer moves on with the button down.
-   * A press on nothing selects nothing, unless it is on the scroll bar.
+   * A press on nothing selects nothing, unless it is on the scroll bar. One that opens the menu is left to the menu.
    *
    * @param event - The pointer going down
    */
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
     const list = event.currentTarget;
 
-    if (event.button !== 0 || (event.target instanceof Element && event.target.closest(NOT_ROW) !== null)) {
+    if (event.button !== 0 || asksForMenu(event) || (event.target instanceof Element && event.target.closest(NOT_ROW) !== null)) {
       return;
     }
 
