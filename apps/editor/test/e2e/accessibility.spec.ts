@@ -186,6 +186,19 @@ test.describe("every screen, for everybody", () => {
     await expectAccessible(page, "a group in the light look");
     await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
     await expectAccessible(page, "a group in a contrast theme");
+
+    // A fill has no color there, so what tells some from all, and where a row would land, is drawn as a line.
+    const dot = groupRow(page, "Buttons").first().locator("[data-row-action=hide] > span");
+    const [from, over] = [(await layer(page, "B").boundingBox())!, (await layer(page, "A").boundingBox())!];
+
+    expect(await dot.evaluate(element => element.clientWidth === 0 && element.offsetWidth >= 4)).toBe(true);
+
+    await page.mouse.move(from.x + 80, from.y + 14);
+    await page.mouse.down();
+    await page.mouse.move(over.x + 80, over.y + 26, { steps: 4 });
+    await expect(page.locator("[data-drop-line]")).toHaveCSS("border-top-width", "2px");
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
   });
 
   test("holds for the preview, in both looks, with where each thing reacts and with nothing to click", async ({ page }) => {
