@@ -108,6 +108,26 @@ describe("taking prefabs in from elsewhere", () => {
     expect(toasts.at(-1)?.description).toBe("Button is among your prefabs already, just as button.tdp has it.");
   });
 
+  it("should take the later version of one that holds the same, for what is a copy of that not to be newer than the prefab", async () => {
+    const asked = answer(EAnswer.FIRST);
+
+    await importPrefabs([BUTTON], "button.tdp");
+    await importPrefabs([{ ...BUTTON, version: 3000 }], "button.tdp");
+    await vi.waitFor(() => expect(readPrefabs().get("p1")?.version).toBe(3000));
+
+    expect(asked).toEqual([]);
+  });
+
+  it("should have none hold another that holds it, in one file or together with what is here", async () => {
+    const holder = (id: string, name: string, held: string): IKnownPrefab => ({ ...CARD, id, document: { ...CARD.document, name, groups: CARD.document.groups.map(group => group.copy === undefined ? group : { ...group, copy: { ...group.copy, prefab: held } }) } });
+    const held = (id: string): Array<string | undefined> => readPrefabs().get(id)!.document.groups.map(({ copy }) => copy?.prefab);
+
+    await importPrefabs([holder("p5", "A", "p6"), holder("p6", "B", "p5")], "odd.tdp");
+    await importPrefabs([holder("p7", "C", "p5"), holder("p8", "D", "p7")], "odd.tdp");
+
+    expect([held("p5"), held("p6"), held("p7"), held("p8")]).toEqual([["p6", undefined], [undefined, undefined], ["p5", undefined], ["p7", undefined]]);
+  });
+
   it("should ask which to keep of one that is here and another, and keep the one that is here", async () => {
     await importPrefabs([BUTTON], "button.tdp");
 
