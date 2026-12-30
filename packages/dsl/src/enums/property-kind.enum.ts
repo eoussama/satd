@@ -51,6 +51,18 @@ export const ESheetPropertyKind = {
    * One of the six fonts, by its number
    */
   FONT: "font",
+
+  /**
+   * @description
+   * The names of properties of a TextDraw, in one text
+   */
+  PROPERTIES: "properties",
+
+  /**
+   * @description
+   * The ids of parts of a prefab, in one text
+   */
+  PARTS: "parts",
 } as const;
 
 export type TSheetPropertyKind = (typeof ESheetPropertyKind)[keyof typeof ESheetPropertyKind];

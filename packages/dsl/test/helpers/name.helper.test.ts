@@ -150,8 +150,8 @@ describe("toPropertyName", () => {
 
 describe("findSheetProperty", () => {
   it("should find what a sheet knows of a property", () => {
-    expect(findSheetProperty("position")).toEqual({ name: "position", kind: "float", count: 2, rule: true, group: false });
-    expect(findSheetProperty("origin")).toEqual({ name: "origin", kind: "float", count: 2, rule: false, group: true });
+    expect(findSheetProperty("position")).toEqual({ name: "position", kind: "float", count: 2, rule: true, group: false, shared: false });
+    expect(findSheetProperty("origin")).toEqual({ name: "origin", kind: "float", count: 2, rule: false, group: true, shared: false });
   });
 
   it("should find nothing for a name that is no property", () => {

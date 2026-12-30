@@ -5,6 +5,7 @@ import type { ISheetDeclaration, ISheetOutline, ISheetValue } from "../types/ind
 
 import { isDefined, isNil } from "@eoussama/core";
 
+import { SHEET_PROPERTY_SPECS } from "../consts/index.ts";
 import { ESheetProperty } from "../enums/index.ts";
 
 
@@ -36,7 +37,7 @@ function listBlocks(outline: ISheetOutline, index: number): Array<ReadonlyArray<
  * Find the value that decides one number of a property of a TextDraw: where it is written, and what it set.
  * It is the last one that could be read in the rule of the TextDraw, or else in the nearest group around it
  * that has one. It is what a field of an editor points at, and what tells which line of which group
- * a value comes from. An id is that of the block it is written in, so no rule has the one of a group. Asked for the origin, which is no property of a TextDraw, it finds the one the nearest
+ * a value comes from. An id is that of the block it is written in, so no rule has the one of a group, nor has it what the group says of itself as a copy. Asked for the origin, which is no property of a TextDraw, it finds the one the nearest
  * group around the rule writes.
  * See "It dresses them" in docs/dsl.md.
  *
@@ -48,7 +49,7 @@ function listBlocks(outline: ISheetOutline, index: number): Array<ReadonlyArray<
  * @returns The value, or null when nobody wrote one, so that the TextDraw has the default
  */
 export function findSheetValue(outline: ISheetOutline, index: number, property: TSheetProperty, component: number = 0, isInherited: boolean = false): TNullable<ISheetValue> {
-  const blocks = listBlocks(outline, index).slice(isInherited ? 1 : 0, property === ESheetProperty.ID ? 1 : undefined);
+  const blocks = listBlocks(outline, index).slice(isInherited ? 1 : 0, property === ESheetProperty.ORIGIN || SHEET_PROPERTY_SPECS[property].shared ? undefined : 1);
   const values = blocks.flatMap(block => block.toReversed().filter(declaration => declaration.property === property).map(declaration => declaration.values[component]));
 
   return values.find(value => isDefined(value?.value)) ?? null;
