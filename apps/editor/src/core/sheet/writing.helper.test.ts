@@ -68,7 +68,7 @@ function write(source: string, change: (textdraws: ReadonlyArray<ITextDraw>) => 
   const reading = readSheet(source);
   const [document] = toDocument(reading, "Untitled");
 
-  return writeSheet(reading, document, createDocument({ name: document.name, textdraws: change(document.textdraws) }), typed, new Set(moved));
+  return writeSheet(reading, document, createDocument({ ...document, textdraws: change(document.textdraws) }), typed, new Set(moved));
 }
 
 /**
@@ -137,9 +137,9 @@ describe("writing a change of the canvas into the text", () => {
 
   it("should keep the size it has too while the origin its place is counted from cannot be read", () => {
     const before = readSheet("@group { origin: 100 0;\n  a { text-size: 50 20; }\n}\n");
-    const document = createDocument({ name: "", textdraws: before.textdraws });
+    const document = createDocument({ ...before, name: "" });
     const half = readSheet(before.source.replace("100 0", ""));
-    const after = createDocument({ name: "", textdraws: document.textdraws.map(textdraw => ({ ...textdraw, alignment: EAlignment.CENTER })) });
+    const after = createDocument({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, alignment: EAlignment.CENTER })) });
     const { reading, reprinted } = writeSheet(half, toDocument(half, "", { reading: before, document })[0], after, half);
 
     expect(reprinted).toBe(false);
