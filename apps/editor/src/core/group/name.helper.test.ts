@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { nest, toNest } from "../../test/groups.ts";
-import { findFreeGroupName, getGroupTitle, nameGroup, toNewGroup } from "./name.helper.ts";
+import { editCopies, makePrefab } from "../../test/prefabs.ts";
+import { findFreeCopyName, findFreeGroupName, getGroupTitle, nameGroup, toNewGroup } from "./name.helper.ts";
 
 
 
@@ -50,5 +51,16 @@ describe("giving a group another name", () => {
 
     expect(renamed.groups.map(({ name }) => name)).toEqual(["Card", "Card"]);
     expect(id).not.toBe("Card");
+  });
+
+  it("should count the copies of a prefab whose name ends in a number behind that, where another prefab has the next one", () => {
+    const [one] = editCopies(nest(), makePrefab("p1", "Prefab 1"), 0).groups;
+    const [button] = editCopies(nest(), makePrefab("p2", "Button"), 0).groups;
+
+    expect(findFreeCopyName(new Set(["Prefab 1"]), one!)).toBe("Prefab 1 (2)");
+    expect(findFreeCopyName(new Set(["Prefab 1", "Prefab 1 (2)"]), { ...one!, name: "Prefab 1 (2)" })).toBe("Prefab 1 (3)");
+    expect(findFreeCopyName(new Set(["Row 1"]), { ...one!, name: "Row 1" })).toBe("Row 2");
+    expect(findFreeCopyName(new Set(["Button"]), button!)).toBe("Button 2");
+    expect(findFreeCopyName(new Set(["Group 1"]), { name: "Group 1" })).toBe("Group 2");
   });
 });
