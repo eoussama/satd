@@ -5,11 +5,11 @@ import type { ISnapOptions, ISnapTargets, TAxis } from "@satd/snap";
 import type { IPoint, ISize } from "@satd/viewport";
 import type { IMove, IMoveSubject, ISnapping } from "../types/move.type.ts";
 
+import { moveTextDraw } from "@satd/model";
 import { EAxis, roundToStep, snapMove } from "@satd/snap";
 import { DRAG_TOLERANCE } from "../consts/drag.const.ts";
 import { editTextDraws } from "../properties/edit.helper.ts";
 import { toNeat } from "../textdraw/neat.helper.ts";
-import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
 
 
