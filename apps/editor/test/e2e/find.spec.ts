@@ -31,7 +31,7 @@ const CARD = [
  * @returns The names
  */
 async function names(page: Page): Promise<Array<string>> {
-  return page.getByRole("listbox", { name: "Layers" }).getByRole("option").evaluateAll(rows => rows.map(row => row.querySelector("[data-layer-name]")?.textContent ?? ""));
+  return page.getByRole("tree", { name: "Layers" }).getByRole("treeitem").evaluateAll(rows => rows.map(row => row.querySelector("[data-layer-name]")?.textContent ?? ""));
 }
 
 test.describe("finding a layer", () => {
@@ -59,7 +59,7 @@ test.describe("finding a layer", () => {
       expect(await names(page), typed).toEqual(found);
     }
 
-    await expect(page.getByRole("listbox", { name: "Layers" }).locator("[data-scope]")).toHaveText(["Per-player1 / 256"]);
+    await expect(page.getByRole("tree", { name: "Layers" }).locator("[data-scope]")).toHaveText(["Per-player1 / 256"]);
     await page.getByRole("button", { name: "Clear the search" }).click();
 
     expect(await names(page)).toHaveLength(CARD.length);
@@ -76,8 +76,8 @@ test.describe("finding a layer", () => {
     await page.keyboard.press("ArrowDown");
 
     // The first one is gone to, and what was selected still is.
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
-    await expect(page.getByRole("listbox", { name: "Layers" })).toHaveAttribute("aria-activedescendant", "layer-card_buy");
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("tree", { name: "Layers" })).toHaveAttribute("aria-activedescendant", "layer-card_buy");
     expect(await readSelection(page)).toEqual(["panel"]);
 
     await page.keyboard.press("Enter");
@@ -106,7 +106,7 @@ test.describe("finding a layer", () => {
     await page.keyboard.press("Enter");
 
     expect(await readSelection(page)).toEqual(["card_price"]);
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
   });
 
   test("keeps what is typed and what is selected while the canvas and the list are worked on", async ({ page }) => {
@@ -233,7 +233,7 @@ test.describe("finding a layer", () => {
     await expect(layer(page, "T2295")).toBeVisible();
     await field.fill("T17");
     await expect(page.locator("[data-slot=layer-found]")).toHaveText("111");
-    expect(await page.getByRole("option").count()).toBeLessThan(60);
+    expect(await page.getByRole("treeitem").count()).toBeLessThan(60);
     await field.fill("");
     await expect(layer(page, "T2303")).toBeVisible();
     expect(Date.now() - started).toBeLessThan(3000);
