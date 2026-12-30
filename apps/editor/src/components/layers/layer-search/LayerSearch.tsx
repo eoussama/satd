@@ -73,7 +73,7 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
   };
 
   return (
-    <div data-slot="layer-search" className="relative flex shrink-0 items-center border-b px-3 py-2">
+    <div data-slot="layer-search" className="relative flex shrink-0 items-center px-3 py-2">
       <Search aria-hidden className="pointer-events-none absolute left-5 size-3.5 text-muted-foreground" />
 
       <Input
