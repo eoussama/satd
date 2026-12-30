@@ -191,6 +191,23 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await expect.poll(async () => (await readTextDraws(page))[0]?.text).toBe("hud:radarRingPlane");
   });
 
+  test("leave the keys to the canvas as soon as a picker closes, on a computer far too slow for it to be gone by then", async ({ page }) => {
+    await openEditor(page);
+    await page.waitForLoadState("networkidle");
+
+    const session = await page.context().newCDPSession(page);
+
+    await session.send("Emulation.setCPUThrottlingRate", { rate: 20 });
+    await page.keyboard.type("ss");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("b");
+    await expect(page.locator("[data-tool=box]")).toHaveAttribute("aria-pressed", "true", { timeout: 15_000 });
+    await page.keyboard.type("ssbeat:cross");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await readTextDraws(page)).map(({ text }) => text), { timeout: 15_000 }).toEqual(["LD_BEAT:cross"]);
+  });
+
   test("say that a picker could not be loaded, and do not do afterward what was pressed for it", async ({ page }) => {
     await page.route("**/assets/ModelBrowser-*.js", async route => route.abort());
     await page.route(WORKER_FILE, async route => route.abort());

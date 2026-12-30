@@ -4,7 +4,7 @@ import type { JSX } from "react";
 import type { IPicked, TPickedKind } from "../../../core/types/tool.type.ts";
 
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { KINDS } from "../../../core/consts/kind.const.ts";
 import { MODELS_PART, SPRITES_PART } from "../../../core/consts/part.const.ts";
 import { MODEL_SEARCH, SPRITE_SEARCH } from "../../../core/consts/picker.const.ts";
@@ -62,6 +62,18 @@ function findToolBox(): TNullable<Element> {
 
 /**
  * @description
+ * Give the keys to the canvas from the picker, as it is told to close. What was pressed beside it has them otherwise.
+ */
+function leavePicker(): void {
+  const focused = document.activeElement;
+
+  if (useToolStore.getState().picker === null && (focused === null || focused === document.body || focused.closest("[data-slot=tool-picker]") !== null)) {
+    findCanvas()?.focus({ preventScroll: true });
+  }
+}
+
+/**
+ * @description
  * Take what was picked for the tool that is taken up, and close the picker: the canvas has the keys then, where what was picked is drawn or placed
  *
  * @param picked - What was picked
@@ -94,6 +106,9 @@ function ToolPicker(): JSX.Element {
     setOpening({ kind: picker ?? kind, last: picker, turn: turn + 1 });
   }
 
+  // It is on the page for a moment longer than it is open, on a slow computer for a good one. The next key is not for its search anymore.
+  useLayoutEffect(() => picker === null ? undefined : leavePicker, [picker]);
+
   return (
     <Popover
       open={picker !== null}
@@ -115,7 +130,7 @@ function ToolPicker(): JSX.Element {
         alignOffset={8}
         aria-label={PICKER_TITLES[kind]}
         data-slot="tool-picker"
-        finalFocus={() => findCanvas() ?? true}
+        finalFocus={false}
         className="h-140 w-87 overflow-hidden p-0"
       >
         <div className="flex h-10 shrink-0 items-center gap-2 border-b pr-2 pl-3">
