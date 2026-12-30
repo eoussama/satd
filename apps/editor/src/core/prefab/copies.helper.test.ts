@@ -11,7 +11,7 @@ import { explainCommand } from "../command-menu/reason.helper.ts";
 import { findCommand, runCommand } from "../commands/command.helper.ts";
 import { removeTextDraws } from "../document/document.helper.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
+import { getSelectedUnits, selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { listMeantBehind, listMeantOwn, putBackOn, readCopies, readOriginal } from "./copies.helper.ts";
 
 
@@ -104,6 +104,19 @@ describe("the copies that are meant by what is selected", () => {
     expect(runCommand(ECommand.UPDATE_COPIES)).toBe(true);
     expect(labels()).toEqual(["Press", "Press"]);
     expect(runCommand(ECommand.UPDATE_COPIES)).toBe(false);
+  });
+
+  it("should stay selected with what comes into them", () => {
+    const icon = BUTTON.document.textdraws.find(({ id }) => id === "icon")!;
+    const newer = { ...revisePrefab(BUTTON, "label", { text: "Press" }), document: { ...BUTTON.document, textdraws: [...BUTTON.document.textdraws, { ...icon, id: "badge", name: "badge", group: null }] } };
+
+    selectUnits([toGroupUnit("Button")]);
+    knowPrefabs(newer);
+    runCommand(ECommand.UPDATE_COPY);
+
+    expect(toNest()[1]).toEqual({ Button: ["back", "label", { art: ["icon"] }, "badge"] });
+    expect(getSelectedUnits()).toEqual([toGroupUnit("Button")]);
+    expect(useDocumentStore.getState().selection).toContain("badge");
   });
 
   it("should have what was changed on them put back, all of it or of the parts that are selected", () => {
