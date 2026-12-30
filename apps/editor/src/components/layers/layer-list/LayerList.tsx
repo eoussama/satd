@@ -20,7 +20,8 @@ import { findStep, pickInList, settleSelection, stepInList } from "../../../core
 import { keepWithTab } from "../../../core/tabs/keeper.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { isArrow, isKeyboardWorked, isPointerWorked, workKeyboard } from "../../../core/utils/keyboard.ts";
-import { asksForMenu, holdMenu, placeMenu } from "../../../core/utils/menu.ts";
+import { holdMenu, placeMenu } from "../../../core/utils/menu.ts";
+import { isMainPress } from "../../../core/utils/press.ts";
 import { useLayerSearch } from "../../../hooks/layer-search.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
@@ -501,7 +502,7 @@ function LayerList(): JSX.Element {
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
     const list = event.currentTarget;
 
-    if (event.button !== 0 || asksForMenu(event) || (event.target instanceof Element && event.target.closest(NOT_ROW) !== null)) {
+    if (!isMainPress(event) || (event.target instanceof Element && event.target.closest(NOT_ROW) !== null)) {
       return;
     }
 

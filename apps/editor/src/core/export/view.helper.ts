@@ -15,7 +15,7 @@ import { SCRIPT_LIGHT, SCRIPT_REFUSAL, SCRIPT_REFUSAL_TIME } from "../consts/scr
 import { pickTextDraw } from "../layers/pick.helper.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
-import { asksForMenu } from "../utils/menu.ts";
+import { isMainPress } from "../utils/press.ts";
 import { createScriptField, findPlace, lightLines, linesField, litField, putOut, refusalField, setLines, setMarked, setRefusal } from "./field.helper.ts";
 import { isScriptCurrent } from "./live.helper.ts";
 
@@ -341,7 +341,7 @@ export function attachScript(parent: HTMLElement, options: IScriptFieldOptions):
       EditorView.clipboardOutputFilter.of(text => shown === null ? text : text.replaceAll("\n", shown.settings.pawn.lineEnding)),
       EditorView.domEventHandlers({
         mousedown: (event) => {
-          const line = event.button === 0 && !asksForMenu(event) && event.target instanceof Element ? event.target.closest(".cm-line") : null;
+          const line = isMainPress(event) && event.target instanceof Element ? event.target.closest(".cm-line") : null;
 
           if (line !== null) {
             pick(view.state.doc.lineAt(view.posAtDOM(line)).number - 1, { range: event.shiftKey, toggle: event.ctrlKey || event.metaKey });
