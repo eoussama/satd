@@ -10,15 +10,22 @@ export const PLAIN_EXTENSION = ".txt";
 
 /**
  * @description
+ * The files of any text, as a chat makes one of a long message
+ */
+const PLAIN_FILE: IFileKind = { description: "Text", extension: PLAIN_EXTENSION, mime: "text/plain" };
+
+/**
+ * @description
  * The files a document is written as text in (docs/dsl.md)
  */
 export const SHEET_FILE: IFileKind = { description: "TextDraws as text", extension: ".tds", mime: "text/plain", loose: PLAIN_EXTENSION };
 
 /**
  * @description
- * The files prefabs are shared as: JSON, as the files of projects are, each prefab with its id and its version
+ * The files prefabs are shared as: JSON, as the files of projects are, each prefab with its id and its version.
+ * One that went through a chat as text is opened where one of them is.
  */
-export const PREFAB_FILE: IFileKind = { description: "SATD prefabs", extension: ".tdp", mime: "application/json" };
+export const PREFAB_FILE: IFileKind = { description: "SATD prefabs", extension: ".tdp", mime: "application/json", also: [PLAIN_FILE] };
 
 /**
  * @description
