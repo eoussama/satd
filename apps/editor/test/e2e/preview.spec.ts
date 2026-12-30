@@ -510,7 +510,7 @@ test.describe("the preview", () => {
     const preview = page.getByRole("dialog", { name: "Preview" });
 
     await expect(preview).toBeVisible();
-    await expect(preview).toHaveCSS("background-color", "rgb(14, 19, 31)");
+    await expect(preview).toHaveCSS("background-color", "rgb(11, 15, 24)");
     await expect(preview.getByText("Preview", { exact: true }).last()).toHaveCSS("color", "rgb(232, 235, 245)");
     await preview.getByRole("button", { name: "Back to editing" }).click();
     await expect(preview).toHaveCount(0);
