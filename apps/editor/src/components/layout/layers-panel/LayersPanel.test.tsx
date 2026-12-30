@@ -3,8 +3,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
+import { EHalf } from "../../../core/enums/half.enum.ts";
 import { ELayersTab } from "../../../core/enums/layers-tab.enum.ts";
-import { EPanel } from "../../../core/enums/panel.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useIssuesStore } from "../../../state/issues.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
@@ -16,7 +16,7 @@ import LayersPanel from "./LayersPanel.tsx";
 
 /**
  * @description
- * Render the layers panel of a document with one TextDraw, which has an issue
+ * Render the layers of the side panel for a document with one TextDraw, which has an issue
  */
 function panel(): void {
   act(() => useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "Score", text: "" }))));
@@ -24,7 +24,7 @@ function panel(): void {
   render(<TooltipProvider><LayersPanel /></TooltipProvider>);
 }
 
-describe("the layers panel", () => {
+describe("the layers of the side panel", () => {
   it("should be the panel named Layers, with a tab for the layers and one for the issues", () => {
     panel();
 
@@ -86,11 +86,25 @@ describe("the layers panel", () => {
     expect(screen.getByRole("treeitem", { name: /^Score[ ,]/, hidden: true })).toBeDefined();
   });
 
-  it("should collapse as any panel does", () => {
+  it("should still say in its header how many layers and issues there are once it is collapsed, and open on the tab that is pressed", () => {
     panel();
 
-    act(() => useSettingsStore.getState().togglePanel(EPanel.LAYERS));
+    act(() => useSettingsStore.getState().setHalves({ collapsed: EHalf.LAYERS }));
 
-    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.queryByRole("treeitem", { hidden: true })).toBeNull();
+    expect(screen.getByRole("tab", { name: /Issues/ }).textContent).toBe("Issues1");
+    expect(screen.getByRole("tab", { name: "Layers" }).hasAttribute("aria-controls")).toBe(false);
+    expect(document.querySelector("[data-slot=layer-count]")?.textContent).toBe("TextDraws: 1");
+
+    // The tab it was left on opens it as well.
+    fireEvent.click(screen.getByRole("tab", { name: "Layers" }));
+
+    expect(screen.getByRole("treeitem", { name: /^Score[ ,]/ })).toBeDefined();
+
+    act(() => useSettingsStore.getState().setHalves({ collapsed: EHalf.LAYERS }));
+    fireEvent.click(screen.getByRole("tab", { name: /Issues/ }));
+
+    expect(useSettingsStore.getState().settings.halves.collapsed).toBeNull();
+    expect(useLayersStore.getState().tab).toBe(ELayersTab.ISSUES);
   });
 });

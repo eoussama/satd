@@ -13,19 +13,19 @@ describe("usePanelRoom", () => {
   });
 
   it("should keep room for the text for as long as the editor shows", () => {
-    vi.stubGlobal("innerWidth", 1024);
+    vi.stubGlobal("innerWidth", 800);
 
     const { unmount } = renderHook(() => usePanelRoom());
     const toggle = (): void => act(() => useSettingsStore.getState().togglePanel(EPanel.SHEET));
 
     toggle();
 
-    expect(useSettingsStore.getState().settings.panels.layers.collapsed).toBe(true);
+    expect(useSettingsStore.getState().settings.panels.side.collapsed).toBe(true);
 
     toggle();
     unmount();
     toggle();
 
-    expect(useSettingsStore.getState().settings.panels.layers.collapsed).toBe(false);
+    expect(useSettingsStore.getState().settings.panels.side.collapsed).toBe(false);
   });
 });

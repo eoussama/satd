@@ -200,11 +200,11 @@ describe("the values that are gone through", () => {
       };
 
       show();
-      useSettingsStore.getState().togglePanel(EPanel.LAYERS);
+      useSettingsStore.getState().togglePanel(EPanel.SIDE);
 
       const { settings } = useSettingsStore.getState();
 
-      expect(settings).toMatchObject({ editor: { theme: ETheme.AUTO }, panels: { layers: { collapsed: true } } });
+      expect(settings).toMatchObject({ editor: { theme: ETheme.AUTO }, panels: { side: { collapsed: true } } });
       expect(readMenuSettings()).toBe(settings);
 
       show();
@@ -213,7 +213,7 @@ describe("the values that are gone through", () => {
       show();
       trial.stop();
 
-      expect(useSettingsStore.getState().settings).toMatchObject({ editor: { theme: ETheme.AUTO }, panels: { layers: { collapsed: true } }, canvas: { nudge: 3 } });
+      expect(useSettingsStore.getState().settings).toMatchObject({ editor: { theme: ETheme.AUTO }, panels: { side: { collapsed: true } }, canvas: { nudge: 3 } });
     });
   });
 });

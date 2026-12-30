@@ -570,6 +570,9 @@ test.describe("every screen, for everybody", () => {
 
     await page.keyboard.press("Tab");
     expect((await readStop(page))?.isFramed).toBe(true);
+    // On to what shows no tooltip, whose colors axe does not read as the system draws them.
+    await page.keyboard.press("Tab");
+    await expect(page.locator("[data-slot=tooltip-content]")).toHaveCount(0);
     await expectAccessible(page, "the editor in a contrast theme");
   });
 
@@ -580,11 +583,20 @@ test.describe("every screen, for everybody", () => {
 
     await page.getByRole("button", { name: "File", exact: true }).focus();
 
-    // The bars scroll along with the keyboard, and the panel it is in lies over the other.
-    const stops = await walk(page);
+    // The bars scroll along with the keyboard, and the side panel lies over the canvas while it is in there. It has room for one of its halves.
+    for (const [half, held] of [["properties", /^input Name|^combobox/], ["layers", /^tree Layers/]] as const) {
+      if (await page.getByRole("button", { name: `Toggle ${half} panel` }).getAttribute("aria-expanded") === "false") {
+        await page.getByRole("button", { name: `Toggle ${half} panel` }).press("Enter");
+        await page.getByRole("button", { name: "File", exact: true }).focus();
+      }
 
-    expect(stops.filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
-    expect(stops.map(stop => stop.name)).toEqual(expect.arrayContaining([expect.stringMatching(/^button Settings/), expect.stringMatching(/^application Canvas/), expect.stringMatching(/^tree Layers/)]));
+      const stops = await walk(page);
+
+      expect(stops.filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
+      expect(stops.map(stop => stop.name)).toEqual(expect.arrayContaining([expect.stringMatching(/^button Settings/), expect.stringMatching(/^application Canvas/), expect.stringMatching(held)]));
+    }
+
+    await page.getByRole("button", { name: "Toggle properties panel" }).press("Enter");
 
     // What opens beside a field stays in the window, over the field where there is no room beside it.
     await page.evaluate("window.__SATD__.document.getState().select(['Car'])");

@@ -547,15 +547,21 @@ export const ECommand = {
 
   /**
    * @description
-   * Collapse or open the layers panel
+   * Close or open the side panel, which has the properties over the layers
    */
-  TOGGLE_LAYERS: "view.toggle-layers",
+  TOGGLE_SIDE: "view.toggle-side",
 
   /**
    * @description
-   * Collapse or open the properties panel
+   * Collapse or open the properties in the side panel
    */
   TOGGLE_PROPERTIES: "view.toggle-properties",
+
+  /**
+   * @description
+   * Collapse or open the layers in the side panel
+   */
+  TOGGLE_LAYERS: "view.toggle-layers",
 
   /**
    * @description

@@ -48,7 +48,7 @@ import ThemeMenu from "../theme-menu/ThemeMenu.tsx";
  * Over all of it is the preview, which has the screen as a player sees it.
  * The grid, the rulers, the guides and snapping are each toggled by their command, and the size of the grid is picked from the ones offered.
  * A guide is made at a place that is typed in the command menu, and all of them are removed in one go.
- * The layers and the properties are opened here, beside their buttons and their shortcuts, and so are the text and the Pawn code of the panel of the code.
+ * The side panel, and the properties and the layers in it, are opened here, beside their buttons and their shortcuts, and so are the text and the Pawn code of the panel of the code.
  * What the game and SA-MP show over the screen is turned on and off in a menu of its own.
  * The theme of the editor is picked in a menu of its own, and so is another project to go to while several are open.
  * Under all of it is the command menu, which has everything these menus have.
@@ -148,8 +148,9 @@ function ViewMenu(): JSX.Element {
 
         <DropdownMenuSeparator />
 
-        <CommandMenuCheckboxItem command={ECommand.TOGGLE_LAYERS} label="Layers" />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_SIDE} label="Side panel" />
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_PROPERTIES} label="Properties" />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_LAYERS} label="Layers" />
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_SHEET} label="Text" />
         <CommandMenuCheckboxItem command={ECommand.TOGGLE_PAWN} label="Pawn code" />
 

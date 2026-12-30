@@ -117,8 +117,7 @@ test.describe("the frame of the editor", () => {
       await expect(page.getByRole("banner").getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
     }
 
-    await page.getByRole("button", { name: "Toggle properties panel" }).click();
-    await page.getByRole("button", { name: "Toggle layers panel" }).click();
+    await page.getByRole("button", { name: "Toggle side panel" }).click();
     await expect(page.getByRole("complementary")).toHaveCount(0);
     await expect(page.getByRole("application", { name: "Canvas" })).toBeInViewport({ ratio: 1 });
   });
@@ -126,9 +125,9 @@ test.describe("the frame of the editor", () => {
   test("has a panel that is opened over the canvas in a narrow window lie over it, whatever had the focus", async ({ page }) => {
     await page.setViewportSize({ width: 720, height: 450 });
 
-    const layers = page.getByRole("complementary", { name: "Layers" });
+    const properties = page.getByRole("complementary", { name: "Properties" });
     const canvas = page.getByRole("application", { name: "Canvas" });
-    const isOver = async (): Promise<boolean> => layers.evaluate((panel) => {
+    const isOver = async (): Promise<boolean> => properties.evaluate((panel) => {
       const { x, y } = panel.getBoundingClientRect();
 
       return panel.contains(panel.ownerDocument.elementFromPoint(x + 60, y + 60));
@@ -137,7 +136,7 @@ test.describe("the frame of the editor", () => {
     expect(await isOver()).toBe(true);
 
     // A click on what shows of the canvas leaves it where it is, and the keyboard brings the canvas it goes to before it.
-    await canvas.click({ position: { x: 340, y: 200 } });
+    await canvas.click({ position: { x: 240, y: 200 } });
     expect(await isOver()).toBe(true);
     await page.keyboard.press("F6");
     await page.keyboard.press("Shift+F6");
@@ -145,16 +144,16 @@ test.describe("the frame of the editor", () => {
     expect(await isOver()).toBe(false);
   });
 
-  test("opens the code between the canvas and the properties, with the edge that resizes it at its left, and keeps its width", async ({ page }) => {
+  test("opens the code between the canvas and the side panel, with the edge that resizes it at its left, and keeps its width", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openText(page);
 
     const code = page.getByRole("complementary", { name: "Text" });
-    const [panel, stage, properties] = await Promise.all([code, page.getByRole("main"), page.getByRole("complementary", { name: "Properties" })].map(async part => (await part.boundingBox())!));
+    const [panel, stage, side] = await Promise.all([page.locator("[data-panel=sheet]"), page.getByRole("main"), page.locator("[data-panel=side]")].map(async part => (await part.boundingBox())!));
 
     expect(panel!.width).toBe(380);
     expect(stage!.x + stage!.width).toBe(panel!.x);
-    expect(panel!.x + panel!.width).toBe(properties!.x);
+    expect(panel!.x + panel!.width).toBe(side!.x);
 
     const edge = (await page.getByRole("separator", { name: "Resize text panel" }).boundingBox())!;
 
@@ -162,13 +161,13 @@ test.describe("the frame of the editor", () => {
     await page.mouse.down();
     await page.mouse.move(edge.x + edge.width / 2 - 60, 400, { steps: 4 });
     await page.mouse.up();
-    expect((await code.boundingBox())!.width).toBe(440);
+    expect((await page.locator("[data-panel=sheet]").boundingBox())!.width).toBe(440);
 
     await code.getByRole("button", { name: "Toggle text panel" }).click();
     await expect(code).toHaveCount(0);
     await page.reload();
     await page.getByRole("button", { name: "Code", exact: true }).click();
-    expect((await code.boundingBox())!.width).toBe(440);
+    expect((await page.locator("[data-panel=sheet]").boundingBox())!.width).toBe(440);
   });
 
   test("keeps the menu that a slow right click opens, on a tab, on the canvas and in the list of layers", async ({ page }) => {
@@ -206,7 +205,7 @@ test.describe("the frame of the editor", () => {
 
     expect(await read("File")).toEqual(["New project", "Open file…", "Save file", "Save file as…", "Import from Pawn…", "Open recent", "Reopen closed project", "Rename project", "Duplicate project", "Close project", "Delete project", "Support SATD"]);
     expect(await read("Edit")).toEqual(["Cut", "Copy", "Paste", "Duplicate", "Delete", "Select all", "Deselect all", "Find a layer", "Edit content", "Rename", "Group", "Ungroup", "Make a prefab", "Order", "Align", "Flip", "Make per-player", "Hide", "Lock"]);
-    expect(await read("View")).toEqual(["Preview", "Game", "Outline", "Game files", "Grid", "Rulers", "Guides", "Snapping", "Grid size", "New horizontal guide…", "New vertical guide…", "Remove all guides", "Layers", "Properties", "Text", "Pawn code", "HUD", "Theme", "Command menu…"]);
+    expect(await read("View")).toEqual(["Preview", "Game", "Outline", "Game files", "Grid", "Rulers", "Guides", "Snapping", "Grid size", "New horizontal guide…", "New vertical guide…", "Remove all guides", "Side panel", "Properties", "Layers", "Text", "Pawn code", "HUD", "Theme", "Command menu…"]);
     expect(await read("Export")).toEqual(["Copy the Pawn code", "Export to Pawn…", "Export as a picture…", "Save as text…", "Copy guide for AI chats"]);
   });
 });
