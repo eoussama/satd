@@ -25,7 +25,7 @@ import { notify } from "../toast/toast.helper.ts";
 import { createPrefabId } from "../utils/id.ts";
 import { joinNames } from "../utils/names.ts";
 import { parsePrefabs } from "./file.helper.ts";
-import { toPrefabProject } from "./library.helper.ts";
+import { toPrefab, toPrefabProject } from "./library.helper.ts";
 import { changePrefab, withHeld } from "./manage.helper.ts";
 import { readPrefabs } from "./own.helper.ts";
 
@@ -159,12 +159,13 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
   const [taken, same, asked]: [Array<IKnownPrefab>, Array<IKnownPrefab>, Array<readonly [IKnownPrefab, IKnownPrefab]>] = [[], [], []];
 
   for (const prefab of given) {
-    const known = readPrefabs().get(prefab.id);
-    const [error] = known === undefined ? await readProject(prefab.id) : [null];
+    const [error, kept] = await readProject(prefab.id);
+    // One that another window has just kept may not be known yet.
+    const known = readPrefabs().get(prefab.id) ?? (kept === null ? null : toPrefab(prefab.id, kept.project)) ?? undefined;
 
     if (known === undefined) {
-      // Something is under the id that cannot be read, such as the prefab as a newer version of the editor kept it. It stays as it is.
-      if (error?.failure === EStorageFailure.UNREADABLE) {
+      // Something else is under the id, or something that cannot be read, such as the prefab as a newer version of the editor kept it. It stays as it is.
+      if (kept !== null || error?.failure === EStorageFailure.UNREADABLE) {
         ids.set(prefab.id, createPrefabId());
       }
 

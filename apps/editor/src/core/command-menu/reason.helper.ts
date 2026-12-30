@@ -15,7 +15,7 @@ import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EOutlineReason } from "../enums/outline-reason.enum.ts";
 import { hasLayers } from "../layers/search.helper.ts";
-import { listMeantBehind, readCopies } from "../prefab/copies.helper.ts";
+import { listMeantBehind, listMeantChanges, readCopies } from "../prefab/copies.helper.ts";
 import { readPlace } from "../tabs/going.helper.ts";
 import { isPinned } from "../tabs/pin.helper.ts";
 import { readOutlineReason } from "../view/mode.helper.ts";
@@ -226,7 +226,13 @@ function explainPutBack(): string {
     return NO_COPY;
   }
 
-  return listMeantBehind().length > 0 ? "It is brought up to date first" : "Nothing was changed on it";
+  if (listMeantBehind().length > 0) {
+    return "It is brought up to date first";
+  }
+
+  const { state } = useDocumentStore.getState().history.present;
+
+  return readCopies().some(meant => listMeantChanges(state, meant).length > 0) ? "What was changed on it is locked" : "Nothing was changed on it";
 }
 
 /**

@@ -15,7 +15,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { DRAW_CURSOR } from "../consts/tool.const.ts";
-import { settleCustoms } from "../custom/custom.helper.ts";
+import { settleAndTell } from "../custom/custom.helper.ts";
 import { getCustomName } from "../custom/entry.helper.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
@@ -88,7 +88,7 @@ export function takeCustoms(entries: ReadonlyArray<ICustomEntry>): void {
   missing.forEach(put);
 
   if (missing.length > 0) {
-    void settleCustoms();
+    void settleAndTell(model => missing.some(entry => entry.model === model));
   }
 
   if (rivals.length > 0) {
