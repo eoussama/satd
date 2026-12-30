@@ -316,7 +316,7 @@ test.describe("the Pawn code beside the canvas", () => {
     const code = await write(page, options);
 
     await page.getByRole("button", { name: "Copy as Pawn" }).click();
-    await expect(toast(page, "Copied the code of 60 TextDraws")).toBeVisible();
+    await expect(toast(page, "Copied the code of 60 TextDraws for SA-MP")).toBeVisible();
     expect(await page.evaluate<string>("navigator.clipboard.readText()")).toBe(code);
 
     await renameDocument(page, "Bank");
