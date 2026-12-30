@@ -2,13 +2,14 @@ import type { TNullable } from "@eoussama/core";
 import type { IHistory } from "@satd/history";
 import type { IDocument } from "@satd/model";
 
+import type { ISelected } from "../core/types/selected.type.ts";
 import type { IDocumentState, TDocumentUpdater } from "../core/types/state/document-state.type.ts";
 
 import { beginGesture, cancelGesture, commitGesture, createHistory, record, redo, undo, updateGesture } from "@satd/history";
 import { createDocument } from "@satd/model";
 import { create } from "zustand";
 import { DEFAULT_DOCUMENT_NAME } from "../core/consts/document.const.ts";
-import { isSameSelection, repairSelection } from "../core/document/selection.helper.ts";
+import { keepSelected, listWholeGroups, repairSelection } from "../core/document/selection.helper.ts";
 import { carryGuides } from "../core/guide/keep.helper.ts";
 import { withMembers } from "../core/utils/set.ts";
 
@@ -22,7 +23,7 @@ import { withMembers } from "../core/utils/set.ts";
 export const useDocumentStore = create<IDocumentState>((set, get) => {
   // What was selected in each document of the timeline when it was left: by a step, by an undo or by a redo.
   // An entry goes when its document does, once no history has it anymore.
-  const left = new WeakMap<IDocument, ReadonlyArray<string>>();
+  const left = new WeakMap<IDocument, ISelected>();
 
   /**
    * @description
@@ -32,15 +33,17 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
    *
    * @param history - The history after a change, which is the same history when nothing changed
    * @param selection - The ids to select, those that are selected unless given
+   * @param groups - The ids of the groups to select as one, those that are selected and still can be unless given
    */
-  const apply = (history: IHistory<IDocument>, selection: ReadonlyArray<string> = get().selection): void => {
+  const apply = (history: IHistory<IDocument>, selection?: ReadonlyArray<string>, groups?: ReadonlyArray<string>): void => {
     const state = get();
+    const document = history.present.state;
 
     if (history !== state.history) {
-      const repaired = repairSelection(selection, history.present.state);
+      const kept = selection === undefined ? state.selectedGroups : listWholeGroups(document, state.selectedGroups, selection);
 
-      carryGuides(state.history.present.state, history.present.state);
-      set({ history, selection: isSameSelection(repaired, state.selection) ? state.selection : repaired });
+      carryGuides(state.history.present.state, document);
+      set({ history, ...keepSelected(repairSelection({ selection: selection ?? state.selection, selectedGroups: groups ?? kept }, document), state) });
     }
   };
 
@@ -49,9 +52,21 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
    * Remember what is selected in the document as it is now, which is about to be left for another
    */
   const leave = (): void => {
-    const { history, selection } = get();
+    const { history, selectedGroups, selection } = get();
 
-    left.set(history.present.state, selection);
+    left.set(history.present.state, { selection, selectedGroups });
+  };
+
+  /**
+   * @description
+   * Take a history whose document was there before, and select what was selected as it was left
+   *
+   * @param history - The history at that document
+   */
+  const comeBack = (history: IHistory<IDocument>): void => {
+    const known = left.get(history.present.state);
+
+    apply(history, known?.selection, known?.selectedGroups);
   };
 
   /**
@@ -62,7 +77,7 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
    */
   const travel = (history: IHistory<IDocument>): void => {
     leave();
-    apply(history, left.get(history.present.state));
+    comeBack(history);
   };
 
   return {
@@ -78,6 +93,12 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
      * The ids of the selected TextDraws, in the order they were selected
      */
     selection: [],
+
+    /**
+     * @description
+     * The ids of the groups that are selected as one
+     */
+    selectedGroups: [],
 
     /**
      * @description
@@ -100,7 +121,7 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
      * @param locked - The ids of its TextDraws that are locked in the editor
      */
     open(document: IDocument, hidden: Iterable<string> = [], locked: Iterable<string> = []): void {
-      set({ history: createHistory(document), selection: [], hidden: new Set(hidden), locked: new Set(locked) });
+      set({ history: createHistory(document), selection: [], selectedGroups: [], hidden: new Set(hidden), locked: new Set(locked) });
     },
 
     /**
@@ -111,13 +132,26 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
      * @param updater - Makes the changed document out of the document as it is now
      * @param mergeKey - What tells the changes that belong together, none unless given
      * @param selected - The ids to select with the change, those that are selected unless given
+     * @param groups - The ids of the groups to select as one with them, those that are and still can be unless given
      */
-    change(label: string, updater: TDocumentUpdater, mergeKey: TNullable<string> = null, selected?: ReadonlyArray<string>): void {
+    change(label: string, updater: TDocumentUpdater, mergeKey: TNullable<string> = null, selected?: ReadonlyArray<string>, groups?: ReadonlyArray<string>): void {
       const { history } = get();
       const next = record(history, updater(history.present.state), { label, mergeKey });
 
       leave();
-      apply(next, selected);
+      apply(next, selected, groups);
+    },
+
+    /**
+     * @description
+     * Take another document as the one there is now, as no step of the history
+     *
+     * @param document - The document
+     */
+    amend(document: IDocument): void {
+      const { history } = get();
+
+      apply({ ...history, present: { ...history.present, state: document } });
     },
 
     /**
@@ -141,12 +175,13 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
      *
      * @param updater - Makes the document the gesture is at out of the document it began at
      * @param selected - The ids to select with it, those that are selected unless given
+     * @param groups - The ids of the groups to select as one with them, those that are and still can be unless given
      */
-    updateGesture(updater: TDocumentUpdater, selected?: ReadonlyArray<string>): void {
+    updateGesture(updater: TDocumentUpdater, selected?: ReadonlyArray<string>, groups?: ReadonlyArray<string>): void {
       const { history } = get();
 
       if (history.gesture !== null) {
-        apply(updateGesture(history, updater(history.gesture.origin.present.state)), selected);
+        apply(updateGesture(history, updater(history.gesture.origin.present.state)), selected, groups);
       }
     },
 
@@ -163,9 +198,7 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
      * End the open gesture and take back what it changed, and select again what was selected when it began
      */
     cancelGesture(): void {
-      const history = cancelGesture(get().history);
-
-      apply(history, left.get(history.present.state));
+      comeBack(cancelGesture(get().history));
     },
 
     /**
@@ -189,13 +222,14 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
      * Select TextDraws, in place of what was selected
      *
      * @param ids - The ids of the TextDraws to select
+     * @param groups - The ids of the groups to select as one, none unless given
      */
-    select(ids: ReadonlyArray<string>): void {
+    select(ids: ReadonlyArray<string>, groups: ReadonlyArray<string> = []): void {
       const state = get();
-      const selection = repairSelection(ids, state.history.present.state);
+      const selected = keepSelected(repairSelection({ selection: ids, selectedGroups: groups }, state.history.present.state), state);
 
-      if (!isSameSelection(selection, state.selection)) {
-        set({ selection });
+      if (selected.selection !== state.selection || selected.selectedGroups !== state.selectedGroups) {
+        set(selected);
       }
     },
 
