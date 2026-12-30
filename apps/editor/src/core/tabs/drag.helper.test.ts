@@ -45,7 +45,7 @@ function press(index: number): void {
  * @param clientX - Where it is
  */
 function point(type: string, clientX: number = 0): void {
-  window.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX }));
+  window.dispatchEvent(new PointerEvent(type, { pointerId: 1, buttons: type === "pointermove" ? 1 : 0, clientX }));
 }
 
 describe("dragging a tab", () => {
@@ -96,6 +96,19 @@ describe("dragging a tab", () => {
     window.dispatchEvent(new PointerEvent("pointermove", { pointerId: 2, clientX: 200 }));
 
     expect((list.children[0] as HTMLElement).style.transform).toBe("");
+  });
+
+  it("should have the tab stay where it was let go of while the page heard nothing, and keep a menu from opening until then", () => {
+    const ask = (): boolean => window.dispatchEvent(new MouseEvent("contextmenu", { cancelable: true }));
+
+    press(0);
+    expect(ask()).toBe(true);
+    point("pointermove", 150);
+    expect(ask()).toBe(false);
+    window.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, buttons: 0, clientX: 20 }));
+
+    expect(readTabNames()).toEqual(["two", "one", "three", "four", "five"]);
+    expect(ask()).toBe(true);
   });
 
   it("should be given up when a tab comes or goes meanwhile", () => {
