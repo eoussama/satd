@@ -65,6 +65,14 @@ describe("the clipboard", () => {
     vi.unstubAllGlobals();
   });
 
+  it("should say how to paste where the browser lets nobody read the clipboard, before anything was copied in this tab", async () => {
+    clipboard.allows = false;
+    await pasteFromClipboard();
+
+    expect(textdraws()).toHaveLength(3);
+    expect(toasts.toasts.map(toast => toast.description)).toEqual(["The browser does not let SATD read the clipboard. Paste with Ctrl+V."]);
+  });
+
   describe("copying", () => {
     it("should write the selected TextDraws as a project a file could hold, in the order of the document", async () => {
       await copySelection();
@@ -91,6 +99,24 @@ describe("the clipboard", () => {
       pasteText("Something else", null);
 
       expect(textdraws()).toHaveLength(7);
+    });
+
+    it("should be what is pasted where the browser lets nobody read the clipboard", async () => {
+      await copySelection();
+      clipboard.allows = false;
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(5);
+    });
+
+    it("should paste nothing, and say nothing, for whoever leaves the button Safari and Firefox ask with", async () => {
+      await copySelection();
+      clipboard.allows = false;
+      clipboard.hasPermission = false;
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(3);
+      expect(toasts.toasts).toEqual([]);
     });
 
     it("should be pasted by a hand that is quicker than the clipboard", async () => {
