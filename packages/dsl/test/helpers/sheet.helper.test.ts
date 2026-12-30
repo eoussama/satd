@@ -3,11 +3,11 @@ import type { ITextDraw } from "@satd/model";
 import type { ISheet } from "../../src/types/sheet.type.ts";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, ESeverity, parseDocument, serializeDocument, toFloat32 } from "@satd/model";
+import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, ESeverity, MAX_GROUP_DEPTH, parseDocument, serializeDocument, toFloat32 } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { COLOR_NAMES } from "../../src/consts/color.const.ts";
-import { MAX_SUGGESTION_SEARCHES } from "../../src/consts/sheet.const.ts";
+import { MAX_SHEET_DEPTH, MAX_SUGGESTION_SEARCHES } from "../../src/consts/sheet.const.ts";
 import { parseSheet } from "../../src/helpers/sheet.helper.ts";
 
 
@@ -413,12 +413,12 @@ describe("parseSheet", () => {
       expect(draw("a { origin: 5 5; }")).toEqual(PLAIN);
     });
 
-    it("should refuse a position and an id in a group", () => {
-      const source = "@group {\n  position: 4 4;\n  id: \"x\";\n  a { }\n}";
+    it("should refuse a position in a group", () => {
+      const source = "@group {\n  position: 4 4;\n  a { }\n}";
 
-      expect(problems(source)).toEqual(["misplaced-property:position", "misplaced-property:id"]);
-      expect(parseSheet(source).problems.map(problem => problem.message)).toEqual(["A group has no position. Its origin says where it is.", "A group has no id. An id belongs to one TextDraw."]);
-      expect(draw(source)).toEqual(PLAIN);
+      expect(problems(source)).toEqual(["misplaced-property:position"]);
+      expect(parseSheet(source).problems.map(problem => problem.message)).toEqual(["A group has no position. Its origin says where it is."]);
+      expect(draw(source)).toEqual({ ...PLAIN, group: "" });
     });
 
     it("should not take a property in capitals for the property", () => {
@@ -627,6 +627,58 @@ describe("parseSheet", () => {
     });
   });
 
+  describe("the groups of the document", () => {
+    /**
+     * @description
+     * Tell which groups a sheet has, and which one each of its TextDraws is in
+     *
+     * @param source - The text of the sheet
+     * @returns Each group as its id, its name and the one it is in, and the group of each TextDraw
+     */
+    const list = (source: string) => {
+      const { document } = parseSheet(source);
+
+      return [document.groups.map(({ group, id, name }) => [id, name, group]), document.textdraws.map(textdraw => textdraw.group)];
+    };
+
+    it("should be the groups of the sheet, with their names and what is in them", () => {
+      expect(list("a { }\n@group card {\n  b { }\n  @group \"the button\" {\n    c { }\n  }\n}\nd { }")).toEqual([[["card", "card", null], ["the button", "the button", "card"]], [null, "card", "the button", null]]);
+    });
+
+    it("should have an empty name where none is written", () => {
+      expect(list("@group {\n  a { }\n}\n@group {\n  b { }\n}")).toEqual([[["", "", null], ["#2", "", null]], ["", "#2"]]);
+    });
+
+    it("should not have a group nothing stands in, which takes no id from another either", () => {
+      expect(list("@group g {\n  origin: 1 1;\n}\n@group g {\n  @group h { }\n  a { }\n}")).toEqual([[["g", "g", null]], ["g"]]);
+      expect(parseSheet("@group g { }").outline.groups.map(group => group.id)).toEqual([null]);
+    });
+
+    it("should have the id a group writes, and the one its name gives when a group above has that", () => {
+      const source = "@group g {\n  id: \"x\";\n  a { }\n}\n@group g {\n  id: \"x\";\n  b { }\n}\n@group x {\n  c { }\n}";
+
+      expect(list(source)[0]).toEqual([["x", "g", null], ["g", "g", null], ["x#2", "x", null]]);
+      expect(problems(source)).toEqual(["duplicate-id:\"x\""]);
+      expect(message(source)).toBe("A group above has the id \"x\". This one took the id its name gives, \"g\".");
+    });
+
+    it("should tell the id of a group from that of a TextDraw, and share it with none", () => {
+      const source = "@group panel {\n  id: \"k\";\n  panel { }\n}";
+
+      expect(list(source)).toEqual([[["k", "panel", null]], ["k"]]);
+      expect(parseSheet(source).document.textdraws[0]?.id).toBe("panel");
+      expect(problems(source)).toEqual([]);
+    });
+
+    it("should have what stands in a group that is too deep be in the deepest there is", () => {
+      const count = MAX_SHEET_DEPTH + 1;
+      const { document } = parseSheet(`${Array.from({ length: count }, (_, index) => `@group g${index} {`).join("\n")}\na { }\n${"}".repeat(count)}`);
+
+      expect(document.groups).toHaveLength(MAX_GROUP_DEPTH);
+      expect(document.textdraws[0]?.group).toBe(`g${MAX_GROUP_DEPTH - 1}`);
+    });
+  });
+
   describe("groups", () => {
     it("should draw nothing for a group", () => {
       expect(parseSheet("@group panel { origin: 1 2; shadow: 1; }").document.textdraws).toEqual([]);
@@ -708,14 +760,14 @@ describe("parseSheet", () => {
     it("should add nothing to any other field", () => {
       const inside = draw("@group { origin: 200 140; a { letter-size: 1 2; preview-rotation: 1 2 3; preview-zoom: 4; shadow: 5; } }");
 
-      expect(inside).toEqual({ ...PLAIN, position: { x: 200, y: 140 }, letterSize: { x: 1, y: 2 }, shadow: 5, preview: { ...PLAIN.preview, rotation: { x: 1, y: 2, z: 3 }, zoom: 4 } });
+      expect(inside).toEqual({ ...PLAIN, group: "", position: { x: 200, y: 140 }, letterSize: { x: 1, y: 2 }, shadow: 5, preview: { ...PLAIN.preview, rotation: { x: 1, y: 2, z: 3 }, zoom: 4 } });
     });
 
     it("should share the declarations of a group with its rules", () => {
       const source = "@group menu {\n  letter-size: 0.3 1.2;\n  alignment: center;\n  outline: 1;\n  font: 2;\n  scope: player;\n  text: \"Row\";\n  a { }\n  b { text: \"B\"; }\n}\nc { }";
 
       expect(problems(source)).toEqual([]);
-      expect(draw(source, 0)).toEqual({ ...PLAIN, letterSize: { x: Math.fround(0.3), y: Math.fround(1.2) }, alignment: EAlignment.CENTER, outline: 1, font: EFont.MENU, scope: EScope.PLAYER, text: "Row" });
+      expect(draw(source, 0)).toEqual({ ...PLAIN, group: "menu", letterSize: { x: Math.fround(0.3), y: Math.fround(1.2) }, alignment: EAlignment.CENTER, outline: 1, font: EFont.MENU, scope: EScope.PLAYER, text: "Row" });
       expect(draw(source, 1).text).toBe("B");
       expect(draw(source, 2)).toEqual(createTextDraw({ id: "c", name: "c" }));
     });
@@ -773,7 +825,7 @@ describe("parseSheet", () => {
         ["non-finite-number", "{", "The origins around \"a\" put its position beyond what a 32-bit float holds. It was left at its default."],
         ["non-finite-number", "{", "The origins around \"a\" put its text-size beyond what a 32-bit float holds. It was left at its default."],
       ]);
-      expect(draw(source)).toEqual({ ...PLAIN, textSize: { x: 1280, y: 5 } });
+      expect(draw(source)).toEqual({ ...PLAIN, group: "#2", textSize: { x: 1280, y: 5 } });
     });
 
     it("should refuse an origin too large for a float32", () => {

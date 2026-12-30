@@ -68,7 +68,7 @@ function write(source: string, change: (textdraws: ReadonlyArray<ITextDraw>) => 
   const reading = readSheet(source);
   const [document] = toDocument(reading, "Untitled");
 
-  return writeSheet(reading, document, createDocument({ name: document.name, textdraws: change(document.textdraws) }), typed, new Set(moved));
+  return writeSheet(reading, document, createDocument({ ...document, textdraws: change(document.textdraws) }), typed, new Set(moved));
 }
 
 /**
@@ -137,9 +137,9 @@ describe("writing a change of the canvas into the text", () => {
 
   it("should keep the size it has too while the origin its place is counted from cannot be read", () => {
     const before = readSheet("@group { origin: 100 0;\n  a { text-size: 50 20; }\n}\n");
-    const document = createDocument({ name: "", textdraws: before.textdraws });
+    const [document] = toDocument(before, "");
     const half = readSheet(before.source.replace("100 0", ""));
-    const after = createDocument({ name: "", textdraws: document.textdraws.map(textdraw => ({ ...textdraw, alignment: EAlignment.CENTER })) });
+    const after = createDocument({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, alignment: EAlignment.CENTER })) });
     const { reading, reprinted } = writeSheet(half, toDocument(half, "", { reading: before, document })[0], after, half);
 
     expect(reprinted).toBe(false);
@@ -149,7 +149,7 @@ describe("writing a change of the canvas into the text", () => {
   describe("of what TextDraws there are", () => {
     it("should put a new one after the last, and between two in the group they share", () => {
       const last = write(BANK, textdraws => [...textdraws, createTextDraw({ id: "close", name: "close", text: "X", position: { x: 428, y: 142 } })]);
-      const middle = write(BANK, textdraws => textdraws.toSpliced(1, 0, createTextDraw({ id: "line", name: "line", position: { x: 208, y: 160 } })));
+      const middle = write(BANK, textdraws => textdraws.toSpliced(1, 0, createTextDraw({ id: "line", name: "line", group: "panel", position: { x: 208, y: 160 } })));
 
       expect(last.reading.source).toBe(`${BANK}\nclose {\n  text: "X";\n  position: 428 142;\n}\n`);
       expect(middle.reading.source).toContain("  }\n\n  line {\n    position: 8 20;\n  }\n\n  debt {");
@@ -183,12 +183,13 @@ describe("writing a change of the canvas into the text", () => {
       expect(reading.source).toBe("// About b.\nb {\n  shadow: (1 + 1);  // two\n}\n\na { shadow: 1; }\n\nc { }\n");
     });
 
-    it("should leave a rule nobody touched in its group when the other of two is moved past it", () => {
+    it("should leave a rule nobody touched where it is when another goes into its group, or out of it", () => {
       const source = "clock { }\n\n@group {\n  shadow: 1;\n\n  back { }\n\n  title { }\n}\n";
-      const swap = ([a, b, c]: ReadonlyArray<ITextDraw>): Array<ITextDraw> => [b!, a!, c!];
+      const goIn = ([clock, back, title]: ReadonlyArray<ITextDraw>): Array<ITextDraw> => [back!, { ...clock!, group: back!.group }, title!];
+      const goOut = ([clock, back, title]: ReadonlyArray<ITextDraw>): Array<ITextDraw> => [{ ...back!, group: null }, clock!, title!];
 
-      expect(write(source, swap, undefined, ["clock"]).reading.source).toBe("@group {\n  shadow: 1;\n\n  back { }\n\n  clock { shadow: 2; }\n\n  title { }\n}\n");
-      expect(write(source, swap, undefined, ["back"]).reading.source).toBe("back { shadow: 1; }\n\nclock { }\n\n@group {\n  shadow: 1;\n\n  title { }\n}\n");
+      expect(write(source, goIn, undefined, ["clock"]).reading.source).toBe("@group {\n  shadow: 1;\n\n  back { }\n\n  clock { shadow: 2; }\n\n  title { }\n}\n");
+      expect(write(source, goOut, undefined, ["back"]).reading.source).toBe("back { shadow: 1; }\n\nclock { }\n\n@group {\n  shadow: 1;\n\n  title { }\n}\n");
     });
 
     it("should write another name, and an id only where the name gives another one", () => {
@@ -251,7 +252,7 @@ describe("writing a change of the canvas into the text", () => {
     const { changes, reading, reprinted } = write("@name \"\"; @group { origin: 320 0; a { } } // note", set("a", { position: { x: 1e-7, y: 0 } }));
 
     expect(reprinted).toBe(true);
-    expect(reading.source).toBe("a {\n  position: 0.0000001 0;\n}\n");
+    expect(reading.source).toBe("@group {\n  a {\n    position: 0.0000001 0;\n  }\n}\n");
     expect(changes).toHaveLength(1);
   });
 
