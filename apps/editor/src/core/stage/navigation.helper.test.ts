@@ -210,10 +210,33 @@ describe("the navigation of the stage", () => {
       expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
     });
 
-    it("should be left to the browser again once the navigation is detached", () => {
-      detach();
+    it("should be kept from it where the browser tells of it as Safari does, too", () => {
+      for (const type of ["gesturestart", "gesturechange"]) {
+        const pinch = new Event(type, { bubbles: true, cancelable: true });
 
+        document.body.dispatchEvent(pinch);
+
+        expect(pinch.defaultPrevented, type).toBe(true);
+      }
+
+      expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
+    });
+
+    it("should be left to the browser again once the navigation is detached", () => {
+      const pinch = new Event("gesturestart", { bubbles: true, cancelable: true });
+
+      detach();
+      document.body.dispatchEvent(pinch);
+
+      expect(pinch.defaultPrevented).toBe(false);
       expect(wheel({ deltaY: -30, ctrlKey: true }, document.body).defaultPrevented).toBe(false);
+    });
+  });
+
+  describe("two fingers that go sideways off the stage", () => {
+    it("should be kept from going back a page", () => {
+      expect(wheel({ deltaX: -30, deltaY: 4 }, document.body).defaultPrevented).toBe(true);
+      expect(camera()).toEqual({ x: 0, y: 0, zoom: 1 });
     });
   });
 
