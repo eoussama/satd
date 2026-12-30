@@ -139,6 +139,7 @@ function ToolPicker(): JSX.Element {
                 what="The sprites"
                 standIn={<SearchDraft {...SPRITE_SEARCH} ahead={ahead} onChange={setAhead} />}
                 leavesRoom
+                onFail={() => setAhead({ ...ahead, rows: 0, isEntered: false })}
                 props={{
                   ahead,
                   text: picked.sprite ?? KINDS[ETextDrawKind.SPRITE].init.text ?? "",
@@ -154,6 +155,7 @@ function ToolPicker(): JSX.Element {
                 what="The models"
                 standIn={<SearchDraft {...MODEL_SEARCH} ahead={ahead} onChange={setAhead} />}
                 leavesRoom
+                onFail={() => setAhead({ ...ahead, rows: 0, isEntered: false })}
                 props={{
                   ahead,
                   value: picked.preview ?? KINDS[ETextDrawKind.PREVIEW].init.preview?.model ?? 0,

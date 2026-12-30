@@ -122,9 +122,34 @@ function drop(carried: ICarried, place: IPoint, isFree: boolean): void {
 
 /**
  * @description
+ * Check if a finger or a pen that goes up and down on what was pressed scrolls what that is in, which the browser does by itself.
+ * The style sheet says so of the button, and a word or a picture in it that is pressed says nothing.
+ *
+ * @param press - The press
+ * @returns True if it does, false for the mouse and where the style sheet leaves the browser no gesture
+ */
+function isScrolling(press: PointerEvent): boolean {
+  if (press.pointerType === "mouse") {
+    return false;
+  }
+
+  for (let element = press.target instanceof Element ? press.target : null; element !== null; element = element.parentElement) {
+    const { touchAction } = getComputedStyle(element);
+
+    if (touchAction !== "" && touchAction !== "auto") {
+      return touchAction.includes("pan-y");
+    }
+  }
+
+  return true;
+}
+
+/**
+ * @description
  * Follow a press of the pointer on a tool, or on a picture of a picker, and carry it along once it moves: letting go of it on the canvas makes one there,
  * and anywhere else makes nothing, as Escape does, and as letting go where the page could not hear of it. A press that goes nowhere is left for the click it becomes.
- * It is the same by mouse, pen and finger. A finger that scrolls what it is on carries nothing: the browser takes it back then.
+ * It is the same by mouse, pen and finger. A finger that scrolls what it is on carries nothing: it carries once it goes to the side,
+ * and the browser takes it back when it scrolls.
  *
  * @param press - The press
  * @param carried - What is carried
@@ -136,6 +161,7 @@ export function carryTool(press: PointerEvent, carried: ICarried): void {
 
   const following = new AbortController();
   const { signal } = following;
+  const scrolls = isScrolling(press);
   let isCarrying = false;
 
   /**
@@ -177,7 +203,9 @@ export function carryTool(press: PointerEvent, carried: ICarried): void {
 
     last = { x: event.clientX, y: event.clientY, isFinger: event.pointerType === "touch" };
 
-    if (!isCarrying && Math.hypot(last.x - press.clientX, last.y - press.clientY) >= CARRY_THRESHOLD) {
+    const [across, down] = [Math.abs(last.x - press.clientX), Math.abs(last.y - press.clientY)];
+
+    if (!isCarrying && Math.hypot(across, down) >= CARRY_THRESHOLD && (!scrolls || across > down)) {
       isCarrying = true;
       document.documentElement.setAttribute("data-carrying", "");
       useToolStore.getState().carry(carried);
