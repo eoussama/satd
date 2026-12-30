@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
+import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 
 import type { INamePropertyProps } from "../../../core/types/props/name-property.props.type.ts";
 
@@ -7,7 +7,7 @@ import { useId, useRef, useState } from "react";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { giveName } from "../../../core/document/rename.helper.ts";
 import { checkName } from "../../../core/textdraw/name.helper.ts";
-import { leaveField } from "../../../core/utils/focus.ts";
+import { leaveField, selectFocused } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import FieldProblem from "../../generic/field-problem/FieldProblem.tsx";
@@ -146,7 +146,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
         title={shown}
         className="h-6 truncate border-transparent bg-transparent px-1.5 text-sm font-semibold hover:border-input focus:border-input focus:bg-stage"
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
-        onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
+        onFocus={selectFocused}
         onKeyDown={onKeyDown}
         onBlur={onBlur}
       />

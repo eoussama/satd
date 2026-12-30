@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent, PointerEvent } from "react";
+import type { ChangeEvent, JSX, KeyboardEvent, PointerEvent } from "react";
 
 import type { TShared } from "../../../core/properties/mixed.helper.ts";
 import type { INumberFieldProps } from "../../../core/types/props/number-field.props.type.ts";
@@ -11,7 +11,7 @@ import { WHEEL_REST } from "../../../core/consts/wheel.const.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { clampNumber, formatNumber, getStepScale, parseNumber } from "../../../core/properties/number.helper.ts";
 import { countNotches, toStepPixels } from "../../../core/stage/wheel.helper.ts";
-import { leaveField } from "../../../core/utils/focus.ts";
+import { leaveField, selectFocused } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import FieldProblem from "../field-problem/FieldProblem.tsx";
@@ -465,7 +465,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
         style={{ flexBasis: `calc(${((typed ?? shown).length || MIXED_LENGTH) * WIDEST_DIGIT}ch + 5px)` }}
         onPointerEnter={onPointerEnter}
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
-        onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
+        onFocus={selectFocused}
         onKeyDown={onKeyDown}
         onBlur={commit}
       />
