@@ -300,4 +300,19 @@ describe("what is typed in a field", () => {
     Reflect.deleteProperty(document, "execCommand");
     vi.unstubAllGlobals();
   });
+
+  it("should end what was typed before what is pasted, for an undo to take back the paste alone", () => {
+    const field = make("<input type=\"text\">", "one");
+    const done: Array<string> = [];
+
+    vi.spyOn(field, "setSelectionRange").mockImplementation(() => done.push("ended"));
+    vi.stubGlobal("document", Object.assign(document, { execCommand: () => done.push("put in") > 0 }));
+    enter(field, "insertFromPaste", "\u00A0two");
+    enter(field, "insertText", "\u00A0");
+
+    expect(done).toEqual(["ended", "put in", "put in"]);
+
+    Reflect.deleteProperty(document, "execCommand");
+    vi.unstubAllGlobals();
+  });
 });
