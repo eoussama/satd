@@ -167,7 +167,14 @@ function drawSheet(family: string, draw: (context: CanvasRenderingContext2D) => 
     draw(context);
   });
 
-  return { width: STAND_IN_SHEET, height: STAND_IN_SHEET, alpha: texels.filter((_, index) => index % 4 === 3), pixels: null };
+  const alpha = new Uint8Array(STAND_IN_SHEET * STAND_IN_SHEET);
+
+  // There are a million texels, which a loop goes through many times as fast as anything that is called for each.
+  for (let index = 0; index < alpha.length; index++) {
+    alpha[index] = texels[index * 4 + 3] ?? 0;
+  }
+
+  return { width: STAND_IN_SHEET, height: STAND_IN_SHEET, alpha, pixels: null };
 }
 
 /**
