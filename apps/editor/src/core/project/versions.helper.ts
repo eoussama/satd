@@ -13,15 +13,15 @@ import { formatCount } from "./time.helper.ts";
 
 /**
  * @description
- * Tell how the TextDraws of two versions of a document differ, for a user to tell which version they want
+ * Tell how the TextDraws of two versions of a document differ, for a user to tell which version they want.
+ * Which group one is in is nothing of what it is.
  *
  * @param browser - The document this browser has
  * @param file - The document a file has
  * @returns What differs, in a sentence
  */
 export function describeDifference(browser: IDocument, file: IDocument): string {
-  const ours = new Map(browser.textdraws.map(textdraw => [textdraw.id, JSON.stringify(textdraw)]));
-  const theirs = new Map(file.textdraws.map(textdraw => [textdraw.id, JSON.stringify(textdraw)]));
+  const [ours, theirs] = [browser, file].map(({ textdraws }) => new Map(textdraws.map(textdraw => [textdraw.id, JSON.stringify({ ...textdraw, group: null })]))) as [Map<string, string>, Map<string, string>];
   const left = Array.from(ours.keys()).filter(id => !theirs.has(id)).length;
   const added = Array.from(theirs.keys()).filter(id => !ours.has(id)).length;
   const changed = Array.from(ours).filter(([id, textdraw]) => theirs.has(id) && theirs.get(id) !== textdraw).length;
@@ -32,7 +32,7 @@ export function describeDifference(browser: IDocument, file: IDocument): string 
   ];
 
   if (said.length === 0) {
-    return "Their TextDraws are the same. What differs is their order, the name, the guides, or how the editor shows or exports them.";
+    return "Their TextDraws are the same. What differs is their order, their groups, the name, the guides, or how the editor shows or exports them.";
   }
 
   return `${said.length === 1 ? said.join("") : `${said.slice(0, -1).join(", ")}, and ${said.at(-1)}`}.`;
