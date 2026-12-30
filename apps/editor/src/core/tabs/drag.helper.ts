@@ -202,9 +202,9 @@ export function dragTab(list: HTMLElement, scroller: HTMLElement, tab: HTMLEleme
     }
   };
 
-  // A tab that comes or goes meanwhile leaves the others elsewhere than they were counted.
+  // A tab that comes, goes, or is put elsewhere by a shortcut meanwhile leaves the others elsewhere than they were counted.
   signal.addEventListener("abort", useTabsStore.subscribe(({ tabs: now }, { tabs: before }) => {
-    if (now.length !== before.length) {
+    if (now.length !== before.length || now.some(({ id }, index) => id !== before[index]?.id)) {
       end(false);
     }
   }));
