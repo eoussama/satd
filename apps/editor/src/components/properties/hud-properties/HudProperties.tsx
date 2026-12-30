@@ -29,12 +29,14 @@ function HudProperties(): JSX.Element {
   const originRef = useRef(hud.chatLines);
   const id = useId();
   const isShown = isAnyHudShown(hud);
+  // The list of layers has a button of the same words while it is searched, so this one says what it is of to whoever only hears it.
+  const all = isShown ? "Hide all" : "Show all";
 
   return (
     <section aria-labelledby={id} className="flex flex-col gap-1.5 border-b px-3 py-2.5">
       <div className="flex h-5 items-center justify-between gap-1">
         <h3 id={id} className="text-xs font-semibold">What the game shows</h3>
-        <Button variant="ghost" size="sm" className="-mr-2 h-6 px-2 text-xs" onClick={() => showAllHud(!isShown)}>{isShown ? "Hide all" : "Show all"}</Button>
+        <Button variant="ghost" size="sm" className="-mr-2 h-6 px-2 text-xs" aria-label={`${all} of the HUD`} onClick={() => showAllHud(!isShown)}>{all}</Button>
       </div>
 
       <div className="grid grid-cols-2 gap-x-5 gap-y-0.5">

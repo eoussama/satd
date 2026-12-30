@@ -137,7 +137,7 @@ test.describe("finding a layer", () => {
 
     await field.fill("speedometer");
     await expect(page.getByText("No layer has that in its name, its text or its kind.")).toBeVisible();
-    await page.getByRole("button", { name: "Show all" }).click();
+    await page.getByRole("button", { name: "Show all", exact: true }).click();
 
     expect(await names(page)).toHaveLength(CARD.length);
     await expect(field).toBeFocused();
