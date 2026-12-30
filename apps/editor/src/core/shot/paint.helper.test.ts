@@ -63,6 +63,33 @@ function expected(color: number): Uint8Array {
   return pixels!;
 }
 
+/**
+ * @description
+ * Give the test environment a canvas that is black once it is filled and white once a picture is drawn on it, for the length of a test
+ *
+ * @param give - What the browser makes of a pixel that is read back, which is nothing unless given
+ * @returns What is drawn on it, as it is
+ */
+function giveCanvas(give: (color: Uint8ClampedArray) => Uint8ClampedArray = color => color): ReadonlyArray<ReadonlyArray<unknown>> {
+  const drawn: Array<ReadonlyArray<unknown>> = [];
+
+  vi.stubGlobal("OffscreenCanvas", class {
+    public getContext(): object {
+      return {
+        fillRect: (...args: ReadonlyArray<unknown>) => drawn.push(["fill", ...args]),
+        drawImage: (_: unknown, ...args: ReadonlyArray<unknown>) => drawn.push(["image", ...args]),
+        getImageData: (_x: number, _y: number, width: number, height: number) => {
+          const color = give(drawn.at(-1)?.[0] === "fill" ? Uint8ClampedArray.of(0, 0, 0, 255) : Uint8ClampedArray.of(255, 255, 255, 255));
+
+          return { data: Uint8ClampedArray.from({ length: width * height * 4 }, (_, index) => color[index % 4]!) };
+        },
+      };
+    }
+  });
+
+  return drawn;
+}
+
 describe("the painting of a picture of the game's screen", () => {
   beforeAll(async () => {
     const files = [...buildGameFiles()].map(([path, bytes]) => ({ path: `GTA/${path}`, size: bytes.length, read: async (offset = 0, length = bytes.length - offset) => bytes.subarray(offset, offset + length) }));
@@ -105,18 +132,7 @@ describe("the painting of a picture of the game's screen", () => {
   });
 
   it("should stretch a picture over the screen, with black behind what of it is see-through, and paint on it", async () => {
-    const drawn: Array<ReadonlyArray<unknown>> = [];
-
-    vi.stubGlobal("OffscreenCanvas", class {
-      public getContext(): object {
-        return {
-          fillRect: (...args: ReadonlyArray<unknown>) => drawn.push(["fill", ...args]),
-          drawImage: (_: unknown, ...args: ReadonlyArray<unknown>) => drawn.push(["image", ...args]),
-          getImageData: () => ({ data: new Uint8ClampedArray(SCREEN.width * SCREEN.height * 4).fill(255) }),
-        };
-      }
-    });
-
+    const drawn = giveCanvas();
     const { pixels } = await readPng((await paintShot(request({ backdrop: { ...BLACK, kind: EBackground.PICTURE, image: {} as ImageBitmap } }))).png, inflate);
 
     expect(drawn).toEqual([["fill", 0, 0, 96, 64], ["image", 0, 0, 96, 64]]);
@@ -129,13 +145,24 @@ describe("the painting of a picture of the game's screen", () => {
 
     vi.stubGlobal("OffscreenCanvas", class {
       public getContext(): object {
-        return { fillRect: () => {}, drawImage, getImageData: () => ({ data: new Uint8ClampedArray(SCREEN.width * SCREEN.height * 4).fill(255) }) };
+        return { fillRect: () => {}, drawImage, getImageData: (_x: number, _y: number, width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4).map((_, index) => index % 4 === 3 ? 255 : 0) }) };
       }
     });
 
     await paintShot(request({ backdrop: { ...BLACK, kind: EBackground.PICTURE, image, isCover: true } }));
 
     expect(drawImage.mock.calls).toEqual([[image, 150, 0, 1620, 1080, 0, 0, 96, 64]]);
+  });
+
+  it("should not be painted over a picture the browser does not give back, but say why", async () => {
+    giveCanvas(() => Uint8ClampedArray.of(219, 120, 60, 255));
+
+    await expect(paintShot(request({ backdrop: { ...BLACK, kind: EBackground.PICTURE, image: {} as ImageBitmap } }))).rejects.toThrow("This browser is set to keep sites from reading pictures");
+
+    // What nobody sees of it is let pass.
+    giveCanvas(color => color.map(value => Math.abs(value - 1)));
+
+    await expect(paintShot(request({ backdrop: { ...BLACK, kind: EBackground.PICTURE, image: {} as ImageBitmap } }))).resolves.toBeDefined();
   });
 
   it("should be over black for a picture this browser does not have", async () => {
