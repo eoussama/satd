@@ -26,12 +26,13 @@ function PrefabName(props: IPrefabNameProps): JSX.Element {
    * Give the name that was typed, or keep the one there is, once
    *
    * @param typed - What was typed, or an empty text to keep the name
+   * @param isLeft - Whether the field was left for something else, which has the focus now
    */
-  const close = (typed: string): void => {
+  const close = (typed: string, isLeft: boolean): void => {
     if (!isDoneRef.current) {
       isDoneRef.current = true;
       void renamePrefab(id, typed);
-      onClose();
+      onClose(isLeft);
     }
   };
 
@@ -51,7 +52,7 @@ function PrefabName(props: IPrefabNameProps): JSX.Element {
 
     if (isFieldEnter(event) || event.key === "Escape") {
       event.preventDefault();
-      close(event.key === "Escape" ? "" : event.currentTarget.value);
+      close(event.key === "Escape" ? "" : event.currentTarget.value, false);
     }
   };
 
@@ -64,7 +65,7 @@ function PrefabName(props: IPrefabNameProps): JSX.Element {
       defaultValue={name}
       className="h-6 px-1.5 text-xs"
       onFocus={(event: FocusEvent<HTMLInputElement>) => event.currentTarget.select()}
-      onBlur={(event: FocusEvent<HTMLInputElement>) => close(event.currentTarget.value)}
+      onBlur={(event: FocusEvent<HTMLInputElement>) => close(event.currentTarget.value, true)}
       onKeyDown={onKeyDown}
     />
   );
