@@ -919,7 +919,7 @@ function LayerList(): JSX.Element {
               data-drop-into={drag.place.into === null ? undefined : ""}
               className={cn(
                 "pointer-events-none absolute right-1 z-10",
-                drag.place.into === null ? "h-0.5 -translate-y-px rounded-full bg-primary" : "left-1 h-7 rounded-sm outline-2 -outline-offset-2 outline-primary",
+                drag.place.into === null ? "-translate-y-px rounded-full border-t-2 border-primary" : "left-1 h-7 rounded-sm outline-2 -outline-offset-2 outline-primary",
               )}
               style={drag.place.into === null
                 ? { top: drag.place.gap * LAYER_ROW_HEIGHT, left: LAYER_ARROW + Math.min(drag.place.depth, LAYER_INDENT_DEEPEST) * LAYER_INDENT }
