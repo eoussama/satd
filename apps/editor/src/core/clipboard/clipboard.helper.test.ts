@@ -93,6 +93,20 @@ describe("the clipboard", () => {
       expect(textdraws()).toHaveLength(7);
     });
 
+    it("should say which keys paste when the browser does not let it read and nothing was copied in this tab", async () => {
+      vi.resetModules();
+
+      const fresh = await import("./clipboard.helper.ts");
+      const { recordToasts: record } = await import("../../test/toasts.ts");
+      const { toasts: said, stop } = record();
+
+      clipboard.allows = false;
+      await fresh.pasteFromClipboard();
+      stop();
+
+      expect(said).toEqual([expect.objectContaining({ type: "error", description: "The browser did not let the editor read the clipboard. Press Ctrl+V to paste." })]);
+    });
+
     it("should be pasted by a hand that is quicker than the clipboard", async () => {
       const copying = copySelection();
 
