@@ -3,6 +3,7 @@ import { EAxis } from "@satd/snap";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { DEFAULT_EXPORT_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
 import { withGuides } from "../guide/keep.helper.ts";
@@ -71,6 +72,14 @@ describe("what a project holds", () => {
       expect(hashContent(project)).toBe(hashContent(old));
       expect(hashContent(createProject(DOCUMENT, { hoverColor: 0xFF000080 }))).not.toBe(hashContent(old));
       expect(isSameProject(project, createProject(DOCUMENT, { hoverColor: 0xFF000080 }))).toBe(false);
+    });
+
+    it("should have the hash it had before an exported picture could have the HUD, unless it does", () => {
+      const said = (hud: boolean): ReturnType<typeof createProject> => createProject(DOCUMENT, { export: { ...DEFAULT_EXPORT_SETTINGS, picture: { scale: 2, background: true, hud } } });
+
+      // Taken with version 0.1.0, which knew of no HUD.
+      expect(hashContent(said(false))).toBe("cdee98f31b9306940352ae9b334bae6e5cadf68510abef30f3c443bc259ea6c3");
+      expect(isSameProject(said(false), said(true))).toBe(false);
     });
 
     it("should differ by the document, what is hidden, the screen and the name", () => {
