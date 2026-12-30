@@ -13,7 +13,7 @@ import { activeRow, menuField, menuRow, openMenu } from "./helpers/menu.helper.t
 import { readPixels } from "./helpers/pixels.helper.ts";
 import { openEditor, pickFromDocumentMenu, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readStage, readStageCursor } from "./helpers/stores.helper.ts";
-import { clickCanvas, dragCanvas, readTextDraw } from "./helpers/tool.helper.ts";
+import { clickCanvas, dragCanvas, readTextDraw, showUnits } from "./helpers/tool.helper.ts";
 
 
 
@@ -44,19 +44,6 @@ async function countAcross(page: Page): Promise<number> {
   const row = await readPixels(page, "overlay", { x: 0, y: Math.round(height) - 5, width: Math.round(width), height: 1 });
 
   return Array.from({ length: row.length / 4 }, (_, index) => row.slice(index * 4, index * 4 + 4)).filter(pixel => pixel.join() === GUIDELINE.join()).length;
-}
-
-/**
- * @description
- * Show the game's screen at 100%, where a canvas unit is a pixel of the window, for a drag that is to end at one unit and no other:
- * a mouse stands on whole pixels, and Firefox tells of no others
- *
- * @param page - The page the editor is on
- * @returns A promise that settles once it shows so
- */
-async function showUnits(page: Page): Promise<void> {
-  await page.keyboard.press("ControlOrMeta+0");
-  await expect(page.getByRole("textbox", { name: "Zoom" })).toHaveValue("100%");
 }
 
 test.describe("the guides", () => {
