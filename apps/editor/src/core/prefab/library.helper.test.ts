@@ -14,6 +14,7 @@ import { makePrefab } from "../../test/prefabs.ts";
 import { openTabs } from "../../test/tabs.ts";
 import { DATABASE_NAME, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
+import { getSelectedUnits, selectUnits, toGroupUnit } from "../group/unit.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { lookAtStorage } from "../project/loss.helper.ts";
 import { createProject } from "../project/project.helper.ts";
@@ -140,6 +141,21 @@ describe("the prefabs of the browser", () => {
 
     expect(labels("one")).toEqual(["Button"]);
     expect(undoLabel(useDocumentStore.getState().history)).toBe("Add Button");
+  });
+
+  it("should stay selected in a project whose tab is not on, with what comes into them", async () => {
+    putButton();
+    selectUnits([toGroupUnit("Button")]);
+    showProject("p1", toPrefabProject(BUTTON));
+    useDocumentStore.getState().change("Add", document => ({ ...document, textdraws: [...document.textdraws, { ...document.textdraws[0]!, id: "badge", name: "badge", group: null }] }));
+    await keepProjects();
+    await vi.waitFor(() => expect(findWork("one")?.document.history.present.state.textdraws.some(({ part }) => part === "badge")).toBe(true));
+
+    expect(findWork("one")?.document.selection).toHaveLength(4);
+
+    await goToTab("one");
+
+    expect(getSelectedUnits()).toEqual([toGroupUnit("Button")]);
   });
 
   it("should leave a copy alone that was left behind, and say that there is something newer", async () => {

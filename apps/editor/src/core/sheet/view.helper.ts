@@ -405,7 +405,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
 
     const changes = findChanges(shown, source).map(({ end, start, text }) => ({ from: start, to: end, insert: text }));
     const last = changes.at(-1);
-    const moves = view.hasFocus && last !== undefined;
+    const moves = view.hasFocus && last !== undefined && !isBesideTyping();
 
     shown = source;
     view.dispatch({
