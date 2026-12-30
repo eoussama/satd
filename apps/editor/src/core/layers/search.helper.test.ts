@@ -90,10 +90,10 @@ describe("searching the list of layers", () => {
   });
 
   it("should find a group by its name and as a group, and not by what is in it", () => {
-    const groups = [{ id: "g", name: "Pr\u00EAt card", group: null }, { id: "none", name: "", group: "g" }];
+    const groups = [{ id: "g", name: "Pr\u00EAt window", group: null }, { id: "none", name: "", group: "g" }];
     const document = createDocument({ name: "Shop", groups, textdraws: TEXTDRAWS.map(textdraw => ({ ...textdraw, group: textdraw.id === "panel" ? "none" : null })) });
 
-    expect(findLayers(document, "pret card")).toEqual({ textdraws: new Set(), groups: new Set(["g"]) });
+    expect(findLayers(document, "pret window")).toEqual({ textdraws: new Set(), groups: new Set(["g"]) });
     expect(findLayers(document, "group")?.groups).toEqual(new Set(["g", "none"]));
     expect(findLayers(document, "panel")?.groups).toEqual(new Set());
     expect(findLayers(document, "panel")?.textdraws).toEqual(new Set(["panel"]));

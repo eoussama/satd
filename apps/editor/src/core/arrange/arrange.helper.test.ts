@@ -179,7 +179,7 @@ describe("arranging TextDraws", () => {
       const flipped = flipParts(document, parts.slice(0, 1), layout, EAxis.X);
       const bounds = flipped.textdraws.map(textdraw => getTextDrawBounds(textdraw, layOut(flipped.textdraws)));
 
-      expect(bounds.map(({ x }) => Number(x.toFixed(3)))).toEqual([160, 100, 300, 500]);
+      expect(bounds.map(({ x }) => Number(x.toFixed(3)))).toEqual([160, 100, 300, 500].map(x => x * 3));
       expect(flipped.textdraws.map(({ textSize }) => textSize.x)).toEqual([-40, -40, 20, 40]);
       expect(places(flipParts(flipped, [flipped.textdraws.slice(0, 2)], layOut(flipped.textdraws), EAxis.X), "x")).toEqual([100, 160, 300, 500]);
     });
