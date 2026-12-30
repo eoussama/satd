@@ -4,18 +4,19 @@ import type { ISize } from "@satd/viewport";
 
 import type { TPanel } from "../enums/panel.enum.ts";
 import type { IPanelWidths } from "../types/panel.type.ts";
-import type { ICanvasSettings, IEditorSettings, IHudSettings, IPanelSettings, ISettings } from "../types/settings.type.ts";
+import type { ICanvasSettings, IEditorSettings, IHalvesSettings, IHudSettings, IPanelSettings, ISettings } from "../types/settings.type.ts";
 import type { IViewOptions } from "../types/view.type.ts";
 
 import { isObject, tryCatchSync } from "@eoussama/core";
 import { clampChatPage, EHudClient, EHudPart } from "@satd/hud";
 import { isSameShortcut, parseOverrides, serializeOverrides } from "@satd/keymap";
 import { EScope } from "@satd/model";
-import { PANEL_WIDTHS, PANELS } from "../consts/panel.const.ts";
+import { PANELS, SIDE_PANEL_WIDTHS } from "../consts/panel.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_VERSION, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { MADE_NEWER } from "../consts/version.const.ts";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
+import { EHalf } from "../enums/half.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
@@ -40,10 +41,10 @@ const NO_SETTINGS = "There are no SATD settings in it, or a part of them is miss
  * Bring a width to one a panel can have: a whole number of pixels from its narrowest to its widest
  *
  * @param width - The width asked for, in CSS pixels
- * @param widths - How wide the panel can be, which is as wide as a panel of a list can unless given
+ * @param widths - How wide the panel can be, which is as wide as the side panel can unless given
  * @returns The nearest width a panel can have
  */
-export function clampPanelWidth(width: number, widths: IPanelWidths = PANEL_WIDTHS): number {
+export function clampPanelWidth(width: number, widths: IPanelWidths = SIDE_PANEL_WIDTHS): number {
   return Math.min(widths.max, Math.max(widths.min, Math.round(width)));
 }
 
@@ -67,6 +68,18 @@ export function clampSnapThreshold(threshold: number): number {
  */
 export function clampStep(step: number): number {
   return Number.isNaN(step) ? STEP_MIN : Math.min(STEP_MAX, Math.max(STEP_MIN, Math.round(step * 100) / 100));
+}
+
+/**
+ * @description
+ * Bring how much of the side panel the properties have to a share there can be, from nothing to all of it,
+ * in steps far below a pixel, which leave a number that can be read
+ *
+ * @param share - The share asked for
+ * @returns The nearest one there can be, which is none of it when the one asked for is not a number
+ */
+export function clampShare(share: number): number {
+  return Number.isNaN(share) ? 0 : Math.min(1, Math.max(0, Math.round(share * 10_000) / 10_000));
 }
 
 /**
@@ -152,6 +165,50 @@ function readPanel(value: unknown, panel: TPanel): IPanelSettings {
   return {
     width: typeof value.width === "number" && Number.isFinite(value.width) ? clampPanelWidth(value.width, PANELS[panel].widths) : fallback.width,
     collapsed: typeof value.collapsed === "boolean" ? value.collapsed : fallback.collapsed,
+  };
+}
+
+/**
+ * @description
+ * Read how the halves of the side panel share it, taking the fallback for whatever is not what the format expects
+ *
+ * @param value - The value to read
+ * @param fallback - How they share it when nothing says otherwise
+ * @returns How they share it
+ */
+function readHalves(value: unknown, fallback: IHalvesSettings): IHalvesSettings {
+  const halves = isObject(value) ? value : {};
+
+  return {
+    share: readNumber(halves.share, clampShare, fallback.share),
+    collapsed: Object.values(EHalf).find(half => half === halves.collapsed) ?? null,
+  };
+}
+
+/**
+ * @description
+ * Read how the side panel was left. An older build had the layers and the properties in a panel each, one at either side of the stage, and settings it kept
+ * say how each of those was left: the side panel is then as wide as the properties were, has the one collapsed that was closed, and is closed if both were.
+ *
+ * @param panels - The panels as they were kept
+ * @param halves - How the halves of the side panel share it, as that was kept
+ * @returns How the panel was left, and how its halves share it
+ */
+function readSide(panels: Readonly<Record<string, unknown>>, halves: unknown): { readonly side: IPanelSettings; readonly halves: IHalvesSettings } {
+  if (isObject(panels[EPanel.SIDE])) {
+    return { side: readPanel(panels[EPanel.SIDE], EPanel.SIDE), halves: readHalves(halves, DEFAULT_SETTINGS.halves) };
+  }
+
+  const { properties } = panels;
+  const closed = Object.values(EHalf).filter((half) => {
+    const left = panels[half];
+
+    return isObject(left) && left.collapsed === true;
+  });
+
+  return {
+    side: readPanel({ width: isObject(properties) ? properties.width : null, collapsed: closed.length > 1 }, EPanel.SIDE),
+    halves: { ...DEFAULT_SETTINGS.halves, collapsed: closed.length === 1 ? closed[0] ?? null : null },
   };
 }
 
@@ -306,15 +363,16 @@ export function readSettings(value: unknown): ISettings {
   }
 
   const panels = isObject(value.panels) ? value.panels : {};
+  const { side, halves } = readSide(panels, value.halves);
   const [, shortcuts] = readShortcuts(value.shortcuts);
 
   return {
     version: SETTINGS_VERSION,
     panels: {
-      [EPanel.LAYERS]: readPanel(panels[EPanel.LAYERS], EPanel.LAYERS),
       [EPanel.SHEET]: readPanel(panels[EPanel.SHEET], EPanel.SHEET),
-      [EPanel.PROPERTIES]: readPanel(panels[EPanel.PROPERTIES], EPanel.PROPERTIES),
+      [EPanel.SIDE]: side,
     },
+    halves,
     view: readViewOptions(value.view, DEFAULT_SETTINGS.view),
     canvas: readCanvas(value.canvas, DEFAULT_SETTINGS.canvas),
     editor: readEditor(value.editor, DEFAULT_SETTINGS.editor),
@@ -348,8 +406,8 @@ export function serializeSettings(settings: ISettings): string {
 
 /**
  * @description
- * The parts settings are made of, which a file of settings has each of. What shows of the HUD came later:
- * a file an older build wrote says nothing of it, and none of it shows then.
+ * The parts settings are made of, which a file of settings has each of. What shows of the HUD and how the side panel is shared came later:
+ * a file an older build wrote says nothing of them, and is taken all the same.
  */
 const SECTIONS = ["panels", "view", "canvas", "editor", "shortcuts"] as const satisfies ReadonlyArray<keyof ISettings>;
 
@@ -428,6 +486,21 @@ export function resizePanel(settings: ISettings, panel: TPanel, width: number): 
  */
 export function togglePanel(settings: ISettings, panel: TPanel): ISettings {
   return withPanel(settings, panel, { collapsed: !settings.panels[panel].collapsed });
+}
+
+/**
+ * @description
+ * Change how the halves of the side panel share it, keeping everything else in the settings
+ *
+ * @param settings - The settings to change
+ * @param change - What of it changes
+ * @returns The settings with that changed, or the same settings when nothing of it differs
+ */
+export function changeHalves(settings: ISettings, change: Partial<IHalvesSettings>): ISettings {
+  const asked = { ...settings.halves, ...change };
+  const next: IHalvesSettings = { ...asked, share: clampShare(asked.share) };
+
+  return isSame(next, settings.halves) ? settings : { ...settings, halves: next };
 }
 
 /**

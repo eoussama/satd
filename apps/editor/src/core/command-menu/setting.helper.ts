@@ -277,7 +277,6 @@ export const HUD_CONTROLS: Readonly<Record<keyof IHudSettings, ReadonlyArray<TMe
  * What sets how wide each panel is, which is dragged otherwise. Whether one is open is what its command does.
  */
 export const PANEL_CONTROLS: Readonly<Record<TPanel, TMenuControl>> = {
-  [EPanel.LAYERS]: toPanelWidth(EPanel.LAYERS),
   [EPanel.SHEET]: toPanelWidth(EPanel.SHEET),
-  [EPanel.PROPERTIES]: toPanelWidth(EPanel.PROPERTIES),
+  [EPanel.SIDE]: toPanelWidth(EPanel.SIDE),
 };

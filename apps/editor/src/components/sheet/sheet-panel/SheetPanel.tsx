@@ -6,6 +6,7 @@ import { Copy, Download, MessageSquareText, X } from "lucide-react";
 import { useEffect, useId } from "react";
 import { readyCopies } from "../../../core/clipboard/ready.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { PANELS } from "../../../core/consts/panel.const.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
 import { ESheetTab } from "../../../core/enums/sheet-tab.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
@@ -13,6 +14,8 @@ import { showSheet } from "../../../core/panel/sheet.helper.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import PawnSettingsButton from "../../export/pawn-settings-button/PawnSettingsButton.tsx";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
+import PanelPart from "../../layout/panel-part/PanelPart.tsx";
+import PanelResizer from "../../layout/panel-resizer/PanelResizer.tsx";
 import Panel from "../../layout/panel/Panel.tsx";
 import { Tabs, TabsList, TabsTrigger } from "../../ui/tabs.tsx";
 import SheetTabs from "../sheet-tabs/SheetTabs.tsx";
@@ -21,7 +24,7 @@ import SheetTabs from "../sheet-tabs/SheetTabs.tsx";
 
 /**
  * @description
- * The panel between the stage and the properties that shows the document as text, with two tabs in its header:
+ * The panel between the stage and the side panel that shows the document as text, with two tabs in its header:
  * the text, in which the document can be edited, and the Pawn code it is exported as, which follows it.
  * The tab shown is the one the settings say, so that a command can show the one it is of, and the panel opens on the one it was left on.
  * What the header offers is of the tab: both are copied and saved as a file there, the code has its options,
@@ -38,41 +41,45 @@ function SheetPanel(): JSX.Element {
   useEffect(readyCopies, []);
 
   return (
-    <Panel
-      panel={EPanel.SHEET}
-      header={(
-        <Tabs value={tab} onValueChange={(value: TSheetTab) => showSheet(value)}>
-          <TabsList aria-label="Text and Pawn code">
-            <TabsTrigger id={`${id}-text`} aria-controls={tab === ESheetTab.TEXT ? `${id}-text-panel` : undefined} value={ESheetTab.TEXT}>Text</TabsTrigger>
-            <TabsTrigger id={`${id}-pawn`} aria-controls={tab === ESheetTab.PAWN ? `${id}-pawn-panel` : undefined} value={ESheetTab.PAWN}>Pawn</TabsTrigger>
-          </TabsList>
-        </Tabs>
-      )}
-      actions={(
-        <>
-          {tab === ESheetTab.PAWN && <PawnSettingsButton />}
+    <Panel panel={EPanel.SHEET}>
+      <PanelPart
+        title={PANELS[EPanel.SHEET].title}
+        area={EPanel.SHEET}
+        edge={<PanelResizer panel={EPanel.SHEET} />}
+        header={(
+          <Tabs value={tab} onValueChange={(value: TSheetTab) => showSheet(value)}>
+            <TabsList aria-label="Text and Pawn code">
+              <TabsTrigger id={`${id}-text`} aria-controls={tab === ESheetTab.TEXT ? `${id}-text-panel` : undefined} value={ESheetTab.TEXT}>Text</TabsTrigger>
+              <TabsTrigger id={`${id}-pawn`} aria-controls={tab === ESheetTab.PAWN ? `${id}-pawn-panel` : undefined} value={ESheetTab.PAWN}>Pawn</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
+        actions={(
+          <>
+            {tab === ESheetTab.PAWN && <PawnSettingsButton />}
 
-          {tab === ESheetTab.TEXT && (
-            <CommandButton command={ECommand.COPY_GUIDE} small align={ESide.RIGHT}>
-              <MessageSquareText />
+            {tab === ESheetTab.TEXT && (
+              <CommandButton command={ECommand.COPY_GUIDE} small align={ESide.RIGHT}>
+                <MessageSquareText />
+              </CommandButton>
+            )}
+
+            <CommandButton key={copies} command={copies} small align={ESide.RIGHT}>
+              <Copy />
             </CommandButton>
-          )}
 
-          <CommandButton key={copies} command={copies} small align={ESide.RIGHT}>
-            <Copy />
-          </CommandButton>
+            <CommandButton key={saves} command={saves} small align={ESide.RIGHT}>
+              <Download />
+            </CommandButton>
 
-          <CommandButton key={saves} command={saves} small align={ESide.RIGHT}>
-            <Download />
-          </CommandButton>
-
-          <CommandButton command={ECommand.TOGGLE_SHEET} small toggles={false} align={ESide.RIGHT}>
-            <X />
-          </CommandButton>
-        </>
-      )}
-    >
-      <SheetTabs tab={tab} id={id} />
+            <CommandButton command={ECommand.TOGGLE_SHEET} small toggles={false} align={ESide.RIGHT}>
+              <X />
+            </CommandButton>
+          </>
+        )}
+      >
+        <SheetTabs tab={tab} id={id} />
+      </PanelPart>
     </Panel>
   );
 }

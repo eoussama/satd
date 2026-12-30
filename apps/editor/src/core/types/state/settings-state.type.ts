@@ -1,7 +1,7 @@
 import type { TOverrides } from "@satd/keymap";
 
 import type { TPanel } from "../../enums/panel.enum.ts";
-import type { ICanvasSettings, IEditorSettings, IHudSettings, ISettings } from "../settings.type.ts";
+import type { ICanvasSettings, IEditorSettings, IHalvesSettings, IHudSettings, ISettings } from "../settings.type.ts";
 import type { IViewOptions } from "../view.type.ts";
 
 
@@ -41,6 +41,14 @@ export interface ISettingsState {
    * @param panel - The panel to toggle
    */
   togglePanel: (panel: TPanel) => void;
+
+  /**
+   * @description
+   * Change how the halves of the side panel share it
+   *
+   * @param change - What of it changes
+   */
+  setHalves: (change: Partial<IHalvesSettings>) => void;
 
   /**
    * @description
