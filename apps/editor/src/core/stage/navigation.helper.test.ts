@@ -391,6 +391,16 @@ describe("the navigation of the stage", () => {
       expect(container.style.cursor).toBe("");
     });
 
+    it("should be the arrow again once Command is let go of, during which a Mac does not tell that Space was", () => {
+      key("keydown", "Space");
+
+      expect(container.style.cursor).toBe("grab");
+
+      document.body.dispatchEvent(new KeyboardEvent("keyup", { key: "Meta", code: "MetaLeft", bubbles: true }));
+
+      expect(container.style.cursor).toBe("");
+    });
+
     it("should be an open hand for as long as the hand tool is on", () => {
       useViewStore.getState().toggleHand();
 
