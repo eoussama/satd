@@ -380,12 +380,13 @@ export function attachNavigation(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Let go of the hand when Space is released, and keep the release from whatever has the focus as its press was
+   * Let go of the hand when Space is released, and keep the release from whatever has the focus as its press was.
+   * A Mac tells of no key that is let go of while Command is held, so letting go of Command lets go of Space.
    *
    * @param event - The key going up
    */
   const onKeyUp = (event: KeyboardEvent): void => {
-    if (event.code === "Space" && space) {
+    if ((event.code === "Space" || event.key === "Meta") && space) {
       event.preventDefault();
       space = false;
       refresh();
