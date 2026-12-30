@@ -119,7 +119,7 @@ test.describe("the editor without a mouse", () => {
 
     const stops = await walk(page);
     const names = stops.map(stop => stop.name);
-    const places = [/^button File/, /^button Select/, /^tab Untitled/, /^button Code/, /^application Canvas/, /^input Name/, /^button Toggle properties/, /^spinbutton Position X/, /^separator Resize side/, /^tab Layers/, /^button Toggle layers/, /^tree Layers/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
+    const places = [/^button File/, /^button Select/, /^tab Untitled/, /^button Code/, /^application Canvas/, /^input Name/, /^button Toggle properties/, /^spinbutton Position X/, /^separator Resize side/, /^separator Resize properties and layers/, /^tab Layers/, /^button Toggle layers/, /^tree Layers/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
 
     expect(stops.length).toBeGreaterThan(30);
     expect(places).not.toContain(-1);

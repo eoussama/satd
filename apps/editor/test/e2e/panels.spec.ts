@@ -44,6 +44,17 @@ function toggle(page: Page, name: "layers" | "properties"): Locator {
 
 /**
  * @description
+ * Find the line between the halves
+ *
+ * @param page - The page the editor is on
+ * @returns The line
+ */
+function line(page: Page): Locator {
+  return page.getByRole("separator", { name: "Resize properties and layers" });
+}
+
+/**
+ * @description
  * Read how wide something is on the page
  *
  * @param locator - What to measure
@@ -66,7 +77,7 @@ async function heights(page: Page): Promise<Array<number>> {
 
 /**
  * @description
- * Drag the edge of a panel with the mouse
+ * Drag the edge of a panel, or the line between the halves, with the mouse
  *
  * @param page - The page it is on
  * @param edge - The edge
@@ -249,6 +260,7 @@ test.describe("the side panel", () => {
 
   test("is as it was left after the page is loaded again: its width, how it is shared, what is collapsed, and whether it is open", async ({ page }) => {
     await drag(page, page.getByRole("separator", { name: "Resize side panel" }), { x: -72 });
+    await drag(page, line(page), { y: 80 });
 
     const before = await heights(page);
 
@@ -323,6 +335,85 @@ test.describe("the halves of the side panel", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("status")).toBeVisible();
+  });
+
+  test("share its height by the line between them, which is dragged, and evenly after a double click", async ({ page }) => {
+    const [properties, layers] = await heights(page);
+
+    await drag(page, line(page), { y: 100 });
+
+    expect(await heights(page)).toEqual([properties! + 100, layers! - 100]);
+    await expect(line(page)).toHaveAttribute("aria-valuetext", /^Properties 6\d%, layers 3\d%$/);
+
+    await line(page).dblclick();
+
+    expect(await heights(page)).toEqual([properties, layers]);
+    await expect(line(page)).toHaveAttribute("aria-valuetext", "Properties 50%, layers 50%");
+  });
+
+  test("keep their least height, collapse to their header further on, and open again on the way back", async ({ page }) => {
+    const { x, y, width, height } = (await line(page).boundingBox())!;
+    const top = (await side(page).boundingBox())!.y;
+    const [first, whole] = [y + height / 2, (await side(page).boundingBox())!.height];
+
+    await page.mouse.move(x + width / 2, first);
+    await page.mouse.down();
+    await page.mouse.move(x + width / 2, top + 130, { steps: 6 });
+
+    expect(await heights(page)).toEqual([160, whole - 160]);
+
+    await page.mouse.move(x + width / 2, top + 60, { steps: 3 });
+
+    const [collapsed, rest] = await heights(page);
+
+    expect(collapsed).toBeLessThanOrEqual(36);
+    expect(rest).toBe(whole - collapsed!);
+    await expect(half(page, "Properties").getByText("Nothing selected")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Screen" })).toBeHidden();
+
+    await page.mouse.move(x + width / 2, top + 240, { steps: 3 });
+
+    expect(await heights(page)).toEqual([240, whole - 240]);
+
+    await page.mouse.move(x + width / 2, top + whole - 20, { steps: 6 });
+    await page.mouse.up();
+
+    await expect(page.getByText(CONTENT.Layers)).toBeHidden();
+    await expect(toggle(page, "layers")).toHaveAttribute("aria-expanded", "false");
+
+    // It opens as it was before that drag.
+    await toggle(page, "layers").click();
+    expect((await heights(page))[1]).toBe(Math.floor(whole / 2));
+  });
+
+  test("are shared from the keyboard, and put back as they were with Escape in the middle of a drag", async ({ page }) => {
+    const before = await heights(page);
+
+    await line(page).focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+
+    expect((await heights(page))[0]).toBe(before[0]! + 32);
+
+    await page.keyboard.press("End");
+    await expect(line(page)).toHaveAttribute("aria-valuetext", "Layers collapsed");
+    await page.keyboard.press("ArrowUp");
+    expect((await heights(page))[1]).toBe(160);
+    await expect(line(page)).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    expect(await heights(page)).toEqual(before);
+
+    const { x, y, width, height } = (await line(page).boundingBox())!;
+
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + width / 2, y + 400, { steps: 4 });
+    await expect(line(page)).toHaveAttribute("aria-valuetext", "Layers collapsed");
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+
+    expect(await heights(page)).toEqual(before);
   });
 
   test("collapse and open from the button at the end of their header, one of them always open", async ({ page }) => {

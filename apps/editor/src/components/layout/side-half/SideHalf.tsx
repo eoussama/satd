@@ -8,6 +8,7 @@ import { EHalf } from "../../../core/enums/half.enum.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
 import { readCollapsedHalf, subscribeToHalves } from "../../../core/panel/half.helper.ts";
 import { useCollapsedHalf } from "../../../hooks/collapsed-half.hook.ts";
+import HalfResizer from "../half-resizer/HalfResizer.tsx";
 import HalfToggle from "../half-toggle/HalfToggle.tsx";
 import PanelPart from "../panel-part/PanelPart.tsx";
 import PanelResizer from "../panel-resizer/PanelResizer.tsx";
@@ -17,7 +18,7 @@ import PanelResizer from "../panel-resizer/PanelResizer.tsx";
 /**
  * @description
  * A half of the side panel. Its header is always there, with the button that collapses the half to it and opens it again, and what it holds is only rendered while it is open.
- * The upper one has the edge that resizes the panel.
+ * The upper one has the edge that resizes the panel, and the lower one the line between the two.
  * When it collapses with the focus in it, by whatever does that, the focus goes to that button.
  *
  * @param props - The side half props
@@ -48,6 +49,7 @@ function SideHalf(props: ISideHalfProps): JSX.Element {
           <HalfToggle half={half} />
         </>
       )}
+      line={half === EHalf.LAYERS ? <HalfResizer /> : undefined}
       edge={half === EHalf.PROPERTIES ? <PanelResizer panel={EPanel.SIDE} /> : undefined}
       contentRef={ref}
     >
