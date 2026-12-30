@@ -133,6 +133,19 @@ describe("putting a prefab on the canvas", () => {
     expect(said()).toBe("There is nothing in Button yet.");
   });
 
+  it("should have its custom models in the project however it is put there, once it is", () => {
+    const customs = (): Array<number> => useCustomStore.getState().customs.map(({ model }) => model);
+
+    addPrefab({ ...BUTTON, customs: [createCustom(-1001)] });
+    expect(customs()).toEqual([-1001]);
+
+    placePrefab({ ...BUTTON, customs: [createCustom(-1002)] }, { x: 0, y: 0 }, true);
+    expect(customs().toSorted()).toEqual([-1001, -1002]);
+
+    createPrefabDrag({ ...BUTTON, customs: [createCustom(-1003)] })?.cancel();
+    expect(customs()).toHaveLength(2);
+  });
+
   it("should bring its custom models along, and leave one the project has under the same number", () => {
     const [own, given] = [createCustom(-1000), { ...createCustom(-1000), shape: { name: "other.dff", size: 1, hash: "other" } }];
 
