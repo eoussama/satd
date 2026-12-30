@@ -8,6 +8,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { keepMiddleButton } from "../clipboard/middle.helper.ts";
 import { takesKeys } from "../commands/shortcut.helper.ts";
 import { isPointerWorked, isPressable, watchKeyboard } from "../utils/keyboard.ts";
+import { watchMenus } from "../utils/menu.ts";
 import { isSwipe, readWheel } from "./wheel.helper.ts";
 
 
@@ -428,6 +429,7 @@ export function attachNavigation(container: HTMLElement): () => void {
   };
 
   const unwatch = watchKeyboard();
+  const unmenu = watchMenus();
   const unkeep = keepMiddleButton(container);
 
   const unsubscribes = [
@@ -470,6 +472,7 @@ export function attachNavigation(container: HTMLElement): () => void {
   return () => {
     unsubscribes.forEach(unsubscribe => unsubscribe());
     unwatch();
+    unmenu();
     unkeep();
     container.removeEventListener("wheel", onWheel);
     container.removeEventListener("pointerdown", onPointerDown);
