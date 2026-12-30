@@ -230,7 +230,7 @@ describe("the strip of tabs", () => {
       const { left } = tab(name).getBoundingClientRect();
 
       fireEvent.pointerDown(tab(name), { button: 0, pointerId: 1, pointerType: "mouse", clientX: left + 50 });
-      fireEvent.pointerMove(window, { pointerId: 1, clientX: left + 50 + by });
+      fireEvent.pointerMove(window, { pointerId: 1, buttons: 1, clientX: left + 50 + by });
     }
 
     it("should take the tab along with those it passes making room, and put it where it is let go of", async () => {
@@ -254,7 +254,7 @@ describe("the strip of tabs", () => {
 
       expect(tab("one").style.transform).toBe("translateX(200px)");
 
-      fireEvent.pointerMove(window, { pointerId: 1, clientX: -5000 });
+      fireEvent.pointerMove(window, { pointerId: 1, buttons: 1, clientX: -5000 });
 
       expect(tab("one").style.transform).toBe("translateX(0px)");
 
