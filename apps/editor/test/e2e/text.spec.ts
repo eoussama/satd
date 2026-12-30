@@ -8,6 +8,7 @@ import { expect, test } from "@playwright/test";
 import { codeField, openText, readText, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { layer, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { dropFolder } from "./helpers/game.helper.ts";
+import { groupRow } from "./helpers/group.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { openEditor, pickFromDocumentMenu, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { dragCanvas, readTextDraw } from "./helpers/tool.helper.ts";
@@ -315,6 +316,7 @@ test.describe("the document as text", () => {
   test("is written where it belongs by what is done on the canvas, and undone with it from either side", async ({ page }) => {
     await write(page);
     await page.keyboard.press("Escape");
+    await groupRow(page, "panel").locator("[data-row-action=fold]").click();
     await layer(page, "title").click();
     await expect(line(page, "title {")).toHaveClass(/cm-picked/);
 

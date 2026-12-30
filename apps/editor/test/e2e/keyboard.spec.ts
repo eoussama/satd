@@ -276,6 +276,8 @@ test.describe("the editor without a mouse", () => {
   });
 
   test("picks layers apart, and has the menu of what is picked under the row", async ({ page }) => {
+    // The menu is as long as a low window is high, and is moved up there to show whole.
+    await page.setViewportSize({ width: 1280, height: 900 });
     await setTextDraws(page, ICONS);
     await press(page, "n", "Shift+F6");
     await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
