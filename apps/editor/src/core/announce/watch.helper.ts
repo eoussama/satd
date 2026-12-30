@@ -34,7 +34,7 @@ const SAYS_ITS_SELECTION = "[role='listbox'], [role='tree']";
  * @returns The moment
  */
 function readMoment(): IMoment {
-  const { hidden, history, locked, selection } = useDocumentStore.getState();
+  const { hidden, history, locked, selectedGroups, selection } = useDocumentStore.getState();
   const { tabs } = useTabsStore.getState();
   const { id } = useProjectStore.getState();
 
@@ -42,6 +42,7 @@ function readMoment(): IMoment {
     hidden,
     history,
     locked,
+    selectedGroups,
     selection,
     issues: useIssuesStore.getState().issues,
     tool: useToolStore.getState().tool,
