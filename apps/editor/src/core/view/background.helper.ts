@@ -27,7 +27,7 @@ const WHITE = 0xFFFFFFFF;
  * @returns True if nothing tells the two apart, false otherwise
  */
 export function isSameBackground(first: IBackground, second: IBackground): boolean {
-  return first === second || (first.kind === second.kind && first.color === second.color && (first.scene ?? null) === (second.scene ?? null));
+  return first === second || (first.kind === second.kind && first.color === second.color && first.scene === second.scene);
 }
 
 /**

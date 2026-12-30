@@ -1,10 +1,11 @@
 import type { JSX } from "react";
 
 import { ImagePlus } from "lucide-react";
-import { showOwnPicture, showScene } from "../../../core/background/picture.helper.ts";
+import { choosePicture, showOwnPicture, showScene } from "../../../core/background/picture.helper.ts";
 import { getSceneThumbnail, getShownScene } from "../../../core/background/scene.helper.ts";
 import { SCENES } from "../../../core/consts/scene.const.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { useOwnPicture } from "../../../hooks/own-picture.hook.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
@@ -26,6 +27,7 @@ const TILE = "relative flex h-11 cursor-pointer items-center justify-center over
  */
 function BackgroundPictures(): JSX.Element {
   const shown = useViewStore(state => getShownScene(state.background));
+  const hasOwn = useOwnPicture();
 
   return (
     <div role="group" aria-label="Pictures" className="grid grid-cols-3 gap-1.5">
@@ -40,7 +42,7 @@ function BackgroundPictures(): JSX.Element {
       ))}
 
       <Tooltip>
-        <TooltipTrigger render={<button type="button" aria-label="Your own picture" aria-pressed={shown === null} className={cn(TILE, "border-dashed border-input aria-pressed:border-solid")} onClick={() => void showOwnPicture()} />}>
+        <TooltipTrigger render={<button type="button" aria-label="Your own picture" aria-pressed={shown === null} className={cn(TILE, "border-dashed border-input aria-pressed:border-solid")} onClick={() => void (hasOwn ? showOwnPicture() : choosePicture())} />}>
           <ImagePlus className="size-4" />
         </TooltipTrigger>
 

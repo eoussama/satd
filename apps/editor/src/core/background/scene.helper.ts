@@ -33,6 +33,20 @@ export function getShownScene(background: IBackground): TNullable<string> {
 
 /**
  * @description
+ * Lay a screen over a picture, and keep the color it has for when it shows one
+ *
+ * @param background - What the screen shows behind the TextDraws
+ * @param scene - The name of the picture of San Andreas, or null for the user's own
+ * @returns What the screen shows with the picture
+ */
+export function withPicture(background: IBackground, scene: TNullable<string>): IBackground {
+  const { color } = background;
+
+  return { kind: EBackground.PICTURE, color, ...(scene === null ? {} : { scene }) };
+}
+
+/**
+ * @description
  * Tell where the small picture of a picture of San Andreas is, which it is picked by
  *
  * @param scene - The picture

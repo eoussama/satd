@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SCENES } from "../consts/scene.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
-import { findScene, getCover, getSceneThumbnail, getShownScene, readScene } from "./scene.helper.ts";
+import { findScene, getCover, getSceneThumbnail, getShownScene, readScene, withPicture } from "./scene.helper.ts";
 
 
 
@@ -25,6 +25,13 @@ describe("the pictures of San Andreas", () => {
     expect(getShownScene({ kind: EBackground.PICTURE, color: 0, scene: "desert" })).toBe("desert");
     expect(getShownScene({ kind: EBackground.PICTURE, color: 0 })).toBeNull();
     expect(getShownScene({ kind: EBackground.BLACK, color: 0, scene: "desert" })).toBeNull();
+  });
+
+  it("should be put behind a screen by its name, and leave no name behind once a picture of the user's own takes its place", () => {
+    const desert = withPicture({ kind: EBackground.COLOR, color: 0x112233FF }, "desert");
+
+    expect(desert).toStrictEqual({ kind: EBackground.PICTURE, color: 0x112233FF, scene: "desert" });
+    expect(withPicture(desert, null)).toStrictEqual({ kind: EBackground.PICTURE, color: 0x112233FF });
   });
 
   it("should be fetched beside the page, and cover the screen", async () => {
