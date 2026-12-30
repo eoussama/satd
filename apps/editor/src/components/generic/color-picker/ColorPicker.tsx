@@ -182,6 +182,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
           <li key={swatch.title} className="flex">
             <button
               type="button"
+              tabIndex={0}
               title={`${swatch.title}, ${formatHexColor(swatch.color)}`}
               aria-label={`${swatch.title}, ${formatHexColor(swatch.color)}`}
               aria-pressed={swatch.color === color}

@@ -1,4 +1,4 @@
-import { openSearchPanel } from "@codemirror/search";
+import { closeSearchPanel, openSearchPanel } from "@codemirror/search";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -48,6 +48,19 @@ describe("the editor of code", () => {
     document.removeEventListener("keydown", onKeyDown);
 
     expect(onKeyDown).toHaveBeenCalledOnce();
+  });
+
+  it("should have what is pressed in the search say that the Tab key stops at it, each time it opens", () => {
+    for (let time = 0; time < 2; time++) {
+      openSearchPanel(view);
+
+      const controls = [...view.dom.querySelectorAll(".cm-search :is(button, [type=checkbox])")];
+
+      expect(controls.length).toBeGreaterThan(5);
+      expect(controls.filter(control => control.getAttribute("tabindex") !== "0")).toEqual([]);
+
+      closeSearchPanel(view);
+    }
   });
 
   it("should take what is pasted and cut while it has the focus alone, wherever the browser says that is done", () => {
