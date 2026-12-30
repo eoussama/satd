@@ -4,12 +4,13 @@ import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import CommandMenuItem from "../command-menu-item/CommandMenuItem.tsx";
 import KindIcon from "../kind-icon/KindIcon.tsx";
+import PrefabItems from "../prefab-items/PrefabItems.tsx";
 
 
 
 /**
  * @description
- * The items of a menu that add a TextDraw of each kind to the document: text, a box, a sprite and a model preview.
+ * The items of a menu that add a TextDraw of each kind to the document: text, a box, a sprite and a model preview, and the prefabs there are.
  * They are those of the menu of the canvas, which has them put where it was opened.
  *
  * @returns The rendered items
@@ -32,6 +33,8 @@ function NewItems(): JSX.Element {
       <CommandMenuItem command={ECommand.NEW_PREVIEW} label="Model preview">
         <KindIcon kind={ETextDrawKind.PREVIEW} />
       </CommandMenuItem>
+
+      <PrefabItems />
     </>
   );
 }

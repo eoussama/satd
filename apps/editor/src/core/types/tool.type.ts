@@ -3,7 +3,7 @@ import type { THandle } from "@satd/snap";
 import type { IPoint, IRect } from "@satd/viewport";
 
 import type { TDragKind } from "../enums/drag-kind.enum.ts";
-import type { ETextDrawKind, TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import type { EToolKind, TToolKind } from "../enums/tool-kind.enum.ts";
 import type { IGuides } from "./move.type.ts";
 
 
@@ -176,9 +176,9 @@ export interface IPlacedHandle extends IPoint {
 
 /**
  * @description
- * The kinds of TextDraw what one shows is picked for before it is drawn
+ * The kinds of tool whose thing is picked before it is drawn or put on the canvas
  */
-export type TPickedKind = typeof ETextDrawKind.SPRITE | typeof ETextDrawKind.PREVIEW;
+export type TPickedKind = typeof EToolKind.PREFAB | typeof EToolKind.PREVIEW | typeof EToolKind.SPRITE;
 
 /**
  * @description
@@ -197,6 +197,12 @@ export interface IPicked {
    * The number of a model
    */
   readonly preview: TNullable<number>;
+
+  /**
+   * @description
+   * The id of a prefab
+   */
+  readonly prefab: TNullable<string>;
 }
 
 /**
@@ -207,13 +213,13 @@ export interface ICarried {
 
   /**
    * @description
-   * The kind of TextDraw it becomes there
+   * What it becomes there: a TextDraw of a kind, or a copy of a prefab
    */
-  readonly kind: TTextDrawKind;
+  readonly kind: TToolKind;
 
   /**
    * @description
-   * What it is called, such as Box, or the name of a model
+   * What it is called, such as Box, or the name of a model or a prefab
    */
   readonly name: string;
 
