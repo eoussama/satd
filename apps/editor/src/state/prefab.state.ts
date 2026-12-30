@@ -1,5 +1,4 @@
-import type { IPrefab } from "@satd/prefab";
-
+import type { IKnownPrefab } from "../core/types/prefab.type.ts";
 import type { IPrefabState } from "../core/types/state/prefab-state.type.ts";
 
 import { create } from "zustand";
@@ -31,7 +30,7 @@ export const usePrefabStore = create<IPrefabState>((set, get) => ({
    *
    * @param prefab - The prefab
    */
-  put(prefab: IPrefab): void {
+  put(prefab: IKnownPrefab): void {
     const { prefabs, unread } = get();
     const others = prefabs.filter(({ id }) => id !== prefab.id);
 
