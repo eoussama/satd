@@ -390,7 +390,7 @@ test.describe("the view", () => {
       await expect(units).toHaveText(/^X -\d+(\.\d+)?Y -\d+(\.\d+)? units$/);
       await expect(pixels).toHaveText(/^X -\d+Y -\d+ px$/);
 
-      await page.mouse.move(100, 400);
+      await page.mouse.move(1100, 400);
 
       await expect(units).toBeHidden();
     });

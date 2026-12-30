@@ -106,7 +106,7 @@ test.describe("the toolbox", () => {
 
   test("makes nothing outside of the canvas and with Escape, and takes no tool up by that", async ({ page }) => {
     await carry(page, tool(page, "Box"), { x: 200, y: 200 });
-    await page.mouse.move(80, 300);
+    await page.mouse.move(1100, 300);
     await expect(ghost(page)).not.toHaveAttribute("data-over");
     await page.mouse.up();
 
@@ -207,7 +207,8 @@ test.describe("the toolbox", () => {
   });
 
   test("is one stop of the keyboard, gone through with the arrow keys, and has its picker give the keys back to the canvas", async ({ page }) => {
-    await page.getByRole("application", { name: "Canvas" }).focus();
+    // It stands before the bar with the tabs, which is before the canvas.
+    await page.locator("[data-tab]").focus();
     await page.keyboard.press("Shift+Tab");
     await expect(tool(page, "Select")).toBeFocused();
     await page.keyboard.press("End");
