@@ -10,6 +10,7 @@ import { readEdges, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openText, readText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
+import { prefabPicker, prefabSection, readParts } from "./helpers/prefab.helper.ts";
 import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
@@ -496,9 +497,48 @@ test.describe("the editor without a mouse", () => {
     await removeFolder(folder);
   });
 
+<<<<<<< HEAD
   test("lays the project over a picture of San Andreas", async ({ page }) => {
     test.skip(SCENES.length === 0, "This version comes with none");
 
+=======
+  test("makes a prefab, puts it on the canvas, opens the original and has the copies follow it", async ({ page }) => {
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("t");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("textbox", { name: "Text", exact: true })).toBeFocused();
+    await page.keyboard.type("Buy");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+Alt+k");
+    await expect(prefabSection(page)).toContainText("Copy of Prefab 1");
+    await page.keyboard.press("p");
+    await page.keyboard.press("Enter");
+    expect(await readParts(page)).toEqual(["TextDraw1: Buy", "TextDraw1: Buy"]);
+
+    // The picker is gone through with the arrow keys, and the menu of a prefab with the Tab key from it.
+    await page.keyboard.press("p");
+    await page.keyboard.press("p");
+    await expect(page.getByRole("searchbox", { name: "Search prefabs" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(prefabPicker(page).getByRole("button", { name: "Prefab 1 1 TextDraw" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(prefabPicker(page).getByRole("button", { name: "More of Prefab 1" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(tab(page, "Prefab 1")).toHaveAttribute("aria-selected", "true");
+    await expect(prefabPicker(page)).toBeHidden();
+
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("Sell");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Alt+Shift+1");
+    await expect.poll(async () => readParts(page)).toEqual(["TextDraw1: Sell", "TextDraw1: Sell"]);
+  });
+
+  test("lays the project over a picture, and turns on what the game shows, from the panel and from the View menu", async ({ page }) => {
+>>>>>>> e46fd4ef (chore: test prefabs in the browser, with the keyboard alone, for a screen reader and by their tooltips, and the ways of working in a group)
     const panel = page.getByRole("complementary", { name: "Properties" });
     const last = panel.getByRole("button", { name: SCENES.at(-1)!.title, exact: true });
 
