@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { editNest } from "../../test/groups.ts";
+import { selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { describeCanvas } from "./describe.helper.ts";
 
@@ -53,5 +55,16 @@ describe("what is on the canvas, in words", () => {
   it("should be what is selected, with where it is and how large", () => {
     expect(tell([logo, bar], ["Logo"])).toBe("The game's screen, 1280 × 896, with 2 TextDraws. Logo is selected: sprite, hud:radardisc, at 10, 20, 64 × 32.");
     expect(tell([logo, bar], ["Logo", "Bar"])).toBe("The game's screen, 1280 × 896, with 2 TextDraws. 2 are selected, 110 × 60 in all.");
+  });
+
+  it("should be the group that is selected as one, and count one among others as one", () => {
+    editNest("a", { Card: ["b", "c"] });
+    selectUnits([toGroupUnit("Card")]);
+
+    expect(describeCanvas(useDocumentStore.getState(), null, readScreenLayout())).toBe("The game's screen, 1280 × 896, with 3 TextDraws. Card is selected: group of 2 TextDraws, 150 × 50 in all.");
+
+    selectUnits([toGroupUnit("Card"), toTextDrawUnit("a")]);
+
+    expect(describeCanvas(useDocumentStore.getState(), null, readScreenLayout())).toBe("The game's screen, 1280 × 896, with 3 TextDraws. 2 are selected, 250 × 50 in all.");
   });
 });

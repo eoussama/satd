@@ -1,10 +1,12 @@
 import type { TTextDrawInit } from "@satd/model";
 
 import { EFont } from "@satd/model";
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { selectUnits, toGroupUnit, toTextDrawUnit } from "../../../core/group/unit.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { editNest } from "../../../test/groups.ts";
 import { renderSelected } from "../../../test/selection.tsx";
 import SelectionHead from "./SelectionHead.tsx";
 
@@ -40,6 +42,20 @@ describe("the head of the properties", () => {
     expect(screen.getByText("2 selected")).toBeDefined();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(document.querySelector("[data-kind]")).toBeNull();
+  });
+
+  it("should have the icon of a group and its name to type in, and count one among several as one", () => {
+    editNest("a", { Card: ["b", "c"] });
+    renderSelected(SelectionHead);
+    act(() => selectUnits([toGroupUnit("Card")]));
+
+    expect(screen.getByText("Group").classList.contains("sr-only")).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("Card");
+
+    act(() => selectUnits([toGroupUnit("Card"), toTextDrawUnit("a")]));
+
+    expect(screen.getByText("2 selected")).toBeDefined();
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
   it("should duplicate and delete what is selected from its buttons", () => {

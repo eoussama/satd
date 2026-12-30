@@ -48,6 +48,12 @@ export const EMenuGroup = {
 
   /**
    * @description
+   * The groups of the document
+   */
+  GROUPS: "groups",
+
+  /**
+   * @description
    * What is wrong with the document
    */
   ISSUES: "issues",

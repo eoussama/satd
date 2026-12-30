@@ -26,7 +26,9 @@ const FRAME: IFrame = {
   background: DEFAULT_BACKGROUND,
   picture: null,
   selection: [],
+  selectedGroups: [],
   hovered: null,
+  hoveredGroup: null,
   locked: new Set<string>(),
   drag: null,
   camera: { x: -40, y: -60, zoom: 0.5 },
@@ -77,7 +79,7 @@ describe("what of the stage needs redrawing", () => {
   });
 
   it("should be the overlay alone when a drag shows something else, and when it is over", () => {
-    const drag = { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 10, height: 10 }, ids: [] }, guides: null, readout: "" };
+    const drag = { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 10, height: 10 }, ids: [], groups: [] }, guides: null, readout: "" };
 
     expect(findStale(FRAME, { ...FRAME, drag })).toEqual(OVERLAY);
     expect(findStale({ ...FRAME, drag }, { ...FRAME, drag: { ...drag } })).toEqual(OVERLAY);
@@ -90,6 +92,11 @@ describe("what of the stage needs redrawing", () => {
 
     expect(findStale(one, { ...one, locked: new Set(["a"]) })).toEqual(OVERLAY);
     expect(findStale(FRAME, { ...FRAME, locked: new Set(["a"]) })).toEqual(NOTHING);
+  });
+
+  it("should be the overlay alone when a group is selected as one, or pointed at", () => {
+    expect(findStale({ ...FRAME, selection: ["a"] }, { ...FRAME, selection: ["a"], selectedGroups: ["g"] })).toEqual(OVERLAY);
+    expect(findStale(FRAME, { ...FRAME, hoveredGroup: "g" })).toEqual(OVERLAY);
   });
 
   it("should be the content alone when the TextDraws of the document change", () => {

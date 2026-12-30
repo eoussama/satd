@@ -341,7 +341,7 @@ test.describe("the preview", () => {
     await page.keyboard.type("Trade");
     await goBack();
     expect(await names()).toContain("Trade");
-    await expect(page.getByRole("listbox", { name: "Layers" })).toBeFocused();
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
 
     await page.getByRole("banner").getByRole("button", { name: "Untitled" }).click();
     await page.getByRole("menuitem", { name: /^Rename/ }).click();
