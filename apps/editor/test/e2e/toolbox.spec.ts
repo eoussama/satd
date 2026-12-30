@@ -232,6 +232,26 @@ test.describe("the toolbox", () => {
     await expect(tool(page, "Model")).toBeFocused();
     await expect(tool(page, "Model")).toBeInViewport({ ratio: 1 });
   });
+
+  test("has the models of its picker in reach in a window zoomed to four times its size, with nothing of it over anything else", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await tool(page, "Model").click();
+
+    const picker = page.getByRole("dialog", { name: "Pick a model" });
+    const customs = picker.getByRole("button", { name: "Custom models" });
+    const models = picker.locator("[data-slot=model-grid]");
+
+    await expect(picker.getByRole("searchbox")).toBeFocused();
+    await expect(models).toBeAttached();
+    expect((await models.boundingBox())!.height).toBeGreaterThan(80);
+    expect((await customs.boundingBox())!.y + 24).toBeLessThanOrEqual((await models.boundingBox())!.y);
+
+    await page.keyboard.type("sultan");
+    await expect(picker.getByRole("button", { name: "Sultan 560" })).toBeAttached();
+    await page.keyboard.press("ArrowDown");
+    await expect(picker.getByRole("button", { name: "Sultan 560" })).toBeFocused();
+    await expect(picker.getByRole("button", { name: "Sultan 560" })).toBeInViewport({ ratio: 1 });
+  });
 });
 
 /**

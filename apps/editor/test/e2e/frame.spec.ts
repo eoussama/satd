@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { openText } from "./helpers/code.helper.ts";
-import { addTextDraw } from "./helpers/document.helper.ts";
+import { addTextDraw, tool } from "./helpers/document.helper.ts";
 import { openEditor, pickFromMenu, renameDocument } from "./helpers/project.helper.ts";
 
 
@@ -98,6 +98,14 @@ test.describe("the frame of the editor", () => {
       }
     });
   }
+
+  test("has every control of its bars and its toolbox on whole pixels, and the button that is filled as tall as the outlined one beside it", async ({ page }) => {
+    // One between two pixels has its icon and its edges blurred on a screen that is not a sharp one.
+    expect(await page.evaluate(`[...document.querySelectorAll("[data-area=top-bar] button, [data-area=stage-bar] button, [data-area=stage-bar] input")].filter(element => element.getBoundingClientRect().y % 1 !== 0).map(element => element.textContent)`)).toEqual([]);
+    expect(await page.evaluate(`[...document.querySelectorAll("[data-tool]")].map(element => element.getBoundingClientRect()).filter(({ x, y }) => x % 1 !== 0 || y % 1 !== 0).length`)).toBe(0);
+    await expect(page.getByRole("button", { name: "Export", exact: true })).toHaveCSS("background-clip", "border-box");
+    await expect(tool(page, "Select")).toHaveCSS("background-clip", "border-box");
+  });
 
   test("has all of it at hand in a window zoomed to four times its size, where the top bar scrolls", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 256 });
