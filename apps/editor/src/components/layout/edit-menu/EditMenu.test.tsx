@@ -61,6 +61,8 @@ describe("the edit menu", () => {
       "Find a layer",
       "Edit content",
       "Rename",
+      "Group",
+      "Ungroup",
       "Order",
       "Align",
       "Flip",
