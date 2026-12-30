@@ -63,20 +63,20 @@ describe("the prefabs there are to put on the canvas", () => {
 
     act(() => selectUnits([toTextDrawUnit("a"), toTextDrawUnit("b")]));
     fireEvent.click(button);
-    await waitFor(() => expect(tiles()).toEqual(["Prefab 1, 2 TextDraws"]));
+    await waitFor(() => expect(tiles()).toEqual(["Prefab 1 2 TextDraws"]));
   });
 
   it("should list them by their names, and find them by a part of one", () => {
     knowPrefabs(makePrefab("p1", "Row 10"), makePrefab("p2", "Row 2"), makePrefab("p3", "Button"));
     mount("p2");
 
-    expect(tiles()).toEqual(["Button, 3 TextDraws", "Row 2, 3 TextDraws", "Row 10, 3 TextDraws"]);
-    expect(document.querySelector("[data-slot=prefab-tile][aria-pressed=true]")?.getAttribute("aria-label")).toBe("Row 2, 3 TextDraws");
+    expect(tiles()).toEqual(["Button 3 TextDraws", "Row 2 3 TextDraws", "Row 10 3 TextDraws"]);
+    expect(document.querySelector("[data-slot=prefab-tile][aria-pressed=true]")?.getAttribute("aria-label")).toBe("Row 2 3 TextDraws");
 
     const field = screen.getByRole("searchbox", { name: "Search prefabs" });
 
     fireEvent.change(field, { target: { value: "ROW" } });
-    expect(tiles()).toEqual(["Row 2, 3 TextDraws", "Row 10, 3 TextDraws"]);
+    expect(tiles()).toEqual(["Row 2 3 TextDraws", "Row 10 3 TextDraws"]);
     expect(screen.getByText("2 prefabs")).toBeDefined();
 
     fireEvent.keyDown(field, { key: "Enter" });
@@ -108,7 +108,7 @@ describe("the prefabs there are to put on the canvas", () => {
     knowPrefabs(makePrefab());
     mount();
 
-    const tile = screen.getByRole("button", { name: "Button, 3 TextDraws" });
+    const tile = screen.getByRole("button", { name: "Button 3 TextDraws" });
 
     fireEvent.pointerDown(tile);
     fireEvent.click(tile);

@@ -58,7 +58,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
         data-slot="prefab-tile"
         tabIndex={isStop ? 0 : -1}
         aria-pressed={selected}
-        aria-label={`${name}, ${count}`}
+        aria-label={`${name} ${count}`}
         aria-disabled={!placeable || undefined}
         title={name}
         className="flex min-w-0 touch-pan-y flex-col gap-1 rounded-md p-1.5 text-left transition-colors focus-frame hover:bg-muted aria-disabled:*:opacity-50 aria-disabled:hover:bg-transparent"
@@ -70,6 +70,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
         </span>
 
         <span className="w-full truncate pr-6 text-xs">{name}</span>
+        {" "}
         <span className="text-[0.6875rem] leading-3 text-muted-foreground">{count}</span>
       </button>
 

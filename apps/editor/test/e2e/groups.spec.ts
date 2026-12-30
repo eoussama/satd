@@ -30,6 +30,42 @@ test.describe("groups", () => {
     await setNest(page, "A", { Card: ["B", { Buttons: ["C", "D"] }] }, "E");
   });
 
+  test.describe("worked in as in a frame of their own", () => {
+    test("take what is drawn, added and pasted while they are gone into, also where it goes outside of them", async ({ page }) => {
+      await clickCanvas(page, { x: 280, y: 220 });
+      await page.keyboard.press("ControlOrMeta+c");
+      await doubleClick(page, 100);
+      expect(await readUnits(page)).toEqual(["B"]);
+
+      await page.keyboard.press("b");
+      await dragCanvas(page, { x: 400, y: 300 }, { x: 460, y: 340 });
+      await page.keyboard.press("ControlOrMeta+v");
+
+      expect((await readNest(page)).filter(name => name.startsWith("Card/"))).toEqual(["Card/B", "Card/Buttons/C", "Card/Buttons/D", "Card/TextDraw1", "Card/E2"]);
+
+      await clickCanvas(page, { x: 40, y: 220 });
+      await page.keyboard.press("ControlOrMeta+v");
+      expect((await readNest(page)).filter(name => !name.includes("/"))).toEqual(["A", "E", "E3"]);
+    });
+
+    test("have Ctrl+A select what is beside in them first, and everything with the next press", async ({ page }) => {
+      await doubleClick(page, 100);
+      await page.keyboard.press("ControlOrMeta+a");
+      expect(await readUnits(page)).toEqual(["[Buttons]", "B"]);
+
+      await page.keyboard.press("ControlOrMeta+a");
+      expect(await readUnits(page)).toEqual(["[Card]", "A", "E"]);
+    });
+
+    test("are gone into with Enter where TextDraws are selected beside them, which stay selected", async ({ page }) => {
+      await page.getByRole("application", { name: "Canvas" }).focus();
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.press("Enter");
+
+      expect(await readUnits(page)).toEqual(["[Buttons]", "A", "B", "E"]);
+    });
+  });
+
   test.describe("made and taken apart", () => {
     test("with the keys, each as one step that undo takes back with what was selected", async ({ page }) => {
       await clickCanvas(page, { x: 40, y: 220 });
