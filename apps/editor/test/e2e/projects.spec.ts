@@ -306,7 +306,8 @@ test.describe("a browser that keeps nothing", () => {
 test.describe("a browser whose storage gives out", () => {
   /**
    * @description
-   * Give the document so many TextDraws that the project no longer fits where a test left little room
+   * Give the document so many TextDraws that the project no longer fits where a test left little room.
+   * Each has a text no other has, made by chance: Firefox presses together what it keeps, and four hundred that are the same come to nothing there.
    *
    * @param page - The page the editor is on
    * @returns A promise that settles once the document has them
@@ -314,7 +315,12 @@ test.describe("a browser whose storage gives out", () => {
   async function fill(page: Page): Promise<void> {
     await page.evaluate(`window.__SATD__.document.getState().change("Fill", document => ({
       ...document,
-      textdraws: Array.from({ length: 400 }, (_, index) => ({ ...document.textdraws[0], id: "x" + index, name: "x" + index })),
+      textdraws: Array.from({ length: 400 }, (_, index) => ({
+        ...document.textdraws[0],
+        id: "x" + index,
+        name: "x" + index,
+        text: Array.from(crypto.getRandomValues(new Uint8Array(300)), byte => byte.toString(16)).join(""),
+      })),
     }))`);
   }
 
