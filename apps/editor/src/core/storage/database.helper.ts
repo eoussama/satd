@@ -94,14 +94,22 @@ async function finish(transaction: IDBTransaction): Promise<void> {
  * So does one whose database a newer version of the editor has changed since, and one in which a window of an older version
  * does not let go of the database, which each say so.
  * One that the browser is just clearing away is asked for again a moment later, when it is a new one.
+ * One that finds no room for its stores says so: a browser tells only what made it give up giving them, and that is where the reason is.
  *
  * @param attempts - How many times to ask for it at the most
  * @returns A promise that settles with the open database
  */
 async function connect(attempts: number = ATTEMPTS): Promise<IDBDatabase> {
   const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+  let failed: TNullable<Error> = null;
 
   request.addEventListener("upgradeneeded", () => {
+    const { transaction } = request;
+
+    transaction?.addEventListener("abort", () => {
+      failed = transaction.error;
+    });
+
     for (const [store, key] of DATABASE_STORES) {
       if (!request.result.objectStoreNames.contains(store)) {
         request.result.createObjectStore(store, key === null ? undefined : { keyPath: key });
@@ -117,17 +125,19 @@ async function connect(attempts: number = ATTEMPTS): Promise<IDBDatabase> {
 
   const [error, database] = await tryCatch<Error, IDBDatabase>(async () => withTimeout(settle(request), DATABASE_TIMEOUT));
 
-  if (error?.name === CLEARING && attempts > 1) {
-    await wait(PAUSE);
-
-    return connect(attempts - 1);
-  }
-
   if (error !== null) {
+    const reason = failed ?? error;
+
+    if (reason.name === CLEARING && attempts > 1) {
+      await wait(PAUSE);
+
+      return connect(attempts - 1);
+    }
+
     // One that opens after all is not waited for anymore, and would keep other windows from it.
     request.addEventListener("success", () => request.result.close());
 
-    throw isBlocked ? new StorageError(EStorageFailure.BLOCKED) : error.name === OUTDATED ? new StorageError(EStorageFailure.OUTDATED) : error;
+    throw isBlocked ? new StorageError(EStorageFailure.BLOCKED) : reason.name === OUTDATED ? new StorageError(EStorageFailure.OUTDATED) : reason;
   }
 
   // A newer build in another tab asks for the database to be let go of, and a browser closes it by itself as its data is cleared.
