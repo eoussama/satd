@@ -19,4 +19,4 @@ All of these are built, each on a parent of its own, and joined on the one calle
 3. Groups.
 4. What was wrong in Firefox and in the engine of Safari.
 
-Not built yet: prefabs. Then a last review of everything. The first-use tour, a setup wizard and the languages come in 0.3.0.
+Being built: prefabs, on the parent called "prefabs". Then a last review of everything. The first-use tour, a setup wizard and the languages come in 0.3.0.
