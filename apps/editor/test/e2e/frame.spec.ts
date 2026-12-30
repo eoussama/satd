@@ -194,6 +194,7 @@ test.describe("the frame of the editor", () => {
   test("has everything its menus had before", async ({ page }) => {
     const read = async (menu: string): Promise<Array<string>> => {
       await page.getByRole("banner").getByRole("button", { name: menu, exact: true }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
 
       const items = await page.getByRole("menu").locator("[role^=menuitem]").allTextContents();
 

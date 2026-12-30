@@ -267,6 +267,8 @@ test.describe("every screen, for everybody", () => {
     await expectAccessible(page, "the menu of the HUD");
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
+    // The menu gives the focus back a frame after it closes, which is not to be to what is gone to next.
+    await expect(page.getByRole("banner").getByRole("button", { name: "View", exact: true })).toBeFocused();
 
     await page.getByRole("application", { name: "Canvas" }).focus();
     await page.keyboard.press("Shift+F10");
