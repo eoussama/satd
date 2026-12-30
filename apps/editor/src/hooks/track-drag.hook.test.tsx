@@ -123,4 +123,13 @@ describe("useTrackDrag", () => {
     expect(onStart).toHaveBeenCalledOnce();
     expect(onEnd).not.toHaveBeenCalled();
   });
+
+  it("should not begin a drag with Control held on a Mac, where that is a right click", () => {
+    vi.stubGlobal("navigator", { platform: "MacIntel" });
+    fireEvent.pointerDown(track(), { button: 0, pointerId: 1, clientX: 100, clientY: 70, ctrlKey: true });
+
+    expect(onStart).not.toHaveBeenCalled();
+
+    vi.unstubAllGlobals();
+  });
 });

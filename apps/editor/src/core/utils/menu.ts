@@ -1,6 +1,9 @@
 import type { TNullable } from "@eoussama/core";
 import type { IPoint } from "@satd/viewport";
 
+import { EPlatform } from "@satd/keymap";
+import { getPlatform } from "./platform.ts";
+
 
 
 /**
@@ -26,6 +29,19 @@ let pressed: TNullable<IPoint> | undefined;
  * What asked for a menu again, at the place it is to open at
  */
 const placed = new WeakSet<Event>();
+
+/**
+ * @description
+ * Check if a press of the main button is a right click: on Apple's systems one with Control held is. It opens a menu, which takes the pointer,
+ * and the browser never tells of the button being let go of, so nothing is to be begun with it.
+ *
+ * @param event - The button going down
+ * @param event.ctrlKey - Whether Control is held
+ * @returns True if it asks for a menu, false otherwise
+ */
+export function asksForMenu(event: { readonly ctrlKey: boolean }): boolean {
+  return event.ctrlKey && getPlatform() === EPlatform.APPLE;
+}
 
 /**
  * @description

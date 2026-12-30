@@ -8,7 +8,6 @@ import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
 import type { IEdgePan } from "./edge-pan.helper.ts";
 import type { IPick, IPickedPlace } from "./pick.helper.ts";
 
-import { EPlatform } from "@satd/keymap";
 import { EAxis } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -27,7 +26,7 @@ import { readGuideList } from "../guide/change.helper.ts";
 import { findGuide } from "../guide/guide.helper.ts";
 import { findRuler } from "../guide/place.helper.ts";
 import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helper.ts";
-import { getPlatform } from "../utils/platform.ts";
+import { asksForMenu } from "../utils/menu.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
 import { readViewMode } from "../view/mode.helper.ts";
 import { createDrawDrag, DRAW_CURSOR, placeTextDraw } from "./draw-drag.helper.ts";
@@ -368,11 +367,9 @@ export function attachPointer(container: HTMLElement): () => void {
       return;
     }
 
-    // On Apple's systems a click with Control held is a right click, which opens the menu.
-    const opensMenu = event.ctrlKey && getPlatform() === EPlatform.APPLE;
     const place = locate(event);
 
-    if (press !== null || event.button !== MAIN_BUTTON || opensMenu || (isTouch && useViewStore.getState().hand)) {
+    if (press !== null || event.button !== MAIN_BUTTON || asksForMenu(event) || (isTouch && useViewStore.getState().hand)) {
       return;
     }
 
