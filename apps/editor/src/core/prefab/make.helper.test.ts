@@ -81,6 +81,7 @@ describe("making a prefab", () => {
     await make();
 
     expect(toNest()).toEqual([{ "Prefab 1": ["a", "b"] }, { Card: ["c", { Art: ["d"] }] }]);
+    expect(groups().map(({ id }) => id)).toContain("Prefab 1");
 
     // A copy is held by the prefab that is made of it, and stays a copy in there.
     await make();

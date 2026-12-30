@@ -298,6 +298,10 @@ test.describe("prefabs", () => {
   test("have a file and a menu of their own while one is on", async ({ page }) => {
     await makePrefab(page, "Card");
     await editOriginal(page, "Card");
+    await waitUntilSaved(page);
+    await page.reload();
+    await expect(tab(page, "Card").locator("[data-kind=prefab]")).toBeVisible();
+    await expect(tab(page, "Card")).toHaveAttribute("aria-selected", "true");
     await page.evaluate("delete window.showSaveFilePicker");
 
     const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+s")]);
