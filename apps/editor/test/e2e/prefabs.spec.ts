@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 
 import { buildGameFiles } from "../../src/test/game.ts";
 import { buildModelFiles } from "../../src/test/models.ts";
+import { openText, readText } from "./helpers/code.helper.ts";
 import { canvasToWindow, property, readSteps, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { groupRow, readNest, readUnits, setNest } from "./helpers/group.helper.ts";
@@ -274,6 +275,22 @@ test.describe("prefabs", () => {
 
     await expect.poll(async () => readParts(page)).toEqual(["B: hud:arrow", "C: hud:radardisc"]);
     expect(await readSteps(page)).toBe(3);
+  });
+
+  test("keep the copies on what is renamed in the original, as its name is typed over in the text", async ({ page }) => {
+    await makePrefab(page, "Card");
+    await editOriginal(page, "Card");
+    await (await openText(page)).getByText("B", { exact: true }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Home");
+    await page.keyboard.type("Big");
+    await expect.poll(async () => readText(page)).toContain("id: \"B\";");
+    expect(await readNest(page)).toEqual(["BigB", "C"]);
+
+    await sayText(page, "BigB", "hud:arrow");
+    await waitUntilSaved(page);
+    await tab(page, "Untitled").click();
+    expect(await readParts(page)).toEqual(["B: hud:arrow", "C: hud:radardisc"]);
   });
 
   test("are drawn in the picker as the game draws them where its files are known", async ({ page }) => {

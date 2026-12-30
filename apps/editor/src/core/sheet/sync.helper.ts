@@ -205,6 +205,28 @@ let burst: IBurst = { count: 0, key: null, time: Number.NEGATIVE_INFINITY, start
 
 /**
  * @description
+ * The document the text says as it was typed last, for as long as the one that is edited keeps other ids. Those are written beside what was typed. It is null otherwise.
+ */
+let typedAs: TNullable<IDocument> = null;
+
+/**
+ * @description
+ * Whether what was written into the text last only stands beside what was typed
+ */
+let isBeside = false;
+
+/**
+ * @description
+ * Check if what was written into the text last only stands beside what was typed, which leaves the caret where it is
+ *
+ * @returns True if it does, false when the text went along with a change that was made elsewhere, or was undone
+ */
+export function isBesideTyping(): boolean {
+  return isBeside;
+}
+
+/**
+ * @description
  * Give up on a wait
  *
  * @param timer - The wait, or null when there is none
@@ -266,8 +288,10 @@ function isDragged(): boolean {
  * @param said - What the text says, and the document
  * @param typed - What it says as the user typed it last, or null
  * @param note - What the user is to know of what was written into it, nothing unless given
+ * @param beside - Whether what was written into it stands beside what was typed, which it does not unless given
  */
-function take(said: ISheetSaid, typed: TNullable<ISheetReading>, note: TNullable<string> = null): void {
+function take(said: ISheetSaid, typed: TNullable<ISheetReading>, note: TNullable<string> = null, beside: boolean = false): void {
+  isBeside = beside;
   texts.set(said.document, { source: said.reading.source, typed: typed?.source ?? null });
   useSheetStore.getState().take(said, typed, note);
 }
@@ -431,7 +455,7 @@ function write(budget: number): boolean {
 
   job = null;
   told = note === null ? null : origin;
-  take({ reading, document }, own, note);
+  take({ reading, document }, own, note, said.document === typedAs);
 
   return true;
 }
@@ -603,6 +627,7 @@ function apply(said: ISheetSaid, reading: ISheetReading): void {
       const back = new Map([...renamed, ...groups].map(([before, after]) => [after, before]));
       const settle = (ids: ReadonlyArray<string>): Array<string> => ids.map(id => there.has(id) ? id : back.get(id) ?? id);
 
+      typedAs = document;
       take({ reading, document }, reading);
       change(SHEET_STEP, () => next, `sheet-${burst.count}`, settle(picked?.selection ?? selection), settle(picked?.selectedGroups ?? selectedGroups));
 
