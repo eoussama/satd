@@ -820,3 +820,64 @@ describe("readDocument", () => {
     expect(document).toBeNull();
   });
 });
+
+describe("the copies of a document", () => {
+  const COPIED = createDocument({
+    name: "Shop",
+    textdraws: [
+      createTextDraw({ id: "back", name: "back", group: "buy", part: "back" }),
+      createTextDraw({ id: "label", name: "label", group: "text", part: "label", own: ["text", "color"] }),
+    ],
+    groups: [
+      { id: "buy", name: "Buy", group: null, copy: { prefab: "button", name: "Button", version: 5, place: { x: Math.fround(100.1), y: 40 }, scale: { x: 1, y: 1.5 }, without: ["icon"], isArranged: true } },
+      { id: "text", name: "Text", group: "buy", part: "text" },
+    ],
+  });
+
+  /**
+   * @description
+   * Read the document with something of its group replaced
+   *
+   * @param change - Changes the saved groups and TextDraws
+   * @returns What is wrong with it, or the document
+   */
+  const read = (change: (saved: { groups: Array<Record<string, unknown>>; textdraws: Array<Record<string, unknown>> }) => void) => {
+    const saved = JSON.parse(serializeDocument(COPIED)) as { groups: Array<Record<string, unknown>>; textdraws: Array<Record<string, unknown>> };
+
+    change(saved);
+
+    return readDocument(saved);
+  };
+
+  it("should be saved with the prefab they are of, their place as a decimal, and what of them is their own", () => {
+    const text = serializeDocument(COPIED);
+
+    expect(JSON.parse(text)).toMatchObject({
+      textdraws: [{ part: "back" }, { part: "label", own: ["text", "color"] }],
+      groups: [{ copy: { prefab: "button", version: 5, place: { x: 100.1, y: 40 }, without: ["icon"], isArranged: true } }, { part: "text" }],
+    });
+    expect(parseDocument(text)).toEqual([null, COPIED]);
+  });
+
+  it("should say nothing where there are none", () => {
+    expect(serializeDocument(DOCUMENT)).not.toMatch(/"(?:copy|part|own)"/);
+  });
+
+  it("should be read by an editor that knows nothing of a field of them, which leaves it out", () => {
+    const [, document] = read(({ textdraws }) => Object.assign(textdraws[1] ?? {}, { own: ["blur", "text"] }));
+
+    expect(document?.textdraws[1]?.own).toEqual(["text"]);
+  });
+
+  it("should tell what of them is not as it is saved", () => {
+    expect(read(({ groups }) => Object.assign(groups[0] ?? {}, { copy: 4 }))[0]?.problems[0]).toEqual({ path: "groups[0].copy", message: "expected an object" });
+    expect(read(({ groups }) => Object.assign(groups[0]?.copy as object, { version: "5", without: [4] }))[0]?.problems).toEqual([
+      { path: "groups[0].copy.version", message: "expected a finite number" },
+      { path: "groups[0].copy.without[0]", message: "expected a string" },
+    ]);
+    expect(read(({ textdraws }) => Object.assign(textdraws[1] ?? {}, { part: 4, own: "text" }))[0]?.problems).toEqual([
+      { path: "textdraws[1].part", message: "expected a string" },
+      { path: "textdraws[1].own", message: "expected a list" },
+    ]);
+  });
+});

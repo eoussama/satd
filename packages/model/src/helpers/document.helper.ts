@@ -1,11 +1,12 @@
 import type { TNonEmptyArray, TNullable, TResult, TValueOf } from "@eoussama/core";
 
-import type { IDocument, IGroup, IParseProblem, IPreview, ITextDraw, IVector2, IVector3, TColor, TDocumentInit } from "../types/index.ts";
+import type { TOwnField } from "../enums/index.ts";
+import type { ICopy, IDocument, IGroup, IParseProblem, IPreview, ITextDraw, IVector2, IVector3, TColor, TDocumentInit } from "../types/index.ts";
 
 import { isNil, isObject, tryCatchSync } from "@eoussama/core";
 
 import { DEFAULT_TEXTDRAW, DOCUMENT_VERSION, MAX_GROUP_DEPTH } from "../consts/index.ts";
-import { EAlignment, EFont, EScope } from "../enums/index.ts";
+import { EAlignment, EFont, EOwnField, EScope } from "../enums/index.ts";
 import { DocumentError } from "../errors/index.ts";
 import { formatFloat32, toFloat32 } from "./float.helper.ts";
 import { createTextDraw } from "./textdraw.helper.ts";
@@ -96,6 +97,21 @@ function toSavedTextDraw(textdraw: ITextDraw): ITextDraw {
 
 /**
  * @description
+ * Give a group as it is saved: the same record, with where the copy of a prefab stands and how large it is as decimals
+ *
+ * @param group - The group to save
+ * @returns The group, ready to be written
+ */
+function toSavedGroup(group: IGroup): IGroup {
+  const { copy } = group;
+
+  return copy === undefined
+    ? group
+    : { ...group, copy: { ...copy, place: { x: toSavedFloat(copy.place.x), y: toSavedFloat(copy.place.y) }, scale: { x: toSavedFloat(copy.scale.x), y: toSavedFloat(copy.scale.y) } } };
+}
+
+/**
+ * @description
  * Write a document as the JSON text the editor saves, indented by two spaces.
  * A float32 is written as the shortest decimal that reads back as it: a letter size of 0.48 is saved as 0.48,
  * not as the 0.47999998927116394 a float32 holds of it, and parseDocument reads the same float32 from it.
@@ -105,7 +121,7 @@ function toSavedTextDraw(textdraw: ITextDraw): ITextDraw {
  * @returns The JSON text of the document
  */
 export function serializeDocument(document: IDocument): string {
-  return JSON.stringify(toWrittenDocument({ ...document, textdraws: document.textdraws.map(toSavedTextDraw) }), null, 2);
+  return JSON.stringify(toWrittenDocument({ ...document, textdraws: document.textdraws.map(toSavedTextDraw), groups: document.groups.map(toSavedGroup) }), null, 2);
 }
 
 /**
@@ -342,6 +358,57 @@ function readGroupOf(value: unknown, path: string, problems: Array<IParseProblem
 
 /**
  * @description
+ * Read a list of texts
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns The texts, or a stand-in for each that is none
+ */
+function readStrings(value: unknown, path: string, problems: Array<IParseProblem>): Array<string> {
+  return Array.isArray(value) ? Array.from(value, (entry: unknown, index) => readString(entry, `${path}[${index}]`, problems)) : reject(problems, path, "a list", []);
+}
+
+/**
+ * @description
+ * Read which prefab a group is a copy of
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns What it says of that, with a stand-in for whatever in it is not what the format expects
+ */
+function readCopy(value: unknown, path: string, problems: Array<IParseProblem>): ICopy {
+  const { isArranged, name, place, prefab, scale, version, without } = isObject(value) ? value : reject<Partial<Record<keyof ICopy, unknown>>>(problems, path, "an object", {});
+
+  return {
+    prefab: readString(prefab, `${path}.prefab`, problems),
+    name: readString(name, `${path}.name`, problems),
+    version: readNumber(version, `${path}.version`, problems),
+    place: readVector2(place, `${path}.place`, problems),
+    scale: readVector2(scale, `${path}.scale`, problems),
+    without: readStrings(without, `${path}.without`, problems),
+    isArranged: readBoolean(isArranged, `${path}.isArranged`, problems),
+  };
+}
+
+/**
+ * @description
+ * Read what of a TextDraw is its own, in a copy of a prefab. What this version of the editor knows nothing of is left out.
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns The fields, each once
+ */
+function readOwn(value: unknown, path: string, problems: Array<IParseProblem>): Array<TOwnField> {
+  const said = new Set(readStrings(value, path, problems));
+
+  return Object.values(EOwnField).filter(field => said.has(field));
+}
+
+/**
+ * @description
  * Read the groups of a document. A group stands in the list before the groups in it, so that none can be in itself.
  * A document from before there were groups has no such list.
  *
@@ -372,10 +439,14 @@ function readGroups(value: unknown, problems: Array<IParseProblem>): readonly [g
     const name = readString(entry.name, `${path}.name`, problems);
     const group = readGroupOf(entry.group, `${path}.group`, problems, depths);
     const depth = (group === null ? 0 : depths.get(group) ?? 0) + 1;
+    const part = isNil(entry.part) ? null : { part: readString(entry.part, `${path}.part`, problems) };
+    const copy = isNil(entry.copy) ? null : { copy: readCopy(entry.copy, `${path}.copy`, problems) };
 
     depths.set(id, depth);
 
-    return depth > MAX_GROUP_DEPTH ? reject(problems, `${path}.group`, `a group that is less than ${MAX_GROUP_DEPTH} deep`, { id, name, group: null }) : { id, name, group };
+    return depth > MAX_GROUP_DEPTH
+      ? reject(problems, `${path}.group`, `a group that is less than ${MAX_GROUP_DEPTH} deep`, { id, name, group: null })
+      : { id, name, group, ...copy, ...part };
   });
 
   return [groups, depths];
@@ -402,6 +473,8 @@ function readTextDraw(value: unknown, path: string, problems: Array<IParseProble
     id: readId(value.id, `${path}.id`, problems, ids, "TextDraw"),
     name: readString(value.name, `${path}.name`, problems),
     group: readGroupOf(value.group, `${path}.group`, problems, depths),
+    ...isNil(value.part) ? null : { part: readString(value.part, `${path}.part`, problems) },
+    ...isNil(value.own) ? null : { own: readOwn(value.own, `${path}.own`, problems) },
     scope: readValueOf(EScope, value.scope, `${path}.scope`, problems, DEFAULT_TEXTDRAW.scope),
     text: readString(value.text, `${path}.text`, problems),
     position: readVector2(value.position, `${path}.position`, problems),
@@ -472,6 +545,7 @@ function isNonEmpty<T>(items: Array<T>): items is TNonEmptyArray<T> {
  * an id one that no TextDraw before it has. A group is one of the document that is listed before what is in it.
  * The groups are optional: a document from before there were any has none.
  * What a group holds is brought together, and a group that holds nothing left out, as settleGroups does it.
+ * Which prefab a group is a copy of, which part of it something is and what of it is its own are optional as well.
  * A position, a letter size, a text size, a rotation and a zoom are brought to the float32 nearest to what is
  * given, which is how the game holds them, so 0.48 is read as the same number a TextDraw is created with.
  * One too large for a float32 is refused. The whole numbers are read as they are given: the shadow, the outline,
