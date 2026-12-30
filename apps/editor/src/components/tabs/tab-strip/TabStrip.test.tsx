@@ -215,7 +215,7 @@ describe("the strip of tabs", () => {
     press("Delete");
 
     expect(readTabNames()).toEqual(["three", "one", "two"]);
-    expect(useAnnounceStore.getState().said.at(-1)?.message).toBe("It is pinned, and unpinned first");
+    expect(useAnnounceStore.getState().said.at(-1)?.message).toBe("It is pinned, unpin it first");
   });
 
   describe("dragged", () => {
