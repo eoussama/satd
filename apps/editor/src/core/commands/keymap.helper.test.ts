@@ -1,6 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
-import { EPlatform, findConflicts, findReserved, findShortcuts, resolveCommand } from "@satd/keymap";
+import { createKeymap, EPlatform, findConflicts, findReserved, findShortcuts, resolveCommand } from "@satd/keymap";
 import { describe, expect, it } from "vitest";
 
 import { COMMANDS } from "../consts/commands.const.ts";
@@ -61,6 +61,14 @@ describe("the keymap of the editor", () => {
     it("should be the first of its shortcuts, written the way the platform writes one", () => {
       expect(formatCommandShortcut(KEYMAP, ECommand.REDO, EPlatform.OTHER)).toBe("Ctrl+Shift+Z");
       expect(formatCommandShortcut(KEYMAP, ECommand.REDO, EPlatform.APPLE)).toBe("⇧⌘Z");
+    });
+
+    it("should be the key every Mac has of the two that delete, unless the other alone does", () => {
+      const alone = createKeymap(toCommandDefaults([{ ...undoCommand, shortcuts: ["delete"] }]));
+
+      expect(formatCommandShortcut(KEYMAP, ECommand.DELETE, EPlatform.APPLE)).toBe("⌫");
+      expect(formatCommandShortcut(KEYMAP, ECommand.DELETE, EPlatform.OTHER)).toBe("Delete");
+      expect(formatCommandShortcut(alone, ECommand.UNDO, EPlatform.APPLE)).toBe("⌦");
     });
 
     it("should be nothing for a command no shortcut runs", () => {
