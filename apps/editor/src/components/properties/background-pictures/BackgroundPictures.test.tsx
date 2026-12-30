@@ -63,7 +63,29 @@ describe("the pictures to lay a project over", () => {
     expect(screen.getAllByRole("button").map(button => button.getAttribute("aria-label"))).toEqual([...SCENES.map(scene => scene.title), "Your own picture"]);
     expect(Array.from(document.querySelectorAll("img"), image => image.getAttribute("src"))).toEqual(SCENES.map(scene => `./backgrounds/small/${scene.name}.webp`));
     expect(fetch).not.toHaveBeenCalled();
-    expect(listPressed()).toEqual(["Your own picture"]);
+    // The project has none yet, so none is marked as the one that shows.
+    expect(listPressed()).toEqual([]);
+  });
+
+  it("should say of one that was picked that it is on its way until it is there, or another was picked", async () => {
+    const arrive: Array<() => void> = [];
+
+    vi.mocked(fetch).mockImplementation(async () => new Promise((resolve) => {
+      arrive.push(() => resolve({ ok: true, blob: async () => new Blob(["picture"]) } as Response));
+    }));
+    render(<Pictures />);
+
+    const listComing = (): ReadonlyArray<string | null> => screen.getAllByRole("button", { busy: true }).map(button => button.getAttribute("aria-label"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Desert" }));
+    expect(listComing()).toEqual(["Desert"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "San Fierro" }));
+    expect(listComing()).toEqual(["San Fierro"]);
+
+    arrive.forEach(settle => settle());
+    await waitFor(() => expect(screen.queryAllByRole("button", { busy: true })).toEqual([]));
+    expect(listPressed()).toEqual(["San Fierro"]);
   });
 
   it("should lay the project over the one that is picked, once it is there, and keep its name with the background", async () => {
