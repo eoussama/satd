@@ -16,4 +16,4 @@ On master: projects in tabs, the guides out of the rulers, the panels in their n
 2. The game's HUD and SA-MP's chat over the screen, with the five backgrounds: nearly built.
 3. Groups: being built.
 4. The whole editor in Firefox and in the engine of Safari: being gone through.
-5. A short first-use tour, prefabs, a last review of everything.
+5. Prefabs, and a last review of everything. The first-use tour, a setup wizard and the languages come in 0.3.0.
