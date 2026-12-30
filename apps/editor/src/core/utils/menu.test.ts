@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { holdMenu, isFromPointer, placeMenu, watchMenus } from "./menu.ts";
+import { asksForMenu, holdMenu, isFromPointer, placeMenu, watchMenus } from "./menu.ts";
 
 
 
@@ -51,6 +51,18 @@ describe("a menu", () => {
 
     stop();
     expect(isFromPointer(new MouseEvent("contextmenu", told))).toBe(true);
+  });
+
+  it("should be asked for by a click with Control held on a Mac, and nowhere else", () => {
+    const answers = ["MacIntel", "Win32"].map((platform) => {
+      vi.stubGlobal("navigator", { platform });
+
+      return [asksForMenu({ ctrlKey: true }), asksForMenu({ ctrlKey: false })];
+    });
+
+    vi.unstubAllGlobals();
+
+    expect(answers).toEqual([[true, false], [false, false]]);
   });
 
   it("should be asked for again beside what it is about when a key asked for it", () => {

@@ -294,6 +294,15 @@ describe("the field of the exported code", () => {
       expect(useDocumentStore.getState().selection).toEqual(["b"]);
     });
 
+    it("should leave the selection as it is with Control held on a Mac, where that is a right click", () => {
+      press("Logo = ");
+      vi.stubGlobal("navigator", { platform: "MacIntel" });
+      press("Clock = ", { ctrlKey: true });
+      vi.unstubAllGlobals();
+
+      expect(useDocumentStore.getState().selection).toEqual(["b"]);
+    });
+
     it("should go along with a caret the keyboard moves, and not with code that is selected to be copied", () => {
       view().dispatch({ selection: { anchor: at("Logo = ") }, userEvent: "select" });
 
