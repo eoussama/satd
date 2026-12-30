@@ -12,11 +12,11 @@ import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { readTypedValue, toControlItem } from "./control.helper.ts";
-import { CANVAS_CONTROLS, EDITOR_CONTROLS, PANEL_CONTROLS, VIEW_CONTROLS } from "./setting.helper.ts";
+import { CANVAS_CONTROLS, EDITOR_CONTROLS, PANEL_CONTROLS, SHARE_CONTROL, VIEW_CONTROLS } from "./setting.helper.ts";
 
 
 
-const CONTROLS: ReadonlyArray<TMenuControl> = [...Object.values(VIEW_CONTROLS), ...Object.values(CANVAS_CONTROLS).flat(), ...Object.values(EDITOR_CONTROLS).flat(), ...Object.values(PANEL_CONTROLS)];
+const CONTROLS: ReadonlyArray<TMenuControl> = [...Object.values(VIEW_CONTROLS), ...Object.values(CANVAS_CONTROLS).flat(), ...Object.values(EDITOR_CONTROLS).flat(), ...Object.values(PANEL_CONTROLS), SHARE_CONTROL];
 
 /**
  * @description
@@ -60,7 +60,8 @@ describe("the settings in the command menu", () => {
     expect(say("editor.scope")).toBe("Global");
     expect(say("editor.confirmations.deleteProject")).toBe(true);
     expect(say("view.grid")).toBe(false);
-    expect(say("panels.layers.width")).toBe("264 px");
+    expect(say("panels.side.width")).toBe("264 px");
+    expect(say("halves.share")).toBe("50%");
   });
 
   it("should change how the canvas behaves", () => {
@@ -93,12 +94,12 @@ describe("the settings in the command menu", () => {
   });
 
   it("should make a panel as wide as is typed, within what it can be, and show a tab of the text panel", () => {
-    set("panels.properties.width", "300");
-    set("panels.layers.width", "9000");
+    set("panels.sheet.width", "300");
+    set("panels.side.width", "9000");
     set("editor.sheetTab", "pawn");
 
-    expect(useSettingsStore.getState().settings.panels[EPanel.PROPERTIES].width).toBe(300);
-    expect(useSettingsStore.getState().settings.panels[EPanel.LAYERS].width).toBe(480);
+    expect(useSettingsStore.getState().settings.panels[EPanel.SHEET].width).toBe(300);
+    expect(useSettingsStore.getState().settings.panels[EPanel.SIDE].width).toBe(480);
     expect(useSettingsStore.getState().settings.panels[EPanel.SHEET].collapsed).toBe(false);
     expect(useSettingsStore.getState().settings.editor.sheetTab).toBe(ESheetTab.PAWN);
     expect(useSheetStore.getState().asked).toBeNull();

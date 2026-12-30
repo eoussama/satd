@@ -36,12 +36,13 @@ import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { EProperty } from "../enums/property.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { showLayersTab } from "../panel/half.helper.ts";
 import { isOnlyShown } from "../project/shown.helper.ts";
 import { getShared, isMixed } from "../properties/mixed.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { listCommandItems, listShortcutItems } from "./command.helper.ts";
 import { readTypedValue, toChoiceItems, toControlItem, toPickedItem } from "./control.helper.ts";
-import { listGroupItems, listIssueItems, listTextDrawItems, showLayersTab } from "./document.helper.ts";
+import { listGroupItems, listIssueItems, listTextDrawItems } from "./document.helper.ts";
 import { AREA_CONTROL, PAWN_CONTROLS, PICTURE_CONTROLS, REACH_CONTROL, toResetOptionsItem } from "./export.helper.ts";
 import { listCustomItems, listGameItems, listStorageItems } from "./game.helper.ts";
 import { GUIDE_CONTROLS, listGuideItems } from "./guide.helper.ts";
@@ -53,7 +54,7 @@ import { listChangeItems, listPrefabItems, PREFAB_IMPORT_ITEM } from "./prefab.h
 import { listOpenItems, listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONTROL } from "./project.helper.ts";
 import { toPropertyControls } from "./property.helper.ts";
 import { describeNothing, filterSections, findItems, findNearest, groupBy, scoreItems, sortItems } from "./search.helper.ts";
-import { CANVAS_CONTROLS, EDITOR_CONTROLS, HUD_CONTROLS, PANEL_CONTROLS, VIEW_CONTROLS } from "./setting.helper.ts";
+import { CANVAS_CONTROLS, EDITOR_CONTROLS, HUD_CONTROLS, PANEL_CONTROLS, SHARE_CONTROL, VIEW_CONTROLS } from "./setting.helper.ts";
 import { readSelected } from "./trial.helper.ts";
 import { isWrittenColor } from "./value.helper.ts";
 import { LOOK_CONTROLS, toPictureItem } from "./view.helper.ts";
@@ -167,6 +168,7 @@ const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () 
   ...Object.values(EDITOR_CONTROLS).flat(),
   ...Object.values(HUD_CONTROLS).flat(),
   ...Object.values(PANEL_CONTROLS),
+  SHARE_CONTROL,
   ...Object.values(PAWN_CONTROLS),
   ...Object.values(PICTURE_CONTROLS),
   REACH_CONTROL,
@@ -176,11 +178,11 @@ const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () 
 
 /**
  * @description
- * The two lists of the layers panel, each to go to
+ * The two lists of the layers in the side panel, each to go to
  */
 const TAB_ITEMS: ReadonlyArray<IMenuItem> = [
-  { id: "tab:layers", group: EMenuGroup.VIEW, title: "Show the layers", place: "Layers panel", words: "list, tab, go to", run: () => showLayersTab(ELayersTab.LAYERS) },
-  { id: "tab:issues", group: EMenuGroup.VIEW, title: "Show the issues", place: "Layers panel", words: "problems, errors, warnings, tab, go to", run: () => showLayersTab(ELayersTab.ISSUES) },
+  { id: "tab:layers", group: EMenuGroup.VIEW, title: "Show the layers", place: "Side panel", words: "list, tab, go to", run: () => showLayersTab(ELayersTab.LAYERS) },
+  { id: "tab:issues", group: EMenuGroup.VIEW, title: "Show the issues", place: "Side panel", words: "problems, errors, warnings, tab, go to", run: () => showLayersTab(ELayersTab.ISSUES) },
 ];
 
 /**

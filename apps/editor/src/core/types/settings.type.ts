@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { THudClient, THudPart } from "@satd/hud";
 import type { TOverrides } from "@satd/keymap";
 import type { TScope } from "@satd/model";
@@ -5,6 +6,7 @@ import type { ISize } from "@satd/viewport";
 
 import type { TAlignTarget } from "../enums/align-target.enum.ts";
 import type { TConfirmation } from "../enums/confirmation.enum.ts";
+import type { THalf } from "../enums/half.enum.ts";
 import type { TPanel } from "../enums/panel.enum.ts";
 import type { TRulerUnit } from "../enums/ruler-unit.enum.ts";
 import type { TSheetTab } from "../enums/sheet-tab.enum.ts";
@@ -32,6 +34,25 @@ export interface IPanelSettings {
    * Whether the panel is collapsed, which leaves its room to the stage
    */
   readonly collapsed: boolean;
+}
+
+/**
+ * @description
+ * How the two halves of the side panel share its height
+ */
+export interface IHalvesSettings {
+
+  /**
+   * @description
+   * How much of the height the properties have while both are open, from 0 to 1. The layers have the rest.
+   */
+  readonly share: number;
+
+  /**
+   * @description
+   * The half that is collapsed to its header, or null while both are open. The other one is always open.
+   */
+  readonly collapsed: TNullable<THalf>;
 }
 
 /**
@@ -192,6 +213,12 @@ export interface ISettings {
    * How each panel was left
    */
   readonly panels: Readonly<Record<TPanel, IPanelSettings>>;
+
+  /**
+   * @description
+   * How the properties and the layers share the height of the side panel
+   */
+  readonly halves: IHalvesSettings;
 
   /**
    * @description

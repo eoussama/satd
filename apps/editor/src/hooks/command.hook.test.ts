@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { addNewTextDraw } from "../core/commands/create.helper.ts";
 import { ECommand } from "../core/enums/command.enum.ts";
+import { EHalf } from "../core/enums/half.enum.ts";
 import { EPanel } from "../core/enums/panel.enum.ts";
 import { ETextDrawKind } from "../core/enums/textdraw-kind.enum.ts";
+import { toggleHalf } from "../core/panel/half.helper.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { useToolStore } from "../state/tool.state.ts";
@@ -115,7 +117,7 @@ describe("useCommand", () => {
     expect(toggle.result.current.active).toBe(true);
     expect(undo.result.current.active).toBeNull();
 
-    act(() => useSettingsStore.getState().togglePanel(EPanel.LAYERS));
+    act(() => toggleHalf(EHalf.LAYERS));
 
     expect(toggle.result.current.active).toBe(false);
   });
@@ -149,7 +151,7 @@ describe("useCommand", () => {
     const before = renders;
 
     act(() => addNewTextDraw(ETextDrawKind.TEXT));
-    act(() => useSettingsStore.getState().togglePanel(EPanel.PROPERTIES));
+    act(() => useSettingsStore.getState().togglePanel(EPanel.SHEET));
 
     expect(renders).toBe(before);
   });

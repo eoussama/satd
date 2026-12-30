@@ -117,11 +117,8 @@ test.describe("the command menu", () => {
     });
 
     test("is done with every panel closed", async ({ page }) => {
-      for (const panel of ["layers", "properties"]) {
-        await command(page, `toggle ${panel}`, new RegExp(`^Toggle ${panel} panel`));
-        await page.keyboard.press("Escape");
-      }
-
+      await command(page, "toggle side", /^Toggle side panel/);
+      await page.keyboard.press("Escape");
       await expect(page.getByRole("complementary")).toHaveCount(0);
       await command(page, "new text", /^New text/);
       await page.keyboard.press("Enter");
@@ -209,7 +206,7 @@ test.describe("the command menu", () => {
     });
 
     test("leaves the space bar to the canvas after a button was clicked, whatever keys went through it", async ({ page }) => {
-      await page.getByRole("button", { name: "Toggle layers panel" }).click();
+      await page.getByRole("button", { name: "Toggle side panel" }).click();
       await expect(page.getByRole("complementary", { name: "Layers" })).toBeHidden();
 
       await openMenu(page);

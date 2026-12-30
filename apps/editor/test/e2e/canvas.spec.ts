@@ -273,16 +273,16 @@ test.describe("the canvas", () => {
       await page.mouse.up({ button: "middle" });
     });
 
-    test("keeps what was grabbed under the pointer when a panel collapses in the middle of it", async ({ page }) => {
+    test("keeps what was grabbed under the pointer when the side panel closes in the middle of it", async ({ page }) => {
       await page.mouse.move(640, 360);
       await page.mouse.down({ button: "middle" });
       await page.mouse.move(660, 380, { steps: 2 });
 
       const grabbed = await toWorld(page, { x: 660, y: 380 });
 
-      // The stage starts further left in the window from here on, and the pointer has not moved.
-      await page.keyboard.press("ControlOrMeta+Shift+1");
-      await expect.poll(async () => (await readStage(page)).x).toBe(44);
+      // The stage is wider from here on, and the pointer has not moved.
+      await page.keyboard.press("ControlOrMeta+b");
+      await expect.poll(async () => (await readStage(page)).width).toBe(1280 - 44);
       await page.mouse.move(700, 400, { steps: 4 });
 
       const under = await toWorld(page, { x: 700, y: 400 });
@@ -496,12 +496,12 @@ test.describe("the canvas", () => {
   });
 
   test.describe("what it shows", () => {
-    test("stays where it is in the window when a panel collapses, and the stage shows more of the canvas", async ({ page }) => {
+    test("stays where it is in the window when the side panel closes, and the stage shows more of the canvas", async ({ page }) => {
       const before = await toWindow(page, { x: 0, y: 0 });
       const { zoom } = await readCamera(page);
 
-      await page.getByRole("button", { name: "Toggle layers panel" }).click();
-      await expect.poll(async () => (await readStage(page)).x).toBe(44);
+      await page.getByRole("button", { name: "Toggle side panel" }).click();
+      await expect.poll(async () => (await readStage(page)).width).toBe(1280 - 44);
 
       const after = await toWindow(page, { x: 0, y: 0 });
 
@@ -509,7 +509,7 @@ test.describe("the canvas", () => {
       expect(after.y).toBeCloseTo(before.y, 6);
       expect((await readCamera(page)).zoom).toBe(zoom);
 
-      // The pixels agree: the corner of the black screen is where it was in the window, which is further into the wider stage.
+      // The pixels agree: the corner of the black screen is where it was in the window.
       const stage = await readStage(page);
       const drawn = await findScreen(page, { x: before.x - stage.x + 100, y: before.y - stage.y + 100 });
 
