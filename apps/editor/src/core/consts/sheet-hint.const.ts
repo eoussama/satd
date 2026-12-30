@@ -33,6 +33,14 @@ export const SHEET_HINTS: Readonly<Record<TSheetProperty, ISheetHint>> = {
   [ESheetProperty.PREVIEW_ZOOM]: { takes: "a number", means: "How far the model is from the camera. A smaller number is closer." },
   [ESheetProperty.PREVIEW_VEHICLE_COLORS]: { takes: "two color numbers", means: "The two colors of a vehicle, by the numbers the game gives them. -1 leaves one as it comes." },
   [ESheetProperty.ORIGIN]: { takes: "x y", means: "Where the 0 0 of the group is. Everything in the group is placed from it." },
+  [ESheetProperty.PART]: { takes: "\"text\"", means: "Which part of the prefab it is, in a copy of one. The editor writes it, and goes by it when the prefab changes." },
+  [ESheetProperty.OWN]: { takes: "\"names of properties\"", means: "What of it was changed here and does not follow the prefab. Take a name out and it follows again." },
+  [ESheetProperty.PREFAB]: { takes: "\"name\" \"id\"", means: "The prefab this group is a copy of. The editor writes it. Without this line it is a plain group." },
+  [ESheetProperty.PREFAB_VERSION]: { takes: "a number", means: "The version of the prefab the copy is as: when it was made." },
+  [ESheetProperty.PREFAB_PLACE]: { takes: "x y", means: "Where the corner of the prefab is on this screen." },
+  [ESheetProperty.PREFAB_SCALE]: { takes: "x y", means: "How many times as large as the prefab the copy is." },
+  [ESheetProperty.PREFAB_WITHOUT]: { takes: "\"parts\"", means: "The parts of the prefab that were taken out of this copy." },
+  [ESheetProperty.PREFAB_ARRANGED]: { takes: "true or false", means: "Whether what is in the copy was put in another order than the prefab has. It stays so then." },
 };
 
 /**

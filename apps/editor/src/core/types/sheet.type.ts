@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import type { TNullable } from "@eoussama/core";
 import type { ISheetChange, ISheetRange, TSheetProblemCode, TSheetProperty, TSheetScalar, TSheetValueKind } from "@satd/dsl";
-import type { IDocument, IGroup, ITextDraw, TColor, TSeverity } from "@satd/model";
+import type { ICopy, IDocument, IGroup, ITextDraw, TColor, TSeverity } from "@satd/model";
 
 import type { ICodeSpan } from "./code.type.ts";
 
@@ -65,6 +65,19 @@ export interface ISheetPlace extends ISheetRange {
 
 /**
  * @description
+ * A declaration of a group of the text
+ */
+export interface ISheetLine extends ISheetRange {
+
+  /**
+   * @description
+   * The property it sets, or null when its name is that of none
+   */
+  readonly property: TNullable<TSheetProperty>;
+}
+
+/**
+ * @description
  * A group of the text, and where it stands
  */
 export interface ISheetCluster extends ISheetRange {
@@ -113,9 +126,21 @@ export interface ISheetCluster extends ISheetRange {
 
   /**
    * @description
-   * Where its declarations stand: its origin and what its rules share
+   * Where its declarations stand: its origin, what its rules share and what it says of the prefab it is a copy of
    */
-  readonly declarations: ReadonlyArray<ISheetRange>;
+  readonly declarations: ReadonlyArray<ISheetLine>;
+
+  /**
+   * @description
+   * What it says of the prefab it is a copy of, left out where that is nothing
+   */
+  readonly copy?: ICopy;
+
+  /**
+   * @description
+   * Which part of the prefab it says it is, in the copy it stands in, left out where it says none
+   */
+  readonly part?: string;
 }
 
 /**
