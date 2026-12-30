@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
-import type { IScene } from "../../../core/types/background.type.ts";
+import type { IScene } from "../../../core/types/scene.type.ts";
 
 import { ImagePlus, LoaderCircle } from "lucide-react";
 import { useState } from "react";
