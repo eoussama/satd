@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IKnownPrefab } from "../types/prefab.type.ts";
 import type { IVersionQuestion } from "../types/question.type.ts";
 
-import { countVersion } from "@satd/prefab";
+import { canHold, countVersion, dropCopies } from "@satd/prefab";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
@@ -147,7 +147,22 @@ function renumber(prefab: IKnownPrefab, ids: ReadonlyMap<string, string>): IKnow
 
 /**
  * @description
- * Take prefabs from elsewhere in among those of this browser. One that is not here yet is kept as it is, and one that is and holds the same stays.
+ * Have a prefab that came from elsewhere hold no copy of one that holds it by now, among those there are here, which would have no end.
+ * What was such a copy is a plain group.
+ *
+ * @param prefab - The prefab
+ * @returns The prefab, which is the very one it was where it holds none
+ */
+function endWithin(prefab: IKnownPrefab): IKnownPrefab {
+  const document = dropCopies(prefab.document, copy => !canHold(readPrefabs(), prefab.id, copy.prefab));
+
+  return document === prefab.document ? prefab : { ...prefab, document };
+}
+
+/**
+ * @description
+ * Take prefabs from elsewhere in among those of this browser. One that is not here yet is kept as it is, and one that is and holds the same stays,
+ * in the later version of the two, since the copies that come from there are as that one.
  * Where it is here and does not, the user is asked which to keep: the one that is here, the other, or both. The project that is on is left as it is.
  *
  * @param given - The prefabs
@@ -156,7 +171,8 @@ function renumber(prefab: IKnownPrefab, ids: ReadonlyMap<string, string>): IKnow
  */
 export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: string): Promise<ReadonlyArray<string>> {
   const ids = new Map<string, string>();
-  const [taken, same, asked]: [Array<IKnownPrefab>, Array<IKnownPrefab>, Array<readonly [IKnownPrefab, IKnownPrefab]>] = [[], [], []];
+  const [taken, same, replaced]: [Array<IKnownPrefab>, Array<IKnownPrefab>, Array<IKnownPrefab>] = [[], [], []];
+  const asked: Array<readonly [IKnownPrefab, IKnownPrefab]> = [];
 
   for (const prefab of given) {
     const [error, kept] = await readProject(prefab.id);
@@ -172,14 +188,12 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
       taken.push(prefab);
     }
     else if (isSameProject(toPrefabProject({ ...known, version: 0, shaped: 0 }), toPrefabProject({ ...prefab, version: 0, shaped: 0 }))) {
-      same.push(prefab);
+      (prefab.version > known.version ? replaced : same).push(prefab);
     }
     else {
       asked.push([known, prefab]);
     }
   }
-
-  const replaced: Array<IKnownPrefab> = [];
 
   for (const [known, prefab] of asked) {
     const answer = await useDialogStore.getState().ask(createQuestion(known, prefab, from));
@@ -195,7 +209,9 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
 
   const kept: Array<IKnownPrefab> = [];
 
-  for (const prefab of taken.map(one => renumber(one, ids))) {
+  for (const one of taken) {
+    const prefab = endWithin(renumber(one, ids));
+
     if (await keep(prefab)) {
       kept.push(prefab);
     }
@@ -204,7 +220,7 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
   for (const prefab of replaced) {
     const known = readPrefabs().get(prefab.id);
 
-    if (known !== undefined && await replace(known, renumber(prefab, new Map([...ids].filter(([id]) => id !== prefab.id))))) {
+    if (known !== undefined && await replace(known, endWithin(renumber(prefab, new Map([...ids].filter(([id]) => id !== prefab.id)))))) {
       kept.push(prefab);
     }
   }
