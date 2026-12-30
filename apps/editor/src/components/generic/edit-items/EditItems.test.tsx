@@ -6,9 +6,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { EAlignTarget } from "../../../core/enums/align-target.enum.ts";
+import { selectUnits, toGroupUnit } from "../../../core/group/unit.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
+import { editNest, toNest } from "../../../test/groups.ts";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "../../ui/context-menu.tsx";
 import EditItems from "./EditItems.tsx";
 
@@ -71,6 +73,8 @@ describe("the edit items", () => {
       "Delete",
       "Edit text",
       "Rename",
+      "Group",
+      "Ungroup",
       "Order",
       "Align",
       "Flip",
@@ -78,6 +82,29 @@ describe("the edit items", () => {
       "Hide",
       "Lock",
     ]);
+  });
+
+  it("should go into a group in the place of changing what a TextDraw shows, and take it apart", () => {
+    editNest({ Card: ["a", "b"] });
+    selectUnits([toGroupUnit("Card")]);
+    open();
+
+    expect(labels().slice(5, 9)).toEqual(["Select what is in the group", "Rename", "Group", "Ungroup"]);
+
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Ungroup/ }));
+
+    expect(toNest()).toEqual(["a", "b"]);
+  });
+
+  it("should group what is selected, and not offer to take apart what is no group", () => {
+    useDocumentStore.getState().select(["a", "b"]);
+    open();
+
+    expect(screen.getByRole("menuitem", { name: /^Ungroup/ }).getAttribute("aria-disabled")).toBe("true");
+
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Group/ }));
+
+    expect(toNest()).toEqual([{ "Group 1": ["a", "b"] }, "c"]);
   });
 
   it("should call changing what one shows by what it is", () => {
