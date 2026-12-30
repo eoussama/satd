@@ -9,7 +9,7 @@ import { EScope } from "../../src/enums/scope.enum.ts";
 import { createDocument } from "../../src/helpers/document.helper.ts";
 import { ungroupMembers } from "../../src/helpers/group.helper.ts";
 import { createTextDraw } from "../../src/helpers/textdraw.helper.ts";
-import { findPickedMembers, getGroupDepth, getMemberDepth, settleGroups, toMembers, withMembers } from "../../src/helpers/tree.helper.ts";
+import { findPickedMembers, getGroupDepth, getMemberDepth, readHolders, settleGroups, toMembers, withMembers } from "../../src/helpers/tree.helper.ts";
 import { createBelow, drawDocument, findBroken, toDocument, toLine } from "../fixtures/grouped.fixture.ts";
 
 
@@ -144,6 +144,10 @@ describe("copies of a prefab", () => {
     expect(listParts(document)).toEqual(["b", "c", "d", "panel"]);
     expect(document.textdraws.map(({ own }) => own?.length ?? 0)).toEqual([0, 1, 1, 1, 0]);
     expect(settleGroups(document)).toBe(document);
+  });
+
+  it("should be the nearest around each group that is in one", () => {
+    expect([...readHolders(toCopies("a (copy b (panel c (copy2 d))) (plain e)").groups)]).toEqual([["copy", "copy"], ["panel", "copy"], ["copy2", "copy2"]]);
   });
 
   it("should leave what is taken out of one a part of nothing, wherever it goes", () => {

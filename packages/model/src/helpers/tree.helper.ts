@@ -88,10 +88,10 @@ interface IHolder {
  * @description
  * Tell which copy of a prefab is the nearest around what is right in each group
  *
- * @param groups - The groups of a document
+ * @param groups - The groups of a document, one before those in it
  * @returns The id of the group of the copy, by the id of each group that is in one or is one itself
  */
-function readHolders(groups: ReadonlyArray<IGroup>): ReadonlyMap<string, string> {
+export function readHolders(groups: ReadonlyArray<IGroup>): ReadonlyMap<string, string> {
   const holders = new Map<string, string>();
 
   // A group comes after the one it is in.
