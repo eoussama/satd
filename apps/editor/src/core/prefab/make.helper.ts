@@ -77,13 +77,17 @@ function listShown(document: Pick<IDocument, "textdraws">): ReadonlyArray<ICusto
 
 /**
  * @description
- * Make a prefab of the group that is selected, or of what is, which is put in a group first. The prefab has the name of the group, or the next that is free.
- * The browser keeps it before anything changes, and nothing does when it cannot. The group is the first copy of it then, as one step,
- * and undoing that leaves the prefab where it is.
- *
- * @returns A promise that settles with the prefab, or with null when it could not be made, which is said
+ * Whether a prefab is being made. The browser takes a moment to keep it, and what is asked again meanwhile was asked of the same group.
  */
-export async function makePrefab(): Promise<TNullable<IKnownPrefab>> {
+let isMaking = false;
+
+/**
+ * @description
+ * Make a prefab of what is selected, and have it be the first copy of that
+ *
+ * @returns A promise that settles with the prefab, or with null when the browser could not keep it, which is said
+ */
+async function make(): Promise<TNullable<IKnownPrefab>> {
   const { history } = useDocumentStore.getState();
   const { id: project } = useProjectStore.getState();
   const { state } = history.present;
@@ -117,4 +121,24 @@ export async function makePrefab(): Promise<TNullable<IKnownPrefab>> {
   }
 
   return prefab;
+}
+
+/**
+ * @description
+ * Make a prefab of the group that is selected, or of what is, which is put in a group first. The prefab has the name of the group, or the next that is free.
+ * The browser keeps it before anything changes, and nothing does when it cannot. The group is the first copy of it then, as one step,
+ * and undoing that leaves the prefab where it is. Asked again before that is done, it makes no other one.
+ *
+ * @returns A promise that settles with the prefab, or with null when none was made
+ */
+export async function makePrefab(): Promise<TNullable<IKnownPrefab>> {
+  if (isMaking) {
+    return null;
+  }
+
+  isMaking = true;
+
+  return make().finally(() => {
+    isMaking = false;
+  });
 }
