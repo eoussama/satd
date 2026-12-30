@@ -8,6 +8,7 @@ import type { IExportSettings } from "../types/export.type.ts";
 import { isObject, tryCatch } from "@eoussama/core";
 import { formatShortcut } from "@satd/keymap";
 import { createDocument, getMemberDepth, listGroupsAround, toMembers } from "@satd/model";
+import { shiftCopies, trackCopies } from "@satd/prefab";
 import { getBounds, roundToStep } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -142,11 +143,12 @@ export async function copySelection(ids: ReadonlyArray<string> = useDocumentStor
   const whole = new Set(selectedGroups);
 
   // What is in a group that is not copied is in none, and a group with nothing of it left is none.
-  const document = createDocument({
+  // What stays of a copy of a prefab, as what is locked does when it is cut, was taken out of the one that is pasted.
+  const document = trackCopies(history.present.state, createDocument({
     name,
     textdraws: textdraws.filter(textdraw => selected.has(textdraw.id)),
     groups: whole.size === 0 ? [] : groups.filter(({ id }) => listGroupsAround({ groups }, id).some(around => whole.has(around))),
-  });
+  }));
   const text = serializeProject(createProject(document, { screen: useViewStore.getState().screen }));
 
   copied = { text, project: useProjectStore.getState().id, read: useExportStore.getState().settings.read };
@@ -235,7 +237,7 @@ function insertPasted(content: TContent, text: string, place: TNullable<IPoint>)
   const offset = place === null ? { x: 0, y: 0 } : toPlace(textdraws, place);
   const moved = textdraws.map(textdraw => shiftTextDraw(textdraw, offset));
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
-  const [next, ids, pasted] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), groups, readEntered(getMemberDepth(toMembers(content))));
+  const [next, ids, pasted] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), shiftCopies(groups, { x: offset.x + free.x, y: offset.y + free.y }), readEntered(getMemberDepth(toMembers(content))));
   const made = new Map(next.textdraws.map(textdraw => [textdraw.id, textdraw]));
   const isOwn = copied !== null && copied.text === text && copied.project === useProjectStore.getState().id;
 
