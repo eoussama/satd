@@ -6,7 +6,8 @@ import { EFont } from "@satd/model";
 import { addTextDraw, layer, property, readSteps, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
 import { readShown } from "./helpers/game.helper.ts";
 import { menuRow } from "./helpers/menu.helper.ts";
-import { closeSettings, onTab, openSettings } from "./helpers/project.helper.ts";
+import { closeSettings, onTab, openSettings, toast } from "./helpers/project.helper.ts";
+import { readCamera } from "./helpers/stores.helper.ts";
 
 
 
@@ -187,6 +188,41 @@ test.describe("the properties", () => {
 
     expect(await field.evaluate(input => input.scrollWidth > input.clientWidth)).toBe(true);
     await expect(field).toHaveCSS("text-overflow", "ellipsis");
+  });
+
+  test("keep a switch as it was clicked, whatever is done from the keys next: Space is the hand, Enter goes to the text and the preview opens", async ({ page }) => {
+    const clickable = page.getByRole("switch", { name: "Players can click it" });
+
+    await addTextDraw(page, "Text");
+    await layer(page, "TextDraw1").click();
+    await clickable.click();
+    await page.keyboard.press("Space");
+
+    await expect(clickable).toBeChecked();
+
+    const { x } = await readCamera(page);
+
+    await page.keyboard.down("Space");
+    await page.mouse.move(600, 500);
+    await page.mouse.down();
+    await page.mouse.move(640, 500);
+    await page.mouse.up();
+    await page.keyboard.up("Space");
+
+    expect((await readCamera(page)).x).not.toBe(x);
+    await expect(clickable).toBeChecked();
+
+    await clickable.click();
+    await page.keyboard.press("Enter");
+
+    await expect(property(page, "Text")).toBeFocused();
+    await expect(clickable).not.toBeChecked();
+
+    await clickable.click();
+    await page.keyboard.press("ControlOrMeta+Enter");
+
+    await expect(page.getByRole("dialog", { name: "Preview" })).toBeVisible();
+    expect((await readTextDraws(page))[0]?.selectable).toBe(true);
   });
 
   test("stand the letter of a number on the line the number stands on", async ({ page }) => {

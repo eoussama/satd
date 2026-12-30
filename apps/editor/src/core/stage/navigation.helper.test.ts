@@ -448,6 +448,27 @@ describe("the navigation of the stage", () => {
       button.remove();
     });
 
+    it("should be kept from a switch a click left the focus on before the switch hears of its release, which would press it", () => {
+      const toggle = document.body.appendChild(document.createElement("span"));
+      const pressed = vi.fn();
+
+      toggle.role = "switch";
+      toggle.addEventListener("keyup", event => !event.defaultPrevented && pressed());
+      window.dispatchEvent(new PointerEvent("pointerdown"));
+      key("keydown", "Space", toggle);
+      key("keyup", "Space", toggle);
+
+      expect(pressed).not.toHaveBeenCalled();
+
+      key("keydown", "Tab");
+      key("keydown", "Space", toggle);
+      key("keyup", "Space", toggle);
+
+      expect(pressed).toHaveBeenCalledOnce();
+
+      toggle.remove();
+    });
+
     it("should be left to a control the Tab key brought the focus to, which it presses", () => {
       const button = document.body.appendChild(document.createElement("button"));
 
