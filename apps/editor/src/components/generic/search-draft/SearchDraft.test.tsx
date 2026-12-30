@@ -43,7 +43,7 @@ describe("the search of a picker that is on its way", () => {
 
     expect(document.activeElement).toBe(field);
     fireEvent.change(field, { target: { value: "sultan" } });
-    expect(onAhead).toHaveBeenLastCalledWith({ text: "sultan", isEntered: false });
+    expect(onAhead).toHaveBeenLastCalledWith({ text: "sultan", rows: 0, isEntered: false });
     expect((field as HTMLInputElement).value).toBe("sultan");
   });
 
@@ -58,8 +58,28 @@ describe("the search of a picker that is on its way", () => {
     expect(onAhead).not.toHaveBeenCalled();
     fireEvent.change(field, { target: { value: "560" } });
     fireEvent.keyDown(field, { key: "Enter" });
-    expect(onAhead).toHaveBeenLastCalledWith({ text: "560", isEntered: true });
+    expect(onAhead).toHaveBeenLastCalledWith({ text: "560", rows: 0, isEntered: true });
     expect(field.readOnly).toBe(true);
+  });
+
+  it("should count the arrows that go through what is found, never above the field, and start over with another letter", () => {
+    const onAhead = vi.fn();
+
+    render(<Draft onAhead={onAhead} />);
+
+    const field = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search models" });
+
+    for (const key of ["ArrowUp", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp"]) {
+      fireEvent.keyDown(field, { key });
+    }
+
+    expect(onAhead).toHaveBeenLastCalledWith({ text: "", rows: 2, isEntered: false });
+    fireEvent.change(field, { target: { value: "s" } });
+    expect(onAhead).toHaveBeenLastCalledWith({ text: "s", rows: 0, isEntered: false });
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    fireEvent.keyDown(field, { key: "Enter" });
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    expect(onAhead).toHaveBeenLastCalledWith({ text: "s", rows: 1, isEntered: true });
   });
 
   it("should be cleared by one Escape, and leave the next to what it is in", () => {

@@ -1,6 +1,6 @@
 /**
  * @description
- * What was typed in the search of a picker before what it shows was loaded
+ * What was typed and pressed in the search of a picker before what it shows was loaded
  */
 export interface ITypedAhead {
 
@@ -12,7 +12,13 @@ export interface ITypedAhead {
 
   /**
    * @description
-   * Whether Enter was pressed on it, which picks what is found first as soon as anything can be found
+   * How many times the arrow down was pressed after that, which goes from the field to what is found and on from there
+   */
+  readonly rows: number;
+
+  /**
+   * @description
+   * Whether Enter was pressed after that, which picks what the keys are on, or what is found first
    */
   readonly isEntered: boolean;
 }

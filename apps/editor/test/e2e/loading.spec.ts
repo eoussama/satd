@@ -159,6 +159,8 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     await page.keyboard.type("ss");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.type("beat:");
     await expect(picker.getByRole("searchbox", { name: "Search sprites" })).toHaveValue("beat:");
     arriveSprites();
@@ -169,6 +171,45 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await page.keyboard.press("Enter");
     await page.keyboard.press("Enter");
     await expect.poll(async () => (await readTextDraws(page)).at(-1)?.text).toBe("LD_BEAT:cross");
+  });
+
+  test("have the arrow keys and Enter go through what a picker lists though they came before it", async ({ page }) => {
+    const arrive = await holdFile(page, "SpriteShelves");
+    const picker = page.locator("[data-slot=tool-picker]");
+
+    await openEditor(page);
+    await page.keyboard.type("ss");
+
+    for (const key of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp", "Enter"]) {
+      await page.keyboard.press(key);
+    }
+
+    arrive();
+    await expect(picker).toHaveCount(0);
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await readTextDraws(page))[0]?.text).toBe("hud:radarRingPlane");
+  });
+
+  test("say that a picker could not be loaded, and do not do afterward what was pressed for it", async ({ page }) => {
+    await page.route("**/assets/ModelBrowser-*.js", async route => route.abort());
+    await page.route(WORKER_FILE, async route => route.abort());
+    await openEditor(page);
+    await page.keyboard.type("mm");
+
+    const picker = page.locator("[data-slot=tool-picker]");
+    const field = picker.getByRole("searchbox", { name: "Search models" });
+
+    await page.keyboard.type("sultan");
+    await page.keyboard.press("Enter");
+    await expect(picker.getByRole("alert")).toHaveText(/^The models could not be loaded\./);
+    await expect(field).toHaveValue("sultan");
+    await expect(field).toBeEditable();
+    await page.unroute("**/assets/ModelBrowser-*.js");
+    await page.unroute(WORKER_FILE);
+    await picker.getByRole("button", { name: "Try again" }).click();
+    await expect(picker.getByRole("button", { name: "Sultan 560" })).toBeVisible();
+    expect(await readTextDraws(page)).toEqual([]);
   });
 
   test("say that they could not be loaded with no network, and are there once it is back", async ({ page }) => {

@@ -229,26 +229,83 @@ test.describe("the toolbox", () => {
   });
 });
 
-test.describe("the toolbox under a finger", () => {
+/**
+ * @description
+ * Drag something onto the canvas with a finger or with a pen, as the browser hears of either
+ *
+ * @param page - The page the editor is on
+ * @param from - What is dragged
+ * @param to - Where it is let go of, in canvas units
+ * @param isPen - Whether it is a pen
+ * @returns A promise that settles with what is said to be carried just before it is let go of
+ */
+async function dragByHand(page: Page, from: Locator, to: IPoint, isPen: boolean): Promise<string | null> {
+  const session = await page.context().newCDPSession(page);
+  const box = (await from.boundingBox())!;
+  const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const end = await canvasToWindow(page, to);
+  const send = async (type: "end" | "move" | "start", { x, y }: IPoint): Promise<void> => {
+    if (isPen) {
+      const types = { start: "mousePressed", move: "mouseMoved", end: "mouseReleased" } as const;
+
+      await session.send("Input.dispatchMouseEvent", { type: types[type], x, y, button: "left", buttons: type === "end" ? 0 : 1, clickCount: type === "move" ? 0 : 1, pointerType: "pen" });
+    }
+    else {
+      const types = { start: "touchStart", move: "touchMove", end: "touchEnd" } as const;
+
+      await session.send("Input.dispatchTouchEvent", { type: types[type], touchPoints: type === "end" ? [] : [{ x, y }] });
+    }
+  };
+
+  await send("start", start);
+
+  // It leaves the picker to its side: up and down a finger scrolls what is in it.
+  for (let step = 1; step <= 8; step++) {
+    await send("move", { x: start.x + (end.x - start.x) * step / 8, y: start.y + (end.y - start.y) * Math.max(0, step - 2) / 6 });
+  }
+
+  const carried = await ghost(page).textContent();
+
+  await send("end", end);
+  await expect(ghost(page)).toHaveCount(0);
+
+  return carried;
+}
+
+test.describe("the toolbox under a finger and a pen", () => {
   test.use({ hasTouch: true });
 
-  test("makes a thing where a tool is dragged to", async ({ page }) => {
+  for (const isPen of [false, true]) {
+    test(`makes a thing where a tool, or a picture of a picker, is dragged to with ${isPen ? "a pen" : "a finger"}`, async ({ page }) => {
+      await openEditor(page);
+      expect(await dragByHand(page, tool(page, "Box"), { x: 200, y: 200 }, isPen)).toBe("Box");
+      expect(await readTextDraws(page)).toHaveLength(1);
+
+      await tool(page, "Sprite").click();
+      await picker(page).getByRole("searchbox").fill("beat:cross");
+      expect(await dragByHand(page, picker(page).getByRole("button", { name: "LD_BEAT:cross" }), { x: 300, y: 240 }, isPen)).toBe("LD_BEAT:cross");
+      await expect(picker(page)).toHaveCount(0);
+      expect((await readTextDraws(page))[1]?.text).toBe("LD_BEAT:cross");
+    });
+  }
+
+  test("scrolls the names of a picker with a finger that goes up, and carries none of them", async ({ page }) => {
     await openEditor(page);
+    await tool(page, "Sprite").click();
 
-    const from = (await tool(page, "Box").boundingBox())!;
-    const to = await canvasToWindow(page, { x: 200, y: 200 });
+    const name = picker(page).getByRole("button", { name: "hud:radar_airYard" });
+    const { x, y } = (await name.boundingBox())!;
     const session = await page.context().newCDPSession(page);
-    const touch = async (type: "touchEnd" | "touchMove" | "touchStart", x: number, y: number): Promise<unknown> => session.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
 
-    await touch("touchStart", from.x + 16, from.y + 16);
+    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x + 40, y: y + 12 }] });
 
-    for (let step = 1; step <= 6; step++) {
-      await touch("touchMove", from.x + 16 + (to.x - from.x - 16) * step / 6, from.y + 16 + (to.y - from.y - 16) * step / 6);
+    for (let step = 1; step <= 8; step++) {
+      await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 40, y: y + 12 - step * 15 }] });
     }
 
-    await expect(ghost(page)).toHaveText("Box");
-    await touch("touchEnd", to.x, to.y);
     await expect(ghost(page)).toHaveCount(0);
-    expect(await readTextDraws(page)).toHaveLength(1);
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect.poll(async () => (await name.boundingBox())!.y).toBeLessThan(y - 60);
+    expect(await readTextDraws(page)).toEqual([]);
   });
 });
