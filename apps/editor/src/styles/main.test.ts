@@ -113,7 +113,7 @@ describe("the colors of the design system", () => {
     }
   });
 
-  it("should have the violet line and the frame of the focus seen on a row that is selected, under the pointer too", () => {
+  it("should have the blue line and the frame of the focus seen on a row that is selected, under the pointer too", () => {
     for (const row of ["selected", "accent"]) {
       expect(getContrast(token("primary"), token(row)), row).toBeGreaterThanOrEqual(SHAPES);
       expect(getContrast(token("ring"), token(row)), row).toBeGreaterThanOrEqual(SHAPES);

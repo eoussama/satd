@@ -238,7 +238,7 @@ test.describe("the theme", () => {
     }
   });
 
-  test("has a row that is selected in slate, with a violet line at its left, and the icon of each kind in its color", async ({ page }) => {
+  test("has a row that is selected in slate, with a blue line at its left, and the icon of each kind in its color", async ({ page }) => {
     await openEditor(page);
     await setTextDraws(page, [
       { name: "Title", text: "Score" },
