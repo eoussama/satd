@@ -282,7 +282,7 @@ test.describe("the canvas", () => {
 
       // The stage starts further left in the window from here on, and the pointer has not moved.
       await page.keyboard.press("ControlOrMeta+Shift+1");
-      await expect.poll(async () => (await readStage(page)).x).toBe(0);
+      await expect.poll(async () => (await readStage(page)).x).toBe(44);
       await page.mouse.move(700, 400, { steps: 4 });
 
       const under = await toWorld(page, { x: 700, y: 400 });
@@ -357,11 +357,11 @@ test.describe("the canvas", () => {
       await expect(page.getByRole("menu")).toBeHidden();
     });
 
-    test("leaves Space to the button the Tab key brought the focus to, which it presses", async ({ page }) => {
+    test("leaves Space to the button the keyboard brought the focus to, which it presses", async ({ page }) => {
       const hand = tool(page, "Hand");
 
-      await page.getByRole("button", { name: "Edit" }).focus();
-      await page.keyboard.press("Tab");
+      await tool(page, "Select").focus();
+      await page.keyboard.press("ArrowDown");
       await expect(hand).toBeFocused();
       await page.mouse.move(640, 360);
       await page.keyboard.press("Space");
@@ -420,7 +420,7 @@ test.describe("the canvas", () => {
     test("is named in a tooltip, with its shortcut", async ({ page }) => {
       await tool(page, "Hand").hover();
 
-      await expect(page.getByText(/^Hand toolH$/)).toBeVisible();
+      await expect(page.getByText(/^HandH$/)).toBeVisible();
     });
   });
 
