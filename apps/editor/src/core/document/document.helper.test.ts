@@ -122,7 +122,10 @@ describe("a document", () => {
     it("should remove a group with the last TextDraw in it, and the group around that has nothing else", () => {
       const document = nest("a", { Card: [{ Icon: ["b"] }] }, { Other: ["c", "d"] });
 
-      expect(toNest(removeTextDraws(document, ["b", "c"]))).toEqual(["a", { Other: ["d"] }]);
+      const removed = removeTextDraws(document, ["b", "c"]);
+
+      expect(toNest(removed)).toEqual(["a", { Other: ["d"] }]);
+      expect(removed.groups.map(group => group.name)).toEqual(["Other"]);
     });
 
     it("should remove the ones named and keep the others in their order", () => {
