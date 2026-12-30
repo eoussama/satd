@@ -7,12 +7,13 @@ import type { ISheet, ISheetArranged, ISheetChange, ISheetEdited, ISheetEffect, 
 import { isDefined, isNil } from "@eoussama/core";
 import { createDocument, createTextDraw, EMemberKind, groupMembers, listGroupsAround, renameGroup, settleGroups, toMembers, ungroupMembers } from "@satd/model";
 
-import { DEFAULT_SHEET_FIELDS, FIELD_PROPERTIES, PREVIEW_FIELD_PROPERTIES, SHEET_PROPERTIES } from "../consts/index.ts";
+import { DEFAULT_SHEET_FIELDS, FIELD_PROPERTIES, PREVIEW_FIELD_PROPERTIES, SHEET_COPY_PROPERTIES, SHEET_PROPERTIES } from "../consts/index.ts";
 import { ESheetEditErrorCode, ESheetEditKind, ESheetEffectKind, ESheetProperty, ESheetPropertyKind, ESheetValueKind } from "../enums/index.ts";
 import { SheetEditError } from "../errors/index.ts";
 import { arrangeSheet } from "./arrange.helper.ts";
 import { insertSheetDeclarations, removeSheetDeclaration } from "./block.helper.ts";
 import { applySheetChanges, composeSheetChanges } from "./change.helper.ts";
+import { isSameSheetCopy, writeSheetCopies } from "./copy.helper.ts";
 import { getSheetFields, toSheetField } from "./field.helper.ts";
 import { formatSheetValue } from "./format.helper.ts";
 import { toDerivedId } from "./id.helper.ts";
@@ -132,7 +133,11 @@ function isSameDocument(first: IDocument, second: IDocument): boolean {
   return first.name === second.name
     && first.textdraws.length === second.textdraws.length
     && first.groups.length === second.groups.length
-    && first.groups.every(({ group, id, name }, index) => second.groups[index]?.id === id && second.groups[index]?.name === name && second.groups[index]?.group === group)
+    && first.groups.every((group, index) => {
+      const other = second.groups[index];
+
+      return other !== undefined && other.id === group.id && other.name === group.name && other.group === group.group && isSameSheetCopy(group, other);
+    })
     && first.textdraws.every((textdraw, index) => isSameTextDraw(textdraw, second.textdraws[index] ?? textdraw) && textdraw.group === second.textdraws[index]?.group);
 }
 
@@ -418,7 +423,10 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
           return isMoved(component) ? toLocalNumber(component === 0 ? rule.offset.x : rule.offset.y, Number(value)) : formatSheetValue(kind, value);
         });
 
-    if (isDefined(last) && !isUsers && isNamed(index, name) && components.every(isGiven)) {
+    // What is a part of nothing, or has nothing of its own, says nothing of that, whoever wrote it.
+    const isEmptied = SHEET_COPY_PROPERTIES.has(name) && fields[name][0] === "";
+
+    if (isDefined(last) && (isEmptied || (!isUsers && isNamed(index, name) && components.every(isGiven)))) {
       // One at a time: a rule can write a property more often than a call takes arguments.
       for (const declaration of own) {
         changes.push(removeSheetDeclaration(source, declaration));
@@ -489,6 +497,8 @@ function reconcile(source: string, sheet: ISheet, target: IDocument, isNamed: TN
   const cursors = new Map<string, number>();
   const layout = { ending: getLineEnding(source), unit: getIndentUnit(source) };
 
+  changes.push(...writeSheetCopies(source, sheet.outline, target, layout.unit));
+
   for (const [index, wanted] of target.textdraws.entries()) {
     const rule = sheet.outline.rules[index];
     const reconciled = isNil(rule) ? null : reconcileRule(source, sheet, index, rule, wanted, taken, toDerivedId(wanted.name, taken, cursors), isNamed, typed, layout);
@@ -509,7 +519,7 @@ function reconcile(source: string, sheet: ISheet, target: IDocument, isNamed: TN
     taken.add(wanted.id);
   }
 
-  return { changes, effects };
+  return { changes: changes.toSorted((first, second) => first.start - second.start || first.end - second.end), effects };
 }
 
 /**
