@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { isField } from "../core/commands/shortcut.helper.ts";
 import { takeGameDrop } from "../core/game/game.helper.ts";
 import { isGameDrop, isGameFile } from "../core/game/listing.helper.ts";
 import { openDroppedFiles } from "../core/project/batch.helper.ts";
@@ -20,13 +21,24 @@ function dragsFile(event: DragEvent): boolean {
 
 /**
  * @description
+ * Check if what is dragged is no file and is over nothing that takes it. A browser opens a link that is dropped there in place of the page.
+ *
+ * @param event - The drag, as the browser tells of it
+ * @returns True if it is, false for a file, and for a text or a link that is over a field
+ */
+function isAstray(event: DragEvent): boolean {
+  return !dragsFile(event) && !isField(event.target);
+}
+
+/**
+ * @description
  * Take what is dropped anywhere on the window, and tell while a file is dragged over it.
  * Project files are opened, a Pawn script is shown in the dialog that imports, and a picture is laid behind the TextDraws.
  * A folder is taken for the game's, and so is a file with the extension of one the editor reads of the game:
  * it is read as the game's files are, in the worker. What is dropped can be some of each.
  * A file dropped on a page is otherwise opened by the browser in place of the page, which would leave the editor.
  * While the custom models of the project are open a file is dropped on their form, and nothing is taken here.
- * What is dragged and is no file is left alone: a text dragged into a field still lands in it.
+ * What is dragged and is no file lands in a field and nowhere else: a link dropped beside one would be opened in place of the editor too.
  * It is used once, at the top of the editor.
  *
  * @returns Whether a file is being dragged over the window
@@ -54,13 +66,17 @@ export function useFileDrop(): boolean {
 
     /**
      * @description
-     * Tell the browser the file can be dropped here, which it takes from the drag being handled
+     * Tell the browser the file can be dropped here, which it takes from the drag being handled, and that anything else can not
      *
      * @param event - The drag moving on
      */
     const onOver = (event: DragEvent): void => {
       if (dragsFile(event)) {
         event.preventDefault();
+      }
+      else if (isAstray(event) && event.dataTransfer !== null) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "none";
       }
     };
 
