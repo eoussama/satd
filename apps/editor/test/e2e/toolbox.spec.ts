@@ -70,6 +70,19 @@ test.describe("the toolbox", () => {
     await expect(tool(page, "Select")).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("has the icon of the tool that is taken up white on the violet in both looks, under the pointer too", async ({ page }) => {
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+
+      for (const name of ["Box", "Hand"] as const) {
+        await tool(page, name).click();
+        await expect(tool(page, name).locator("svg")).toHaveCSS("color", "rgb(255, 255, 255)");
+        await page.mouse.move(700, 20);
+        await expect(tool(page, name).locator("svg")).toHaveCSS("color", "rgb(255, 255, 255)");
+      }
+    }
+  });
+
   test("makes a thing right where a tool is let go of on the canvas, as a click there does, and one undo takes it back", async ({ page }) => {
     await tool(page, "Box").click();
     await clickCanvas(page, { x: 203, y: 151 });
