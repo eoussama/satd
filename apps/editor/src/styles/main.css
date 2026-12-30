@@ -3,11 +3,11 @@
  *
  * A color is set once for each look: on `:root` for the dark one, and in the block after it for what is another
  * in the light one. Nothing else in the app names one, but for index.html, which has the color of the bars for the browser.
- * The names are the ones shadcn/ui's components expect, mapped onto the brand's navy and violet, and a few of the
+ * The names are the ones shadcn/ui's components expect, mapped onto the brand's navy and blue, and a few of the
  * editor's own: the stage the canvas lies on, the panels around it, and the color of each kind of TextDraw.
  *
- * The violet of the logo says one thing: that something is on, selected, in focus or done first. Whatever else is lit is slate,
- * as what is under the pointer and the part of a control that is on, and so is the ground of a row that is selected, with a violet line at its left.
+ * The blue of the logo says one thing: that something is on, selected, in focus or done first. Whatever else is lit is slate,
+ * as what is under the pointer and the part of a control that is on, and so is the ground of a row that is selected, with a blue line at its left.
  *
  * What is marked with data-ground="dark" is in the dark look whatever the look of the editor is: the preview, which has the game around it.
  */
@@ -67,15 +67,15 @@
   --popover: #1c2438;
   --popover-foreground: #e8ebf5;
 
-  /* The violet of the logo, for what is on, selected or done first, and nothing else. A line is drawn in the lighter one.
+  /* The blue of the logo, for what is on, selected or done first, and nothing else. A line is drawn in the lighter one.
      What is filled has the deeper one, which white is read on: a switch that is on, a tool that is taken up, and the one button of a place that is done first. */
-  --primary: #8f8bff;
-  --primary-fill: #6863e6;
+  --primary: #5aa9ff;
+  --primary-fill: #1f6fe5;
   --primary-foreground: #ffffff;
 
-  /* The frame of what is selected on the canvas, where any color can lie under it: a light violet with a dark line beside it.
+  /* The frame of what is selected on the canvas, where any color can lie under it: a light blue with a dark line beside it.
      Whatever the color is, one of the two stands out from it by three to one. */
-  --select: #a5a2ff;
+  --select: #8cc4ff;
   --casing: #000000;
 
   /* What a drag on the canvas caught on: a line and a gap that are told from the frames of what is selected at a glance */
@@ -97,7 +97,7 @@
   --accent-foreground: #ffffff;
 
   /* The color of each kind of TextDraw and of a prefab, on its icon and nowhere else. The icons differ too, for whoever cannot tell the colors apart. */
-  --kind-text: #6fc3f7;
+  --kind-text: #5fd4e6;
   --kind-box: #9d9aff;
   --kind-sprite: #6fd6a8;
   --kind-preview: #ffb26b;
@@ -123,8 +123,8 @@
 
   /* Pawn code, on the stage: a comment steps back, and what a script is read by stands out, each kind in a color of its own */
   --code-comment: #9aa5c0;
-  --code-keyword: #b3a7ff;
-  --code-function: #7cc4ff;
+  --code-keyword: #74adff;
+  --code-function: #a8d3ff;
   --code-constant: #f0a07c;
   --code-tag: #62cfc0;
   --code-number: #ffc46b;
@@ -139,14 +139,14 @@
   /* The groove of a switch that is off, which nothing but its color shows. It stands out by three to one. */
   --track: #626f96;
 
-  /* The frame of what has the focus: the violet as well, seen on every surface and beside what is selected */
-  --ring: #8f8bff;
+  /* The frame of what has the focus: the blue as well, seen on every surface and beside what is selected */
+  --ring: #5aa9ff;
 }
 
 /*
- * The light look: the same navy and violet, and the same order of surfaces. What surrounds the game's screen lies deepest, the bars and the panels
+ * The light look: the same navy and blue, and the same order of surfaces. What surrounds the game's screen lies deepest, the bars and the panels
  * lie over it, and what floats lies on top and is white. A line and a soft shadow part them, where the dark look has shades to do it with.
- * The violet is deep, for white to be read on it, and a color that alerts is darker than on a dark ground, as every word is.
+ * The blue is deep and a little dim, for white to be read on it and for the panels to stay calm, and a color that alerts is darker than on a dark ground, as every word is.
  *
  * What is not here is the same in both looks: what goes by the game's screen, and what the game's own pictures lie on.
  * The block weighs no more than the one above, so that whatever comes after both holds over it too.
@@ -176,7 +176,7 @@
   --popover: #ffffff;
   --popover-foreground: #1a2033;
 
-  --primary: #4a45d6;
+  --primary: #1f60c4;
   --primary-fill: var(--primary);
 
   /* Each a step darker than the panels, where the dark look has them lighter */
@@ -188,7 +188,7 @@
   --accent: #dbe1f0;
   --accent-foreground: #1a2033;
 
-  --kind-text: #0b63a8;
+  --kind-text: #0a6e7d;
   --kind-box: #4f49c9;
   --kind-sprite: #0f7048;
   --kind-preview: #9c4d00;
@@ -204,13 +204,13 @@
   --destructive-foreground: var(--destructive);
   --warning: #9a4600;
 
-  --tint: #b0adff;
+  --tint: #a9cbff;
   --found: #f7c94866;
   --found-current: #f7c948bf;
 
   --code-comment: #4a536b;
-  --code-keyword: #443bd0;
-  --code-function: #0a5c9c;
+  --code-keyword: #1f56b8;
+  --code-function: #33689c;
   --code-constant: #9c3d18;
   --code-tag: #0a665d;
   --code-number: #8a4b00;
@@ -220,7 +220,7 @@
   --edge: #c6ccdb;
   --input: #aab1c5;
   --track: #8188a2;
-  --ring: #4a45d6;
+  --ring: #1f60c4;
 }
 
 /* Somebody whose system asks for more contrast has the edge of every control as clear as that of a switch, in both looks */

@@ -70,7 +70,7 @@ test.describe("the toolbox", () => {
     await expect(tool(page, "Select")).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("has the icon of the tool that is taken up white on the violet in both looks, under the pointer too", async ({ page }) => {
+  test("has the icon of the tool that is taken up white on the blue in both looks, under the pointer too", async ({ page }) => {
     for (const colorScheme of ["dark", "light"] as const) {
       await page.emulateMedia({ colorScheme });
 
