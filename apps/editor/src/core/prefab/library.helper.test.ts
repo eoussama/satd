@@ -11,10 +11,11 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { FakeFileHandle } from "../../test/file.ts";
 import { nest } from "../../test/groups.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
-import { makePrefab } from "../../test/prefabs.ts";
+import { makePrefab, revisePrefab } from "../../test/prefabs.ts";
 import { openTabs } from "../../test/tabs.ts";
 import { DATABASE_NAME, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
+import { EAway } from "../enums/away.enum.ts";
 import { getSelectedUnits, selectUnits, toGroupUnit } from "../group/unit.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { saveProjectFile } from "../project/file.helper.ts";
@@ -145,6 +146,39 @@ describe("the prefabs of the browser", () => {
 
     expect(labels("one")).toEqual(["Button"]);
     expect(undoLabel(useDocumentStore.getState().history)).toBe("Add Button");
+  });
+
+  it("should be followed once a drag on the canvas is over, which goes on as it was", async () => {
+    putButton();
+    useDocumentStore.getState().beginGesture("Move");
+    useDocumentStore.getState().updateGesture(document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "back" ? { ...textdraw, color: 5 } : textdraw) }));
+    await keep(revisePrefab(BUTTON, "label", { text: "Press" }));
+    await vi.waitFor(() => expect(readPrefabs().get("p1")?.version).toBe(2000));
+    await new Promise(resolve => setTimeout(resolve, 5));
+
+    expect(useDocumentStore.getState().history.gesture).not.toBeNull();
+    expect(labels("one")).toEqual(["Button"]);
+
+    useDocumentStore.getState().commitGesture();
+    await vi.waitFor(() => expect(labels("one")).toEqual(["Press"]));
+
+    useDocumentStore.getState().undo();
+
+    expect(undoLabel(useDocumentStore.getState().history)).toBe("Move");
+  });
+
+  it("should not be followed here in a project that another window has, which does that itself", async () => {
+    putButton();
+    await keepProjects();
+    useProjectStore.setState({ away: EAway.ELSEWHERE });
+
+    const { history } = useDocumentStore.getState();
+
+    await keep(revisePrefab(BUTTON, "label", { text: "Press" }));
+    await vi.waitFor(() => expect(readPrefabs().get("p1")?.version).toBe(2000));
+    await new Promise(resolve => setTimeout(resolve, 5));
+
+    expect(useDocumentStore.getState().history).toBe(history);
   });
 
   it("should stay selected in a project whose tab is not on, with what comes into them", async () => {
