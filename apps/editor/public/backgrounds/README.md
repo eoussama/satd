@@ -33,4 +33,4 @@ If you made one of these pictures or own what it shows, and want it out, write t
 1. Delete this folder, or the files of one picture in it.
 2. Take the same pictures off the list `SCENES` in `apps/editor/src/core/consts/scene.const.ts`.
 
-Nothing else names them. A project that was laid over one keeps its name, and shows black.
+The editor, its build and its tests go by the two, and are whole without them. A project that was laid over a picture keeps its name, and shows black. What is said of the pictures in `README.md`, `LICENSE`, `CONTRIBUTING.md` and `docs/assets.md` can go after them.
