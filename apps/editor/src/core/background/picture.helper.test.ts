@@ -1,5 +1,6 @@
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
 import type { IAskedToast } from "../../test/toasts.ts";
+import type { IScene } from "../types/background.type.ts";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,9 +9,9 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
+import { TEST_SCENES } from "../../test/scenes.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_BACKGROUND, PICTURE_MAX_BYTES } from "../consts/background.const.ts";
-import { SCENES } from "../consts/scene.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { readPicture, writePicture } from "../storage/pictures.helper.ts";
@@ -47,6 +48,11 @@ function file(name: string, bytes: ReadonlyArray<number> = [1, 2, 3]): File {
 function toasts(): ReadonlyArray<readonly [string, string]> {
   return asked.map(toast => [toast.description, toast.type] as const);
 }
+
+vi.mock("../consts/scene.const.ts", async original => ({
+  ...await original<typeof import("../consts/scene.const.ts")>(),
+  SCENES: (await import("../../test/scenes.ts")).TEST_SCENES,
+}));
 
 vi.mock("../file/file.helper.ts", async original => ({
   ...await original<typeof import("../file/file.helper.ts")>(),
@@ -278,8 +284,7 @@ describe("the picture a project is laid over", () => {
   });
 
   describe("a picture of San Andreas", () => {
-    const desert = SCENES.find(scene => scene.name === "desert")!;
-    const base = SCENES.find(scene => scene.name === "base")!;
+    const [desert, base] = TEST_SCENES as readonly [IScene, IScene];
     let answer: (name: string) => Promise<object>;
 
     beforeEach(() => {
