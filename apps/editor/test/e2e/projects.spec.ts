@@ -543,6 +543,17 @@ test.describe("two windows", () => {
     await expect(other.getByRole("button", { name: "Document Menu" })).toBeVisible();
   });
 
+  test("have their project back when the page is left and come back to with the back button, with what was typed last", async ({ page }) => {
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill("gNeedle");
+    await page.goto("/notices.txt");
+    await page.goBack();
+
+    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(layer(page, "gNeedle")).toBeVisible();
+    await expect.poll(async () => page.evaluate("navigator.locks.query().then(({ held }) => held.filter(({ name }) => name.startsWith('satd.project.')).length)")).toBe(1);
+    await expect(away(page)).toHaveCount(0);
+  });
+
   test("have the same settings, whichever they are changed in", async ({ page }) => {
     const other = await openSecond(page);
 

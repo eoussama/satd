@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { watchLaunches } from "../core/app/launch.helper.ts";
 import { loadAhead } from "../core/app/part.helper.ts";
+import { watchReturn } from "../core/app/return.helper.ts";
 import { watchWorker } from "../core/app/worker.helper.ts";
 import { AHEAD_WAIT } from "../core/consts/loading.const.ts";
 import { PARTS } from "../core/consts/part.const.ts";
@@ -17,7 +18,7 @@ import { watchPersistence } from "../core/storage/persistence.helper.ts";
  * Run the editor as an app for as long as it shows: load the parts of it that show only once they are opened while it has nothing else to do,
  * so that each opens at once, then have the browser keep the editor itself, so that it opens
  * with no network, follow the new versions of it, open the project file it is launched with once it is installed,
- * and ask the browser to keep what the editor stores for good.
+ * open it anew when the user comes back to it with the back button, and ask the browser to keep what the editor stores for good.
  * It is used once, at the top of the editor: everything that shows something of it reads the app store.
  * The browser's offer to install the editor is not taken here: it can come before the editor shows (main.tsx).
  */
@@ -38,5 +39,6 @@ export function useApp(): void {
   }, []);
 
   useEffect(() => watchLaunches(), []);
+  useEffect(() => watchReturn(), []);
   useEffect(() => watchPersistence(), []);
 }
