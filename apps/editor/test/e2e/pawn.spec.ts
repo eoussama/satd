@@ -140,6 +140,12 @@ test.describe("the Pawn code beside the canvas", () => {
   test("loads what it is made of once it shows first, and nothing of what the text is made of", async ({ page }) => {
     const loaded: Array<string> = [];
 
+    // Nothing is loaded ahead, as it is in a moment with nothing else to do: what is asked for here is what the panel asks for.
+    await waitUntilSaved(page);
+    await page.addInitScript("window.requestIdleCallback = () => 0;");
+    await page.reload();
+    await expect(page.getByRole("status")).toHaveText(/TextDraws/);
+
     page.on("request", request => loaded.push(new URL(request.url()).pathname));
     await openPawn(page);
     expect(loaded.filter(path => path.includes("ScriptField"))).toHaveLength(1);
