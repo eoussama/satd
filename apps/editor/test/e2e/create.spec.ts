@@ -126,8 +126,10 @@ test.describe("creating TextDraws", () => {
 
   test.describe("by dragging", () => {
     // The game's screen is 640 by 448 pixels, so that a canvas unit is as wide as it is tall, and nothing is near anything else.
+    // It shows at 100%, where a unit is a pixel of the window: a mouse stands on whole pixels, and Firefox tells of no others.
     test.beforeEach(async ({ page }) => {
       await setTextDraws(page, []);
+      await page.keyboard.press("ControlOrMeta+0");
     });
 
     test("draws a box, a sprite and a model preview where the drag goes and as large, each as one step that is selected", async ({ page }) => {
