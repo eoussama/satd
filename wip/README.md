@@ -12,8 +12,11 @@ Its files are those of the part that is merged last. Every other unfinished part
 
 On master: projects in tabs, the guides out of the rulers, the panels in their new order and colors with a search over the layers, and the preview as in the game.
 
-1. The top bar, the strip with tabs that can be pinned, the toolbox, the code at the right, a tooltip on every button that shows only an icon: nearly built, see `design.md`.
-2. The game's HUD and SA-MP's chat over the screen, with the five backgrounds: nearly built.
-3. Groups: being built.
-4. The whole editor in Firefox and in the engine of Safari: being gone through.
-5. Prefabs, and a last review of everything. The first-use tour, a setup wizard and the languages come in 0.3.0.
+All of these are built, each on a parent of its own, and joined on the one called "all-joined". Each is being reviewed, and goes to master after that:
+
+1. The top bar, the strip with tabs that can be pinned, the toolbox, the code at the right, a tooltip on every button that shows only an icon: see `design.md`.
+2. The game's HUD and SA-MP's chat over the screen, with the five backgrounds.
+3. Groups.
+4. What was wrong in Firefox and in the engine of Safari.
+
+Not built yet: prefabs. Then a last review of everything. The first-use tour, a setup wizard and the languages come in 0.3.0.
