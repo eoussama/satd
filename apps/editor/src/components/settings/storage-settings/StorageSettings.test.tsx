@@ -93,7 +93,7 @@ describe("what this browser keeps, in the settings", () => {
     useAppStore.getState().persist(EPersistence.LOOSE);
     await mount();
 
-    expect(screen.getByText(/^This browser may clear all of it by itself when it runs short of room/)).toBeDefined();
+    expect(screen.getByText(/^This browser may clear all of it by itself, your projects too: when it runs short of room, and Safari when SATD was not used for a week\./)).toBeDefined();
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Ask the browser to keep it for good" })));
 
