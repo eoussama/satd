@@ -178,11 +178,19 @@ describe("going in and out with the keyboard", () => {
   });
 
   it("should select what is right in a group, and with that the groups in it", () => {
-    selectUnits([toGroupUnit("Card"), toTextDrawUnit("a")]);
+    selectUnits([toGroupUnit("Card")]);
     selectInside();
 
     expect(getSelectedUnits()).toEqual([toTextDrawUnit("b"), toGroupUnit("Buttons")]);
     expect(steps()).toBe(0);
+  });
+
+  it("should go into every group that is selected, and leave what is in none selected with that", () => {
+    editNest("a", { Card: ["b", "c"] }, { Icon: ["d"] }, "e");
+    selectUnits([toGroupUnit("Card"), toTextDrawUnit("a"), toGroupUnit("Icon")]);
+    selectInside();
+
+    expect(getSelectedUnits()).toEqual([toTextDrawUnit("b"), toTextDrawUnit("c"), toTextDrawUnit("a"), toTextDrawUnit("d")]);
   });
 
   it("should select the group around, and end outside of every group", () => {
