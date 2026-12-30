@@ -52,7 +52,7 @@ function StageNotice(): JSX.Element | null {
   }
 
   return (
-    <div data-slot="stage-notice" role="note" aria-label="Outline view" className="absolute top-8 left-1/2 z-10 grid w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-edge bg-popover py-1.5 pr-1.5 pl-3 text-xs shadow-md @md:grid-cols-[minmax(0,1fr)_auto_auto] low:flex low:max-w-[calc(100%-0.5rem)] low:gap-1 low:py-0.5 low:pr-0.5 low:pl-2">
+    <div data-slot="stage-notice" role="note" aria-label="Outline view" className="absolute inset-x-0 top-8 z-10 mx-auto grid w-max max-w-[calc(100%-1.5rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-edge bg-popover py-1.5 pr-1.5 pl-3 text-xs shadow-md @md:grid-cols-[minmax(0,1fr)_auto_auto] low:flex low:max-w-[calc(100%-0.5rem)] low:gap-1 low:py-0.5 low:pr-0.5 low:pl-2">
       <p className="max-w-104 text-pretty low:hidden">{TEXTS[reason]}</p>
 
       <p className="hidden min-w-0 truncate low:block">
