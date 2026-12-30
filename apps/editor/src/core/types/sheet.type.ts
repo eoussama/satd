@@ -71,6 +71,18 @@ export interface ISheetCluster extends ISheetRange {
 
   /**
    * @description
+   * The id of the group of the document it is, or null when no rule stands in it: the document has no such group
+   */
+  readonly id: TNullable<string>;
+
+  /**
+   * @description
+   * The id it writes, or null when it leaves its id to its name
+   */
+  readonly claim: TNullable<string>;
+
+  /**
+   * @description
    * The name it is given, or null when it is given none
    */
   readonly name: TNullable<string>;
