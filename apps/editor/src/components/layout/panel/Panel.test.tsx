@@ -60,6 +60,12 @@ describe("the panel", () => {
     expect(screen.getByRole("complementary", { name: "Layers" }).contains(screen.getByText("Its content"))).toBe(true);
   });
 
+  it("should be no stop of the Tab key where it scrolls, which Firefox makes of it unless it is told not to", () => {
+    render(<Panel panel={EPanel.LAYERS}><p>Its content</p></Panel>);
+
+    expect(screen.getByText("Its content").parentElement!.getAttribute("tabindex")).toBe("-1");
+  });
+
   it("should have the edge that resizes it", () => {
     render(<Panel panel={EPanel.PROPERTIES} />);
 
