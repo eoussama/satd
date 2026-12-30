@@ -79,6 +79,8 @@ test.describe("every screen, for everybody", () => {
   });
 
   test("holds for the frame, empty and with TextDraws of every kind selected alone and together", async ({ page }) => {
+    // The whole editor is read a dozen times.
+    test.slow();
     await expectAccessible(page, "the empty editor");
     await setTextDraws(page, KINDS);
 
@@ -118,7 +120,7 @@ test.describe("every screen, for everybody", () => {
     await expect(layer(page, "Buy")).toHaveAccessibleName("Buy BUY, Text, players can click it");
     await expectAccessible(page, "a search that finds a layer");
     await field.fill("speedometer");
-    await expect(page.getByRole("button", { name: "Show all" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Show all", exact: true })).toBeVisible();
     await expectAccessible(page, "a search that finds nothing");
     expect(await findSmall(page)).toEqual([]);
 
