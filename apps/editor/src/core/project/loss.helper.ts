@@ -9,6 +9,7 @@ import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { followGame } from "../game/game.helper.ts";
 import { watchDatabase } from "../storage/database.helper.ts";
@@ -109,7 +110,8 @@ async function look(): Promise<void> {
   const lost = [
     ...(names.length === 0 ? [] : [`${names.length === 1 ? "the project" : "the projects"} ${joinNames(names)}`]),
     ...(useGameStore.getState().game === null ? [] : ["the game's files"]),
-    ...(usePictureStore.getState().picture === null ? [] : ["the picture behind the project"]),
+    // One of San Andreas is the editor's, and is there again as it is asked for.
+    ...(usePictureStore.getState().picture === null || useViewStore.getState().background.scene !== undefined ? [] : ["the picture behind the project"]),
     ...(useCustomStore.getState().customs.length === 0 ? [] : ["the files of its custom models"]),
   ];
   const kept: Array<string> = [];
