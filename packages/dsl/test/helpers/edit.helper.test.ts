@@ -729,7 +729,7 @@ describe("editSheet", () => {
     });
 
     it("should give rules that share a line lines of their own", () => {
-      expect(group("a { } b { } c { }\n", ["b"]).source).toBe("a { } \n@group \"Group 1\" {\n  b { }\n}\nc { }\n");
+      expect(group("a { } b { } c { }\n", ["b"]).source).toBe("a { }\n@group \"Group 1\" {\n  b { }\n}\nc { }\n");
     });
 
     it("should end its lines as the sheet does, and indent as it does", () => {

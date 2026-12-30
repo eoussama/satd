@@ -768,21 +768,27 @@ function makeRoom(work: IArranging, wraps: ReadonlyArray<IWrap>): TNullable<bool
   const isFree = (rest: string): boolean => /^[ \t]*(?:\/\/.*|\/\*.*\*\/[ \t]*)?$/.test(rest);
   // One goes with the comment behind it.
   const statements = [...outline.definitions, ...isNil(outline.name) ? [] : [outline.name]].map(({ end, start }) => ({ start, end: isFree(source.slice(end, findLineEnd(source, end))) ? findLineEnd(source, end) : end }));
-  const changes: Array<ISheetChange> = [];
+  // The line is broken in the place of the blanks there, once between two groups that share it, and where one starts with another.
+  const breaks = new Map<number, ISheetChange>();
 
   for (const { first, last } of wraps) {
     const lineStart = findLineStart(source, first.at.start);
+    const ahead = source.slice(lineStart, first.at.start);
     const behind = source.slice(last.at.end, findLineEnd(source, last.at.end));
     const indent = getIndent(source, first.at.start);
 
-    if (!isBlank(source.slice(lineStart, first.at.start))) {
-      changes.push({ start: first.at.start, end: first.at.start, text: `${ending}${indent}` });
+    if (!isBlank(ahead)) {
+      const start = lineStart + ahead.trimEnd().length;
+
+      breaks.set(start, { start, end: first.at.start, text: `${ending}${indent}` });
     }
 
     if (!isFree(behind)) {
-      changes.push({ start: last.at.end, end: last.at.end + (/^[ \t]*/.exec(behind)?.[0].length ?? 0), text: `${ending}${indent}` });
+      breaks.set(last.at.end, { start: last.at.end, end: last.at.end + (/^[ \t]*/.exec(behind)?.[0].length ?? 0), text: `${ending}${indent}` });
     }
   }
+
+  const changes = [...breaks.values()];
 
   for (const { first, last } of changes.length > 0 ? [] : wraps.filter(({ depth }) => depth === 0)) {
     const top = findLineStart(source, findAttachedStart(source, comments, first.at.start));
