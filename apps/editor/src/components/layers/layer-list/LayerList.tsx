@@ -908,7 +908,7 @@ function LayerList(): JSX.Element {
           {renamed !== undefined && renamed.type !== "scope" && (
             <div
               data-slot="layer-rename"
-              className="absolute inset-x-0 z-10 flex h-7 items-center pr-13.5 text-xs"
+              className="absolute inset-x-0 z-10 flex h-7 items-center pr-14 text-xs"
               style={{ top: rows.indexOf(renamed) * LAYER_ROW_HEIGHT, paddingLeft: getRowIndent(renamed.depth) + LAYER_NAME }}
             >
               <LayerName key={renamed.key} unit={readRowKey(renamed.key)} name={renamed.type === "group" ? renamed.group.name : renamed.textdraw.name} onClose={onRenamed} />

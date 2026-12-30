@@ -39,7 +39,7 @@ function HudProperties(): JSX.Element {
         <Button variant="ghost" size="sm" className="-mr-2 h-6 px-2 text-xs" aria-label={`${all} of the HUD`} onClick={() => showAllHud(!isShown)}>{all}</Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-5 gap-y-0.5">
+      <div className="grid grid-cols-2 gap-x-5 gap-y-1.5">
         {HUD_OFFERS.map(({ label, part, title }) => (
           <div key={part} data-slot="hud-part" className="flex min-h-6 items-center justify-between gap-2">
             <span className="truncate text-xs text-muted-foreground">{label}</span>

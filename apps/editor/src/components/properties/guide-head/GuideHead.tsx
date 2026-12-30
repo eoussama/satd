@@ -23,15 +23,13 @@ function GuideHead(props: IGuideProps): JSX.Element {
   const Icon = guide.axis === EAxis.X ? SeparatorVertical : SeparatorHorizontal;
 
   return (
-    <div data-slot="guide-head" className="flex min-w-0 flex-1 items-center pl-1.5">
+    <div data-slot="guide-head" className="flex min-w-0 flex-1 items-center">
       <Icon className="size-3.5 shrink-0 text-muted-foreground" />
       <span className="ml-2 min-w-0 flex-1 truncate text-sm font-semibold">{`${getGuideWay(guide.axis)} guide`}</span>
 
-      <div className="ml-1 flex shrink-0 gap-1">
-        <CommandButton command={ECommand.DELETE} small align={ESide.RIGHT}>
-          <Trash2 />
-        </CommandButton>
-      </div>
+      <CommandButton command={ECommand.DELETE} small align={ESide.RIGHT}>
+        <Trash2 />
+      </CommandButton>
     </div>
   );
 }

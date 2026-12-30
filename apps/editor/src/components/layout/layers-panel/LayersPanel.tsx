@@ -38,7 +38,7 @@ function LayersPanel(): JSX.Element {
     <SideHalf
       half={EHalf.LAYERS}
       actions={(
-        <span data-slot="layer-count" className="pr-1 text-xs text-muted-foreground tabular-nums">
+        <span data-slot="layer-count" className="text-xs text-muted-foreground tabular-nums">
           <span className="sr-only">TextDraws: </span>
           {total}
         </span>
