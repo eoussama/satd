@@ -583,7 +583,8 @@ test.describe("the properties", () => {
 
     await expect(even).toBeChecked();
     expect((await readTextDraws(page))[0]!.proportional).toBe(false);
-    expect(await code()).toMatch(/SetProportional\(\w+, (?:0|false)\)/);
+    // What was said of the copy before may still show, so the clipboard may have that one for a moment.
+    await expect.poll(code).toMatch(/SetProportional\(\w+, (?:0|false)\)/);
 
     await page.keyboard.press("ControlOrMeta+j");
     await expect(page.locator("[data-slot=sheet-field]")).toContainText("proportional: false;");
