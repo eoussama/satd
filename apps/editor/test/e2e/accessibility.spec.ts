@@ -10,6 +10,7 @@ import { expectAccessible, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openPawn, openText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
+import { groupRow, setNest } from "./helpers/group.helper.ts";
 import { pullGuide } from "./helpers/guide.helper.ts";
 import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
@@ -156,6 +157,35 @@ test.describe("every screen, for everybody", () => {
 
       expect(others, name).toEqual([]);
     }
+  });
+
+  test("holds for groups, closed and open in the layers, with what is hidden and locked of them, and in the properties", async ({ page }) => {
+    await setNest(page, "A", { Card: ["B", { Buttons: ["C", "p1"] }] }, "E");
+    await layer(page, "E").click();
+    await layer(page, "E").locator("[data-row-action=lock]").click();
+    await expectAccessible(page, "groups that are closed");
+    await groupRow(page, "Card").first().click();
+    await page.keyboard.press("Enter");
+    await expect(groupRow(page, "Buttons").first()).toHaveAttribute("aria-expanded", "false");
+    await groupRow(page, "Buttons").first().click();
+    await page.evaluate("window.__SATD__.document.getState().setHidden(['C'], true)");
+    await expect(property(page, "Size, width")).toBeVisible();
+    await expectAccessible(page, "a group in another, with something hidden in it");
+    expect(await findSmall(page)).toEqual([]);
+
+    const labels = await page.evaluate<Array<string>>(`[...document.querySelectorAll("[data-slot=property-row]")].flatMap((row) => {
+      const label = row.querySelector("span").textContent.toLowerCase();
+
+      return label !== "position" && label !== "size" ? [] : [...row.querySelectorAll("input:not([aria-hidden])")].map(field => field.getAttribute("aria-label")).filter(called => !called.toLowerCase().includes(label));
+    })`);
+
+    expect(labels).toEqual([]);
+
+    await page.keyboard.press("Shift+Enter");
+    await page.emulateMedia({ colorScheme: "light" });
+    await expectAccessible(page, "a group in the light look");
+    await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
+    await expectAccessible(page, "a group in a contrast theme");
   });
 
   test("holds for the preview, in both looks, with where each thing reacts and with nothing to click", async ({ page }) => {

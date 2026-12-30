@@ -157,7 +157,7 @@ describe("the selection properties", () => {
 
       expect(sections()).toEqual(["Group", "Arrange", "Sprite", "Place", "In the game"]);
       expect(screen.getByLabelText<HTMLInputElement>("Position X").value).toBe("0");
-      expect(screen.getByLabelText<HTMLInputElement>("Width").value).toBe("150");
+      expect(screen.getByLabelText<HTMLInputElement>("Size, width").value).toBe("150");
     });
 
     it("should have what holds several together, after what arranges them", () => {
@@ -166,7 +166,7 @@ describe("the selection properties", () => {
       render(<Selected />);
 
       expect(sections()).toEqual(["Arrange", "Together", "Sprite", "Place", "In the game"]);
-      expect(screen.queryByLabelText("Width")).toBeNull();
+      expect(screen.queryByLabelText("Size, width")).toBeNull();
     });
 
     it("should have the same order of rows for a text as they are read in", () => {
