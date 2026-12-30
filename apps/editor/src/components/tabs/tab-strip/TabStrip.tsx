@@ -265,12 +265,15 @@ function TabStrip(): JSX.Element {
 
   /**
    * @description
-   * Hear of a menu being asked for with the mouse or a key, before the menu does
+   * Hear of a menu being asked for with the mouse or a key, before the menu does. From the keys it is about the tab they are on:
+   * a browser asks for it at an edge of that, which the one beside it can share.
    *
    * @param event - What asks for the menu
    */
   const onContextMenu = (event: MouseEvent<HTMLDivElement>): void => {
-    if (!prepareMenu(event.target, event.clientX, event.clientY)) {
+    const target = isKeyboardWorked() ? findTab(document.activeElement) ?? event.target : event.target;
+
+    if (!prepareMenu(target, event.clientX, event.clientY)) {
       event.preventDefault();
       event.stopPropagation();
     }
