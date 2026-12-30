@@ -107,6 +107,33 @@ test.describe("the frame of the editor", () => {
     await expect(tool(page, "Select")).toHaveCSS("background-clip", "border-box");
   });
 
+  test("has the lines under its bars meet, and what is in the side panel on the same edges from the top to the bottom", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await addTextDraw(page, "Text");
+
+    const lines = await page.evaluate<Array<number>>("[document.querySelector('[data-area=stage-bar]'), document.querySelector('[data-area=properties] h2').parentElement].map(bar => bar.getBoundingClientRect().bottom)");
+    const edges = await page.evaluate<Array<Array<number>>>(`(() => {
+      const properties = document.querySelector("[data-area=properties]");
+      const layers = document.querySelector("[data-area=layers]");
+      const read = elements => [...new Set(elements.map(read => read()))];
+      const side = (element, name) => () => element.getBoundingClientRect()[name];
+      const middle = element => () => element.getBoundingClientRect().x + element.getBoundingClientRect().width / 2;
+
+      return [
+        // Where the boxes start and end: the text, the first tab, the search.
+        read([side(properties.querySelector("textarea"), "left"), side(layers.querySelector("[role=tab]"), "left"), side(layers.querySelector("input[type=search]"), "left")]),
+        read([side(properties.querySelector("textarea"), "right"), side(layers.querySelector("input[type=search]"), "right")]),
+        // The arrows of the two headers, and the eyes under them.
+        read([middle(properties.querySelector("[data-command='view.toggle-properties']")), middle(layers.querySelector("[data-command='view.toggle-layers']")), middle(layers.querySelector("[data-row-action=hide]"))]),
+        // What deletes, and the locks.
+        read([middle(properties.querySelector("[data-command='edit.delete']")), middle(layers.querySelector("[data-row-action=lock]"))]),
+      ];
+    })()`);
+
+    expect(new Set(lines).size, String(lines)).toBe(1);
+    expect(edges.map(edge => edge.length), JSON.stringify(edges)).toEqual([1, 1, 1, 1]);
+  });
+
   test("has all of it at hand in a window zoomed to four times its size, where the top bar scrolls", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 256 });
 
