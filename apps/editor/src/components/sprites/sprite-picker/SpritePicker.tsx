@@ -62,6 +62,7 @@ function SpritePicker(props: ISpritePickerProps): JSX.Element | null {
           what="The sprites"
           standIn={<SearchDraft {...SPRITE_SEARCH} ahead={ahead} onChange={setAhead} />}
           leavesRoom
+          onFail={() => setAhead({ ...ahead, rows: 0, isEntered: false })}
           props={{
             text,
             ahead,

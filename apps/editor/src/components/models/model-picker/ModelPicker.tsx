@@ -52,6 +52,7 @@ function ModelPicker(props: IModelPickerProps): JSX.Element {
           what="The models"
           standIn={<SearchDraft {...MODEL_SEARCH} ahead={ahead} onChange={setAhead} />}
           leavesRoom
+          onFail={() => setAhead({ ...ahead, rows: 0, isEntered: false })}
           props={{
             value,
             ahead,

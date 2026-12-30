@@ -1,6 +1,6 @@
 import type { TShared } from "../../../core/properties/mixed.helper.ts";
 
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
@@ -96,15 +96,24 @@ describe("the models to pick from", () => {
   });
 
   it("should go on with what was typed before it was loaded, and pick what that finds first once Enter came as well", () => {
-    const { unmount } = render(<TooltipProvider><ModelBrowser value={411} ahead={{ text: "squalo", isEntered: false }} onPick={onPick} /></TooltipProvider>);
+    const { unmount } = render(<TooltipProvider><ModelBrowser value={411} ahead={{ text: "squalo", rows: 0, isEntered: false }} onPick={onPick} /></TooltipProvider>);
 
     expect(tiles()).toEqual(["Squalo 446"]);
     expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("squalo");
     expect(onPick).not.toHaveBeenCalled();
     unmount();
 
-    render(<TooltipProvider><ModelBrowser value={411} ahead={{ text: "squalo", isEntered: true }} onPick={onPick} /></TooltipProvider>);
+    render(<TooltipProvider><ModelBrowser value={411} ahead={{ text: "squalo", rows: 0, isEntered: true }} onPick={onPick} /></TooltipProvider>);
     expect(onPick.mock.calls).toEqual([[446]]);
+  });
+
+  it("should be gone through with the arrows that were pressed before it was loaded, and pick what they lead to", async () => {
+    render(<TooltipProvider><ModelBrowser value={411} ahead={{ text: "rc ", rows: 2, isEntered: true }} onPick={onPick} /></TooltipProvider>);
+
+    const [, second] = tiles();
+
+    await waitFor(() => expect(onPick).toHaveBeenCalledOnce());
+    expect(second).toMatch(new RegExp(` ${onPick.mock.calls[0]?.[0]}$`));
   });
 
   it("should look for what is typed among all models, and narrow it down by shelf", () => {
