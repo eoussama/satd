@@ -316,7 +316,7 @@ test.describe("the Pawn code beside the canvas", () => {
     // All of the panel is beside the options, and none under them.
     const [panel, popover] = await Promise.all([page.getByRole("complementary", { name: "Text" }).boundingBox(), page.getByRole("dialog", { name: "Options of the code" }).boundingBox()]);
 
-    expect(popover!.x).toBeGreaterThanOrEqual(panel!.x + panel!.width);
+    expect(popover!.x + popover!.width).toBeLessThanOrEqual(panel!.x);
     await page.keyboard.press("Escape");
 
     const code = await write(page, options);

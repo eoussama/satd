@@ -282,7 +282,7 @@ test.describe("the canvas", () => {
 
       // The stage starts further left in the window from here on, and the pointer has not moved.
       await page.keyboard.press("ControlOrMeta+Shift+1");
-      await expect.poll(async () => (await readStage(page)).x).toBe(0);
+      await expect.poll(async () => (await readStage(page)).x).toBe(44);
       await page.mouse.move(700, 400, { steps: 4 });
 
       const under = await toWorld(page, { x: 700, y: 400 });
@@ -347,21 +347,21 @@ test.describe("the canvas", () => {
 
       // A menu gives the focus back to its button when it closes, which Space would open again.
       // The menu is waited for before it is closed: a key pressed before it shows closes nothing.
-      await page.getByRole("button", { name: "View" }).click();
+      await page.getByRole("button", { name: "View", exact: true }).click();
       await expect(page.getByRole("menu")).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("menu")).toBeHidden();
-      await expect(page.getByRole("button", { name: "View" })).toBeFocused();
+      await expect(page.getByRole("button", { name: "View", exact: true })).toBeFocused();
       await page.keyboard.press("Space");
 
       await expect(page.getByRole("menu")).toBeHidden();
     });
 
-    test("leaves Space to the button the Tab key brought the focus to, which it presses", async ({ page }) => {
+    test("leaves Space to the button the keyboard brought the focus to, which it presses", async ({ page }) => {
       const hand = tool(page, "Hand");
 
-      await page.getByRole("button", { name: "Edit" }).focus();
-      await page.keyboard.press("Tab");
+      await tool(page, "Select").focus();
+      await page.keyboard.press("ArrowDown");
       await expect(hand).toBeFocused();
       await page.mouse.move(640, 360);
       await page.keyboard.press("Space");
@@ -420,7 +420,7 @@ test.describe("the canvas", () => {
     test("is named in a tooltip, with its shortcut", async ({ page }) => {
       await tool(page, "Hand").hover();
 
-      await expect(page.getByText(/^Hand toolH$/)).toBeVisible();
+      await expect(page.getByText(/^HandH$/)).toBeVisible();
     });
   });
 
@@ -501,7 +501,7 @@ test.describe("the canvas", () => {
       const { zoom } = await readCamera(page);
 
       await page.getByRole("button", { name: "Toggle layers panel" }).click();
-      await expect.poll(async () => (await readStage(page)).x).toBe(0);
+      await expect.poll(async () => (await readStage(page)).x).toBe(44);
 
       const after = await toWindow(page, { x: 0, y: 0 });
 
