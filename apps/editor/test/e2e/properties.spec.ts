@@ -554,25 +554,28 @@ test.describe("the properties", () => {
     await layer(page, "Clock").click();
 
     const even = page.getByRole("complementary", { name: "Properties" }).getByRole("switch", { name: "Even letter widths" });
-    const code = async (): Promise<string> => {
+    const copyCode = async (): Promise<void> => {
       await page.keyboard.press("ControlOrMeta+k");
       await page.keyboard.type("copy as pawn");
       await page.keyboard.press("Enter");
       await expect(toast(page, /^Copied the code/).last()).toBeVisible();
-
-      return page.evaluate<string>("navigator.clipboard.readText()");
     };
+    const readCode = async (): Promise<string> => page.evaluate<string>("navigator.clipboard.readText()");
 
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await expect(even).not.toBeChecked();
     expect((await readTextDraws(page))[0]!.proportional).toBe(true);
-    expect(await code()).not.toMatch(/SetProportional\(\w+, (?:0|false)\)/);
+    await copyCode();
+    expect(await readCode()).toContain("TextDrawCreate(");
+    expect(await readCode()).not.toMatch(/SetProportional\(\w+, (?:0|false)\)/);
 
     await even.click();
 
     await expect(even).toBeChecked();
     expect((await readTextDraws(page))[0]!.proportional).toBe(false);
-    expect(await code()).toMatch(/SetProportional\(\w+, (?:0|false)\)/);
+    await copyCode();
+    // The message of the first copy may still be there, and says nothing of whether the second is done.
+    await expect.poll(readCode).toMatch(/SetProportional\(\w+, (?:0|false)\)/);
 
     await page.keyboard.press("ControlOrMeta+j");
     await expect(page.locator("[data-slot=sheet-field]")).toContainText("proportional: false;");
