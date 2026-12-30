@@ -125,13 +125,14 @@ function readBackground(value: unknown): TNullable<IBackground> {
 
 /**
  * @description
- * Read what is kept of the prefab a project is from a value that is not trusted
+ * Read what is kept of the prefab a project is from a value that is not trusted. A version nothing can be counted on from is none:
+ * the copies would never follow what is changed after it.
  *
  * @param value - The value to read
  * @returns What is kept of it, or null for a project that is none
  */
 function readPrefabMark(value: unknown): TNullable<IPrefabMark> {
-  if (!isObject(value) || !isFinite(value.version) || !isObject(value.origin) || !isFinite(value.origin.x) || !isFinite(value.origin.y)) {
+  if (!isObject(value) || !isFinite(value.version) || !Number.isSafeInteger(value.version + 1) || !isObject(value.origin) || !isFinite(value.origin.x) || !isFinite(value.origin.y)) {
     return null;
   }
 
