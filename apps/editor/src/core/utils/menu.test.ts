@@ -125,4 +125,25 @@ describe("a menu", () => {
     expect(change(false, 6000, 320)).toBe(true);
     expect(cancel).toHaveBeenCalledOnce();
   });
+
+  it("should be of what a screen reader asks for it, which Chrome tells of with no button, wherever the focus is", () => {
+    const stop = watchMenus();
+    const [canvas, tab] = [document.createElement("div"), document.createElement("div")];
+    const heard: Array<string> = [];
+
+    canvas.tabIndex = 0;
+    canvas.addEventListener("contextmenu", () => heard.push("canvas"));
+    tab.addEventListener("contextmenu", () => heard.push("tab"));
+    document.body.append(canvas, tab);
+    canvas.focus();
+
+    const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: -1 });
+
+    Object.defineProperty(event, "isTrusted", { value: true });
+    tab.dispatchEvent(event);
+    stop();
+
+    expect(heard).toEqual(["tab"]);
+    expect(event.defaultPrevented).toBe(false);
+  });
 });

@@ -112,7 +112,8 @@ export function placeMenu(event: MouseEvent, place: IPoint): boolean {
  * @description
  * Tell the menus that are asked for from the keyboard from the others, for as long as the editor shows: by where the buttons of the mouse go down and up.
  * Safari asks for one at the lower corner of what has the focus, of whatever lies there, which can be the edge of the panel beside it.
- * It is asked for again of what has the focus then.
+ * It is asked for again of what has the focus then. Another browser tells of no button, and always of what the menu is asked for:
+ * in Chrome that need not be what has the focus, when a screen reader asks.
  *
  * @returns Stops it
  */
@@ -136,7 +137,7 @@ export function watchMenus(): () => void {
   const onMenu = (event: MouseEvent): void => {
     const focused = document.activeElement;
 
-    if (!event.isTrusted || isFromPointer(event) || focused === null || focused === document.body || focused.contains(event.target as Node)) {
+    if (!event.isTrusted || event.button !== RIGHT_BUTTON || isFromPointer(event) || focused === null || focused === document.body || focused.contains(event.target as Node)) {
       return;
     }
 
