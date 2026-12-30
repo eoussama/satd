@@ -3,7 +3,7 @@ import type { ITextDraw } from "@satd/model";
 import type { ITestStage } from "../../test/pointer.ts";
 
 import { undoLabel } from "@satd/history";
-import { createTextDraw, EFont, EScope } from "@satd/model";
+import { createTextDraw, EFont, EScope, groupMembers } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -21,6 +21,7 @@ import { ECommand } from "../enums/command.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
+import { getSelectedUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 
 
@@ -366,6 +367,53 @@ describe("the pointer on the canvas", () => {
 
       expect(selected()).toEqual(["b"]);
       expect(usePropertiesStore.getState().asked).toBeNull();
+    });
+  });
+
+  describe("a group", () => {
+    // What is in Pair is "b" and "over", and Pair is in Outer.
+    beforeEach(() => {
+      const { change, select } = useDocumentStore.getState();
+
+      change("Group", document => groupMembers(document, { groups: [], textdraws: ["b", "over"] }, { id: "Pair", name: "Pair" }));
+      change("Group", document => groupMembers(document, { groups: ["Pair"], textdraws: [] }, { id: "Outer", name: "Outer" }));
+      select([]);
+    });
+
+    it("should be clicked as one, and gone into with a double click, a level each time, before one edits what is reached", () => {
+      stage.click(320, 230, { detail: 1 });
+
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Outer")]);
+
+      stage.click(320, 230, { detail: 2 });
+
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Pair")]);
+
+      stage.click(320, 230, { detail: 1 });
+      stage.click(320, 230, { detail: 2 });
+
+      expect(getSelectedUnits()).toEqual([toTextDrawUnit("b")]);
+      expect(usePropertiesStore.getState().asked).toBeNull();
+
+      stage.click(320, 230, { detail: 1 });
+      stage.click(320, 230, { detail: 2 });
+
+      expect(getSelectedUnits()).toEqual([toTextDrawUnit("b")]);
+      expect(usePropertiesStore.getState().asked).not.toBeNull();
+    });
+
+    it("should give a TextDraw in it to a click with Control or Command, in place of what is selected, and beside it with Shift too", () => {
+      for (const held of [{ ctrlKey: true }, { metaKey: true }]) {
+        useDocumentStore.getState().select(["a"]);
+        stage.click(320, 230, held);
+
+        expect(getSelectedUnits()).toEqual([toTextDrawUnit("b")]);
+
+        useDocumentStore.getState().select(["a"]);
+        stage.click(320, 230, { ...held, shiftKey: true });
+
+        expect(getSelectedUnits()).toEqual([toTextDrawUnit("a"), toTextDrawUnit("b")]);
+      }
     });
   });
 
