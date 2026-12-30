@@ -1,7 +1,8 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
-import { isAhead, isBehind } from "@satd/prefab";
+import { listGroupTextDraws } from "@satd/model";
+import { isAhead, isBehind, readParts } from "@satd/prefab";
 import { useId, useRef } from "react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
@@ -39,6 +40,7 @@ function PrefabSection(): TNullable<JSX.Element> {
   const isLate = copies.some(({ copy, prefab }) => isBehind(copy, prefab));
   const isEarly = copies.some(({ copy, prefab }) => isAhead(copy, prefab));
   const changes = others.length === 0 ? describeChanges(document, first) : [];
+  const isGrown = listGroupTextDraws(document, [first.id]).length > (readParts(document).get(first.id)?.textdraws.size ?? 0);
   const count = copies.length === 1 ? "" : `${copies.length} copies of `;
 
   return (
@@ -85,7 +87,7 @@ function PrefabSection(): TNullable<JSX.Element> {
               <div className="flex"><CommandTextButton command={ECommand.PUT_BACK} hint="Have all of it be as the prefab has it again" /></div>
             </>
           )
-        : <p className="text-xs text-muted-foreground">{isWhole && !isLate && !isEarly ? "It is as the original, in its own place." : "Nothing was changed on it."}</p>}
+        : <p className="text-xs text-muted-foreground">{!isWhole || isLate || isEarly ? "Nothing was changed on it." : isGrown ? "It is as the original, with something put into it." : "It is as the original, in its own place."}</p>}
     </section>
   );
 }
