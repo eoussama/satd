@@ -30,7 +30,7 @@ const SCOPE_COMMANDS: Readonly<Record<TScope, TCommand>> = {
  * and how many TextDraws it has of how many a server holds, in the color of an error once it has more.
  * Its mark hides all of them in the editor at once, and shows them again. It stands over the ones of the rows.
  * As they are, it is for the pointer: there is a command for each scope. With some of them hidden it hides the others too.
- * It is no row to select: it says where a scope starts.
+ * It is no row to select: it says where a scope starts, with a line over it as a section of the properties has.
  *
  * @param props - The layer scope props
  * @returns The rendered row
@@ -45,7 +45,7 @@ function LayerScope(props: ILayerScopeProps): JSX.Element {
     <div
       role="presentation"
       data-scope={scope}
-      className="absolute inset-x-0 flex h-7 items-center gap-1.5 border-b bg-panel pr-1.5 pl-3 text-xs text-muted-foreground"
+      className="absolute inset-x-0 flex h-7 items-center gap-1.5 border-t bg-panel pr-1.5 pl-3 text-xs text-muted-foreground"
       style={{ top }}
     >
       <span className="min-w-0 flex-1 truncate font-medium">{title}</span>

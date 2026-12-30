@@ -31,7 +31,7 @@ function PropertySection(props: IPropertySectionProps): TNullable<JSX.Element> {
   }
 
   return (
-    <section aria-labelledby={id} data-ignored={ignored === null ? undefined : ""} className={cn("flex flex-col gap-1.5 border-b px-3 py-2.5", ignored !== null && "*:opacity-50 focus-within:*:opacity-100 hover:*:opacity-100 contrast-more:*:opacity-100")}>
+    <section aria-labelledby={id} data-ignored={ignored === null ? undefined : ""} className={cn("flex flex-col gap-1.5 border-b px-3 py-2.5 last:border-b-0", ignored !== null && "*:opacity-50 focus-within:*:opacity-100 hover:*:opacity-100 contrast-more:*:opacity-100")}>
       <div className="flex h-5 items-center gap-1">
         <h3 id={id} className="text-xs font-semibold">{title}</h3>
         {ignored !== null && <IgnoredMark subject={title} reason={ignored} />}
