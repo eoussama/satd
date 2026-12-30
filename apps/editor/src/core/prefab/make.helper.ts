@@ -4,6 +4,7 @@ import type { IDocument } from "@satd/model";
 import type { ICustomEntry } from "../types/custom.type.ts";
 import type { IKnownPrefab } from "../types/prefab.type.ts";
 
+import { toDerivedId } from "@satd/dsl";
 import { canGroup, EMemberKind, groupMembers, isPreviewFont, isSpriteFont, splitSpriteText } from "@satd/model";
 import { becomeCopy, createPrefab } from "@satd/prefab";
 import { useCustomStore } from "../../state/custom.state.ts";
@@ -13,7 +14,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { toCustomLibrary } from "../custom/entry.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { findFreeGroupName, getGroupTitle, toNewGroup } from "../group/name.helper.ts";
+import { findFreeGroupName, getGroupTitle } from "../group/name.helper.ts";
 import { getSelectedUnits, toPicked } from "../group/unit.helper.ts";
 import { writeProject } from "../storage/projects.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -88,7 +89,8 @@ export async function makePrefab(): Promise<TNullable<IKnownPrefab>> {
   const { state } = history.present;
   const taken = new Set(usePrefabStore.getState().prefabs.map(({ document }) => document.name));
   const plain = readPlainGroup();
-  const made = { ...toNewGroup(state), name: findFreeGroupName(taken, NAME_STEM) };
+  const next = findFreeGroupName(taken, NAME_STEM);
+  const made = { id: toDerivedId(next, new Set(state.groups.map(({ id }) => id))), name: next };
   const document = plain === null ? groupMembers(state, toPicked(getSelectedUnits()), made) : state;
   const group = plain ?? made.id;
   const title = getGroupTitle(state.groups.find(({ id }) => id === plain) ?? made);
