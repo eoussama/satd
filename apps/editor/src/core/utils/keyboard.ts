@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
+import { revealStop } from "./reveal.ts";
+
 
 
 /**
@@ -89,11 +91,17 @@ export function watchKeyboard(): () => void {
   /**
    * @description
    * Take the focus going elsewhere while a key that moves it is held as working from the keyboard.
-   * One that nudges a TextDraw on the canvas moves no focus, and is not.
+   * One that nudges a TextDraw on the canvas moves no focus, and is not. What the keys went to is shown whole.
+   *
+   * @param event - The focus going to something
    */
-  const onFocus = (): void => {
+  const onFocus = (event: FocusEvent): void => {
     if (isMoving) {
       setWorked(true);
+    }
+
+    if (worked) {
+      revealStop(event.target);
     }
   };
 
