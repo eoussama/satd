@@ -77,7 +77,7 @@ test.describe("the view", () => {
       expect(await readCamera(page)).toEqual(before);
     });
 
-    test("mark where the pointer is, in the color of the words, since the violet is for what is on and selected", async ({ page }) => {
+    test("mark where the pointer is, in the color of the words, since the blue is for what is on and selected", async ({ page }) => {
       const stage = await readStage(page);
 
       await page.mouse.move(stage.x + 400, stage.y + 300);

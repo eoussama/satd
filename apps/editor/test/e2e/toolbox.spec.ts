@@ -63,14 +63,14 @@ test.describe("the toolbox", () => {
     await tool(page, "Box").click();
     await expect(tool(page, "Box")).toHaveAttribute("aria-pressed", "true");
     await page.mouse.move(400, 20);
-    await expect(tool(page, "Box")).toHaveCSS("background-color", "rgb(104, 99, 230)");
+    await expect(tool(page, "Box")).toHaveCSS("background-color", "rgb(31, 111, 229)");
     await clickCanvas(page, { x: 200, y: 200 });
 
     expect(await readTextDraws(page)).toHaveLength(1);
     await expect(tool(page, "Select")).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("has the icon of the tool that is taken up white on the violet in both looks, under the pointer too", async ({ page }) => {
+  test("has the icon of the tool that is taken up white on the blue in both looks, under the pointer too", async ({ page }) => {
     for (const colorScheme of ["dark", "light"] as const) {
       await page.emulateMedia({ colorScheme });
 

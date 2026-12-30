@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 /**
  * @description
- * The mark of a TextDraw that players can click, in its row of the list of layers. It is on, so it has the violet of what is.
+ * The mark of a TextDraw that players can click, in its row of the list of layers. It is on, so it has the blue of what is.
  * It does nothing itself: a press on it is a press on the row. A screen reader is told in the name of the row what it says.
  *
  * @returns The rendered mark
