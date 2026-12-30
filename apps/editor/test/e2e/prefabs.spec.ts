@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
@@ -10,15 +12,34 @@ import { groupRow, readNest, readUnits, setNest } from "./helpers/group.helper.t
 import { command, menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { editOriginal, makePrefab, prefabNotice, prefabPicker, prefabSection, readParts, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openRecent, pickFromMenu, readTabs, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
-import { clickCanvas, readPlaces } from "./helpers/tool.helper.ts";
+import { clickCanvas, readPlaces, showUnits } from "./helpers/tool.helper.ts";
 
 
+
+/**
+ * @description
+ * Hold the last TextDraws of the document to where they are to be. A mouse stands on whole pixels in some browsers, so each is let be a unit off.
+ *
+ * @param page - The page the editor is on
+ * @param places - The name of each, and where it is
+ * @returns A promise that settles once they are looked at
+ */
+async function expectPlaces(page: Page, ...places: ReadonlyArray<readonly [name: string, x: number, y: number]>): Promise<void> {
+  const read = (await readPlaces(page)).slice(-places.length).map(place => place.split(" "));
+
+  expect(read.map(([name]) => name)).toEqual(places.map(([name]) => name));
+  read.forEach(([, x, y], index) => {
+    expect(Math.abs(Number(x) - places[index]![1])).toBeLessThanOrEqual(1);
+    expect(Math.abs(Number(y) - places[index]![2])).toBeLessThanOrEqual(1);
+  });
+}
 
 test.describe("prefabs", () => {
   // From the left: A, then Card with B and C. Each is 40 wide and high, from 20, 200 on, and each is 60 after the one before it.
   test.beforeEach(async ({ page }) => {
     await openEditor(page);
     await setNest(page, "A", { Card: ["B", "C"] });
+    await showUnits(page);
   });
 
   test("are made of a group, put with the tool where the canvas is clicked, and picked beside the toolbox", async ({ page }) => {
@@ -39,7 +60,7 @@ test.describe("prefabs", () => {
 
     expect(await readNest(page)).toEqual(["A", "Card/B", "Card/C", "Card 2/B2", "Card 2/C2"]);
     expect(await readUnits(page)).toEqual(["[Card 2]"]);
-    expect((await readPlaces(page)).slice(3)).toEqual(["B2 300 300", "C2 360 300"]);
+    await expectPlaces(page, ["B2", 300, 300], ["C2", 360, 300]);
 
     await page.keyboard.press("ControlOrMeta+z");
     expect(await readNest(page)).toEqual(["A", "Card/B", "Card/C"]);
@@ -70,11 +91,11 @@ test.describe("prefabs", () => {
     };
 
     await carry(tool(page, "Prefab"), 100);
-    expect((await readPlaces(page)).slice(3)).toEqual(["B2 100 60", "C2 160 60"]);
+    await expectPlaces(page, ["B2", 100, 60], ["C2", 160, 60]);
 
     await tool(page, "Prefab").click();
     await carry(prefabPicker(page).getByRole("button", { name: "Card 2 TextDraws" }), 400);
-    expect((await readPlaces(page)).slice(5)).toEqual(["B3 400 60", "C3 460 60"]);
+    await expectPlaces(page, ["B3", 400, 60], ["C3", 460, 60]);
     expect(await readSteps(page)).toBe(4);
   });
 
@@ -90,8 +111,8 @@ test.describe("prefabs", () => {
     await page.getByRole("menuitem", { name: "Prefab" }).hover();
     await page.getByRole("menuitem", { name: "Card" }).click();
 
-    // The middle of it is where the menu was opened, to a unit: what the game draws of a sprite is a little more than its size.
-    expect((await readPlaces(page)).slice(3)).toEqual(["B2 449 380", "C2 509 380"]);
+    // The middle of it is where the menu was opened.
+    await expectPlaces(page, ["B2", 449, 380], ["C2", 509, 380]);
 
     await openMenu(page);
     await menuField(page).fill("card");
