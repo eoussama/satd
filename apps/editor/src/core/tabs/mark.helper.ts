@@ -4,6 +4,7 @@ import type { TSaveTone } from "../enums/save-tone.enum.ts";
 import type { TTabMark } from "../enums/tab-mark.enum.ts";
 import type { ITab } from "../types/tab.type.ts";
 
+import { useProjectStore } from "../../state/project.state.ts";
 import { ESaveTone } from "../enums/save-tone.enum.ts";
 import { ETabMark } from "../enums/tab-mark.enum.ts";
 import { isFileBehind } from "../project/snapshot.helper.ts";
@@ -56,4 +57,15 @@ export function readTabMark(tab: ITab): TNullable<TTabMark> {
   const { away, failure, file, status } = work.project;
 
   return toTabMark(away, describeSaving(status, failure, file?.name ?? null, isFileBehind(work)).tone);
+}
+
+/**
+ * @description
+ * Check if the project of a tab that is not on is a prefab. Of one that was not read since the window opened the list of what the browser keeps says so.
+ *
+ * @param tab - The tab
+ * @returns True if it is, false otherwise
+ */
+export function isPrefabTab(tab: ITab): boolean {
+  return tab.work === null ? useProjectStore.getState().projects.some(({ id, isPrefab }) => id === tab.id && isPrefab === true) : tab.work.project.prefab !== null;
 }

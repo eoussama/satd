@@ -9,6 +9,7 @@ import { getGroupTitle } from "../group/name.helper.ts";
 import { formatSeverity } from "../issues/issue.helper.ts";
 import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
+import { findPrefab } from "../prefab/follow.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 
 
@@ -79,7 +80,7 @@ export function getGroupMark(marked: ReadonlySet<string>, ids: ReadonlyArray<str
 export function describeGroup(row: Pick<ILayerGroupRow, "group" | "here" | "textdraws">, { hidden, locked, severity }: { readonly hidden: TGroupMark; readonly locked: TGroupMark; readonly severity: TNullable<TSeverity> }): string {
   const say = (mark: TGroupMark, word: string): string => mark === "none" ? "" : mark === "all" ? word : `some ${word}`;
 
-  return [`${getGroupTitle(row.group)} ${getGroupPreview(row.textdraws.length, row.here)}`, "group", say(hidden, "hidden"), say(locked, "locked"), severity === null ? "" : formatSeverity(severity).toLowerCase()].filter(part => part !== "").join(", ");
+  return [`${getGroupTitle(row.group)} ${getGroupPreview(row.textdraws.length, row.here)}`, findPrefab(row.group.copy) === null ? "group" : "prefab", say(hidden, "hidden"), say(locked, "locked"), severity === null ? "" : formatSeverity(severity).toLowerCase()].filter(part => part !== "").join(", ");
 }
 
 /**

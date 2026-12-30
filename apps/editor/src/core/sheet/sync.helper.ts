@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { ISheetChange, ISheetDeclaration } from "@satd/dsl";
-import type { IDocument, ITextDraw } from "@satd/model";
+import type { IDocument, IGroup, ITextDraw } from "@satd/model";
 
 import type { ISelected } from "../types/selected.type.ts";
 import type { IReadSheet, ISheetReading, ISheetSaid, ISheetTyping, ISheetWritten } from "../types/sheet.type.ts";
@@ -10,6 +10,7 @@ import { wait } from "@eoussama/core";
 import { parseSheet, printSheet } from "@satd/dsl";
 import { ESeverity } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { SHEET_LIVE, SHEET_LONG, SHEET_MANY, SHEET_MISSES, SHEET_PAUSE, SHEET_REST, SHEET_SETTLE, SHEET_SLICE, SHEET_STEP } from "../consts/sheet.const.ts";
@@ -537,6 +538,23 @@ function findSelected(reading: ISheetReading, range: TNullable<Pick<ISheetTyping
 
 /**
  * @description
+ * Have what goes by another id since its name was typed over keep the id it had, as in a prefab, whose copies know what is in it by that.
+ * The text is written with the id beside the name then, which gives another one.
+ *
+ * @param document - The document the text says
+ * @param ids - The id each TextDraw and each group has there, by the one it had
+ * @returns The document with the ids there were, but for one that something else has by now
+ */
+function keepIds(document: IDocument, ids: Iterable<readonly [before: string, after: string]>): IDocument {
+  const taken = new Set([...document.textdraws, ...document.groups].map(({ id }) => id));
+  const kept = new Map([...ids].filter(([before, after]) => before !== after && !taken.has(before)).map(([before, after]) => [after, before]));
+  const settle = <T extends IGroup | ITextDraw>(member: T): T => ({ ...member, id: kept.get(member.id) ?? member.id, group: member.group === null ? null : kept.get(member.group) ?? member.group });
+
+  return kept.size === 0 ? document : { ...document, textdraws: document.textdraws.map(settle), groups: document.groups.map(settle) };
+}
+
+/**
+ * @description
  * Make the document what the text says, as a step of its history. The TextDraws of the rules the caret is in are selected with it, or the group
  * whose own line it is on, or else what is selected stays so, under the ids it has now. What is new starts shown and unlocked. What goes by another id
  * since its name was typed over keeps what the editor keeps beside it, and so does what comes back as it was when the text lost it.
@@ -576,6 +594,22 @@ function apply(said: ISheetSaid, reading: ISheetReading): void {
   forgetTraces(fresh);
   carryTraces(renamed);
   carryOpen(groups);
+  if (useProjectStore.getState().prefab !== null) {
+    const next = keepIds(document, [...renamed, ...groups]);
+
+    if (next !== document) {
+      // What the caret is in is found by the ids the text gives, and is selected by those there are.
+      const there = new Set([...next.textdraws, ...next.groups].map(({ id }) => id));
+      const back = new Map([...renamed, ...groups].map(([before, after]) => [after, before]));
+      const settle = (ids: ReadonlyArray<string>): Array<string> => ids.map(id => there.has(id) ? id : back.get(id) ?? id);
+
+      take({ reading, document }, reading);
+      change(SHEET_STEP, () => next, `sheet-${burst.count}`, settle(picked?.selection ?? selection), settle(picked?.selectedGroups ?? selectedGroups));
+
+      return;
+    }
+  }
+
   // A text can say what no document has, as that two rules are the same part of a copy: it is written then what the document has.
   take({ reading, document: isSaid(reading, document) ? document : { ...document, textdraws: reading.textdraws } }, reading);
 

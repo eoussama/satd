@@ -15,7 +15,7 @@ describe("the section of the properties that holds things together", () => {
     render(<TooltipProvider><GroupSection isOne={false} hasGroup={false} /></TooltipProvider>);
 
     expect(screen.getByRole("heading", { name: "Together" })).toBeDefined();
-    expect(screen.getAllByRole("button").map(button => button.textContent)).toEqual(["Group"]);
+    expect(screen.getAllByRole("button").map(button => button.textContent)).toEqual(["Group", "Make a prefab"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Group" }));
 
@@ -28,7 +28,7 @@ describe("the section of the properties that holds things together", () => {
     render(<TooltipProvider><GroupSection isOne hasGroup /></TooltipProvider>);
 
     expect(screen.getByRole("heading", { name: "Group" })).toBeDefined();
-    expect(screen.getAllByRole("button").map(button => button.textContent)).toEqual(["Ungroup"]);
+    expect(screen.getAllByRole("button").map(button => button.textContent)).toEqual(["Ungroup", "Make a prefab"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Ungroup" }));
 
@@ -41,6 +41,6 @@ describe("the section of the properties that holds things together", () => {
     act(() => selectUnits([toGroupUnit("Card"), toTextDrawUnit("b")]));
     render(<TooltipProvider><GroupSection isOne={false} hasGroup /></TooltipProvider>);
 
-    expect(screen.getAllByRole("button").map(button => button.textContent)).toEqual(["Group", "Ungroup"]);
+    expect(screen.getAllByRole("button").map(button => button.textContent)).toEqual(["Group", "Ungroup", "Make a prefab"]);
   });
 });
