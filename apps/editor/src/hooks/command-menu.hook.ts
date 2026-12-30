@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { KeyboardEvent } from "react";
 
 import type { IOpenTrial } from "../core/command-menu/trial.helper.ts";
-import type { IMenuItem, IMenuListing, IMenuPage } from "../core/types/menu.type.ts";
+import type { IMenuAhead, IMenuItem, IMenuListing, IMenuPage } from "../core/types/menu.type.ts";
 
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -188,9 +188,10 @@ function findActive(level: ILevel, listing: IMenuListing, items: ReadonlyArray<I
  * - What was done is told to whoever does not see it, and why something cannot be done.
  *
  * @param start - What is typed in the first level as the menu opens
+ * @param ahead - What was pressed after that before the menu was there, or nothing unless given
  * @returns The menu, for what renders it
  */
-export function useCommandMenu(start: string): ICommandMenuHook {
+export function useCommandMenu(start: string, ahead?: IMenuAhead): ICommandMenuHook {
   const [levels, setLevels] = useState<ReadonlyArray<ILevel>>(() => [openFirst(start)]);
   const [version, setVersion] = useState(0);
   const trialRef = useRef<TNullable<IOpenTrial>>(null);
@@ -353,6 +354,24 @@ export function useCommandMenu(start: string): ICommandMenuHook {
       back();
     }
   };
+
+  // What was pressed before the menu was there is done now, once: the rows first, and then the Enter.
+  const goOn = useEffectEvent(() => {
+    const { rows, isEntered } = ahead ?? { rows: 0, isEntered: false };
+    const { length } = items;
+    const next = rows === 0 || length === 0 ? active : (((active === -1 && rows < 0 ? length : active) + rows) % length + length) % length;
+
+    if (isEntered) {
+      choose(next);
+    }
+    else if (rows !== 0) {
+      point(next);
+    }
+  });
+
+  // Nothing of it is known while the menu renders for the first time, since choosing runs a command.
+  // eslint-disable-next-line react/set-state-in-effect
+  useEffect(() => goOn(), []);
 
   useEffect(() => subscribeToMenu(() => setVersion(count => count + 1)), []);
 
