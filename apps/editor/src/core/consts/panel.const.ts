@@ -1,35 +1,36 @@
+import type { THalf } from "../enums/half.enum.ts";
 import type { TPanel } from "../enums/panel.enum.ts";
-import type { IPanelInfo, IPanelWidths } from "../types/panel.type.ts";
+import type { IHalfInfo, IPanelInfo, IPanelWidths } from "../types/panel.type.ts";
 
 import { ECommand } from "../enums/command.enum.ts";
+import { EHalf } from "../enums/half.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
-import { ESide } from "../enums/side.enum.ts";
 
 
 
 /**
  * @description
- * How wide a panel is until the user resizes it, in CSS pixels
+ * How wide the side panel is until the user resizes it, in CSS pixels
  */
 export const PANEL_DEFAULT_WIDTH = 264;
 
 /**
  * @description
- * The narrowest a panel can be made, in CSS pixels
+ * The narrowest the side panel can be made, in CSS pixels
  */
 export const PANEL_MIN_WIDTH = 200;
 
 /**
  * @description
- * The widest a panel can be made, in CSS pixels
+ * The widest the side panel can be made, in CSS pixels
  */
 export const PANEL_MAX_WIDTH = 480;
 
 /**
  * @description
- * How wide a panel of a list or of fields can be
+ * How wide the side panel can be
  */
-export const PANEL_WIDTHS: IPanelWidths = { initial: PANEL_DEFAULT_WIDTH, min: PANEL_MIN_WIDTH, max: PANEL_MAX_WIDTH };
+export const SIDE_PANEL_WIDTHS: IPanelWidths = { initial: PANEL_DEFAULT_WIDTH, min: PANEL_MIN_WIDTH, max: PANEL_MAX_WIDTH };
 
 /**
  * @description
@@ -40,13 +41,33 @@ export const SHEET_PANEL_WIDTHS: IPanelWidths = { initial: 380, min: 280, max: 1
 
 /**
  * @description
- * How far an arrow key moves the edge of a panel, in CSS pixels
+ * How far an arrow key moves the edge of a panel, and the line between the halves of the side panel, in CSS pixels
  */
 export const PANEL_RESIZE_STEP = 16;
 
 /**
  * @description
- * How wide the toolbox is that stands between the layers and the stage, in CSS pixels
+ * The least height a half of the side panel has while it is open, in CSS pixels: its header, and room for a few fields,
+ * or for the search and three rows under it
+ */
+export const HALF_MIN_HEIGHT = 160;
+
+/**
+ * @description
+ * How little of the height has to be left to a half for it to collapse as the line between the two is dragged, in CSS pixels:
+ * about halfway between the least height it has and its header alone
+ */
+export const HALF_COLLAPSE_HEIGHT = 96;
+
+/**
+ * @description
+ * How much of the height the properties have until the user shares it otherwise: as much as the layers
+ */
+export const HALF_DEFAULT_SHARE = 0.5;
+
+/**
+ * @description
+ * How wide the toolbox is that stands at the left of the stage, in CSS pixels
  */
 export const TOOLBOX_WIDTH = 44;
 
@@ -59,7 +80,7 @@ export const STAGE_MIN_WIDTH = 320;
 
 /**
  * @description
- * The least width the panels leave between them, in CSS pixels: that of the stage, and of the toolbox beside it
+ * The least width the panels leave beside them, in CSS pixels: that of the stage, and of the toolbox at its left
  */
 export const MIDDLE_MIN_WIDTH = STAGE_MIN_WIDTH + TOOLBOX_WIDTH;
 
@@ -72,10 +93,18 @@ export const PANELS_BESIDE_WIDTH = 768;
 
 /**
  * @description
- * The panels of the editor: what each is called, where it stands and the command that toggles it
+ * The panels of the editor: what each is called, the command that toggles it and how wide it can be
  */
 export const PANELS: Readonly<Record<TPanel, IPanelInfo>> = {
-  [EPanel.LAYERS]: { title: "Layers", side: ESide.LEFT, command: ECommand.TOGGLE_LAYERS, widths: PANEL_WIDTHS },
-  [EPanel.SHEET]: { title: "Text", side: ESide.RIGHT, command: ECommand.TOGGLE_SHEET, widths: SHEET_PANEL_WIDTHS },
-  [EPanel.PROPERTIES]: { title: "Properties", side: ESide.RIGHT, command: ECommand.TOGGLE_PROPERTIES, widths: PANEL_WIDTHS },
+  [EPanel.SHEET]: { title: "Text", command: ECommand.TOGGLE_SHEET, widths: SHEET_PANEL_WIDTHS },
+  [EPanel.SIDE]: { title: "Side", command: ECommand.TOGGLE_SIDE, widths: SIDE_PANEL_WIDTHS },
+};
+
+/**
+ * @description
+ * The halves of the side panel, from the top: what each is called, and the command that collapses it and opens it again
+ */
+export const HALVES: Readonly<Record<THalf, IHalfInfo>> = {
+  [EHalf.PROPERTIES]: { title: "Properties", command: ECommand.TOGGLE_PROPERTIES },
+  [EHalf.LAYERS]: { title: "Layers", command: ECommand.TOGGLE_LAYERS },
 };

@@ -12,7 +12,7 @@ import Stage from "../stage/Stage.tsx";
 
 /**
  * @description
- * What lies between the panels: the toolbox, as tall as they are, and beside it the bar with the tabs of the open projects over the stage, which has the code at its right while that is open.
+ * What lies at the left of the side panel: the toolbox, as tall as that is, and beside it the bar with the tabs of the open projects over the stage, which has the code at its right while that is open.
  * What is under the bar is what the tab that is on shows, and is said to be. It is the same for every tab, which each project is put on as it is gone to.
  *
  * @returns The rendered area

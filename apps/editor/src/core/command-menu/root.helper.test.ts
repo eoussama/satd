@@ -140,8 +140,9 @@ describe("the first level of the command menu", () => {
       ["z order", "command:arrange.bring-forward"],
       ["box background", "property:box-color"],
       ["integers", "setting:canvas.round"],
-      ["left panel", "command:view.toggle-layers"],
-      ["right panel", "command:view.toggle-properties"],
+      ["right panel", "command:view.toggle-side"],
+      ["sidebar", "command:view.toggle-side"],
+      ["inspector", "command:view.toggle-properties"],
     ])("should have %s first while a TextDraw is selected", (text, id) => {
       fillDocument({ id: "Speedo", useBox: true }, { id: "Tacho" });
 

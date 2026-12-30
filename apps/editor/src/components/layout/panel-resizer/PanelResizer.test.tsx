@@ -18,69 +18,57 @@ describe("the panel resizer", () => {
   });
 
   it("should be a separator named after its panel, that takes the focus", () => {
-    render(<PanelResizer panel={EPanel.LAYERS} />);
+    render(<PanelResizer panel={EPanel.SIDE} />);
 
-    const edge = screen.getByRole("separator", { name: "Resize layers panel" });
+    const edge = screen.getByRole("separator", { name: "Resize side panel" });
 
     expect(edge.getAttribute("aria-orientation")).toBe("vertical");
     expect(edge.tabIndex).toBe(0);
   });
 
   it("should tell how wide its panel is, between the narrowest and the widest it can be", () => {
-    render(<PanelResizer panel={EPanel.PROPERTIES} />);
+    render(<PanelResizer panel={EPanel.SIDE} />);
 
-    const edge = screen.getByRole("separator", { name: "Resize properties panel" });
+    const edge = screen.getByRole("separator", { name: "Resize side panel" });
 
     expect(edge.getAttribute("aria-valuenow")).toBe(String(PANEL_DEFAULT_WIDTH));
     expect(edge.getAttribute("aria-valuemin")).toBe(String(PANEL_MIN_WIDTH));
     expect(edge.getAttribute("aria-valuemax")).toBe(String(PANEL_MAX_WIDTH));
 
-    act(() => useSettingsStore.getState().resizePanel(EPanel.PROPERTIES, 320));
+    act(() => useSettingsStore.getState().resizePanel(EPanel.SIDE, 320));
 
     expect(edge.getAttribute("aria-valuenow")).toBe("320");
   });
 
-  it("should lie over the edge of its panel that is toward the stage", () => {
-    render(
-      <>
-        <PanelResizer panel={EPanel.LAYERS} />
-        <PanelResizer panel={EPanel.PROPERTIES} />
-      </>,
-    );
-
-    expect(screen.getByRole("separator", { name: "Resize layers panel" }).className).toContain("-right-1");
-    expect(screen.getByRole("separator", { name: "Resize properties panel" }).className).toContain("-left-1");
-  });
-
   it("should resize its panel as it is dragged, and show that it is being dragged", () => {
-    render(<PanelResizer panel={EPanel.LAYERS} />);
+    render(<PanelResizer panel={EPanel.SIDE} />);
 
     const edge = screen.getByRole("separator");
 
     expect(edge.hasAttribute("data-dragging")).toBe(false);
 
-    fireEvent.pointerDown(edge, { button: 0, pointerId: 1, clientX: 248 });
-    fireEvent.pointerMove(edge, { pointerId: 1, clientX: 320 });
+    fireEvent.pointerDown(edge, { button: 0, pointerId: 1, clientX: 1672 });
+    fireEvent.pointerMove(edge, { pointerId: 1, clientX: 1600 });
 
     expect(edge.hasAttribute("data-dragging")).toBe(true);
-    expect(useSettingsStore.getState().settings.panels.layers.width).toBe(PANEL_DEFAULT_WIDTH + 72);
+    expect(useSettingsStore.getState().settings.panels.side.width).toBe(PANEL_DEFAULT_WIDTH + 72);
     expect(edge.getAttribute("aria-valuenow")).toBe(String(PANEL_DEFAULT_WIDTH + 72));
 
-    fireEvent.pointerUp(edge, { pointerId: 1, clientX: 320 });
+    fireEvent.pointerUp(edge, { pointerId: 1, clientX: 1600 });
 
     expect(edge.hasAttribute("data-dragging")).toBe(false);
   });
 
   it("should resize its panel with the arrow keys", () => {
-    render(<PanelResizer panel={EPanel.LAYERS} />);
+    render(<PanelResizer panel={EPanel.SIDE} />);
 
-    fireEvent.keyDown(screen.getByRole("separator"), { key: "ArrowRight" });
+    fireEvent.keyDown(screen.getByRole("separator"), { key: "ArrowLeft" });
 
-    expect(useSettingsStore.getState().settings.panels.layers.width).toBe(PANEL_DEFAULT_WIDTH + PANEL_RESIZE_STEP);
+    expect(useSettingsStore.getState().settings.panels.side.width).toBe(PANEL_DEFAULT_WIDTH + PANEL_RESIZE_STEP);
   });
 
   it("should say in a tooltip how it is used, when it takes the focus", async () => {
-    render(<PanelResizer panel={EPanel.LAYERS} />);
+    render(<PanelResizer panel={EPanel.SIDE} />);
 
     expect(screen.queryByText("Arrow keys resize it too, and Enter resets")).toBeNull();
 
@@ -90,11 +78,11 @@ describe("the panel resizer", () => {
   });
 
   it("should give its panel its default width back on a double click", () => {
-    useSettingsStore.getState().resizePanel(EPanel.LAYERS, 400);
-    render(<PanelResizer panel={EPanel.LAYERS} />);
+    useSettingsStore.getState().resizePanel(EPanel.SIDE, 400);
+    render(<PanelResizer panel={EPanel.SIDE} />);
 
     fireEvent.doubleClick(screen.getByRole("separator"));
 
-    expect(useSettingsStore.getState().settings.panels.layers.width).toBe(PANEL_DEFAULT_WIDTH);
+    expect(useSettingsStore.getState().settings.panels.side.width).toBe(PANEL_DEFAULT_WIDTH);
   });
 });

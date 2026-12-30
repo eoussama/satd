@@ -1,14 +1,14 @@
 import type { TOverrides } from "@satd/keymap";
 
 import type { TPanel } from "../core/enums/panel.enum.ts";
-import type { ICanvasSettings, IEditorSettings, IHudSettings, ISettings } from "../core/types/settings.type.ts";
+import type { ICanvasSettings, IEditorSettings, IHalvesSettings, IHudSettings, ISettings } from "../core/types/settings.type.ts";
 import type { ISettingsState } from "../core/types/state/settings-state.type.ts";
 import type { IViewOptions } from "../core/types/view.type.ts";
 
 import { create } from "zustand";
 import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
 import { isOnlyShown, putShownBack } from "../core/project/shown.helper.ts";
-import { changeCanvas, changeEditor, changeHud, changeShortcuts, keepViewOptions, readSettings, resizePanel, togglePanel, toSettingsRecord } from "../core/settings/settings.helper.ts";
+import { changeCanvas, changeEditor, changeHalves, changeHud, changeShortcuts, keepViewOptions, readSettings, resizePanel, togglePanel, toSettingsRecord } from "../core/settings/settings.helper.ts";
 import { readStorage, writeStorage } from "../core/storage/storage.helper.ts";
 
 
@@ -75,6 +75,16 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      */
     togglePanel(panel: TPanel): void {
       apply(settings => togglePanel(settings, panel));
+    },
+
+    /**
+     * @description
+     * Change how the halves of the side panel share it
+     *
+     * @param change - What of it changes
+     */
+    setHalves(change: Partial<IHalvesSettings>): void {
+      apply(settings => changeHalves(settings, change));
     },
 
     /**

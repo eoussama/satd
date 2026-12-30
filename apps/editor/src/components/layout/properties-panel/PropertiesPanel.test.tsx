@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { addTextDraw } from "../../../core/document/document.helper.ts";
-import { EPanel } from "../../../core/enums/panel.enum.ts";
+import { EHalf } from "../../../core/enums/half.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -23,7 +23,7 @@ function panel(): void {
   render(<TooltipProvider><PropertiesPanel /></TooltipProvider>);
 }
 
-describe("the properties panel", () => {
+describe("the properties of the side panel", () => {
   it("should be the panel named Properties", () => {
     panel();
 
@@ -125,11 +125,21 @@ describe("the properties panel", () => {
     expect(document.activeElement).toBe(field);
   });
 
-  it("should collapse as any panel does", () => {
+  it("should still say in its header what is selected once it is collapsed, and nothing else", () => {
     panel();
 
-    act(() => useSettingsStore.getState().togglePanel(EPanel.PROPERTIES));
+    act(() => useSettingsStore.getState().setHalves({ collapsed: EHalf.PROPERTIES }));
 
-    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.getByText("Nothing selected")).toBeDefined();
+    expect(screen.queryByRole("region")).toBeNull();
+
+    act(() => useDocumentStore.getState().select(["a"]));
+
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("a");
+
+    act(() => useDocumentStore.getState().select(["a", "b"]));
+
+    expect(screen.getByText("2 selected")).toBeDefined();
+    expect(screen.queryByRole("region")).toBeNull();
   });
 });

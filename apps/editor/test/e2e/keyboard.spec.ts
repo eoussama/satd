@@ -119,7 +119,7 @@ test.describe("the editor without a mouse", () => {
 
     const stops = await walk(page);
     const names = stops.map(stop => stop.name);
-    const places = [/^button File/, /^tab Layers/, /^tree Layers/, /^separator Resize layers/, /^button Select/, /^tab Untitled/, /^button Code/, /^application Canvas/, /^input Name/, /^spinbutton Position X/, /^separator Resize properties/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
+    const places = [/^button File/, /^button Select/, /^tab Untitled/, /^button Code/, /^application Canvas/, /^input Name/, /^button Toggle properties/, /^spinbutton Position X/, /^separator Resize side/, /^separator Resize properties and layers/, /^tab Layers/, /^button Toggle layers/, /^tree Layers/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
 
     expect(stops.length).toBeGreaterThan(30);
     expect(places).not.toContain(-1);
@@ -158,9 +158,11 @@ test.describe("the editor without a mouse", () => {
     await page.setViewportSize({ width: 1024, height: 480 });
     await setTextDraws(page, Array.from({ length: 24 }, (_, index) => ({ name: `Icon${index}`, font: EFont.SPRITE, text: "hud:radardisc", textSize: { x: 40, y: 30 } })));
     await press(page, "n");
-    await page.getByRole("searchbox", { name: "Find a layer" }).focus();
+    await page.getByRole("textbox", { name: "Name", exact: true }).focus();
 
     const stops = await walk(page, 50);
+
+    expect(stops.map(stop => stop.name)).toContainEqual(expect.stringMatching(/^tree Layers/));
 
     expect(stops.map(stop => stop.name)).toContainEqual(expect.stringMatching(/^spinbutton Position X/));
     expect(stops.filter(stop => stop.name.startsWith("div")).map(stop => stop.name)).toEqual([]);
@@ -208,9 +210,9 @@ test.describe("the editor without a mouse", () => {
     expect(names).toEqual([
       expect.stringMatching(/^textbox Text of the document/),
       expect.stringMatching(/^textarea Text$/),
+      expect.stringMatching(/^tree Layers/),
       expect.stringMatching(/^button No issues/),
       expect.stringMatching(/^button File/),
-      expect.stringMatching(/^tree Layers/),
       expect.stringMatching(/^button Select/),
       expect.stringMatching(/^tab Untitled/),
       expect.stringMatching(/^application Canvas/),
@@ -241,9 +243,9 @@ test.describe("the editor without a mouse", () => {
       await renameDocument(page, name);
     }
 
-    // The bar over the canvas is a part of the editor, before the toolbox and the canvas, and starts at the tab that is on.
+    // The bar over the canvas is a part of the editor, between the toolbox and the canvas, and starts at the tab that is on.
     await page.getByRole("application", { name: "Canvas" }).focus();
-    await press(page, "Shift+F6", "Shift+F6");
+    await press(page, "Shift+F6");
     await expect(tab(page, "Third")).toBeFocused();
     expect((await readStop(page))?.isFramed).toBe(true);
 
@@ -296,9 +298,9 @@ test.describe("the editor without a mouse", () => {
 
   test("picks layers apart, and has the menu of what is picked under the row", async ({ page }) => {
     // The menu is as long as a low window is high, and is moved up there to show whole.
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 1280, height: 1500 });
     await setTextDraws(page, ICONS);
-    await press(page, "n", "Shift+F6", "Shift+F6", "Shift+F6");
+    await press(page, "n", "F6", "F6");
     await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
     expect(await readSelection(page)).toEqual(["C"]);
 
@@ -397,7 +399,7 @@ test.describe("the editor without a mouse", () => {
 
   test("gives the focus to the canvas as the last of the layers is deleted from their list", async ({ page }) => {
     await setTextDraws(page, ICONS);
-    await press(page, "n", "Shift+F6", "Shift+F6", "Shift+F6", "ControlOrMeta+a", "Delete");
+    await press(page, "n", "F6", "F6", "ControlOrMeta+a", "Delete");
     await expect(page.getByText("No TextDraws yet")).toBeVisible();
     await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
   });

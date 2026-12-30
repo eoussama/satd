@@ -2,13 +2,13 @@ import type { ICommand } from "../types/command.type.ts";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
-import { useSettingsStore } from "../../state/settings.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { EPanel } from "../enums/panel.enum.ts";
+import { EHalf } from "../enums/half.enum.ts";
 import { getSelectedUnits } from "../group/unit.helper.ts";
 import { openAroundSelection } from "../layers/fold.helper.ts";
 import { findRowKey } from "../layers/rows.helper.ts";
+import { showHalf } from "../panel/half.helper.ts";
 
 
 
@@ -28,11 +28,8 @@ export const renameCommand: ICommand = {
   isAvailable: () => getSelectedUnits().length === 1,
   run: () => {
     const [unit] = getSelectedUnits();
-    const { settings, togglePanel } = useSettingsStore.getState();
 
-    if (settings.panels[EPanel.LAYERS].collapsed) {
-      togglePanel(EPanel.LAYERS);
-    }
+    showHalf(EHalf.LAYERS);
 
     if (unit !== undefined) {
       openAroundSelection();

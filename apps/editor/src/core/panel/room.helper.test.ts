@@ -52,64 +52,70 @@ describe("the room there is for the text", () => {
     vi.unstubAllGlobals();
   });
 
-  it("should be beside the other panels in a window that has it", () => {
+  it("should be beside the side panel in a window that has it", () => {
     toggle(EPanel.SHEET);
 
-    expect(open()).toEqual(["layers", "sheet", "properties"]);
-  });
+    expect(open()).toEqual(["sheet", "side"]);
 
-  it("should be the place of the layers in a narrow window, which come back as it closes", () => {
     resize(1024);
-    toggle(EPanel.SHEET);
 
-    expect(open()).toEqual(["sheet", "properties"]);
-
-    toggle(EPanel.SHEET);
-
-    expect(open()).toEqual(["layers", "properties"]);
+    expect(open()).toEqual(["sheet", "side"]);
   });
 
-  it("should be the place of the properties too in a window that is narrower still", () => {
+  it("should be the place of the side panel in a narrow window, which comes back as the text closes", () => {
     resize(800);
     toggle(EPanel.SHEET);
 
     expect(open()).toEqual(["sheet"]);
+
+    toggle(EPanel.SHEET);
+
+    expect(open()).toEqual(["side"]);
   });
 
-  it("should be given to the panel that is opened last where there is none for both", () => {
-    resize(1024);
+  it("should be given to the side panel where that is opened last", () => {
+    resize(800);
     toggle(EPanel.SHEET);
-    toggle(EPanel.LAYERS);
+    toggle(EPanel.SIDE);
 
-    expect(open()).toEqual(["layers", "properties"]);
+    expect(open()).toEqual(["side"]);
+
+    toggle(EPanel.SIDE);
+
+    expect(open()).toEqual([]);
   });
 
   it("should be made as the window gets narrower, and given back as it gets wider", () => {
     toggle(EPanel.SHEET);
-    resize(1024);
+    resize(800);
 
-    expect(open()).toEqual(["sheet", "properties"]);
+    expect(open()).toEqual(["sheet"]);
 
     resize(1440);
 
-    expect(open()).toEqual(["layers", "sheet", "properties"]);
+    expect(open()).toEqual(["sheet", "side"]);
   });
 
-  it("should leave a panel closed that the user closed", () => {
-    toggle(EPanel.LAYERS);
-    resize(1024);
+  it("should leave the side panel closed where the user closed it", () => {
+    toggle(EPanel.SIDE);
+    resize(800);
     toggle(EPanel.SHEET);
     toggle(EPanel.SHEET);
 
-    expect(open()).toEqual(["properties"]);
+    expect(open()).toEqual([]);
+
+    toggle(EPanel.SHEET);
+    resize(1440);
+
+    expect(open()).toEqual(["sheet"]);
   });
 
   it("should be made for a text that was left open in a wider window", () => {
     toggle(EPanel.SHEET);
     stop();
-    vi.stubGlobal("innerWidth", 1024);
+    vi.stubGlobal("innerWidth", 800);
     stop = watchRoom();
 
-    expect(open()).toEqual(["sheet", "properties"]);
+    expect(open()).toEqual(["sheet"]);
   });
 });

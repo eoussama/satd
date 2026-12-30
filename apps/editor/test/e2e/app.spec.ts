@@ -15,7 +15,7 @@ test.describe("the editor", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("SATD");
   });
 
-  test("opens with its frame: the top bar, both panels around the stage and its toolbox, and the status bar", async ({ page }) => {
+  test("opens with its frame: the top bar, the toolbox, the stage, the properties over the layers at the right, and the status bar", async ({ page }) => {
     const layers = page.getByRole("complementary", { name: "Layers" });
     const properties = page.getByRole("complementary", { name: "Properties" });
     const stage = page.getByRole("main");
@@ -27,15 +27,16 @@ test.describe("the editor", () => {
     await expect(page.getByRole("status")).toHaveText("0 TextDraws");
     await expect(page.getByText(/^v\d+\.\d+\.\d+$/)).toBeVisible();
 
-    const [left, middle, right] = await Promise.all([layers.boundingBox(), stage.boundingBox(), properties.boundingBox()]);
+    const [middle, upper, lower] = await Promise.all([stage.boundingBox(), properties.boundingBox(), layers.boundingBox()]);
 
-    expect(left!.x).toBe(0);
-    expect(left!.width).toBe(264);
-    // The toolbox stands between them.
-    expect(middle!.x).toBe(264 + 44);
-    expect(right!.x).toBe(middle!.x + middle!.width);
-    expect(right!.width).toBe(264);
-    expect(right!.x + right!.width).toBe(page.viewportSize()!.width);
+    // The toolbox is all there is at the left. The side panel has a line at its edge, a pixel wide.
+    expect(middle!.x).toBe(44);
+    expect(upper!.x).toBe(middle!.x + middle!.width + 1);
+    expect(upper!.x + upper!.width).toBe(page.viewportSize()!.width);
+    expect(upper!.width).toBe(263);
+    expect([lower!.x, lower!.width]).toEqual([upper!.x, upper!.width]);
+    expect(lower!.y).toBe(upper!.y + upper!.height);
+    expect(Math.abs(lower!.height - upper!.height)).toBeLessThanOrEqual(1);
   });
 
   test("opens with an empty document that has a name, and nothing to undo", async ({ page }) => {
@@ -68,7 +69,7 @@ test.describe("the editor", () => {
       return { left, right };
     }));
 
-    expect(boxes).toHaveLength(11);
+    expect(boxes).toHaveLength(10);
 
     for (const [index, box] of boxes.entries()) {
       expect(box.left).toBeGreaterThanOrEqual(index === 0 ? 0 : boxes[index - 1]!.right);
@@ -84,15 +85,15 @@ test.describe("the editor", () => {
 
     await expect(page.getByText(/^Undo(Ctrl\+Z|⌘Z)$/)).toBeVisible();
 
-    await page.getByRole("button", { name: "Toggle layers panel" }).hover();
+    await page.getByRole("button", { name: "Toggle side panel" }).hover();
 
-    await expect(page.getByText(/^Toggle layers panel(Ctrl\+Shift\+1|⇧⌘1)$/)).toBeVisible();
+    await expect(page.getByText(/^Toggle side panel(Ctrl\+B|⌘B)$/)).toBeVisible();
   });
 
   test("reaches every control of the top bar with the keyboard, in order", async ({ page }) => {
     const banner = page.getByRole("banner");
 
-    for (const name of ["File", "Edit", "View", "Toggle layers panel", "Undo", "Redo", "Search or do anything", "Toggle properties panel", "Preview", "Export", "Settings"]) {
+    for (const name of ["File", "Edit", "View", "Undo", "Redo", "Search or do anything", "Toggle side panel", "Preview", "Export", "Settings"]) {
       await page.keyboard.press("Tab");
       await expect(banner.getByRole("button", { name, exact: true })).toBeFocused();
     }
