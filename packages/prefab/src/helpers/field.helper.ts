@@ -33,8 +33,12 @@ function isPreviewField(field: TOwnField): field is TPreviewField {
  * @returns True if they are, false otherwise
  */
 export function isSameValue(first: unknown, second: unknown): boolean {
+  if (first === second) {
+    return true;
+  }
+
   if (typeof first === "number" && typeof second === "number") {
-    return first === second || Math.abs(first - second) < PLACE_NOISE;
+    return Math.abs(first - second) < PLACE_NOISE;
   }
 
   if ((isObject(first) && isObject(second)) || (Array.isArray(first) && Array.isArray(second))) {
@@ -43,7 +47,7 @@ export function isSameValue(first: unknown, second: unknown): boolean {
     return values.length === others.length && values.every((value, index) => isSameValue(value, others[index]));
   }
 
-  return first === second;
+  return false;
 }
 
 /**
