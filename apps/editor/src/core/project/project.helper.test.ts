@@ -10,7 +10,7 @@ import { CAMERA_REACH } from "../consts/project.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { getGuides, withGuides } from "../guide/keep.helper.ts";
-import { createProject, parseProject, serializeProject } from "./project.helper.ts";
+import { createProject, parseProject, readProjectValue, serializeProject } from "./project.helper.ts";
 
 
 
@@ -250,6 +250,28 @@ describe("a project", () => {
       expect(parseProject(write(CAMERA_REACH + 1, 0))[1]?.editor.camera).toBeNull();
       expect(parseProject(write(0, -CAMERA_REACH - 1))[1]?.editor.camera).toBeNull();
       expect(parseProject(write(1e300, -1e300))[1]?.editor.camera).toBeNull();
+    });
+  });
+
+  describe("one that is a prefab", () => {
+    const prefab = { version: 2000, shaped: 1000, origin: { x: 10, y: 20.5 } };
+
+    it("should say what its copies follow it by, which one that is none says nothing of", () => {
+      const project = createProject(createDocument({ name: "Button" }), { prefab });
+
+      expect(parseProject(serializeProject(project))[1]?.editor.prefab).toEqual(prefab);
+      expect(createProject(createDocument({ name: "Button" })).editor).not.toHaveProperty("prefab");
+      expect(serializeProject(createProject(createDocument({ name: "Button" })))).not.toContain("prefab");
+    });
+
+    it("should be a project like any other where what it says of that is none", () => {
+      for (const odd of [4, {}, { ...prefab, version: "2000" }, { ...prefab, version: 1e300 }, { ...prefab, version: 20.5 }, { ...prefab, origin: 4 }, { ...prefab, origin: { x: null, y: 1 } }]) {
+        const [, project] = readProjectValue({ version: 1, document: createDocument({ name: "Button" }), editor: { prefab: odd } });
+
+        expect(project?.editor).not.toHaveProperty("prefab");
+      }
+
+      expect(readProjectValue({ version: 1, document: createDocument({ name: "Button" }), editor: { prefab: { ...prefab, shaped: 9000 } } })[1]?.editor.prefab?.shaped).toBe(2000);
     });
   });
 });

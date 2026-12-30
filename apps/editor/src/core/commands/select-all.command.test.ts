@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { editNest } from "../../test/groups.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { getSelectedUnits, selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { selectAllCommand } from "./select-all.command.ts";
 
 
@@ -77,6 +79,39 @@ describe("the select all command", () => {
     selectAllCommand.run();
 
     expect(useDocumentStore.getState().selection).toEqual(["buy1", "price", "buy2"]);
+  });
+
+  it("should select what is beside what is selected in a group, and everything with the next press", () => {
+    editNest("a", { Card: ["b", { Buttons: ["c", "d"] }, "e"] });
+    useDocumentStore.getState().setLocked(["e"], true);
+    selectUnits([toTextDrawUnit("b")]);
+    selectAllCommand.run();
+
+    expect(getSelectedUnits()).toEqual([toTextDrawUnit("b"), toGroupUnit("Buttons")]);
+    expect(selectAllCommand.isAvailable()).toBe(true);
+
+    selectAllCommand.run();
+
+    expect(getSelectedUnits()).toEqual([toTextDrawUnit("a"), toGroupUnit("Card")]);
+    expect(selectAllCommand.isAvailable()).toBe(false);
+  });
+
+  it("should select what is beside each in its group where several groups were gone into, and everything where something is in none", () => {
+    editNest("a", { Card: ["b", "c"] }, { Icon: ["d", { Star: ["e", "f"] }] });
+    selectUnits([toTextDrawUnit("c"), toTextDrawUnit("e")]);
+    selectAllCommand.run();
+
+    expect(getSelectedUnits()).toEqual([toTextDrawUnit("b"), toTextDrawUnit("c"), toTextDrawUnit("e"), toTextDrawUnit("f")]);
+
+    selectUnits([toTextDrawUnit("d"), toTextDrawUnit("e")]);
+    selectAllCommand.run();
+
+    expect(getSelectedUnits()).toEqual([toTextDrawUnit("d"), toGroupUnit("Star")]);
+
+    selectUnits([toTextDrawUnit("d"), toTextDrawUnit("a")]);
+    selectAllCommand.run();
+
+    expect(getSelectedUnits()).toEqual([toTextDrawUnit("a"), toGroupUnit("Card"), toGroupUnit("Icon")]);
   });
 
   it("should record no step", () => {

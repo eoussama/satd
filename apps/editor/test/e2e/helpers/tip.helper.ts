@@ -70,15 +70,15 @@ export interface ITipCheck {
  * Read the first shortcut of every command, as the settings show it
  *
  * @param page - The page the editor is on
- * @returns The shortcut of each, by the id of the command and by its title, without those that have none
+ * @returns The shortcut of each, by the id of the command, without those that have none
  */
 async function readShortcuts(page: Page): Promise<ReadonlyMap<string, string>> {
   await openSettings(page, "Shortcuts");
 
   const pairs = await page.evaluate<Array<[string, string]>>(`[...document.querySelectorAll("[role=dialog] li[data-command]")].flatMap((row) => {
-    const [, label, title] = /^Change (.+), a shortcut of (.+)$/.exec(row.querySelector("button[aria-label^='Change ']")?.getAttribute("aria-label") ?? "") ?? [];
+    const label = /^Change (.+), a shortcut of /.exec(row.querySelector("button[aria-label^='Change ']")?.getAttribute("aria-label") ?? "")?.[1];
 
-    return label === undefined ? [] : [[row.dataset.command, label], [title, label]];
+    return label === undefined ? [] : [[row.dataset.command, label]];
   })`);
 
   await closeSettings(page);
@@ -179,8 +179,7 @@ export async function checkTips(page: Page): Promise<ITipCheck> {
         const text = isShown ? await tip.first().textContent() ?? "" : "";
 
         expect.soft(text.trim(), `${label}: it shows no word and has no tooltip`).not.toBe("");
-        // A button that has the name of a command and does not say that it runs it is held to the shortcut as well.
-        expect.soft(text, `${label}: its tooltip leaves its shortcut out`).toContain(shortcuts.get(command) ?? shortcuts.get(name) ?? "");
+        expect.soft(text, `${label}: its tooltip leaves its shortcut out`).toContain(shortcuts.get(command) ?? "");
       }
 
       await page.mouse.move(0, 0);

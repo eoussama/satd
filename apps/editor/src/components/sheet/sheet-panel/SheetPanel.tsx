@@ -3,8 +3,7 @@ import type { JSX } from "react";
 import type { TSheetTab } from "../../../core/enums/sheet-tab.enum.ts";
 
 import { Copy, Download, MessageSquareText, X } from "lucide-react";
-import { useEffect, useId } from "react";
-import { readyCopies } from "../../../core/clipboard/ready.helper.ts";
+import { useId } from "react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
 import { ESheetTab } from "../../../core/enums/sheet-tab.enum.ts";
@@ -33,9 +32,6 @@ function SheetPanel(): JSX.Element {
   const tab = useSettingsStore(state => state.settings.editor.sheetTab);
   const id = useId();
   const [copies, saves] = tab === ESheetTab.PAWN ? [ECommand.COPY_AS_PAWN, ECommand.DOWNLOAD_AS_PAWN] : [ECommand.COPY_AS_TEXT, ECommand.SAVE_AS_TEXT];
-
-  // What its header offers to copy is there by the time it is clicked.
-  useEffect(readyCopies, []);
 
   return (
     <Panel

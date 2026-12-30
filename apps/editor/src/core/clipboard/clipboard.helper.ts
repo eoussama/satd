@@ -1,14 +1,14 @@
 import type { TNullable, TResult } from "@eoussama/core";
 import type { IShortcut } from "@satd/keymap";
-import type { IDocument, ITextDraw } from "@satd/model";
+import type { IDocument } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
 import type { IExportSettings } from "../types/export.type.ts";
 
 import { isObject, tryCatch } from "@eoussama/core";
 import { formatShortcut } from "@satd/keymap";
-import { createDocument, listGroupsAround } from "@satd/model";
-import { getBounds, roundToStep } from "@satd/snap";
+import { createDocument, getMemberDepth, listGroupsAround, toMembers } from "@satd/model";
+import { shiftCopies, trackCopies } from "@satd/prefab";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -22,16 +22,17 @@ import { findFreeOffset } from "../document/place.helper.ts";
 import { copyTraces } from "../document/trace.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { parseJson } from "../file/json.helper.ts";
+import { readEntered } from "../group/entered.helper.ts";
 import { openScriptText } from "../import/source.helper.ts";
-import { readScreenLayout } from "../layout/screen.helper.ts";
+import { centerOn } from "../move/center.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
+import { isPrefabText } from "../prefab/file.helper.ts";
+import { importPrefabText } from "../prefab/import.helper.ts";
 import { createProject, readDocumentValue, readProjectValue, serializeProject } from "../project/project.helper.ts";
 import { takeSheetText } from "../sheet/open.helper.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
-import { readStep } from "../tool/subject.helper.ts";
 import { getPlatform } from "../utils/platform.ts";
-import { worldToCanvas, worldToCanvasRect } from "../view/units.helper.ts";
+import { worldToCanvas } from "../view/units.helper.ts";
 
 
 
@@ -141,11 +142,12 @@ export async function copySelection(ids: ReadonlyArray<string> = useDocumentStor
   const whole = new Set(selectedGroups);
 
   // What is in a group that is not copied is in none, and a group with nothing of it left is none.
-  const document = createDocument({
+  // What stays of a copy of a prefab, as what is locked does when it is cut, was taken out of the one that is pasted.
+  const document = trackCopies(history.present.state, createDocument({
     name,
     textdraws: textdraws.filter(textdraw => selected.has(textdraw.id)),
     groups: whole.size === 0 ? [] : groups.filter(({ id }) => listGroupsAround({ groups }, id).some(around => whole.has(around))),
-  });
+  }));
   const text = serializeProject(createProject(document, { screen: useViewStore.getState().screen }));
 
   copied = { text, project: useProjectStore.getState().id, read: useExportStore.getState().settings.read };
@@ -193,34 +195,8 @@ export function readPastePlace(): TNullable<IPoint> {
 
 /**
  * @description
- * Tell how far to move some TextDraws for the middle of what the game draws of them to be at a place.
- * The first of them lands on a round position while positions are rounded, and the others keep their distance from it.
- *
- * @param textdraws - The TextDraws, at least one
- * @param place - The place, in canvas units
- * @returns How far to move them, in canvas units
- */
-function toPlace(textdraws: ReadonlyArray<ITextDraw>, place: IPoint): IPoint {
-  const layout = readScreenLayout();
-  const bounds = getBounds(textdraws.map(textdraw => getTextDrawBounds(textdraw, layout)));
-  const [first] = textdraws;
-  const step = readStep() ?? 0;
-
-  if (bounds === null || first === undefined) {
-    return { x: 0, y: 0 };
-  }
-
-  const { x, y, width, height } = worldToCanvasRect(bounds, layout.screen);
-
-  return {
-    x: roundToStep(first.position.x + place.x - x - width / 2, step) - first.position.x,
-    y: roundToStep(first.position.y + place.y - y - height / 2, step) - first.position.y,
-  };
-}
-
-/**
- * @description
- * Add what was on the clipboard to the document, as one step, and select it. It goes over everything else, in no group but those that come with it.
+ * Add what was on the clipboard to the document, as one step, and select it. It goes over everything else, or into the group that was gone into,
+ * over what is in there.
  *
  * @param content - The TextDraws, at least one, and their groups
  * @param text - The text they were read from
@@ -230,10 +206,10 @@ function insertPasted(content: TContent, text: string, place: TNullable<IPoint>)
   const { groups, textdraws } = content;
   const { history, change } = useDocumentStore.getState();
   const document = history.present.state;
-  const offset = place === null ? { x: 0, y: 0 } : toPlace(textdraws, place);
+  const offset = place === null ? { x: 0, y: 0 } : centerOn(textdraws, place);
   const moved = textdraws.map(textdraw => shiftTextDraw(textdraw, offset));
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
-  const [next, ids, pasted] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), groups);
+  const [next, ids, pasted] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), shiftCopies(groups, { x: offset.x + free.x, y: offset.y + free.y }), readEntered(getMemberDepth(toMembers(content))));
   const made = new Map(next.textdraws.map(textdraw => [textdraw.id, textdraw]));
   const isOwn = copied !== null && copied.text === text && copied.project === useProjectStore.getState().id;
 
@@ -279,13 +255,20 @@ async function pasteWritten(text: string): Promise<void> {
  * Either way they are moved on a little for as long as one of them would lie right on a TextDraw that is there.
  * What was copied last in this tab is pasted in place of the text when the clipboard does not have it.
  * Pasted in the project they were copied from, they have what their code computed as far as it is still true of them.
- * What was written, as Pawn code or as the text of a document, is taken for what it is.
+ * What was written, as Pawn code or as the text of a document, is taken for what it is, and prefabs that were copied as text go among those of this browser.
  *
  * @param clipboard - The text the clipboard holds
  * @param place - The place, in canvas units, or null for where they were copied
  */
 export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
   const text = isWritten ? clipboard : copied?.text ?? clipboard;
+
+  if (isPrefabText(text)) {
+    void importPrefabText(text, "the clipboard");
+
+    return;
+  }
+
   const [error, content] = readTextDraws(text);
 
   if (error !== null) {

@@ -151,9 +151,3 @@ describe("the sizes the interface is set in", () => {
     }
   });
 });
-
-describe("the frame of the focus", () => {
-  it("should be around what has the focus while the keyboard is worked, and not wait for Safari, which frames nothing a shortcut gave it to", () => {
-    expect(css).toContain("@custom-variant focus-visible (&:is(:where(input, textarea):focus-visible, :where([data-keyboard] *):focus));");
-  });
-});

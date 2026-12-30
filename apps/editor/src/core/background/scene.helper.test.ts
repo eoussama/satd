@@ -1,7 +1,5 @@
-import type { IScene } from "../types/scene.type.ts";
-
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TEST_SCENES } from "../../test/scenes.ts";
+
 import { SCENES } from "../consts/scene.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { findScene, getCover, getSceneThumbnail, getShownScene, readScene, withPicture } from "./scene.helper.ts";
@@ -12,7 +10,7 @@ import { findScene, getCover, getSceneThumbnail, getShownScene, readScene, withP
  * @description
  * The picture of the desert
  */
-const [DESERT] = TEST_SCENES as readonly [IScene];
+const DESERT = findScene("desert")!;
 
 describe("the pictures of San Andreas", () => {
   afterEach(() => vi.unstubAllGlobals());

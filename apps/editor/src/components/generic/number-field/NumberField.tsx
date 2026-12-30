@@ -13,7 +13,6 @@ import { clampNumber, formatNumber, getStepScale, parseNumber } from "../../../c
 import { countNotches, toStepPixels } from "../../../core/stage/wheel.helper.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
-import { isMainPress } from "../../../core/utils/press.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import FieldProblem from "../field-problem/FieldProblem.tsx";
 
@@ -347,7 +346,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
    * @param event - The pointer going down
    */
   const onPointerDown = (event: PointerEvent<HTMLLabelElement>): void => {
-    if (isMainPress(event)) {
+    if (event.button === 0) {
       scrubRef.current = { pointer: event.pointerId, x: event.clientX, started: false, delta: 0 };
       event.currentTarget.setPointerCapture?.(event.pointerId);
     }

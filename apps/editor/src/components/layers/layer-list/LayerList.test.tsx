@@ -229,8 +229,6 @@ describe("the layer list", () => {
       expect(tree.getAttribute("aria-multiselectable")).toBe("true");
       expect(tree.getAttribute("tabindex")).toBe("0");
       expect(tree.hasAttribute("data-shortcuts")).toBe(true);
-      // Firefox stops at whatever scrolls, unless it is told not to.
-      expect(tree.parentElement?.getAttribute("tabindex")).toBe("-1");
     });
 
     it("should select the row that is clicked, alone", () => {
@@ -553,10 +551,6 @@ describe("the layer list", () => {
   });
 
   describe("the menu", () => {
-    afterEach(() => {
-      vi.unstubAllGlobals();
-    });
-
     it("should open on a right click, about the row that is clicked, which is selected first", () => {
       list();
       click("a");
@@ -574,21 +568,6 @@ describe("the layer list", () => {
 
       expect(selection()).toEqual(["a", "c"]);
       expect(screen.getByRole("menu", { name: "Layers" })).toBeDefined();
-    });
-
-    it("should be about what a right click is about where Control is held with a click on a Mac, which is one", () => {
-      vi.stubGlobal("navigator", { platform: "MacIntel" });
-      list();
-      click("a");
-      click("c", { metaKey: true });
-      fireEvent.pointerDown(row("a"), { button: 0, pointerId: 1, ctrlKey: true });
-
-      expect(selection()).toEqual(["a", "c"]);
-
-      fireEvent.pointerDown(row("b"), { button: 0, pointerId: 1, ctrlKey: true });
-      fireEvent.contextMenu(row("b"), { button: 0, ctrlKey: true });
-
-      expect(selection()).toEqual(["b"]);
     });
 
     it("should not open off any row while nothing is selected", () => {

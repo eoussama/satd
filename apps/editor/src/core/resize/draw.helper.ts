@@ -5,12 +5,11 @@ import type { IPoint } from "@satd/viewport";
 import type { IScreenLayout } from "../types/layout.type.ts";
 import type { IAxisFlags, IResizeContext } from "../types/resize.type.ts";
 
-import { isTextFont, toFloat32 } from "@satd/model";
+import { isTextFont, moveTextDraw, toFloat32 } from "@satd/model";
 import { EHandle, roundToStep } from "@satd/snap";
 import { DRAG_TOLERANCE, RESIZE_MIN } from "../consts/drag.const.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { toNeat } from "../textdraw/neat.helper.ts";
-import { moveTextDraw } from "../textdraw/textdraw.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
 import { getFrameRect, getResizeFrame } from "./frame.helper.ts";
 import { resizeTextDraw } from "./resize.helper.ts";

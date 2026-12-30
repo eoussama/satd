@@ -8,11 +8,6 @@ import AboutSettings from "./AboutSettings.tsx";
 
 
 
-vi.mock("../../../core/consts/scene.const.ts", async original => ({
-  ...await original<typeof import("../../../core/consts/scene.const.ts")>(),
-  SCENES: (await import("../../../test/scenes.ts")).TEST_SCENES,
-}));
-
 describe("the about section of the settings", () => {
   it("should say what the editor is, and its version", () => {
     render(<AboutSettings />);

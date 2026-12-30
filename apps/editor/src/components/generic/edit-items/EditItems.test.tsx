@@ -75,6 +75,7 @@ describe("the edit items", () => {
       "Rename",
       "Group",
       "Ungroup",
+      "Make a prefab",
       "Order",
       "Align",
       "Flip",

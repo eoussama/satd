@@ -91,17 +91,6 @@ export function takesKeys(target: TNullable<EventTarget>): boolean {
 
 /**
  * @description
- * Check if something is a field, or is in one, where what is typed or dropped ends up as text
- *
- * @param target - What is typed or dropped on
- * @returns True if it is, false otherwise
- */
-export function isField(target: TNullable<EventTarget>): boolean {
-  return target instanceof Element && target.closest(FIELDS.join(", ")) !== null;
-}
-
-/**
- * @description
  * Check if a shortcut is one a field needs for itself, whatever command has it. Without Control or Command a key types
  * a character, moves the caret or ends the typing, and only a function key does none of that.
  * Any command can be given any shortcut, so one that runs while typing may be given a letter:
@@ -194,7 +183,7 @@ function isResting(target: TNullable<EventTarget>): boolean {
 function isStray(event: KeyboardEvent): boolean {
   const { altKey, ctrlKey, key, metaKey, target } = event;
 
-  return key.length === 1 && key !== " " && !altKey && !ctrlKey && !metaKey && !isField(target);
+  return key.length === 1 && key !== " " && !altKey && !ctrlKey && !metaKey && target instanceof Element && target.closest(FIELDS.join(", ")) === null;
 }
 
 /**

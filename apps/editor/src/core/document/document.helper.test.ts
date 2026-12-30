@@ -69,6 +69,14 @@ describe("a document", () => {
       expect(added.textdraws[2]).toBe(textdraw);
     });
 
+    it("should put it over what is in a group, and leave the group where it stands", () => {
+      const document = nest("a", { Card: ["b", { Icon: ["c"] }] }, "d");
+      const textdraw = createTextDraw({ id: "e", name: "e" });
+
+      expect(toNest(addTextDraw(document, textdraw, "Card"))).toEqual(["a", { Card: ["b", { Icon: ["c"] }, "e"] }, "d"]);
+      expect(toNest(addTextDraw(document, textdraw, "Icon"))).toEqual(["a", { Card: ["b", { Icon: ["c", "e"] }] }, "d"]);
+    });
+
     it("should leave the document it is given alone", () => {
       const document = documentOf("A");
 
@@ -107,6 +115,16 @@ describe("a document", () => {
 
       expect(toNest(document)).toEqual([{ Card: ["a"] }, { "Card 2": ["a2", { Icon: ["b"] }] }, "c"]);
       expect(ids).toEqual(["a2", "b", "c"]);
+      expect(groups).toEqual(["Card 2"]);
+      expect(validateDocument(document)).toEqual([]);
+    });
+
+    it("should put them over what is in a group of the document where they go into one", () => {
+      const from = nest({ Card: ["a"] }, "c");
+      const [document, ids, groups] = insertTextDraws(nest({ Card: ["a"] }, "d"), from.textdraws, from.groups, "Card");
+
+      expect(toNest(document)).toEqual([{ Card: ["a", { "Card 2": ["a2"] }, "c"] }, "d"]);
+      expect(ids).toEqual(["a2", "c"]);
       expect(groups).toEqual(["Card 2"]);
       expect(validateDocument(document)).toEqual([]);
     });

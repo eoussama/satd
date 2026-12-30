@@ -3,8 +3,7 @@ import type { JSX, KeyboardEvent } from "react";
 import type { IMenuAhead } from "../../../core/types/menu.type.ts";
 import type { IMenuPlaceProps } from "../../../core/types/props/menu-place.props.type.ts";
 
-import { createElement, useEffect, useState } from "react";
-import { readyCopies } from "../../../core/clipboard/ready.helper.ts";
+import { createElement, useState } from "react";
 import { MENU_PART } from "../../../core/consts/part.const.ts";
 import { useLoadedComponent } from "../../../hooks/loaded-component.hook.ts";
 import LoadFailure from "../../generic/load-failure/LoadFailure.tsx";
@@ -33,9 +32,6 @@ function MenuPlace(props: IMenuPlaceProps): JSX.Element {
   const { component, error, retry } = useLoadedComponent(MENU_PART);
   const [pressed, setPressed] = useState(NOTHING);
   const ahead = error === null ? pressed : NOTHING;
-
-  // What the menu offers to copy is there by the time its row is picked.
-  useEffect(readyCopies, []);
 
   if (component !== null) {
     return createElement(component, { ...given, ahead });

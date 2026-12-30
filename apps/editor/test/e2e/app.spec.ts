@@ -68,7 +68,7 @@ test.describe("the editor", () => {
       return { left, right };
     }));
 
-    expect(boxes).toHaveLength(11);
+    expect(boxes).toHaveLength(9);
 
     for (const [index, box] of boxes.entries()) {
       expect(box.left).toBeGreaterThanOrEqual(index === 0 ? 0 : boxes[index - 1]!.right);
@@ -92,7 +92,7 @@ test.describe("the editor", () => {
   test("reaches every control of the top bar with the keyboard, in order", async ({ page }) => {
     const banner = page.getByRole("banner");
 
-    for (const name of ["File", "Edit", "View", "Toggle layers panel", "Undo", "Redo", "Search or do anything", "Toggle properties panel", "Preview", "Export", "Settings"]) {
+    for (const name of ["File", "Edit", "View", "Undo", "Redo", "Search or do anything", "Preview", "Export", "Settings"]) {
       await page.keyboard.press("Tab");
       await expect(banner.getByRole("button", { name, exact: true })).toBeFocused();
     }

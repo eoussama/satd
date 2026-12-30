@@ -1,0 +1,88 @@
+import type { TNullable } from "@eoussama/core";
+import type { ICopy } from "@satd/model";
+import type { IPrefab, TCopyChanged } from "@satd/prefab";
+
+import type { ICustomEntry } from "./custom.type.ts";
+
+
+
+/**
+ * @description
+ * A prefab as this browser knows it: what a copy follows, and the custom models that are in it, which come along to a project it is put into
+ */
+export interface IKnownPrefab extends IPrefab {
+
+  /**
+   * @description
+   * The custom models of the prefab, each with the names and the hashes of its two files
+   */
+  readonly customs: ReadonlyArray<ICustomEntry>;
+}
+
+/**
+ * @description
+ * A copy of a prefab that is meant by what is selected
+ */
+export interface IMeantCopy {
+
+  /**
+   * @description
+   * The id of its group
+   */
+  readonly id: string;
+
+  /**
+   * @description
+   * What its group is called
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * What the group says of the prefab
+   */
+  readonly copy: ICopy;
+
+  /**
+   * @description
+   * The prefab
+   */
+  readonly prefab: IKnownPrefab;
+
+  /**
+   * @description
+   * The parts of the prefab that are meant, by the ids they have there, or null when all of the copy is
+   */
+  readonly parts: TNullable<ReadonlySet<string>>;
+}
+
+/**
+ * @description
+ * Something that was changed on a copy of a prefab, in words
+ */
+export interface ICopyDifference {
+
+  /**
+   * @description
+   * What tells it from the others of the copy
+   */
+  readonly key: string;
+
+  /**
+   * @description
+   * What it was changed on, such as the name of a TextDraw, or an empty text for the copy as a whole
+   */
+  readonly subject: string;
+
+  /**
+   * @description
+   * What was changed about that, such as Color
+   */
+  readonly what: string;
+
+  /**
+   * @description
+   * The change
+   */
+  readonly change: TCopyChanged;
+}

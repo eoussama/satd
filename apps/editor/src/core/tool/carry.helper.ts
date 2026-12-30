@@ -10,8 +10,8 @@ import { CARRY_THRESHOLD, GHOST_OFFSETS } from "../consts/tool.const.ts";
 import { findCanvas } from "../utils/focus.ts";
 import { isMainHeld, isMainPress } from "../utils/press.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
-import { placeTextDraw } from "./draw-drag.helper.ts";
 import { finishDrawing } from "./pointer.helper.ts";
+import { putDrawn } from "./put.helper.ts";
 
 
 
@@ -116,7 +116,7 @@ function drop(carried: ICarried, place: IPoint, isFree: boolean): void {
 
   openPicker(null);
   findCanvas()?.focus({ preventScroll: true });
-  placeTextDraw(screenToWorld(camera, place), kind, isFree);
+  putDrawn(screenToWorld(camera, place), kind, isFree);
   finishDrawing(kind);
 }
 

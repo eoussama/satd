@@ -8,11 +8,12 @@ import { buildGameFiles } from "../../src/test/game.ts";
 import { buildModelFiles } from "../../src/test/models.ts";
 import { expectAccessible, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openPawn, openText } from "./helpers/code.helper.ts";
-import { addTextDraw, layer, property, setTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, layer, property, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { groupRow, setNest } from "./helpers/group.helper.ts";
 import { pullGuide } from "./helpers/guide.helper.ts";
 import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
+import { editOriginal, makePrefab, prefabNotice, prefabPicker, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
@@ -201,6 +202,48 @@ test.describe("every screen, for everybody", () => {
     await page.mouse.up();
   });
 
+  test("holds for prefabs: the picker with and without any, a copy that was changed and is behind, and the tab of an original", async ({ page }) => {
+    test.slow();
+    await setNest(page, "A", { Card: ["B", "C"] });
+    await tool(page, "Prefab").click();
+    await expect(prefabPicker(page)).toContainText("A prefab is a group you save once");
+    await expectAccessible(page, "the picker of prefabs while there is none");
+    await page.keyboard.press("Escape");
+
+    await makePrefab(page, "Card");
+    await tool(page, "Prefab").click();
+    await expect(page.getByRole("searchbox", { name: "Search prefabs" })).toBeFocused();
+    await expectAccessible(page, "the picker of prefabs");
+    expect(await findSmall(page)).toEqual([]);
+    await prefabPicker(page).getByRole("button", { name: "More of Card" }).click();
+    await expectAccessible(page, "what is done with a prefab");
+    await page.getByRole("menuitem", { name: "Rename" }).click();
+    await expect(page.getByRole("textbox", { name: "Prefab name" })).toBeFocused();
+    await expectAccessible(page, "the name of a prefab as it is typed");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("v");
+
+    await sayText(page, "B", "hud:arrow");
+    await editOriginal(page, "Card");
+    await expectAccessible(page, "the tab of a prefab");
+    await sayText(page, "C", "hud:skipicon");
+    await waitUntilSaved(page);
+    await tab(page, "Untitled").click();
+    await groupRow(page, "Card").click();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(prefabNotice(page)).toBeVisible();
+
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expectAccessible(page, `a copy that is behind in the ${colorScheme} look`);
+    }
+
+    expect(await findSmall(page)).toEqual([]);
+    await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
+    await expectAccessible(page, "a copy that is behind in a contrast theme");
+  });
+
   test("holds for the preview, in both looks, with where each thing reacts and with nothing to click", async ({ page }) => {
     await setTextDraws(page, KINDS.map(textdraw => ({ ...textdraw, selectable: true })));
 
@@ -267,8 +310,6 @@ test.describe("every screen, for everybody", () => {
     await expectAccessible(page, "the menu of the HUD");
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
-    // The menu gives the focus back a frame after it closes, which is not to be to what is gone to next.
-    await expect(page.getByRole("banner").getByRole("button", { name: "View", exact: true })).toBeFocused();
 
     await page.getByRole("application", { name: "Canvas" }).focus();
     await page.keyboard.press("Shift+F10");

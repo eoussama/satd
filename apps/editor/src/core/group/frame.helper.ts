@@ -12,6 +12,7 @@ import { placeParts } from "../arrange/arrange.helper.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { tidyRect } from "../move/snapping.helper.ts";
+import { noteScaled } from "../prefab/scale.helper.ts";
 import { editTextDraws } from "../properties/edit.helper.ts";
 import { readScaled, scaleTextDraw, settleGroup, toScale } from "../resize/scale.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
@@ -147,11 +148,13 @@ export function setFrame(document: IDocument, held: IFrameHeld, numbers: Partial
   const change = { handle: EHandle.BOTTOM_RIGHT, rect: next, keepRatio: false, fromCenter: false, caught: { x: false, y: false } };
   const scale = toScale([...scaled.values()], rect, settleGroup(rect, change, { x: 0, y: 0 }, context));
 
-  return editTextDraws(document, [...scaled.keys()], (textdraw) => {
+  const ids = [...scaled.keys()];
+
+  return noteScaled(editTextDraws(document, ids, (textdraw) => {
     const before = scaled.get(textdraw.id);
 
     return before === undefined ? textdraw : scaleTextDraw(before, scale, context);
-  });
+  }), ids, scale, screen);
 }
 
 /**

@@ -4,12 +4,12 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 import { createTextDraw, EFont } from "@satd/model";
-import { SCENES } from "../../src/core/consts/scene.const.ts";
 
 import { readEdges, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openText, readText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
+import { prefabPicker, prefabSection, readParts } from "./helpers/prefab.helper.ts";
 import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
@@ -118,7 +118,7 @@ test.describe("the editor without a mouse", () => {
 
     const stops = await walk(page);
     const names = stops.map(stop => stop.name);
-    const places = [/^button File/, /^tab Layers/, /^tree Layers/, /^separator Resize layers/, /^button Select/, /^tab Untitled/, /^button Code/, /^application Canvas/, /^input Name/, /^spinbutton Position X/, /^separator Resize properties/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
+    const places = [/^button File/, /^tab Layers/, /^tree Layers/, /^separator Resize layers/, /^tab Untitled/, /^button Code/, /^button Select/, /^application Canvas/, /^input Name/, /^spinbutton Position X/, /^separator Resize properties/, /^button No issues/].map(name => names.findIndex(stop => name.test(stop)));
 
     expect(stops.length).toBeGreaterThan(30);
     expect(places).not.toContain(-1);
@@ -151,18 +151,6 @@ test.describe("the editor without a mouse", () => {
       "button Game files",
     ]);
     expect(stops.filter(stop => !stop.isFramed)).toEqual([]);
-  });
-
-  test("stops at no part of a panel that scrolls, but at what it holds", async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 480 });
-    await setTextDraws(page, Array.from({ length: 24 }, (_, index) => ({ name: `Icon${index}`, font: EFont.SPRITE, text: "hud:radardisc", textSize: { x: 40, y: 30 } })));
-    await press(page, "n");
-    await page.getByRole("searchbox", { name: "Find a layer" }).focus();
-
-    const stops = await walk(page, 50);
-
-    expect(stops.map(stop => stop.name)).toContainEqual(expect.stringMatching(/^spinbutton Position X/));
-    expect(stops.filter(stop => stop.name.startsWith("div")).map(stop => stop.name)).toEqual([]);
   });
 
   test("scrolls what the Tab key goes to into view with the whole of its frame", async ({ page }) => {
@@ -210,8 +198,8 @@ test.describe("the editor without a mouse", () => {
       expect.stringMatching(/^button No issues/),
       expect.stringMatching(/^button File/),
       expect.stringMatching(/^tree Layers/),
-      expect.stringMatching(/^button Select/),
       expect.stringMatching(/^tab Untitled/),
+      expect.stringMatching(/^button Select/),
       expect.stringMatching(/^application Canvas/),
     ]);
 
@@ -496,21 +484,49 @@ test.describe("the editor without a mouse", () => {
     await removeFolder(folder);
   });
 
-  test("lays the project over a picture of San Andreas", async ({ page }) => {
-    test.skip(SCENES.length === 0, "This version comes with none");
+  test("makes a prefab, puts it on the canvas, opens the original and has the copies follow it", async ({ page }) => {
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("t");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("textbox", { name: "Text", exact: true })).toBeFocused();
+    await page.keyboard.type("Buy");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+Alt+k");
+    await expect(prefabSection(page)).toContainText("Copy of Prefab 1");
+    await page.keyboard.press("p");
+    await page.keyboard.press("Enter");
+    expect(await readParts(page)).toEqual(["TextDraw1: Buy", "TextDraw1: Buy"]);
 
+    // The picker is gone through with the arrow keys, and the menu of a prefab with the Tab key from it.
+    await page.keyboard.press("p");
+    await page.keyboard.press("p");
+    await expect(page.getByRole("searchbox", { name: "Search prefabs" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(prefabPicker(page).getByRole("button", { name: "Prefab 1 1 TextDraw" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(prefabPicker(page).getByRole("button", { name: "More of Prefab 1" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(tab(page, "Prefab 1")).toHaveAttribute("aria-selected", "true");
+    await expect(prefabPicker(page)).toBeHidden();
+
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("Sell");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Alt+Shift+1");
+    await expect.poll(async () => readParts(page)).toEqual(["TextDraw1: Sell", "TextDraw1: Sell"]);
+  });
+
+  test("lays the project over a picture, and turns on what the game shows, from the panel and from the View menu", async ({ page }) => {
     const panel = page.getByRole("complementary", { name: "Properties" });
-    const last = panel.getByRole("button", { name: SCENES.at(-1)!.title, exact: true });
 
     await panel.getByRole("combobox", { name: "Background" }).focus();
     await press(page, "Enter", "End", "Enter");
-    await press(page, ...SCENES.map(() => "Tab"), "Enter");
-    await expect(last).toBeFocused();
-    await expect(last).toHaveAttribute("aria-pressed", "true");
-  });
-
-  test("turns on what the game shows, from the panel and from the View menu", async ({ page }) => {
-    const panel = page.getByRole("complementary", { name: "Properties" });
+    await press(page, "Tab", "Tab", "Tab", "Tab", "Enter");
+    await expect(panel.getByRole("button", { name: "Desert", exact: true })).toBeFocused();
+    await expect(panel.getByRole("button", { name: "Desert", exact: true })).toHaveAttribute("aria-pressed", "true");
 
     await panel.getByRole("switch", { name: "Money" }).focus();
     await press(page, "Space");

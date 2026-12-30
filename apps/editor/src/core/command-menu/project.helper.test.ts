@@ -11,7 +11,7 @@ import { openScriptFile } from "../import/source.helper.ts";
 import { duplicateProject, removeProject, switchProject } from "../project/manage.helper.ts";
 import { resetSettings, resetShortcuts } from "../settings/file.helper.ts";
 import { toControlPage } from "./control.helper.ts";
-import { listOpenItems, listProjectItems, listSettingsActions, PROJECT_ITEMS, PROJECT_NAME_CONTROL } from "./project.helper.ts";
+import { listOpenItems, listProjectActions, listProjectItems, listSettingsActions, toProjectNameControl } from "./project.helper.ts";
 import { ROOT_PAGE } from "./root.helper.ts";
 
 
@@ -25,7 +25,7 @@ describe("the projects in the command menu", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("should rename the project as one step, and not to nothing", () => {
-    const page = toControlPage(PROJECT_NAME_CONTROL);
+    const page = toControlPage(toProjectNameControl());
 
     expect(page.start).toBe("Untitled");
     expect(toRows(page.list("  "))[0]?.problem).toBe("A project needs a name");
@@ -37,24 +37,35 @@ describe("the projects in the command menu", () => {
   });
 
   it("should copy and delete it the way the File menu does, which asks before it deletes", () => {
-    findRow(PROJECT_ITEMS, "project:duplicate").run?.();
-    findRow(PROJECT_ITEMS, "project:delete").run?.();
+    findRow(listProjectActions(), "project:duplicate").run?.();
+    findRow(listProjectActions(), "project:delete").run?.();
 
     expect(duplicateProject).toHaveBeenCalledTimes(1);
     expect(removeProject).toHaveBeenCalledTimes(1);
+  });
+
+  it("should call a prefab one while that is on, as the File menu does", () => {
+    const say = (): Array<string> => [toProjectNameControl(), ...listProjectActions()].map(({ title }) => title);
+
+    expect(say()).toEqual(["Rename the project", "Duplicate the project", "Delete the project", "Import a script file…"]);
+
+    useProjectStore.setState({ prefab: { version: 1, shaped: 1, origin: { x: 0, y: 0 } } });
+
+    expect(say()).toEqual(["Rename the prefab", "Duplicate the prefab", "Delete the prefab", "Import a script file…"]);
+    expect(toRows(toControlPage(toProjectNameControl()).list(" "))[0]?.problem).toBe("A prefab needs a name");
   });
 
   it("should show what can be imported of a script that is picked, and nothing when none is", async () => {
     const script = new File(["new Text:gTime;"], "hud.pwn");
 
     vi.mocked(pickFile).mockResolvedValueOnce(null);
-    PROJECT_ITEMS.find(item => item.id === "project:script")?.run?.();
+    listProjectActions().find(item => item.id === "project:script")?.run?.();
     await Promise.resolve();
 
     expect(openScriptFile).not.toHaveBeenCalled();
 
     vi.mocked(pickFile).mockResolvedValueOnce(script);
-    PROJECT_ITEMS.find(item => item.id === "project:script")?.run?.();
+    listProjectActions().find(item => item.id === "project:script")?.run?.();
 
     await vi.waitFor(() => expect(openScriptFile).toHaveBeenCalledWith(script));
   });

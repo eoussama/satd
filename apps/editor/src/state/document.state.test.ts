@@ -1,13 +1,12 @@
 import type { IDocument } from "@satd/model";
 
 import { canRedo, canUndo, redoLabel, undoLabel } from "@satd/history";
-import { createDocument, createTextDraw, groupMembers, ungroupMembers } from "@satd/model";
+import { createDocument, createTextDraw, groupMembers, moveTextDraw, ungroupMembers } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addTextDraw, removeTextDraws, renameDocument } from "../core/document/document.helper.ts";
 import { getGuides, withGuides } from "../core/guide/keep.helper.ts";
-import { moveTextDraw } from "../core/textdraw/textdraw.helper.ts";
 import { useDocumentStore } from "./document.state.ts";
 
 

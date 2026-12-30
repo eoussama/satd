@@ -63,7 +63,7 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
    * @param event - The key press
    */
   const onFieldKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+    if (event.nativeEvent.isComposing) {
       return;
     }
 

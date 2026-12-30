@@ -48,6 +48,31 @@ export function findFreeGroupName(taken: ReadonlySet<string>, like: string = `${
 
 /**
  * @description
+ * Find a name no group has for a copy of a group, as findFreeGroupName does. A copy of a prefab whose own name ends in a number is counted behind that:
+ * the second one of Prefab 1 is Prefab 1 (2), where Prefab 2 is what another prefab is called.
+ *
+ * @param taken - The names the groups of the document have
+ * @param group - The group that is copied
+ * @returns The free name
+ */
+export function findFreeCopyName(taken: ReadonlySet<string>, group: Pick<IGroup, "copy" | "name">): string {
+  const original = group.copy?.name ?? "";
+
+  if (!/\d$/.test(original) || (group.name !== original && !group.name.startsWith(`${original} (`))) {
+    return findFreeGroupName(taken, group.name);
+  }
+
+  let number = 2;
+
+  while (taken.has(`${original} (${number})`)) {
+    number++;
+  }
+
+  return `${original} (${number})`;
+}
+
+/**
+ * @description
  * Name a group that is about to be made, and give it the id that name gives
  *
  * @param document - The document it is made in

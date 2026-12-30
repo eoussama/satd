@@ -8,6 +8,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { editNest, toNest } from "../../test/groups.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
@@ -33,6 +34,14 @@ describe("adding a TextDraw of a kind", () => {
 
     expect(textdraws().map(getTextDrawKind)).toEqual([ETextDrawKind.TEXT, ETextDrawKind.SPRITE]);
     expect(textdraws().map(textdraw => textdraw.name)).toEqual(["TextDraw1", "TextDraw2"]);
+  });
+
+  it("should add it to the group that was gone into, over what is in there", () => {
+    editNest({ Card: ["a", { Icon: ["b"] }] }, "c");
+    useDocumentStore.getState().select(["b"]);
+    addNewTextDraw(ETextDrawKind.TEXT);
+
+    expect(toNest()).toEqual([{ Card: ["a", { Icon: ["b", "TextDraw1"] }] }, "c"]);
   });
 
   it("should make it for whom the settings have new TextDraws made for", () => {

@@ -3,8 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TAB_PANEL_ID } from "../../../core/consts/tab.const.ts";
 import { EAway } from "../../../core/enums/away.enum.ts";
+import { toPrefabProject } from "../../../core/prefab/library.helper.ts";
 import { keepProject } from "../../../core/project/autosave.helper.ts";
+import { showProject } from "../../../core/project/session.helper.ts";
 import { closeDatabase } from "../../../core/storage/database.helper.ts";
+import { goToTab } from "../../../core/tabs/going.helper.ts";
 import { pinTab } from "../../../core/tabs/pin.helper.ts";
 import { watchKeyboard } from "../../../core/utils/keyboard.ts";
 import { useAnnounceStore } from "../../../state/announce.state.ts";
@@ -12,6 +15,7 @@ import { useDocumentStore } from "../../../state/document.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { useTabsStore } from "../../../state/tabs.state.ts";
 import { createFakeIndexedDb } from "../../../test/indexeddb.ts";
+import { makePrefab } from "../../../test/prefabs.ts";
 import { openTabs, readOnTab, readTabNames } from "../../../test/tabs.ts";
 import { recordToasts } from "../../../test/toasts.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -104,6 +108,19 @@ describe("the strip of tabs", () => {
       ["three", "false", -1],
     ]);
     expect(tab("one").getAttribute("aria-controls")).toBe(TAB_PANEL_ID);
+  });
+
+  it("should have the icon of prefabs before the name of one, and say so, whether it is on or not", async () => {
+    await mount();
+    act(() => showProject("p1", toPrefabProject(makePrefab())));
+
+    const icons = (): Array<string | null> => screen.getAllByRole("tab").filter(item => item.querySelector("[data-kind=prefab]") !== null).map(item => item.getAttribute("aria-label"));
+
+    expect(icons()).toEqual(["Button, prefab"]);
+
+    await act(async () => goToTab("one"));
+
+    expect(icons()).toEqual(["Button, prefab"]);
   });
 
   it("should say what is wrong with a project, in words too", async () => {
@@ -215,7 +232,7 @@ describe("the strip of tabs", () => {
     press("Delete");
 
     expect(readTabNames()).toEqual(["three", "one", "two"]);
-    expect(useAnnounceStore.getState().said.at(-1)?.message).toBe("It is pinned, unpin it first");
+    expect(useAnnounceStore.getState().said.at(-1)?.message).toBe("It is pinned, and unpinned first");
   });
 
   describe("dragged", () => {
@@ -400,6 +417,17 @@ describe("the strip of tabs", () => {
 
       fireEvent.click(screen.getByRole("menuitem", { name: "Move left" }));
       expect(readTabNames()).toEqual(["two", "one", "three"]);
+    });
+
+    it("should be about the tab the keys are on when a key asks for it, wherever a browser says that was", async () => {
+      await mount();
+      act(() => tab("two").focus());
+      fireEvent.keyDown(tab("two"), { key: "ArrowRight" });
+      expect(document.activeElement).toBe(tab("three"));
+      fireEvent.contextMenu(tab("two"), { clientX: 200, clientY: 32 });
+
+      expect(await screen.findByRole("menuitem", { name: "Pin" })).toBeTruthy();
+      expect(readOnTab()).toBe("three");
     });
 
     it("should be about the tab a finger rests on as well, once its project is on", async () => {

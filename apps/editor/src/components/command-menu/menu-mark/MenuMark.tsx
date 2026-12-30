@@ -35,7 +35,7 @@ function MenuMark(props: IMenuMarkProps): TNullable<JSX.Element> {
       );
 
     case EMenuMark.GROUP:
-      return <GroupIcon className="size-3.5 shrink-0" />;
+      return <GroupIcon copy={mark.copy} className="size-3.5 shrink-0" />;
 
     case EMenuMark.ISSUE:
       return <IssueMark severity={mark.severity} />;

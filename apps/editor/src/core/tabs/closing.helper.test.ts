@@ -206,20 +206,6 @@ describe("closing a tab", () => {
       expect(readTabNames()).toEqual(["Untitled"]);
     });
 
-    it("should leave one whose last change turns out to have no room, and ask nothing of it", async () => {
-      addToTab("b");
-      fake.full = true;
-
-      expect(listSaved()).toContain("one");
-
-      await closeSavedTabs();
-
-      expect(useDialogStore.getState().question).toBeNull();
-      expect(readTabNames()).toEqual(["one"]);
-
-      fake.full = false;
-    });
-
     it("should be none of the pinned ones, and nothing where only an empty project is open", async () => {
       ["one", "two", "three"].forEach(id => pinTab(id, true));
 

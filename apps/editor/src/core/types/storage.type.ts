@@ -31,6 +31,12 @@ export interface IProjectSummary {
    * When the project was last kept, in milliseconds since the first of January 1970
    */
   readonly updatedAt: number;
+
+  /**
+   * @description
+   * Whether it is a prefab, which the lists of projects leave out. It is not there for one that is none.
+   */
+  readonly isPrefab?: true;
 }
 
 /**
