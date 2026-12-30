@@ -545,6 +545,17 @@ test.describe("the preview", () => {
     expect(JSON.parse(await readFile(await download.path(), "utf8"))).toMatchObject({ editor: { hoverColor: 0x0000FFFF } });
   });
 
+  test("leaves the keys to the command menu that is opened right after it was closed", async ({ page }) => {
+    await prepare(page);
+    await page.getByRole("switch", { name: "Rulers" }).click();
+    await openPreview(page);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(page.getByRole("dialog", { name: "Preview" })).toHaveCount(0);
+    await page.keyboard.type("grid");
+    await expect(page.locator("[data-command-menu]").getByRole("combobox")).toHaveValue("grid");
+  });
+
   test("opens from the view menu and from the command menu, and is dark in the light look as well", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.getByRole("banner").getByRole("button", { name: "View" }).click();
