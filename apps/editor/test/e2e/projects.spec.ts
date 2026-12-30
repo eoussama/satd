@@ -548,7 +548,7 @@ test.describe("two windows", () => {
     await page.goto("/notices.txt");
     await page.goBack();
 
-    await expect(page.getByRole("button", { name: "Document Speedometer" })).toBeVisible();
+    await expect(onTab(page)).toHaveText("Speedometer");
     await expect(layer(page, "gNeedle")).toBeVisible();
     await expect.poll(async () => page.evaluate("navigator.locks.query().then(({ held }) => held.filter(({ name }) => name.startsWith('satd.project.')).length)")).toBe(1);
     await expect(away(page)).toHaveCount(0);
