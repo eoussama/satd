@@ -174,7 +174,7 @@ test.describe("the frame of the editor", () => {
   test("keeps the menu that a slow right click opens, on a tab, on the canvas and in the list of layers", async ({ page }) => {
     await addTextDraw(page, "Box");
 
-    for (const place of [page.locator("[data-tab]"), page.getByRole("application", { name: "Canvas" }), page.getByRole("listbox", { name: "Layers" }).getByRole("option")]) {
+    for (const place of [page.locator("[data-tab]"), page.getByRole("application", { name: "Canvas" }), page.getByRole("tree", { name: "Layers" }).getByRole("treeitem")]) {
       await place.first().click({ button: "right", delay: 800 });
       await expect(page.getByRole("menuitem", { name: /^Duplicate/ })).toBeVisible();
       await page.keyboard.press("Escape");
