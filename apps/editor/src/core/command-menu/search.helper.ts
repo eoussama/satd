@@ -41,7 +41,8 @@ const SURE_SCORE = 60;
 
 /**
  * @description
- * How much less an item is worth that cannot be done now: something that can comes first, unless it has little to do with what is typed
+ * How much less an item is worth that cannot be done now: something that can comes first, unless it has little to do with what is typed.
+ * One whose very name was typed is worth no less. It says why it cannot be done, and Enter does nothing else in its place.
  */
 const PROBLEM_WEIGHT = 45;
 
@@ -127,10 +128,12 @@ export function scoreItems(items: ReadonlyArray<IMenuItem>, search: ISearch, isL
   const found: Array<IScoredItem> = [];
 
   for (const item of items) {
-    const score = scoreMatch(toSubject(item), search, isLenient);
+    const subject = toSubject(item);
+    const score = scoreMatch(subject, search, isLenient);
+    const isProblem = (item.problem ?? null) !== null && subject.title.letters !== search.whole;
 
     if (score > 0) {
-      found.push({ item, score: score + (item.weight ?? 0) - ((item.problem ?? null) === null ? 0 : PROBLEM_WEIGHT) });
+      found.push({ item, score: score + (item.weight ?? 0) - (isProblem ? PROBLEM_WEIGHT : 0) });
     }
   }
 
