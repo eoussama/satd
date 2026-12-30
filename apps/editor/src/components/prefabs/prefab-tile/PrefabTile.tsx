@@ -79,9 +79,12 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
           <PrefabName
             id={id}
             name={name}
-            onClose={() => {
+            onClose={(isLeft) => {
               setIsRenaming(false);
-              menuRef.current?.focus();
+
+              if (!isLeft) {
+                menuRef.current?.focus();
+              }
             }}
           />
         </div>

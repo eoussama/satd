@@ -19,6 +19,8 @@ export interface IPrefabNameProps {
   /**
    * @description
    * Told that the field is done with, whether the name was given or not
+   *
+   * @param isLeft - Whether it was left for something else, which has the focus now
    */
-  onClose: () => void;
+  onClose: (isLeft: boolean) => void;
 }
