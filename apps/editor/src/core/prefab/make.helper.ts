@@ -12,6 +12,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
 import { toCustomLibrary } from "../custom/entry.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { findFreeGroupName, getGroupTitle } from "../group/name.helper.ts";
@@ -101,7 +102,9 @@ async function make(): Promise<TNullable<IKnownPrefab>> {
   const base = createPrefab(document, group, { id: createPrefabId(), name: taken.has(title) ? findFreeGroupName(taken, title) : title, now: Date.now() });
   const prefab = { ...base, customs: listShown(base.document) };
   const { name } = prefab.document;
-  const [error, summary] = await writeProject(prefab.id, toPrefabProject(prefab), prefab.version);
+  const { editor, ...rest } = toPrefabProject(prefab);
+  // The original opens on the screen it was made on, where it looks as it did.
+  const [error, summary] = await writeProject(prefab.id, { ...rest, editor: { ...editor, screen: useViewStore.getState().screen } }, prefab.version);
 
   if (error !== null) {
     notify(`${name} could not be made a prefab. ${error.message}`, { tone: EToastTone.ERROR });

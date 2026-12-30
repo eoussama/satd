@@ -10,6 +10,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
 import { createCustom } from "../../test/custom.ts";
 import { editNest, toNest } from "../../test/groups.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
@@ -65,12 +66,15 @@ describe("making a prefab", () => {
   });
 
   it("should be kept by the browser, known at once, and what the tool puts on the canvas next", async () => {
+    useViewStore.getState().setScreen({ width: 1280, height: 720 });
     selectUnits([toGroupUnit("Card")]);
 
     const prefab = await make();
     const [, kept] = await readProject(prefab!.id);
 
     expect(kept?.summary).toMatchObject({ name: "Card", count: 2, isPrefab: true });
+    // It opens on the screen it was made on.
+    expect(kept?.project.editor.screen).toEqual({ width: 1280, height: 720 });
     expect(usePrefabStore.getState().prefabs).toEqual([prefab]);
     expect(useProjectStore.getState().projects.map(({ id }) => id)).toEqual([prefab?.id]);
     expect(useToolStore.getState().picked.prefab).toBe(prefab?.id);
