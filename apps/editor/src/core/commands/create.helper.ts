@@ -1,6 +1,7 @@
 import type { ITextDraw, IVector2 } from "@satd/model";
 
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import type { TToolKind } from "../enums/tool-kind.enum.ts";
 import type { TTextDrawEdit } from "../properties/edit.helper.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 
@@ -14,8 +15,11 @@ import { KINDS } from "../consts/kind.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
 import { forgetTraces } from "../document/trace.helper.ts";
+import { EToolKind } from "../enums/tool-kind.enum.ts";
 import { readEntered } from "../group/entered.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
+import { readPickedPrefab } from "../prefab/pick.helper.ts";
+import { addPrefab } from "../prefab/place.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { createNewTextDraw } from "../textdraw/textdraw.helper.ts";
 import { dressPicked, hasPicker } from "../tool/picked.helper.ts";
@@ -69,11 +73,40 @@ export function addNewTextDraw(kind: TTextDrawKind, dress: TTextDrawEdit = dress
 
 /**
  * @description
- * Take up the tool that draws a TextDraw of a kind, in place of the hand: a drag that pans draws nothing
+ * Put what a tool draws in the middle of what the camera shows, or where the menu of the canvas was opened: a TextDraw of its kind,
+ * or the prefab that was picked last. Where there is no prefab yet nothing is put there.
  *
- * @param kind - The kind of TextDraw
+ * @param kind - What the tool draws or puts on the canvas
  */
-export function takeTool(kind: TTextDrawKind): void {
+export function addDrawn(kind: TToolKind): void {
+  if (kind !== EToolKind.PREFAB) {
+    addNewTextDraw(kind);
+
+    return;
+  }
+
+  const prefab = readPickedPrefab();
+
+  if (prefab !== null) {
+    addPrefab(prefab);
+  }
+}
+
+/**
+ * @description
+ * Take up a tool that draws or puts something on the canvas, in place of the hand: a drag that pans draws nothing.
+ * The one for prefabs is not taken up while there is none, and what its picker says of that is all there is to it.
+ *
+ * @param kind - What the tool draws or puts there
+ */
+export function takeTool(kind: TToolKind): void {
+  if (kind === EToolKind.PREFAB && readPickedPrefab() === null) {
+    useToolStore.getState().take(null);
+    useToolStore.getState().openPicker(kind);
+
+    return;
+  }
+
   const { hand, toggleHand } = useViewStore.getState();
 
   if (hand) {
@@ -90,16 +123,16 @@ export function takeTool(kind: TTextDrawKind): void {
  * - The tool that draws one is taken up: the next drag on the canvas draws it there and as large, and a click puts one of the usual size there.
  *   The keys go to the canvas, where Enter puts one in the middle of what is looked at and goes on to what it shows, as it does for one that is there:
  *   the key of the kind and Enter do what they did while there was no drawing.
- * - Asked for again while that tool is taken up, it opens what picks what a sprite or a model preview shows, beside the toolbox.
+ * - Asked for again while that tool is taken up, it opens what picks what a sprite or a model preview shows, or a prefab, beside the toolbox.
  * - From the menu of the canvas, which was opened at a place, one is put there at once.
  *
- * @param kind - The kind of TextDraw
+ * @param kind - The kind of TextDraw, or a prefab
  */
-export function beginTextDraw(kind: TTextDrawKind): void {
+export function beginTextDraw(kind: TToolKind): void {
   const { menu, openPicker, tool } = useToolStore.getState();
 
   if (menu !== null) {
-    addNewTextDraw(kind);
+    addDrawn(kind);
 
     return;
   }
@@ -111,5 +144,8 @@ export function beginTextDraw(kind: TTextDrawKind): void {
   }
 
   takeTool(kind);
-  findCanvas()?.focus({ preventScroll: true });
+
+  if (useToolStore.getState().picker === null) {
+    findCanvas()?.focus({ preventScroll: true });
+  }
 }

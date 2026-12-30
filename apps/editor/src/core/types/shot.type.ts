@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IHudPicture } from "@satd/hud";
 import type { IDisplayList } from "@satd/layout";
-import type { TColor } from "@satd/model";
+import type { IDocument, TColor } from "@satd/model";
 import type { IPicture, ISkip } from "@satd/raster";
 import type { IRect, ISize } from "@satd/viewport";
 
@@ -181,6 +181,12 @@ export interface IShotInit {
    * The ids of the TextDraws the picture is of the bounds of, or null for the whole screen
    */
   readonly around: TNullable<ReadonlyArray<string>>;
+
+  /**
+   * @description
+   * What is painted in place of the document that is being edited, all of which shows
+   */
+  readonly document?: IDocument;
 }
 
 /**

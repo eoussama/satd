@@ -21,6 +21,7 @@ import { useMenuStore } from "../../state/menu.state.ts";
 import { useModelStore } from "../../state/model.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { usePlayStore } from "../../state/play.state.ts";
+import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -118,6 +119,7 @@ const STORES = [
   useModelStore,
   usePictureStore,
   usePlayStore,
+  usePrefabStore,
   useProjectStore,
   useScriptStore,
   useSettingsStore,

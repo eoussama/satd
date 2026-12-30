@@ -5,7 +5,7 @@ import type { IKnownPrefab } from "../types/prefab.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { record } from "@satd/history";
-import { countVersion, isBehind, isCopy, listCopies, updateCopies } from "@satd/prefab";
+import { canHold, countVersion, isBehind, isCopy, listCopies, updateCopies } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -61,7 +61,7 @@ function toLabel(prefabs: ReadonlyArray<IKnownPrefab>): string {
  * @param after - The document
  * @returns Their ids
  */
-function listNew(before: IDocument, after: IDocument): Array<string> {
+export function listNew(before: IDocument, after: IDocument): Array<string> {
   const known = new Set(before.textdraws.map(({ id }) => id));
 
   return after.textdraws.filter(({ id }) => !known.has(id)).map(({ id }) => id);
@@ -144,14 +144,15 @@ async function waitForDrag(): Promise<void> {
 /**
  * @description
  * Bring the other prefabs that hold a copy of a prefab to it, and with that their own copies. One that is open in a tab is changed there. One that another window has
- * is for that window.
+ * is for that window, and so is one that the prefab holds itself, which has no end.
  *
  * @param prefab - The prefab
  * @param isMeant - Tells which copies are brought to it, of those that are behind
  * @returns A promise that settles once the browser has kept them
  */
 async function updateHolders(prefab: IKnownPrefab, isMeant: TIsMeant): Promise<void> {
-  const holders = [...readPrefabs().values()].filter(({ document, id }) => id !== prefab.id && findWork(id) === null && listCopies(document, prefab.id).some(({ copy, id: group }) => isBehind(copy, prefab) && isMeant(copy, group)));
+  const prefabs = readPrefabs();
+  const holders = [...prefabs.values()].filter(({ document, id }) => canHold(prefabs, id, prefab.id) && findWork(id) === null && listCopies(document, prefab.id).some(({ copy, id: group }) => isBehind(copy, prefab) && isMeant(copy, group)));
 
   for (const { id } of holders) {
     const wasHeld = isHeld(id);
@@ -169,7 +170,7 @@ async function updateHolders(prefab: IKnownPrefab, isMeant: TIsMeant): Promise<v
 
       if (next !== document) {
         // The text it was written as is of the document before. It is written again from this one.
-        const [, summary] = await writeProject(id, { document: next, version: kept.project.version, editor: { ...editor, sheet: null, prefab: countVersion(kept.project.editor.prefab, document, next, Date.now()) } }, Date.now(), kept.summary.updatedAt);
+        const [, summary] = await writeProject(id, { ...kept.project, document: next, editor: { ...editor, sheet: null, prefab: countVersion(kept.project.editor.prefab, document, next, Date.now()) } }, Date.now(), kept.summary.updatedAt);
 
         if (summary !== null) {
           useProjectStore.getState().keep(summary, null);

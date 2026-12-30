@@ -6,6 +6,7 @@ import type { useGuideStore } from "../../state/guide.state.ts";
 import type { useHoverStore } from "../../state/hover.state.ts";
 import type { useIssuesStore } from "../../state/issues.state.ts";
 import type { useLayersStore } from "../../state/layers.state.ts";
+import type { usePrefabStore } from "../../state/prefab.state.ts";
 import type { useProjectStore } from "../../state/project.state.ts";
 import type { useScriptStore } from "../../state/script.state.ts";
 import type { useSettingsStore } from "../../state/settings.state.ts";
@@ -94,6 +95,12 @@ export interface IE2eHook {
    * The store of the project being edited, as far as keeping it goes
    */
   readonly project: typeof useProjectStore;
+
+  /**
+   * @description
+   * The prefabs of the browser
+   */
+  readonly prefab: typeof usePrefabStore;
 
   /**
    * @description
