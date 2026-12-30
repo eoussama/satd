@@ -7,7 +7,7 @@ import type { IExportSettings } from "../types/export.type.ts";
 
 import { isObject, tryCatch } from "@eoussama/core";
 import { formatShortcut } from "@satd/keymap";
-import { createDocument, listGroupsAround } from "@satd/model";
+import { createDocument, getMemberDepth, listGroupsAround, toMembers } from "@satd/model";
 import { getBounds, roundToStep } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -22,6 +22,7 @@ import { findFreeOffset } from "../document/place.helper.ts";
 import { copyTraces } from "../document/trace.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { parseJson } from "../file/json.helper.ts";
+import { readEntered } from "../group/entered.helper.ts";
 import { openScriptText } from "../import/source.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
@@ -220,7 +221,8 @@ function toPlace(textdraws: ReadonlyArray<ITextDraw>, place: IPoint): IPoint {
 
 /**
  * @description
- * Add what was on the clipboard to the document, as one step, and select it. It goes over everything else, in no group but those that come with it.
+ * Add what was on the clipboard to the document, as one step, and select it. It goes over everything else, or into the group that was gone into,
+ * over what is in there.
  *
  * @param content - The TextDraws, at least one, and their groups
  * @param text - The text they were read from
@@ -233,7 +235,7 @@ function insertPasted(content: TContent, text: string, place: TNullable<IPoint>)
   const offset = place === null ? { x: 0, y: 0 } : toPlace(textdraws, place);
   const moved = textdraws.map(textdraw => shiftTextDraw(textdraw, offset));
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
-  const [next, ids, pasted] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), groups);
+  const [next, ids, pasted] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), groups, readEntered(getMemberDepth(toMembers(content))));
   const made = new Map(next.textdraws.map(textdraw => [textdraw.id, textdraw]));
   const isOwn = copied !== null && copied.text === text && copied.project === useProjectStore.getState().id;
 
