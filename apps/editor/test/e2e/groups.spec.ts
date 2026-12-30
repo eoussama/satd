@@ -80,7 +80,7 @@ test.describe("groups", () => {
 
       await expect(property(page, "Name")).toHaveValue("Card");
       await expect(property(page, "Position X")).toHaveValue("80");
-      await expect(property(page, "Width")).toHaveValue("160");
+      await expect(property(page, "Size, width")).toHaveValue("160");
 
       await property(page, "Name").fill("Price & buttons");
       await page.keyboard.press("Enter");
