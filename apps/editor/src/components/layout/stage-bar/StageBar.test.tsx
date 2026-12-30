@@ -9,7 +9,7 @@ import StageBar from "./StageBar.tsx";
 
 
 describe("the bar over the stage", () => {
-  it("should have the layers at its start, then the tabs and what starts a project, and the code, the screen, the zoom and the properties at its end", () => {
+  it("should have the layers at its start, then the tabs and what starts a project, and the HUD, the code, the screen, the zoom and the properties at its end", () => {
     render(<TooltipProvider><StageBar /></TooltipProvider>);
 
     const names = [...document.querySelectorAll("[data-area=stage-bar] :is(button, input, [role=tab])")].map(control => control.getAttribute("aria-label") ?? control.textContent);
@@ -18,6 +18,7 @@ describe("the bar over the stage", () => {
       "Toggle layers panel",
       "Untitled",
       "New project",
+      "HUD",
       "Code",
       "Target screen1920 × 1080",
       "Zoom",
@@ -45,6 +46,6 @@ describe("the bar over the stage", () => {
     act(() => useProjectStore.getState().leave(EAway.ELSEWHERE));
 
     expect(screen.getByRole("tablist").closest("[inert]")).toBeNull();
-    expect(document.querySelectorAll("[data-area=stage-bar] [inert] button")).toHaveLength(6 - 1);
+    expect(document.querySelectorAll("[data-area=stage-bar] [inert] button")).toHaveLength(7 - 1);
   });
 });

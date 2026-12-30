@@ -9,6 +9,7 @@ import CommandButton from "../../generic/command-button/CommandButton.tsx";
 import SheetButton from "../../sheet/sheet-button/SheetButton.tsx";
 import TabStrip from "../../tabs/tab-strip/TabStrip.tsx";
 import { Separator } from "../../ui/separator.tsx";
+import HudButton from "../hud-button/HudButton.tsx";
 import ScreenMenu from "../screen-menu/ScreenMenu.tsx";
 import ZoomControl from "../zoom-control/ZoomControl.tsx";
 
@@ -17,7 +18,7 @@ import ZoomControl from "../zoom-control/ZoomControl.tsx";
 /**
  * @description
  * The bar over the stage, from the one panel to the other: the button that shows the layers, the tabs of the open projects and what starts another,
- * and at its end the button of the code, the target screen, the zoom, and the button that shows the properties.
+ * and at its end what the game shows over the screen, the button of the code, the target screen, the zoom, and the button that shows the properties.
  *
  * It gives way by its own width, whatever takes it from it: first the words and the arrows of its buttons go, then the numbers of the screen,
  * which stay in the tooltip and in the menu, and the tabs have what is left, down to one that is whole.
@@ -39,6 +40,7 @@ function StageBar(): JSX.Element {
       <TabStrip />
 
       <div inert={isAway} className="ml-auto flex shrink-0 items-center gap-0.5 px-1 inert:opacity-40">
+        <HudButton />
         <SheetButton />
         <Separator orientation="vertical" className="mx-1 @max-[36rem]/bar:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
         <ScreenMenu />
