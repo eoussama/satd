@@ -66,17 +66,14 @@ export function useFileDrop(): boolean {
 
     /**
      * @description
-     * Tell the browser the file can be dropped here, which it takes from the drag being handled, and that anything else can not
+     * Tell the browser the file can be dropped here, which it takes from the drag being handled. So is that of anything else
+     * where nothing takes it: a page is told of a drop only where it handled the drag, and what it is not told of it cannot keep from being opened.
      *
      * @param event - The drag moving on
      */
     const onOver = (event: DragEvent): void => {
-      if (dragsFile(event)) {
+      if (dragsFile(event) || isAstray(event)) {
         event.preventDefault();
-      }
-      else if (isAstray(event) && event.dataTransfer !== null) {
-        event.preventDefault();
-        event.dataTransfer.dropEffect = "none";
       }
     };
 
@@ -95,7 +92,7 @@ export function useFileDrop(): boolean {
 
     /**
      * @description
-     * Take what was dropped, each file for what it is, and keep the browser from opening it in place of the editor
+     * Take what was dropped, each file for what it is, and keep the browser from opening it in place of the editor. A link that was dropped beside a field is let go.
      *
      * @param event - The drop
      */
@@ -115,6 +112,9 @@ export function useFileDrop(): boolean {
         }
 
         void openDroppedFiles(event.dataTransfer, isGameFile);
+      }
+      else if (isAstray(event)) {
+        event.preventDefault();
       }
     };
 
