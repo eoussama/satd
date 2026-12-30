@@ -174,6 +174,16 @@ describe("the number field", () => {
       expect(input.selectionEnd).toBe(3);
     });
 
+    it("should select the whole number with a double click too, wherever a browser has a word of it end", () => {
+      const input = field();
+
+      act(() => input.focus());
+      input.setSelectionRange(1, 2);
+      fireEvent.doubleClick(input);
+
+      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 3]);
+    });
+
     it("should set what was typed on Enter, and keep the field", () => {
       const input = field();
 
