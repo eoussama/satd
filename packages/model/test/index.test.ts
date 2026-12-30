@@ -1,4 +1,4 @@
-import type { IColorChannels, IDocument, IGroup, IGroupMember, IIssue, IMemberKey, IMemberPlace, IParseProblem, IPicked, IPreview, ISpriteText, ITextDraw, ITextDrawMember, IVector2, IVector3, TAlignment, TArrange, TColor, TDocumentInit, TFont, TIssueCode, TKeyAction, TMember, TMemberKind, TPreviewFont, TScope, TSeverity, TSpriteFont, TSpriteLibrary, TTextDrawInit, TTextFont } from "../src/index.ts";
+import type { IColorChannels, ICopy, IDocument, IGroup, IGroupMember, IIssue, IMemberKey, IMemberPlace, IParseProblem, IPicked, IPreview, ISpriteText, ITextDraw, ITextDrawMember, IVector2, IVector3, TAlignment, TArrange, TColor, TDocumentInit, TFont, TIssueCode, TKeyAction, TMember, TMemberKind, TOwnField, TPreviewFont, TScope, TSeverity, TSpriteFont, TSpriteLibrary, TTextDrawInit, TTextFont } from "../src/index.ts";
 
 import { isObject } from "@eoussama/core";
 import { describe, expect, it } from "vitest";
@@ -43,6 +43,7 @@ describe("the model", () => {
       "EIssueCode",
       "EKeyAction",
       "EMemberKind",
+      "EOwnField",
       "EScope",
       "ESeverity",
       "ESpriteLibrary",
@@ -80,6 +81,7 @@ describe("the model", () => {
       "lowerMembers",
       "lowerToBottom",
       "moveMembers",
+      "moveTextDraw",
       "parseColor",
       "parseDocument",
       "parseFloat32",
@@ -108,6 +110,7 @@ describe("the model", () => {
 
   it("should export its types", () => {
     expectType<IColorChannels>();
+    expectType<ICopy>();
     expectType<IDocument>();
     expectType<IGroup>();
     expectType<IGroupMember>();
@@ -131,6 +134,7 @@ describe("the model", () => {
     expectType<TKeyAction>();
     expectType<TMember>();
     expectType<TMemberKind>();
+    expectType<TOwnField>();
     expectType<TPreviewFont>();
     expectType<TScope>();
     expectType<TSeverity>();
