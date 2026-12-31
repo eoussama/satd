@@ -43,6 +43,7 @@ import { getShared, isMixed } from "../properties/mixed.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { listCommandItems, listShortcutItems } from "./command.helper.ts";
 import { readTypedValue, toChoiceItems, toControlItem, toPickedItem } from "./control.helper.ts";
+import { listCopyItems } from "./copy.helper.ts";
 import { listGroupItems, listIssueItems, listTextDrawItems } from "./document.helper.ts";
 import { AREA_CONTROL, PAWN_CONTROLS, PICTURE_CONTROLS, REACH_CONTROL, toResetOptionsItem } from "./export.helper.ts";
 import { listCustomItems, listGameItems, listStorageItems } from "./game.helper.ts";
@@ -378,6 +379,7 @@ export const listOwnItems: () => ReadonlyArray<IMenuItem> = remember(readStores,
   ...listSectionItems(),
   ...listSettingsActions(),
   PREFAB_IMPORT_ITEM,
+  ...listCopyItems(),
   toResetOptionsItem(),
   ...listGameItems(),
   ...listStorageItems(),
