@@ -30,6 +30,9 @@ export function noteAltUsed(): void {
 export function watchAltKey(): () => void {
   let isPressed = false;
 
+  // What it was held for before anybody watched it is over.
+  isUsed = false;
+
   /**
    * @description
    * Take note of what the pointer does, and whether Alt is held for it
