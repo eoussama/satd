@@ -58,6 +58,12 @@ export interface ISheetState {
 
   /**
    * @description
+   * How many characters of that stand behind the caret
+   */
+  behind: number;
+
+  /**
+   * @description
    * Begin with the text of a project that is opened, in place of the text there was
    *
    * @param kept - The text the project was kept with, or null for one that was kept with none
@@ -95,8 +101,9 @@ export interface ISheetState {
    * Have the field of the text take the keys as soon as it is there
    *
    * @param typed - All that was typed for it while it was on its way, nothing unless given
+   * @param behind - How many characters of that stand behind the caret, none unless given
    */
-  ask: (typed?: string) => void;
+  ask: (typed?: string, behind?: number) => void;
 
   /**
    * @description

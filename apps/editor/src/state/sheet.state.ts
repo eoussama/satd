@@ -58,12 +58,18 @@ export const useSheetStore = create<ISheetState>(set => ({
 
   /**
    * @description
+   * How many characters of that stand behind the caret
+   */
+  behind: 0,
+
+  /**
+   * @description
    * Begin with the text of a project that is opened
    *
    * @param kept - The text the project was kept with, or null
    */
   open(kept: TNullable<string>): void {
-    set({ kept, said: null, typed: null, draft: null, note: null, caret: null, asked: null });
+    set({ kept, said: null, typed: null, draft: null, note: null, caret: null, asked: null, behind: 0 });
   },
 
   /**
@@ -103,9 +109,10 @@ export const useSheetStore = create<ISheetState>(set => ({
    * Have the field of the text take the keys as soon as it is there
    *
    * @param typed - All that was typed for it while it was on its way, nothing unless given
+   * @param behind - How many characters of that stand behind the caret, none unless given
    */
-  ask(typed: string = ""): void {
-    set({ asked: typed });
+  ask(typed: string = "", behind: number = 0): void {
+    set({ asked: typed, behind });
   },
 
   /**
@@ -113,6 +120,6 @@ export const useSheetStore = create<ISheetState>(set => ({
    * Take note that the field of the text has the keys, or that they went elsewhere before it was there
    */
   answer(): void {
-    set({ asked: null });
+    set({ asked: null, behind: 0 });
   },
 }));
