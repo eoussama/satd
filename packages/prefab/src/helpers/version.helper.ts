@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument, IGroup, ITextDraw, IVector2, TOwnField } from "@satd/model";
 
-import type { IPrefabMark } from "../types/index.ts";
+import type { IPrefab, IPrefabMark } from "../types/index.ts";
 
 import { EOwnField } from "@satd/model";
 
@@ -98,4 +98,25 @@ export function countVersion(mark: IPrefabMark, before: IDocument, after: IDocum
   const origin = offset.x === 0 && offset.y === 0 ? corner : { x: tidyNumber(corner.x + offset.x), y: tidyNumber(corner.y + offset.y) };
 
   return isWhole && isSame(Object.values(EOwnField)) ? { version: known, shaped, origin } : { version, shaped: isShaped ? version : shaped, origin };
+}
+
+/**
+ * @description
+ * Count on the versions of a prefab once it is another one, which is no change of the one that is known: one that came from elsewhere, or one that comes back.
+ * It keeps the version it is in where that is the later one, since what is a copy of it elsewhere says that version. One that is older is another version
+ * from then on, for the copies of the one that is known to go along with it. Its corner is where it has it, whatever was moved by whom.
+ *
+ * @param known - The prefab as it was known
+ * @param given - The one that takes its place
+ * @param now - The time, in milliseconds since the first of January 1970
+ * @returns What is kept beside it from now on
+ */
+export function countTaken(known: Omit<IPrefab, "id">, given: Omit<IPrefab, "id">, now: number): IPrefabMark {
+  const counted = countVersion(known, known.document, given.document, now);
+  // Each part of it can be as far from the corner as before, and the corner somewhere else in it: a copy stands elsewhere then.
+  const isMoved = !isSameValue(counted.origin, given.origin);
+  const version = given.version > known.version ? given.version : isMoved ? Math.max(now, known.version + 1) : counted.version;
+
+  // Neither of the two says when the other had its places changed.
+  return { version, shaped: isMoved || counted.shaped > known.shaped ? version : Math.max(known.shaped, given.shaped), origin: given.origin };
 }
