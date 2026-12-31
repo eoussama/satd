@@ -9,6 +9,7 @@ import { EPieceSetting, EPieceValue, listGroupTextDraws } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
+import { followPieces, getSharedLink, showFollowed } from "../piece/color.helper.ts";
 import { readPieces } from "../piece/read.helper.ts";
 import { changePieces, getChoiceTitle, getPieceLimits, getSharedValue, listPieceFields, updatePieces } from "../piece/value.helper.ts";
 import { isMixed } from "../properties/mixed.helper.ts";
@@ -67,7 +68,18 @@ function toControl(field: IPieceField): TMenuControl {
 
   switch (setting.kind) {
     case EPieceValue.COLOR:
-      return { ...base, kind: EMenuControl.COLOR, read: () => read() as TNullable<number>, write: color => changePieces(field, () => color), show: color => updatePieces(field, () => color) } satisfies IMenuColor;
+      return {
+        ...base,
+        kind: EMenuControl.COLOR,
+        read: () => read() as TNullable<number>,
+        write: color => changePieces(field, () => color),
+        show: color => updatePieces(field, () => color),
+        following: {
+          read: () => getSharedLink(readSet(), setting.key),
+          write: named => followPieces(field, named),
+          show: named => showFollowed(field, named),
+        },
+      } satisfies IMenuColor;
 
     case EPieceValue.TEXT:
       return { ...base, kind: EMenuControl.TEXT, read: () => read() as TNullable<string>, write: text => changePieces(field, () => text), show: text => updatePieces(field, () => text) } satisfies IMenuText;

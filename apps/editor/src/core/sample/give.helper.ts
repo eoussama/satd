@@ -1,5 +1,6 @@
-import type { IDocument, TColor } from "@satd/model";
+import type { IDocument, IPiece, TColor, TPieceSetting } from "@satd/model";
 
+import type { TPieceEdit } from "../piece/value.helper.ts";
 import type { TTextDrawEdit } from "../properties/edit.helper.ts";
 import type { IPieceField } from "../types/piece-field.type.ts";
 import type { IColorField } from "../types/property.type.ts";
@@ -16,8 +17,9 @@ import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { EColorRole } from "../enums/color-role.enum.ts";
 import { getGroupTitle } from "../group/name.helper.ts";
 import { toFollowEdit } from "../palette/field.helper.ts";
+import { toLinkEdit } from "../piece/color.helper.ts";
 import { readPieces, readStanding } from "../piece/read.helper.ts";
-import { changePieces, getMainColorKey, setPieces } from "../piece/value.helper.ts";
+import { editPieces, getMainColorKey, toValueEdit } from "../piece/value.helper.ts";
 import { editTextDraws, toSetEdit } from "../properties/edit.helper.ts";
 import { changeField, listReaders } from "../properties/readers.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
@@ -66,6 +68,22 @@ export function toTakenEdit(toField: (textdraw: Parameters<TTextDrawEdit>[0]) =>
 
 /**
  * @description
+ * Make the change that sets a color of something ready-made to one that was taken from the screen. One that follows a color of a palette has it follow that as well.
+ *
+ * @param toKey - Tells which of its settings is the color
+ * @param taken - The color
+ * @returns The change
+ */
+function toTakenPiece(toKey: (piece: IPiece) => TPieceSetting, taken: ITakenColor): TPieceEdit {
+  return (piece) => {
+    const given = toValueEdit(toKey, color => toGivenColor(taken, Number(color)))(piece);
+
+    return taken.named === undefined ? given : toLinkEdit(toKey, taken.named)(given);
+  };
+}
+
+/**
+ * @description
  * Give a color that was taken from the screen to all that is selected of a document, each as its main one. What is ready-made takes it as the one it is painted with,
  * and not on each of its parts: what is written on a button stays as it is.
  *
@@ -77,7 +95,7 @@ export function toTakenEdit(toField: (textdraw: Parameters<TTextDrawEdit>[0]) =>
 function giveMain(document: IDocument, state: Pick<IDocumentState, "selectedGroups" | "selection">, taken: ITakenColor): IDocument {
   const standing = readStanding(document, state.selectedGroups);
   const others = state.selection.filter(id => !standing.has(id));
-  const painted = setPieces(document, standing.values(), piece => getMainColorKey(piece.kind), color => toGivenColor(taken, Number(color)));
+  const painted = editPieces(document, standing.values(), toTakenPiece(piece => getMainColorKey(piece.kind), taken));
 
   return editTextDraws(painted, others, toTakenEdit(textdraw => MAIN_COLOR_FIELDS[getTextDrawKind(textdraw)], taken));
 }
@@ -182,7 +200,11 @@ export function toPieceGoal(field: IPieceField, back: IColorGoal["back"]): IColo
 
   return {
     hint: pieces.length === 1 ? describeFor(pieces.map(getGroupTitle), EColorRole.ANY) : `Click to take a color for ${pieces.length} groups`,
-    give: taken => changePieces(field, color => toGivenColor(taken, Number(color))),
+    give: (taken) => {
+      const { change, selectedGroups } = useDocumentStore.getState();
+
+      change(field.action, document => editPieces(document, selectedGroups, toTakenPiece(() => field.setting.key, taken)));
+    },
     back,
   };
 }
