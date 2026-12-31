@@ -213,7 +213,7 @@ function insertPasted(content: TContent, text: string, place: TNullable<IPoint>,
   const offset = place === null ? { x: 0, y: 0 } : centerOn(textdraws, place);
   const moved = textdraws.map(textdraw => shiftTextDraw(textdraw, offset));
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
-  const [next, ids, pasted] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), shiftCopies(groups, { x: offset.x + free.x, y: offset.y + free.y }), readEntered(getMemberDepth(toMembers(content))), palettes);
+  const [next, ids, pasted] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), shiftCopies(groups, { x: offset.x + free.x, y: offset.y + free.y }), readEntered(getMemberDepth(toMembers(content))));
   const made = new Map(next.textdraws.map(textdraw => [textdraw.id, textdraw]));
   const isOwn = copied !== null && copied.text === text && copied.project === useProjectStore.getState().id;
 
