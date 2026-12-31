@@ -5,7 +5,7 @@ import type { IPanelProps } from "../../../core/types/props/panel.props.type.ts"
 
 import { useEffect, useRef } from "react";
 import { PANELS } from "../../../core/consts/panel.const.ts";
-import { findCanvas } from "../../../core/utils/focus.ts";
+import { findCanvas, holdsFocus } from "../../../core/utils/focus.ts";
 import { usePanelWidth } from "../../../hooks/panel-width.hook.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 
@@ -23,7 +23,7 @@ const CODE_FIELD = "[contenteditable='true'], [data-slot=sheet-place]";
  * It is as wide as it was left, or as the window has room for beside the other one, and is not rendered at all while it is closed.
  * In a window too narrow for the panels beside the stage, as one zoomed to four times its size is, they lie over it,
  * and the one with the focus lies over the other, as the stage does once the keyboard goes to it. None of them lies over the bar over the stage, nor over the toolbox.
- * When it closes with the focus in it, the focus goes to the button that toggles it, which opens it again,
+ * When it closes with the focus in it, or in what is open for a field in it, the focus goes to the button that toggles it, which opens it again,
  * and to the canvas from a field of code in it, as from any field that is left.
  *
  * @param props - The panel props
@@ -41,7 +41,7 @@ function Panel(props: IPanelProps): TNullable<JSX.Element> {
   useEffect(() => useSettingsStore.subscribe((state, previous) => {
     const closes = state.settings.panels[panel].collapsed && !previous.settings.panels[panel].collapsed;
 
-    if (closes && ref.current?.contains(document.activeElement)) {
+    if (closes && holdsFocus(ref.current)) {
       const toggles = document.querySelectorAll<HTMLElement>(`[data-command="${command}"]`);
       const toggle = Array.from(toggles).find(other => !ref.current?.contains(other));
 
