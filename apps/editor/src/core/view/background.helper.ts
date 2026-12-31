@@ -1,11 +1,7 @@
-import type { TNullable } from "@eoussama/core";
 import type { TColor } from "@satd/model";
 
 import type { IBackground } from "../types/background.type.ts";
 
-import { isObject } from "@eoussama/core";
-import { isColor } from "../color/color.helper.ts";
-import { SCENE_NAME_MAX } from "../consts/scene.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 
 
@@ -21,26 +17,6 @@ const SOLID = 0xFF;
  * White, which hides all of what lies behind it
  */
 const WHITE = 0xFFFFFFFF;
-
-/**
- * @description
- * Read what the game's screen shows behind the TextDraws from a value that is not trusted, as a project and the settings keep it
- *
- * @param value - The value to read
- * @returns What the screen shows, or null if the value does not say one of the things a screen can show with a color.
- * The name of a picture is taken as it is: a later version of the editor may have one this version does not.
- */
-export function readBackground(value: unknown): TNullable<IBackground> {
-  const kind = isObject(value) ? Object.values(EBackground).find(known => known === value.kind) : undefined;
-
-  if (!isObject(value) || kind === undefined || !isColor(value.color)) {
-    return null;
-  }
-
-  const scene = typeof value.scene === "string" && value.scene !== "" && value.scene.length <= SCENE_NAME_MAX ? { scene: value.scene } : {};
-
-  return { kind, color: value.color, ...scene };
-}
 
 /**
  * @description

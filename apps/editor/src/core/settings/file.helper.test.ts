@@ -4,22 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
-import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { recordToasts } from "../../test/toasts.ts";
-import { NEW_PICTURE_ID } from "../consts/background.const.ts";
 import { DEFAULT_SETTINGS } from "../consts/settings.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { closeDatabase } from "../storage/database.helper.ts";
-import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { exportSettings, importSettings, resetSettings, resetShortcuts } from "./file.helper.ts";
 import { serializeSettings } from "./settings.helper.ts";
 
 
 
 const CHANGED = { ...DEFAULT_SETTINGS, canvas: { ...DEFAULT_SETTINGS.canvas, nudge: 4 } };
-
-const PICTURE = { name: "server.png", type: "image/png", bytes: Uint8Array.from([137, 80, 78, 71]) };
 
 let toasts: Array<IAskedToast> = [];
 let stop: () => void = () => {};
@@ -155,23 +149,6 @@ describe("the file of the settings", () => {
       toasts[0]?.actionProps?.onClick();
 
       expect(useSettingsStore.getState().settings).toBe(CHANGED);
-    });
-
-    it("should let go of the user's own picture for new projects with them, and bring it back with them", async () => {
-      vi.stubGlobal("indexedDB", createFakeIndexedDb().factory);
-      await writePicture(NEW_PICTURE_ID, PICTURE);
-
-      const done = resetSettings();
-
-      useDialogStore.getState().answer(EAnswer.CONFIRM);
-      await done;
-
-      expect(await readPicture(NEW_PICTURE_ID)).toEqual([null, null]);
-
-      toasts[0]?.actionProps?.onClick();
-      await vi.waitFor(async () => expect(await readPicture(NEW_PICTURE_ID)).toEqual([null, PICTURE]));
-      closeDatabase();
-      vi.unstubAllGlobals();
     });
   });
 

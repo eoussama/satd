@@ -12,7 +12,6 @@ import { restoreGame } from "../game/game.helper.ts";
 import { isAnyHudShown } from "../hud/parts.helper.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
 import { restoreSession } from "../project/session.helper.ts";
-import { isSetupDue, offerSetup } from "../setup/setup.helper.ts";
 
 
 
@@ -42,24 +41,16 @@ function listShown(): ReadonlyArray<IPart<object>> {
  * - The project that was open, so that the editor never shows another one first. It is waited for however long it takes.
  * - What the browser kept of the user's game, so that the document never shows in outline first.
  * - The parts of the editor that show with those two, and are not loaded with the rest.
- * - The dialog that asks how the editor is to start, in a browser it was never used in. That is told before anything else, since all of this leaves something there.
  *
- * The last three only take the time they are given. A browser that keeps nothing, or does not answer, has the editor show all the same,
+ * The last two only take the time they are given. A browser that keeps nothing, or does not answer, has the editor show all the same,
  * and what arrives later is taken when it does.
  *
  * @returns A promise that settles once the editor can show
  */
 export async function prepareEditor(): Promise<void> {
-  const isFirst = isSetupDue();
-  let isLate = false;
-  const late = wait(START_WAIT).then(() => {
-    isLate = true;
-  });
+  const late = wait(START_WAIT);
   const game = restoreGame();
 
   await restoreSession();
-
-  const shown = game.then(async () => Promise.all(listShown().map(async part => part.load())));
-
-  await Promise.race([Promise.all([shown, isFirst ? offerSetup(() => isLate) : null]), late]);
+  await Promise.race([game.then(async () => Promise.all(listShown().map(async part => part.load()))), late]);
 }

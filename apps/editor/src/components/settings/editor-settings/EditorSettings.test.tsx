@@ -1,14 +1,10 @@
 import { EScope } from "@satd/model";
-import { EPawnTarget } from "@satd/pawn";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { SCREEN_MIN } from "../../../core/consts/screen.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../../../core/consts/settings.const.ts";
-import { EDialog } from "../../../core/enums/dialog.enum.ts";
 import { ETheme } from "../../../core/enums/theme.enum.ts";
-import { useDialogStore } from "../../../state/dialog.state.ts";
-import { useExportStore } from "../../../state/export.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { pickOption } from "../../../test/select.ts";
@@ -92,27 +88,6 @@ describe("the editor section of the settings", () => {
     expect(useSettingsStore.getState().settings.editor.screen.width).toBe(SCREEN_MIN.width);
   });
 
-  it("should set the server the code of a new project is for, and leave the one of the open project alone", () => {
-    mount();
-
-    const servers = within(screen.getByRole("group", { name: "Server" }));
-
-    expect(servers.getAllByRole("button").map(server => [server.textContent, server.getAttribute("aria-pressed")])).toEqual([["open.mp", "true"], ["SA-MP", "false"]]);
-
-    fireEvent.click(servers.getByRole("button", { name: "SA-MP" }));
-    fireEvent.click(servers.getByRole("button", { name: "SA-MP" }));
-
-    expect(useSettingsStore.getState().settings.editor.server).toBe(EPawnTarget.SAMP);
-    expect(servers.getByRole("button", { name: "SA-MP" }).getAttribute("aria-pressed")).toBe("true");
-    expect(useExportStore.getState().settings.pawn.target).toBe(EPawnTarget.OPEN_MP);
-  });
-
-  it("should have what lies behind a new project under its server", () => {
-    mount();
-
-    expect(screen.getAllByRole("group").map(row => row.getAttribute("data-slot") === "setting-row" ? row.querySelector("span")?.textContent : null).filter(label => label !== null).slice(1, 4)).toEqual(["Target screen", "Server", "Background"]);
-  });
-
   it("should set the scope a new TextDraw starts with", () => {
     mount();
 
@@ -147,26 +122,5 @@ describe("the editor section of the settings", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Ask before resetting" }));
 
     expect(useSettingsStore.getState().settings.editor.confirmations).toEqual({ deleteProject: false, leaveFile: true, resetSettings: false });
-  });
-
-  it("should start the setup and the tour again from its last group, each from a button that says which and has the word it shows in its name", async () => {
-    useDialogStore.getState().openSettings();
-    mount();
-
-    expect(screen.getAllByRole("heading").at(-1)?.textContent).toBe("First steps");
-    expect(screen.getByRole("group", { name: "Set up SATD again", description: "How the editor looks and works, the server, the background and what the game shows, then your game's files." })).toBeDefined();
-    expect(screen.getByRole("group", { name: "Take the tour", description: "Five short steps through the editor." })).toBeDefined();
-
-    const setup = screen.getByRole("button", { name: "Start the setup again" });
-    const tour = screen.getByRole("button", { name: "Start the tour" });
-
-    expect([setup.textContent, tour.textContent]).toEqual(["Start", "Start"]);
-
-    fireEvent.click(setup);
-    await waitFor(() => expect(useDialogStore.getState()).toMatchObject({ dialog: EDialog.SETUP, settings: false }));
-
-    useDialogStore.getState().closeDialog();
-    fireEvent.click(tour);
-    await waitFor(() => expect(useDialogStore.getState().tour).toBe(0));
   });
 });

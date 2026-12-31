@@ -15,7 +15,6 @@ import { usePrefabStore } from "../../../state/prefab.state.ts";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
 import GroupIcon from "../../generic/group-icon/GroupIcon.tsx";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
-import RepeatButton from "../../tools/repeat-button/RepeatButton.tsx";
 import NameProperty from "../name-property/NameProperty.tsx";
 
 
@@ -23,7 +22,7 @@ import NameProperty from "../name-property/NameProperty.tsx";
 /**
  * @description
  * The head of the properties while something is selected: the icon of its kind and its name, which is typed in place, of a TextDraw or of a group,
- * or how many things are selected, a group as one, and the buttons that duplicate them, repeat them in a grid and delete them.
+ * or how many things are selected, a group as one, and the buttons that duplicate and delete them.
  *
  * @param props - The selected TextDraws
  * @returns The rendered head
@@ -60,8 +59,6 @@ function SelectionHead(props: ITextDrawsProps): JSX.Element {
         <CommandButton command={ECommand.DUPLICATE} small align={ESide.RIGHT}>
           <CopyPlus />
         </CommandButton>
-
-        <RepeatButton />
 
         <CommandButton command={ECommand.DELETE} small align={ESide.RIGHT}>
           <Trash2 />

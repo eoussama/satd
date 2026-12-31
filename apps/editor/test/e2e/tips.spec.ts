@@ -5,7 +5,6 @@ import { Buffer } from "node:buffer";
 import { expect, test } from "@playwright/test";
 import { createTextDraw, EFont } from "@satd/model";
 
-import { SCENES } from "../../src/core/consts/scene.const.ts";
 import { buildDictionary, buildGameFiles, buildSprite } from "../../src/test/game.ts";
 import { buildModel, buildModelFiles } from "../../src/test/models.ts";
 import { layer, setTextDraws, tool } from "./helpers/document.helper.ts";
@@ -15,7 +14,6 @@ import { openMenu } from "./helpers/menu.helper.ts";
 import { prefabSection, sayText } from "./helpers/prefab.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromMenu, toast } from "./helpers/project.helper.ts";
 import { checkTips } from "./helpers/tip.helper.ts";
-import { goToStep } from "./helpers/visit.helper.ts";
 
 
 
@@ -197,17 +195,6 @@ test.describe("every button that shows an icon alone", () => {
 
     await closeSettings(page);
 
-    await openSettings(page, "Editor");
-    await page.getByRole("button", { name: "Start the setup again" }).click();
-    await expect(page.getByRole("dialog", { name: "Set up SATD" })).toBeVisible();
-    await tips.look("the setup");
-    await goToStep(page, "Game");
-    await tips.look("the setup, the game's screen");
-    await goToStep(page, "Assets");
-    await tips.look("the setup, the game's assets");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-
     await page.getByRole("button", { name: "Manage custom models" }).click();
     await expect(page.getByRole("dialog", { name: "Custom models" })).toBeVisible();
     await tips.look("the custom models");
@@ -237,8 +224,6 @@ test.describe("every button that shows an icon alone", () => {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
 
-    // What stays is gone through before the toast comes, which goes by itself.
-    await tips.look("the editor");
     await pickFromMenu(page, "Duplicate project");
     await expect(toast(page, /^Duplicated/)).toBeVisible();
     await tips.look("a toast");
@@ -247,7 +232,7 @@ test.describe("every button that shows an icon alone", () => {
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await tips.look("a question");
 
-    expect(tips.list()).toEqual(expect.arrayContaining(["Close", "Dismiss", "Remove chair", "Copy the callback", "Pick the hover color", "Black", "White", "Checkerboard", "Color", "Your own picture", ...SCENES.map(scene => scene.title)]));
+    expect(tips.list()).toEqual(expect.arrayContaining(["Close", "Dismiss", "Remove chair", "Copy the callback", "Pick the hover color"]));
   });
 
   test("does so where the files of the game are shown: the pickers with pictures and the model that is turned", async ({ page }) => {

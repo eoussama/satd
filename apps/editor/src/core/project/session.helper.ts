@@ -7,6 +7,7 @@ import type { IProjectRecord, IProjectSummary } from "../types/storage.type.ts";
 import type { ITab, ITabRecord } from "../types/tab.type.ts";
 import type { IFileTie } from "../types/tie.type.ts";
 
+import { createDocument } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
@@ -17,8 +18,8 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { copyPicture, givePicture, loadPicture } from "../background/picture.helper.ts";
-import { DEFAULT_BACKGROUND, NEW_PICTURE_ID } from "../consts/background.const.ts";
+import { loadPicture } from "../background/picture.helper.ts";
+import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { RECOVERED_SUFFIX } from "../consts/project.const.ts";
@@ -41,7 +42,6 @@ import { handBack } from "../tabs/keeper.helper.ts";
 import { readTabs } from "../tabs/record.helper.ts";
 import { isGivingWay, readName, showOnTab } from "../tabs/show.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
-import { changeAtOnce } from "../utils/at-once.ts";
 import { createId, createPrefabId } from "../utils/id.ts";
 import { tellWindows } from "../window/channel.helper.ts";
 import { joinWindows } from "../window/company.helper.ts";
@@ -49,8 +49,7 @@ import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
 import { isSameProject } from "./content.helper.ts";
 import { announceFailure } from "./failure.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
-import { createNewProject } from "./new.helper.ts";
-import { parseProject } from "./project.helper.ts";
+import { createProject, parseProject } from "./project.helper.ts";
 import { toProjectFile } from "./tie.helper.ts";
 
 
@@ -81,9 +80,8 @@ function readId(value: unknown): TNullable<string> {
  * @param project - The project
  * @param tie - What ties it to a file, or null when it has none
  * @param index - How many tabs are to stand before its own when it has none yet, all of them unless given
- * @param picture - What the browser keeps a picture of the user's own under that it is laid over, which is its id unless given
  */
-export function showProject(id: string, project: IProject, tie: TNullable<IFileTie> = null, index?: number, picture: string = id): void {
+export function showProject(id: string, project: IProject, tie: TNullable<IFileTie> = null, index?: number): void {
   const { document, editor } = project;
 
   showOnTab(id, () => {
@@ -115,20 +113,8 @@ export function showProject(id: string, project: IProject, tie: TNullable<IFileT
   void holdProject(id);
 
   if (editor.background?.kind === EBackground.PICTURE) {
-    void loadPicture(id, picture);
+    void loadPicture(id);
   }
-}
-
-/**
- * @description
- * Show a new project under a name: one made of what the settings start a project with, a picture of the user's own among it
- *
- * @param id - The id of the project
- * @param name - What the project is called
- * @param index - How many tabs are to stand before its own when it has none yet, all of them unless given
- */
-export function showNewProject(id: string, name: string, index?: number): void {
-  showProject(id, createNewProject(name), null, index, NEW_PICTURE_ID);
 }
 
 /**
@@ -162,39 +148,14 @@ function findNewName(id: string, isInstead: boolean): string {
 
 /**
  * @description
- * Show a new project: an empty document, laid out at the screen the settings start a project with, for the server and over the background they say.
+ * Show a new project: an empty document, laid out at the screen the settings start a project with.
  * The browser keeps nothing of it until it is changed.
  *
  * @param id - The id of the project, one of its own unless given
  * @param index - How many tabs are to stand before its own when it comes in place of the one that is on, which goes then. It stands after all of them unless given.
  */
 export function startProject(id: string = createId(), index?: number): void {
-  showNewProject(id, findNewName(id, index !== undefined), index);
-}
-
-/**
- * @description
- * Have the new project that is on begin with what the settings say now: the server its code is for, and what lies behind its TextDraws where that was chosen.
- * Nothing else of it is touched, where it is looked at from included, and it is as new as it was. It is for one nobody touched.
- *
- * @param isOver - Whether what lies behind it was chosen, and not the server alone
- */
-export function renewProject(isOver: boolean): void {
-  const { id, settle } = useProjectStore.getState();
-  const { editor } = createNewProject(readName());
-
-  changeAtOnce(() => {
-    if (isOver) {
-      useViewStore.getState().setBackground(editor.background ?? DEFAULT_BACKGROUND);
-    }
-
-    useExportStore.getState().open(editor.export);
-    settle(readProjectMark(), null);
-  });
-
-  if (isOver) {
-    void loadPicture(id, NEW_PICTURE_ID);
-  }
+  showProject(id, createProject(createDocument({ name: findNewName(id, index !== undefined) })), null, index);
 }
 
 /**
@@ -273,7 +234,7 @@ export async function showKept(id: string, name: string, tie: TNullable<IFileTie
  * @description
  * Take what was put aside of a project that the database keeps a later version of, which another window kept:
  * the changes would be lost with it. When the database has them already nothing is, as when the window was gone
- * before it heard that they were kept. Otherwise they become a project of their own, or a prefab where they are of one, over a copy of the picture it is laid over, and that is said.
+ * before it heard that they were kept. Otherwise they become a project of their own, or a prefab where they are of one, and that is said.
  *
  * @param record - The record that was put aside
  * @returns A promise that settles with whether nothing of it is lost
@@ -295,7 +256,6 @@ async function recover(record: IProjectRecord): Promise<boolean> {
   const [error, summary] = await writeProject(id, { ...project, document: renameDocument(project.document, name) }, record.updatedAt);
 
   if (error === null) {
-    await copyPicture(record.id, id);
     tellWindows({ kind: EWindowMessage.KEPT, summary });
     notify(`The last changes to ${record.name} in a window that was closed were not in the ${kind}, which another window had gone on with. They are kept as a ${kind} of their own, ${name}.`, { tone: EToastTone.ERROR });
   }
@@ -324,7 +284,7 @@ async function takeAsides(): Promise<ReadonlyMap<string, IProjectRecord>> {
       continue;
     }
 
-    const { picture, record, since } = aside;
+    const { record, since } = aside;
     const wasHeld = isHeld(record.id);
 
     if (!await holdProject(record.id)) {
@@ -337,10 +297,6 @@ async function takeAsides(): Promise<ReadonlyMap<string, IProjectRecord>> {
 
     if (summary !== null) {
       tellWindows({ kind: EWindowMessage.KEPT, summary });
-    }
-
-    if (error === null && picture !== undefined) {
-      await givePicture(record.id, picture);
     }
 
     if (error === null || (error.failure === EStorageFailure.ELSEWHERE && await recover(record))) {
@@ -387,14 +343,8 @@ function openUnread(id: string, asides: ReadonlyMap<string, IProjectRecord>, fai
   for (const shown of [...others, id]) {
     const [, project] = parseProject(asides.get(shown)?.project ?? "");
 
-    if (project !== null) {
-      showProject(shown, project);
-    }
-    else if (shown === id) {
-      showNewProject(shown, DEFAULT_DOCUMENT_NAME);
-    }
-
     if (project !== null || shown === id) {
+      showProject(shown, project ?? createProject(createDocument({ name: DEFAULT_DOCUMENT_NAME })));
       useProjectStore.getState().report(ESaveStatus.FAILED, failure);
     }
   }

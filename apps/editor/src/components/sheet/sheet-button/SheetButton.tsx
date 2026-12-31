@@ -25,7 +25,7 @@ function SheetButton(): JSX.Element {
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<Button variant="ghost" size="sm" aria-pressed={active === true} data-command={command} data-tour="extras" className="gap-1.5 px-1.5 font-normal @max-[36rem]/bar:w-6 @max-[36rem]/bar:px-0" onClick={run} />}
+        render={<Button variant="ghost" size="sm" aria-pressed={active === true} data-command={command} className="gap-1.5 px-1.5 font-normal @max-[36rem]/bar:w-6 @max-[36rem]/bar:px-0" onClick={run} />}
       >
         <Braces className="size-3.5" />
         <span className="@max-[36rem]/bar:sr-only">Code</span>

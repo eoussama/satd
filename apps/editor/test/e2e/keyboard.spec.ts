@@ -15,7 +15,6 @@ import { prefabPicker, prefabSection, readParts } from "./helpers/prefab.helper.
 import { onTab, openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
-import { NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
 
@@ -638,110 +637,5 @@ test.describe("the editor without a mouse", () => {
     expect((await readTextDraw(page, "Title")).color % 256).toBe(0);
     await press(page, "Escape");
     await expect(panel.getByRole("button", { name: "Pick the color", exact: true })).toBeFocused();
-  });
-});
-
-test.describe("the first use without a mouse", () => {
-  test.use({ storageState: NEVER_VISITED });
-
-  test.beforeEach(async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-  });
-
-  test("goes through what is asked and around again, picks with the arrows and Enter, and is left with Escape", async ({ page }) => {
-    const dialog = await visitFirst(page);
-    const stops = await walk(page);
-
-    // The steps on top have their numbers, which those behind have a check mark in place of.
-    expect(stops.map(stop => stop.name)).toEqual(["button 1Editor", "button 2Game", "button 3Assets", "button Auto", "button Pans", "switch Rulers", "switch Grid", "switch Snapping", "button Skip", "button Next"]);
-    expect(stops.filter(stop => !stop.isFramed || !stop.isInView)).toEqual([]);
-
-    await press(page, "Tab", "Tab", "Tab", "ArrowRight", "ArrowRight", "Space");
-    await expect(page.locator("html")).toHaveAttribute("data-look", "light");
-    await press(page, "Tab", "ArrowRight", "Enter");
-    await expect(dialog.getByRole("button", { name: "Zooms" })).toHaveAttribute("aria-pressed", "true");
-    await press(page, "Tab", "Tab", "Space");
-    await expect(dialog.getByRole("switch", { name: "Grid" })).toBeChecked();
-
-    // The next step, and what is on it.
-    await dialog.getByRole("button", { name: "Next" }).focus();
-    await press(page, "Enter");
-    await expect(dialog.getByRole("button", { name: "Next" })).toBeFocused();
-
-    const next = await walk(page);
-
-    expect(next.map(stop => stop.name)).toEqual(["button Editor", "button 2Game", "button 3Assets", expect.stringMatching(/open\.mp$/), "button Black", "switch HUD", "switch Chat", "switch Kill list", "combobox Client", "button Skip", "button Back", "button Next"]);
-    expect(next.filter(stop => !stop.isFramed || !stop.isInView)).toEqual([]);
-
-    await press(page, "Tab", "Tab", "Tab", "ArrowRight", "Enter");
-    await expect(dialog.getByRole("button", { name: "SA-MP" })).toHaveAttribute("aria-pressed", "true");
-    await expect(dialog.getByRole("button", { name: "SA-MP" })).toBeFocused();
-
-    // The color opens its picker, and has the focus again after that.
-    const color = dialog.getByRole("button", { name: "Color", exact: true });
-
-    await press(page, "Tab", "ArrowRight", "ArrowRight", "ArrowRight", "Enter");
-    await expect(page.getByRole("slider", { name: "Saturation and brightness" })).toBeFocused();
-    await press(page, "ArrowUp", "Escape");
-    await expect(color).toHaveAttribute("aria-pressed", "true");
-    await expect(color).toBeFocused();
-
-    if (SCENES.length > 0) {
-      const last = dialog.getByRole("button", { name: SCENES.at(-1)!.title, exact: true });
-
-      // The arrows go through both rows.
-      await press(page, "ArrowRight", ...SCENES.map(() => "ArrowRight"), "Enter");
-      await expect(last).toHaveAttribute("aria-pressed", "true");
-      await expect(last).toBeFocused();
-    }
-
-    await press(page, "Tab", "Space");
-    await expect(dialog.getByRole("switch", { name: "HUD" })).toBeChecked();
-
-    // The last step, and what is on it.
-    await dialog.getByRole("button", { name: "Next" }).focus();
-    await press(page, "Enter");
-    await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeFocused();
-    expect((await walk(page)).map(stop => stop.name)).toEqual(["button Back", "button Later", "button Editor", "button Game", "button 3Assets", "button Choose folder"]);
-    await press(page, "Escape");
-    await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
-
-    // The keys are the canvas's from there on.
-    await press(page, "t", "Enter");
-    await expect.poll(async () => (await readTextDraws(page)).length).toBe(1);
-  });
-
-  test("is shown around with Enter alone, leaves the card for the editor and comes back to it with F6", async ({ page }) => {
-    const dialog = await visitFirst(page);
-    const card = page.locator("[data-area=tour]");
-
-    await press(page, "Enter");
-    await expect(dialog.getByRole("button", { name: "Back" })).toBeVisible();
-    await press(page, "Enter");
-    await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeFocused();
-    await press(page, "Tab", "Tab");
-    await expect(dialog.getByRole("button", { name: "Later" })).toBeFocused();
-    await press(page, "Enter");
-    await expect(card.getByRole("button", { name: "Next" })).toBeFocused();
-
-    await press(page, "Enter");
-    await expect(card).toContainText("2 of 5");
-    await press(page, "Shift+Tab");
-    await expect(card.getByRole("button", { name: "Back" })).toBeFocused();
-
-    await page.getByRole("application", { name: "Canvas" }).focus();
-    await press(page, "t", "Enter");
-    await expect.poll(async () => (await readTextDraws(page)).length).toBe(1);
-    await expect(card).toContainText("2 of 5");
-
-    for (let area = 0; area < 12 && await card.locator(":focus").count() === 0; area++) {
-      await press(page, "F6");
-    }
-
-    await expect(card.getByRole("button", { name: "Next" })).toBeFocused();
-    await press(page, "Escape");
-    await expect(card).toHaveCount(0);
-    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
   });
 });

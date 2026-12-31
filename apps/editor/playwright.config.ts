@@ -2,8 +2,6 @@ import process from "node:process";
 
 import { defineConfig, devices } from "@playwright/test";
 
-import { VISITED } from "./test/e2e/helpers/visit.helper.ts";
-
 
 
 /*
@@ -16,13 +14,12 @@ import { VISITED } from "./test/e2e/helpers/visit.helper.ts";
  * The preview is served on port 4173, or on the one E2E_PORT names, for when something else has that one.
  *
  * The build registers a service worker, as the published one does, and the tests block it: each test starts from a browser
- * that kept nothing but that the editor was there before, and none waits for a worker to keep the editor. The one spec that tests the worker allows it,
+ * that kept nothing, and none waits for a worker to keep the editor. The one spec that tests the worker allows it,
  * and serves a copy of the build of its own (test/e2e/pwa.spec.ts).
  */
 
 const PORT = Number(process.env.E2E_PORT) || 4173;
 const OUT_DIR = "test/e2e/dist";
-const ORIGIN = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "test/e2e",
@@ -31,9 +28,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: ORIGIN,
-    // The editor asks how it is to start in a browser it was never in. A test that is about that starts with nothing (test/e2e/helpers/visit.helper.ts).
-    storageState: { cookies: [], origins: [{ origin: ORIGIN, localStorage: [VISITED] }] },
+    baseURL: `http://localhost:${PORT}`,
     // A failure is run again in CI, and traced then.
     trace: "on-first-retry",
     serviceWorkers: "block",
@@ -45,7 +40,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `pnpm exec vite build --mode e2e --outDir ${OUT_DIR} && pnpm exec vite preview --outDir ${OUT_DIR} --port ${PORT} --strictPort`,
-    url: `${ORIGIN}/`,
+    url: `http://localhost:${PORT}/`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },

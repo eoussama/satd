@@ -4,7 +4,6 @@ import { createDocument } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
-import { NEW_PICTURE_ID } from "../consts/background.const.ts";
 import { createProject } from "../project/project.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { writePicture } from "../storage/pictures.helper.ts";
@@ -41,14 +40,6 @@ describe("what the browser keeps", () => {
       pictures: { count: 2, bytes: 130 },
       unused: { models: [], customs: [], pictures: ["gone"], ties: [], tally: { count: 1, bytes: 30 } },
     }]);
-  });
-
-  it("should have the picture for new projects among the pictures, and never among what goes by itself", async () => {
-    await writePicture(NEW_PICTURE_ID, { name: "a.png", type: "image/png", bytes: new Uint8Array(100) });
-
-    const [, survey] = await surveyStorage();
-
-    expect(survey).toMatchObject({ pictures: { count: 1, bytes: 100 }, unused: { pictures: [], tally: { count: 0 } } });
   });
 
   it("should not be told in a browser that does not say what it keeps, and why it is not", async () => {

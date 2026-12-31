@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { EAnswer } from "../core/enums/answer.enum.ts";
 import { EDialog } from "../core/enums/dialog.enum.ts";
 import { ESettingsSection } from "../core/enums/settings-section.enum.ts";
-import { ESetupPage } from "../core/enums/setup-page.enum.ts";
 import { useDialogStore } from "./dialog.state.ts";
 
 
@@ -35,39 +34,6 @@ describe("the dialog store", () => {
       useDialogStore.getState().openSettings();
 
       expect(useDialogStore.getState()).toMatchObject({ settings: true, section: ESettingsSection.CANVAS });
-    });
-  });
-
-  describe("the setup", () => {
-    it("should begin with its first step each time it is opened", () => {
-      useDialogStore.getState().openDialog(EDialog.SETUP);
-
-      expect(useDialogStore.getState().setupPage).toBe(ESetupPage.EDITOR);
-
-      useDialogStore.getState().turnSetup(ESetupPage.GAME);
-
-      expect(useDialogStore.getState()).toMatchObject({ dialog: EDialog.SETUP, setupPage: ESetupPage.GAME });
-
-      useDialogStore.getState().closeDialog();
-      useDialogStore.getState().openDialog(EDialog.SETUP);
-
-      expect(useDialogStore.getState().setupPage).toBe(ESetupPage.EDITOR);
-    });
-  });
-
-  describe("the tour", () => {
-    it("should be at no step to start with, go to one and end, with nothing of it closed by a dialog", () => {
-      expect(useDialogStore.getState().tour).toBeNull();
-
-      useDialogStore.getState().goTour(2);
-      useDialogStore.getState().openPreview();
-
-      expect(useDialogStore.getState()).toMatchObject({ preview: true, tour: 2 });
-
-      useDialogStore.getState().closePreview();
-      useDialogStore.getState().goTour(null);
-
-      expect(useDialogStore.getState().tour).toBeNull();
     });
   });
 

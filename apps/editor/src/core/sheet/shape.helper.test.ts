@@ -29,10 +29,11 @@ function createState(source: string = SOURCE): EditorState {
  * Tell what folds at a line
  *
  * @param number - The line, counted from 1
+ * @param source - The text, the one of the tests unless given
  * @returns The stretch that folds, or null for none
  */
-function fold(number: number): string | null {
-  const state = createState();
+function fold(number: number, source: string = SOURCE): string | null {
+  const state = createState(source);
   const { from, to } = state.doc.line(number);
   const range = foldable(state, from, to);
 
@@ -70,6 +71,11 @@ describe("the shape of the text", () => {
     expect(fold(3)).toBe("\n    shadow: 1;\n  ");
     expect(fold(4)).toBeNull();
     expect(fold(7)).toBeNull();
+  });
+
+  it("should fold a palette as any other block", () => {
+    expect(fold(1, "@palette Shop {\n  $gold: red;\n}\n\na { color: $gold; }\n")).toBe("\n  $gold: red;\n");
+    expect(fold(1, "@palette Shop { $gold: red; }\n")).toBeNull();
   });
 
   it("should fold nothing while the text was not read since it was typed", () => {

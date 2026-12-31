@@ -528,6 +528,49 @@ decimal = hex < 0x80000000 ? hex : hex - 0x100000000
 
 Zamaroht's, iPLEOMAX's, adri1's, Nickk's and Nexor's editors write the decimal form. The web tools write eight hex digits. Hex shows the four channels, so it is the default; decimal is an option for code that must look like an older tool's. In hex the compiler requires a lowercase `0x`; the digits may be either case.
 
+### Colors by their names
+
+A script that uses a color more than once gives it a name, with a `#define` line or a `const`. The exporter can write a color that has a name in the design the same way, so that a change of one line in the script changes all of them:
+
+```pawn
+// Los Santos
+#define COLOR_GOLD 0xF2C14EFF
+#define COLOR_INK 0x10141FFF
+
+new Text:shop_back;
+new Text:shop_title;
+
+shop_back = TextDrawCreate(210.0, 130.0, "_");
+TextDrawUseBox(shop_back, true);
+TextDrawBoxColour(shop_back, (COLOR_INK & 0xFFFFFF00) | 0xE0);
+
+shop_title = TextDrawCreate(320.0, 136.0, "Weapon shop");
+TextDrawColour(shop_title, COLOR_GOLD);
+```
+
+A `#define` is no variable. The compiler puts the value in the place of the name wherever the name stands below that line, before it reads the code. What that means was tried with version 3.10.11 of the community compiler, after `a_samp` and after `open.mp`:
+
+| Case                                                           | What the compiler says                                                       |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| The same line twice, with the same value, however it is spaced | Nothing. Code that goes back into its script repeats its lines without harm  |
+| The same value written otherwise, as `255` for `0x000000FF`    | Warning 201, a redefinition. It is the same color all the same               |
+| The same name with another value                               | Warning 201, a redefinition. The later value counts from there on            |
+| A variable or a `const` of the name below the line             | Error 020, an invalid symbol name                                            |
+| A `const` of the name above the line                           | Nothing                                                                      |
+| `#define gold`, and a variable `gold` anywhere below           | Error 001 at the variable                                                    |
+| Two names whose first 31 characters are the same               | Nothing. They are two names: the limit of a variable does not go for a macro |
+
+So the exporter writes these names:
+
+- `COLOR_` and the name in capitals, `COLOR_GOLD` for gold. A name in small letters would break every script that has a variable called so.
+- A name that is in capitals already is one a script made, and is written as it is: `C_GOLD`. One that starts with `color_` gets no second one: `COLOR_1` for `color_1`.
+- Two colors of one name, from two palettes, both have the name of theirs in it: `COLOR_SHOP_GOLD` and `COLOR_BANK_GOLD`. No such name is cut.
+- A name that anything else in the code has gets a number, `COLOR_GOLD_2`, and the exporter says so. Anything else is a TextDraw of the design, whether it is written or not, an array, a function, what the script the design was read from calls its own, what the includes have and what the language has.
+
+Only the colors the code uses have a line. An alpha of its own is put in where the color is passed, so that the script can still change the color in one place. The setter of such a color is written also where the color is the default of the engine, since it would not follow the line otherwise.
+
+Read back, a color that is given by a name is told with that name, and so is one that is given with an alpha put into it, `(COLOR_INK & 0xFFFFFF00) | 0xE0`, in whichever order and with whatever spaces. The name is a `#define`, a `const` or a member of an enum of the code that is read. One the code does not define is computed, as any other is, and so is one it gives two meanings. `COLOR_GOLD` becomes gold, since that goes out as `COLOR_GOLD` again, and every other name stays as it is.
+
 ### Switches, fonts and alignments
 
 `UseBox`, `SetProportional` and `SetSelectable` take `1` and `0` in the SA-MP style and `true` and `false` in the open.mp style. Fonts and alignments are plain numbers in the SA-MP style and named constants in the open.mp style. For the names, the numbered font names (`TEXT_DRAW_FONT_0`) are the ones other tools and the documentation use most.

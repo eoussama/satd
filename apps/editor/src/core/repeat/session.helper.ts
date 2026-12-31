@@ -39,12 +39,6 @@ const POPOVER = "[data-slot=repeat-popover]";
 
 /**
  * @description
- * The button that opens the grid. It keeps the one that is open by itself, so a press on it is not one anywhere else, after which it would open the next.
- */
-const BUTTON = `button[data-command="${ECommand.REPEAT_IN_GRID}"]`;
-
-/**
- * @description
  * What the Tab key goes to before and after what is in a popover, for that to know. It goes away with it.
  */
 const POPOVER_ENDS = "[data-base-ui-focus-guard]";
@@ -70,17 +64,6 @@ let stop: TNullable<() => void> = null;
  */
 function isInPopover(target: TNullable<EventTarget>): boolean {
   return target instanceof Element && target.closest(POPOVER) !== null;
-}
-
-/**
- * @description
- * Check if something is the button that opens the grid, or is in it
- *
- * @param target - What a press or a key is on
- * @returns True if it is, false otherwise
- */
-function isInButton(target: TNullable<EventTarget>): boolean {
-  return target instanceof Element && target.closest(BUTTON) !== null;
 }
 
 /**
@@ -233,7 +216,7 @@ export function openGrid(): void {
   const onPointerDown = (event: PointerEvent): void => {
     const isOfView = isInCanvas(event.target) && (useViewStore.getState().hand || useToolStore.getState().tool === EStageTool.ZOOM);
 
-    if (isMainPress(event) && !isInPopover(event.target) && !isInButton(event.target) && !isOfView) {
+    if (isMainPress(event) && !isInPopover(event.target) && !isOfView) {
       settleGrid();
     }
   };
@@ -245,7 +228,7 @@ export function openGrid(): void {
    * @param event - The focus going there
    */
   const onFocusIn = (event: FocusEvent): void => {
-    if (!isInPopover(event.target) && !isInButton(event.target) && !isInCanvas(event.target)) {
+    if (!isInPopover(event.target) && !isInCanvas(event.target)) {
       settleGrid();
     }
   };

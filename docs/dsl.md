@@ -13,6 +13,7 @@ A sheet describes a document of `@satd/model`: TextDraws in draw order, each fie
 - [Values](#values)
 - [Properties](#properties)
 - [Named values](#named-values)
+- [Palettes](#palettes)
 - [Arithmetic](#arithmetic)
 - [Groups](#groups)
 - [Copies of a prefab](#copies-of-a-prefab)
@@ -35,12 +36,12 @@ A sheet describes a document of `@satd/model`: TextDraws in draw order, each fie
 
 Four rules hold everywhere in this reference.
 
-| Rule                   | What it means                                                                                                                                                                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| One rule, one TextDraw | Every TextDraw is written by a block of its own, and a block that makes a TextDraw makes one. Nothing generates TextDraws                                                                                                                   |
-| Left out means default | A field nobody wrote has the value of `DEFAULT_TEXTDRAW`                                                                                                                                                                                    |
-| It compiles away       | A named value, arithmetic, and what a group shares and where it puts its rules are worked out when the sheet is read. The document does not remember them, and the printer writes none. A group itself stays: it is a group of the document |
-| Parsing never throws   | Any string gives a document and a list of problems. A typo costs the least it can: one value, else one line                                                                                                                                 |
+| Rule                   | What it means                                                                                                                                                                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| One rule, one TextDraw | Every TextDraw is written by a block of its own, and a block that makes a TextDraw makes one. Nothing generates TextDraws                                                                                                                                                            |
+| Left out means default | A field nobody wrote has the value of `DEFAULT_TEXTDRAW`                                                                                                                                                                                                                             |
+| It compiles away       | A named value, arithmetic, and what a group shares and where it puts its rules are worked out when the sheet is read. The document does not remember them, and the printer writes none. A group itself stays: it is a group of the document. So does a palette, with what follows it |
+| Parsing never throws   | Any string gives a document and a list of problems. A typo costs the least it can: one value, else one line                                                                                                                                                                          |
 
 ## A first sheet
 
@@ -80,15 +81,15 @@ A comment is a blank. A `/*` that nothing closes runs to the end of its own line
 
 ### Tokens
 
-| Token       | Written as                                                     | Used for                                              |
-| ----------- | -------------------------------------------------------------- | ----------------------------------------------------- |
-| Word        | A letter or `_`, then letters, digits, `_` and `-`             | Properties, keywords, color names, names              |
-| Variable    | `$`, a letter or `_`, then letters, digits and `_`             | A named value. No hyphen, so `($a-1)` is `$a` minus 1 |
-| At-word     | `@` and a word                                                 | `@group` and `@name`, the two there are               |
-| Number      | Digits, digits with a point and digits, or a point and digits  | `320`, `0.48`, `.5`                                   |
-| Color       | `#` and 3, 4, 6 or 8 hexadecimal digits, or `0x` and 8 of them | `#F2C14E`, `0x000000B4`                               |
-| Text        | Between two double quotes, on one line                         | `"Welcome"`                                           |
-| Punctuation | `{` `}` `:` `;` `,` `(` `)` `+` `-` `*` `/`                    |                                                       |
+| Token       | Written as                                                                                   | Used for                                                                                             |
+| ----------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Word        | A letter or `_`, then letters, digits, `_` and `-`                                           | Properties, keywords, color names, names                                                             |
+| Variable    | `$`, a letter or `_`, then letters, digits and `_`. Then a `.` and another such name, if any | A named value. No hyphen, so `($a-1)` is `$a` minus 1. With a `.`, a color of a [palette](#palettes) |
+| At-word     | `@` and a word                                                                               | `@group`, `@name` and `@palette`, the three there are                                                |
+| Number      | Digits, digits with a point and digits, or a point and digits                                | `320`, `0.48`, `.5`                                                                                  |
+| Color       | `#` and 3, 4, 6 or 8 hexadecimal digits, or `0x` and 8 of them                               | `#F2C14E`, `0x000000B4`                                                                              |
+| Text        | Between two double quotes, on one line                                                       | `"Welcome"`                                                                                          |
+| Punctuation | `{` `}` `:` `;` `,` `(` `)` `+` `-` `*` `/`                                                  |                                                                                                      |
 
 Letters are the 26 of ASCII. A name that holds anything else is written as a text.
 
@@ -121,9 +122,10 @@ A text holds any character as it is, except a double quote, a backslash and a li
 
 ```text
 sheet       = { statement }
-statement   = name | definition | group | rule
+statement   = name | definition | palette | group | rule
 name        = "@name" TEXT end
 definition  = VARIABLE ":" value end
+palette     = "@palette" ( WORD | TEXT ) "{" { definition } "}"
 group       = "@group" [ WORD | TEXT ] "{" { declaration | group | rule } "}"
 rule        = ( WORD | TEXT ) "{" { declaration } "}"
 declaration = WORD ":" value { [ "," ] value } end
@@ -135,17 +137,18 @@ product     = unary { ( "*" | "/" ) unary }
 unary       = { "-" | "+" } ( NUMBER | VARIABLE | "(" sum ")" )
 ```
 
-| Statement              | What it is                                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------------------------- |
-| `@name "Bank";`        | The name of the document. Left out, it is `""`                                                    |
-| `$gold: #F2C14E;`      | A [named value](#named-values)                                                                    |
-| `@group panel { ... }` | A [group](#groups): it draws nothing, holds the rules in it together, and places and dresses them |
-| `title { ... }`        | A rule: one TextDraw, named `title`                                                               |
-| `color: $gold;`        | A declaration: one property of the block it stands in                                             |
+| Statement               | What it is                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| `@name "Bank";`         | The name of the document. Left out, it is `""`                                                    |
+| `$gold: #F2C14E;`       | A [named value](#named-values)                                                                    |
+| `@palette Shop { ... }` | A [palette](#palettes): it draws nothing, and holds named colors that go on being followed        |
+| `@group panel { ... }`  | A [group](#groups): it draws nothing, holds the rules in it together, and places and dresses them |
+| `title { ... }`         | A rule: one TextDraw, named `title`                                                               |
+| `color: $gold;`         | A declaration: one property of the block it stands in                                             |
 
 - Rules make TextDraws in the order they are written, the rules of a group where the group stands. That is the order of the document, which is draw order.
 - A rule holds declarations and nothing else. Only a group holds rules, and groups nest, 32 deep at most.
-- `@name` and a definition stand outside every block.
+- `@name`, a palette and a definition stand outside every block. In a palette stand the definitions of its colors, and nothing else.
 - A declaration, a definition and `@name` are each on one line, from the first token to the end. Nothing runs over a line end: not a text, not a value, not parentheses.
 - The semicolon is CSS's, and the printer always writes it. A line end ends a declaration as well, so a semicolon forgotten at the end of a line is no problem. Several declarations share a line when semicolons part them: `resume { text: "Resume"; }`.
 - A comma between two values is allowed and means nothing: `position: 320, 200` is `position: 320 200`.
@@ -190,6 +193,8 @@ A color is the one number the model holds, `0xRRGGBBAA`.
 | `0xRRGGBBAA`    | As Pawn writes it, with all eight digits                                            |
 | A color name    | One of the 148 names of CSS, each with an alpha of `FF`, such as `white` and `gold` |
 | `transparent`   | `#00000000`                                                                         |
+| `$gold`         | What the name holds                                                                 |
+| `$gold 128`     | A color of a [palette](#palettes), with an alpha of its own from 0 to 255           |
 
 A name is CSS's color, not the game's: `red` is `#FF0000FF`, where the red of `~r~` is `#B4191DFF`.
 
@@ -291,6 +296,57 @@ title {
 | Compiles to   | The value, put where the name stands                                                                                             |
 | The printer   | Writes the value at each use. No definition is printed                                                                           |
 | A canvas edit | Replaces the name by the new value where the edit is, and says so. The definition is never rewritten, and the other uses keep it |
+
+## Palettes
+
+```text
+@palette "Los Santos" {
+  $gold: #F2C14E;
+  $ink: #10141F;
+}
+
+shop_title {
+  text: "Weapon shop";
+  color: $gold;
+}
+
+shop_back {
+  use-box: true;
+  box-color: $ink 224;
+}
+```
+
+A palette is a named value the document remembers. A color of it is defined once, and what is written with its name goes on following it: `color: $gold;` sets the color, and says in the document that it is the gold of Los Santos. An editor can then change gold in one place, whatever uses it.
+
+- `@palette`, a name, and in its braces a line `$name: color;` for each color. Each holds a color: a number, a text or a word that is no color name is an `invalid-value`.
+- The name of a palette is a word or a text, and can be anything. That of a color is letters, digits and `_`, and 31 characters at most.
+- No two colors of a palette are called the same, in capitals or not. A second one is reported as a warning, and the later definition counts.
+- A color of a palette takes a second value where it is used, the alpha of its own, as the game counts it: a whole number from 0 to 255, or anything that comes to one. `$ink 224` is `#10141FE0`, and follows ink all the same. No other color takes one. When that alpha cannot be read, neither is the color.
+- A name is known in the whole sheet, as that of any named value, and to a definition once it stands above it.
+- A color of a palette can take its value from a name that stands above it, as `$title: $gold;` does. It is a color of its own all the same: typed over in the text, gold takes it along, and an editor that changes gold leaves it what it was.
+- `$gold: #F2C14E;` outside every palette is what it always was: a name in the text alone, which the document knows nothing of. It is meant before a color of a palette that is called so as well.
+- A definition outside every palette that names a color of one, as `$title: $gold;`, is that color. What uses `$title` follows gold.
+- What a group shares follows too: `@group panel { color: $gold; }`.
+- A sheet has 64 palettes at most, and a palette 256 colors.
+
+Where two palettes have a gold, `$gold` alone is an `ambiguous-variable` and sets nothing. The word of its palette in front tells the two apart: `$Shop.gold` and `$Los_Santos.gold`.
+
+| The palette                                        | Its word                                                                    |
+| -------------------------------------------------- | --------------------------------------------------------------------------- |
+| `Shop`                                             | `Shop`                                                                      |
+| `Los Santos`                                       | `Los_Santos`: a `_` for whatever is no letter, digit or `_`, and no accents |
+| `3rd`                                              | `_3rd`: a word starts with a letter or `_`                                  |
+| One whose name has no letter of ASCII and no digit | `palette`                                                                   |
+| The second whose name comes to the same word       | The word with `_2` behind it, the third with `_3`                           |
+
+A palette that is not closed ends before the first line that is neither a definition, a comment nor blank, so what stands under it is read as ever while its `}` is being typed.
+
+| What          | Does                                                                                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compiles to   | A palette of the document. A color that follows one is its number, with what it follows beside it                                                                                               |
+| The printer   | Writes each palette whole, and what follows a color of one as its name: the short one wherever that is enough                                                                                   |
+| A canvas edit | Writes the name of the color something follows, or its value once it follows none. A palette that is changed is [written where it stands](#changing-the-palettes), with the names that go by it |
+| Ids           | None are written. A palette has the id its name gives, as [a TextDraw](#ids) has, and each of its colors that of its own name. An editor that knows others puts them in their place             |
 
 ## Arithmetic
 
@@ -477,39 +533,41 @@ The language reports the text and nothing else. A shadow of 300, a text of 900 b
 
 ### Codes
 
-| Code                             | Severity | When                                                                                                        | What the parser does                                                                  |
-| -------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `unexpected-character`           | Error    | Characters that start no token, such as `!` or `=`. A run of them is one problem                            | Skips them                                                                            |
-| `unterminated-text`              | Error    | A text with no closing quote on its line                                                                    | Uses the text up to the end of the line                                               |
-| `unterminated-comment`           | Error    | A `/*` that nothing closes                                                                                  | Ends the comment with its line                                                        |
-| `invalid-escape`                 | Error    | A backslash before anything but `"`, `\`, `n`, `r`, `t` and `u{...}`                                        | Keeps the backslash as a backslash                                                    |
-| `invalid-number`                 | Error    | `12px`, `50%`, `1e5`, `1.2.3`                                                                               | The value sets nothing                                                                |
-| `invalid-color`                  | Error    | `#12345`, `0xFF0000`                                                                                        | The value sets nothing                                                                |
-| `invalid-text`                   | Error    | A text between single quotes                                                                                | The value sets nothing                                                                |
-| `invalid-statement`              | Error    | A line that starts no statement                                                                             | Skips the line                                                                        |
-| `invalid-name`                   | Error    | What stands before a `{` is not one word or one text                                                        | Makes the rule all the same, named by what stands there. A group is read with no name |
-| `expected-colon`                 | Error    | A property or a variable with no `:` after it                                                               | Skips the line                                                                        |
-| `expected-value`                 | Error    | No value where one must stand: after a colon, after `@name`, beside a comma, or where a second colon stands | Goes on with what is there                                                            |
-| `expected-block`                 | Error    | A `@group` with no `{`                                                                                      | Skips the line                                                                        |
-| `unclosed-block`                 | Error    | A `}` is missing                                                                                            | Closes the block where the next one starts                                            |
-| `unexpected-close`               | Error    | A `}` that closes nothing                                                                                   | Skips it                                                                              |
-| `missing-semicolon`              | Warning  | A second declaration starts on the same line with no `;` before it                                          | Reads both                                                                            |
-| `unknown-at-rule`                | Error    | `@media`, `@import`, `@gruop`, an `@name` with a block                                                      | Reads one with a block as a group, and skips any other                                |
-| `misplaced-statement`            | Error    | A declaration outside every block. A definition or `@name` inside one                                       | Skips the line                                                                        |
-| `too-deep`                       | Error    | Groups or parentheses more than 32 deep                                                                     | Reads the group as one that gives nothing, or no value                                |
-| `unknown-property`               | Error    | `colour`, `width`, `letterSize`                                                                             | The declaration sets nothing                                                          |
-| `misplaced-property`             | Error    | `origin` in a rule. `position` in a group                                                                   | The declaration sets nothing                                                          |
-| `duplicate-property`             | Warning  | A property twice in one block                                                                               | The later one counts                                                                  |
-| `unknown-variable`               | Error    | A `$name` that has no value: nothing defines it, or what defines it could not be read                       | The value sets nothing                                                                |
-| `duplicate-definition`           | Warning  | A second `$name:` of one name, or a second `@name`                                                          | The later one counts                                                                  |
-| `duplicate-id`                   | Error    | An `id` that a TextDraw above has                                                                           | The rule takes the id its name gives                                                  |
-| `unknown-function`               | Error    | `rgb(...)`, `calc(...)`, `var(...)`                                                                         | The value sets nothing                                                                |
-| `wrong-value-count`              | Error    | `position: 320`, `shadow: 1 2`                                                                              | Uses the values there are, and reads none too many                                    |
-| `invalid-value`                  | Error    | A value of the wrong kind, an unknown word or color name, a font that is none of the six                    | The value sets nothing                                                                |
-| `non-finite-number`              | Error    | `(1 / 0)`, a number too large for its field                                                                 | The value sets nothing                                                                |
-| `arithmetic-outside-parentheses` | Error    | `position: 8 + 4 2`                                                                                         | The declaration sets nothing                                                          |
-| `invalid-expression`             | Error    | `(1 + )`, `(2 * red)`, a parenthesis that is not closed or closes nothing                                   | The value sets nothing                                                                |
-| `missing-separator`              | Warning  | Two values that touch, as in `8(4)`                                                                         | Reads both                                                                            |
+| Code                             | Severity | When                                                                                                           | What the parser does                                                                                                          |
+| -------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `unexpected-character`           | Error    | Characters that start no token, such as `!` or `=`. A run of them is one problem                               | Skips them                                                                                                                    |
+| `unterminated-text`              | Error    | A text with no closing quote on its line                                                                       | Uses the text up to the end of the line                                                                                       |
+| `unterminated-comment`           | Error    | A `/*` that nothing closes                                                                                     | Ends the comment with its line                                                                                                |
+| `invalid-escape`                 | Error    | A backslash before anything but `"`, `\`, `n`, `r`, `t` and `u{...}`                                           | Keeps the backslash as a backslash                                                                                            |
+| `invalid-number`                 | Error    | `12px`, `50%`, `1e5`, `1.2.3`                                                                                  | The value sets nothing                                                                                                        |
+| `invalid-color`                  | Error    | `#12345`, `0xFF0000`                                                                                           | The value sets nothing                                                                                                        |
+| `invalid-text`                   | Error    | A text between single quotes                                                                                   | The value sets nothing                                                                                                        |
+| `invalid-statement`              | Error    | A line that starts no statement                                                                                | Skips the line                                                                                                                |
+| `invalid-name`                   | Error    | What stands before a `{` is not one word or one text. A color of a palette whose name is too long or has a `.` | Makes the rule all the same, named by what stands there. A group or a palette is read with no name, and the color is not read |
+| `expected-colon`                 | Error    | A property or a variable with no `:` after it                                                                  | Skips the line                                                                                                                |
+| `expected-value`                 | Error    | No value where one must stand: after a colon, after `@name`, beside a comma, or where a second colon stands    | Goes on with what is there                                                                                                    |
+| `expected-block`                 | Error    | A `@group` or a `@palette` with no `{`                                                                         | Skips the line                                                                                                                |
+| `unclosed-block`                 | Error    | A `}` is missing                                                                                               | Closes the block where the next one starts                                                                                    |
+| `unexpected-close`               | Error    | A `}` that closes nothing                                                                                      | Skips it                                                                                                                      |
+| `missing-semicolon`              | Warning  | A second declaration starts on the same line with no `;` before it                                             | Reads both                                                                                                                    |
+| `unknown-at-rule`                | Error    | `@media`, `@import`, `@gruop`, an `@name` with a block                                                         | Reads one with a block as a group, and skips any other                                                                        |
+| `misplaced-statement`            | Error    | A declaration outside every block. A definition, `@name` or a palette inside one                               | Skips the line, or the palette                                                                                                |
+| `too-deep`                       | Error    | Groups or parentheses more than 32 deep                                                                        | Reads the group as one that gives nothing, or no value                                                                        |
+| `too-many`                       | Error    | A palette after the 64th. A color of one after the 256th                                                       | Reads none beyond that                                                                                                        |
+| `unknown-property`               | Error    | `colour`, `width`, `letterSize`                                                                                | The declaration sets nothing                                                                                                  |
+| `misplaced-property`             | Error    | `origin` in a rule. `position` in a group                                                                      | The declaration sets nothing                                                                                                  |
+| `duplicate-property`             | Warning  | A property twice in one block                                                                                  | The later one counts                                                                                                          |
+| `unknown-variable`               | Error    | A `$name` that has no value: nothing defines it, or what defines it could not be read                          | The value sets nothing                                                                                                        |
+| `ambiguous-variable`             | Error    | A `$name` that is a color in more than one palette                                                             | The value sets nothing                                                                                                        |
+| `duplicate-definition`           | Warning  | A second `$name:` of one name, in one palette or outside all, or a second `@name`                              | The later one counts                                                                                                          |
+| `duplicate-id`                   | Error    | An `id` that a TextDraw above has                                                                              | The rule takes the id its name gives                                                                                          |
+| `unknown-function`               | Error    | `rgb(...)`, `calc(...)`, `var(...)`                                                                            | The value sets nothing                                                                                                        |
+| `wrong-value-count`              | Error    | `position: 320`, `shadow: 1 2`, `color: red 128`                                                               | Uses the values there are, and reads none too many                                                                            |
+| `invalid-value`                  | Error    | A value of the wrong kind, an unknown word or color name, a font that is none of the six                       | The value sets nothing                                                                                                        |
+| `non-finite-number`              | Error    | `(1 / 0)`, a number too large for its field                                                                    | The value sets nothing                                                                                                        |
+| `arithmetic-outside-parentheses` | Error    | `position: 8 + 4 2`                                                                                            | The declaration sets nothing                                                                                                  |
+| `invalid-expression`             | Error    | `(1 + )`, `(2 * red)`, a parenthesis that is not closed or closes nothing                                      | The value sets nothing                                                                                                        |
+| `missing-separator`              | Warning  | Two values that touch, as in `8(4)`                                                                            | Reads both                                                                                                                    |
 
 ### Messages that teach
 
@@ -551,7 +609,8 @@ Any other unknown property, word, color name or variable that is within two chan
 6. The end of the text closes whatever is open. A `}` too many is skipped.
 7. A group that is still open at the end of the text is read a second time with indentation as a witness: it ends before the first rule or group that starts no further right than its own `@group`. So while the `}` of a group is being typed, the rules below it do not move and do not take its look. Text whose groups are all closed is never read by indentation, and a `}` that is there closes the innermost block that is open, wherever it stands.
 8. A named value whose definition has a problem is reported there, and again at each place that uses it.
-9. An at-word that is none of the two and has a block is read as a group, so that a mistyped `@group` does not lose its rules. So is an `@name` that is given a block, which it does not take.
+9. A palette that is not closed ends before the first line that is none of its colors, and a line of a closed one that is none is skipped.
+10. An at-word that is none of the three and has a block is read as a group, so that a mistyped `@group` does not lose its rules. So is an `@name` that is given a block, which it does not take.
 
 ### Three broken sheets
 
@@ -636,18 +695,18 @@ The document has four TextDraws. The three rows are at 320 150, with a letter si
 
 `printSheet(document)` gives one text for one document. It has no options and reads nothing but the document.
 
-1. If the name of the document is not `""`: `@name "...";`, then a blank line.
-2. One rule for each TextDraw, in the order of the document, with one blank line between rules. No named value, no arithmetic, no comment. What is in a group of the document stands in `@group name {` and `}`, indented by two spaces for each group around it, with a blank line before and after the group. A group with no name is `@group {`. No origin is written, and nothing a group shares.
+1. If the name of the document is not `""`: `@name "...";`, then a blank line. Then each palette, in the order of the document: `@palette`, its name and `{`, a line for each of its colors, and `}`, with a blank line after it.
+2. One rule for each TextDraw, in the order of the document, with one blank line between rules. No named value but those of the palettes, no arithmetic, no comment. What is in a group of the document stands in `@group name {` and `}`, indented by two spaces for each group around it, with a blank line before and after the group. A group with no name is `@group {`. No origin is written, and nothing a group shares.
 3. A rule is its name, a space and `{`, then its declarations, then `}`, each on a line of its own. A TextDraw with nothing to declare is `name {` and `}`.
-4. The name is written as it is when it is a word, and as a text otherwise.
+4. The name is written as it is when it is a word, and as a text otherwise. So is that of a palette.
 5. A declaration is indented by two spaces and written `property: value;`, with one space between values and no comma.
 6. Only what differs from `DEFAULT_TEXTDRAW` is written, in the order of [the properties](#properties). A property with two or three numbers is written whole when any of them differs.
 7. `id` is written only when it is not the id [the name gives](#ids), and is the first line of its block. What a [copy of a prefab](#copies-of-a-prefab) says comes next, a `part` before an `own`, and the version and the place of a copy always. A blank line follows what a group says of itself.
 8. A float is written by `formatFloat32` of the model: the shortest decimal that reads back as the same float32, with no exponent.
 9. A number is written as the shortest decimal that reads back as the same number, in full, with no exponent. Every zero is written `0`.
-10. A color is `#` and eight hexadecimal digits in upper case. A switch is `true` or `false`, an alignment `left`, `center` or `right`, a scope `global` or `player`, and a font its digit.
+10. A color is `#` and eight hexadecimal digits in upper case. One that follows a color of a palette is the name of that, with the word of its palette where another has the name too, and the alpha of its own behind it, if it has one. It is written also where it is the default. A switch is `true` or `false`, an alignment `left`, `center` or `right`, a scope `global` or `player`, and a font its digit.
 11. A text is written between double quotes. `"` and `\` get a backslash, and U+000A, U+000D and U+0009 are `\n`, `\r` and `\t`. The characters from U+0020 to U+007E and from U+00A1 to U+00FF, without U+00AD, are written as they are, which covers every letter the game's fonts have. Everything else is `\u{...}` in upper case with no zero in front: one escape for a code point, and one for half a surrogate pair that has no partner.
-12. Lines end in LF, and the text ends with one. A document with no name and no TextDraw is the empty text.
+12. Lines end in LF, and the text ends with one. A document with no name, no palette and no TextDraw is the empty text.
 
 The list of characters that are written as they are is fixed here and taken from no table of Unicode, so every engine prints the same bytes, and nothing invisible is ever in a printed sheet.
 
@@ -658,8 +717,9 @@ The list of characters that are written as they are is fixed here and taken from
 - A field that is written reads back as itself. `formatFloat32` and `toFloat32` are each other's inverse on a float32. The decimal of a number reads back as that number. Eight digits are the color. The words are one to one with what they stand for. Every escape names one code point or one code unit, and reads back as it.
 - The id is left out only when it is what the name gives, and the printer works that out over the ids above as the parser will, for the TextDraws and for the groups.
 - What is in a group stands together in every document the model accepts, so one block holds it.
+- No two colors of a palette are called the same in such a document, and no two palettes have one word, so what a color follows has a name that is its alone.
 
-So for every document that `parseDocument` of the model accepts, `parseSheet(printSheet(document))` has no problem and gives that document back, field for field. A zero is no exception: the model holds none with a sign, in a float, a whole number or a color. It reads `-0` from JSON as `0`, which is what a sheet writes and reads too.
+So for every document that `parseDocument` of the model accepts, `parseSheet(printSheet(document))` has no problem and gives that document back, field for field, with each palette and each of its colors under the id its name gives. `nameSheetPalettes` gives any document those ids. A zero is no exception: the model holds none with a sign, in a float, a whole number or a color. It reads `-0` from JSON as `0`, which is what a sheet writes and reads too.
 
 `printSheet` of what a sheet parses to is the plain form of that sheet: two sheets describe the same screen exactly when their plain forms are the same text.
 
@@ -680,13 +740,15 @@ The printer never throws. A document the model would not accept, with a number t
 | `ungroup`, the id of a group   | That group taken apart, with what is in it where it is                |
 | `rename-group`, an id, a name  | That group under another name, with the same id                       |
 
+| `palettes`, some palettes | Those palettes in place of the ones the text has, and what follows a color of one to have what that is then |
+
 ### What it promises
 
-1. Parsing the new text gives the document that was parsed from the old text with exactly that change, and nothing else changed in it. A float is compared as the float32 it is held as.
+1. Parsing the new text gives the document that was parsed from the old text with exactly that change, and nothing else changed in it. A float is compared as the float32 it is held as, and a palette by its name, as no text says an id.
 2. Whatever the list of changes does not cover is the old text, byte for byte: comments, order, spacing, names, named values, groups.
 3. Whatever was changed beyond what the edit names is listed in the result.
 
-It checks the first promise itself, by parsing what it wrote. An edit that names a TextDraw or a group the text does not have, an id that is taken, a group that would hold nothing or stand too deep, an index out of the order, or a value a sheet cannot hold, is refused with an error, and nothing is written.
+It checks the first promise itself, by parsing what it wrote. An edit that names a TextDraw or a group the text does not have, an id that is taken, a group that would hold nothing or stand too deep, an index out of the order, palettes or a value a sheet cannot hold, is refused with an error, and nothing is written.
 
 ### What it gives back
 
@@ -698,10 +760,10 @@ It checks the first promise itself, by parsing what it wrote. An edit that names
 | `effects`   | What was changed beyond what the edits name, each with the id of its TextDraw or its group, and the property   |
 | `reprinted` | Whether the last resort was taken                                                                              |
 
-| Effect     | When                                                                                                                              |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `detached` | A named value or arithmetic was replaced by the value itself, so that the place no longer follows the name                        |
-| `adjusted` | A declaration was added or rewritten that no edit named, to keep a TextDraw as it was: an `id`, a place, a look its group gave it |
+| Effect     | When                                                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `detached` | A named value or arithmetic was replaced by the value itself, so that the place no longer follows the name. A color of a palette is none of these: it was let go of |
+| `adjusted` | A declaration was added or rewritten that no edit named, to keep a TextDraw as it was: an `id`, a place, a look its group gave it                                   |
 
 ### Setting a field
 
@@ -714,7 +776,8 @@ A field is written into the rule of its own TextDraw, and nowhere else.
 | Has one that could not be read whole  | Its values are replaced by the new ones, which mends the line. No second line is added beside a broken one |
 | Has none                              | A declaration is added after the last one of the rule, with its indentation                                |
 
-- A value is written as the printer writes it. A color that replaces a `0x` color stays a `0x` color.
+- A value is written as the printer writes it. A color that replaces a `0x` color stays a `0x` color, and one that follows a color of a palette is its name, with the alpha of its own behind it.
+- A color that is given another number follows nothing from then on. One with the red, green and blue of the color it follows goes on following it, with an alpha of its own.
 - A rule on one line gets its new declaration on that line: `debt { text: "Debt"; }` becomes `debt { text: "Debt"; color: #EF476FFF; }`.
 - A new declaration is written where it is read, whatever else its rule holds. It goes right behind the last declaration when something else follows that one on its line. In a rule on one line whose only line could not be read, a semicolon ends that line first: `a { text "x" }` becomes `a { text "x"; shadow: 1; }`.
 - A line the user wrote is never removed for a TextDraw that still exists. A field set back to its default says the default.
@@ -779,6 +842,32 @@ What is grouped, taken apart or put into another group on the canvas is written 
   }
 }
 ```
+
+### Changing the palettes
+
+The palettes are given as they are to be, those there are under the ids the text gives them. What is another of them is written in this order, and nothing else is touched.
+
+1. A value or a name that changed is replaced where it stands. A color that is new is a line behind the one before it, and one that is gone goes with its line and the comment behind it. Colors in another order trade lines.
+2. A palette that is new is written behind the one before it, or else under `@name`, or above everything where the document has no name there. One that is gone goes with its block.
+3. A named value of the text moves into a palette, as it is written and with the comment behind it, when a color that is new there has its name and its value and everything that is written with it follows that color. Otherwise it stays, and the color is written with the word of its palette. So a line of the user's own never begins to follow something by itself.
+4. What is written with a name that would mean something else then, or nothing, is written otherwise: `$gold` as `$amber` once it is called so, as `$Shop.gold` once another has a gold too, and as `#F2C14EFF` once it is gone. That goes for what a group shares as well. A color of a palette that takes its value from such a name goes by the new one, and is written as its value where the name comes to another color or stands under it.
+5. Then the rules are looked at, as for any edit. One that says already what it is to say is left as it is.
+
+The palettes that stay keep their places in the text, whatever order they are given in. In the [sheet with a palette](#palettes) above, gold is called amber, and given another value:
+
+```text
+@palette "Los Santos" {
+  $amber: #FF8800FF;
+  $ink: #10141F;
+}
+
+shop_title {
+  text: "Weapon shop";
+  color: $amber;
+}
+```
+
+`writeSheetPalettes` does all of that but the last, for an editor that writes many changes at a time.
 
 ### The last resort
 
@@ -858,13 +947,18 @@ close {
 | `applySheetChanges` | A text and changes to the new text, for an editor that keeps its own buffer                                    |
 | `SHEET_PROPERTIES`  | Every property with what it takes, how many values, and whether a rule and a group can have it, for completion |
 | `SHEET_KEYWORDS`    | The words each kind of value has                                                                               |
-| `ESheetAtWord`      | The two at-words                                                                                               |
+| `ESheetAtWord`      | The three at-words                                                                                             |
+| `printSheetPalette` | A palette to the lines of its block                                                                            |
+| `createSheetNamer`  | The palettes of a text to the names its colors are written with                                                |
+| `nameSheetPalettes` | A document to the same one with its palettes under the ids their names give                                    |
 | `COLOR_NAMES`       | The color names and their colors                                                                               |
 | `SHEET_EXTENSION`   | `.tds`                                                                                                         |
 
 The smaller pieces these are made of are exported too: the helpers that write a value, a name or a text, and the ones that read the statements of a sheet.
 
 `writeSheetCopies` has the groups of a text say which prefab each is a copy of, as those of a document do. Which part a rule is, and what of it is its own, are fields of a TextDraw, and `editSheet` sets them as it sets any other.
+
+`writeSheetPalettes` brings the palettes of a text, and what goes by their names, to those of a document. Where a name was typed over by hand, `renameSheetColors` has what was written with the old one follow it. `insertSheetPalette` puts one more palette into a text, and `listSheetColors` lists the colors of one that stands in it.
 
 `arrangeSheet` puts the rules and the groups of a text where a plan of them says, all at once, and touches nothing else. It is what `editSheet` uses, and what an editor that writes many changes at a time can use by itself.
 
@@ -874,10 +968,11 @@ The outline is what maps between the text and the TextDraws.
 | -------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `rules`        | TextDraw, in document order | Its id and name, where its rule, its name and its braces are, the group it stands in, its offset, and its declarations                                                                                                               |
 | `groups`       | Group, in text order        | Its id, its name, where it is, the group around it, its origin, what it says of the prefab it is a copy of, its declarations, and which TextDraws stand in it at any depth. The id is nothing for a group the document does not have |
-| `definitions`  | Named value                 | Its name, where it and its value are, and what it holds                                                                                                                                                                              |
+| `definitions`  | Named value of no palette   | Its name, where it and its value are, and what it holds                                                                                                                                                                              |
+| `palettes`     | Palette, in text order      | Its id, its name and its word, where it is, and its definitions, each as those above. The id is nothing for one too many                                                                                                             |
 | `name`         | The sheet                   | Where `@name` and its text are, when the sheet has one                                                                                                                                                                               |
 
-A declaration holds its property, where it and its name are, and its values. A value holds where it is, how it is written (a number, a color, a text, a word, a variable, arithmetic, or something that is none of them) and what it set, which is nothing for a value that could not be read. So a caret finds its TextDraw and its property, a field finds its token, and a hover can say which line of which group a value comes from.
+A declaration holds its property, where it and its name are, and its values. A value holds where it is, how it is written (a number, a color, a text, a word, a variable, arithmetic, or something that is none of them), what it set, which is nothing for a value that could not be read, and which color of a palette it follows, if it does. So a caret finds its TextDraw and its property, a field finds its token, and a hover can say which line of which group a value comes from.
 
 ## The six screens
 
@@ -1087,7 +1182,7 @@ $body: #A8DADC;
 }
 ```
 
-A third set of colors is three changed lines at the top.
+A third set of colors is three changed lines at the top. With the three in a `@palette`, an editor changes them on the canvas as well.
 
 ## From text to picture
 
@@ -1126,6 +1221,7 @@ A test that does not need pixels can compare texts: `printSheet(parseSheet(a).do
 | A TextDraw inside a TextDraw                                                                                    | Rules that never nest are what lets a missing `}` be found at the next rule. The parent is a group, and the box of a panel is a rule like the others                               |
 | Placing against another TextDraw by its name                                                                    | Names can repeat, a rename typed in the text would send what follows it to the corner, and a reorder would have to turn names into numbers                                         |
 | A named value that holds two numbers, names inside a group                                                      | A name holds one value and is known everywhere. Anything more is a rule of scope to learn                                                                                          |
+| A color of a palette that follows another, a palette in a palette                                               | A color is changed in one place. Two that go by each other are two places again                                                                                                    |
 | A size for a group, anchors, percent, automatic layout                                                          | The game has no layout. A box takes its rectangle from the anchor, the wrap limit and the lines, and a group is an origin, what it shares, and what holds its rules together       |
 | `width` and `height` in place of the text size and the letter size                                              | They would hide the game's rules, and the values would no longer be the game's                                                                                                     |
 | Units, exponents                                                                                                | Canvas units are not pixels of any screen. No TextDraw needs an exponent, and the Pawn compiler does not raise them alike in every build                                           |
@@ -1136,7 +1232,7 @@ A test that does not need pixels can compare texts: `printSheet(parseSheet(a).do
 | `\xNN` for a byte of the game's set                                                                             | The model's text is characters. Which character stands for which byte is the knowledge of `@satd/fonts`, which this package does not depend on                                     |
 | `@import`, several screens in one file, a version line                                                          | One text is one document. An unknown `@word` is reported, so a later version can add one                                                                                           |
 | Always printing `position` and `text`                                                                           | "Only what differs from the default" is one rule with no exception                                                                                                                 |
-| Rewriting an origin, a shared declaration or a definition from the canvas                                       | Each is read by several TextDraws. A drag changes the TextDraw that was dragged                                                                                                    |
+| Rewriting an origin, a shared declaration or a definition from the canvas                                       | Each is read by several TextDraws. A drag changes the TextDraw that was dragged. Only a palette is there to be changed for all of them                                             |
 | Keeping a place on its name under a drag, as `($x + 5)`                                                         | A value that changes becomes the value itself, and the result says that it left its name. An offset grafted onto a name is arithmetic nobody wrote                                 |
 | A formatter that tidies a sheet and keeps its groups and names                                                  | Not needed for the four jobs. `printSheet` of the parsed document is the plain form                                                                                                |
 | Anything that is not a field of `ITextDraw`                                                                     | The hover color, shown and hidden states, layers, locks, notes. A document would lose them. A comment is where a note goes                                                         |

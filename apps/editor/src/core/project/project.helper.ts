@@ -1,24 +1,25 @@
 import type { TNullable, TResult } from "@eoussama/core";
-import type { IDocument } from "@satd/model";
+import type { IDocument, TColor } from "@satd/model";
 import type { IPrefabMark } from "@satd/prefab";
 import type { ICamera, ISize } from "@satd/viewport";
 
+import type { IBackground } from "../types/background.type.ts";
 import type { IExportSettings } from "../types/export.type.ts";
 import type { IEditorInit, IProject } from "../types/project.type.ts";
 
 import { isObject } from "@eoussama/core";
 import { DOCUMENT_VERSION, readDocument, toWrittenDocument } from "@satd/model";
 import { createCamera } from "@satd/viewport";
-import { isColor } from "../color/color.helper.ts";
 import { PREFAB_REACH } from "../consts/prefab.const.ts";
 import { CAMERA_REACH, PROJECT_VERSION } from "../consts/project.const.ts";
+import { SCENE_NAME_MAX } from "../consts/scene.const.ts";
 import { MADE_NEWER } from "../consts/version.const.ts";
 import { readCustomEntries } from "../custom/entry.helper.ts";
-import { isDefaultExportSettings, readExportSettings } from "../export/settings.helper.ts";
+import { EBackground } from "../enums/background.enum.ts";
+import { isDefaultExportSettings, readExportSettings, toWrittenExport } from "../export/settings.helper.ts";
 import { parseJson } from "../file/json.helper.ts";
 import { readGuides, setGuides, toSavedGuides } from "../guide/keep.helper.ts";
 import { isNewer } from "../utils/version.ts";
-import { readBackground } from "../view/background.helper.ts";
 import { clampScreen } from "../view/screen.helper.ts";
 
 
@@ -89,6 +90,38 @@ function readCamera(value: unknown): TNullable<ICamera> {
   }
 
   return Math.abs(value.x) <= CAMERA_REACH && Math.abs(value.y) <= CAMERA_REACH ? createCamera({ x: value.x, y: value.y, zoom: value.zoom }) : null;
+}
+
+/**
+ * @description
+ * Check if a value is a color, as the model writes one: a whole number of 32 bits
+ *
+ * @param value - The value to check
+ * @returns True if it is one, false otherwise
+ */
+function isColor(value: unknown): value is TColor {
+  return isFinite(value) && Number.isInteger(value) && value >= 0 && value <= 0xFFFFFFFF;
+}
+
+/**
+ * @description
+ * Read what the game's screen shows behind the TextDraws from a value that is not trusted
+ *
+ * @param value - The value to read
+ * @returns What the screen shows, or null if the value does not say one of the things a screen can show with a color.
+ * The name of a picture is taken as it is: a later version of the editor may have one this version does not.
+ */
+function readBackground(value: unknown): TNullable<IBackground> {
+  const kinds: ReadonlyArray<unknown> = Object.values(EBackground);
+
+  if (!isObject(value) || !kinds.includes(value.kind) || !isColor(value.color)) {
+    return null;
+  }
+
+  const kind = Object.values(EBackground).find(known => known === value.kind) ?? EBackground.BLACK;
+  const scene = typeof value.scene === "string" && value.scene !== "" && value.scene.length <= SCENE_NAME_MAX ? { scene: value.scene } : {};
+
+  return { kind, color: value.color, ...scene };
 }
 
 /**
@@ -172,13 +205,24 @@ export function createProject(document: IDocument, editor: IEditorInit = {}): IP
 
 /**
  * @description
+ * Tell what is written of what the editor keeps beside a document
+ *
+ * @param editor - What it keeps
+ * @returns What is written of it, in the same order
+ */
+export function toWrittenEditor(editor: IProject["editor"]): object {
+  return { ...editor, export: toWrittenExport(editor.export) };
+}
+
+/**
+ * @description
  * Write a project as the JSON text the editor saves, indented by two spaces
  *
  * @param project - The project to write
  * @returns The JSON text of the project
  */
 export function serializeProject(project: IProject): string {
-  return JSON.stringify({ ...project, document: toWrittenDocument(project.document) }, null, 2);
+  return JSON.stringify({ ...project, document: toWrittenDocument(project.document), editor: toWrittenEditor(project.editor) }, null, 2);
 }
 
 /**

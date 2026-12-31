@@ -72,7 +72,7 @@ describe("the canvas section of the settings", () => {
     expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Nudge" }).value).toBe("1");
     expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Big nudge" }).value).toBe("10");
     expect(screen.getByRole("combobox", { name: "Ruler units" }).textContent).toBe("Canvas units");
-    expect(screen.getByRole("combobox", { name: "Mouse wheel" }).textContent).toBe("Pans");
+    expect(screen.getByRole("combobox", { name: "The wheel" }).textContent).toBe("Pans");
   });
 
   it("should toggle the grid, the rulers and snapping as the view options, at once", () => {
@@ -154,7 +154,7 @@ describe("the canvas section of the settings", () => {
 
   it("should have the wheel zoom", () => {
     mount();
-    pickOption("Mouse wheel", "Zooms");
+    pickOption("The wheel", "Zooms");
 
     expect(canvas().wheel).toBe(EWheelAction.ZOOM);
   });

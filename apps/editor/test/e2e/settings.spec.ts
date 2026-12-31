@@ -262,7 +262,7 @@ test.describe("the settings", () => {
   test("have the wheel zoom the canvas, at once", async ({ page }) => {
     const dialog = await openSettings(page, "Canvas");
 
-    await dialog.getByRole("combobox", { name: "Mouse wheel" }).click();
+    await dialog.getByRole("combobox", { name: "The wheel" }).click();
     await page.getByRole("option", { name: "Zooms" }).click();
     await closeSettings(page);
 

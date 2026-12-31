@@ -128,6 +128,21 @@ describe("a text that was copied", () => {
     expect(await read("Here is your title:\n\na { text: \"Hi\"; position: 10 20; colour: red; }")).toEqual([true, ["a 10 20"]]);
   });
 
+  it("should give the palettes of a text that has nothing else, with what can be read of them", async () => {
+    const take = async (text: string): Promise<unknown> => {
+      const found: Array<unknown> = [];
+      const isTaken = await takeSheetText(text, ({ isPartial, palettes, textdraws }) => found.push(textdraws.length, isPartial, ...palettes.map(({ colors, name }) => [name, ...colors.map(color => color.name)])));
+
+      return [isTaken, ...found];
+    };
+
+    expect(await take("@palette \"Los Santos\" { $gold: #F2C14E; $ink: #10141F; }\n@palette Shop { }\n")).toEqual([true, 0, false, ["Los Santos", "gold", "ink"], ["Shop"]]);
+    expect(await take("Here you are:\n\n```\n@palette Bank {\n  $gold: #F2C14E;\n  $ink: #12;\n}\n```")).toEqual([true, 0, true, ["Bank", "gold"]]);
+    expect(await take("@palette Bank { $ink: #12; }")).toEqual([false]);
+    expect(await take("write to me@palette.example")).toEqual([false]);
+    expect(await take("@palette Bank { $gold: red; }\na { text: \"Hi\"; position: 1 2; }")).toEqual([true, 1, false, ["Bank", "gold"]]);
+  });
+
   it.each([
     ["a style sheet", "main {\n  display: flex;\n  font: 12px serif;\n}\n.card { position: relative; margin: 0; }"],
     ["a class", "class Card {\n  render() { return 1; }\n}\nif (isOpen) { close(); } else { open(); }"],

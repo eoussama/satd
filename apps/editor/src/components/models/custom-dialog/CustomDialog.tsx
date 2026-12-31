@@ -1,6 +1,5 @@
 import type { JSX } from "react";
 
-import { findLastFocus } from "../../../core/command-menu/field.helper.ts";
 import { CUSTOM_MODELS_PART } from "../../../core/consts/part.const.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
@@ -31,7 +30,7 @@ function CustomDialog(): JSX.Element {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent finalFocus={findLastFocus} className="flex flex-col gap-0 dialog-parts p-0 sm:max-w-[36rem]">
+      <DialogContent className="flex flex-col gap-0 dialog-parts p-0 sm:max-w-[36rem]">
         <div className="flex shrink-0 flex-col gap-1 border-b px-4 py-3 pr-12">
           <DialogTitle>Custom models</DialogTitle>
           <DialogDescription className="text-xs text-pretty">

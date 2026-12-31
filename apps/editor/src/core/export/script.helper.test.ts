@@ -6,7 +6,9 @@ import { createTextDraw, EScope, ESeverity } from "@satd/model";
 import { EAccentStyle, EFloatStyle, ELineEnding, EPawnIssueCode, EPawnTarget, EVariableShape } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
+import { GILDED, SHOP } from "../../test/palettes.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
+import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 import { readScript } from "../import/reading.helper.ts";
 import { toCopiedRead } from "./options.helper.ts";
 import { toScriptContent, writeScript } from "./script.helper.ts";
@@ -208,6 +210,33 @@ describe("a script", () => {
     expect(lines.filter(line => line.startsWith("//"))).toHaveLength(1);
     expect(lines[places.get("clock")?.start ?? 0]).toContain("CreatePlayerTextDraw");
     expect(writeScript(grouped, settings({ declarations: false, comments: false }), grouped, groups).code).toBe(writeScript(TEXTDRAWS, settings({ declarations: false })).code);
+  });
+
+  describe("with the colors of palettes by their names", () => {
+    const gold = createTextDraw({ id: "gold", name: "title", ...GILDED });
+    const names = settings({ paletteColors: EPaletteColors.NAMES });
+
+    it("should define each above the code, and be as it was with their values", () => {
+      expect(writeScript([gold], names, [gold], [], [SHOP]).code).toMatch(/^\/\/ Los Santos\n#define COLOR_GOLD 0xF2C14EFF\n\nnew Text:title;\n[\s\S]*TextDrawColour\(title, COLOR_GOLD\);\n/);
+      expect(writeScript([gold], settings(), [gold], [], [SHOP])).toEqual(writeScript([{ ...gold, named: undefined }], settings()));
+    });
+
+    it("should tell of a name that a TextDraw has that is not written, and of one the includes have", () => {
+      const other = createTextDraw({ id: "other", name: "COLOR_GOLD" });
+      const palette = { ...SHOP, colors: SHOP.colors.map(color => ({ ...color, name: "CAMERA_CUT" })) };
+
+      expect(writeScript([gold], names, [gold, other], [], [SHOP]).issues.map(({ message, textdrawId }) => [textdrawId, message])).toEqual([[null, "gold of Los Santos is written as COLOR_GOLD_2, since the code has the name COLOR_GOLD already."]]);
+      expect(writeScript([gold], names, [gold], [], [palette]).issues.map(({ message }) => message)).toEqual(["CAMERA_CUT of Los Santos is written as CAMERA_CUT_2, since the code has the name CAMERA_CUT already."]);
+    });
+
+    it("should be named otherwise than what the script the project is from has, and be none of what the code takes from it", () => {
+      const { textdraws: [found] } = readScript("new Text:td;\ntd = TextDrawCreate(COLOR_GOLD + random(2), 2.0, \"A\");\nTextDrawColor(td, gColor);");
+      const { code, issues } = writeScript([{ ...found!.textdraw, ...GILDED }], { ...settings({ variables: EVariableShape.SCRIPT, paletteColors: EPaletteColors.NAMES }), read: { [found!.textdraw.id]: found!.read } }, undefined, [], [SHOP]);
+
+      expect(code).toContain("#define COLOR_GOLD_2 0xF2C14EFF\n");
+      expect(code).toContain("TextDrawColour(td, COLOR_GOLD_2);");
+      expect(issues.map(({ message }) => message)).toContain("The code takes COLOR_GOLD from its script, and compiles there.");
+    });
   });
 
   it("should be empty with no TextDraw", () => {

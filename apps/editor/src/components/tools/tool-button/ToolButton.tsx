@@ -79,7 +79,6 @@ function ToolButton(props: IToolButtonProps): JSX.Element {
             aria-expanded={picks ? isOpen : undefined}
             data-command={command}
             data-tool={kind ?? ""}
-            data-tour={kind === null ? undefined : "tools"}
             tabIndex={on ? 0 : -1}
             className="size-8 touch-none rounded-lg px-0 text-foreground low:size-7 low:touch-pan-y"
             onPointerDown={onPointerDown}

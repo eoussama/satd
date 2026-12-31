@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createPart } from "../../../core/app/part.helper.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { Dialog, DialogContent, DialogTitle } from "../../ui/dialog.tsx";
-import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import LoadedPart from "./LoadedPart.tsx";
 
@@ -152,24 +151,6 @@ describe("a part of the editor in its place", () => {
 
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
     });
-  });
-
-  it("should hand the focus on as it arrives in what opens beside a field too", async () => {
-    let arrive: (loaded: { default: typeof Part }) => void = () => {};
-    const part = createPart(async () => new Promise<{ default: typeof Part }>(resolve => void (arrive = resolve)));
-
-    render(
-      <Popover defaultOpen>
-        <PopoverTrigger>Pick</PopoverTrigger>
-        <PopoverContent>
-          <LoadedPart part={part} what="The part" props={{ name: "Copy" }} />
-        </PopoverContent>
-      </Popover>,
-    );
-    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByText("Loading")));
-    await act(async () => arrive({ default: Part }));
-
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Copy" }));
   });
 
   it("should leave the focus alone anywhere else", async () => {

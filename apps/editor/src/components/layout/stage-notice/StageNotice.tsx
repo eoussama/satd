@@ -2,7 +2,6 @@ import type { JSX } from "react";
 
 import { X } from "lucide-react";
 import { useSyncExternalStore } from "react";
-import { EDialog } from "../../../core/enums/dialog.enum.ts";
 import { EOutlineReason } from "../../../core/enums/outline-reason.enum.ts";
 import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
 import { readOutlineReason } from "../../../core/view/mode.helper.ts";
@@ -39,17 +38,16 @@ const SHORT_TEXTS = {
  * since the toasts come up at the bottom. On a stage too narrow for one row the button goes under the words.
  * In a low window, where that would hide half the stage, it is one line of few words, and the one word the status bar has for it on a stage too narrow for them.
  * Sent away, it does not come back, on this visit or the next: the status bar goes on saying which view shows.
- * It says nothing when the user chose the outline view, nothing in the game view, nothing while the graphics card
- * paints nothing for a moment, which the status bar says, and nothing behind the setup, which lets the stage be seen and has enough to say by itself.
+ * It says nothing when the user chose the outline view, nothing in the game view, and nothing while the graphics card
+ * paints nothing for a moment, which the status bar says.
  *
  * @returns The rendered notice, or nothing when there is nothing to say or it was said
  */
 function StageNotice(): JSX.Element | null {
   const reason = useSyncExternalStore(subscribeToStores, readOutlineReason);
   const dismissed = useNoticeStore(state => state.dismissed);
-  const isSetUp = useDialogStore(state => state.dialog === EDialog.SETUP);
 
-  if (isSetUp || reason === null || reason === EOutlineReason.CHOSEN || reason === EOutlineReason.NOT_PAINTED || dismissed.has(reason)) {
+  if (reason === null || reason === EOutlineReason.CHOSEN || reason === EOutlineReason.NOT_PAINTED || dismissed.has(reason)) {
     return null;
   }
 

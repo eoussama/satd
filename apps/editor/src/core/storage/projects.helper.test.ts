@@ -125,8 +125,6 @@ describe("the projects the browser keeps", () => {
 
       expect(parseAsideProject({ record, since: 1000 })).toEqual({ record, since: 1000 });
       expect(parseAsideProject({ record: { ...record, extra: true }, since: 0, more: 1 })).toEqual({ record, since: 0 });
-      expect(parseAsideProject({ record, since: 0, picture: "4 server.png" })).toEqual({ record, since: 0, picture: "4 server.png" });
-      expect(parseAsideProject({ record, since: 0, picture: 4 })).toEqual({ record, since: 0 });
     });
 
     it("should not be what lacks either, nor what is something else", () => {

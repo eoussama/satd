@@ -201,29 +201,6 @@ describe("the picture a project is laid over", () => {
       expect(findWork("one")).toMatchObject({ picture: { name: "server.png" }, view: { background: { kind: EBackground.PICTURE } } });
     });
 
-    it("should be the one that was chosen last, however long one before it is read", async () => {
-      const reads: Array<() => void> = [];
-
-      vi.stubGlobal("createImageBitmap", async () => new Promise((resolve) => {
-        reads.push(() => resolve({ width: 640, height: 448 }));
-      }));
-
-      const [first, second] = ["large.png", "small.png"].map(async (name) => {
-        picked = file(name, [137]);
-
-        return choosePicture();
-      });
-
-      await vi.waitFor(() => expect(reads).toHaveLength(2));
-      reads[1]?.();
-      await second;
-      reads[0]?.();
-      await first;
-
-      expect(usePictureStore.getState().picture?.name).toBe("small.png");
-      expect((await readPicture("one"))[1]?.name).toBe("small.png");
-    });
-
     it("should be put back behind the project it was dropped on, whichever is on by then", async () => {
       await writePicture("one", { ...RECORD, name: "old.png" });
       await dropPicture(file("new.png", [137, 80, 78, 71]));
@@ -351,27 +328,6 @@ describe("the picture a project is laid over", () => {
       expect(toasts()).toEqual([]);
     });
 
-    it("should come to its own project where another picture is picked for another one meanwhile", async () => {
-      const arrivals: Array<() => void> = [];
-
-      answer = async () => new Promise((resolve) => {
-        arrivals.push(() => resolve({ ok: true, blob: async () => new Blob([RECORD.bytes]) }));
-      });
-
-      const shown = showScene(TEST_SCENES[0]!);
-
-      useTabsStore.getState().arrange([{ id: "one", name: "One", work: takeWork(), isAway: false, isBehind: false, isNew: false, isPinned: false }]);
-      useProjectStore.getState().open("two");
-
-      const other = showScene(TEST_SCENES[1]!);
-
-      arrivals.forEach(arrive => arrive());
-      await Promise.all([shown, other]);
-
-      expect(findWork("one")?.picture?.name).toBe(TEST_SCENES[0]?.title);
-      expect(usePictureStore.getState().picture?.name).toBe(TEST_SCENES[1]?.title);
-    });
-
     it("should give way to a color or to black that is picked while it is on its way, and say nothing of it", async () => {
       let settle: (isThere: boolean) => void = () => {};
 
@@ -490,39 +446,6 @@ describe("the picture a project is laid over", () => {
 
       expect(toasts()).toEqual([]);
       expect(usePictureStore.getState().picture?.name).toBe("Desert base");
-    });
-
-    it("should be the one the project was started again with last, whichever arrives first, and none over black", async () => {
-      const arrivals: Array<() => void> = [];
-
-      answer = async () => new Promise((resolve) => {
-        arrivals.push(() => resolve({ ok: true, blob: async () => new Blob([RECORD.bytes]) }));
-      });
-
-      const over = (scene: string | null): Promise<void> => {
-        useViewStore.getState().setBackground(scene === null ? DEFAULT_BACKGROUND : { ...DEFAULT_BACKGROUND, kind: EBackground.PICTURE, scene });
-
-        return loadPicture(useProjectStore.getState().id);
-      };
-      const loads = [over("desert"), over("base")];
-
-      arrivals[1]?.();
-      await loads[1];
-
-      expect(usePictureStore.getState().picture?.name).toBe("Desert base");
-
-      arrivals[0]?.();
-      await loads[0];
-
-      expect(usePictureStore.getState().picture?.name).toBe("Desert base");
-
-      const last = over("desert");
-
-      void over(null);
-      arrivals[2]?.();
-      await last;
-
-      expect(usePictureStore.getState().picture).toBeNull();
     });
 
     it("should be black for a name this version has no picture of, which the project keeps", async () => {

@@ -44,17 +44,15 @@ function DialogContent({
   className,
   children,
   overlayClassName,
-  overlayProps,
   showCloseButton = true,
   ...props
 }: DialogPrimitive.Popup.Props & {
   overlayClassName?: string;
-  overlayProps?: DialogPrimitive.Backdrop.Props;
   showCloseButton?: boolean;
 }) {
   return (
     <DialogPortal>
-      <DialogOverlay className={overlayClassName} {...overlayProps} />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(

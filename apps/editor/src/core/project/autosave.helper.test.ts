@@ -1,5 +1,4 @@
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
-import type { IPictureRecord } from "../types/picture.type.ts";
 import type { IProjectRecord } from "../types/storage.type.ts";
 
 import { createDocument, createTextDraw } from "@satd/model";
@@ -8,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
-import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
@@ -16,7 +14,6 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
-import { DEFAULT_BACKGROUND, NEW_PICTURE_ID } from "../consts/background.const.ts";
 import { ENGINE_PART } from "../consts/part.const.ts";
 import { TEXT_WAIT } from "../consts/project.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
@@ -29,7 +26,6 @@ import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import * as engine from "../sheet/engine.helper.ts";
 import * as database from "../storage/database.helper.ts";
-import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { parseAsideProject, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { listStorage } from "../storage/storage.helper.ts";
 import { readTabs } from "../tabs/record.helper.ts";
@@ -240,48 +236,6 @@ describe("keeping the project in the browser", () => {
       await pass();
 
       expect(parseProject(kept()?.project ?? "")[1]?.editor.screen).toEqual({ width: 1280, height: 720 });
-    });
-  });
-
-  describe("a new project over a picture of the user's own", () => {
-    const [SERVER, OTHER] = ["server.png", "other.png"].map(name => ({ name, type: "image/png", bytes: Uint8Array.from([137, 80, 78, 71]) })) as [IPictureRecord, IPictureRecord];
-
-    beforeEach(async () => {
-      vi.stubGlobal("createImageBitmap", async () => ({ width: 640, height: 448 }));
-      await writePicture(NEW_PICTURE_ID, SERVER);
-      useSettingsStore.getState().setEditor({ background: { ...DEFAULT_BACKGROUND, kind: EBackground.PICTURE } });
-      startProject("one");
-      await vi.waitFor(() => expect(usePictureStore.getState().picture?.name).toBe("server.png"));
-    });
-
-    it("should have the browser keep the picture with the first edit, and not only with the project a moment later", async () => {
-      add("a");
-      await vi.advanceTimersByTimeAsync(1);
-
-      expect(kept()).toBeUndefined();
-      expect((await readPicture("one"))[1]?.name).toBe("server.png");
-
-      await pass();
-
-      expect(kept()?.count).toBe(1);
-    });
-
-    it("should have it said which one it is as it is put aside before the browser had it, and nothing said once it has", async () => {
-      const read = (): string | undefined => parseAsideProject(JSON.parse(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`) ?? "null"))?.picture;
-
-      // What new projects begin with by then is not what this one does.
-      await writePicture(NEW_PICTURE_ID, OTHER);
-      add("a");
-      window.dispatchEvent(new Event("pagehide"));
-
-      expect(read()).toBe("4 server.png");
-
-      await pass();
-      add("b");
-      window.dispatchEvent(new Event("pagehide"));
-
-      expect(read()).toBeUndefined();
-      expect((await readPicture("one"))[1]?.name).toBe("server.png");
     });
   });
 

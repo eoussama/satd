@@ -5,7 +5,6 @@ import type { IStorageSurvey, ITally, IUses } from "../types/cleaning.type.ts";
 import { toError, tryCatch } from "@eoussama/core";
 import { findArchivePath } from "@satd/game";
 import { useTabsStore } from "../../state/tabs.state.ts";
-import { NEW_PICTURE_ID } from "../consts/background.const.ts";
 import { PENDING_STORAGE_KEY } from "../consts/storage.const.ts";
 import { getGameClient } from "../game/client.helper.ts";
 import { parseProject } from "../project/project.helper.ts";
@@ -109,8 +108,7 @@ export async function surveyStorage(): Promise<TResult<Error, IStorageSurvey>> {
     const projects = await surveyProjects();
     const uses = mergeUses([...projects.uses, ...listWindowUses()]);
     const { closed, tabs } = useTabsStore.getState();
-    // The picture for new projects is of none, and goes with the settings alone.
-    const ids = new Set([NEW_PICTURE_ID, ...projects.ids, ...[...tabs, ...closed].map(tab => tab.id)]);
+    const ids = new Set([...projects.ids, ...[...tabs, ...closed].map(tab => tab.id)]);
     const [[, index], [, customs], [, pictures], [, ties]] = await Promise.all([readGameIndex(), listCustomFiles(), listPictures(), listTies()]);
     const files = index?.files ?? [];
     const taken = files.filter(file => findArchivePath(file.path) !== null);

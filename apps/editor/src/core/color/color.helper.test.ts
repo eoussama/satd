@@ -1,15 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { fromHsv, isColor, readColor, toCssColor, toHsv } from "./color.helper.ts";
+import { fromHsv, readColor, toCssColor, toHsv } from "./color.helper.ts";
 
 
 
 describe("a color", () => {
-  it("should be a whole number of 32 bits, where it is read from what is not trusted", () => {
-    expect([0, 0x3F6B4FFF, 0xFFFFFFFF].every(isColor)).toBe(true);
-    expect([-1, 1.5, 2 ** 32, Number.NaN, Infinity, "255", null, undefined, [255]].some(isColor)).toBe(false);
-  });
-
   describe("read from what is typed", () => {
     it("should read 0xRRGGBBAA as Pawn writes it, in either case", () => {
       expect(readColor("0xE1E1E1FF")).toEqual([null, 0xE1E1E1FF]);

@@ -6,19 +6,15 @@ import type { ICanvasSettings, IEditorSettings, IHudSettings } from "../types/se
 import type { IViewOptions } from "../types/view.type.ts";
 
 import { CHAT_PAGE_MAX, CHAT_PAGE_MIN } from "@satd/hud";
-import { withAlpha } from "@satd/model";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { listBackgroundOptions, readBackgroundOption, withBackgroundOption } from "../background/option.helper.ts";
 import { findCommand, runCommand } from "../commands/command.helper.ts";
 import { HUD_CLIENT_OPTIONS, HUD_OFFERS } from "../consts/hud.const.ts";
 import { SCOPE_OPTIONS } from "../consts/options.const.ts";
 import { HALF_DEFAULT_SHARE, PANELS } from "../consts/panel.const.ts";
-import { TARGET_CHOICES } from "../consts/pawn-options.const.ts";
 import { ALIGN_TARGET_OPTIONS, CONFIRMATION_TITLES, RULER_UNIT_OPTIONS, SNAP_TARGET_TITLES, THEME_OPTIONS, WHEEL_ACTION_OPTIONS } from "../consts/setting-options.const.ts";
 import { SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { GRID_SIZE_MAX, GRID_SIZE_MIN, GRID_SIZES } from "../consts/view.const.ts";
-import { EBackground } from "../enums/background.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
@@ -223,7 +219,7 @@ export const CANVAS_CONTROLS: Readonly<Record<keyof ICanvasSettings, ReadonlyArr
   roundStep: [toNumber("canvas.roundStep", { title: "Rounding step", place: PLACES.canvas, words: "whole numbers", unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.roundStep, roundStep => setCanvas({ roundStep }))],
   alignTo: [toChoice("canvas.alignTo", { title: "Align to", place: PLACES.canvas }, ALIGN_TARGET_OPTIONS, () => readMenuSettings().canvas.alignTo, alignTo => setCanvas({ alignTo }))],
   rulerUnit: [toChoice("canvas.rulerUnit", { title: "Ruler units", place: PLACES.canvas, words: "measure, pixels", trial: beginSettingsTrial }, RULER_UNIT_OPTIONS, () => readMenuSettings().canvas.rulerUnit, rulerUnit => setCanvas({ rulerUnit }))],
-  wheel: [toChoice("canvas.wheel", { title: "Mouse wheel", place: PLACES.canvas, words: "the wheel, scroll, pan, zoom" }, WHEEL_ACTION_OPTIONS, () => readMenuSettings().canvas.wheel, wheel => setCanvas({ wheel }))],
+  wheel: [toChoice("canvas.wheel", { title: "The wheel", place: PLACES.canvas, words: "mouse wheel, scroll, pan, zoom" }, WHEEL_ACTION_OPTIONS, () => readMenuSettings().canvas.wheel, wheel => setCanvas({ wheel }))],
 };
 
 /**
@@ -251,22 +247,6 @@ export const EDITOR_CONTROLS: Readonly<Record<keyof IEditorSettings, ReadonlyArr
     write: ([width = 0, height = 0]) => setEditor({ screen: { width, height } }),
     format: ([width = 0, height = 0]) => formatScreen({ width, height }),
   }],
-  server: [toChoice("editor.server", { title: "Server", place: `${PLACES.editor}, New projects`, words: "default server, open.mp, samp, target" }, TARGET_CHOICES, () => readMenuSettings().editor.server, server => setEditor({ server }))],
-  background: [
-    // Whoever types a color or a background means that of the project at hand first, which has a row of the same name for each.
-    { ...toChoice("editor.background", { title: "Background", place: `${PLACES.editor}, New projects`, words: "default background, picture behind, scene, san andreas, white, checkerboard, wallpaper" }, listBackgroundOptions(), () => readBackgroundOption(readMenuSettings().editor.background), option => setEditor({ background: withBackgroundOption(readMenuSettings().editor.background, option) })), weight: -60 },
-    {
-      id: "setting:editor.background-color",
-      group: EMenuGroup.SETTINGS,
-      title: "Background color of new projects",
-      place: `${PLACES.editor}, New projects`,
-      words: "default color, color behind the TextDraws",
-      weight: -80,
-      kind: EMenuControl.COLOR,
-      read: () => readMenuSettings().editor.background.color,
-      write: color => setEditor({ background: { kind: EBackground.COLOR, color: withAlpha(color, 255) } }),
-    },
-  ],
   scope: [toChoice("editor.scope", { title: "Scope", place: `${PLACES.editor}, New TextDraws`, words: "default scope, global, player" }, SCOPE_OPTIONS, () => readMenuSettings().editor.scope, scope => setEditor({ scope }))],
   showIgnored: [toSwitch("editor.showIgnored", { title: "Show what the game ignores", place: PLACES.editor, words: "hidden properties, unused" }, () => readMenuSettings().editor.showIgnored, showIgnored => setEditor({ showIgnored }))],
   sheetTab: [toChoice("editor.sheetTab", { title: "Text panel", place: "View menu", words: "tab" }, [{ value: ESheetTab.TEXT, label: "Text" }, { value: ESheetTab.PAWN, label: "Pawn" }], () => readMenuSettings().editor.sheetTab, (tab) => {

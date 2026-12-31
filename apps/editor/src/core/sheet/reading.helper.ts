@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { ISheet, ISheetChange, ISheetOutline, ISheetRange, ISheetRule, TSheetProblemCode, TSheetProperty } from "@satd/dsl";
+import type { ISheet, ISheetChange, ISheetOutline, ISheetPalette, ISheetRange, ISheetRule, TSheetProblemCode, TSheetProperty } from "@satd/dsl";
 import type { ITextDraw } from "@satd/model";
 
 import type { ISheetCluster, ISheetFault, ISheetFragment, ISheetHeld, ISheetPart, ISheetPatch, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
@@ -93,6 +93,25 @@ function shift<T extends ISheetRange>(range: T, by: number): T {
  */
 function shiftBlock<T extends ISheetPlace | ISheetCluster>(block: T, by: number): T {
   return { ...shift(block, by), head: shift(block.head, by), open: block.open + by };
+}
+
+/**
+ * @description
+ * Move a palette along, with everything that stands in it
+ *
+ * @param palette - The palette
+ * @param by - Tells how far a place moves
+ * @returns The palette where it is then
+ */
+function movePalette(palette: ISheetPalette, by: (offset: number) => number): ISheetPalette {
+  const move = <T extends ISheetRange>(range: T): T => ({ ...range, start: range.start + by(range.start), end: range.end + by(range.end) });
+
+  return {
+    ...move(palette),
+    head: move(palette.head),
+    open: palette.open + by(palette.open),
+    definitions: palette.definitions.map(definition => ({ ...move(definition), value: definition.value === null ? null : move(definition.value) })),
+  };
 }
 
 /**
@@ -244,14 +263,14 @@ function toFaults(sheet: ISheet): Array<ISheetFault> {
  */
 export function readSheet(source: string): ISheetReading {
   const sheet = parseSheet(source);
-  const { definitions, name } = sheet.outline;
+  const { definitions, name, palettes } = sheet.outline;
   const variables = new Map<string, TNullable<ISheetHeld>>();
 
   // A definition that could not be read leaves the name what it was, as it does for the package.
   for (const { holds, name: variable, value } of definitions) {
     const isRead = isDefined(holds) && isDefined(value?.value);
 
-    variables.set(variable, isRead ? { kind: holds, value: value.value } : variables.get(variable) ?? null);
+    variables.set(variable, isRead ? { kind: holds, value: value.value, ...value.named === undefined ? null : { named: value.named } } : variables.get(variable) ?? null);
   }
 
   return {
@@ -261,7 +280,8 @@ export function readSheet(source: string): ISheetReading {
     textdraws: sheet.document.textdraws,
     rules: toPlaces(sheet),
     groups: toClusters(sheet.outline),
-    statements: [...definitions, ...isNil(name) ? [] : [name]].map(({ start, end }) => ({ start, end })).sort((first, second) => first.start - second.start),
+    palettes,
+    statements: [...definitions, ...palettes, ...isNil(name) ? [] : [name]].map(({ start, end }) => ({ start, end })).sort((first, second) => first.start - second.start),
     variables,
     faults: toFaults(sheet),
   };
@@ -369,7 +389,7 @@ function findPart(reading: ISheetReading, change: ISheetRange, group: TNullable<
  */
 export function toPart(sheet: ISheet, fragment: ISheetFragment): TNullable<ISheetPart> {
   const { depth, range } = fragment;
-  const { definitions, groups, name } = sheet.outline;
+  const { definitions, groups, name, palettes } = sheet.outline;
   const around = groups.slice(0, depth);
   const isWithin = ({ start }: ISheetRange): boolean => start >= range.start;
   const faults = toFaults(sheet).filter(isWithin);
@@ -378,7 +398,7 @@ export function toPart(sheet: ISheet, fragment: ISheetFragment): TNullable<IShee
   const isContained = around.every((cluster, index) => cluster.closed && cluster.end === range.end + 1 + depth - index);
   const changesGroup = around.some(cluster => cluster.declarations.some(isWithin));
 
-  if (!isContained || changesGroup || definitions.some(isWithin) || isDefined(name) || faults.some(fault => FAR_REACHING.has(fault.code))) {
+  if (!isContained || changesGroup || definitions.some(isWithin) || palettes.some(isWithin) || isDefined(name) || faults.some(fault => FAR_REACHING.has(fault.code))) {
     return null;
   }
 
@@ -456,7 +476,7 @@ function deriveIds(rules: ReadonlyArray<ISheetPlace>): TNullable<Array<string>> 
  * @returns What the text says, or null when an id is written twice, for a rule or for a group
  */
 function replacePart(reading: ISheetReading, source: string, part: IPart, read: ISheetPart): TNullable<ISheetReading> {
-  const { faults, groups, rules, statements, textdraws, title } = reading;
+  const { faults, groups, palettes, rules, statements, textdraws, title } = reading;
   const by = source.length - reading.source.length;
   const [firstRule, lastRule] = [findFrom(rules, part.start), findFrom(rules, part.end)];
   const [firstGroup, lastGroup] = [findFrom(groups, part.start), findFrom(groups, part.end)];
@@ -512,6 +532,7 @@ function replacePart(reading: ISheetReading, source: string, part: IPart, read: 
     textdraws: nextTextDraws.map(settle),
     rules: nextRules.map((rule, index) => rule.id === ids[index] ? rule : { ...rule, id: ids[index] ?? rule.id }),
     groups: nextGroups.map((group, index) => group.id === groupIds[index] ? group : { ...group, id: groupIds[index] ?? null }),
+    palettes: by === 0 ? palettes : palettes.map(palette => palette.start >= part.end ? movePalette(palette, () => by) : palette),
     statements: statements.map(statement => statement.start >= part.end ? shift(statement, by) : statement),
     variables: reading.variables,
     faults: [
@@ -646,6 +667,7 @@ export function patchSheet(reading: ISheetReading, source: string, patches: Read
       open: group.open + measure(group.open),
       declarations: group.declarations.map(moveRange),
     })),
+    palettes: total === 0 ? reading.palettes : reading.palettes.map(palette => movePalette(palette, measure)),
     statements: reading.statements.map(moveRange),
     faults: [
       ...reading.faults.filter(fault => !isPatched(fault)).map(moveRange),

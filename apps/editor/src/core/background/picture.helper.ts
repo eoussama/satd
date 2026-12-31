@@ -9,16 +9,15 @@ import { tryCatch } from "@eoussama/core";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { NEW_PICTURE_ID, PICTURE_MAX_BYTES } from "../consts/background.const.ts";
+import { PICTURE_MAX_BYTES } from "../consts/background.const.ts";
 import { SCREEN_MAX } from "../consts/screen.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
-import { deletePicture, hasPicture, readPicture, writePicture } from "../storage/pictures.helper.ts";
+import { deletePicture, readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { changeWork, findAnyWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
-import { changeAtOnce } from "../utils/at-once.ts";
 import { findScene, readScene, withPicture } from "./scene.helper.ts";
 
 
@@ -63,135 +62,15 @@ async function decodePicture(record: IPictureRecord): Promise<TResult<Error, IBa
 
 /**
  * @description
- * What was picked or chosen last for each project, by its id, which tells it from what was before
+ * How many times a picture was picked or chosen, which tells the last one that was from those before
  */
-const turns = new Map<string, object>();
-
-/**
- * @description
- * Take note that a picture was picked or chosen for a project. One that was before it, and is still on its way, gives way to it, and those of other projects do not.
- *
- * @param id - The id of the project
- * @returns Tells whether nothing was picked or chosen for the project since
- */
-function takeTurn(id: string): () => boolean {
-  const mine = {};
-
-  turns.set(id, mine);
-
-  return () => turns.get(id) === mine;
-}
-
-/**
- * @description
- * The files of the pictures that new projects were laid over and the browser does not keep for them yet, by the picture as it shows.
- * The browser keeps nothing of a project nobody touched, and a project that is touched is to have the picture it began with,
- * whichever new ones begin with by then. So the file goes wherever the picture goes, which is with the tab of its project.
- */
-const unkept = new WeakMap<IBackdropPicture, IPictureRecord>();
-
-/**
- * @description
- * Those of them that were said not to be kept, which is said once however often it is tried again
- */
-const told = new WeakSet<IBackdropPicture>();
-
-/**
- * @description
- * What is being read for each project, by its id, with what the browser keeps it under: only what was asked for last is waited for
- */
-const coming = new Map<string, { readonly from: string }>();
-
-/**
- * @description
- * Find the file of the user's own picture that a project began with and the browser does not keep for it yet
- *
- * @param id - The id of the project
- * @returns The file, or null where there is none
- */
-function findUnkept(id: string): TNullable<IPictureRecord> {
-  const picture = findAnyWork(id)?.picture ?? null;
-
-  return picture === null ? null : unkept.get(picture) ?? null;
-}
-
-/**
- * @description
- * Get the file of the user's own picture of a project, whether the browser keeps it for the project already or the project only began with it
- *
- * @param id - The id of the project
- * @returns A promise that settles with the picture, or with null when it has none
- */
-async function readOwnPicture(id: string): Promise<TNullable<IPictureRecord>> {
-  return findUnkept(id) ?? (await readPicture(id))[1];
-}
-
-/**
- * @description
- * Tell a picture of the user's own from others without all of it: by what its file is called, and how large it is
- *
- * @param record - The picture
- * @returns What tells it from others
- */
-function toMark(record: IPictureRecord): string {
-  return `${record.bytes.length} ${record.name}`;
-}
-
-/**
- * @description
- * Tell which picture a new project began with, where the browser does not keep it for the project yet
- *
- * @param id - The id of the project
- * @returns What tells the picture from others, for givePicture, or null where there is none
- */
-export function readUnkeptMark(id: string): TNullable<string> {
-  const record = findUnkept(id);
-
-  return record === null ? null : toMark(record);
-}
-
-/**
- * @description
- * Tell whether a project has a picture of the user's own to be laid over, also while it shows something else
- *
- * @param id - The id of the project
- * @returns A promise that settles with whether it has
- */
-export async function hasOwnPicture(id: string): Promise<boolean> {
-  return findUnkept(id) !== null || hasPicture(id);
-}
-
-/**
- * @description
- * Have the browser keep the picture a new project began with as that of the project, as the project is kept for the first time. Any other has nothing to keep.
- * Where the browser does not take it that is said, and it is tried again each time the project is kept, for as long as the project is open.
- * One that is still on its way is copied from that of the new projects, which can be another by the time it is there.
- *
- * @param id - The id of the project
- * @returns A promise that settles once it is kept, or was said not to be
- */
-export async function settlePicture(id: string): Promise<void> {
-  const picture = findAnyWork(id)?.picture ?? null;
-  const record = findUnkept(id);
-
-  if (picture !== null && record !== null) {
-    if (await keepPicture(id, record, !told.has(picture))) {
-      unkept.delete(picture);
-    }
-    else {
-      told.add(picture);
-    }
-  }
-  else if (coming.get(id)?.from === NEW_PICTURE_ID) {
-    await copyPicture(NEW_PICTURE_ID, id);
-  }
-}
+let turn = 0;
 
 /**
  * @description
  * Get the picture a project is laid over: the one of San Andreas it names, or the one of the user's own the browser keeps for it
  *
- * @param id - The id of the project, or what the browser keeps the picture for new projects under
+ * @param id - The id of the project
  * @param scene - The name of the picture of San Andreas, or null for the user's own
  * @returns A promise that settles with the picture, or with null when there is none or it could not be had
  */
@@ -203,37 +82,10 @@ async function findPicture(id: string, scene: TNullable<string>): Promise<TNulla
     return picture;
   }
 
-  const record = await readOwnPicture(id);
+  const [, record] = await readPicture(id);
   const [, picture] = record === null ? [null, null] : await decodePicture(record);
 
-  if (record !== null && picture !== null && id === NEW_PICTURE_ID) {
-    unkept.set(picture, record);
-  }
-
   return picture;
-}
-
-/**
- * @description
- * Lay a new project over black, since the browser has no picture for new projects to lay it over, as where the settings came from another browser.
- * It is as one that began so: nobody touched it for that.
- *
- * @param id - The id of the project
- */
-function startOverBlack(id: string): void {
-  const toBlack = <T extends { readonly background: IBackground }>(held: T): T => ({ ...held, background: { ...held.background, kind: EBackground.BLACK } });
-
-  if (useProjectStore.getState().id === id) {
-    const { kept } = useProjectStore.getState();
-
-    changeAtOnce(() => {
-      useViewStore.setState(toBlack(useViewStore.getState()));
-      useProjectStore.setState({ kept: kept === null ? null : toBlack(kept) });
-    });
-  }
-  else {
-    changeWork(id, work => ({ ...work, view: toBlack(work.view), project: { ...work.project, kept: work.project.kept === null ? null : toBlack(work.project.kept) } }));
-  }
 }
 
 /**
@@ -243,52 +95,34 @@ function startOverBlack(id: string): void {
  * A picture that arrives after another project was gone to is kept with the tab of the one it is of, and one that arrives after another was picked
  * is let go of: whoever goes back to a tab that has none for its project asks for it again.
  *
- * A new project has the user's own picture of what the browser keeps for all new ones. It has it for itself from the moment the browser keeps the project.
- *
  * @param id - The id of the project that is being opened
- * @param from - What the browser keeps a picture of the user's own under that is read, which is the id of the project unless given
  * @returns A promise that settles once the picture shows, or the project is known to have none
  */
-export async function loadPicture(id: string, from: string = coming.get(id)?.from ?? id): Promise<void> {
-  const background = readBackground(id);
+export async function loadPicture(id: string): Promise<void> {
+  const isShown = useProjectStore.getState().id === id;
+  const background = isShown ? useViewStore.getState().background : findAnyWork(id)?.view.background;
   const scene = background?.scene ?? null;
-  const mine = { from };
+  const before = turn;
 
-  coming.delete(id);
-
-  // What new projects lie over can be gone through, and what is on shows until the next is there.
-  if (useProjectStore.getState().id === id && (background?.kind !== EBackground.PICTURE || from !== NEW_PICTURE_ID)) {
+  if (isShown) {
     usePictureStore.getState().show(null);
   }
 
-  if (background?.kind !== EBackground.PICTURE && (scene !== null || from === NEW_PICTURE_ID)) {
+  if (scene !== null && background?.kind !== EBackground.PICTURE) {
     return;
   }
 
-  coming.set(id, mine);
+  const picture = await findPicture(id, scene);
 
-  const picture = await findPicture(from, scene);
-
-  // The project can be laid over another one while the first is on its way, as the setup does with each that is picked.
-  if (coming.get(id) !== mine || (readBackground(id)?.scene ?? null) !== scene) {
+  if (turn !== before) {
     return;
   }
 
-  coming.delete(id);
-
-  if (picture === null && scene === null && from === NEW_PICTURE_ID) {
-    startOverBlack(id);
-  }
-  else if (useProjectStore.getState().id === id) {
+  if (useProjectStore.getState().id === id) {
     usePictureStore.getState().show(picture);
   }
   else {
     changeWork(id, work => ({ ...work, picture }));
-  }
-
-  // The project was changed and kept meanwhile.
-  if (useProjectStore.getState().projects.some(project => project.id === id)) {
-    await settlePicture(id);
   }
 }
 
@@ -330,13 +164,13 @@ function readBackground(id: string): TNullable<IBackground> {
  */
 async function layOver(scene: TNullable<string>, picture: () => Promise<TNullable<IBackdropPicture>>): Promise<boolean> {
   const { id } = useProjectStore.getState();
-  const isLast = takeTurn(id);
+  const mine = ++turn;
   const asked = readBackground(id);
   const found = await picture();
   const now = readBackground(id);
 
   // Another picture was picked meanwhile, or no picture at all, and nobody waits for this one anymore.
-  if (!isLast() || (now !== asked && now?.kind !== EBackground.PICTURE)) {
+  if (mine !== turn || (now !== asked && now?.kind !== EBackground.PICTURE)) {
     return true;
   }
 
@@ -345,10 +179,7 @@ async function layOver(scene: TNullable<string>, picture: () => Promise<TNullabl
   }
 
   // One the browser is still asked for on behalf of the project comes too late from now on.
-  coming.delete(id);
-
-  // The one a new project began with stays its own, to be laid over again.
-  void settlePicture(id);
+  turn++;
 
   if (useProjectStore.getState().id === id) {
     usePictureStore.getState().show(found);
@@ -402,17 +233,25 @@ export function isPictureFile(file: File): boolean {
 
 /**
  * @description
- * Read a picture the user handed over, to lay something over it. A file that is no picture the browser reads is refused, and so is one that is too large.
- * Either way that is said.
+ * Lay the project over a picture the user handed over, such as a screenshot of their server, and show it behind the TextDraws.
+ * The picture is kept in the browser beside the project, and stays there: it is no part of the project file.
+ * A file that is no picture the browser reads is refused, and so is one that is too large. Either way that is said.
+ * When the browser cannot keep the picture it shows all the same, until the project is left, and that is said too.
+ * A picture that is still being read as another project is gone to lies behind the project it was chosen for, once that is gone back to.
  *
  * @param file - The picture
- * @returns A promise that settles with the file as the browser keeps it, and the picture as it shows, or with null where it was refused
+ * @returns A promise that settles with whether the picture shows
  */
-export async function readPictureFile(file: File): Promise<TNullable<readonly [record: IPictureRecord, picture: IBackdropPicture]>> {
+async function layPicture(file: File): Promise<boolean> {
+  const { id } = useProjectStore.getState();
+
+  // One of San Andreas that is still on its way gives way to this one.
+  turn++;
+
   if (file.size > PICTURE_MAX_BYTES) {
     notify(`${file.name} is too large. A picture can have ${PICTURE_MAX_BYTES / 1024 / 1024} MB at most.`, { tone: EToastTone.ERROR });
 
-    return null;
+    return false;
   }
 
   const [unread, buffer] = await tryCatch<Error, ArrayBuffer>(async () => file.arrayBuffer());
@@ -424,36 +263,10 @@ export async function readPictureFile(file: File): Promise<TNullable<readonly [r
       ? `${file.name} is no picture this browser can show. Try a PNG, a JPEG or a WebP.`
       : `${file.name} could not be read. ${describeFileError(unread)}`, { tone: EToastTone.ERROR });
 
-    return null;
-  }
-
-  return [record, picture];
-}
-
-/**
- * @description
- * Lay the project over a picture the user handed over, such as a screenshot of their server, and show it behind the TextDraws.
- * The picture is kept in the browser beside the project, and stays there: it is no part of the project file.
- * When the browser cannot keep the picture it shows all the same, until the project is left, and that is said too.
- * A picture that is still being read as another project is gone to lies behind the project it was chosen for, once that is gone back to.
- *
- * @param file - The picture
- * @returns A promise that settles with whether the picture shows
- */
-async function layPicture(file: File): Promise<boolean> {
-  const { id } = useProjectStore.getState();
-  const isLast = takeTurn(id);
-  const read = await readPictureFile(file);
-
-  // A large one is read for longer than one that was chosen after it.
-  if (read === null || !isLast()) {
     return false;
   }
 
-  const [record, picture] = read;
-  const [failure] = await writePicture(id, record);
-
-  coming.delete(id);
+  const [unkept] = await writePicture(id, record);
 
   if (useProjectStore.getState().id !== id) {
     changeWork(id, work => ({ ...work, picture, view: { ...work.view, background: withPicture(work.view.background, null) } }));
@@ -464,8 +277,8 @@ async function layPicture(file: File): Promise<boolean> {
   usePictureStore.getState().show(picture);
   useViewStore.getState().setBackground(withPicture(useViewStore.getState().background, null));
 
-  if (failure !== null) {
-    notify(`The picture is behind the TextDraws, but this browser could not keep it with the project, and it is gone once the project is left. ${failure.message}`, { tone: EToastTone.ERROR });
+  if (unkept !== null) {
+    notify(`The picture is behind the TextDraws, but this browser could not keep it with the project, and it is gone once the project is left. ${unkept.message}`, { tone: EToastTone.ERROR });
   }
 
   return true;
@@ -515,7 +328,7 @@ export async function putBackground(id: string, background: IBackground): Promis
 export async function dropPicture(file: File): Promise<boolean> {
   const { id } = useProjectStore.getState();
   const { background } = useViewStore.getState();
-  const before = await readOwnPicture(id);
+  const [, before] = await readPicture(id);
 
   if (!await layPicture(file)) {
     return false;
@@ -544,17 +357,14 @@ export async function dropPicture(file: File): Promise<boolean> {
  *
  * @param id - The id of the project
  * @param record - The picture
- * @param isSaid - Whether it is said, which it is unless given
- * @returns A promise that settles with whether the browser keeps the picture
+ * @returns A promise that settles once the picture is kept, or was said not to be
  */
-export async function keepPicture(id: string, record: IPictureRecord, isSaid: boolean = true): Promise<boolean> {
-  const [failure] = await writePicture(id, record);
+export async function keepPicture(id: string, record: IPictureRecord): Promise<void> {
+  const [unkept] = await writePicture(id, record);
 
-  if (failure !== null && isSaid) {
-    notify(`This browser could not keep the picture of the project. ${failure.message}`, { tone: EToastTone.ERROR });
+  if (unkept !== null) {
+    notify(`This browser could not keep the picture of the project. ${unkept.message}`, { tone: EToastTone.ERROR });
   }
-
-  return failure === null;
 }
 
 /**
@@ -566,27 +376,10 @@ export async function keepPicture(id: string, record: IPictureRecord, isSaid: bo
  * @returns A promise that settles once the copy is kept, or there was nothing to copy
  */
 export async function copyPicture(from: string, to: string): Promise<void> {
-  const record = await readOwnPicture(from);
+  const [, record] = await readPicture(from);
 
   if (record !== null) {
     await keepPicture(to, record);
-  }
-}
-
-/**
- * @description
- * Give a project the picture it began with, where its window was left before the browser had it: the one new projects still begin with.
- * Where they begin with another by now the project has none. It is not laid over a picture it was never laid over.
- *
- * @param id - The id of the project
- * @param mark - What tells the picture from others, as readUnkeptMark told it
- * @returns A promise that settles once the picture is kept, or there was none to give
- */
-export async function givePicture(id: string, mark: string): Promise<void> {
-  const [, record] = await readPicture(NEW_PICTURE_ID);
-
-  if (record !== null && toMark(record) === mark && !await hasPicture(id)) {
-    await keepPicture(id, record);
   }
 }
 
@@ -598,7 +391,7 @@ export async function givePicture(id: string, mark: string): Promise<void> {
  * @returns A promise that settles with the picture that was taken out, or with null when the project had none
  */
 export async function takePicture(id: string): Promise<TNullable<IPictureRecord>> {
-  const record = await readOwnPicture(id);
+  const [, record] = await readPicture(id);
 
   if (record !== null) {
     await deletePicture(id);

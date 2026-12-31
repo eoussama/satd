@@ -7,7 +7,6 @@ import { useLayersStore } from "../../state/layers.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useRepeatStore } from "../../state/repeat.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
-import { isCovered } from "../dialog/dialog.helper.ts";
 import { fillPlace, toPlace } from "../focus/keep.helper.ts";
 import { isReachable } from "../focus/stops.helper.ts";
 import { settleTyping } from "../sheet/engine.helper.ts";
@@ -30,12 +29,6 @@ import { isKeyboardWorked, workKeyboard } from "../utils/keyboard.ts";
  * What the command menu is in
  */
 const MENU = "[data-command-menu]";
-
-/**
- * @description
- * What a dialog is in that is told to close, and still there for a moment as it fades
- */
-const CLOSING = ":is([role=dialog], [role=alertdialog]):not([data-open])";
 
 /**
  * @description
@@ -63,7 +56,7 @@ let held: TNullable<HTMLElement> = null;
 
 /**
  * @description
- * What had the focus before the menu that a dialog, the preview or a question was opened from, or null when none was opened from there
+ * What had the focus before the menu the preview was opened from, or null when it was not opened from there
  */
 let awaited: TNullable<HTMLElement> = null;
 
@@ -178,18 +171,15 @@ export function takeTyped(): void {
  * What went away meanwhile gives it to what is in its place, as it does wherever a key makes it go.
  */
 export function returnFocus(): void {
-  const state = useDialogStore.getState();
-  const { customs, dialog, question, settings } = state;
+  const { customs, dialog, preview, question, settings } = useDialogStore.getState();
   const active = document.activeElement;
   // The menu may be gone from the page by now, and the focus with it.
   const isFree = active === null || active === document.body || active.closest(MENU) !== null;
   // The dialog the menu was opened over goes on, unless it closed with the menu.
-  const over = origin?.closest("[role='dialog']") ?? null;
-  const isInDialog = over?.hasAttribute("data-open") === true;
+  const isInDialog = origin?.closest("[role='dialog']")?.hasAttribute("data-open") === true;
   const isAwaited = (!isInDialog && (settings || customs || dialog !== null)) || question !== null || usePropertiesStore.getState().asked !== null || useSheetStore.getState().asked !== null || useLayersStore.getState().sought || useRepeatStore.getState().repeated !== null;
 
-  // What had the focus in a dialog that made room for the next goes with it, and what waits for that one goes on waiting.
-  if (isCovered(state) && over === null) {
+  if (preview && !isInDialog) {
     awaited = origin;
   }
 
@@ -215,26 +205,20 @@ export function returnFocus(): void {
 
 /**
  * @description
- * Find what a dialog, the preview or a question gives the focus to as it goes. Opened from the menu it only knows of the menu, which is gone by then:
- * what had the focus before the menu has it again. What was opened or gone to in the moment it takes to go has the focus by then, and keeps it.
+ * Find what the preview gives the focus to as it closes. Opened from the menu it only knows of the menu, which is gone by then:
+ * what had the focus before the menu has it again. What a key opened in the moment the preview takes to go has the focus by then, and keeps it.
  *
  * @returns What had the focus, true for what the dialog noted itself, or false to leave the focus where it is
  */
 export function findLastFocus(): HTMLElement | boolean {
-  const active = document.activeElement;
-
-  if (active !== null && active !== document.body && active.closest(CLOSING) === null) {
-    return false;
-  }
-
-  // A question over a dialog goes back to what asked it there, and the dialog has yet to go.
-  if (isCovered(useDialogStore.getState())) {
-    return true;
-  }
-
+  const { customs, dialog, menu, question, settings } = useDialogStore.getState();
   const last = awaited;
 
   awaited = null;
+
+  if (menu || settings || customs || dialog !== null || question !== null) {
+    return false;
+  }
 
   return last !== null && isReachable(last) ? last : true;
 }

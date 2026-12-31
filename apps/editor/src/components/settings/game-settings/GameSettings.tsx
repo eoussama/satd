@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import { MODELS_UNREAD } from "../../../core/consts/game-message.const.ts";
 import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import { EGameReading } from "../../../core/enums/game-reading.enum.ts";
+import { formatBytes, formatFiles } from "../../../core/game/format.helper.ts";
 import { bringFolderBack, forgetGame, readGameAgain } from "../../../core/game/game.helper.ts";
-import { describeReading } from "../../../core/game/summary.helper.ts";
+import { formatAge } from "../../../core/project/time.helper.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { Button } from "../../ui/button.tsx";
 import GamePart from "../game-part/GamePart.tsx";
@@ -80,7 +81,11 @@ function GameSettings(): JSX.Element {
 
       {game !== null && (
         <SettingGroup title="The files in use">
-          <p data-slot="game-summary" className="py-1 text-pretty">{describeReading(game, now)}</p>
+          <p data-slot="game-summary" className="py-1 text-pretty">
+            {game.root === null || game.root === "" ? "Read " : `Read from ${game.root} `}
+            {`${formatAge(game.readAt, now)}. ${formatFiles(game.files)}, ${formatBytes(game.bytes)}, `}
+            {game.unkept === null ? "kept in this browser." : "known until this window is closed."}
+          </p>
 
           {game.unkept !== null && <p role="alert" className="pb-1.5 text-xs text-pretty text-warning">{`This browser does not keep the files. ${game.unkept}`}</p>}
 
