@@ -1,9 +1,8 @@
 import type { TNullable } from "@eoussama/core";
-import type { IFontData } from "@satd/fonts";
 import type { ICopy, IDocument } from "@satd/model";
 import type { ISize } from "@satd/viewport";
 
-import type { IKnownPrefab } from "../types/prefab.type.ts";
+import type { IKnownPrefab, ILaidBy } from "../types/prefab.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { record } from "@satd/history";
@@ -50,21 +49,9 @@ export type TIsMeant = (copy: ICopy, id: string) => boolean;
 
 /**
  * @description
- * What lists the copies that are not as a prefab is, with what it lays out those by that are larger or smaller
+ * What lists the copies that are not as a prefab is, with what it lays them out by
  */
-interface ICompared {
-
-  /**
-   * @description
-   * The widths of the glyphs in force
-   */
-  readonly data: IFontData;
-
-  /**
-   * @description
-   * The target screen, in pixels
-   */
-  readonly screen: ISize;
+interface ICompared extends ILaidBy {
 
   /**
    * @description
@@ -86,11 +73,11 @@ const compared = new WeakMap<IKnownPrefab, ICompared>();
  *
  * @param document - The document
  * @param prefab - The prefab
- * @param screen - The target screen of the document, in pixels, which is that of the project that is on unless given
+ * @param ground - What the copies are laid out by, as they are in the project that is on unless given
  * @returns The ids of their groups
  */
-export function readUnlike(document: IDocument, prefab: IKnownPrefab, screen: ISize = useViewStore.getState().screen): ReadonlySet<string> {
-  const { data } = useGameStore.getState();
+export function readUnlike(document: IDocument, prefab: IKnownPrefab, ground: ILaidBy = { data: useGameStore.getState().data, screen: useViewStore.getState().screen }): ReadonlySet<string> {
+  const { data, screen } = ground;
   const known = compared.get(prefab);
 
   if (known !== undefined && known.data === data && isSameSize(known.screen, screen)) {
@@ -115,7 +102,8 @@ export function readUnlike(document: IDocument, prefab: IKnownPrefab, screen: IS
  * @returns Tells of a copy whether it does
  */
 function createGoing(document: IDocument, prefab: IKnownPrefab, before: IKnownPrefab, screen: ISize): TIsMeant {
-  const [left, unlike] = [readUnlike(document, before, screen), readUnlike(document, prefab, screen)];
+  const ground = { data: useGameStore.getState().data, screen };
+  const [left, unlike] = [readUnlike(document, before, ground), readUnlike(document, prefab, ground)];
 
   return (_, id) => !left.has(id) && unlike.has(id);
 }

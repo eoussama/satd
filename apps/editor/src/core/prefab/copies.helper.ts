@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ICopy, IDocument } from "@satd/model";
 import type { TCopyChanged } from "@satd/prefab";
 
-import type { IKnownPrefab, IMeantCopy } from "../types/prefab.type.ts";
+import type { IKnownPrefab, ILaidBy, IMeantCopy } from "../types/prefab.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
 import { EMemberKind, readHolders } from "@satd/model";
@@ -38,9 +38,10 @@ const UNIQUE_LABEL = "Make unique";
  * and the nearest one around anything else that is selected, with those parts of it alone
  *
  * @param state - The document and what is selected in it, as they are now unless given
+ * @param ground - What a copy that is larger or smaller is laid out by, as it is in the project that is on unless given
  * @returns The copies, each once. One of a prefab that this browser does not have is a plain group, and none of them.
  */
-export function readCopies(state: Pick<IDocumentState, "history" | "selectedGroups" | "selection"> = useDocumentStore.getState()): ReadonlyArray<IMeantCopy> {
+export function readCopies(state: Pick<IDocumentState, "history" | "selectedGroups" | "selection"> = useDocumentStore.getState(), ground?: ILaidBy): ReadonlyArray<IMeantCopy> {
   const { state: document } = state.history.present;
   const { groups, textdraws } = document;
   const found = new Map<string, IMeantCopy>();
@@ -62,7 +63,7 @@ export function readCopies(state: Pick<IDocumentState, "history" | "selectedGrou
     const { parts = new Set<string>() } = found.get(id) ?? {};
 
     if (copy !== undefined && prefab !== null && (isWhole || member?.part !== undefined)) {
-      found.set(id, { id, name, copy, prefab, isUnlike: readUnlike(document, prefab).has(id), parts: isWhole || parts === null ? null : new Set([...parts, ...listPartsIn(document, unit.id, member?.part)]) });
+      found.set(id, { id, name, copy, prefab, isUnlike: readUnlike(document, prefab, ground).has(id), parts: isWhole || parts === null ? null : new Set([...parts, ...listPartsIn(document, unit.id, member?.part)]) });
     }
   }
 
