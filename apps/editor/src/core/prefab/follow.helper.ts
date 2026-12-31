@@ -16,6 +16,7 @@ import { keepNumbers } from "../document/number.helper.ts";
 import { repairSelection } from "../document/selection.helper.ts";
 import { forgetTraces } from "../document/trace.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
+import { settleAside } from "../palette/settle.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { changeWork, findWork, listLoaded } from "../tabs/work.helper.ts";
 import { withMembers } from "../utils/set.ts";
@@ -217,7 +218,7 @@ export function updateHere(prefabs: ReadonlyArray<IKnownPrefab>, isMeant: TIsMea
 function updateAside(work: ITabWork, prefab: IKnownPrefab, before: IKnownPrefab): ITabWork {
   const { document: { hidden, history, locked }, view: { screen } } = work;
   const { state } = history.present;
-  const next = keepNumbers(state, updateCopies(state, prefab, followIn(state, createScaler(useGameStore.getState().data, screen)), createGoing(state, prefab, before, screen)));
+  const next = settleAside(state, keepNumbers(state, updateCopies(state, prefab, followIn(state, createScaler(useGameStore.getState().data, screen)), createGoing(state, prefab, before, screen))));
 
   if (next === state) {
     return work;
@@ -283,7 +284,7 @@ async function updateHolders(prefab: IKnownPrefab, before: IKnownPrefab): Promis
     if (kept !== null && kept.project.editor.prefab !== undefined) {
       const { document, editor } = kept.project;
       const screen = editor.screen ?? useViewStore.getState().screen;
-      const next = keepNumbers(document, updateCopies(document, prefab, followIn(document, createScaler(useGameStore.getState().data, screen)), createGoing(document, prefab, before, screen)));
+      const next = settleAside(document, keepNumbers(document, updateCopies(document, prefab, followIn(document, createScaler(useGameStore.getState().data, screen)), createGoing(document, prefab, before, screen))));
 
       if (next !== document) {
         const keepMarks = (marked: ReadonlyArray<string>): Array<string> => {

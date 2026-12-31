@@ -5,7 +5,7 @@ import type { IDocument, ITextDraw } from "@satd/model";
 import type { ISheetPlace, ISheetReading, ISheetSaid } from "../types/sheet.type.ts";
 
 import { getSheetFields, SHEET_PROPERTIES, toSheetTextDraw } from "@satd/dsl";
-import { createDocument } from "@satd/model";
+import { createDocument, EColorField, withNamedColor } from "@satd/model";
 import { isSameGroups, toGroups } from "./groups.helper.ts";
 import { isSameTextDraw } from "./same.helper.ts";
 
@@ -74,6 +74,18 @@ export function pairRules(before: ReadonlyArray<ISheetPlace>, after: ReadonlyArr
 
 /**
  * @description
+ * Have the colors of a TextDraw go on following what they did for as long as the text says the number they have. The text says nothing of palettes.
+ *
+ * @param said - The TextDraw as its rule says it
+ * @param before - The TextDraw as it was
+ * @returns The TextDraw with that, which is the very one that was said where it followed nothing
+ */
+function holdNamed(said: ITextDraw, before: ITextDraw): ITextDraw {
+  return Object.values(EColorField).reduce((next, field) => next[field] === before[field] ? withNamedColor(next, field, before.named?.[field]) : next, said);
+}
+
+/**
+ * @description
  * Have a TextDraw keep the values it had where some that are written for it cannot be read
  *
  * @param said - The TextDraw as its rule says it
@@ -83,7 +95,7 @@ export function pairRules(before: ReadonlyArray<ISheetPlace>, after: ReadonlyArr
  */
 function holdUnsaid(said: ITextDraw, before: ITextDraw, unsaid: ReadonlyArray<string>): ITextDraw {
   if (unsaid.length === 0) {
-    return isSameTextDraw(said, before) ? before : said;
+    return isSameTextDraw(said, before) ? before : holdNamed(said, before);
   }
 
   const [fields, kept] = [getSheetFields(said), getSheetFields(before)];
@@ -95,7 +107,7 @@ function holdUnsaid(said: ITextDraw, before: ITextDraw, unsaid: ReadonlyArray<st
 
   const textdraw = { ...toSheetTextDraw(said.id, said.name, Object.fromEntries(values)), group: said.group };
 
-  return isSameTextDraw(textdraw, before) ? before : textdraw;
+  return isSameTextDraw(textdraw, before) ? before : holdNamed(textdraw, before);
 }
 
 /**
@@ -113,7 +125,7 @@ function isSameUnsaid(first: ISheetPlace, second: ISheetPlace): boolean {
 /**
  * @description
  * Make the document a text says. A value that cannot be read is what it was before, a TextDraw nothing changed is the very one it was,
- * and a text that does not name the document leaves the name it has.
+ * and a text that does not name the document leaves the name it has. The palettes are those there were, with what followed them.
  *
  * @param reading - What the text says
  * @param name - What the document is called unless the text names it
@@ -135,7 +147,7 @@ export function toDocument(reading: ISheetReading, name: string, before: TNullab
     return was === said && isSameUnsaid(rule, old) ? textdraw : holdUnsaid(said, textdraw, rule.unsaid);
   });
 
-  return [createDocument({ name: reading.name ?? name, textdraws, groups: toGroups(reading) }), pairs];
+  return [createDocument({ name: reading.name ?? name, textdraws, groups: toGroups(reading), palettes: before?.document.palettes }), pairs];
 }
 
 /**

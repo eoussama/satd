@@ -12,6 +12,7 @@ import { DEFAULT_DOCUMENT_NAME } from "../core/consts/document.const.ts";
 import { keepNumbers } from "../core/document/number.helper.ts";
 import { keepSelected, listWholeGroups, repairSelection } from "../core/document/selection.helper.ts";
 import { carryGuides } from "../core/guide/keep.helper.ts";
+import { dropSpentPalettes, settlePalettes } from "../core/palette/settle.helper.ts";
 import { settleCopies } from "../core/prefab/own.helper.ts";
 import { withMembers } from "../core/utils/set.ts";
 
@@ -26,6 +27,21 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
   // What was selected in each document of the timeline when it was left: by a step, by an undo or by a redo.
   // An entry goes when its document does, once no history has it anymore.
   const left = new WeakMap<IDocument, ISelected>();
+
+  /**
+   * @description
+   * Make the document a change makes, by the rules of everything in it: with numbers a file can hold, its colors as its palettes have them,
+   * and what was changed on a copy of a prefab as that one's own. Whoever changes something has nothing to know of any of these.
+   *
+   * @param before - The document before the change
+   * @param updater - Makes the changed document
+   * @returns The document, which is the very one before where nothing changes
+   */
+  const make = (before: IDocument, updater: TDocumentUpdater): IDocument => {
+    const made = updater(before);
+
+    return dropSpentPalettes(before, settleCopies(before, settlePalettes(before, keepNumbers(before, made))), made);
+  };
 
   /**
    * @description
@@ -139,7 +155,7 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
     change(label: string, updater: TDocumentUpdater, mergeKey: TNullable<string> = null, selected?: ReadonlyArray<string>, groups?: ReadonlyArray<string>): void {
       const { history } = get();
       const { state } = history.present;
-      const next = record(history, settleCopies(state, keepNumbers(state, updater(state))), { label, mergeKey });
+      const next = record(history, make(state, updater), { label, mergeKey });
 
       leave();
       apply(next, selected, groups);
@@ -184,9 +200,7 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
       const { history } = get();
 
       if (history.gesture !== null) {
-        const { state } = history.gesture.origin.present;
-
-        apply(updateGesture(history, settleCopies(state, keepNumbers(state, updater(state)))), selected, groups);
+        apply(updateGesture(history, make(history.gesture.origin.present.state, updater)), selected, groups);
       }
     },
 

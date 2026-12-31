@@ -2,6 +2,7 @@ import type { IDocument } from "@satd/model";
 import type { IFollowing, TScaler } from "@satd/prefab";
 
 import { toDerivedId } from "@satd/dsl";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { listIds } from "../document/id.helper.ts";
 import { findFreeGroupName } from "../group/name.helper.ts";
 import { findFreeName } from "../textdraw/name.helper.ts";
@@ -11,7 +12,7 @@ import { findFreeName } from "../textdraw/name.helper.ts";
 /**
  * @description
  * Tell what a document has to say to what comes into it from a prefab: a name that is free there, which is the one it has in the prefab where that is,
- * and the id the name gives
+ * the id the name gives, and the palettes of this browser, which go before those of the prefab
  *
  * @param document - The document
  * @param scale - Scales what comes into a copy that is larger or smaller than the prefab
@@ -35,5 +36,6 @@ export function followIn(document: IDocument, scale: TScaler): IFollowing {
     nameTextDraw: name => give(names.has(name) ? findFreeName(names, name) : name, [names, ids]),
     nameGroup: name => give(groupNames.has(name) ? findFreeGroupName(groupNames, name) : name, [groupNames, groupIds]),
     scale,
+    palettes: usePaletteStore.getState().palettes,
   };
 }

@@ -98,7 +98,8 @@ export function takeCustoms(entries: ReadonlyArray<ICustomEntry>): void {
 
 /**
  * @description
- * Put a prefab into the document at an offset from where it stands by itself: a group in the one that was gone into, over what is in there, with names and ids that are free
+ * Put a prefab into the document at an offset from where it stands by itself: a group in the one that was gone into, over what is in there, with names and ids that are free,
+ * and with the palettes its colors follow where the document has none of them
  *
  * @param prefab - The prefab
  * @returns Puts it in, and tells the ids of its TextDraws and its groups in the document after that
@@ -108,7 +109,7 @@ function createInsertion(prefab: IKnownPrefab): (offset: IVector2) => ReturnType
   const into = readEntered(getMemberDepth(toMembers(content)));
   const { state } = useDocumentStore.getState().history.present;
 
-  return offset => insertTextDraws(state, content.textdraws.map(textdraw => shiftTextDraw(textdraw, offset)), shiftCopies(content.groups, offset), into);
+  return offset => insertTextDraws(state, content.textdraws.map(textdraw => shiftTextDraw(textdraw, offset)), shiftCopies(content.groups, offset), into, content.palettes);
 }
 
 /**

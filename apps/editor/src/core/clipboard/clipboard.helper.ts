@@ -7,7 +7,7 @@ import type { IExportSettings } from "../types/export.type.ts";
 
 import { isObject, tryCatch } from "@eoussama/core";
 import { formatShortcut } from "@satd/keymap";
-import { createDocument, getMemberDepth, listGroupsAround, toMembers } from "@satd/model";
+import { createDocument, dropUnusedPalettes, getMemberDepth, listGroupsAround, toMembers } from "@satd/model";
 import { shiftCopies, trackCopies } from "@satd/prefab";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -71,15 +71,15 @@ const PASTE_KEYS: IShortcut = { mod: true, alt: false, shift: false, key: "v" };
 
 /**
  * @description
- * What is copied and pasted of a document: TextDraws, and the groups that go with them
+ * What is copied and pasted of a document: TextDraws, the groups that go with them, and the palettes their colors follow
  */
-type TContent = Pick<IDocument, "groups" | "textdraws">;
+type TContent = Pick<IDocument, "groups" | "palettes" | "textdraws">;
 
 /**
  * @description
  * What a text holds that has nothing to paste
  */
-const NOTHING: TContent = { groups: [], textdraws: [] };
+const NOTHING: TContent = { groups: [], palettes: [], textdraws: [] };
 
 /**
  * @description
@@ -106,7 +106,7 @@ const REFUSED = "NotAllowedError";
  * or a document alone
  *
  * @param text - The text
- * @returns The TextDraws and the groups, none when the text is neither, or an error that says why one that is cannot be read,
+ * @returns The TextDraws, the groups and the palettes, none when the text is neither, or an error that says why one that is cannot be read,
  * as a project of another version cannot
  */
 export function readTextDraws(text: string): TResult<Error, TContent> {
@@ -130,7 +130,8 @@ export function readTextDraws(text: string): TResult<Error, TContent> {
 /**
  * @description
  * Copy the selected TextDraws to the clipboard, as a project that holds them and nothing else, in the very format a project
- * is saved in. A group that is selected as one is copied as one. A TextDraw that is copied out of a group is in none. So they can be pasted in another tab of the editor, and a text editor that is given them has a project file.
+ * is saved in. A group that is selected as one is copied as one. A TextDraw that is copied out of a group is in none.
+ * The palettes their colors follow go along. So they can be pasted in another tab of the editor, and a text editor that is given them has a project file.
  * What is copied is kept in this tab too, for a browser that does not let the editor write to its clipboard.
  *
  * @param ids - The ids of the ones to copy, all that are selected unless given
@@ -138,17 +139,18 @@ export function readTextDraws(text: string): TResult<Error, TContent> {
  */
 export async function copySelection(ids: ReadonlyArray<string> = useDocumentStore.getState().selection): Promise<void> {
   const { history, selectedGroups } = useDocumentStore.getState();
-  const { groups, name, textdraws } = history.present.state;
+  const { groups, name, palettes, textdraws } = history.present.state;
   const selected = new Set(ids);
   const whole = new Set(selectedGroups);
 
   // What is in a group that is not copied is in none, and a group with nothing of it left is none.
   // What stays of a copy of a prefab, as what is locked does when it is cut, was taken out of the one that is pasted.
-  const document = trackCopies(history.present.state, createDocument({
+  const document = trackCopies(history.present.state, dropUnusedPalettes(createDocument({
     name,
+    palettes,
     textdraws: textdraws.filter(textdraw => selected.has(textdraw.id)),
     groups: whole.size === 0 ? [] : groups.filter(({ id }) => listGroupsAround({ groups }, id).some(around => whole.has(around))),
-  }));
+  })));
   const text = serializeProject(createProject(document, { screen: useViewStore.getState().screen }));
 
   copied = { text, project: useProjectStore.getState().id, read: useExportStore.getState().settings.read };
@@ -199,19 +201,19 @@ export function readPastePlace(): TNullable<IPoint> {
  * Add what was on the clipboard to the document, as one step, and select it. It goes over everything else, or into the group that was gone into,
  * over what is in there. An empty document nobody named takes the name of the text over with them.
  *
- * @param content - The TextDraws, at least one, and their groups
+ * @param content - The TextDraws, at least one, with their groups and the palettes they follow
  * @param text - The text they were read from
  * @param place - The place their middle goes to, in canvas units, or null for where they were copied
  * @param name - What the text calls its document, or null when it says no name, as one that was copied on the canvas
  */
 function insertPasted(content: TContent, text: string, place: TNullable<IPoint>, name: TNullable<string> = null): void {
-  const { groups, textdraws } = content;
+  const { groups, palettes, textdraws } = content;
   const { history, change } = useDocumentStore.getState();
   const document = takeName(history.present.state, name);
   const offset = place === null ? { x: 0, y: 0 } : centerOn(textdraws, place);
   const moved = textdraws.map(textdraw => shiftTextDraw(textdraw, offset));
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
-  const [next, ids, pasted] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), shiftCopies(groups, { x: offset.x + free.x, y: offset.y + free.y }), readEntered(getMemberDepth(toMembers(content))));
+  const [next, ids, pasted] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), shiftCopies(groups, { x: offset.x + free.x, y: offset.y + free.y }), readEntered(getMemberDepth(toMembers(content))), palettes);
   const made = new Map(next.textdraws.map(textdraw => [textdraw.id, textdraw]));
   const isOwn = copied !== null && copied.text === text && copied.project === useProjectStore.getState().id;
 

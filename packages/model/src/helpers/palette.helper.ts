@@ -441,7 +441,17 @@ export function followAgain(document: IDocument, places: ReadonlyArray<INamedPla
  * @returns Their ids
  */
 export function readUsedPalettes(document: IDocument): ReadonlySet<string> {
-  return new Set([...findColored(document).values()].flatMap(({ named = {} }) => Object.values(named).flatMap(link => link?.palette ?? [])));
+  const used = new Set<string>();
+
+  changeColored(document, ({ named }) => {
+    for (const field in named) {
+      used.add(named[field]?.palette ?? "");
+    }
+
+    return null;
+  });
+
+  return used;
 }
 
 /**

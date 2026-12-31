@@ -18,6 +18,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { giveClipboard } from "../../test/clipboard.ts";
 import { editNest, toNest } from "../../test/groups.ts";
+import { GILDED, keepPalettes, makePalette, regild, SHOP } from "../../test/palettes.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
@@ -85,6 +86,41 @@ describe("the clipboard", () => {
       expect(project?.document.textdraws).toEqual([textdraws()[0], textdraws()[2]]);
       expect(project?.editor.screen).toEqual({ width: 640, height: 448 });
       expect(textdraws()).toHaveLength(3);
+    });
+
+    it("should take the palettes along that the colors of what is copied follow, and no others", async () => {
+      useDocumentStore.getState().change("Paint", document => ({ ...document, palettes: [SHOP, makePalette("unused", {})], textdraws: document.textdraws.map(textdraw => textdraw.id === "a" ? { ...textdraw, ...GILDED } : textdraw) }));
+      await copySelection();
+
+      expect(parseProject(clipboard.text)[1]?.document.palettes).toEqual([SHOP]);
+
+      await copySelection(["c"]);
+
+      expect(clipboard.text).not.toContain("palettes");
+    });
+
+    it("should have gold be the gold of the project it is pasted into, and bring the palette along where nobody has it", async () => {
+      useDocumentStore.getState().change("Paint", document => ({ ...document, palettes: [SHOP], textdraws: document.textdraws.map(textdraw => textdraw.id === "a" ? { ...textdraw, ...GILDED } : textdraw) }));
+      await copySelection(["a"]);
+
+      const read = () => textdraws().map(({ color, named }) => [color, named?.color?.color]);
+
+      useDocumentStore.getState().open(createDocument({ name: "Bank" }));
+      pasteText(clipboard.text, null);
+
+      expect(read()).toEqual([[GILDED.color, "gold"]]);
+
+      useDocumentStore.getState().open({ ...createDocument({ name: "Bank" }), palettes: [regild(5)] });
+      pasteText(clipboard.text, null);
+
+      expect(read()).toEqual([[5, "gold"]]);
+
+      keepPalettes(regild(6));
+      useDocumentStore.getState().open(createDocument({ name: "Bank" }));
+      pasteText(clipboard.text, null);
+
+      expect(read()).toEqual([[6, "gold"]]);
+      expect(useDocumentStore.getState().history.present.state.palettes).toEqual([regild(6)]);
     });
 
     it("should say so when the browser does not let it write, and still paste in this tab", async () => {
@@ -339,7 +375,7 @@ describe("the clipboard", () => {
       pasteText(serializeDocument(createDocument({ name: "One", textdraws: [createTextDraw({ id: "z", name: "z" })] })), null);
 
       expect(places().at(-1)).toBe("z 0 0");
-      expect(readTextDraws("nothing")).toEqual([null, { groups: [], textdraws: [] }]);
+      expect(readTextDraws("nothing")).toEqual([null, { groups: [], palettes: [], textdraws: [] }]);
     });
 
     it("should take TextDraws that went through a chat, which changed their spaces and their quotes", async () => {
