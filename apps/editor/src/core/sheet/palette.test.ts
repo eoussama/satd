@@ -381,6 +381,51 @@ describe("the palettes of the text", () => {
       expect(shared()).toEqual([regild(0x112233FF)]);
     });
 
+    it("should hear of what is typed after an undo or a redo with the caret still in the block", () => {
+      type("#F2C14EFF", "#112233");
+      useDocumentStore.getState().undo();
+      useDocumentStore.getState().redo();
+      type("#112233", "#445566");
+      goTo("// Mine");
+
+      expect(shared()).toEqual([regild(0x445566FF)]);
+
+      type("#445566", "#778899");
+      useDocumentStore.getState().undo();
+      useDocumentStore.getState().undo();
+
+      expect(shared()).toEqual(present().palettes);
+
+      type("#112233", "#AABBCC");
+      goTo("// Mine");
+
+      expect(shared()).toEqual([regild(0xAABBCCFF)]);
+      expect(shared()).toEqual(present().palettes);
+    });
+
+    it("should hear of a value that was typed in a block that is cut right after and pasted somewhere else", () => {
+      const block = "@palette \"Los Santos\" {\n  $gold: #112233;\n  $ink: #10141FFF;\n}\n\n";
+
+      type("#F2C14EFF", "#112233");
+      type(block, "");
+      goTo("// Mine");
+
+      expect(shared()).toEqual([SHOP]);
+
+      type("b {", `${block}b {`);
+      goTo("// Mine");
+
+      expect(shared()).toEqual([regild(0x112233FF)]);
+      expect(present().palettes).toEqual(shared());
+
+      for (let step = 0; step < 3; step++) {
+        useDocumentStore.getState().undo();
+      }
+
+      expect(shared()).toEqual([SHOP]);
+      expect(present().palettes).toEqual([SHOP]);
+    });
+
     it("should not hear of what is typed in a palette the project has otherwise, nor lose what another tab did meanwhile", () => {
       usePaletteStore.getState().put("shop", regild(5));
       type("#F2C14EFF", "#112233");
