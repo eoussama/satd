@@ -133,7 +133,6 @@ export const DEFAULT_SETTINGS: ISettings = {
     [EPanel.SHEET]: { width: SHEET_PANEL_WIDTHS.initial, collapsed: true },
     [EPanel.SIDE]: { width: PANEL_DEFAULT_WIDTH, collapsed: false },
   },
-  displaced: false,
   halves: { share: HALF_DEFAULT_SHARE, collapsed: null },
   view: DEFAULT_VIEW_OPTIONS,
   canvas: DEFAULT_CANVAS_SETTINGS,

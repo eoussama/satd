@@ -7,8 +7,9 @@ import type { IViewOptions } from "../core/types/view.type.ts";
 
 import { create } from "zustand";
 import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
+import { EPanel } from "../core/enums/panel.enum.ts";
 import { isOnlyShown, putShownBack } from "../core/project/shown.helper.ts";
-import { changeCanvas, changeEditor, changeHalves, changeHud, changeShortcuts, displaceSide, keepViewOptions, readSettings, resizePanel, togglePanel, toSettingsRecord } from "../core/settings/settings.helper.ts";
+import { changeCanvas, changeEditor, changeHalves, changeHud, changeShortcuts, keepViewOptions, readSettings, resizePanel, setSideCollapsed, togglePanel, toLeftSettings, toSettingsRecord } from "../core/settings/settings.helper.ts";
 import { readStorage, writeStorage } from "../core/storage/storage.helper.ts";
 
 
@@ -25,10 +26,11 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
    * in the command menu are not kept, which every other window would go by, and are put back before anything else is.
    *
    * @param change - Makes the settings after the change of the ones before it
+   * @param displaced - Whether the side panel gives way to the text after it, as it does or does not before unless given
    */
-  const apply = (change: (settings: ISettings) => ISettings): void => {
+  const apply = (change: (settings: ISettings) => ISettings, displaced: boolean = get().displaced): void => {
     if (isOnlyShown()) {
-      set({ settings: change(get().settings) });
+      set({ settings: change(get().settings), displaced });
 
       return;
     }
@@ -37,8 +39,8 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
 
     const settings = change(get().settings);
 
-    if (settings !== get().settings) {
-      set({ settings, isKept: writeStorage(SETTINGS_STORAGE_KEY, toSettingsRecord(settings)) });
+    if (settings !== get().settings || displaced !== get().displaced) {
+      set({ settings, displaced, isKept: writeStorage(SETTINGS_STORAGE_KEY, toSettingsRecord(toLeftSettings(settings, displaced))) });
     }
   };
 
@@ -58,6 +60,12 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
 
     /**
      * @description
+     * Whether the side panel is closed in this window for want of room beside the text alone
+     */
+    displaced: false,
+
+    /**
+     * @description
      * Set how wide a panel is. A width a panel cannot have is brought to the nearest one it can.
      *
      * @param panel - The panel to resize
@@ -74,7 +82,8 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * @param panel - The panel to toggle
      */
     togglePanel(panel: TPanel): void {
-      apply(settings => togglePanel(settings, panel));
+      // A side panel that is toggled is as the user wants it from then on.
+      apply(settings => togglePanel(settings, panel), get().displaced && panel !== EPanel.SIDE);
     },
 
     /**
@@ -84,7 +93,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * @param displaced - Whether it is to give way
      */
     displaceSide(displaced: boolean): void {
-      apply(settings => displaceSide(settings, displaced));
+      apply(settings => setSideCollapsed(settings, displaced), displaced);
     },
 
     /**
@@ -154,7 +163,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * @param settings - The settings to take
      */
     replace(settings: ISettings): void {
-      apply(() => settings);
+      apply(() => settings, false);
     },
 
     /**
@@ -162,16 +171,20 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * Put every setting back to its default
      */
     reset(): void {
-      apply(() => DEFAULT_SETTINGS);
+      apply(() => DEFAULT_SETTINGS, false);
     },
 
     /**
      * @description
-     * Take the settings as another window of the editor has just kept them
+     * Take the settings as another window of the editor has just kept them. A side panel that gives way in this one still does.
      */
     follow(): void {
       putShownBack();
-      set({ settings: readStorage(SETTINGS_STORAGE_KEY, readSettings) });
+
+      const settings = readStorage(SETTINGS_STORAGE_KEY, readSettings);
+      const displaced = get().displaced && !settings.panels[EPanel.SIDE].collapsed;
+
+      set({ settings: displaced ? setSideCollapsed(settings, true) : settings, displaced });
     },
 
     /**
@@ -180,7 +193,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      */
     keep(): void {
       putShownBack();
-      set({ isKept: writeStorage(SETTINGS_STORAGE_KEY, toSettingsRecord(get().settings)) });
+      set({ isKept: writeStorage(SETTINGS_STORAGE_KEY, toSettingsRecord(toLeftSettings(get().settings, get().displaced))) });
     },
   };
 });

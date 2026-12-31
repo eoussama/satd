@@ -61,7 +61,7 @@ afterEach(() => {
   sessionStorage.clear();
   giveWebgl(null);
   useDocumentStore.setState(useDocumentStore.getInitialState(), true);
-  useSettingsStore.setState({ settings: DEFAULT_SETTINGS, isKept: true });
+  useSettingsStore.setState({ settings: DEFAULT_SETTINGS, isKept: true, displaced: false });
   useLookStore.setState(useLookStore.getInitialState(), true);
   useViewStore.setState(useViewStore.getInitialState(), true);
   useCursorStore.setState(useCursorStore.getInitialState(), true);
