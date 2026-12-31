@@ -21,12 +21,13 @@ const THUMB = 16;
  * A slider with a few stops that each have a name, which stands at its end: it goes from stop to stop and never lies between two.
  * It is dragged and clicked, which is one gesture that Escape gives up, and stepped with the arrow keys, Home and End.
  * Where the things it sets are at several stops it says Mixed and has no handle, until one is chosen for all of them.
+ * While it is off it is read like any other, and nothing moves it.
  *
  * @param props - The stepped slider props
  * @returns The rendered slider
  */
 function SteppedSlider(props: ISteppedSliderProps): JSX.Element {
-  const { title, stops, value, onSet, onDragStart, onDrag, onDragEnd } = props;
+  const { title, stops, value, disabled = false, onSet, onDragStart, onDrag, onDragEnd } = props;
   const trackRef = useRef<HTMLDivElement>(null);
   const lastRef = useRef<TNullable<number>>(null);
   const [dragging, setDragging] = useState(false);
@@ -115,15 +116,15 @@ function SteppedSlider(props: ISteppedSliderProps): JSX.Element {
       <div
         ref={trackRef}
         role="slider"
-        tabIndex={0}
+        tabIndex={disabled ? undefined : 0}
         aria-label={title}
+        aria-disabled={disabled || undefined}
         aria-valuemin={0}
         aria-valuemax={last}
         aria-valuenow={stop ?? 0}
         aria-valuetext={name}
-        className="relative h-6 min-w-0 flex-1 cursor-pointer touch-none rounded-md focus-frame"
-        onKeyDown={onKeyDown}
-        {...track}
+        className="relative h-6 min-w-0 flex-1 cursor-pointer touch-none rounded-md focus-frame aria-disabled:cursor-default"
+        {...disabled ? null : { onKeyDown, ...track }}
       >
         <div className="absolute inset-x-2 top-1/2 h-1 -translate-y-1/2 rounded-full bg-track forced-colors:bg-[CanvasText]">
           <div className="h-full rounded-full bg-primary-fill" style={{ width: share }} />
@@ -135,7 +136,7 @@ function SteppedSlider(props: ISteppedSliderProps): JSX.Element {
         </div>
       </div>
 
-      <span aria-hidden className="w-12 shrink-0 text-right text-xs tabular-nums">{name}</span>
+      <span aria-hidden className="w-12 shrink-0 text-end text-xs tabular-nums">{name}</span>
     </div>
   );
 }

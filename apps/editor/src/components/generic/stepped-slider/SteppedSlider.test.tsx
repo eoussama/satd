@@ -13,14 +13,16 @@ const calls: Array<string> = [];
  * Render a slider that is 116 pixels wide, with a stop at every 25 of them from 8 on
  *
  * @param value - The stop it is at
+ * @param disabled - Whether it is off, which it is not unless given
  * @returns The slider
  */
-function mount(value: Parameters<typeof SteppedSlider>[0]["value"]): HTMLElement {
+function mount(value: Parameters<typeof SteppedSlider>[0]["value"], disabled?: boolean): HTMLElement {
   render(
     <SteppedSlider
       title="Dots"
       stops={["8", "12", "16", "24", "Smooth"]}
       value={value}
+      disabled={disabled}
       onSet={stop => calls.push(`set ${stop}`)}
       onDragStart={() => calls.push("start")}
       onDrag={stop => calls.push(`drag ${stop}`)}
@@ -45,6 +47,17 @@ describe("a slider with a few stops", () => {
 
     expect(["aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"].map(name => slider.getAttribute(name))).toEqual(["0", "4", "4", "Smooth"]);
     expect(screen.getByText("Smooth")).toBeDefined();
+  });
+
+  it("should be read and be moved by nothing while it is off", () => {
+    const slider = mount(1, true);
+
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    fireEvent.pointerDown(slider, { button: 0, isPrimary: true, pointerId: 1, clientX: 100 });
+    fireEvent.pointerUp(slider, { button: 0, isPrimary: true, pointerId: 1, clientX: 100 });
+
+    expect(calls).toEqual([]);
+    expect([slider.getAttribute("aria-disabled"), slider.hasAttribute("tabindex"), slider.getAttribute("aria-valuetext")]).toEqual(["true", false, "12"]);
   });
 
   it("should go from stop to stop with the keys, and no further than there are any", () => {

@@ -51,7 +51,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
       <PutTile document={document} problem={problem} hasMenu selected={selected} isStop={isStop} onPick={onPick} onHold={onHold} />
 
       {isRenaming && (
-        <div className="absolute right-6.5 bottom-4 left-0.5">
+        <div className="absolute inset-e-6.5 bottom-4 inset-s-0.5">
           <PrefabName
             id={id}
             name={name}
@@ -68,7 +68,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
 
       <DropdownMenu>
         <Tooltip>
-          <TooltipTrigger render={<DropdownMenuTrigger ref={menuRef} render={<Button variant="ghost" size="icon-sm" aria-label={`More of ${name}`} className="absolute right-0.5 bottom-1 text-muted-foreground" />} />}>
+          <TooltipTrigger render={<DropdownMenuTrigger ref={menuRef} render={<Button variant="ghost" size="icon-sm" aria-label={`More of ${name}`} className="absolute inset-e-0.5 bottom-1 text-muted-foreground" />} />}>
             <Ellipsis className="size-3.5" />
           </TooltipTrigger>
 

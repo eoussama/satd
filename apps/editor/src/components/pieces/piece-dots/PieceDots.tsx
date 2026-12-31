@@ -19,7 +19,7 @@ import SteppedSlider from "../../generic/stepped-slider/SteppedSlider.tsx";
  * @returns The rendered slider
  */
 function PieceDots(props: IPiecePropertyProps<IPieceChoiceSetting>): JSX.Element {
-  const { pieces, field } = props;
+  const { pieces, field, disabled } = props;
   const { action, setting: { choices, key }, title } = field;
   const value = getSharedValue(pieces, key);
 
@@ -37,6 +37,7 @@ function PieceDots(props: IPiecePropertyProps<IPieceChoiceSetting>): JSX.Element
       title={title}
       stops={choices.map(getChoiceTitle)}
       value={isMixed(value) ? MIXED : choices.indexOf(value)}
+      disabled={disabled}
       onSet={stop => changePieces(field, () => at(stop))}
       onDragStart={() => useDocumentStore.getState().beginGesture(action)}
       onDrag={stop => updatePieces(field, () => at(stop))}
