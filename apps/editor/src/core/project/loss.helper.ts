@@ -19,11 +19,11 @@ import { readPrefabs } from "../prefab/own.helper.ts";
 import { watchDatabase } from "../storage/database.helper.ts";
 import { countProjects, listProjects, writeProject } from "../storage/projects.helper.ts";
 import { keepTabs } from "../tabs/record.helper.ts";
-import { findAnyWork, findWork, noteKept } from "../tabs/work.helper.ts";
+import { findAnyWork, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { joinNames } from "../utils/names.ts";
 import { listHeldElsewhere } from "../window/hold.helper.ts";
-import { retryKeeping } from "./autosave.helper.ts";
+import { inTurn, retryKeeping, settleKept } from "./autosave.helper.ts";
 import { announceUnkept } from "./failure.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { snapshotProject } from "./snapshot.helper.ts";
@@ -33,14 +33,27 @@ import { keepTie } from "./tie.helper.ts";
 
 /**
  * @description
+ * How many times the browser closed the database by itself so far, which it does as its data is cleared
+ */
+let closings = 0;
+
+/**
+ * @description
+ * How many of those everything was found to be there after, or was kept again
+ */
+let settled = 0;
+
+/**
+ * @description
  * Keep what this window has of a project again, in a browser whose storage was cleared: the project as it is here, and what ties it to its file.
  * Of a prefab that is not open the window has what is in it.
  *
  * @param id - The id of the project
  * @param prefab - The prefab it is, or undefined for a project that is none
+ * @param begun - How many times the browser had closed the database as this was begun with. Once it did again nothing is said: it is looked at once more.
  * @returns A promise that settles with whether the project was kept
  */
-async function keepAgain(id: string, prefab: IKnownPrefab | undefined): Promise<boolean> {
+async function keepAgain(id: string, prefab: IKnownPrefab | undefined, begun: number): Promise<boolean> {
   const work = findAnyWork(id);
 
   if (work === null) {
@@ -59,14 +72,16 @@ async function keepAgain(id: string, prefab: IKnownPrefab | undefined): Promise<
   const [error, summary] = await writeProject(id, project, Date.now());
 
   if (error !== null) {
-    announceUnkept(error.failure, id);
+    if (closings === begun) {
+      announceUnkept(error.failure, id);
+    }
 
     return false;
   }
 
   const { closed, shelve } = useTabsStore.getState();
 
-  noteKept(summary, mark, project.editor.prefab);
+  settleKept(summary, mark, project.editor.prefab);
   shelve(closed.map(tab => tab.id === id ? { ...tab, keptAt: summary.updatedAt } : tab));
   if (file !== null) {
     await keepTie(id, file);
@@ -84,14 +99,20 @@ async function keepAgain(id: string, prefab: IKnownPrefab | undefined): Promise<
  * in another window, and is only taken out of the list.
  * A project another window has is that window's to keep again, and is not told of here: neither one it edits,
  * nor one this window shows without editing it, which is looked for as this window goes on with it.
+ * A browser clears what it keeps bit by bit. So what is missing after it closed the database was cleared, though there is something there again by then,
+ * and a prefab it did not take is tried again the next time.
  *
  * @returns A promise that settles once the browser keeps what this window has
  */
 async function look(): Promise<void> {
-  const { projects: listed, list, forget } = useProjectStore.getState();
+  const { projects: listed, forget } = useProjectStore.getState();
+  const begun = closings;
+  const isCleared = begun > settled;
   const [, count] = listed.length === 0 ? [null, null] : await countProjects();
 
   if (count === null || count >= listed.length) {
+    settled = count === null ? settled : begun;
+
     return;
   }
 
@@ -108,7 +129,7 @@ async function look(): Promise<void> {
   const gone = known.filter(project => !ids.has(project.id));
   const own = gone.filter(project => findWork(project.id) !== null);
 
-  if (gone.length < known.length && own.length === 0) {
+  if (!isCleared && gone.length < known.length && own.length === 0) {
     gone.forEach(project => forget(project.id));
 
     return;
@@ -118,7 +139,7 @@ async function look(): Promise<void> {
     return;
   }
 
-  // What is in the prefabs is known whether they are open or not. The store forgets them with the list.
+  // What is in the prefabs is known whether they are open or not.
   const prefabs = readPrefabs();
   const again = gone.filter(project => findAnyWork(project.id) !== null || prefabs.has(project.id));
   const names = gone.filter(project => !again.includes(project)).map(project => project.name);
@@ -130,14 +151,25 @@ async function look(): Promise<void> {
     ...(useCustomStore.getState().customs.length === 0 ? [] : ["the files of its custom models"]),
   ];
   const kept: Array<string> = [];
-
-  list([...projects, ...others.filter(project => !ids.has(project.id))]);
+  const left = new Set(gone.map(({ id }) => id));
 
   for (const { id } of again) {
-    if (await keepAgain(id, prefabs.get(id))) {
+    const isKept = await inTurn(async () => keepAgain(id, prefabs.get(id), begun));
+
+    if (isKept) {
       kept.push(findAnyWork(id)?.document.history.present.state.name ?? prefabs.get(id)?.document.name ?? "");
     }
+
+    // One that is open is tried again as any is that the browser does not take. The store of the prefabs forgets the others with the list.
+    if (isKept || findAnyWork(id) === null) {
+      left.delete(id);
+    }
   }
+
+  const { list, projects: now } = useProjectStore.getState();
+
+  list([...now.filter(({ id }) => !left.has(id)), ...projects.filter(({ id }) => now.every(project => project.id !== id))].toSorted((first, second) => second.updatedAt - first.updatedAt));
+  settled = kept.length === again.length ? begun : settled;
 
   // The tab of one that was not read before it was gone has nothing to show.
   const { arrange, closed, shelve, tabs } = useTabsStore.getState();
@@ -161,18 +193,40 @@ async function look(): Promise<void> {
 
 /**
  * @description
- * The look at the storage that is under way, or null. Several things can ask for one at once, and one look tells them all.
+ * The look at the storage that is under way, or null. Several things can ask for one at once.
  */
 let looking: TNullable<Promise<void>> = null;
 
 /**
  * @description
- * Look whether the browser still has the projects it kept, unless that is being looked at already
+ * How many times a look was asked for. What is asked for while one is under way may be of something that one is past.
+ */
+let asked = 0;
+
+/**
+ * @description
+ * Look at the storage, and once more for as long as that was asked for meanwhile
+ *
+ * @returns A promise that settles once nobody asks anymore
+ */
+async function lookOver(): Promise<void> {
+  let seen: number;
+
+  do {
+    seen = asked;
+    await look();
+  } while (seen !== asked);
+}
+
+/**
+ * @description
+ * Look whether the browser still has the projects it kept. While that is being looked at already it is looked at once more after that.
  *
  * @returns A promise that settles once it was looked at, and what is gone was said
  */
 export async function lookAtStorage(): Promise<void> {
-  looking ??= look().finally(() => {
+  asked++;
+  looking ??= lookOver().finally(() => {
     looking = null;
   });
 
@@ -203,7 +257,10 @@ export function watchStorage(): () => void {
     retryKeeping();
   };
 
-  const stop = watchDatabase(onReturn);
+  const stop = watchDatabase(() => {
+    closings++;
+    onReturn();
+  });
 
   window.addEventListener("focus", onReturn);
   document.addEventListener("visibilitychange", onReturn);
