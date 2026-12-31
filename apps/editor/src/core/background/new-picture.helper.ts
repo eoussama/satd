@@ -63,7 +63,7 @@ export async function chooseNewPicture(take: (background: IBackground) => void):
   const { background } = useSettingsStore.getState().settings.editor;
   const read = await readPictureFile(file);
 
-  if (read !== null && mine === turn && await keepNewPicture(read[0]) && mine === turn && useSettingsStore.getState().settings.editor.background === background) {
+  if (read !== null && await keepNewPicture(read[0]) && mine === turn && useSettingsStore.getState().settings.editor.background === background) {
     take(withPicture(background, null));
   }
 }
