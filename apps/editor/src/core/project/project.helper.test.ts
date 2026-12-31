@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { createCustom } from "../../test/custom.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
+import { PREFAB_REACH } from "../consts/prefab.const.ts";
 import { CAMERA_REACH } from "../consts/project.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
@@ -272,6 +273,7 @@ describe("a project", () => {
       }
 
       expect(readProjectValue({ version: 1, document: createDocument({ name: "Button" }), editor: { prefab: { ...prefab, shaped: 9000 } } })[1]?.editor.prefab?.shaped).toBe(2000);
+      expect(readProjectValue({ version: 1, document: createDocument({ name: "Button" }), editor: { prefab: { ...prefab, origin: { x: 1e300, y: -3e38 } } } })[1]?.editor.prefab?.origin).toEqual({ x: PREFAB_REACH, y: -PREFAB_REACH });
     });
   });
 });
