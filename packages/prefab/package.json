@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.3.0",
   "private": true,
-  "description": "Groups that are saved to be put again and again: how a copy of one follows it, and what of the copy stays its own",
+  "description": "Groups that are saved to be put again and again, and what comes ready-made: how a copy of one follows it, and what of a group stays its own",
   "license": "MIT",
   "sideEffects": false,
   "exports": {
@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@eoussama/core": "^0.1.2",
-    "@satd/model": "workspace:*"
+    "@satd/model": "workspace:*",
+    "@satd/piece": "workspace:*"
   }
 }

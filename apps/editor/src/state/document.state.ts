@@ -15,7 +15,7 @@ import { carryGuides } from "../core/guide/keep.helper.ts";
 import { carryLostColors } from "../core/palette/lost.helper.ts";
 import { dropSpentPalettes, settlePalettes } from "../core/palette/settle.helper.ts";
 import { carryPaletteStep } from "../core/palette/step.helper.ts";
-import { settleCopies } from "../core/prefab/own.helper.ts";
+import { markComing, settleCopies } from "../core/prefab/own.helper.ts";
 import { withMembers } from "../core/utils/set.ts";
 
 
@@ -33,7 +33,8 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
   /**
    * @description
    * Make the document a change makes, by the rules of everything in it: with numbers a file can hold, its colors as its palettes have them,
-   * and what was changed on a copy of a prefab as that one's own. Whoever changes something has nothing to know of any of these.
+   * what was changed on a copy of a prefab as that one's own, and what is ready-made as it is set to be. Whoever changes something has nothing to know
+   * of any of these.
    *
    * @param before - The document before the change
    * @param updater - Makes the changed document
@@ -42,7 +43,7 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
   const make = (before: IDocument, updater: TDocumentUpdater): IDocument => {
     const made = updater(before);
 
-    return dropSpentPalettes(before, settleCopies(before, settlePalettes(before, keepNumbers(before, made))), made);
+    return dropSpentPalettes(before, settleCopies(before, settlePalettes(before, keepNumbers(before, made)), get().locked), made);
   };
 
   /**
@@ -54,17 +55,23 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
    * @param history - The history after a change, which is the same history when nothing changed
    * @param selection - The ids to select, those that are selected unless given
    * @param groups - The ids of the groups to select as one, those that are selected and still can be unless given
+   * @param isMade - Whether the document was just made, and is none that was there before, which it is not unless given
    */
-  const apply = (history: IHistory<IDocument>, selection?: ReadonlyArray<string>, groups?: ReadonlyArray<string>): void => {
+  const apply = (history: IHistory<IDocument>, selection?: ReadonlyArray<string>, groups?: ReadonlyArray<string>, isMade: boolean = false): void => {
     const state = get();
     const document = history.present.state;
+    const before = state.history.present.state;
 
     if (history !== state.history) {
       const kept = selection === undefined ? state.selectedGroups : listWholeGroups(document, state.selectedGroups, selection);
 
-      carryGuides(state.history.present.state, document);
-      carryLostColors(state.history.present.state, document);
-      set({ history, ...keepSelected(repairSelection({ selection: selection ?? state.selection, selectedGroups: groups ?? kept }, document), state) });
+      carryGuides(before, document);
+      carryLostColors(before, document);
+      set({
+        history,
+        ...keepSelected(repairSelection({ selection: selection ?? state.selection, selectedGroups: groups ?? kept }, document), state),
+        ...isMade ? { hidden: markComing(before, document, state.hidden), locked: markComing(before, document, state.locked) } : null,
+      });
     }
   };
 
@@ -166,7 +173,7 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
       }
 
       leave();
-      apply(next, selected, groups);
+      apply(next, selected, groups, true);
     },
 
     /**
@@ -220,7 +227,7 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
       const { history } = get();
 
       if (history.gesture !== null) {
-        apply(updateGesture(history, make(history.gesture.origin.present.state, updater)), selected, groups);
+        apply(updateGesture(history, make(history.gesture.origin.present.state, updater)), selected, groups, true);
       }
     },
 
