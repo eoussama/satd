@@ -138,6 +138,17 @@ describe("arrangeSheet", () => {
     expect(arrange(source, target)?.source).toBe("@group one {\n  a { }\n}\n@group out {\n  @group in {\n    b { }\n  }\n}\n@group last {\n  c { }\n}\n");
   });
 
+  it("should have what stands in no block and cannot be read go above a new group, whose end a brace too many would be", () => {
+    const source = "a { }\n}\n\n// about b\nb {\n  shadow: 1;\n}\n  outline: 1;\n} } // the end of b\n\n$gap: 12;\nc { } }\n";
+    const { document } = parseSheet(source);
+    const all = groupMembers(document, { groups: [], textdraws: ["a", "b", "c"] }, { id: "g", name: "g" });
+    const some = groupMembers(document, { groups: [], textdraws: ["b"] }, { id: "g", name: "g" });
+
+    expect(arrange(source, all)?.source).toBe("}\n  outline: 1;\n} } // the end of b\n$gap: 12;\n\n@group g {\n  a { }\n\n  // about b\n  b {\n    shadow: 1;\n  }\n\n  c { }\n}\n}\n");
+    // What stands around the group is left where it is.
+    expect(arrange(source, some)?.source).toBe("a { }\n}\n\n@group g {\n  // about b\n  b {\n    shadow: 1;\n  }\n}\n  outline: 1;\n} } // the end of b\n\n$gap: 12;\nc { } }\n");
+  });
+
   it("should give nothing for a text whose braces do not tell what stands where", () => {
     const source = "@group g {\n  a {\n  b { }\n}\nc { }\n";
     const { document } = parseSheet(source);
