@@ -1,11 +1,15 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { IAheadKey, ITypedAhead } from "../types/ahead.type.ts";
+import type { IAheadKey, ITypedAhead, TKeyPress, TTellShortcut } from "../types/ahead.type.ts";
 
+import { EPlatform } from "@satd/keymap";
 import { flushSync } from "react-dom";
 import { typeKey } from "../character/typing.helper.ts";
 import { isReachable, listStops } from "../focus/stops.helper.ts";
+import { toKeyPress } from "../shortcuts/press.helper.ts";
 import { isPressable, isShortcutPress } from "../utils/keyboard.ts";
+import { getPlatform } from "../utils/platform.ts";
+import { isMainPress } from "../utils/press.ts";
 
 
 
@@ -13,6 +17,9 @@ import { isPressable, isShortcutPress } from "../utils/keyboard.ts";
  * What becomes of the keys that are pressed before what they are for is there, as while a part of the editor is on its way.
  * A plain field takes what is typed until then. What is more than text, such as the arrow keys and Enter, is held, in its order,
  * and played once that is there: each key does then what it would have done, and nobody has to press it again because a line or a computer is slow.
+ *
+ * Once a key is held whatever comes after it waits behind it, a shortcut of the editor too: one that ran ahead of the others would do its work
+ * on something else, as undo would, which would take back what was done before all of them.
  */
 
 /**
@@ -29,39 +36,56 @@ const PICKING: ReadonlyArray<string> = ["Enter", " "];
 
 /**
  * @description
- * The keys that go from one thing to the next once the arrow down went from the search to what is found
- */
-const MOVING: ReadonlyArray<string> = ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End"];
-
-/**
- * @description
  * The keys that are held with others and do nothing by themselves
  */
 const HELD_WITH: ReadonlyArray<string> = ["Shift", "Control", "Alt", "AltGraph", "Meta", "CapsLock"];
 
 /**
  * @description
- * What is asked of a key press, as React and the browser tell of one
+ * Tells whether a press is a shortcut the editor has something to do for, which what has the shortcuts says as it begins to listen for them.
+ * The commands ask for some of what is in here, so it cannot ask for them.
  */
-interface IPress extends IAheadKey {
+let tellShortcut: TTellShortcut = () => false;
 
-  /**
-   * @description
-   * Whether Control is held
-   */
-  readonly ctrlKey: boolean;
+/**
+ * @description
+ * Have the shortcuts of the editor held as well where they come after a key that is held
+ *
+ * @param tell - Tells whether a press is one of them
+ * @returns Ends it
+ */
+export function holdShortcuts(tell: TTellShortcut): () => void {
+  tellShortcut = tell;
 
-  /**
-   * @description
-   * Whether Command is held
-   */
-  readonly metaKey: boolean;
+  return () => {
+    tellShortcut = () => false;
+  };
+}
 
-  /**
-   * @description
-   * Whether Alt is held
-   */
-  readonly altKey: boolean;
+/**
+ * @description
+ * Check if a key press types a character, be it one that takes AltGr, or Option on a Mac
+ *
+ * @param press - The key press
+ * @returns True if it does, false otherwise
+ */
+function isTyped(press: TKeyPress): boolean {
+  const platform = getPlatform();
+  const { altKey, ctrlKey, key, metaKey } = toKeyPress(press, platform);
+
+  return Array.from(key).length === 1 && !ctrlKey && !metaKey && (!altKey || platform === EPlatform.APPLE);
+}
+
+/**
+ * @description
+ * Check if a key press is for the browser or for nothing by itself: a key that is held with others, a function key, and a shortcut with Control,
+ * Command or Alt, unless the editor has something to do for it. Nobody could press one of the browser's in its place.
+ *
+ * @param press - The key press
+ * @returns True if it is, false otherwise
+ */
+function isLeftAlone(press: TKeyPress): boolean {
+  return HELD_WITH.includes(press.key) || ((isShortcutPress(press) || press.altKey) && !isTyped(press) && !tellShortcut(press));
 }
 
 /**
@@ -77,63 +101,84 @@ export function isPicked(keys: ReadonlyArray<IAheadKey>): boolean {
 
 /**
  * @description
- * Check if a key of the search of a picker is for more than its text: the arrow down, which goes to what is found, whatever goes on from there,
- * and Enter, once there is something to pick
+ * Check if a key gives up on what was asked for, and on all that was pressed for it. That is Escape, which waits for nothing.
+ * Once something was picked the first Escape is for what came of that, as to leave a field that was typed in, and another right after it gives up.
  *
  * @param key - The key
+ * @param keys - The keys that are held
+ * @returns True if it does, false otherwise
+ */
+export function isGivingUp(key: string, keys: ReadonlyArray<IAheadKey>): boolean {
+  return key === "Escape" && (!isPicked(keys) || keys.at(-1)?.key === "Escape");
+}
+
+/**
+ * @description
+ * Check if a key of the search of a picker is for more than its text: the arrow down, which goes to what is found, Enter once there is something to pick,
+ * and whatever comes after one that is, since the search does not have the keys then
+ *
+ * @param press - The key press
  * @param text - What is typed
  * @param keys - The keys that are held already
  * @returns True if it is, false for one that is the field's own
  */
-export function isPickerKey(key: string, text: string, keys: ReadonlyArray<IAheadKey>): boolean {
-  return keys.length > 0 ? MOVING.includes(key) || PICKING.includes(key) : key === "ArrowDown" || (key === "Enter" && text.trim() !== "");
+export function isPickerKey(press: TKeyPress, text: string, keys: ReadonlyArray<IAheadKey>): boolean {
+  const { key } = press;
+
+  return keys.length > 0 || (!isShortcutPress(press) && (key === "ArrowDown" || (key === "Enter" && text.trim() !== "")));
 }
 
 /**
  * @description
  * Hold a key that came too early, if it is one to hold: one that is for more than the text, and once something was picked any that comes after that.
- * Escape gives up on what was asked for and waits for nothing, and a shortcut with Control, Command or Alt and a function key are the editor's or the browser's.
+ * Escape is not where it gives up on what was asked for, nor is what is the browser's to do.
  *
  * @param press - The key press
  * @param keys - The keys that are held already
- * @param isMeant - Whether the key is for more than the text while nothing was picked yet
+ * @param isMeant - Whether the key is for more than the text though nothing was picked yet
  * @returns The keys that are held from now on, or null for a key that is not held
  */
-export function holdKey(press: IPress, keys: ReadonlyArray<IAheadKey>, isMeant: boolean): TNullable<ReadonlyArray<IAheadKey>> {
-  const { key, code, shiftKey, repeat } = press;
+export function holdKey(press: TKeyPress, keys: ReadonlyArray<IAheadKey>, isMeant: boolean): TNullable<ReadonlyArray<IAheadKey>> {
+  const { key, code, shiftKey, ctrlKey, metaKey, altKey, repeat } = press;
 
-  if (isShortcutPress(press) || press.altKey || key === "Escape" || HELD_WITH.includes(key)) {
+  if ((!isMeant && !isPicked(keys)) || isGivingUp(key, keys) || isLeftAlone(press)) {
     return null;
   }
 
-  return isMeant || isPicked(keys) ? [...keys, { key, code, shiftKey, repeat }] : null;
+  return [...keys, { key, code, shiftKey, ctrlKey, metaKey, altKey, modifierAltGraph: press.getModifierState?.("AltGraph") === true, repeat }];
 }
 
 /**
  * @description
- * Give the focus to what the Tab key goes to from where it is, unless that is the last there is
+ * Give the focus to what the Tab key goes to from where it is, unless that is the last there is. What a field holds is selected then, as a browser has it.
  *
  * @param isBack - Whether it goes the other way, as with Shift
  */
 function goOn(isBack: boolean): void {
   const stops = listStops(document.body).filter(isReachable);
   const index = stops.findIndex(stop => stop === document.activeElement);
+  const next = stops[isBack ? index - 1 : index + 1];
 
-  stops[isBack ? index - 1 : index + 1]?.focus();
+  next?.focus();
+
+  if (next instanceof HTMLInputElement && next === document.activeElement) {
+    next.select();
+  }
 }
 
 /**
  * @description
  * Press a key on what has the focus, as the user would have. Where nothing takes it, it does what a browser does with it by itself:
- * Enter and the space bar press a button, the Tab key goes to the next thing, and a letter is typed in a field.
+ * Enter and the space bar press a button, the Tab key goes to the next thing, and a field has it typed or the caret moved.
  *
  * @param press - The key
  */
 function pressKey(press: IAheadKey): void {
   const target = document.activeElement ?? document.body;
   const told = { ...press, bubbles: true, cancelable: true };
+  const event = new KeyboardEvent("keydown", told);
 
-  if (target.dispatchEvent(new KeyboardEvent("keydown", told))) {
+  if (target.dispatchEvent(event)) {
     if (target instanceof HTMLElement && PICKING.includes(press.key) && isPressable(target)) {
       target.click();
     }
@@ -141,7 +186,7 @@ function pressKey(press: IAheadKey): void {
       goOn(press.shiftKey);
     }
     else {
-      typeKey(document.activeElement, press.key);
+      typeKey(document.activeElement, press, isTyped(event));
     }
   }
 
@@ -170,15 +215,26 @@ export async function playKeys(keys: ReadonlyArray<IAheadKey>): Promise<void> {
 /**
  * @description
  * Show something that is on its way and takes the keys once it is there, and have the ones that are pressed until then go to it, and none of them to the canvas.
- * Escape gives up on it, and on them. What is typed in a field meanwhile is that field's.
+ * Escape gives up on it, and on them, and so does a press of the pointer: whoever goes on with something else is not to have it come up in the middle of that,
+ * nor to find that no key does anything. What is typed in a field meanwhile is that field's.
  *
  * @param arrival - Settles with what is on its way, or with null when it cannot be had, which whoever asked is told
  * @param show - Shows it
+ * @param isForIt - Tells whether a key is for it while no other waits, which all are unless given
  * @returns A promise that settles once it shows and has the keys, or once it is known that it does not
  */
-export async function showWithKeys<T>(arrival: Promise<TNullable<T>>, show: (arrived: T) => void): Promise<void> {
+export async function showWithKeys<T>(arrival: Promise<TNullable<T>>, show: (arrived: T) => void, isForIt: (press: TKeyPress) => boolean = () => true): Promise<void> {
   let keys: ReadonlyArray<IAheadKey> = [];
   let isGivenUp = false;
+
+  /**
+   * @description
+   * Hear of no key anymore
+   */
+  const stop = (): void => {
+    window.removeEventListener("keydown", onKeyDown, true);
+    window.removeEventListener("pointerdown", onPointerDown, true);
+  };
 
   /**
    * @description
@@ -186,28 +242,48 @@ export async function showWithKeys<T>(arrival: Promise<TNullable<T>>, show: (arr
    *
    * @param event - The key press
    */
-  const onKeyDown = (event: KeyboardEvent): void => {
+  function onKeyDown(event: KeyboardEvent): void {
     const isTyping = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || (event.target instanceof HTMLElement && event.target.isContentEditable);
-    const held = isTyping || event.isComposing ? null : holdKey(event, keys, true);
 
-    isGivenUp ||= event.key === "Escape" && !isTyping;
-
-    if (held !== null || isGivenUp) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      keys = held ?? [];
+    if (isTyping || event.isComposing) {
+      return;
     }
+
+    const isMeant = isForIt(event);
+    const held = holdKey(event, keys, isMeant || keys.length > 0);
+
+    isGivenUp = held === null && isGivingUp(event.key, keys) && (isMeant || keys.length > 0);
+    keys = held ?? keys;
 
     if (isGivenUp) {
-      window.removeEventListener("keydown", onKeyDown, true);
+      stop();
     }
-  };
+
+    if (held !== null || (isGivenUp && isMeant)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }
+
+  /**
+   * @description
+   * Give up on it once something else is pressed
+   *
+   * @param event - The pointer going down
+   */
+  function onPointerDown(event: PointerEvent): void {
+    if (isMainPress(event)) {
+      isGivenUp = true;
+      stop();
+    }
+  }
 
   window.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("pointerdown", onPointerDown, true);
 
   const arrived = await arrival;
 
-  window.removeEventListener("keydown", onKeyDown, true);
+  stop();
 
   if (arrived !== null && !isGivenUp) {
     // eslint-disable-next-line react/dom-no-flush-sync

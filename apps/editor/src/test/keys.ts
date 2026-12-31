@@ -10,5 +10,5 @@ import type { IAheadKey } from "../core/types/ahead.type.ts";
  * @returns The presses
  */
 export function pressAhead(...keys: ReadonlyArray<string>): ReadonlyArray<IAheadKey> {
-  return keys.map(key => ({ key, code: /^[a-z]$/.test(key) ? `Key${key.toUpperCase()}` : key, shiftKey: false, repeat: false }));
+  return keys.map(key => ({ key, code: /^[a-z]$/.test(key) ? `Key${key.toUpperCase()}` : key, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, modifierAltGraph: false, repeat: false }));
 }

@@ -1,7 +1,8 @@
 import { useLayoutEffect } from "react";
 
+import { holdShortcuts } from "../core/ahead/ahead.helper.ts";
 import { announceCommand } from "../core/announce/command.helper.ts";
-import { runKeyPress, undoesElsewhere } from "../core/commands/shortcut.helper.ts";
+import { isOwnShortcut, runKeyPress, undoesElsewhere } from "../core/commands/shortcut.helper.ts";
 import { STAGE_TOOLS } from "../core/consts/tool.const.ts";
 import { getKeymap } from "../core/shortcuts/keymap.helper.ts";
 import { forgetHeldTool, holdTool, letGoOfTool, readTaken } from "../core/tool/stage-tool.helper.ts";
@@ -27,6 +28,7 @@ import { useSettingsStore } from "../state/settings.state.ts";
  * A tool that draws nothing is there for as long as its shortcut is held, once something was done with it, and what there was before it comes back then.
  * It also keeps the browser's own undo in the field that has the focus, which a browser otherwise takes on to another field,
  * and the menus of the browser shut when Alt was held for a drag.
+ * Whatever holds keys for something that is on its way is told which of them are shortcuts, so that those wait for their turn as well.
  */
 export function useShortcuts(): void {
   useLayoutEffect(() => {
@@ -94,9 +96,11 @@ export function useShortcuts(): void {
     window.addEventListener("beforeinput", onBeforeInput, true);
 
     const unwatch = watchAltKey();
+    const forget = holdShortcuts(press => isOwnShortcut(press, getKeymap(useSettingsStore.getState().settings.shortcuts), getPlatform()));
 
     return () => {
       unwatch();
+      forget();
       window.removeEventListener("keydown", onKeyDownFirst, true);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", letGoOfTool, true);

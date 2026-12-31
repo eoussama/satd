@@ -4,7 +4,7 @@ import type { KeyboardEvent, RefObject } from "react";
 import type { IAheadKey } from "../core/types/ahead.type.ts";
 
 import { useLayoutEffect, useRef } from "react";
-import { holdKey, isPickerKey, playKeys } from "../core/ahead/ahead.helper.ts";
+import { holdKey, isGivingUp, isPickerKey, playKeys } from "../core/ahead/ahead.helper.ts";
 
 
 
@@ -16,11 +16,12 @@ export interface IPickerStart {
 
   /**
    * @description
-   * Hold a key that is pressed in the search until all that was typed was looked for: while others wait, or where there is nothing yet for it to go to or to pick
+   * Hold a key that is pressed in the search until all that was typed was looked for: while others wait, or where there is nothing yet for it to go to or to pick.
+   * Escape gives up on the ones that wait, and closes what the picker is in, as it does once the keys are at what is found.
    *
    * @param event - The key press
    * @param isEarly - Whether there is nothing yet for it, though no other key waits
-   * @returns True if it is held, false for one that is to do now what it does
+   * @returns True if the search is to do nothing with it, false for one that is to do now what it does
    */
   readonly hold: (event: KeyboardEvent<HTMLInputElement>, isEarly: boolean) => boolean;
 
@@ -69,16 +70,18 @@ export function usePickerStart(ref: RefObject<TNullable<HTMLInputElement>>, keys
   return {
     hold: (event, isEarly) => {
       const { current: waiting } = waitingRef;
-      const held = isEarly || waiting.length > 0 ? holdKey(event, waiting, isPickerKey(event.key, event.currentTarget.value, waiting)) : null;
+      const held = isEarly || waiting.length > 0 ? holdKey(event, waiting, isPickerKey(event, event.currentTarget.value, waiting)) : null;
 
-      if (held === null) {
-        return false;
+      if (held !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+        waitingRef.current = held;
+      }
+      else if (isGivingUp(event.key, waiting)) {
+        waitingRef.current = [];
       }
 
-      event.preventDefault();
-      waitingRef.current = held;
-
-      return true;
+      return waiting.length > 0 || held !== null;
     },
     forget: () => {
       waitingRef.current = [];
