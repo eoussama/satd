@@ -590,5 +590,26 @@ test.describe("the halves of the side panel", () => {
 
     await expect(toggle(page, "properties")).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByRole("searchbox", { name: "Find a layer" })).toBeFocused();
+
+    // A field of the properties keeps its place as well, though the layers were asked for before.
+    const field = half(page, "Properties").getByRole("spinbutton", { name: "Position X" });
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await layer(page, "Title").click();
+    await page.keyboard.press("Control+f");
+    await field.click();
+    await page.setViewportSize({ width: 1280, height: 360 });
+
+    await expect(toggle(page, "layers")).toHaveAttribute("aria-expanded", "false");
+    await expect(field).toBeFocused();
+  });
+
+  test("leave the properties open in a window that gets too low for both right after the line between them was dragged", async ({ page }) => {
+    await drag(page, line(page), { y: 40 });
+    await page.setViewportSize({ width: 1280, height: 360 });
+
+    await expect(toggle(page, "properties")).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle(page, "layers")).toHaveAttribute("aria-expanded", "false");
+    await expect(line(page)).toBeFocused();
   });
 });

@@ -16,7 +16,7 @@ let resize: () => void = () => {};
 
 /**
  * @description
- * What holds the two halves, with a field in each
+ * What holds the two halves, with a field in each and the line between them in the lower one
  *
  * @returns The rendered halves
  */
@@ -26,7 +26,10 @@ function Halves(): JSX.Element {
   return (
     <div ref={ref} data-testid="halves">
       <div data-area="properties"><input aria-label="Text" /></div>
-      <div data-area="layers"><input aria-label="Find a layer" /></div>
+      <div data-area="layers">
+        <div role="separator" tabIndex={0} />
+        <input aria-label="Find a layer" />
+      </div>
     </div>
   );
 }
@@ -100,10 +103,21 @@ describe("useHalfHeights", () => {
     expect(useHalvesStore.getState().yielding).toBe(EHalf.PROPERTIES);
   });
 
-  it("should have the layers give way where they do not have it", () => {
+  it("should have the layers give way to a field of the properties, also where they were asked for before", () => {
     height = 800;
+    useHalvesStore.getState().give(EHalf.PROPERTIES);
     render(<Halves />);
     screen.getByRole("textbox", { name: "Text" }).focus();
+    height = 240;
+    act(() => resize());
+
+    expect(useHalvesStore.getState().yielding).toBe(EHalf.LAYERS);
+  });
+
+  it("should take the line between the two for neither of them", () => {
+    height = 800;
+    render(<Halves />);
+    screen.getByRole("separator").focus();
     height = 240;
     act(() => resize());
 
