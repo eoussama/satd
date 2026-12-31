@@ -90,43 +90,43 @@ function toKey(place: INamedPlace): string {
 /**
  * @description
  * Bring a document to what became of the palettes of the browser, as far as it has them as they were. What followed a color that is gone is free, and is noted,
- * and what is noted follows again once its color is back.
+ * and what is noted follows again once its color is back. That is the one time it does: what is another color by then was given one, and is on its own from there on.
  *
  * @param document - The document
  * @param changes - What became of each palette
  * @returns The document, which is the very one it was where nothing of it changes
  */
 export function followPalettes(document: IDocument, changes: ReadonlyArray<IPaletteChange>): IDocument {
+  const isReturned = ({ color, named }: INamedPlace): boolean => changes.some(({ after }) => after !== null && getNamedColor([after], named) === color);
   const lost = getLostColors(document);
+  const [returned, left] = [lost.filter(isReturned), lost.filter(place => !isReturned(place))];
   let palettes: ReadonlyArray<IPalette> = document.palettes;
 
   for (const { after, before } of changes) {
     const id = (after ?? before)?.id;
     const own = document.palettes.find(palette => palette.id === id);
     // A palette went from here with the last thing that followed it, and is back for that.
-    const isWanted = own === undefined && after !== null && lost.some(({ color, named }) => getNamedColor([after], named) === color);
+    const isWanted = own === undefined && after !== null && returned.some(({ named }) => named.palette === id);
 
     if (isWanted || (own !== undefined && before !== null && isSamePalette(own, before))) {
       palettes = after === null ? palettes.filter(palette => palette.id !== id) : withPalette(palettes, after);
     }
   }
 
-  if (palettes === document.palettes) {
-    return document;
-  }
-
-  const again = followAgain(settleColors(document, { ...document, palettes }), lost);
+  const again = palettes === document.palettes ? document : followAgain(settleColors(document, { ...document, palettes }), returned);
   const used = readUsedPalettes(again);
   // One that came back for something that is another color by now has nothing to stay for.
   const needed = again.palettes.filter(({ id }) => used.has(id) || document.palettes.some(palette => palette.id === id));
 
   if (needed.length === document.palettes.length && needed.every((palette, index) => palette === document.palettes[index])) {
+    setLostColors(document, left);
+
     return document;
   }
 
   const next = dropSpentPalettes(document, needed.length === again.palettes.length ? again : { ...again, palettes: needed });
   const followed = new Set(listNamed(next).map(toKey));
-  const gone = new Map([...lost, ...listNamed(document)].map(place => [toKey(place), place]));
+  const gone = new Map([...left, ...listNamed(document)].map(place => [toKey(place), place]));
 
   setLostColors(next, [...gone].filter(([key]) => !followed.has(key)).map(([, place]) => place));
 

@@ -1,4 +1,4 @@
-import type { IDocument, IPalette } from "@satd/model";
+import type { IDocument, INamedColor, IPalette } from "@satd/model";
 
 import type { IToastRecording } from "../../test/toasts.ts";
 
@@ -296,6 +296,36 @@ describe("a palette of the browser", () => {
 
     expect(read("two")).toEqual([5, undefined, "Change color"]);
     expect(palettesOf("two")).toEqual([]);
+
+    // It is on its own from then on, though somebody gives it the very number of old before the same is done again.
+    await goToTab("two");
+    useDocumentStore.getState().change("Change color", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, color: textdraw.id === "a" ? GOLD : textdraw.color, boxColor: 0x10141FFF, named: { boxColor: follow("ink") } })) }));
+    await goToTab("one");
+    useDocumentStore.getState().redo();
+    undo();
+
+    expect(read("two").slice(0, 2)).toEqual([GOLD, undefined]);
+    expect(findWork("two")!.document.history.present.state.textdraws[0]?.named).toEqual({ boxColor: follow("ink") });
+  });
+
+  it("should not have a color follow again that followed another one meanwhile, once that one goes", async () => {
+    const link = (id: string, named: INamedColor): void => useDocumentStore.getState().change("Change color", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === id ? { ...textdraw, named: { color: named } } : textdraw) }));
+
+    keepPalettes(makePalette("bank", { coin: GOLD }));
+    changePalette("shop", dropGold);
+    await goToTab("two");
+    link("a", { palette: "bank", color: "coin" });
+    await goToTab("one");
+    undo();
+    await goToTab("two");
+    link("b", follow("ink"));
+
+    expect(read("two").slice(0, 2)).toEqual([GOLD, "coin"]);
+
+    await goToTab("one");
+    changePalette("bank", () => null);
+
+    expect(read("two").slice(0, 2)).toEqual([GOLD, undefined]);
   });
 
   it("should be added with what follows it as one step, under a name that is free, and go with one undo", () => {
