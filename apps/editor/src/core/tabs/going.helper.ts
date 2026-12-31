@@ -13,8 +13,8 @@ import { readKept, showProject, startProject } from "../project/session.helper.t
 import { isProjectKept } from "../project/snapshot.helper.ts";
 import { holdProject, releaseProject } from "../window/hold.helper.ts";
 import { keepTabs } from "./record.helper.ts";
-import { showOnTab } from "./show.helper.ts";
-import { giveWork } from "./work.helper.ts";
+import { endWork, showOnTab } from "./show.helper.ts";
+import { findWork, giveWork } from "./work.helper.ts";
 
 
 
@@ -147,7 +147,9 @@ export async function goToTab(id: string): Promise<boolean> {
     return arriving;
   }
 
-  showWork(id, tab.work);
+  // What ends here can change what the window has of the other, as a color of a palette does.
+  endWork();
+  showWork(id, findWork(id) ?? tab.work);
 
   return true;
 }
