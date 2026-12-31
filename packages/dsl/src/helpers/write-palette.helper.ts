@@ -603,11 +603,12 @@ function insertPalette(source: string, before: TNullable<number>, block: string)
  */
 export function writeSheetPalettes(source: string, outline: ISheetOutline, known: ReadonlyArray<TNullable<IPalette>>, document: Pick<IDocument, "palettes" | "textdraws">, unit: string = getIndentUnit(source)): Array<ISheetChange> {
   const ending = getLineEnding(source);
-  const comments = tokenizeSheet(source).tokens.filter(token => token.kind === ESheetTokenKind.COMMENT);
+  const isSame = isSameSheetNames(known, document.palettes);
+  // A color that is dragged is written several times a second, and nothing but its value is another then.
+  const comments = isSame ? [] : tokenizeSheet(source).tokens.filter(token => token.kind === ESheetTokenKind.COMMENT);
   const wanted = new Map(document.palettes.map(palette => [palette.id, palette]));
   const had = new Map(known.filter(isDefined).map(palette => [palette.id, palette]));
   const added = document.palettes.flatMap(({ colors, id }) => colors.filter(color => had.get(id)?.colors.every(other => other.id !== color.id) !== false).map(color => [id, color] as const));
-  const isSame = isSameSheetNames(known, document.palettes);
   const writing: IWriting = { source, outline, comments, ending, unit, moved: isSame ? new Map() : findMoved(source, outline, added, document.textdraws) };
 
   const blocks = outline.palettes.flatMap((block, index) => {
