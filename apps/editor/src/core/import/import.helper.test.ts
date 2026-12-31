@@ -1,5 +1,6 @@
-import type { ITextDraw } from "@satd/model";
+import type { IDocument, ITextDraw } from "@satd/model";
 
+import type { TPaletteColors } from "../enums/palette-colors.enum.ts";
 import type { IPawnSettings } from "../types/export.type.ts";
 
 import { undoLabel } from "@satd/history";
@@ -11,10 +12,13 @@ import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
+import { keepPalettes, makePalette } from "../../test/palettes.ts";
 import { readTabNames } from "../../test/tabs.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
+import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 import { writeScript } from "../export/script.helper.ts";
 import { findWork } from "../tabs/work.helper.ts";
 import { importAsProject, importTextDraws } from "./import.helper.ts";
@@ -134,6 +138,62 @@ describe("importing from Pawn", () => {
 
     expect(writeScript(textdraws, settings).code).toContain("TextDrawCreate(HUD_X + 4.0, 2.0, \"12:00\")");
     expect(writeScript(textdraws.map(textdraw => ({ ...textdraw, position: { x: 10, y: 2 } })), settings).code).toContain("TextDrawCreate(10.0, 2.0, \"12:00\")");
+  });
+
+  describe("the names the code has for its colors", () => {
+    const script = "#define COLOR_GOLD 0xF2C14EFF\n#define PANEL 0x10141FFF\na = TextDrawCreate(1.0, 2.0, \"a\");\nTextDrawColor(a, COLOR_GOLD);\nTextDrawBoxColor(a, (PANEL & 0xFFFFFF00) | 0xE0);";
+    const present = (): IDocument => useDocumentStore.getState().history.present.state;
+
+    it("should come in as a palette of the project alone, in the step of the import", () => {
+      useImportStore.getState().take(script, "shop.pwn");
+      importTextDraws(readScript(script), false);
+
+      const [palette] = present().palettes;
+
+      expect(present().palettes.map(({ colors, name }) => [name, colors.map(color => color.name)])).toEqual([["shop", ["gold", "PANEL"]]]);
+      expect(present().textdraws[0]?.named).toEqual({ color: { palette: palette?.id, color: "gold" }, boxColor: { palette: palette?.id, color: "PANEL", alpha: 0xE0 } });
+      expect(usePaletteStore.getState().palettes).toEqual([]);
+
+      useDocumentStore.getState().undo();
+
+      expect(present().palettes).toEqual([]);
+    });
+
+    it("should go out under the names the code had, once names are asked for, and come in again as the same", () => {
+      importTextDraws(readScript(script), false);
+
+      const { settings } = useExportStore.getState();
+      const write = (paletteColors: TPaletteColors): string => writeScript(present().textdraws, { ...settings, pawn: { ...settings.pawn, paletteColors } }, undefined, [], present().palettes).code;
+      const { palettes } = present();
+
+      expect(write(EPaletteColors.VALUES)).not.toContain("#define");
+      expect(write(EPaletteColors.NAMES)).toContain("// Script\n#define COLOR_GOLD 0xF2C14EFF\n#define PANEL 0x10141FFF\n");
+
+      importTextDraws(readScript(write(EPaletteColors.NAMES)), false);
+
+      expect(present().palettes).toEqual(palettes);
+      expect(new Set(present().textdraws.map(({ named }) => JSON.stringify(named))).size).toBe(1);
+    });
+
+    it("should be left behind where their values are asked for, and be asked about anew with the next code", () => {
+      useImportStore.getState().setAsPalette(false);
+      importTextDraws(readScript(script), false);
+
+      expect(present().palettes).toEqual([]);
+      expect(present().textdraws[0]).toMatchObject({ color: 0xF2C14EFF, boxColor: 0x10141FE0 });
+      expect(present().textdraws[0]?.named).toBeUndefined();
+      expect(useImportStore.getState().asPalette).toBe(true);
+    });
+
+    it("should follow the palette of the browser that is the very same, and be written into the text of the document", () => {
+      const kept = { ...makePalette("kept", { gold: 0xF2C14EFF, PANEL: 0x10141FFF }, "Script") };
+
+      keepPalettes(kept);
+      importTextDraws(readScript(script), true);
+
+      expect(present().palettes).toEqual([kept]);
+      expect(present().textdraws[0]?.named?.color?.palette).toBe("kept");
+    });
   });
 
   describe("into a document that has nothing else", () => {
