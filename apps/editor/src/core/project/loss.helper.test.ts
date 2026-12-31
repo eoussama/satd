@@ -245,6 +245,47 @@ describe("a storage that is cleared while the editor is open", () => {
     fake.full = false;
   });
 
+  it("should be tried again the next time with one whose tab was closed, which the browser did not take", async () => {
+    await openTabs("one", "two");
+    await goToTab("two");
+    await closeTab();
+    fake.clear();
+    fake.full = true;
+    await lookAtStorage();
+    expect(kept()).toEqual([]);
+
+    await lookAtStorage();
+    await lookAtStorage();
+    expect(toasts.filter(({ description }) => description === "The storage of this browser was cleared while SATD was open.")).toHaveLength(1);
+
+    fake.full = false;
+    await lookAtStorage();
+    expect(kept()).toContain("two");
+
+    await reopenTab();
+    expect(readTabNames()).toEqual(["one", "two"]);
+  });
+
+  it("should not go on saying that one is saved that was cleared once more before the browser had taken it", async () => {
+    const unfollow = watchStorage();
+
+    fake.onWrite = () => {
+      fake.onWrite = null;
+      fake.full = true;
+      fake.clear();
+      throw new DOMException("The connection was closed.", "AbortError");
+    };
+    fake.clear();
+    await vi.waitFor(() => expect(fake.full).toBe(true));
+    await lookAtStorage();
+    fake.full = false;
+    window.dispatchEvent(new Event("focus"));
+
+    await vi.waitFor(() => expect(kept()).toContain("one"));
+    expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
+    unfollow();
+  });
+
   it("should be looked at as the browser closes the database, until it is no longer followed", async () => {
     const unfollow = watchStorage();
 
