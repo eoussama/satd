@@ -99,7 +99,7 @@ test.describe("what comes ready-made", () => {
     const inside = await canvasToWindow(page, { x: 100, y: 220 });
 
     await page.mouse.dblclick(inside.x, inside.y);
-    expect(await readUnits(page)).toEqual(["B"]);
+    await expect.poll(async () => readUnits(page)).toEqual(["B"]);
     await pick(page, "frame");
     await dragCanvas(page, { x: 70, y: 190 }, { x: 210, y: 250 });
     expect((await readNest(page)).filter(path => path.startsWith("Card/Frame/"))).toHaveLength(4);
