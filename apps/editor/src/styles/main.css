@@ -7,7 +7,7 @@
  * editor's own: the stage the canvas lies on, the panels around it, and the color of each kind of TextDraw.
  *
  * The blue of the logo says one thing: that something is on, selected, in focus or done first. Whatever else is lit is slate,
- * as what is under the pointer and the part of a control that is on, and so is the ground of a row that is selected, with a blue line at its left.
+ * as what is under the pointer and the part of a control that is on, and so is the ground of a row that is selected. A list whose rows go from edge to edge has a blue line at the left of it; a row with corners has none.
  *
  * What is marked with data-ground="dark" is in the dark look whatever the look of the editor is: the preview, which has the game around it.
  */

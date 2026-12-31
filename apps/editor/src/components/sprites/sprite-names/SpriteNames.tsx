@@ -144,7 +144,7 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
                   tabIndex={name === stop[0] && texture === stop[1] ? 0 : -1}
                   aria-pressed={selected}
                   aria-label={toSpriteText(name, texture)}
-                  className="flex h-6 shrink-0 touch-pan-y items-center rounded-sm px-2 text-left text-xs transition-colors hover:bg-muted focus-frame aria-pressed:bg-selected aria-pressed:shadow-[inset_2px_0_0_var(--primary)]"
+                  className="flex h-6 shrink-0 touch-pan-y items-center rounded-sm px-2 text-left text-xs transition-colors hover:bg-muted focus-frame aria-pressed:bg-selected"
                   onPointerDown={event => onHold?.(toSpriteText(name, texture), event.nativeEvent)}
                   onClick={() => onPick(toSpriteText(name, texture))}
                 >

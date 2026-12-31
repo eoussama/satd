@@ -241,7 +241,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
                 tabIndex={0}
                 aria-current={shelf.id === active?.id ? "true" : undefined}
                 className={cn(
-                  "flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors hover:bg-muted focus-frame aria-[current]:bg-selected aria-[current]:shadow-[inset_2px_0_0_var(--primary)] aria-[current]:hover:bg-accent",
+                  "flex h-6 shrink-0 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs transition-colors hover:bg-muted focus-frame aria-[current]:bg-selected aria-[current]:hover:bg-accent",
                   shelf.isPart && "pl-5",
                 )}
                 onClick={() => (query === "" ? setChosen : setNarrowed)(shelf.id)}
