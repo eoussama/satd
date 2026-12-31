@@ -5,7 +5,7 @@ import type { IPrefab } from "../src/index.ts";
 import { createTextDraw, DEFAULT_TEXTDRAW, EOwnField, groupMembers, lowerMembers, moveTextDraw, raiseMembers, settleGroups, ungroupMembers } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { countVersion, createPrefab, listChanges, listUnlike, placeParts, putBack, readParts, scaleNumbers, trackCopies, updateCopies } from "../src/index.ts";
+import { countTaken, countVersion, createPrefab, listChanges, listUnlike, placeParts, putBack, readParts, scaleNumbers, trackCopies, updateCopies } from "../src/index.ts";
 import { draw, hold, nameIn, put, tell } from "./fixtures/prefab.fixture.ts";
 
 
@@ -114,6 +114,90 @@ function expectAlike(document: IDocument, prefab: IPrefab): void {
     expect([...listUnlike(document, { ...prefab, version: other, shaped: other })]).toEqual([]);
   }
 }
+
+/**
+ * @description
+ * What a browser has in the tests: a prefab, and a screen with copies of it
+ */
+interface ISide {
+
+  /**
+   * @description
+   * The prefab
+   */
+  readonly prefab: IPrefab;
+
+  /**
+   * @description
+   * The screen
+   */
+  readonly screen: IDocument;
+}
+
+/**
+ * @description
+ * Have a browser have another version of the prefab, which the copies follow that were as the one before
+ *
+ * @param side - What the browser has
+ * @param prefab - The version it has from then on
+ * @returns What it has then
+ */
+function go(side: ISide, prefab: IPrefab): ISide {
+  const [left, unlike] = [side.prefab, prefab].map(version => listUnlike(side.screen, version)) as [ReadonlySet<string>, ReadonlySet<string>];
+
+  return { prefab, screen: updateCopies(side.screen, prefab, nameIn(side.screen), (_, id) => !left.has(id) && unlike.has(id)) };
+}
+
+describe("a prefab that goes from one browser to another and back, changed by chance in each", () => {
+  it("should be the same in both once it was taken, with every copy as it is that was as it was in the one or the other", () => {
+    for (let seed = 0; seed < 150; seed++) {
+      const below = createBelow(seed);
+      const prefab = createPrefab(draw(hold("card", { id: "back", name: "back" }, hold("row", { id: "name", name: "name", position: { x: 20, y: 9 }, textSize: { x: 80, y: 10 } }), { id: "buy", name: "buy", position: { x: 50, y: 40 } })), "card", { id: "p", name: "Card", now: 1000 });
+      const start = { prefab, screen: put(put(draw(), prefab), prefab, { x: 200, y: 50 }) };
+      let [here, there]: [ISide, ISide] = [start, start];
+
+      for (let round = 0; round < 10; round++) {
+        // The clock of one of them can be behind.
+        const now = 2000 + round * 500 - below(2) * 3000;
+        const { document } = here.prefab;
+
+        switch (below(4)) {
+          case 0: {
+            const before = here;
+
+            here = go(here, { ...there.prefab, ...countTaken(here.prefab, there.prefab, now) });
+
+            const [mine, taken, theirs] = ([[before.screen, before.prefab], [here.screen, here.prefab], [there.screen, here.prefab]] as const).map(([screen, version]) => listUnlike(screen, version)) as [ReadonlySet<string>, ReadonlySet<string>, ReadonlySet<string>];
+            const strays = listUnlike(there.screen, there.prefab);
+
+            expect(here.prefab).toMatchObject({ document: there.prefab.document, origin: there.prefab.origin });
+
+            if (here.prefab.document.textdraws.length > 0) {
+              expect([...taken].filter(id => !mine.has(id)), `${seed}`).toEqual([]);
+              expect([...theirs].filter(id => !strays.has(id)), `${seed}`).toEqual([]);
+            }
+
+            break;
+          }
+
+          case 1:
+            here = { ...here, screen: trackCopies(here.screen, disturb(here.screen, below, `s${round}`)) };
+            break;
+
+          default: {
+            const changed = disturb(document, below, `p${round}`);
+
+            here = go(here, { ...here.prefab, document: changed, ...countVersion(here.prefab, document, changed, now) });
+          }
+        }
+
+        if (below(2) === 0) {
+          [here, there] = [there, here];
+        }
+      }
+    }
+  });
+});
 
 describe("a copy and its prefab, each changed by chance", () => {
   it("should be alike in everything that is not the copy's own, and lose nothing of what is", () => {
