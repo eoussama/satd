@@ -2,7 +2,8 @@ import type { JSX } from "react";
 
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
-import { findScene, getSceneThumbnail, listSceneOptions } from "../../../core/background/scene.helper.ts";
+import { listSceneOptions } from "../../../core/background/scene-option.helper.ts";
+import { findScene, getSceneThumbnail } from "../../../core/background/scene.helper.ts";
 import { NO_SCENE } from "../../../core/consts/scene.const.ts";
 import { SETUP_TILE } from "../../../core/consts/setup.const.ts";
 import { setNewProjects } from "../../../core/setup/choice.helper.ts";

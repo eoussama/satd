@@ -59,6 +59,13 @@ export interface IDialogState {
 
   /**
    * @description
+   * The step of the tour that shows, counted from 0, or null while nobody is shown around.
+   * It is no dialog: the editor is used as ever beside it. It is not there while one of those is open, and is again after that.
+   */
+  tour: TNullable<number>;
+
+  /**
+   * @description
    * Whether the command menu is open
    */
   menu: boolean;
@@ -144,6 +151,14 @@ export interface IDialogState {
    * @param page - The page to show
    */
   turnSetup: (page: TSetupPage) => void;
+
+  /**
+   * @description
+   * Go to a step of the tour
+   *
+   * @param step - The step, counted from 0, or null to end it
+   */
+  goTour: (step: TNullable<number>) => void;
 
   /**
    * @description

@@ -69,6 +69,12 @@ export const useDialogStore = create<IDialogState>((set, get) => {
 
     /**
      * @description
+     * The step of the tour that shows
+     */
+    tour: null,
+
+    /**
+     * @description
      * Whether the command menu is open
      */
     menu: false,
@@ -173,6 +179,16 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      */
     turnSetup(page: TSetupPage): void {
       set({ setupPage: page });
+    },
+
+    /**
+     * @description
+     * Go to a step of the tour
+     *
+     * @param step - The step, counted from 0, or null to end it
+     */
+    goTour(step: TNullable<number>): void {
+      set({ tour: step });
     },
 
     /**

@@ -8,7 +8,7 @@ import type { IViewOptions } from "../types/view.type.ts";
 import { CHAT_PAGE_MAX, CHAT_PAGE_MIN } from "@satd/hud";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { listSceneOptions } from "../background/scene.helper.ts";
+import { listSceneOptions } from "../background/scene-option.helper.ts";
 import { findCommand, runCommand } from "../commands/command.helper.ts";
 import { HUD_CLIENT_OPTIONS, HUD_OFFERS } from "../consts/hud.const.ts";
 import { SCOPE_OPTIONS } from "../consts/options.const.ts";
