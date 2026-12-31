@@ -1,11 +1,12 @@
 import type { TNullable } from "@eoussama/core";
 import type { ISheet, ISheetChange, ISheetOutline, ISheetPalette, ISheetRange, ISheetRule, TSheetProblemCode, TSheetProperty } from "@satd/dsl";
-import type { ITextDraw } from "@satd/model";
+import type { ITextDraw, TColor, TColorField } from "@satd/model";
 
 import type { ISheetCluster, ISheetFault, ISheetFragment, ISheetHeld, ISheetPart, ISheetPatch, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { applySheetChanges, ESheetProblemCode, ESheetProperty, findLineEnd, findLineStart, isBlank, isPlaceTextSize, parseSheet, SHEET_PROPERTIES, SHEET_PROPERTY_SPECS, toDerivedId } from "@satd/dsl";
+import { applySheetChanges, ESheetProblemCode, ESheetProperty, findLineEnd, findLineStart, isBlank, isPlaceTextSize, listSheetColors, parseSheet, SHEET_PROPERTIES, SHEET_PROPERTY_SPECS, toDerivedId } from "@satd/dsl";
+import { withAlpha } from "@satd/model";
 import { SHEET_LONG } from "../consts/sheet.const.ts";
 import { explainProblem } from "./explain.helper.ts";
 import { createFragment } from "./fragment.helper.ts";
@@ -26,6 +27,7 @@ import { isSameTextDraw } from "./same.helper.ts";
  * A change is read with what stands between the block before it and the one after it, in the group they share, as a text of its own,
  * and what was read there takes the place of what was there before. When that cannot tell it all, as when a brace is missing,
  * a named value is defined or a group moves, the part grows to the group around it, and in the end to all of the text.
+ * Another value of a color of a palette is the one that reaches everywhere and is told by the palettes alone.
  */
 
 /**
@@ -256,6 +258,25 @@ function toFaults(sheet: ISheet): Array<ISheetFault> {
 
 /**
  * @description
+ * Tell what the named values hold that are defined outside every palette. A definition that could not be read leaves the name what it was, as it does for the package.
+ *
+ * @param definitions - The definitions, in the order of the text
+ * @returns What each holds, by its name
+ */
+function toVariables(definitions: ISheetOutline["definitions"]): ReadonlyMap<string, TNullable<ISheetHeld>> {
+  const variables = new Map<string, TNullable<ISheetHeld>>();
+
+  for (const { holds, name: variable, value } of definitions) {
+    const isRead = isDefined(holds) && isDefined(value?.value);
+
+    variables.set(variable, isRead ? { kind: holds, value: value.value, ...value.named === undefined ? null : { named: value.named } } : variables.get(variable) ?? null);
+  }
+
+  return variables;
+}
+
+/**
+ * @description
  * Read a text whole
  *
  * @param source - The text, whose lines end with a line feed
@@ -264,14 +285,6 @@ function toFaults(sheet: ISheet): Array<ISheetFault> {
 export function readSheet(source: string): ISheetReading {
   const sheet = parseSheet(source);
   const { definitions, name, palettes } = sheet.outline;
-  const variables = new Map<string, TNullable<ISheetHeld>>();
-
-  // A definition that could not be read leaves the name what it was, as it does for the package.
-  for (const { holds, name: variable, value } of definitions) {
-    const isRead = isDefined(holds) && isDefined(value?.value);
-
-    variables.set(variable, isRead ? { kind: holds, value: value.value, ...value.named === undefined ? null : { named: value.named } } : variables.get(variable) ?? null);
-  }
 
   return {
     source,
@@ -282,7 +295,7 @@ export function readSheet(source: string): ISheetReading {
     groups: toClusters(sheet.outline),
     palettes,
     statements: [...definitions, ...palettes, ...isNil(name) ? [] : [name]].map(({ start, end }) => ({ start, end })).sort((first, second) => first.start - second.start),
-    variables,
+    variables: toVariables(definitions),
     faults: toFaults(sheet),
   };
 }
@@ -545,6 +558,108 @@ function replacePart(reading: ISheetReading, source: string, part: IPart, read: 
 
 /**
  * @description
+ * What a value of a palette is written with. None of it ends a statement, a block or a comment, or begins one.
+ */
+const PLAIN_VALUE = /^[\w#$. ]+$/;
+
+/**
+ * @description
+ * Tell which names a text defines and what kind of value each holds, for two readings to be told apart by that
+ *
+ * @param reading - What the text says
+ * @returns The names, written down
+ */
+function writeKinds(reading: Pick<ISheetReading, "palettes" | "variables">): string {
+  const { palettes, variables } = reading;
+
+  return JSON.stringify([
+    palettes.map(({ definitions, id }) => [id, definitions.map(({ holds, name }) => [name, holds])]),
+    Array.from(variables, ([name, held]) => [name, held?.kind]),
+  ]);
+}
+
+/**
+ * @description
+ * Give a TextDraw the colors that what it follows has by now
+ *
+ * @param textdraw - The TextDraw, as a text says it
+ * @param colors - The colors of each palette by their names, by the id of the palette
+ * @returns The TextDraw, which is the very one it was where it follows none that is another
+ */
+function paint(textdraw: ITextDraw, colors: ReadonlyMap<TNullable<string>, ReadonlyMap<string, TNullable<TColor>>>): ITextDraw {
+  return Object.entries(textdraw.named ?? {}).reduce((painted, [field, { alpha, color, palette }]) => {
+    const now = colors.get(palette)?.get(color);
+    const number = isNil(now) || alpha === undefined ? now : withAlpha(now, alpha);
+
+    return isNil(number) || painted[field as TColorField] === number ? painted : { ...painted, [field]: number };
+  }, textdraw);
+}
+
+/**
+ * @description
+ * Read another value of a color of a palette. What stands outside every rule and group is read by itself, and whatever goes by a color that is another now has that:
+ * nothing else of the text means anything else. So thousands of TextDraws that follow a color go along with it as it is dragged.
+ *
+ * @param reading - What the text said before the change
+ * @param source - The text after the change
+ * @param change - What was replaced
+ * @returns What the text says now, or null when it is another change, or when the color cannot be read before it or after it, which whatever goes by it has a say in
+ */
+function repaint(reading: ISheetReading, source: string, change: ISheetChange): TNullable<ISheetReading> {
+  const { groups, palettes, rules, statements, textdraws, title } = reading;
+  const by = source.length - reading.source.length;
+  const { holds, value = null } = palettes.flatMap(({ definitions }) => definitions).find(definition => definition.value !== null && definition.value.start <= change.start && change.end <= definition.value.end) ?? {};
+
+  if (value === null || isNil(holds) || !PLAIN_VALUE.test(reading.source.slice(value.start, value.end)) || !PLAIN_VALUE.test(source.slice(value.start, value.end + by))) {
+    return null;
+  }
+
+  const measure = (offset: number): number => offset >= change.end ? by : 0;
+  const move = <T extends ISheetRange>(range: T): T => ({ ...range, start: range.start + measure(range.start), end: range.end + measure(range.end) });
+  const moved = statements.map(move);
+  // Where each statement stands in a text that has nothing but them, one under the other.
+  const places = moved.reduce<Array<number>>((all, { end, start }) => [...all, (all.at(-1) ?? 0) + end - start + 1], [0]);
+  const sheet = parseSheet(moved.map(({ end, start }) => source.slice(start, end)).join("\n"));
+
+  /**
+   * @description
+   * Tell how far something that was read there stands from its place in the text
+   *
+   * @param offset - Where it was read
+   * @returns How far
+   */
+  const back = (offset: number): number => {
+    const index = places.findLastIndex(place => place <= offset);
+
+    return (moved[index]?.start ?? 0) - (places[index] ?? 0);
+  };
+
+  const next = { palettes: sheet.outline.palettes.map(palette => movePalette(palette, back)), variables: toVariables(sheet.outline.definitions) };
+
+  if (writeKinds(next) !== writeKinds(reading)) {
+    return null;
+  }
+
+  const colors = new Map(next.palettes.map(palette => [palette.id, new Map(listSheetColors(palette).map(({ color, name }) => [name, color]))]));
+
+  return {
+    ...reading,
+    ...next,
+    source,
+    title: title === null ? null : move(title),
+    textdraws: textdraws.map(textdraw => paint(textdraw, colors)),
+    rules: by === 0 ? rules : rules.map(rule => shiftBlock(rule, measure(rule.start))),
+    groups: by === 0 ? groups : groups.map(group => ({ ...shiftBlock(group, measure(group.start)), declarations: group.declarations.map(move) })),
+    statements: moved,
+    faults: [
+      ...reading.faults.filter(({ start }) => statements.every(statement => start < statement.start || start >= statement.end)).map(move),
+      ...toFaults(sheet).map(fault => shift(fault, back(fault.start))),
+    ].sort((first, second) => first.start - second.start || first.end - second.end),
+  };
+}
+
+/**
+ * @description
  * Read a change of a text with as little of the text around it as tells what it means
  *
  * @param reading - What the text said before the change
@@ -558,7 +673,12 @@ export function rereadSheet(reading: ISheetReading, source: string, change: IShe
   }
 
   const by = source.length - reading.source.length;
+  const painted = repaint(reading, source, change);
   let group = findGroup(reading, change);
+
+  if (painted !== null) {
+    return painted;
+  }
 
   while (true) {
     const part = findPart(reading, change, group);
