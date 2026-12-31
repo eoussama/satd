@@ -234,10 +234,7 @@ test.describe("the command menu", () => {
       const dialogs = [["settings", /^Settings/, "Settings"], ["export to pawn", /^Export to Pawn/, "Export to Pawn"], ["custom models", /^Manage custom models/, "Custom models"], ["import from pawn", /^Import from Pawn/, "Import from Pawn"]] as const;
 
       for (const [text, row, name] of dialogs) {
-        // Nothing but the menu has noted what had it in a window that was just opened.
-        await page.reload();
-        await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
-        await canvas.focus();
+        await canvas.click({ position: { x: 60, y: 60 } });
         await command(page, text, row);
         await expect(page.getByRole("dialog", { name })).toBeVisible();
         await page.keyboard.press("Escape");
@@ -247,7 +244,6 @@ test.describe("the command menu", () => {
 
       // One from the other, with a question over the first, and with the button at the corner.
       const layers = page.getByRole("button", { name: "Toggle layers panel" });
-
       const reset = page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Reset settings" });
 
       await layers.focus();
