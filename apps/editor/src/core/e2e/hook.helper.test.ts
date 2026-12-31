@@ -7,6 +7,7 @@ import { useGuideStore } from "../../state/guide.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -35,6 +36,8 @@ describe("the hook of the end-to-end tests", () => {
     expect(window.__SATD__?.readGuides()).toEqual([]);
     expect(window.__SATD__?.issues).toBe(useIssuesStore);
     expect(window.__SATD__?.layers).toBe(useLayersStore);
+    expect(window.__SATD__?.palette).toBe(usePaletteStore);
+    expect(window.__SATD__?.changePalette("gone", () => null)).toBe(false);
     expect(window.__SATD__?.project).toBe(useProjectStore);
     expect(window.__SATD__?.dialog).toBe(useDialogStore);
   });

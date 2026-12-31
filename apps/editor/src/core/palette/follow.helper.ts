@@ -6,11 +6,12 @@ import type { IPaletteChange } from "../types/palette.type.ts";
 
 import { record } from "@satd/history";
 import { EColorField, followAgain, getNamedColor, isSameNamed, isSamePalette, listNamed, readUsedPalettes, settleColors, withPalette } from "@satd/model";
-import { countVersion } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
+import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { carryGuides, getGuides } from "../guide/keep.helper.ts";
+import { toPrefab } from "../prefab/library.helper.ts";
 import { readPrefabs } from "../prefab/own.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { changeWork, findWork, listLoaded } from "../tabs/work.helper.ts";
@@ -80,8 +81,6 @@ let turn: Promise<void> = Promise.resolve();
  * Tell where something stands in a document that has a color
  *
  * @param place - Where it is
- * @param place.field
- * @param place.holder
  * @returns A text no other color of the document goes by
  */
 function toKey(place: INamedPlace): string {
@@ -255,7 +254,7 @@ async function followInPrefab(id: string, changes: ReadonlyArray<IPaletteChange>
 
   const [, kept] = await readProject(id);
 
-  if (kept !== null && kept.project.editor.prefab !== undefined) {
+  if (kept !== null) {
     const { document, editor } = kept.project;
 
     setLostColors(document, lostInPrefabs.get(id) ?? []);
@@ -264,11 +263,14 @@ async function followInPrefab(id: string, changes: ReadonlyArray<IPaletteChange>
 
     if (next !== document) {
       // The text it was written as is of the document before. It is written again from this one.
-      const [, summary] = await writeProject(id, { ...kept.project, document: next, editor: { ...editor, sheet: null, prefab: countVersion(editor.prefab!, document, next, Date.now()) } }, Date.now(), kept.summary.updatedAt);
+      const project = { ...kept.project, document: next, editor: { ...editor, sheet: null } };
+      const [, summary] = await writeProject(id, project, Date.now(), kept.summary.updatedAt);
+      const known = toPrefab(id, project);
 
-      lostInPrefabs.set(id, getLostColors(next));
-
-      if (summary !== null) {
+      if (summary !== null && known !== null) {
+        lostInPrefabs.set(id, getLostColors(next));
+        // It is known at once, since the next change goes by what is in it.
+        usePrefabStore.getState().put(known);
         useProjectStore.getState().keep(summary, null);
       }
     }
@@ -323,12 +325,14 @@ export function followEverywhere(changes: ReadonlyArray<IPaletteChange>, label: 
  * @returns A promise that settles once the browser has kept each that does
  */
 async function followInPrefabs(changes: ReadonlyArray<IPaletteChange>, label: string): Promise<void> {
+  // One that is open now has followed as a project. One that is opened before its turn may have been read as it was.
+  const open = new Set(listLoaded());
   const ids = new Set(changes.map(({ after, before }) => (after ?? before)?.id));
   const isMeant = (document: IDocument, id: string): boolean => document.palettes.some(palette => ids.has(palette.id)) || lostInPrefabs.get(id)?.some(({ named }) => ids.has(named.palette)) === true;
 
   const follow = async (): Promise<void> => {
     for (const { document, id } of readPrefabs().values()) {
-      if (findWork(id) === null && isMeant(document, id)) {
+      if (!open.has(id) && isMeant(document, id)) {
         await followInPrefab(id, changes, label);
       }
     }

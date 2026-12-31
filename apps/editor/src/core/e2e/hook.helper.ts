@@ -6,6 +6,7 @@ import { useGuideStore } from "../../state/guide.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
@@ -14,6 +15,7 @@ import { useSheetStore } from "../../state/sheet.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { readGuideList } from "../guide/change.helper.ts";
+import { changePalette } from "../palette/change.helper.ts";
 
 
 
@@ -39,6 +41,8 @@ export function exposeStores(): void {
     sheet: useSheetStore,
     script: useScriptStore,
     project: useProjectStore,
+    palette: usePaletteStore,
+    changePalette,
     prefab: usePrefabStore,
     tabs: useTabsStore,
     dialog: useDialogStore,

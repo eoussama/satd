@@ -6,6 +6,7 @@ import type { useGuideStore } from "../../state/guide.state.ts";
 import type { useHoverStore } from "../../state/hover.state.ts";
 import type { useIssuesStore } from "../../state/issues.state.ts";
 import type { useLayersStore } from "../../state/layers.state.ts";
+import type { usePaletteStore } from "../../state/palette.state.ts";
 import type { usePrefabStore } from "../../state/prefab.state.ts";
 import type { useProjectStore } from "../../state/project.state.ts";
 import type { useScriptStore } from "../../state/script.state.ts";
@@ -14,6 +15,7 @@ import type { useSheetStore } from "../../state/sheet.state.ts";
 import type { useTabsStore } from "../../state/tabs.state.ts";
 import type { useViewStore } from "../../state/view.state.ts";
 import type { readGuideList } from "../guide/change.helper.ts";
+import type { changePalette } from "../palette/change.helper.ts";
 
 
 
@@ -95,6 +97,18 @@ export interface IE2eHook {
    * The store of the project being edited, as far as keeping it goes
    */
   readonly project: typeof useProjectStore;
+
+  /**
+   * @description
+   * The palettes of the browser
+   */
+  readonly palette: typeof usePaletteStore;
+
+  /**
+   * @description
+   * Changes a palette wherever it is used, as one step of the project that is on
+   */
+  readonly changePalette: typeof changePalette;
 
   /**
    * @description
