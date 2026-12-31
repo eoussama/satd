@@ -21,18 +21,20 @@ import { FakeLocks } from "../../test/locks.ts";
 import { makePrefab, revisePrefab } from "../../test/prefabs.ts";
 import { openTabs, readOnTab, readTabNames } from "../../test/tabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
+import { FakeChannel, openOtherWindow } from "../../test/windows.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
 import { DATABASE_NAME, PENDING_STORAGE_KEY, PENDING_STORAGE_PREFIX, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
-import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
+import { PROJECT_LOCK_PREFIX, WINDOW_CHANNEL } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAway } from "../enums/away.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { toPrefabProject } from "../prefab/library.helper.ts";
 import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
 import { writePicture } from "../storage/pictures.helper.ts";
@@ -41,6 +43,7 @@ import { listStorage } from "../storage/storage.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { keepTabs } from "../tabs/record.helper.ts";
 import { findWork } from "../tabs/work.helper.ts";
+import { closeChannel } from "../window/channel.helper.ts";
 import { releaseProject } from "../window/hold.helper.ts";
 import { hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
@@ -438,6 +441,26 @@ describe("the session of the editor", () => {
       expect(kept("one")?.count).toBe(3);
       expect(kept("two")?.name).toBe("Menu 2");
       expect(listStorage(PENDING_STORAGE_KEY)).toEqual([]);
+    });
+
+    it("should tell the other windows of what it moves, which would not list it otherwise, and of what becomes one of its own", async () => {
+      closeChannel();
+      vi.stubGlobal("BroadcastChannel", FakeChannel);
+
+      const other = openOtherWindow(WINDOW_CHANNEL);
+
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 0 }));
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}new`, JSON.stringify({ record: toProjectRecord("new", MENU, 6000), since: 0 }));
+      await seed("one");
+
+      await vi.waitFor(() => expect(other.heard).toHaveLength(2));
+      expect(other.heard).toEqual(expect.arrayContaining([
+        { kind: EWindowMessage.KEPT, summary: expect.objectContaining({ id: "new", name: "Menu", count: 1 }) },
+        { kind: EWindowMessage.KEPT, summary: expect.objectContaining({ name: "Speedometer (recovered)", count: 3 }) },
+      ]));
+
+      other.close();
+      closeChannel();
     });
 
     it("should not move aside a project the window never knew the browser to keep over one the database keeps", async () => {
