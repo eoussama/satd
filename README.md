@@ -19,7 +19,7 @@ TextDraws are the texts, boxes, pictures and model views a [SA-MP](https://www.s
 
 SATD, the San Andreas Textdraw Editor, is a browser editor for them. Lay a screen out on a canvas, see it the way the game draws it, and export the Pawn code, with nothing to install in the game or outside it. It runs at [satd.ouss.es](https://satd.ouss.es).
 
-![The editor, with a shop on the canvas in the letters and colors of the game, its layers at the left and the properties of a button at the right](assets/editor.png)
+![The editor, with a shop on the canvas in the letters and colors of the game, and at its right the properties of a button over the layers](assets/editor.png)
 
 Version 0.1.0 is a rewrite. The concept it replaces, from when the project was called EO TextDraw Editor, is kept under the [`v0.0.0`](https://github.com/eoussama/satd/tree/v0.0.0) tag.
 
