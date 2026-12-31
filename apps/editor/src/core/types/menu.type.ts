@@ -695,22 +695,3 @@ export interface IMenuText extends IMenuControlBase {
  * Something the command menu sets: a setting, a property of what is selected, an option of the view or of an export
  */
 export type TMenuControl = IMenuChoice | IMenuColor | IMenuNumbers | IMenuSwitch | IMenuText;
-
-/**
- * @description
- * What was pressed in the command menu before what it holds was there to take it
- */
-export interface IMenuAhead {
-
-  /**
-   * @description
-   * How many rows down it was gone, or up with a number below zero
-   */
-  readonly rows: number;
-
-  /**
-   * @description
-   * Whether Enter was pressed after that, which does what the row does
-   */
-  readonly isEntered: boolean;
-}

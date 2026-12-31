@@ -1,5 +1,5 @@
 import type { TSide } from "../../enums/side.enum.ts";
-import type { IMenuAhead } from "../menu.type.ts";
+import type { IAheadKey } from "../ahead.type.ts";
 
 
 
@@ -19,7 +19,7 @@ export interface IMenuPanelProps {
    * @description
    * What was pressed after that, which is done once the menu is there, or nothing unless given
    */
-  ahead?: IMenuAhead;
+  ahead?: ReadonlyArray<IAheadKey>;
 
   /**
    * @description

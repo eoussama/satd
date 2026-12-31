@@ -12,6 +12,7 @@ import { prepareMenu } from "../../../core/command-menu/prepare.helper.ts";
 import { ROOT_PAGE } from "../../../core/command-menu/root.helper.ts";
 import { MENU_ROW_HEIGHT } from "../../../core/consts/menu.const.ts";
 import { useCommandMenu } from "../../../hooks/command-menu.hook.ts";
+import { usePickerStart } from "../../../hooks/picker-start.hook.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { useModelStore } from "../../../state/model.state.ts";
@@ -50,14 +51,14 @@ function describeEnter(item: IMenuItem | undefined): string | null {
  * What the command menu holds: the field, over it the level it is on with the way back, and under it what the level lists for what is typed.
  * The field keeps the focus all along, and says which row is on. Only the rows in view are rendered, however many there are.
  * Whoever does not see it is told how many there are once the typing rests, and which one is on.
- * It is loaded once the menu is opened first, or while the browser has nothing else to do.
+ * It is loaded once the menu is opened first, or while the browser has nothing else to do, and goes on from what was typed and pressed until then.
  *
  * @param props - The menu panel props
  * @returns The rendered menu
  */
 function MenuPanel(props: IMenuPanelProps): JSX.Element {
   const { ahead, start, onAside } = props;
-  const menu = useCommandMenu(start, ahead);
+  const menu = useCommandMenu(start);
   const { page, depth, text, listing, items, active, chosen } = menu;
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -97,13 +98,16 @@ function MenuPanel(props: IMenuPanelProps): JSX.Element {
     }
   }, [active, line, listing, reveal, ref]);
 
-  // A level opens with the focus in its field: at the end of what stands there, or around all of it when it is there to be replaced.
+  usePickerStart(inputRef, ahead, true);
+
+  // A level opens with the focus in its field: at the end of what stands there, or around all of it when it is there to be replaced,
+  // which what was typed before the menu was there is not.
   useLayoutEffect(() => {
     const field = inputRef.current;
 
     if (field !== null) {
       field.focus();
-      field.setSelectionRange(page.isReplaced === true ? 0 : field.value.length, field.value.length);
+      field.setSelectionRange(page.isReplaced === true && field.value === page.start ? 0 : field.value.length, field.value.length);
     }
   }, [page]);
 

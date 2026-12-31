@@ -239,6 +239,22 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await expect(picker).toHaveCount(0);
   });
 
+  test("have the command menu do all that was typed and pressed before it, in the levels it opens as well", async ({ page }) => {
+    const arrive = await holdFile(page, "MenuPanel");
+
+    await openEditor(page);
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("background");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("whitee");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Enter");
+    arrive();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Background" })).toHaveText("White");
+    await expect(page.locator("[data-slot=tool-status]")).toHaveCount(0);
+  });
+
   test("leave the keys to the canvas as soon as a picker closes, on a computer far too slow for it to be gone by then", async ({ page }) => {
     await openEditor(page);
     await page.waitForLoadState("networkidle");
