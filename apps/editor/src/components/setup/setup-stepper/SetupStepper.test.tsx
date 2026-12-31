@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { EDialog } from "../../../core/enums/dialog.enum.ts";
 import { ESetupPage } from "../../../core/enums/setup-page.enum.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
 import SetupStepper from "./SetupStepper.tsx";
 
 
@@ -22,7 +23,7 @@ describe("the steps of the setup", () => {
   beforeEach(() => useDialogStore.getState().openDialog(EDialog.SETUP));
 
   it("should be three in a list, called by their names alone, with the one it is on said", () => {
-    render(<SetupStepper />);
+    render(<TooltipProvider><SetupStepper /></TooltipProvider>);
 
     const steps = within(screen.getByRole("list", { name: "Steps of the setup" })).getAllByRole("button");
 
@@ -32,14 +33,14 @@ describe("the steps of the setup", () => {
   });
 
   it("should have a check mark on those behind", () => {
-    render(<SetupStepper />);
+    render(<TooltipProvider><SetupStepper /></TooltipProvider>);
     act(() => useDialogStore.getState().turnSetup(ESetupPage.ASSETS));
 
     expect(listMarks()).toEqual(["done", "done", "3"]);
   });
 
   it("should each be gone to at any time", () => {
-    render(<SetupStepper />);
+    render(<TooltipProvider><SetupStepper /></TooltipProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Assets" }));
 
     expect(useDialogStore.getState().setupPage).toBe(ESetupPage.ASSETS);
