@@ -11,13 +11,17 @@ import { isSameShortcut } from "./shortcut.helper.ts";
  * @description
  * Build the keymap: for each command the app has, the shortcuts the user left it with, or its defaults if they left it alone.
  * The overrides of a command the app does not have bind nothing.
+ * The commands the user changed come first, so that a shortcut the user gave to one runs it where another has it by default,
+ * as a command does that a later version of the app brought.
  *
  * @param defaults - The commands of the app, each with the shortcuts it starts with
  * @param overrides - The user's own shortcuts, none unless given
  * @returns The keymap
  */
 export function createKeymap(defaults: ReadonlyArray<ICommandDefault>, overrides: TOverrides = {}): TKeymap {
-  return defaults.flatMap(({ command, shortcuts, context = null }) => {
+  const isChanged = ({ command }: ICommandDefault): boolean => findOverride(overrides, command) !== null;
+
+  return [...defaults.filter(isChanged), ...defaults.filter(item => !isChanged(item))].flatMap(({ command, shortcuts, context = null }) => {
     return (findOverride(overrides, command) ?? shortcuts).map(shortcut => ({ command, shortcut, context }));
   });
 }

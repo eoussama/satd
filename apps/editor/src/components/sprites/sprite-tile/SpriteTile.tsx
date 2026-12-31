@@ -36,7 +36,7 @@ function SpriteTile(props: ISpriteTileProps): JSX.Element {
       aria-pressed={selected}
       aria-label={`${toSpriteText(library, texture.name)} ${size}`}
       title={toSpriteText(library, texture.name)}
-      className="flex min-w-0 touch-pan-y flex-col gap-1 rounded-md border border-transparent p-1.5 text-left transition-colors hover:bg-muted focus-frame aria-pressed:border-primary aria-pressed:bg-accent"
+      className="flex min-w-0 touch-pan-y flex-col gap-1 rounded-lg border border-transparent p-1.5 text-left transition-colors hover:bg-muted focus-frame aria-pressed:border-primary aria-pressed:bg-accent"
       onPointerDown={event => onHold?.(event.nativeEvent)}
       onClick={onPick}
     >

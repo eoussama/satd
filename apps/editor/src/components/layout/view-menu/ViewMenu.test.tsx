@@ -37,12 +37,13 @@ describe("the view menu", () => {
 
     const items = screen.getAllByRole("menuitemcheckbox");
 
-    expect(items.map(item => item.textContent?.replace(/(Ctrl|Shift|⌘|⇧).*$/, ""))).toEqual(["Grid", "Rulers", "Guides", "Snapping", "Layers", "Properties", "Text", "Pawn code"]);
+    expect(items.map(item => item.textContent?.replace(/(Ctrl|Shift|⌘|⇧).*$/, ""))).toEqual(["Grid", "Rulers", "Guides", "Snapping", "Side panel", "Properties", "Layers", "Text", "Pawn code"]);
     expect(items.map(item => item.getAttribute("aria-checked"))).toEqual([
       String(DEFAULT_VIEW_OPTIONS.grid),
       String(DEFAULT_VIEW_OPTIONS.rulers),
       String(DEFAULT_VIEW_OPTIONS.guides),
       String(DEFAULT_VIEW_OPTIONS.snapping),
+      "true",
       "true",
       "true",
       "false",

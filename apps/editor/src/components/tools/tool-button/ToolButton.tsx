@@ -17,7 +17,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 /**
  * @description
- * A tool of the toolbox: an icon, filled with the violet while the tool is taken up, with a tooltip beside it that says what it is,
+ * A tool of the toolbox: an icon, filled with the blue while the tool is taken up, with a tooltip beside it that says what it is,
  * what is done with it and its shortcut.
  *
  * - A press takes the tool up, as its command does.

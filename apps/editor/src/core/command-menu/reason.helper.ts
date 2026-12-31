@@ -200,7 +200,7 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.ZOOM_ACTUAL]: () => "The zoom is at 100%",
   [ECommand.ZOOM_FIT]: () => "The whole screen is in view",
   [ECommand.SELECT_TOOL]: () => "The pointer selects already",
-  [ECommand.CLOSE_PROJECT]: () => isPinned() ? "It is pinned, and unpinned first" : "Only a new project is open, with nothing in it",
+  [ECommand.CLOSE_PROJECT]: () => isPinned() ? "It is pinned, unpin it first" : "Only a new project is open, with nothing in it",
   [ECommand.CLOSE_OTHERS]: () => explainBeside(() => true, ONE_PROJECT),
   [ECommand.CLOSE_LEFT]: () => explainBeside((place, on) => place < on, "It is the first tab"),
   [ECommand.CLOSE_RIGHT]: () => explainBeside((place, on) => place > on, "It is the last tab"),

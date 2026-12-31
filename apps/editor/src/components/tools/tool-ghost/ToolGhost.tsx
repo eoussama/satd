@@ -12,7 +12,7 @@ import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 /**
  * @description
  * What says beside the pointer what it carries from the toolbox or out of a picker: the icon of its kind and its name.
- * Over the canvas, where letting go makes one, it has a plus in place of the icon and a violet edge.
+ * Over the canvas, where letting go makes one, it has a plus in place of the icon and a blue edge.
  * It is rendered as something is taken along and let go of, and goes with the pointer by itself in between.
  *
  * @returns The rendered words, or null while nothing is carried

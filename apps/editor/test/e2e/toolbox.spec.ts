@@ -63,14 +63,14 @@ test.describe("the toolbox", () => {
     await tool(page, "Box").click();
     await expect(tool(page, "Box")).toHaveAttribute("aria-pressed", "true");
     await page.mouse.move(400, 20);
-    await expect(tool(page, "Box")).toHaveCSS("background-color", "rgb(104, 99, 230)");
+    await expect(tool(page, "Box")).toHaveCSS("background-color", "rgb(31, 111, 229)");
     await clickCanvas(page, { x: 200, y: 200 });
 
     expect(await readTextDraws(page)).toHaveLength(1);
     await expect(tool(page, "Select")).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("has the icon of the tool that is taken up white on the violet in both looks, under the pointer too", async ({ page }) => {
+  test("has the icon of the tool that is taken up white on the blue in both looks, under the pointer too", async ({ page }) => {
     for (const colorScheme of ["dark", "light"] as const) {
       await page.emulateMedia({ colorScheme });
 
@@ -106,7 +106,7 @@ test.describe("the toolbox", () => {
 
   test("makes nothing outside of the canvas and with Escape, and takes no tool up by that", async ({ page }) => {
     await carry(page, tool(page, "Box"), { x: 200, y: 200 });
-    await page.mouse.move(80, 300);
+    await page.mouse.move(1100, 300);
     await expect(ghost(page)).not.toHaveAttribute("data-over");
     await page.mouse.up();
 
@@ -140,7 +140,7 @@ test.describe("the toolbox", () => {
 
     const box = (await picker(page).boundingBox())!;
 
-    expect([box.x - 264 - 44, box.width]).toEqual([8, 348]);
+    expect([box.x - 44, box.width]).toEqual([8, 348]);
 
     await page.keyboard.type("beat:cross");
     await page.keyboard.press("Enter");
@@ -207,7 +207,8 @@ test.describe("the toolbox", () => {
   });
 
   test("is one stop of the keyboard, gone through with the arrow keys, and has its picker give the keys back to the canvas", async ({ page }) => {
-    await page.getByRole("application", { name: "Canvas" }).focus();
+    // It stands before the bar with the tabs, which is before the canvas.
+    await page.locator("[data-tab]").focus();
     await page.keyboard.press("Shift+Tab");
     await expect(tool(page, "Select")).toBeFocused();
     await page.keyboard.press("End");
@@ -233,6 +234,26 @@ test.describe("the toolbox", () => {
     await page.keyboard.press("End");
     await expect(tool(page, "Prefab")).toBeFocused();
     await expect(tool(page, "Prefab")).toBeInViewport({ ratio: 1 });
+  });
+
+  test("has the models of its picker in reach in a window zoomed to four times its size, with nothing of it over anything else", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await tool(page, "Model").click();
+
+    const picker = page.getByRole("dialog", { name: "Pick a model" });
+    const customs = picker.getByRole("button", { name: "Custom models" });
+    const models = picker.locator("[data-slot=model-grid]");
+
+    await expect(picker.getByRole("searchbox")).toBeFocused();
+    await expect(models).toBeAttached();
+    expect((await models.boundingBox())!.height).toBeGreaterThan(80);
+    expect((await customs.boundingBox())!.y + 24).toBeLessThanOrEqual((await models.boundingBox())!.y);
+
+    await page.keyboard.type("sultan");
+    await expect(picker.getByRole("button", { name: "Sultan 560" })).toBeAttached();
+    await page.keyboard.press("ArrowDown");
+    await expect(picker.getByRole("button", { name: "Sultan 560" })).toBeFocused();
+    await expect(picker.getByRole("button", { name: "Sultan 560" })).toBeInViewport({ ratio: 1 });
   });
 });
 

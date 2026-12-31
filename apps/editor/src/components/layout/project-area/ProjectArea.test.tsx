@@ -12,14 +12,16 @@ import ProjectArea from "./ProjectArea.tsx";
 
 
 describe("what lies between the panels", () => {
-  it("should be the stage under its bar, with the toolbox before it, and be what the tab shows with one project open too", () => {
+  it("should be the toolbox, as tall as all of it, and beside it the stage under its bar, which is what the tab shows with one project open too", () => {
     render(<TooltipProvider><ProjectArea /></TooltipProvider>);
 
     const stage = screen.getByRole("main");
 
     expect(screen.getAllByRole("tab")).toHaveLength(1);
     expect(screen.getByRole("tabpanel", { name: "Untitled" }).contains(stage)).toBe(true);
-    expect(stage.previousElementSibling).toBe(screen.getByRole("toolbar", { name: "Tools" }));
+    expect(stage.previousElementSibling).toBeNull();
+    expect(screen.getByRole("tabpanel").previousElementSibling?.contains(screen.getByRole("tablist"))).toBe(true);
+    expect(screen.getByRole("tabpanel").parentElement?.previousElementSibling?.contains(screen.getByRole("toolbar", { name: "Tools" }))).toBe(true);
     expect(stage.nextElementSibling).toBeNull();
   });
 
@@ -39,7 +41,7 @@ describe("what lies between the panels", () => {
     render(<TooltipProvider><ProjectArea /></TooltipProvider>);
     act(() => useSettingsStore.getState().togglePanel(EPanel.SHEET));
 
-    expect(screen.getByRole("main").nextElementSibling).toBe(screen.getByRole("complementary", { name: "Text" }));
+    expect(screen.getByRole("main").nextElementSibling?.contains(screen.getByRole("complementary", { name: "Text" }))).toBe(true);
   });
 
   it("should leave the tabs at hand while another window has the project, and nothing of the stage", () => {
@@ -53,6 +55,7 @@ describe("what lies between the panels", () => {
     });
 
     expect(screen.getByRole("main").closest("[inert]")).not.toBeNull();
+    expect(screen.getByRole("toolbar", { name: "Tools" }).closest("[inert]")).not.toBeNull();
     expect(screen.getByRole("tablist").closest("[inert]")).toBeNull();
   });
 });

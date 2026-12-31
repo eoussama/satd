@@ -121,6 +121,24 @@ describe("the clipboard", () => {
       expect(toasts.toasts).toEqual([]);
     });
 
+    it("should be what is pasted, with nothing asked, where the browser did not let the editor write it", async () => {
+      clipboard.allows = false;
+      clipboard.hasPermission = false;
+      await copySelection();
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(5);
+    });
+
+    it("should be what is pasted in a browser that has no way to read the clipboard, and so asks for nothing", async () => {
+      await copySelection();
+      clipboard.hasPermission = false;
+      Object.assign(navigator.clipboard, { readText: undefined });
+      await pasteFromClipboard();
+
+      expect(textdraws()).toHaveLength(5);
+    });
+
     it("should be pasted by a hand that is quicker than the clipboard", async () => {
       const copying = copySelection();
 

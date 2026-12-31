@@ -113,7 +113,7 @@ describe("the colors of the design system", () => {
     }
   });
 
-  it("should have the violet line and the frame of the focus seen on a row that is selected, under the pointer too", () => {
+  it("should have the blue line and the frame of the focus seen on a row that is selected, under the pointer too", () => {
     for (const row of ["selected", "accent"]) {
       expect(getContrast(token("primary"), token(row)), row).toBeGreaterThanOrEqual(SHAPES);
       expect(getContrast(token("ring"), token(row)), row).toBeGreaterThanOrEqual(SHAPES);
@@ -149,5 +149,11 @@ describe("the sizes the interface is set in", () => {
       expect(Number(height) * 16, size).toBeGreaterThan(0);
       expect(Number(height) * 16 % 1, size).toBe(0);
     }
+  });
+});
+
+describe("the frame of the focus", () => {
+  it("should be around what has the focus while the keyboard is worked, and not wait for Safari, which frames nothing a shortcut gave it to", () => {
+    expect(css).toContain("@custom-variant focus-visible (&:is(:where(input, textarea):focus-visible, :where([data-keyboard] *):focus));");
   });
 });

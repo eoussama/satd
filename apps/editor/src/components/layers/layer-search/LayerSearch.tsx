@@ -73,8 +73,8 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
   };
 
   return (
-    <div data-slot="layer-search" className="relative flex shrink-0 items-center border-b p-2">
-      <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
+    <div data-slot="layer-search" className="relative flex shrink-0 items-center px-3 py-2">
+      <Search aria-hidden className="pointer-events-none absolute left-5 size-3.5 text-muted-foreground" />
 
       <Input
         ref={ref}
@@ -95,7 +95,7 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
 
       {search !== "" && (
         <>
-          <span aria-hidden="true" data-slot="layer-found" className="pointer-events-none absolute right-10 text-xs text-muted-foreground tabular-nums">{found}</span>
+          <span aria-hidden="true" data-slot="layer-found" className="pointer-events-none absolute right-11 text-xs text-muted-foreground tabular-nums">{found}</span>
 
           <Tooltip>
             <TooltipTrigger
@@ -104,7 +104,7 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
                   variant="ghost"
                   size="icon-sm"
                   aria-label="Clear the search"
-                  className="absolute right-2.5"
+                  className="absolute right-3.5"
                   onClick={() => {
                     onSearch("");
                     ref.current?.focus();

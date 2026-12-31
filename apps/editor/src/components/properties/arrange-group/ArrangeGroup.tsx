@@ -20,7 +20,7 @@ function ArrangeGroup(props: IArrangeGroupProps): JSX.Element {
   const { commands, fills = true } = props;
 
   return (
-    <div data-slot="arrange-group" className={cn("flex h-7 items-center justify-evenly rounded-md border border-input bg-stage", fills ? "flex-1" : "shrink-0 gap-0.5 px-px")}>
+    <div data-slot="arrange-group" className={cn("flex h-7 items-center justify-evenly rounded-md border border-input bg-stage *:rounded-sm", fills ? "flex-1" : "shrink-0 gap-0.5 px-px")}>
       {commands.map(command => (
         <CommandButton key={command} command={command} small>
           <ArrangeIcon command={command} />

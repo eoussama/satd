@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
+import { SCENES } from "../../src/core/consts/scene.const.ts";
 import { openPawn, openText } from "./helpers/code.helper.ts";
 import { addTextDraw } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
@@ -271,6 +272,9 @@ test.describe("the editor as an app", () => {
   });
 
   test("has a picture of San Andreas with no network once it was picked, and in the next version too", async ({ page, context }) => {
+    test.skip(SCENES.length < 2, "This version comes with no two of them");
+
+    const [first, second] = [SCENES[0]!, SCENES[1]!];
     const pick = async (name: string): Promise<void> => {
       await page.getByRole("group", { name: "Pictures" }).getByRole("button", { name, exact: true }).click();
       await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -279,9 +283,9 @@ test.describe("the editor as an app", () => {
     await open(page);
     await waitForWorker(page);
     await page.evaluate("window.__SATD__.view.getState().setBackground({ kind: 'picture', color: 255 })");
-    await pick("Desert");
+    await pick(first.title);
     await waitUntilSaved(page);
-    expect(await page.evaluate<Array<string>>("caches.open('satd-pictures').then(cache => cache.keys()).then(keys => keys.map(key => new URL(key.url).pathname.split('/').pop()))")).toEqual(["desert.webp"]);
+    expect(await page.evaluate<Array<string>>("caches.open('satd-pictures').then(cache => cache.keys()).then(keys => keys.map(key => new URL(key.url).pathname.split('/').pop()))")).toEqual([`${first.name}.webp`]);
 
     await site.publish("second");
     await reload(page);
@@ -292,13 +296,13 @@ test.describe("the editor as an app", () => {
     await context.setOffline(true);
     await site.close();
     await reload(page);
-    await pick("Desert");
+    await pick(first.title);
 
     // The small pictures are there, and one that was never picked is said not to be.
     expect(await page.evaluate("[...document.querySelectorAll('[aria-label=\"Pictures\"] img')].every(image => image.naturalWidth === 192)")).toBe(true);
-    await page.getByRole("button", { name: "Los Santos" }).click();
-    await expect(toast(page, "The picture of Los Santos could not be loaded.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Desert", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: second.title, exact: true }).click();
+    await expect(toast(page, `The picture of ${second.title} could not be loaded.`)).toBeVisible();
+    await expect(page.getByRole("button", { name: first.title, exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 
   test("has the look that was chosen before anything of it is painted, with no network too", async ({ page, context }) => {

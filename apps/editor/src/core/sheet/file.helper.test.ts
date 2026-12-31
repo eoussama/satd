@@ -71,6 +71,7 @@ describe("the text of the document on its way out", () => {
     });
 
     it("should copy nothing when the guide could not be loaded, which is said", async () => {
+      vi.spyOn(GUIDE_PART, "get").mockReturnValueOnce(null);
       vi.spyOn(GUIDE_PART, "load").mockResolvedValueOnce([new PartError(EPartFailure.UNREACHED), null]);
       await copyGuide();
 

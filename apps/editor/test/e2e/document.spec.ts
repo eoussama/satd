@@ -176,7 +176,7 @@ test.describe("the document", () => {
   });
 
   test("is renamed when its field is left with a click elsewhere, where the focus stays", async ({ page }) => {
-    const toggle = page.getByRole("button", { name: "Toggle properties panel" });
+    const toggle = page.getByRole("button", { name: "Toggle side panel" });
 
     await startRenaming(page);
     await page.keyboard.type("Fuel gauge");
@@ -258,7 +258,7 @@ test.describe("the document", () => {
   test("lets the shortcuts that do not type run while its name is typed", async ({ page }) => {
     await startRenaming(page);
     await page.keyboard.type("Speedo");
-    await page.keyboard.press("ControlOrMeta+Shift+1");
+    await page.keyboard.press("ControlOrMeta+b");
 
     await expect(page.getByRole("complementary", { name: "Layers" })).toBeHidden();
     await expect(page.getByRole("textbox", { name: "Document name" })).toBeFocused();

@@ -21,6 +21,7 @@ import { keepWithTab } from "../../../core/tabs/keeper.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { isArrow, isKeyboardWorked, isPointerWorked, workKeyboard } from "../../../core/utils/keyboard.ts";
 import { holdMenu, placeMenu } from "../../../core/utils/menu.ts";
+import { isMainPress } from "../../../core/utils/press.ts";
 import { useLayerSearch } from "../../../hooks/layer-search.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
@@ -494,14 +495,14 @@ function LayerList(): JSX.Element {
   /**
    * @description
    * Select the row that is pressed, and remember the press: it becomes a drag if the pointer moves on with the button down.
-   * A press on nothing selects nothing, unless it is on the scroll bar.
+   * A press on nothing selects nothing, unless it is on the scroll bar. One that opens the menu is left to the menu.
    *
    * @param event - The pointer going down
    */
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
     const list = event.currentTarget;
 
-    if (event.button !== 0 || (event.target instanceof Element && event.target.closest(NOT_ROW) !== null)) {
+    if (!isMainPress(event) || (event.target instanceof Element && event.target.closest(NOT_ROW) !== null)) {
       return;
     }
 
@@ -834,6 +835,7 @@ function LayerList(): JSX.Element {
             <div
               ref={ref}
               data-area-start=""
+              tabIndex={-1}
               data-dragging={drag === null ? undefined : ""}
               className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto data-dragging:cursor-grabbing in-data-keyboard:has-[[role=tree]:focus:not([aria-activedescendant])]:[outline:2px_solid_var(--ring)] -outline-offset-2"
               onPointerDown={onPointerDown}
@@ -906,7 +908,7 @@ function LayerList(): JSX.Element {
           {renamed !== undefined && renamed.type !== "scope" && (
             <div
               data-slot="layer-rename"
-              className="absolute inset-x-0 z-10 flex h-7 items-center pr-13.5 text-xs"
+              className="absolute inset-x-0 z-10 flex h-7 items-center pr-14 text-xs"
               style={{ top: rows.indexOf(renamed) * LAYER_ROW_HEIGHT, paddingLeft: getRowIndent(renamed.depth) + LAYER_NAME }}
             >
               <LayerName key={renamed.key} unit={readRowKey(renamed.key)} name={renamed.type === "group" ? renamed.group.name : renamed.textdraw.name} onClose={onRenamed} />

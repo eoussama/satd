@@ -160,7 +160,7 @@ describe("the tokens of the style sheet", () => {
       });
     });
 
-    it("should have the marks, the violet line and the frame of the focus seen on a row that is selected, under the pointer too", () => {
+    it("should have the marks, the blue line and the frame of the focus seen on a row that is selected, under the pointer too", () => {
       expectSeen(look, (measure) => {
         for (const row of ["selected", "accent"]) {
           for (const mark of ["primary", "ring", "destructive", "warning"]) {

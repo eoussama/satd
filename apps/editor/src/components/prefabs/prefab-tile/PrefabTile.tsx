@@ -52,7 +52,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
   };
 
   return (
-    <div data-slot="prefab-item" className="group/item relative flex min-w-0 flex-col rounded-md border border-transparent has-[[data-slot=prefab-tile][aria-pressed=true]]:border-primary has-[[data-slot=prefab-tile][aria-pressed=true]]:bg-accent">
+    <div data-slot="prefab-item" className="group/item relative flex min-w-0 flex-col rounded-lg border border-transparent has-[[data-slot=prefab-tile][aria-pressed=true]]:border-primary has-[[data-slot=prefab-tile][aria-pressed=true]]:bg-accent">
       <button
         ref={selected ? reveal : undefined}
         type="button"
@@ -62,7 +62,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
         aria-label={`${name} ${count}`}
         aria-disabled={!placeable || undefined}
         title={name}
-        className="flex min-w-0 touch-pan-y flex-col gap-1 rounded-md p-1.5 text-left transition-colors focus-frame hover:bg-muted aria-disabled:*:opacity-50 aria-disabled:hover:bg-transparent"
+        className="flex min-w-0 touch-pan-y flex-col gap-1 rounded-lg p-1.5 text-left transition-colors focus-frame hover:bg-muted aria-disabled:*:opacity-50 aria-disabled:hover:bg-transparent"
         onPointerDown={event => placeable && onHold(event.nativeEvent)}
         onClick={() => placeable && onPick()}
       >

@@ -31,7 +31,7 @@ function ScriptPanel(): JSX.Element {
 
   return (
     <>
-      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b px-1.5">
+      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b px-3">
         <ToggleGroup
           aria-label="Server"
           value={[target]}

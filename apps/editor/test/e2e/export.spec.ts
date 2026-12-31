@@ -93,6 +93,30 @@ test.describe("the export to Pawn", () => {
     await expect(page.getByRole("dialog", { name: "Export to Pawn" })).toBeVisible();
   });
 
+  test("copies from the menu within the click alone, though nothing that makes the texts was loaded before the menu opened", async ({ page }) => {
+    await page.addInitScript(`(() => {
+      // The parts of the editor are loaded ahead once it has nothing else to do, which it never has here.
+      window.requestIdleCallback = () => 0;
+
+      // Refuses what is promised, and whatever comes once the event is over, as Safari does when anything else wrote to the clipboard meanwhile.
+      const refuse = async () => { throw new DOMException("Not now.", "NotAllowedError"); };
+      window.copied = "";
+      navigator.clipboard.write = refuse;
+      navigator.clipboard.writeText = async (text) => window.event === undefined ? refuse() : void (window.copied = text);
+    })()`);
+    await page.reload();
+    await setTextDraws(page, [{ name: "Speed", text: "120" }]);
+
+    for (const [item, copied] of [["Copy guide for AI chats", /^# Writing TextDraw screens as text[\s\S]*Speed/], [/^Copy the Pawn code/, /TextDrawCreate/]] as const) {
+      await page.getByRole("banner").getByRole("button", { name: "Export", exact: true }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("menuitem", { name: item }).click();
+      await expect(toast(page, /^Copied the/).last()).toBeVisible();
+      expect(await page.evaluate("window.copied")).toMatch(copied);
+    }
+  });
+
   test("shows the code live as its options change, and keeps them with the project", async ({ page }) => {
     const code = codeField(page, SCRIPT_FIELD);
 

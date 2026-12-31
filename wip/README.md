@@ -10,6 +10,6 @@ Its files are those of the part that is merged last. Every other unfinished part
 
 ## What is left
 
-On master: everything of 0.2.0 but prefabs. That is projects in tabs that can be pinned, guides, the new arrangement with its toolbox, panels and colors, the preview, the game's HUD and SA-MP's chat with five backgrounds, groups, and what was wrong in Firefox and in the engine of Safari.
+On master: everything of 0.2.0. That is projects in tabs that can be pinned, guides, the toolbox at the left and one panel at the right with the properties over the layers, a clear blue in place of the violet, the preview, the game's HUD and SA-MP's chat with five backgrounds, groups, prefabs, and what was wrong in Firefox and in the engine of Safari. Where `design.md` says something else about the arrangement or the colors, master holds.
 
-Being built: prefabs, on the parent called "prefabs", and on "side-panel" one panel at the right with the properties over the layers and only the toolbox at the left, with a light clean-up of the look. The clear blue in place of the violet is in "all-joined" and "side-panel" alike. Where `design.md` says something else about these, this holds. Then a last review of everything, new pictures for the readme and the release. The setup wizard, the first-use tour, the languages and the palettes of colors come in 0.3.0.
+Going on: a last review of everything by three people who built none of it. What they mend is on the parents called "last-review-scripts", "last-review-newcomer" and "last-review-together". Then new pictures for the readme and the release. The setup wizard, the first-use tour, the languages, the palettes of colors and the ready-made pieces come in 0.3.0.

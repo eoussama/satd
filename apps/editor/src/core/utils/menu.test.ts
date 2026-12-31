@@ -107,4 +107,43 @@ describe("a menu", () => {
     expect(change(false, 1500)).toBe(true);
     expect(cancel).toHaveBeenCalledOnce();
   });
+
+  it("should stay after a click that was slow, with the button up where it went down, and go once the pointer went elsewhere with it", () => {
+    const cancel = vi.fn();
+    const change = (isOpen: boolean, timeStamp: number, clientX: number): boolean => {
+      const event = new MouseEvent(isOpen ? "contextmenu" : "mouseup", { clientX, clientY: 40 });
+
+      Object.defineProperty(event, "timeStamp", { value: timeStamp });
+
+      return holdMenu(isOpen, { event, reason: isOpen ? "trigger-press" : "cancel-open", cancel });
+    };
+
+    expect(change(true, 1000, 200)).toBe(true);
+    expect(change(false, 2400, 202)).toBe(false);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(change(true, 5000, 200)).toBe(true);
+    expect(change(false, 6000, 320)).toBe(true);
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it("should be of what a screen reader asks for it, which Chrome tells of with no button, wherever the focus is", () => {
+    const stop = watchMenus();
+    const [canvas, tab] = [document.createElement("div"), document.createElement("div")];
+    const heard: Array<string> = [];
+
+    canvas.tabIndex = 0;
+    canvas.addEventListener("contextmenu", () => heard.push("canvas"));
+    tab.addEventListener("contextmenu", () => heard.push("tab"));
+    document.body.append(canvas, tab);
+    canvas.focus();
+
+    const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: -1 });
+
+    Object.defineProperty(event, "isTrusted", { value: true });
+    tab.dispatchEvent(event);
+    stop();
+
+    expect(heard).toEqual(["tab"]);
+    expect(event.defaultPrevented).toBe(false);
+  });
 });

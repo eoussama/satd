@@ -22,7 +22,7 @@ test.describe("scroll bars that take room", () => {
   test("lie at the edge of the properties, and move nothing in them as they come", async ({ page }) => {
     await openEditor(page);
     await addTextDraw(page, "Text");
-    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.setViewportSize({ width: 1280, height: 1800 });
     await expect.poll(async () => page.evaluate<number>(TAKEN)).toBe(0);
 
     const before = await property(page, "Text").boundingBox();
@@ -34,6 +34,22 @@ test.describe("scroll bars that take room", () => {
     expect(await property(page, "Text").boundingBox()).toEqual(before);
     // The empty room at the edge is 12 pixels wide.
     expect(await page.evaluate<number>(TAKEN)).toBeLessThanOrEqual(12);
+  });
+
+  test("leave the properties where they are as the Tab key goes through the fields beside them", async ({ page }) => {
+    await openEditor(page);
+    await addTextDraw(page, "Text");
+    await page.setViewportSize({ width: 1280, height: 480 });
+    await expect.poll(async () => page.evaluate<number>(TAKEN)).toBeGreaterThan(0);
+
+    const before = (await property(page, "Text").boundingBox())!.x;
+
+    await property(page, "Text").focus();
+
+    for (let stop = 0; stop < 8; stop++) {
+      await page.keyboard.press("Tab");
+      await expect.poll(async () => (await property(page, "Text").boundingBox())!.x, `after ${stop + 1} of them`).toBe(before);
+    }
   });
 
   test("are thin and slate wherever something scrolls", async ({ page }) => {

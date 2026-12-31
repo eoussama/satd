@@ -175,7 +175,7 @@ describe("the keymap", () => {
 
     expect(keymap.findConflicts(keymap.createKeymap(DEFAULTS))).toEqual([]);
     expect(keymap.findConflicts(keymap.createKeymap(DEFAULTS, closing))).toEqual([
-      { shortcut: shortcut("mod+z"), context: "canvas", commands: ["edit.undo", "edit.redo"] },
+      { shortcut: shortcut("mod+z"), context: "canvas", commands: ["edit.redo", "edit.undo"] },
     ]);
     expect(keymap.findReserved(shortcut("mod+w"), keymap.EPlatform.OTHER)?.reason).toBe("Browsers close the tab.");
     expect(keymap.findReserved(shortcut("mod+z"), keymap.EPlatform.OTHER)).toBeNull();

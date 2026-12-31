@@ -7,7 +7,7 @@ import type { ICopyParts, TCopyGroup } from "./copy.helper.ts";
 import { DEFAULT_TEXTDRAW, EMemberKind, EOwnField, isTextSizePlace, toGroupMember, toMembers, withMembers } from "@satd/model";
 
 import { isCopy, readParts } from "./copy.helper.ts";
-import { isSameField, isSameValue, takeField } from "./field.helper.ts";
+import { isSameField, takeField } from "./field.helper.ts";
 import { toTextDrawPart } from "./make.helper.ts";
 import { placeParts, scaleNumbers, tidyNumber } from "./place.helper.ts";
 
@@ -73,8 +73,9 @@ export function isAhead(copy: ICopy, prefab: IPrefab): boolean {
  */
 function followPart(from: ITextDraw, textdraw: ITextDraw, isLaidOut: (field: TPlaceField) => boolean): ITextDraw {
   const own = new Set(textdraw.own);
-  const stays = (field: TPlaceField): boolean => isLaidOut(field) || own.has(field) || isSameValue(from[field], textdraw[field]);
+  const stays = (field: TPlaceField): boolean => isLaidOut(field) || own.has(field);
   const position = stays(EOwnField.POSITION) ? textdraw.position : from.position;
+  // One that is as large as in the prefab is so from where the prefab has it, though it may have stood elsewhere until now.
   const sized = stays(EOwnField.TEXT_SIZE) ? textdraw : from;
   const { group, id, name, part } = textdraw;
   let next: ITextDraw = { ...from, id, name, group, part, ...own.size === 0 ? null : { own: textdraw.own } };

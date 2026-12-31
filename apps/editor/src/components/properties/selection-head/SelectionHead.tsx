@@ -36,7 +36,7 @@ function SelectionHead(props: ITextDrawsProps): JSX.Element {
   const kind = textdraw === undefined ? null : getTextDrawKind(textdraw);
 
   return (
-    <div data-slot="selection-head" className="flex min-w-0 flex-1 items-center pl-1.5">
+    <div data-slot="selection-head" className="flex min-w-0 flex-1 items-center">
       {group !== null && (
         <>
           <GroupIcon copy={group.copy} className="size-3.5 shrink-0" />
@@ -55,7 +55,7 @@ function SelectionHead(props: ITextDrawsProps): JSX.Element {
 
       {group === null && textdraws.length !== 1 && <span className="min-w-0 flex-1 truncate text-sm font-semibold">{`${units.length} selected`}</span>}
 
-      <div className="ml-1 flex shrink-0 gap-1">
+      <div className="ml-1 flex shrink-0 gap-1.5">
         <CommandButton command={ECommand.DUPLICATE} small align={ESide.RIGHT}>
           <CopyPlus />
         </CommandButton>

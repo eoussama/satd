@@ -99,7 +99,7 @@ function ZoomControl(): JSX.Element {
               spellCheck={false}
               autoComplete="off"
               value={draft ?? zoom}
-              className="relative h-6 w-12 rounded-r-none border-transparent bg-transparent pr-0.5 pl-1 text-right text-xs tabular-nums hover:bg-muted focus:bg-stage focus-visible:z-10"
+              className="relative h-6 w-12 rounded-r-none border-transparent bg-transparent pr-0.5 pl-1 text-right text-xs leading-6 tabular-nums hover:border-transparent hover:bg-muted focus:bg-stage focus-visible:z-10"
               onChange={(event: ChangeEvent<HTMLInputElement>) => edit(event.target.value)}
               onFocus={onFocus}
               onKeyDown={onKeyDown}
