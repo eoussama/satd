@@ -13,6 +13,7 @@ import { usePaletteStore } from "../../state/palette.state.ts";
  * and every move of a gesture. Whatever changes a document elsewhere, as one of a tab that is not on, does it with `settleAside`.
  *
  * - What follows a color of a palette the document does not have brings that along: the one of the browser, or the one it came with.
+ *   One the document had was taken out of it, and is not brought back: what followed it is free.
  * - A palette the browser has as well goes with the last thing in the document that follows it. One that is only in this project has no other home, and stays,
  *   and so does one nothing followed before either.
  */
@@ -43,9 +44,13 @@ export function markWritten(document: IDocument): void {
  * @returns The document after with that, which is the very one it was where there is nothing to bring together
  */
 export function settlePalettes(before: IDocument, after: IDocument, given: ReadonlyArray<IPalette> = []): IDocument {
-  const isSame = before === after || (before.textdraws === after.textdraws && before.palettes === after.palettes);
+  if (before === after || (before.textdraws === after.textdraws && before.palettes === after.palettes)) {
+    return after;
+  }
 
-  return isSame ? after : settleColors(before, bringPalettes(after, [...usePaletteStore.getState().palettes, ...given]));
+  const had = new Set(before.palettes.map(({ id }) => id));
+
+  return settleColors(before, bringPalettes(after, [...usePaletteStore.getState().palettes, ...given].filter(({ id }) => !had.has(id))));
 }
 
 /**
