@@ -143,7 +143,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
       <ColorTracks color={color} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} onPipette={toGoal === undefined ? undefined : () => onTake?.(toGoal)} />
 
       {following !== undefined && palettes.length > 0 && (
-        <div data-slot="palettes" className="-mx-2 flex max-h-42 shrink-0 flex-col gap-2 overflow-x-hidden overflow-y-auto px-2 *:w-58">
+        <div data-slot="palettes" className="-mx-2 flex max-h-42 shrink-0 flex-col gap-2 overflow-x-hidden overflow-y-auto ps-2 *:w-full *:max-w-58">
           {palettes.map(({ palette: other }) => (
             <PaletteSwatches
               key={other.id}
