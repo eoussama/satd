@@ -262,8 +262,8 @@ export function openGrid(): void {
   window.addEventListener("focusin", onFocusIn, true);
   window.addEventListener("keydown", onKeyDown, true);
 
-  // Anything else that changes the document ends the gesture by itself, as undo does, which takes the grid with it.
-  const unsubscribe = useDocumentStore.subscribe(({ history: { gesture: now } }) => now !== gesture && end(false));
+  // Anything else that changes the document ends the gesture by itself, as undo does, which takes the grid with it. Redo brings that back, so its numbers count as used.
+  const unsubscribe = useDocumentStore.subscribe(({ history: { gesture: now } }) => now !== gesture && end(countCells(useRepeatStore.getState().shown) > 1));
 
   stop = () => {
     unsubscribe();

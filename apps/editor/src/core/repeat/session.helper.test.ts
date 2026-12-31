@@ -224,6 +224,13 @@ describe("the grid while its numbers are asked for", () => {
     useDocumentStore.getState().undo();
     expect(readStep()).toEqual([false, 2, "Rename"]);
     expect(names()).toHaveLength(6);
+
+    // It is a step that can be done again, and the next one starts with its numbers.
+    openGrid();
+    askGrid({ columns: 5 });
+    useDocumentStore.getState().undo();
+    openGrid();
+    expect(useRepeatStore.getState().asked.columns).toBe(5);
   });
 
   it("should not begin while something is being changed little by little, nor twice, nor with nothing that shows", () => {
