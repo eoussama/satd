@@ -425,12 +425,25 @@ describe("closing a tab", () => {
       await closeTab("one");
       await closeTab("two");
       (fake.databases.get("satd")?.get("projects") as Map<string, unknown>).delete("two");
+      // The window that deleted it said so.
+      useProjectStore.getState().forget("two");
 
       expect(await reopenTab()).toBe(false);
       expect(toasts.at(-1)?.description).toBe("two could not be opened. This browser no longer keeps it.");
 
       expect(await reopenTab()).toBe(true);
       expect(readOnTab()).toBe("one");
+    });
+
+    it("should have back what the browser cleared before anyone looked, and have it kept again", async () => {
+      addToTab("b");
+      await closeTab();
+      fake.clear();
+
+      expect(await reopenTab()).toBe(true);
+      expect(readOnTab()).toBe("one");
+      expect(readTabIds()).toEqual(["a", "b"]);
+      expect(readKeptCount(fake, "one")).toBe(2);
     });
 
     it("should have back what the browser could not keep and the user closed without, while this window has it", async () => {
