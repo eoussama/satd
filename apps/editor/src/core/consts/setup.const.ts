@@ -36,4 +36,4 @@ export const GAME_TAKEN = "SATD draws with your game now";
  * @description
  * What a tile of the setup looks like that something is picked by: a picture with a frame, which is that of what is selected on the one that is on
  */
-export const SETUP_TILE = "flex cursor-pointer flex-col overflow-hidden rounded-lg border hover:border-muted-foreground focus-frame data-pressed:border-primary data-pressed:ring-1 data-pressed:ring-primary";
+export const SETUP_TILE = "relative flex cursor-pointer flex-col overflow-hidden rounded-md border text-xs text-muted-foreground hover:border-muted-foreground focus-frame data-pressed:border-primary data-pressed:text-foreground data-pressed:ring-1 data-pressed:ring-primary";

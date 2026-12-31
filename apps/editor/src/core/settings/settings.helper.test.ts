@@ -5,12 +5,14 @@ import { createDocument, EScope } from "@satd/model";
 import { EPawnTarget } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { HALF_DEFAULT_SHARE, PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
 import { SCENES } from "../consts/scene.const.ts";
 import { DEFAULT_SCREEN, SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { DEFAULT_CANVAS_SETTINGS, DEFAULT_EDITOR_SETTINGS, DEFAULT_SETTINGS, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { DEFAULT_VIEW_OPTIONS, GRID_SIZE_MAX, GRID_SIZE_MIN } from "../consts/view.const.ts";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { EHalf } from "../enums/half.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
@@ -72,7 +74,7 @@ const KEPT = {
     theme: "light",
     screen: { width: 1024, height: 768 },
     server: "samp",
-    scene: SCENE,
+    background: { kind: EBackground.PICTURE, color: 0x3F6B4FFF, ...SCENE === null ? {} : { scene: SCENE } },
     scope: 1,
     showIgnored: true,
     sheetTab: "pawn",
@@ -331,7 +333,7 @@ describe("the settings", () => {
         theme: DEFAULT_EDITOR_SETTINGS.theme,
         screen: DEFAULT_SCREEN,
         server: EPawnTarget.OPEN_MP,
-        scene: null,
+        background: DEFAULT_BACKGROUND,
         scope: DEFAULT_EDITOR_SETTINGS.scope,
         showIgnored: DEFAULT_EDITOR_SETTINGS.showIgnored,
         sheetTab: DEFAULT_EDITOR_SETTINGS.sheetTab,
@@ -345,16 +347,24 @@ describe("the settings", () => {
 
     it("should start new projects for open.mp and over black for settings kept before that could be chosen, and where they say something else than can be", () => {
       const read = (editor: object): unknown => {
-        const { scene, server } = readSettings({ version: 1, editor }).editor;
+        const { background, server } = readSettings({ version: 1, editor }).editor;
 
-        return [server, scene];
+        return [server, background];
       };
 
-      expect(read({ scope: 1 })).toEqual([EPawnTarget.OPEN_MP, null]);
-      expect(read({ server: "samp", scene: SCENE })).toEqual([EPawnTarget.SAMP, SCENE]);
-      expect(read({ server: "mta", scene: "vice-city" })).toEqual([EPawnTarget.OPEN_MP, null]);
-      expect(read({ server: 1, scene: { name: SCENE } })).toEqual([EPawnTarget.OPEN_MP, null]);
-      expect(read({ server: null, scene: "" })).toEqual([EPawnTarget.OPEN_MP, null]);
+      expect(read({ scope: 1 })).toEqual([EPawnTarget.OPEN_MP, DEFAULT_BACKGROUND]);
+      expect(read({ server: "samp", background: { kind: "checkerboard", color: 0x3F6B4FFF } })).toEqual([EPawnTarget.SAMP, { kind: "checkerboard", color: 0x3F6B4FFF }]);
+      expect(read({ server: "mta", background: { kind: "video", color: 0x3F6B4FFF } })).toEqual([EPawnTarget.OPEN_MP, DEFAULT_BACKGROUND]);
+      expect(read({ server: 1, background: "white" })).toEqual([EPawnTarget.OPEN_MP, DEFAULT_BACKGROUND]);
+      expect(read({ server: null, background: { kind: "color", color: "red" } })).toEqual([EPawnTarget.OPEN_MP, DEFAULT_BACKGROUND]);
+    });
+
+    it("should start new projects over the picture that is said where there is one, over the user's own where none is named, and over black for one this version does not have", () => {
+      const read = (scene?: string): unknown => readSettings({ version: 1, editor: { background: { kind: "picture", color: 0x3F6B4FFF, scene } } }).editor.background;
+
+      SCENES.forEach(({ name }) => expect(read(name)).toEqual({ kind: "picture", color: 0x3F6B4FFF, scene: name }));
+      expect(read()).toEqual({ kind: "picture", color: 0x3F6B4FFF });
+      expect(read("vice-city")).toEqual({ kind: "black", color: 0x3F6B4FFF });
     });
 
     it("should leave out what the game ignores for settings kept before that could be chosen", () => {

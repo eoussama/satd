@@ -66,8 +66,8 @@ function findMissing(ids: ReadonlyArray<string>): ReadonlyArray<string> {
  * @returns The place of each value
  */
 function listPaths(value: unknown, path: string = ""): ReadonlyArray<string> {
-  // The size of a screen is one value to whoever sets it.
-  return isObject(value) && !("width" in value && "height" in value)
+  // The size of a screen is one value to whoever sets it, and so is what lies behind it.
+  return isObject(value) && !("width" in value && "height" in value) && !("kind" in value)
     ? Object.entries(value).flatMap(([key, part]) => listPaths(part, path === "" ? key : `${path}.${key}`))
     : [path];
 }
@@ -116,10 +116,7 @@ describe("everything the editor does and sets, in the command menu", () => {
     const { version: _version, shortcuts: _shortcuts, panels, halves: _halves, ...rest } = DEFAULT_SETTINGS;
     const widths = Object.keys(panels).map(panel => `setting:panels.${panel}.width`);
 
-    // A version of the editor without the pictures of San Andreas has nothing to choose for behind a new project.
-    const paths = listPaths(rest).filter(path => path !== "editor.scene" || SCENES.length > 0);
-
-    expect(findMissing([...paths.map(path => `setting:${path}`), ...widths, "setting:halves.share"]), "add these to core/command-menu/setting.helper.ts").toEqual([]);
+    expect(findMissing([...listPaths(rest).map(path => `setting:${path}`), ...widths, "setting:halves.share", "setting:editor.background-color", "settings:new-picture"]), "add these to core/command-menu/setting.helper.ts").toEqual([]);
     expect(findMissing([...Object.values(EPanel), ...Object.values(EHalf)].map(panel => `command:view.toggle-${panel}`))).toEqual([]);
   });
 
