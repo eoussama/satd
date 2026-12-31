@@ -41,12 +41,14 @@ function ColorLens(): JSX.Element {
         </div>
 
         <div className="border-t px-2 py-1.5">
-          <div className="flex items-center gap-1.5 font-medium tabular-nums">
-            <span className="size-3.5 shrink-0 overflow-hidden rounded-sm border border-input bg-checker">
+          <div className="flex gap-1.5 leading-4 font-medium tabular-nums">
+            <span className="mt-px size-3.5 shrink-0 overflow-hidden rounded-sm border border-input bg-checker data-named:rounded-full">
               <span ref={swatchRef} className="block size-full" />
             </span>
-            <span ref={nameRef} className="min-w-0 truncate empty:hidden" />
-            <span ref={valueRef} className="shrink-0" />
+            <span className="flex min-w-0 flex-1 flex-wrap gap-x-1.5">
+              <span ref={nameRef} className="max-w-full truncate empty:hidden" />
+              <span ref={valueRef} />
+            </span>
           </div>
 
           <p ref={titleRef} className="line-clamp-2 leading-4 wrap-anywhere text-muted-foreground" />

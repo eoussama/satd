@@ -272,7 +272,7 @@ export function followSample(parts: ILensParts): () => void {
 
       swatch.style.backgroundColor = sample.taken === null ? "transparent" : `#${formatHexColor(sample.taken.color).slice(2)}`;
       name.textContent = nameColor(sample);
-      swatch.parentElement?.classList.toggle("rounded-full", name.textContent !== "");
+      swatch.parentElement?.toggleAttribute("data-named", name.textContent !== "");
       value.textContent = sample.taken === null ? sample.isKept ? "Not readable" : "No color" : writeColor(sample);
       title.textContent = SAMPLE_WORDS[sample.kind].title(sample.name);
       say(sample);
