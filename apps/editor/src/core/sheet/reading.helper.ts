@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { ISheet, ISheetChange, ISheetDeclaration, ISheetOutline, ISheetPalette, ISheetRange, ISheetRule, TSheetProblemCode, TSheetProperty } from "@satd/dsl";
-import type { ITextDraw, TColor, TColorField } from "@satd/model";
+import type { ITextDraw, TColor, TNamedColors } from "@satd/model";
 
 import type { ISheetCluster, ISheetFault, ISheetFragment, ISheetHeld, ISheetPart, ISheetPatch, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
 
@@ -231,8 +231,10 @@ function toPlaces(sheet: ISheet): Array<ISheetPlace> {
 function isUnread(declaration: ISheetDeclaration): boolean {
   const { property, values } = declaration;
   const isOfPiece = property !== null && property.startsWith(ESheetProperty.PIECE);
+  // A color of a palette can have an alpha of its own behind it, which is none of what the settings are named and set to.
+  const pairs = values.length - values.filter(({ named }) => named?.alpha !== undefined).length;
 
-  return isOfPiece && (values.some(({ value }) => value === null) || values.length < SHEET_PROPERTY_SPECS[property].count || (property === ESheetProperty.PIECE_SETTINGS && values.length % 2 === 1));
+  return isOfPiece && (values.some(({ value }) => value === null) || values.length < SHEET_PROPERTY_SPECS[property].count || (property === ESheetProperty.PIECE_SETTINGS && pairs % 2 === 1));
 }
 
 /**
@@ -596,19 +598,35 @@ function writeKinds(reading: Pick<ISheetReading, "palettes" | "variables">): str
 
 /**
  * @description
- * Give a TextDraw the colors that what it follows has by now
+ * Give something the colors that what these follow has by now
  *
- * @param textdraw - The TextDraw, as a text says it
+ * @param colored - What holds its colors, each under its name, as a TextDraw does, and as a text says it
+ * @param named - What they follow
  * @param colors - The colors of each palette by their names, by the id of the palette
- * @returns The TextDraw, which is the very one it was where it follows none that is another
+ * @returns What holds them, which is the very same where they follow none that is another
  */
-function paint(textdraw: ITextDraw, colors: ReadonlyMap<TNullable<string>, ReadonlyMap<string, TNullable<TColor>>>): ITextDraw {
-  return Object.entries(textdraw.named ?? {}).reduce((painted, [field, { alpha, color, palette }]) => {
-    const now = colors.get(palette)?.get(color);
-    const number = isNil(now) || alpha === undefined ? now : withAlpha(now, alpha);
+function paint<T extends object>(colored: T, named: TNamedColors<string> | undefined, colors: ReadonlyMap<TNullable<string>, ReadonlyMap<string, TNullable<TColor>>>): T {
+  return Object.entries(named ?? {}).reduce((painted, [field, followed]) => {
+    const now = colors.get(followed?.palette ?? null)?.get(followed?.color ?? "");
+    const number = isNil(now) || followed?.alpha === undefined ? now : withAlpha(now, followed.alpha);
 
-    return isNil(number) || painted[field as TColorField] === number ? painted : { ...painted, [field]: number };
-  }, textdraw);
+    return isNil(number) || Reflect.get(painted, field) === number ? painted : { ...painted, [field]: number };
+  }, colored);
+}
+
+/**
+ * @description
+ * Give a group the colors that what is set on it follows has by now, where it is something ready-made
+ *
+ * @param group - The group, as a text says it
+ * @param colors - The colors of each palette by their names, by the id of the palette
+ * @returns The group, which is the very one it was where none of them is another
+ */
+function paintGroup(group: ISheetCluster, colors: ReadonlyMap<TNullable<string>, ReadonlyMap<string, TNullable<TColor>>>): ISheetCluster {
+  const { piece } = group;
+  const values = piece === undefined ? undefined : paint(piece.values, piece.named, colors);
+
+  return piece === undefined || values === undefined || values === piece.values ? group : { ...group, piece: { ...piece, values } };
 }
 
 /**
@@ -663,9 +681,9 @@ function repaint(reading: ISheetReading, source: string, change: ISheetChange): 
     ...next,
     source,
     title: title === null ? null : move(title),
-    textdraws: textdraws.map(textdraw => paint(textdraw, colors)),
+    textdraws: textdraws.map(textdraw => paint(textdraw, textdraw.named, colors)),
     rules: by === 0 ? rules : rules.map(rule => shiftBlock(rule, measure(rule.start))),
-    groups: by === 0 ? groups : groups.map(group => ({ ...shiftBlock(group, measure(group.start)), declarations: group.declarations.map(move) })),
+    groups: (by === 0 ? groups : groups.map(group => ({ ...shiftBlock(group, measure(group.start)), declarations: group.declarations.map(move) }))).map(group => paintGroup(group, colors)),
     statements: moved,
     faults: [
       ...reading.faults.filter(({ start }) => statements.every(statement => start < statement.start || start >= statement.end)).map(move),

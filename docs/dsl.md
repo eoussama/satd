@@ -553,6 +553,7 @@ Each rule says with `part` which part it is, and with `own` what of it was chang
 - This package reads and writes these lines, and lays nothing out. What a sheet says of a group and what its rules say are each read as they are written, whether or not they go together. The editor brings them together once either is changed.
 - A setting that the kind does not have is read and says nothing. One that nothing has is reported, and so is a value the setting does not take. Neither sets anything.
 - The text of a setting is written as a text, a color as a color, and one of a few words as a text, such as `"direction" "up"`. The word alone is read too.
+- A color can be one of a [palette](#palettes), and follows it, as anywhere else: `"color" $gold "corner" 6`, or `"color" $gold 128 "corner" 6` with an alpha of its own. The parts that have the color say so by themselves.
 - A group that says it is a copy of a prefab is that, whatever else it says.
 - A group that says what it is and has no part in it is a plain group of the document.
 
@@ -875,6 +876,7 @@ What is grouped, taken apart or put into another group on the canvas is written 
 - A group goes into another one as it is written. Its origin and what it shares go on to work, and are not rewritten.
 - A rule that leaves a group, or whose group is taken apart, says from then on what the group gave it: its place counted from what is around it now, and a line for each thing the group shared. Those lines are listed as `adjusted`.
 - A named value, and `@name`, stand outside every block. One that stands among the rules that are grouped goes above the group.
+- Of what is ready-made only the settings that are others are written, each where it stands, and one that was not there behind the last. The line is written whole only where something in it cannot be read.
 - A rule that shares its line with something else gets a line of its own as it is grouped.
 
 `title` and `debt` of the [sheet below](#shown-on-a-sheet), grouped as `Texts`:
@@ -902,7 +904,7 @@ The palettes are given as they are to be, those there are under the ids the text
 1. A value or a name that changed is replaced where it stands. A color that is new is a line behind the one before it, and one that is gone goes with its line and the comment behind it. Colors in another order trade lines.
 2. A palette that is new is written behind the one before it, or else under `@name`, or above everything where the document has no name there. One that is gone goes with its block.
 3. A named value of the text moves into a palette, as it is written and with the comment behind it, when a color that is new there has its name and its value and everything that is written with it follows that color. Otherwise it stays, and the color is written with the word of its palette. So a line of the user's own never begins to follow something by itself.
-4. What is written with a name that would mean something else then, or nothing, is written otherwise: `$gold` as `$amber` once it is called so, as `$Shop.gold` once another has a gold too, and as `#F2C14EFF` once it is gone. That goes for what a group shares as well. A color of a palette that takes its value from such a name goes by the new one, and is written as its value where the name comes to another color or stands under it.
+4. What is written with a name that would mean something else then, or nothing, is written otherwise: `$gold` as `$amber` once it is called so, as `$Shop.gold` once another has a gold too, and as `#F2C14EFF` once it is gone. That goes for what a group shares as well, and for what is [ready-made](#what-comes-ready-made). A color of a palette that takes its value from such a name goes by the new one, and is written as its value where the name comes to another color or stands under it.
 5. Then the rules are looked at, as for any edit. One that says already what it is to say is left as it is.
 
 The palettes that stay keep their places in the text, whatever order they are given in. In the [sheet with a palette](#palettes) above, gold is called amber, and given another value:
@@ -1008,7 +1010,7 @@ close {
 
 The smaller pieces these are made of are exported too: the helpers that write a value, a name or a text, and the ones that read the statements of a sheet.
 
-`writeSheetCopies` has the groups of a text say which prefab each is a copy of, and what each is that is ready-made, as those of a document do. Which part a rule is, and what of it is its own, are fields of a TextDraw, and `editSheet` sets them as it sets any other.
+`writeSheetCopies` has the groups of a text say which prefab each is a copy of, and what each is that is ready-made, as those of a document do. What the colors of that follow goes by the ids the text gives, as `nameSheetPalettes` has them. Which part a rule is, and what of it is its own, are fields of a TextDraw, and `editSheet` sets them as it sets any other.
 
 `writeSheetPalettes` brings the palettes of a text, and what goes by their names, to those of a document. Where a name was typed over by hand, `renameSheetColors` has what was written with the old one follow it. `insertSheetPalette` puts one more palette into a text, and `listSheetColors` lists the colors of one that stands in it.
 

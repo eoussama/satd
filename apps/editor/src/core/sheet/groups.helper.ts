@@ -1,10 +1,12 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IGroup, IPiece, ITextDraw, TNamedColors, TPieceSetting } from "@satd/model";
+import type { IDocument, IGroup, IPiece, ITextDraw } from "@satd/model";
 
 import type { ISheetCluster, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
+import type { ISheetLink } from "./palettes.helper.ts";
 
 import { isSameSheetCopy, toDerivedId } from "@satd/dsl";
 import { listGroupsAround, listGroupTextDraws } from "@satd/model";
+import { createLink, matchPalettes } from "./palettes.helper.ts";
 
 
 
@@ -55,8 +57,7 @@ export function deriveGroupIds(clusters: ReadonlyArray<ISheetCluster>, rules: Re
 
 /**
  * @description
- * Have what a text says is ready-made keep what the text does not say of it: which of its colors follow one of a palette, for as long as each is the color it was,
- * and all it was where a line of it cannot be read
+ * Have what a text says is ready-made be all it was where a line of it cannot be read, and the very thing it was where nothing of it is another
  *
  * @param said - What the text says
  * @param isUnread - Whether something of that cannot be read
@@ -64,17 +65,7 @@ export function deriveGroupIds(clusters: ReadonlyArray<ISheetCluster>, rules: Re
  * @returns What it is
  */
 function holdPiece(said: IPiece | undefined, isUnread: boolean, before: IPiece | undefined): IPiece | undefined {
-  if (before === undefined || said === undefined || isUnread) {
-    return isUnread ? before ?? said : said;
-  }
-
-  if (isSameSheetCopy({ piece: said }, { piece: before })) {
-    return before;
-  }
-
-  const named = Object.entries(before.named ?? {}).filter(([key]) => said.values[key as TPieceSetting] === before.values[key as TPieceSetting]);
-
-  return named.length === 0 ? said : { ...said, named: Object.fromEntries(named) as TNamedColors<string> };
+  return before !== undefined && (isUnread || (said !== undefined && isSameSheetCopy({ piece: said }, { piece: before }))) ? before : said;
 }
 
 /**
@@ -82,10 +73,11 @@ function holdPiece(said: IPiece | undefined, isUnread: boolean, before: IPiece |
  * Take the groups of the text that are groups of the document
  *
  * @param reading - What the text says
- * @param before - The groups there were, for what the text does not say of them. There were none unless given.
+ * @param before - The groups there were, for one of which a line cannot be read. There were none unless given.
+ * @param link - What brings the colors that follow one of a palette to the ids of the document. They have those of the text unless given.
  * @returns The groups, in the order of the text
  */
-export function toGroups(reading: Pick<ISheetReading, "groups">, before: ReadonlyArray<IGroup> = []): Array<IGroup> {
+export function toGroups(reading: Pick<ISheetReading, "groups">, before: ReadonlyArray<IGroup> = [], link: TNullable<Pick<ISheetLink, "toDocument">> = null): Array<IGroup> {
   const known = new Map(before.flatMap(({ id, piece }) => piece === undefined ? [] : [[id, piece] as const]));
 
   return reading.groups.flatMap(({ copy, id, isUnread = false, name, parent, part, piece }) => {
@@ -93,7 +85,7 @@ export function toGroups(reading: Pick<ISheetReading, "groups">, before: Readonl
       return [];
     }
 
-    const held = holdPiece(piece, isUnread, known.get(id));
+    const held = holdPiece(piece === undefined || link === null ? piece : link.toDocument(piece), isUnread, known.get(id));
 
     return [{
       id,
@@ -183,7 +175,7 @@ export function pairGroups(before: Pick<IDocument, "groups" | "textdraws">, afte
  * @returns The document with the groups of the text, or null when it has groups, the text has none, or the two do not go together
  */
 export function adoptGroups(document: IDocument, reading: ISheetReading): TNullable<IDocument> {
-  const groups = toGroups(reading);
+  const groups = toGroups(reading, [], createLink(reading.palettes, matchPalettes(reading.palettes, document.palettes)));
   const isFor = reading.textdraws.length === document.textdraws.length && reading.textdraws.every(({ id }, index) => id === document.textdraws[index]?.id);
 
   if (document.groups.length > 0 || groups.length === 0 || !isFor) {

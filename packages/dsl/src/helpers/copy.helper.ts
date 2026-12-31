@@ -1,11 +1,11 @@
 import type { TNullable } from "@eoussama/core";
-import type { ICopy, IDocument, IGroup, TOwnField } from "@satd/model";
+import type { ICopy, IDocument, IGroup, INamedColor, TNamedColors, TOwnField } from "@satd/model";
 
 import type { TSheetProperty } from "../enums/index.ts";
-import type { ISheetChange, ISheetGroup, ISheetOutline, TSheetScalar } from "../types/index.ts";
+import type { ISheetChange, ISheetGroup, ISheetOutline, TSheetNamer, TSheetScalar } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { EOwnField, toFloat32 } from "@satd/model";
+import { EOwnField, isSameNamed, toFloat32 } from "@satd/model";
 
 import { DEFAULT_SHEET_FIELDS, FIELD_PROPERTIES, PREVIEW_FIELD_PROPERTIES, SHEET_PROPERTIES } from "../consts/index.ts";
 import { ESheetProperty } from "../enums/index.ts";
@@ -13,8 +13,9 @@ import { insertSheetLead, removeSheetDeclaration } from "./block.helper.ts";
 import { formatSheetValue } from "./format.helper.ts";
 import { findLineEnd, getIndentUnit, getLineEnding, isBlank, skipLineEnding } from "./line.helper.ts";
 import { findNearestName } from "./name.helper.ts";
+import { createOutlineNamer, formatSheetNamed } from "./palette.helper.ts";
 import { formatSheetParts, parseSheetParts } from "./parts.helper.ts";
-import { formatSheetSettings, getSheetPieceFields, readSheetPiece } from "./piece.helper.ts";
+import { formatSheetSettings, getSheetPieceFields, readSheetPiece, writeSheetSettings } from "./piece.helper.ts";
 
 
 
@@ -126,18 +127,35 @@ function getGroupFields(group: Pick<IGroup, "copy" | "part" | "piece">): Readonl
 
 /**
  * @description
+ * Write the colors of something ready-made that follow one of a palette
+ *
+ * @param group - Its group, or any other
+ * @param namer - What writes the colors of the palettes
+ * @returns How each is written, by the name of its setting
+ */
+function writeFollowed(group: Pick<IGroup, "piece">, namer: TSheetNamer): ReadonlyMap<string, string> {
+  return new Map(Object.entries(group.piece?.named ?? {}).flatMap(([key, named]) => {
+    const written = named === undefined ? null : formatSheetNamed(namer, named);
+
+    return written === null ? [] : [[key, written] as const];
+  }));
+}
+
+/**
+ * @description
  * Print what a group says of itself as a copy of a prefab, as a part of one or as something ready-made
  *
  * @param group - The group
+ * @param namer - What writes the colors of the palettes. Each is written as the number it is unless given.
  * @returns Its declarations, none for a group that is neither
  */
-export function printSheetCopy(group: Pick<IGroup, "copy" | "part" | "piece">): Array<string> {
+export function printSheetCopy(group: Pick<IGroup, "copy" | "part" | "piece">, namer: TSheetNamer = () => null): Array<string> {
   const fields = getGroupFields(group);
 
   return GROUP_PROPERTIES.flatMap(({ kind, name }) => {
     const values = fields.get(name);
 
-    return values === undefined ? [] : [`${name}: ${name === ESheetProperty.PIECE_SETTINGS ? formatSheetSettings(values) : values.map(value => formatSheetValue(kind, value)).join(" ")};`];
+    return values === undefined ? [] : [`${name}: ${name === ESheetProperty.PIECE_SETTINGS ? formatSheetSettings(values, writeFollowed(group, namer)) : values.map(value => formatSheetValue(kind, value)).join(" ")};`];
   });
 }
 
@@ -146,9 +164,10 @@ export function printSheetCopy(group: Pick<IGroup, "copy" | "part" | "piece">): 
  * Take what a group writes of itself as a copy of a prefab, as a part of one or as something ready-made
  *
  * @param read - Finds the value of a property the group writes
+ * @param followed - What the colors follow that something ready-made is set to, by the names of the settings. None does unless given.
  * @returns What the group of the document says of that, nothing for a group that is neither, as one is that does not say of which prefab it is
  */
-export function readSheetCopy(read: (property: TSheetProperty, component?: number) => TNullable<TSheetScalar>): Pick<IGroup, "copy" | "part" | "piece"> {
+export function readSheetCopy(read: (property: TSheetProperty, component?: number) => TNullable<TSheetScalar>, followed: ReadonlyMap<string, INamedColor> = new Map()): Pick<IGroup, "copy" | "part" | "piece"> {
   const [name, prefab, part] = [read(ESheetProperty.PREFAB, 0), read(ESheetProperty.PREFAB, 1), read(ESheetProperty.PART)];
   const number = (property: TSheetProperty, component: number = 0): number => Number(read(property, component) ?? DEFAULT_SHEET_FIELDS[property][component] ?? 0);
 
@@ -165,7 +184,7 @@ export function readSheetCopy(read: (property: TSheetProperty, component?: numbe
       };
 
   // One group says one of the two. What is ready-made follows nothing.
-  const piece = copy === null ? readSheetPiece(read) : null;
+  const piece = copy === null ? readSheetPiece(read, followed) : null;
 
   return { ...copy === null ? null : { copy }, ...piece === null ? null : { piece }, ...isNil(part) ? null : { part: String(part) } };
 }
@@ -176,10 +195,16 @@ export function readSheetCopy(read: (property: TSheetProperty, component?: numbe
  *
  * @param first - A group
  * @param second - Another one
- * @returns True if they are written alike, false otherwise
+ * @returns True if they are written alike, and what the colors of the one follow those of the other do as well, false otherwise
  */
 export function isSameSheetCopy(first: Pick<IGroup, "copy" | "part" | "piece">, second: Pick<IGroup, "copy" | "part" | "piece">): boolean {
-  return (first.copy === second.copy && first.part === second.part && first.piece === second.piece) || printSheetCopy(first).join() === printSheetCopy(second).join();
+  if (first.copy === second.copy && first.part === second.part && first.piece === second.piece) {
+    return true;
+  }
+
+  const [links, others] = [first.piece?.named ?? {}, second.piece?.named ?? {}] as [TNamedColors<string>, TNamedColors<string>];
+
+  return Object.keys({ ...links, ...others }).every(key => isSameNamed(links[key], others[key])) && printSheetCopy(first).join() === printSheetCopy(second).join();
 }
 
 /**
@@ -189,11 +214,12 @@ export function isSameSheetCopy(first: Pick<IGroup, "copy" | "part" | "piece">, 
  * @param source - The text of the sheet
  * @param group - The group
  * @param wanted - What it is to say
+ * @param namer - What writes the colors of the palettes
  * @param unit - What the sheet indents by
  * @returns What to replace
  */
-function writeGroupCopy(source: string, group: ISheetGroup, wanted: Pick<IGroup, "copy" | "part" | "piece">, unit: string): Array<ISheetChange> {
-  const lines = new Map(printSheetCopy(wanted).map(line => [line.slice(0, line.indexOf(":")), line]));
+function writeGroupCopy(source: string, group: ISheetGroup, wanted: Pick<IGroup, "copy" | "part" | "piece">, namer: TSheetNamer, unit: string): Array<ISheetChange> {
+  const lines = new Map(printSheetCopy(wanted, namer).map(line => [line.slice(0, line.indexOf(":")), line]));
   const written = group.declarations.filter(({ property }) => GROUP_PROPERTIES.some(({ name }) => name === property));
   const ending = getLineEnding(source);
   const changes: Array<ISheetChange> = [];
@@ -201,9 +227,13 @@ function writeGroupCopy(source: string, group: ISheetGroup, wanted: Pick<IGroup,
 
   for (const declaration of written) {
     const line = lines.get(declaration.property ?? "");
+    const settings = declaration.property === ESheetProperty.PIECE_SETTINGS && wanted.piece !== undefined ? writeSheetSettings(source, declaration, wanted.piece, writeFollowed(wanted, namer)) : null;
 
     if (line === undefined || kept.get(declaration.property) !== declaration) {
       changes.push(removeSheetDeclaration(source, declaration));
+    }
+    else if (settings !== null) {
+      changes.push(...settings);
     }
     else if (source.slice(declaration.start, declaration.end) !== line) {
       changes.push({ start: declaration.start, end: declaration.end, text: line });
@@ -242,16 +272,17 @@ function writeGroupCopy(source: string, group: ISheetGroup, wanted: Pick<IGroup,
  *
  * @param source - The text of the sheet
  * @param outline - The outline of the sheet
- * @param document - The document whose groups they are, by their ids
+ * @param document - The document whose groups they are, by their ids. What the colors of something ready-made follow goes by the ids the names in the text give.
  * @param unit - What the sheet indents by, which is looked up unless given
  * @returns What to replace, in the order of the text
  */
-export function writeSheetCopies(source: string, outline: Pick<ISheetOutline, "groups">, document: Pick<IDocument, "groups">, unit: string = getIndentUnit(source)): Array<ISheetChange> {
+export function writeSheetCopies(source: string, outline: Pick<ISheetOutline, "definitions" | "groups" | "palettes">, document: Pick<IDocument, "groups">, unit: string = getIndentUnit(source)): Array<ISheetChange> {
   const groups = new Map(document.groups.map(group => [group.id, group]));
+  const namer = createOutlineNamer(outline);
 
   return outline.groups.flatMap((group) => {
     const wanted = groups.get(group.id ?? "");
 
-    return isDefined(wanted) && !isSameSheetCopy(group, wanted) ? writeGroupCopy(source, group, wanted, unit) : [];
+    return isDefined(wanted) && !isSameSheetCopy(group, wanted) ? writeGroupCopy(source, group, wanted, namer, unit) : [];
   }).toSorted((first, second) => first.start - second.start);
 }
