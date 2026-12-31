@@ -11,6 +11,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
 import { nest } from "../../test/groups.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { makePrefab, revisePrefab } from "../../test/prefabs.ts";
@@ -42,6 +43,7 @@ import { readPrefabs } from "./own.helper.ts";
 const BUTTON = makePrefab();
 const { groups, textdraws } = createCopyContent(BUTTON);
 const CARD: IKnownPrefab = { ...makePrefab("p2", "Card"), document: { ...insertTextDraws(nest("x"), textdraws, groups)[0], name: "Card" } };
+const SEEN: IKnownPrefab = { ...BUTTON, screen: { width: 1024, height: 768 }, background: { kind: EBackground.COLOR, color: 0x336699FF } };
 const OLDER = { ...revisePrefab(BUTTON, "label", { text: "Older" }), version: 500, shaped: 500 };
 
 let fake: IFakeIndexedDb;
@@ -170,6 +172,42 @@ describe("taking prefabs in from elsewhere", () => {
     await vi.waitFor(() => expect(label()).toBe("Older"));
 
     expect((await readProject("p1"))[1]?.project.editor).toMatchObject({ ...own, sheet: null });
+  });
+
+  it("should have the original open on the screen it was made on elsewhere, over what lay behind it there", async () => {
+    await importPrefabText(serializePrefabs([SEEN]), "button.tdp");
+    await switchProject("p1");
+
+    expect(useViewStore.getState()).toMatchObject({ screen: SEEN.screen, background: SEEN.background });
+  });
+
+  it("should ask of one that differs in how it is looked at alone, and have the other so, whether it is open or not", async () => {
+    const read = async (): Promise<unknown> => (await readProject("p1"))[1]?.project.editor;
+
+    await importPrefabs([BUTTON], "button.tdp");
+
+    const asked = answer(EAnswer.SECOND);
+
+    await importPrefabs([SEEN], "button.tdp");
+    expect(asked).toMatchObject([{ message: expect.stringContaining("how the editor shows") }]);
+    expect(await read()).toMatchObject({ screen: SEEN.screen, background: SEEN.background });
+
+    // One that says neither, as a file from before, is just as it is.
+    await importPrefabs([BUTTON], "button.tdp");
+    expect(asked).toHaveLength(1);
+
+    const other = { ...SEEN, screen: { width: 1280, height: 720 }, background: { kind: EBackground.WHITE, color: 0x000000FF } };
+
+    await switchProject("p1");
+    await importPrefabs([other], "button.tdp");
+    expect(useViewStore.getState()).toMatchObject({ screen: other.screen, background: other.background });
+
+    await goToTab("one");
+    await importPrefabs([SEEN], "button.tdp");
+    expect(findWork("p1")?.view).toMatchObject({ screen: SEEN.screen, background: SEEN.background });
+
+    await keepProjects();
+    expect(await read()).toMatchObject({ screen: SEEN.screen, background: SEEN.background });
   });
 
   it("should be held against what was just changed on one that is open, before the browser has kept that", async () => {
