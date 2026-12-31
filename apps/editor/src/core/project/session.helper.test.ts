@@ -459,14 +459,16 @@ describe("the session of the editor", () => {
       expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}new`)).toBeNull();
     });
 
-    it("should not move what was put aside over a version the database keeps later, and keep it as a project of its own", async () => {
+    it("should not move what was put aside over a version the database keeps later, and keep it as a project of its own, over the same picture", async () => {
       localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 500 }));
 
+      await writePicture("one", PICTURE);
       await seed("one");
 
       expect(kept("one")).toMatchObject({ count: 2, updatedAt: 1000 });
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
       expect(useProjectStore.getState().projects.map(({ name, count }) => [name, count])).toContainEqual(["Speedometer (recovered)", 3]);
+      expect((await readPicture(useProjectStore.getState().projects.find(({ name }) => name === "Speedometer (recovered)")?.id ?? ""))[1]?.name).toBe(PICTURE.name);
       expect(toasts[0]?.description).toContain("They are kept as a project of their own, Speedometer (recovered).");
       expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).toBeNull();
     });

@@ -17,7 +17,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { givePicture, loadPicture } from "../background/picture.helper.ts";
+import { copyPicture, givePicture, loadPicture } from "../background/picture.helper.ts";
 import { DEFAULT_BACKGROUND, NEW_PICTURE_ID } from "../consts/background.const.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
@@ -273,7 +273,7 @@ export async function showKept(id: string, name: string, tie: TNullable<IFileTie
  * @description
  * Take what was put aside of a project that the database keeps a later version of, which another window kept:
  * the changes would be lost with it. When the database has them already nothing is, as when the window was gone
- * before it heard that they were kept. Otherwise they become a project of their own, or a prefab where they are of one, and that is said.
+ * before it heard that they were kept. Otherwise they become a project of their own, or a prefab where they are of one, over a copy of the picture it is laid over, and that is said.
  *
  * @param record - The record that was put aside
  * @returns A promise that settles with whether nothing of it is lost
@@ -295,6 +295,7 @@ async function recover(record: IProjectRecord): Promise<boolean> {
   const [error, summary] = await writeProject(id, { ...project, document: renameDocument(project.document, name) }, record.updatedAt);
 
   if (error === null) {
+    await copyPicture(record.id, id);
     tellWindows({ kind: EWindowMessage.KEPT, summary });
     notify(`The last changes to ${record.name} in a window that was closed were not in the ${kind}, which another window had gone on with. They are kept as a ${kind} of their own, ${name}.`, { tone: EToastTone.ERROR });
   }
