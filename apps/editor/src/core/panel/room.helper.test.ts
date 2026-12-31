@@ -1,9 +1,13 @@
 import type { TPanel } from "../enums/panel.enum.ts";
+import type { ISettings } from "../types/settings.type.ts";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { readSettings, togglePanel, toSettingsRecord } from "../settings/settings.helper.ts";
+import { readStorage, writeStorage } from "../storage/storage.helper.ts";
 import { watchRoom } from "./room.helper.ts";
 
 
@@ -28,6 +32,45 @@ function open(): Array<string> {
  */
 function toggle(panel: TPanel): void {
   useSettingsStore.getState().togglePanel(panel);
+}
+
+/**
+ * @description
+ * Read the settings as the browser keeps them
+ *
+ * @returns The settings
+ */
+function kept(): ISettings {
+  return readStorage(SETTINGS_STORAGE_KEY, readSettings);
+}
+
+/**
+ * @description
+ * List the panels that are open in what the browser keeps
+ *
+ * @returns The panels
+ */
+function keptOpen(): Array<string> {
+  return Object.entries(kept().panels).filter(([, { collapsed }]) => !collapsed).map(([panel]) => panel);
+}
+
+/**
+ * @description
+ * Keep settings as another window does, which this one is told of
+ *
+ * @param settings - The settings
+ */
+function keep(settings: ISettings): void {
+  writeStorage(SETTINGS_STORAGE_KEY, toSettingsRecord(settings));
+  useSettingsStore.getState().follow();
+}
+
+/**
+ * @description
+ * Begin with what the browser keeps, as a page that is loaded again does
+ */
+function reload(): void {
+  useSettingsStore.setState({ settings: kept(), displaced: false });
 }
 
 /**
@@ -117,5 +160,49 @@ describe("the room there is for the text", () => {
     stop = watchRoom();
 
     expect(open()).toEqual(["sheet"]);
+  });
+
+  it("should bring the side panel back as well once the page was loaded again, where it did not since nothing told it from one the user closed", () => {
+    resize(800);
+    toggle(EPanel.SHEET);
+    stop();
+    reload();
+    stop = watchRoom();
+
+    expect(open()).toEqual(["sheet"]);
+
+    toggle(EPanel.SHEET);
+
+    expect(open()).toEqual(["side"]);
+  });
+
+  it("should bring it back as the editor opens in a window with the room", () => {
+    resize(800);
+    toggle(EPanel.SHEET);
+    stop();
+    reload();
+    vi.stubGlobal("innerWidth", 1440);
+    stop = watchRoom();
+
+    expect(open()).toEqual(["sheet", "side"]);
+  });
+
+  it("should be made in this window alone, whose side panel still gives way as another window changes something, and is closed once it is closed there", () => {
+    resize(800);
+    toggle(EPanel.SHEET);
+
+    expect(keptOpen()).toEqual(["sheet", "side"]);
+
+    // Another window, which has the room, turns the rulers off.
+    keep({ ...kept(), view: { ...DEFAULT_SETTINGS.view, rulers: false } });
+
+    expect(open()).toEqual(["sheet"]);
+    expect(keptOpen()).toEqual(["sheet", "side"]);
+    expect(useSettingsStore.getState().settings.view.rulers).toBe(false);
+
+    keep(togglePanel(kept(), EPanel.SIDE));
+    toggle(EPanel.SHEET);
+
+    expect(open()).toEqual([]);
   });
 });

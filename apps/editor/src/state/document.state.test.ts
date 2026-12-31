@@ -63,7 +63,7 @@ describe("the document store", () => {
 
   describe("changing the document", () => {
     it("should make the changed document the present one", () => {
-      useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer"));
+      useDocumentStore.getState().change("Rename project", document => renameDocument(document, "Speedometer"));
 
       expect(present().name).toBe("Speedometer");
     });
@@ -96,7 +96,7 @@ describe("the document store", () => {
       const listener = vi.fn();
       const unsubscribe = useDocumentStore.subscribe(listener);
 
-      useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Untitled"));
+      useDocumentStore.getState().change("Rename project", document => renameDocument(document, "Untitled"));
       unsubscribe();
 
       expect(listener).not.toHaveBeenCalled();

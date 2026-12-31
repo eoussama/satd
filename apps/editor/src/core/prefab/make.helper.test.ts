@@ -17,8 +17,10 @@ import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { knowPrefabs, makePrefab } from "../../test/prefabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { getSelectedUnits, selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
+import { startProject } from "../project/session.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { readProject } from "../storage/projects.helper.ts";
+import { findWork } from "../tabs/work.helper.ts";
 import { canMakePrefab, makePrefab as make } from "./make.helper.ts";
 
 
@@ -131,6 +133,23 @@ describe("making a prefab", () => {
     expect((await making)?.document.name).toBe("Card");
     expect(groups().some(({ copy }) => copy !== undefined)).toBe(false);
     expect(toasts.at(-1)?.description).toContain("follows nothing");
+  });
+
+  it("should be the first copy in the project it was made in, though another tab was gone to while it was kept", async () => {
+    selectUnits([toGroupUnit("Card")]);
+
+    const { id } = useProjectStore.getState();
+    const making = make();
+
+    startProject();
+
+    const prefab = await making;
+    const { history, selectedGroups, selection } = findWork(id)!.document;
+
+    expect(history.present.state.groups.find(({ name }) => name === "Card")?.copy?.prefab).toBe(prefab?.id);
+    expect([undoLabel(history), selectedGroups, selection]).toEqual(["Make a prefab", ["Card"], ["c", "d"]]);
+    expect(groups()).toEqual([]);
+    expect(toasts).toEqual([]);
   });
 
   it("should make one, however often it is asked for before the browser has kept that", async () => {

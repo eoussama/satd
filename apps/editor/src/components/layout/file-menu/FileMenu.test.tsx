@@ -97,7 +97,7 @@ describe("the file menu", () => {
 
     it("should delete the project, and show another in its place", async () => {
       vi.stubGlobal("indexedDB", createFakeIndexedDb().factory);
-      act(() => useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer")));
+      act(() => useDocumentStore.getState().change("Rename project", document => renameDocument(document, "Speedometer")));
       render(<FileMenu />);
       open();
       fireEvent.click(screen.getByRole("menuitem", { name: "Delete project" }));

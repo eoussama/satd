@@ -38,7 +38,7 @@ test.describe("arranging", () => {
 
     expect(await readPlaces(page)).toEqual(["A 100 230", "B 200 230", "C 400 230"]);
 
-    await bar.getByRole("button", { name: "Distribute horizontally" }).click();
+    await bar.getByRole("button", { name: "Space out horizontally" }).click();
 
     expect(await readPlaces(page)).toEqual(["A 100 230", "B 250 230", "C 400 230"]);
 
@@ -46,7 +46,7 @@ test.describe("arranging", () => {
     await page.getByRole("option", { name: "to the screen" }).click();
     await expect(bar.getByRole("combobox", { name: "Align and space out" })).toHaveText("to the screen");
     await bar.getByRole("button", { name: "Align top" }).click();
-    await bar.getByRole("button", { name: "Distribute horizontally" }).click();
+    await bar.getByRole("button", { name: "Space out horizontally" }).click();
 
     expect(await readPlaces(page)).toEqual(["A 0 0", "B 300 0", "C 600 0"]);
   });

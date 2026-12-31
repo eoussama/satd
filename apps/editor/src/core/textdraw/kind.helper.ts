@@ -2,7 +2,7 @@ import type { ITextDraw } from "@satd/model";
 
 import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 
-import { isPreviewFont, isSpriteFont } from "@satd/model";
+import { isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { toSentText } from "./sent.helper.ts";
 
@@ -32,6 +32,17 @@ export function isBlankText(text: string): boolean {
  */
 export function hasNothingToRead(textdraw: ITextDraw): boolean {
   return textdraw.letterSize.x === 0 || isBlankText(textdraw.text);
+}
+
+/**
+ * @description
+ * Check if a text says something and shows none of it: its letters have no width. A box has such letters, and shows nothing of what is typed into it.
+ *
+ * @param textdraw - The TextDraw
+ * @returns True if it is a text with something to read and nothing of that shows, false otherwise
+ */
+export function hasUnseenText(textdraw: ITextDraw): boolean {
+  return isTextFont(textdraw.font) && textdraw.letterSize.x === 0 && !isBlankText(textdraw.text);
 }
 
 /**

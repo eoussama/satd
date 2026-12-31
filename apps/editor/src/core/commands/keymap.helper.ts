@@ -4,7 +4,7 @@ import type { ICommandDefault, TKeymap, TPlatform } from "@satd/keymap";
 import type { ICommand } from "../types/command.type.ts";
 
 import { invariant } from "@eoussama/core";
-import { ENamedKey, EPlatform, findShortcuts, formatShortcut, parseShortcut } from "@satd/keymap";
+import { ENamedKey, EPlatform, formatShortcut, parseShortcut, resolveCommand } from "@satd/keymap";
 
 
 
@@ -33,6 +33,7 @@ export function toCommandDefaults(commands: ReadonlyArray<ICommand>): ReadonlyAr
 /**
  * @description
  * Write the shortcut to show for a command, the way the platform writes one: the first of those that run it.
+ * One that runs another command, as it does once the user gave it to that, is not shown for this one.
  * A MacBook has one key that deletes, which is Backspace to a browser, so what the other one runs is shown there only when nothing else runs it.
  *
  * @param keymap - The keymap in force
@@ -41,7 +42,9 @@ export function toCommandDefaults(commands: ReadonlyArray<ICommand>): ReadonlyAr
  * @returns The shortcut as people read it there, or null if nothing runs the command
  */
 export function formatCommandShortcut(keymap: TKeymap, command: string, platform: TPlatform): TNullable<string> {
-  const shortcuts = findShortcuts(keymap, command);
+  const shortcuts = keymap
+    .filter(binding => binding.command === command && resolveCommand(keymap, binding.shortcut, binding.context) === command)
+    .map(binding => binding.shortcut);
   const [shortcut] = platform === EPlatform.APPLE ? shortcuts.toSorted((first, second) => Number(first.key === ENamedKey.DELETE) - Number(second.key === ENamedKey.DELETE)) : shortcuts;
 
   return shortcut === undefined ? null : formatShortcut(shortcut, platform);

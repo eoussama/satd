@@ -9,6 +9,7 @@ import { readDocument, serializeDocument, toWrittenDocument } from "@satd/model"
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
+import { LATEST_VERSION } from "../consts/prefab.const.ts";
 import { readProjectValue } from "./project.helper.ts";
 
 
@@ -50,7 +51,7 @@ export function serializeFile(project: IProject, id: TNullable<string>): string 
 /**
  * @description
  * Read what a file has of a project. It is not trusted: the project in it is read as readProjectValue reads one,
- * and an id that is none is taken as not being there, as in a file that was written by hand.
+ * and an id that is none is taken as not being there, as in a file that was written by hand. So is what it says of a prefab in a version that is no time.
  *
  * @param value - What the file has
  * @returns The project with the id the file says it has, or an error that says why it is none
@@ -62,7 +63,11 @@ export function parseFileValue(value: unknown): TResult<Error, IFiledProject> {
     return [error, null];
   }
 
-  return [null, { id: isObject(value) && typeof value.id === "string" && ID.test(value.id) ? value.id : null, project }];
+  const id = isObject(value) && typeof value.id === "string" && ID.test(value.id) ? value.id : null;
+  const { prefab, ...editor } = project.editor;
+  const isTimed = prefab === undefined || (prefab.version >= 0 && prefab.version <= LATEST_VERSION);
+
+  return [null, { id, project: isTimed ? project : { ...project, editor } }];
 }
 
 /**
@@ -140,7 +145,8 @@ export function hashContent(project: IProject): string {
 /**
  * @description
  * Check if two projects hold the same, apart from where they are looked at from.
- * One that says no target screen is taken to have the one the other says.
+ * One that says no target screen is taken to have the one the other says. Two that are a prefab in different versions hold the same all the same:
+ * a version is when it was changed, and not what is in it.
  *
  * @param first - A project
  * @param second - Another
@@ -148,6 +154,7 @@ export function hashContent(project: IProject): string {
  */
 export function isSameProject(first: IProject, second: IProject): boolean {
   const screen = first.editor.screen ?? second.editor.screen ?? useSettingsStore.getState().settings.editor.screen;
+  const [one, other] = [first, second].map(({ editor, ...project }) => writeContent({ ...project, editor: editor.prefab === undefined ? editor : { ...editor, prefab: { ...editor.prefab, version: 0, shaped: 0 } } }, screen));
 
-  return writeContent(first, screen) === writeContent(second, screen);
+  return one === other;
 }

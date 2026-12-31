@@ -293,7 +293,7 @@ test.describe("the tabs of the open projects", () => {
   test("rename the project on a double click, and give the keys to the canvas once the name is there", async ({ page }) => {
     await openProjects(page, "First", "Second");
     await tab(page, "First").dblclick();
-    await expect(page.getByRole("textbox", { name: "Document name" })).toBeFocused();
+    await expect(page.getByRole("textbox", { name: "Project name" })).toBeFocused();
     await page.keyboard.type("Speedometer");
     await page.keyboard.press("Enter");
 

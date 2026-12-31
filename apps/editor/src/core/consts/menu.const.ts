@@ -106,6 +106,7 @@ export const MENU_ROW_HEIGHT = 30;
  * What people type for a word the editor writes another way: British spelling, and what is cut short
  */
 export const MENU_SPELLINGS: Readonly<Record<string, string>> = {
+  armour: "armor",
   behaviour: "behavior",
   bg: "background",
   centre: "center",

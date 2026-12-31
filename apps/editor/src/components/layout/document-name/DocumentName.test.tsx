@@ -9,7 +9,7 @@ describe("the document name field", () => {
   it("should open with the name the document has, the focus, and the whole name selected", () => {
     render(<DocumentName name="Untitled" onCommit={vi.fn()} onCancel={vi.fn()} />);
 
-    const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Document name" });
+    const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Project name" });
 
     expect(field.value).toBe("Untitled");
     expect(document.activeElement).toBe(field);
@@ -23,7 +23,7 @@ describe("the document name field", () => {
 
     render(<DocumentName name="Untitled" onCommit={onCommit} onCancel={onCancel} />);
 
-    const field = screen.getByRole("textbox", { name: "Document name" });
+    const field = screen.getByRole("textbox", { name: "Project name" });
 
     fireEvent.change(field, { target: { value: "Speedometer" } });
 
@@ -37,7 +37,7 @@ describe("the document name field", () => {
 
     render(<DocumentName name="Untitled" onCommit={onCommit} onCancel={vi.fn()} />);
 
-    const field = screen.getByRole("textbox", { name: "Document name" });
+    const field = screen.getByRole("textbox", { name: "Project name" });
 
     fireEvent.change(field, { target: { value: "Speedometer" } });
 
@@ -51,7 +51,7 @@ describe("the document name field", () => {
 
     render(<DocumentName name="Untitled" onCommit={onCommit} onCancel={onCancel} />);
 
-    const field = screen.getByRole("textbox", { name: "Document name" });
+    const field = screen.getByRole("textbox", { name: "Project name" });
 
     fireEvent.change(field, { target: { value: "Speedometer" } });
 
@@ -65,7 +65,7 @@ describe("the document name field", () => {
 
     render(<DocumentName name="Untitled" onCommit={onCommit} onCancel={vi.fn()} />);
 
-    const field = screen.getByRole("textbox", { name: "Document name" });
+    const field = screen.getByRole("textbox", { name: "Project name" });
 
     fireEvent.change(field, { target: { value: "Fuel gauge" } });
     fireEvent.blur(field);
@@ -79,7 +79,7 @@ describe("the document name field", () => {
 
     render(<DocumentName name="Untitled" onCommit={onCommit} onCancel={onCancel} />);
 
-    const field = screen.getByRole("textbox", { name: "Document name" });
+    const field = screen.getByRole("textbox", { name: "Project name" });
 
     fireEvent.keyDown(field, { key: "Escape" });
     fireEvent.blur(field);
@@ -95,7 +95,7 @@ describe("the document name field", () => {
 
     render(<DocumentName name="Untitled" onCommit={onCommit} onCancel={onCancel} />);
 
-    const field = screen.getByRole("textbox", { name: "Document name" });
+    const field = screen.getByRole("textbox", { name: "Project name" });
 
     expect(fireEvent.keyDown(field, { key: "Enter", isComposing: true })).toBe(true);
     expect(fireEvent.keyDown(field, { key: "Escape", isComposing: true })).toBe(true);

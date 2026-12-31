@@ -5,7 +5,8 @@ import type { ICustomEntry } from "../types/custom.type.ts";
 import type { IKnownPrefab } from "../types/prefab.type.ts";
 
 import { toDerivedId } from "@satd/dsl";
-import { canGroup, EMemberKind, groupMembers, isPreviewFont, isSpriteFont, splitSpriteText } from "@satd/model";
+import { record } from "@satd/history";
+import { canGroup, EMemberKind, groupMembers, isPreviewFont, isSpriteFont, listGroupTextDraws, splitSpriteText } from "@satd/model";
 import { becomeCopy, createPrefab } from "@satd/prefab";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -17,7 +18,9 @@ import { toCustomLibrary } from "../custom/entry.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { findFreeGroupName, getGroupTitle } from "../group/name.helper.ts";
 import { getSelectedUnits, toPicked } from "../group/unit.helper.ts";
+import { carryGuides } from "../guide/keep.helper.ts";
 import { writeProject } from "../storage/projects.helper.ts";
+import { changeWork, findAnyWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createPrefabId } from "../utils/id.ts";
 import { findPrefab } from "./follow.helper.ts";
@@ -78,6 +81,37 @@ function listShown(document: Pick<IDocument, "textdraws">): ReadonlyArray<ICusto
 
 /**
  * @description
+ * Have what a prefab was made of be the first copy of it, selected, as one step of the project it is in. Another tab can be on by then, or that one closed.
+ *
+ * @param project - The id of the project
+ * @param before - The document the prefab was made of
+ * @param after - The document with the copy
+ * @param group - The id of the group of the copy
+ * @returns True if it is, false where the document was changed meanwhile, or another window has it
+ */
+function putFirst(project: string, before: IDocument, after: IDocument, group: string): boolean {
+  const work = findAnyWork(project);
+
+  if (work?.document.history.present.state !== before || work.project.away !== null) {
+    return false;
+  }
+
+  if (project === useProjectStore.getState().id) {
+    useDocumentStore.getState().change(MAKE_LABEL, () => after, null, [], [group]);
+  }
+  else {
+    carryGuides(before, after);
+    changeWork(project, aside => ({
+      ...aside,
+      document: { ...aside.document, history: record(aside.document.history, after, { label: MAKE_LABEL }), selection: listGroupTextDraws(after, [group]), selectedGroups: [group] },
+    }));
+  }
+
+  return true;
+}
+
+/**
+ * @description
  * Whether a prefab is being made. The browser takes a moment to keep it, and what is asked again meanwhile was asked of the same group.
  */
 let isMaking = false;
@@ -100,11 +134,10 @@ async function make(): Promise<TNullable<IKnownPrefab>> {
   const group = plain ?? made.id;
   const title = getGroupTitle(state.groups.find(({ id }) => id === plain) ?? made);
   const base = createPrefab(document, group, { id: createPrefabId(), name: taken.has(title) ? findFreeGroupName(taken, title) : title, now: Date.now() });
-  const prefab = { ...base, customs: listShown(base.document) };
-  const { name } = prefab.document;
-  const { editor, ...rest } = toPrefabProject(prefab);
   // The original opens on the screen it was made on, where it looks as it did.
-  const [error, summary] = await writeProject(prefab.id, { ...rest, editor: { ...editor, screen: useViewStore.getState().screen } }, prefab.version);
+  const prefab: IKnownPrefab = { ...base, customs: listShown(base.document), screen: useViewStore.getState().screen, background: null };
+  const { name } = prefab.document;
+  const [error, summary] = await writeProject(prefab.id, toPrefabProject(prefab), prefab.version);
 
   if (error !== null) {
     notify(`${name} could not be made a prefab. ${error.message}`, { tone: EToastTone.ERROR });
@@ -116,10 +149,7 @@ async function make(): Promise<TNullable<IKnownPrefab>> {
   useProjectStore.getState().keep(summary, null);
   useToolStore.getState().pick({ prefab: prefab.id });
 
-  if (useProjectStore.getState().id === project && useDocumentStore.getState().history.present.state === state) {
-    useDocumentStore.getState().change(MAKE_LABEL, () => becomeCopy(document, group, prefab), null, [], [group]);
-  }
-  else {
+  if (!putFirst(project, state, becomeCopy(document, group, prefab), group)) {
     notify(`${name} is among your prefabs. What it was made of was changed meanwhile, and follows nothing.`);
   }
 

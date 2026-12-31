@@ -32,6 +32,19 @@ import { readPrefabs } from "./own.helper.ts";
 
 /**
  * @description
+ * Say that a prefab is for another window to change, which has it open
+ *
+ * @param id - The id of the prefab
+ * @returns False, since nothing was done with it here
+ */
+function leaveToOther(id: string): false {
+  notify(`${readPrefabs().get(id)?.document.name ?? "The prefab"} is open in another window. Change it there.`, { tone: EToastTone.ERROR });
+
+  return false;
+}
+
+/**
+ * @description
  * Read a prefab the browser keeps and hold on to it while something is done with it, unless another window has it open, which is said
  *
  * @param id - The id of the prefab
@@ -42,9 +55,7 @@ export async function withHeld(id: string, act: () => Promise<boolean>): Promise
   const wasHeld = isHeld(id);
 
   if (!await holdProject(id)) {
-    notify(`${readPrefabs().get(id)?.document.name ?? "The prefab"} is open in another window. Change it there.`, { tone: EToastTone.ERROR });
-
-    return false;
+    return leaveToOther(id);
   }
 
   const isDone = await act();
@@ -66,6 +77,11 @@ export async function withHeld(id: string, act: () => Promise<boolean>): Promise
  * @returns A promise that settles with whether it was changed
  */
 export async function changePrefab(id: string, label: string, make: (document: IDocument) => IDocument): Promise<boolean> {
+  // One that is on a tab here can have been taken over by another window, and only shows then.
+  if ((findWork(id)?.project.away ?? null) !== null) {
+    return leaveToOther(id);
+  }
+
   if (id === useProjectStore.getState().id) {
     useDocumentStore.getState().change(label, make);
 

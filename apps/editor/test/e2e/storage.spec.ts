@@ -248,7 +248,7 @@ test.describe("what the browser keeps beside the projects", () => {
     })()`);
 
     await expect(toast(page, "The files of the custom model chair (-2000) are not in this browser.").getByRole("button", { name: "Give its files" })).toBeVisible();
-    await expect(page.locator("[data-slot=picture-missing]")).toContainText("This browser has no picture for the project, and shows black.");
+    await expect(page.locator("[data-slot=picture-missing]")).toContainText("Black shows until you pick a picture. One of your own stays in the browser it was chosen in");
     await layer(page, "Chair").click();
 
     const note = page.locator("[data-slot=model-note]");

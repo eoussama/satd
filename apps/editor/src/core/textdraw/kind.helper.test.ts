@@ -2,7 +2,7 @@ import { createTextDraw, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
-import { getTextDrawKind, hasNothingToRead, isBlankText } from "./kind.helper.ts";
+import { getTextDrawKind, hasNothingToRead, hasUnseenText, isBlankText } from "./kind.helper.ts";
 
 
 
@@ -42,6 +42,19 @@ describe("a text with nothing to read", () => {
 
   it("should not be one with letters, however low they are", () => {
     expect(hasNothingToRead(createTextDraw({ id: "a", name: "A", text: "box", letterSize: { x: 0.5, y: 0 } }))).toBe(false);
+  });
+});
+
+describe("a text of which nothing shows", () => {
+  it("should be one that says something with letters that have no width", () => {
+    expect(hasUnseenText(createTextDraw({ id: "a", name: "A", text: "_Login", useBox: true, letterSize: { x: 0, y: 5 } }))).toBe(true);
+    expect(hasUnseenText(createTextDraw({ id: "a", name: "A", text: "Login", letterSize: { x: 0, y: 1 } }))).toBe(true);
+  });
+
+  it("should not be a box that says nothing, a text with letters, or what has no letters", () => {
+    expect(hasUnseenText(createTextDraw({ id: "a", name: "A", text: "_", useBox: true, letterSize: { x: 0, y: 5 } }))).toBe(false);
+    expect(hasUnseenText(createTextDraw({ id: "a", name: "A", text: "Login", letterSize: { x: 0.3, y: 1 } }))).toBe(false);
+    expect(hasUnseenText(createTextDraw({ id: "a", name: "A", text: "hud:radardisc", font: EFont.SPRITE, letterSize: { x: 0, y: 0 } }))).toBe(false);
   });
 });
 

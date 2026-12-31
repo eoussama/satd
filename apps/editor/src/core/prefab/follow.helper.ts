@@ -1,11 +1,14 @@
 import type { TNullable } from "@eoussama/core";
+import type { IFontData } from "@satd/fonts";
 import type { ICopy, IDocument } from "@satd/model";
+import type { ISize } from "@satd/viewport";
 
 import type { IKnownPrefab } from "../types/prefab.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { record } from "@satd/history";
-import { canHold, countVersion, isBehind, isCopy, listCopies, updateCopies } from "@satd/prefab";
+import { listGroupsAround, listGroupTextDraws } from "@satd/model";
+import { canHold, countVersion, isBehind, isCopy, listCopies, listUnlike, updateCopies } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -29,6 +32,9 @@ import { createScaler } from "./scale.helper.ts";
  * Once the browser has kept another version of a prefab, the copies that were as the version before go along in every project this window has open, as one step
  * of each. One that was behind already, as after an undo, was left so by somebody and is left alone. A project that is opened later is not touched
  * either: it says that there is something newer, and is brought to it when it is told to.
+ *
+ * Which version a copy says it is as is not enough to tell that it is behind. One prefab goes from browser to browser and back, and is in another version
+ * in each at times with nothing else about it, and one that is changed and changed back is in another one too. So what a copy has is looked at as well.
  */
 
 /**
@@ -40,6 +46,78 @@ import { createScaler } from "./scale.helper.ts";
  * @returns True if it is, false otherwise
  */
 export type TIsMeant = (copy: ICopy, id: string) => boolean;
+
+/**
+ * @description
+ * The copies of a document that were found not to be as a prefab is, with what they were scaled by as they were looked at
+ */
+interface ILooked {
+
+  /**
+   * @description
+   * The widths of the glyphs that were in force
+   */
+  readonly data: IFontData;
+
+  /**
+   * @description
+   * The target screen, in pixels
+   */
+  readonly screen: ISize;
+
+  /**
+   * @description
+   * The ids of the groups of the copies
+   */
+  readonly unlike: ReadonlySet<string>;
+}
+
+/**
+ * @description
+ * What was found of each document and each prefab. All that tells of copies asks for it, some of that with every move of the camera, and neither is ever changed in place.
+ */
+const looked = new WeakMap<IDocument, WeakMap<IKnownPrefab, ILooked>>();
+
+/**
+ * @description
+ * List the copies of a document that are not as a prefab is, but for what is their own, whatever the versions of the two say
+ *
+ * @param document - The document
+ * @param prefab - The prefab
+ * @param screen - The target screen of the document, in pixels, which is that of the project that is on unless given
+ * @returns The ids of their groups
+ */
+export function readUnlike(document: IDocument, prefab: IKnownPrefab, screen: ISize = useViewStore.getState().screen): ReadonlySet<string> {
+  const { data } = useGameStore.getState();
+  const found = looked.get(document) ?? new WeakMap<IKnownPrefab, ILooked>();
+  const known = found.get(prefab);
+
+  if (known !== undefined && known.data === data && known.screen === screen) {
+    return known.unlike;
+  }
+
+  const unlike = listUnlike(document, prefab, createScaler(data, screen));
+
+  looked.set(document, found.set(prefab, { data, screen, unlike }));
+
+  return unlike;
+}
+
+/**
+ * @description
+ * Make what tells which copies of a document go along as a prefab becomes another: those that were as it was before and are not as it is now
+ *
+ * @param document - The document
+ * @param prefab - The prefab as it is now
+ * @param before - The prefab as it was
+ * @param screen - The target screen of the document, in pixels
+ * @returns Tells of a copy whether it does
+ */
+function createGoing(document: IDocument, prefab: IKnownPrefab, before: IKnownPrefab, screen: ISize): TIsMeant {
+  const [left, unlike] = [readUnlike(document, before, screen), readUnlike(document, prefab, screen)];
+
+  return (_, id) => !left.has(id) && unlike.has(id);
+}
 
 /**
  * @description
@@ -70,6 +148,42 @@ export function listNew(before: IDocument, after: IDocument): Array<string> {
 
 /**
  * @description
+ * List what comes into copies and goes along with all that was in one: a copy that is hidden or locked as a whole stays so with what comes into it
+ *
+ * @param before - The document as it was
+ * @param after - The document with what comes in
+ * @param marked - The ids of what is hidden, or of what is locked
+ * @returns The ids of what comes in and is to be so as well
+ */
+function listAlong(before: IDocument, after: IDocument, marked: ReadonlySet<string>): Array<string> {
+  const added = new Set(marked.size === 0 ? [] : listNew(before, after));
+  const isWhole = (group: string): boolean => {
+    const inside = listGroupTextDraws(before, [group]);
+
+    return inside.length > 0 && inside.every(id => marked.has(id));
+  };
+
+  return after.textdraws.filter(({ group, id }) => added.has(id) && listGroupsAround(after, group).some(isWhole)).map(({ id }) => id);
+}
+
+/**
+ * @description
+ * Start what the editor keeps beside the document for what comes into copies of the project that is on, before it does: each is shown and free,
+ * but in a copy that is hidden or locked as a whole
+ *
+ * @param before - The document as it was
+ * @param after - The document with what comes in
+ */
+export function startTraces(before: IDocument, after: IDocument): void {
+  const { hidden, locked, setHidden, setLocked } = useDocumentStore.getState();
+
+  forgetTraces(listNew(before, after));
+  setHidden(listAlong(before, after, hidden), true);
+  setLocked(listAlong(before, after, locked), true);
+}
+
+/**
+ * @description
  * Bring copies in the project that is on to their prefabs, as one step. Updates that follow one another with nothing done in between are one step together.
  *
  * @param prefabs - The prefabs
@@ -83,7 +197,7 @@ export function updateHere(prefabs: ReadonlyArray<IKnownPrefab>, isMeant: TIsMea
   const next = prefabs.filter(({ id }) => isPlaceable(id)).reduce((document, prefab) => updateCopies(document, prefab, followIn(document, scale), isMeant), state);
 
   if (next !== state) {
-    forgetTraces(listNew(state, next));
+    startTraces(state, next);
     change(toLabel(prefabs), () => next, `update-${prefabs.map(({ id }) => id).join()}`);
   }
 }
@@ -94,13 +208,13 @@ export function updateHere(prefabs: ReadonlyArray<IKnownPrefab>, isMeant: TIsMea
  *
  * @param work - What the window has of the project
  * @param prefab - The prefab
- * @param isMeant - Tells which copies are brought to it, of those that are behind
+ * @param before - The prefab as it was. The copies that are not as that were left so, and stay as they are.
  * @returns What it has then, which is the very thing it had when none is
  */
-function updateAside(work: ITabWork, prefab: IKnownPrefab, isMeant: TIsMeant): ITabWork {
+function updateAside(work: ITabWork, prefab: IKnownPrefab, before: IKnownPrefab): ITabWork {
   const { document: { hidden, history, locked }, view: { screen } } = work;
   const { state } = history.present;
-  const next = updateCopies(state, prefab, followIn(state, createScaler(useGameStore.getState().data, screen)), isMeant);
+  const next = updateCopies(state, prefab, followIn(state, createScaler(useGameStore.getState().data, screen)), createGoing(state, prefab, before, screen));
 
   if (next === state) {
     return work;
@@ -116,8 +230,8 @@ function updateAside(work: ITabWork, prefab: IKnownPrefab, isMeant: TIsMeant): I
       ...work.document,
       ...repairSelection(work.document, next),
       history: record(history, next, { label: toLabel([prefab]), mergeKey: `update-${prefab.id}` }),
-      hidden: withMembers(hidden, added, false),
-      locked: withMembers(locked, added, false),
+      hidden: withMembers(withMembers(hidden, added, false), listAlong(state, next, hidden), true),
+      locked: withMembers(withMembers(locked, added, false), listAlong(state, next, locked), true),
     },
   };
 }
@@ -149,12 +263,12 @@ async function waitForDrag(): Promise<void> {
  * is for that window, and so is one that the prefab holds itself, which has no end.
  *
  * @param prefab - The prefab
- * @param isMeant - Tells which copies are brought to it, of those that are behind
+ * @param before - The prefab as it was. The copies that are not as that were left so, and stay as they are.
  * @returns A promise that settles once the browser has kept them
  */
-async function updateHolders(prefab: IKnownPrefab, isMeant: TIsMeant): Promise<void> {
+async function updateHolders(prefab: IKnownPrefab, before: IKnownPrefab): Promise<void> {
   const prefabs = readPrefabs();
-  const holders = [...prefabs.values()].filter(({ document, id }) => canHold(prefabs, id, prefab.id) && findWork(id) === null && listCopies(document, prefab.id).some(({ copy, id: group }) => isBehind(copy, prefab) && isMeant(copy, group)));
+  const holders = [...prefabs.values()].filter(({ document, id }) => canHold(prefabs, id, prefab.id) && findWork(id) === null && listCopies(document, prefab.id).some(({ copy }) => isBehind(copy, prefab)));
 
   for (const { id } of holders) {
     const wasHeld = isHeld(id);
@@ -168,7 +282,7 @@ async function updateHolders(prefab: IKnownPrefab, isMeant: TIsMeant): Promise<v
     if (kept !== null && kept.project.editor.prefab !== undefined) {
       const { document, editor } = kept.project;
       const screen = editor.screen ?? useViewStore.getState().screen;
-      const next = updateCopies(document, prefab, followIn(document, createScaler(useGameStore.getState().data, screen)), isMeant);
+      const next = updateCopies(document, prefab, followIn(document, createScaler(useGameStore.getState().data, screen)), createGoing(document, prefab, before, screen));
 
       if (next !== document) {
         // The text it was written as is of the document before. It is written again from this one.
@@ -188,15 +302,13 @@ async function updateHolders(prefab: IKnownPrefab, isMeant: TIsMeant): Promise<v
 
 /**
  * @description
- * Have the copies of a prefab follow it that were as the version before: in each project this window has open, and in the prefabs that hold one.
+ * Have the copies of a prefab follow it that were as it was before: in each project this window has open, and in the prefabs that hold one.
  *
  * @param prefab - The prefab, as the browser keeps it now
- * @param since - The version before
+ * @param before - The prefab as it was before
  * @returns A promise that settles once all of them do
  */
-export async function followEverywhere(prefab: IKnownPrefab, since: number): Promise<void> {
-  const isMeant: TIsMeant = copy => copy.version === since;
-
+export async function followEverywhere(prefab: IKnownPrefab, before: IKnownPrefab): Promise<void> {
   await waitForDrag();
 
   for (const id of listLoaded()) {
@@ -205,14 +317,14 @@ export async function followEverywhere(prefab: IKnownPrefab, since: number): Pro
     }
 
     if (id === useProjectStore.getState().id) {
-      updateHere([prefab], isMeant);
+      updateHere([prefab], createGoing(useDocumentStore.getState().history.present.state, prefab, before, useViewStore.getState().screen));
     }
     else {
-      changeWork(id, work => updateAside(work, prefab, isMeant));
+      changeWork(id, work => updateAside(work, prefab, before));
     }
   }
 
-  await updateHolders(prefab, isMeant);
+  await updateHolders(prefab, before);
 }
 
 /**
@@ -228,17 +340,16 @@ export function findPrefab(copy: ICopy | undefined): TNullable<IKnownPrefab> {
 
 /**
  * @description
- * List the prefabs that copies of a document are behind of
+ * List the prefabs that copies of the document being edited are behind of: those that have something for a copy to follow
  *
  * @param document - The document
- * @param isMeant - Tells which copies are looked at. Every one is unless given.
  * @returns The prefabs, each once, in the order of the document
  */
-export function listNewer(document: Pick<IDocument, "groups">, isMeant: TIsMeant = () => true): Array<IKnownPrefab> {
-  const newer = document.groups.filter(isCopy).filter(({ copy, id }) => isMeant(copy, id)).flatMap(({ copy }) => {
+export function listNewer(document: IDocument): Array<IKnownPrefab> {
+  const newer = document.groups.filter(isCopy).flatMap(({ copy, id }) => {
     const prefab = findPrefab(copy);
 
-    return prefab !== null && isBehind(copy, prefab) && isPlaceable(prefab.id) ? [prefab] : [];
+    return prefab !== null && isBehind(copy, prefab) && isPlaceable(prefab.id) && readUnlike(document, prefab).has(id) ? [prefab] : [];
   });
 
   return [...new Set(newer)];

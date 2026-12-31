@@ -505,7 +505,7 @@ describe("the renderer of the stage", () => {
       forget();
 
       useDocumentStore.getState().setLocked(["a"], true);
-      useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer"));
+      useDocumentStore.getState().change("Rename project", document => renameDocument(document, "Speedometer"));
       useViewStore.getState().toggleOption(EViewOption.SNAPPING);
       useViewStore.getState().toggleHand();
       useViewStore.getState().setGridSize(32);

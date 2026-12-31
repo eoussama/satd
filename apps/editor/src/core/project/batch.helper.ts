@@ -8,7 +8,6 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { dropPicture, isPictureFile } from "../background/picture.helper.ts";
 import { PREFAB_FILE, PROJECT_FILE } from "../consts/file.const.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { readText } from "../file/decode.helper.ts";
 import { askForFiles, readHandedFile, takeDroppedFiles, takeFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { isScriptFile, openScriptFile } from "../import/source.helper.ts";
@@ -56,6 +55,23 @@ async function readTextOf(file: IOpenedFile): Promise<TResult<Error, IFiledProje
 
 /**
  * @description
+ * Read a file as text, and say why when it cannot be, as one that is gone since it was picked
+ *
+ * @param handed - The file
+ * @returns A promise that settles with the file, or with null when it could not be read
+ */
+async function readOrSay(handed: IHandedFile): Promise<TNullable<IOpenedFile>> {
+  const [unread, file] = await readHandedFile(handed);
+
+  if (unread !== null) {
+    notify(`${handed.file.name} could not be read. ${describeFileError(unread)}`, { tone: EToastTone.ERROR });
+  }
+
+  return file;
+}
+
+/**
+ * @description
  * Read a file as a project, and say why when it cannot be. The file is not trusted.
  * A file of text makes a project that keeps the text, and is of no project of this browser.
  *
@@ -63,11 +79,9 @@ async function readTextOf(file: IOpenedFile): Promise<TResult<Error, IFiledProje
  * @returns A promise that settles with the file and its project, or with null when it was refused
  */
 async function readProjectOf(handed: IHandedFile): Promise<TNullable<IProjectOfFile>> {
-  const [unread, file] = await readHandedFile(handed);
+  const file = await readOrSay(handed);
 
-  if (unread !== null) {
-    notify(`${handed.file.name} could not be read. ${describeFileError(unread)}`, { tone: EToastTone.ERROR });
-
+  if (file === null) {
     return null;
   }
 
@@ -136,8 +150,12 @@ export async function openFiles(handed: ReadonlyArray<IHandedFile>): Promise<voi
   const others = files.filter(file => !scripts.includes(file) && !pictures.includes(file) && !prefabs.includes(file));
   const projects = (await Promise.all(others.map(readProjectOf))).filter(project => project !== null);
 
-  for (const { file } of prefabs) {
-    await importPrefabText(await readText(file), file.name);
+  for (const handed of prefabs) {
+    const file = await readOrSay(handed);
+
+    if (file !== null) {
+      await importPrefabText(file.text, file.name);
+    }
   }
 
   const [project] = projects;

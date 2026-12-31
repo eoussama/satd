@@ -1,34 +1,45 @@
 import type { TNullable } from "@eoussama/core";
 import type { IKnownPrefab } from "../types/prefab.type.ts";
 import type { IVersionQuestion } from "../types/question.type.ts";
+import type { ITabWork } from "../types/tab.type.ts";
 
-import { canHold, countVersion, dropCopies } from "@satd/prefab";
+import { canHold, countTaken, dropCopies } from "@satd/prefab";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { putBackground } from "../background/picture.helper.ts";
 import { PREFAB_FILE } from "../consts/file.const.ts";
 import { settleCustoms } from "../custom/custom.helper.ts";
 import { withCustom } from "../custom/entry.helper.ts";
+import { renameDocument } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { EToolKind } from "../enums/tool-kind.enum.ts";
 import { askForFiles, readHandedFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
+import { findFreeGroupName } from "../group/name.helper.ts";
+import { carryGuides } from "../guide/keep.helper.ts";
+import { keepProject } from "../project/autosave.helper.ts";
 import { isSameProject } from "../project/content.helper.ts";
 import { createProject } from "../project/project.helper.ts";
 import { describeDifference } from "../project/versions.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
-import { changeWork, findWork } from "../tabs/work.helper.ts";
+import { changeKeeping, changeWork, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createPrefabId } from "../utils/id.ts";
 import { joinNames } from "../utils/names.ts";
+import { isSameBackground } from "../view/background.helper.ts";
+import { isSameSize } from "../view/screen.helper.ts";
+import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
 import { parsePrefabs } from "./file.helper.ts";
 import { toPrefab, toPrefabProject } from "./library.helper.ts";
 import { changePrefab, withHeld } from "./manage.helper.ts";
 import { readPrefabs } from "./own.helper.ts";
+import { countOn, noteMark } from "./taken.helper.ts";
 
 
 
@@ -56,6 +67,94 @@ async function keep(prefab: IKnownPrefab): Promise<boolean> {
 
 /**
  * @description
+ * Put what came from elsewhere in place of a prefab that is open, as a step of it that can be undone
+ *
+ * @param given - The prefab as it came
+ * @param work - What the window has of the one that is open
+ * @returns A promise that settles with whether it took the place
+ */
+async function replaceOpen(given: IKnownPrefab, work: ITabWork): Promise<boolean> {
+  const { document, id } = given;
+  const { document: { history: { present: { state } } }, project: { kept, prefab } } = work;
+  const mark = countOn(prefab, kept?.document ?? state, state);
+
+  if (!await changePrefab(id, "Take another version", () => document)) {
+    return false;
+  }
+
+  const screen = given.screen ?? work.view.screen;
+
+  if (id === useProjectStore.getState().id) {
+    given.customs.forEach(custom => useCustomStore.getState().put(custom));
+    void settleCustoms();
+    useViewStore.getState().setScreen(screen);
+  }
+  else {
+    changeWork(id, own => ({
+      ...own,
+      customs: { ...own.customs, customs: given.customs.reduce(withCustom, own.customs.customs) },
+      view: isSameSize(screen, own.view.screen) ? own.view : { ...own.view, screen, isFitted: true },
+    }));
+  }
+
+  if (given.background !== null && !isSameBackground(given.background, work.view.background)) {
+    void putBackground(id, given.background);
+  }
+
+  if (mark !== null) {
+    noteMark(state, mark);
+    noteMark(findWork(id)?.document.history.present.state ?? document, given);
+  }
+
+  // What is changed on it from here on is counted on from it.
+  void keepProject(id);
+
+  return true;
+}
+
+/**
+ * @description
+ * Take the later version of a prefab that holds the same in both: what is a copy of that one is of no newer prefab than this browser has then.
+ * Nothing else about it changes, and one that another window has is left to that.
+ *
+ * @param id - The id of the prefab
+ * @param version - The version it came in
+ * @returns A promise that settles once it is in that version
+ */
+async function renew(id: string, version: number): Promise<void> {
+  const own = findWork(id)?.project.prefab ?? null;
+  const wasHeld = isHeld(id);
+
+  if (own !== null) {
+    // The browser keeps it with the next change of it, which is counted on from there.
+    changeKeeping(id, { prefab: { ...own, version: Math.max(own.version, version) } });
+
+    return;
+  }
+
+  if (!await holdProject(id)) {
+    return;
+  }
+
+  const [, kept] = await readProject(id);
+  const mark = kept?.project.editor.prefab;
+
+  if (kept !== null && mark !== undefined) {
+    const { project, summary: { updatedAt } } = kept;
+    const [, summary] = await writeProject(id, { ...project, editor: { ...project.editor, prefab: { ...mark, version: Math.max(mark.version, version) } } }, updatedAt, updatedAt);
+
+    if (summary !== null) {
+      useProjectStore.getState().keep(summary, null);
+    }
+  }
+
+  if (!wasHeld) {
+    releaseProject(id);
+  }
+}
+
+/**
+ * @description
  * Put what came from elsewhere in place of what this browser has of a prefab. Its copies follow it as they follow any change of it,
  * and where it is open it is a step that can be undone.
  *
@@ -65,27 +164,18 @@ async function keep(prefab: IKnownPrefab): Promise<boolean> {
  */
 async function replace(known: IKnownPrefab, given: IKnownPrefab): Promise<boolean> {
   const { document, id } = given;
+  const work = findWork(id);
 
-  if (findWork(id) !== null) {
-    if (id === useProjectStore.getState().id) {
-      given.customs.forEach(custom => useCustomStore.getState().put(custom));
-      void settleCustoms();
-    }
-    else {
-      changeWork(id, work => ({ ...work, customs: { ...work.customs, customs: given.customs.reduce(withCustom, work.customs.customs) } }));
-    }
-
-    return changePrefab(id, "Take another version", () => document);
+  if (work !== null) {
+    return replaceOpen(given, work);
   }
 
-  // The copies that came along are as the version they came with. What is older than what is here is newer from now on, for the copies to go along with it.
-  const mark = given.version > known.version ? given : countVersion(known, known.document, document, Date.now());
-
   return withHeld(id, async () => {
-    const { document: next, editor } = toPrefabProject({ ...given, version: mark.version, shaped: mark.shaped, origin: mark.origin });
+    const { document: next, editor } = toPrefabProject({ ...given, ...countTaken(known, given, Date.now()) });
     const [, kept] = await readProject(id);
-    // How the one that is here is looked at, as its screen and what lies behind it, is not in what came, and stays as it was.
-    const project = kept === null ? createProject(next, editor) : createProject(next, { ...kept.project.editor, sheet: null, customs: editor.customs, prefab: editor.prefab ?? null });
+    const own = kept?.project.editor ?? editor;
+    // What came does not say what was hidden in the one that is here or where it was looked at from, nor at times its screen and what lies behind it. That stays as it was.
+    const project = createProject(next, { ...own, sheet: null, customs: editor.customs, screen: editor.screen ?? own.screen, background: editor.background ?? own.background, prefab: editor.prefab ?? null });
     const [error, summary] = await writeProject(id, project, Date.now());
 
     if (error === null) {
@@ -101,6 +191,37 @@ async function replace(known: IKnownPrefab, given: IKnownPrefab): Promise<boolea
 
 /**
  * @description
+ * Read a prefab as this browser has it by now. What was changed a moment ago on one that is open is kept first,
+ * and one that another window has just kept may not be known here yet.
+ *
+ * @param id - The id of the prefab
+ * @returns A promise that settles with the prefab, or with null when it is not here
+ */
+async function readKnown(id: string): Promise<TNullable<IKnownPrefab>> {
+  if (findWork(id) !== null) {
+    await keepProject(id);
+  }
+
+  const [, kept] = await readProject(id);
+
+  return (kept === null ? null : toPrefab(id, kept.project)) ?? readPrefabs().get(id) ?? null;
+}
+
+/**
+ * @description
+ * Check if a prefab that came from elsewhere is just as the one this browser has, whichever of the two is the later version.
+ * One that does not say its screen, or what lies behind it, is taken to have those the other has.
+ *
+ * @param known - The prefab as this browser has it
+ * @param given - The prefab as it came
+ * @returns True if it is, false otherwise
+ */
+function isSamePrefab(known: IKnownPrefab, given: IKnownPrefab): boolean {
+  return isSameProject(toPrefabProject(known), toPrefabProject({ ...given, screen: given.screen ?? known.screen, background: given.background ?? known.background }));
+}
+
+/**
+ * @description
  * Ask which is to be kept of a prefab this browser has and the one of the same id that came from elsewhere
  *
  * @param known - The prefab as this browser has it
@@ -111,7 +232,7 @@ async function replace(known: IKnownPrefab, given: IKnownPrefab): Promise<boolea
 function createQuestion(known: IKnownPrefab, given: IKnownPrefab, from: string): IVersionQuestion {
   return {
     title: `Which ${known.document.name} do you want to keep?`,
-    message: `This browser has the prefab already, and the one from ${from} is not the same. ${describeDifference(known.document, given.document)}`,
+    message: `This browser has the prefab already, and the one from ${from} is not the same. ${describeDifference(known.document, given.document, from)}`,
     versions: [
       {
         title: "In this browser",
@@ -146,8 +267,11 @@ function renumber(prefab: IKnownPrefab, ids: ReadonlyMap<string, string>): IKnow
   const groups = prefab.document.groups.map(group => group.copy !== undefined && ids.has(group.copy.prefab)
     ? { ...group, copy: { ...group.copy, prefab: ids.get(group.copy.prefab) ?? group.copy.prefab } }
     : group);
+  const document = { ...prefab.document, groups };
 
-  return { ...prefab, id: ids.get(prefab.id) ?? prefab.id, document: { ...prefab.document, groups } };
+  carryGuides(prefab.document, document);
+
+  return { ...prefab, id: ids.get(prefab.id) ?? prefab.id, document };
 }
 
 /**
@@ -161,7 +285,13 @@ function renumber(prefab: IKnownPrefab, ids: ReadonlyMap<string, string>): IKnow
 function endWithin(prefab: IKnownPrefab): IKnownPrefab {
   const document = dropCopies(prefab.document, copy => !canHold(readPrefabs(), prefab.id, copy.prefab));
 
-  return document === prefab.document ? prefab : { ...prefab, document };
+  if (document === prefab.document) {
+    return prefab;
+  }
+
+  carryGuides(prefab.document, document);
+
+  return { ...prefab, document };
 }
 
 /**
@@ -180,11 +310,11 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
   const asked: Array<readonly [IKnownPrefab, IKnownPrefab]> = [];
 
   for (const prefab of given) {
-    const [error, kept] = await readProject(prefab.id);
-    // One that another window has just kept may not be known yet.
-    const known = readPrefabs().get(prefab.id) ?? (kept === null ? null : toPrefab(prefab.id, kept.project)) ?? undefined;
+    const known = await readKnown(prefab.id);
 
-    if (known === undefined) {
+    if (known === null) {
+      const [error, kept] = await readProject(prefab.id);
+
       // Something else is under the id, or something that cannot be read, such as the prefab as a newer version of the editor kept it. It stays as it is.
       if (kept !== null || error?.failure === EStorageFailure.UNREADABLE) {
         ids.set(prefab.id, createPrefabId());
@@ -192,8 +322,12 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
 
       taken.push(prefab);
     }
-    else if (isSameProject(toPrefabProject({ ...known, version: 0, shaped: 0 }), toPrefabProject({ ...prefab, version: 0, shaped: 0 }))) {
-      (prefab.version > known.version ? replaced : same).push(prefab);
+    else if (isSamePrefab(known, prefab)) {
+      same.push(prefab);
+
+      if (prefab.version > known.version) {
+        await renew(prefab.id, prefab.version);
+      }
     }
     else {
       asked.push([known, prefab]);
@@ -207,12 +341,16 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
       replaced.push(prefab);
     }
     else if (answer === EAnswer.ALTERNATIVE) {
+      const { name } = prefab.document;
+      const names = new Set([...readPrefabs().values(), ...taken].map(({ document }) => document.name));
+
       ids.set(prefab.id, createPrefabId());
-      taken.push(prefab);
+      // The two are told apart by their names, as any two are that are made here.
+      taken.push({ ...prefab, document: names.has(name) ? renameDocument(prefab.document, findFreeGroupName(names, name)) : prefab.document });
     }
   }
 
-  const kept: Array<IKnownPrefab> = [];
+  const [kept, changed]: [Array<IKnownPrefab>, Array<IKnownPrefab>] = [[], []];
 
   for (const one of taken) {
     const prefab = endWithin(renumber(one, ids));
@@ -223,27 +361,34 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
   }
 
   for (const prefab of replaced) {
-    const known = readPrefabs().get(prefab.id);
+    const known = await readKnown(prefab.id);
 
-    if (known !== undefined && await replace(known, endWithin(renumber(prefab, new Map([...ids].filter(([id]) => id !== prefab.id)))))) {
-      kept.push(prefab);
+    if (known !== null && await replace(known, endWithin(renumber(prefab, new Map([...ids].filter(([id]) => id !== prefab.id)))))) {
+      changed.push(prefab);
     }
   }
 
-  const [first] = [...kept, ...same];
+  const [first] = [...kept, ...changed, ...same];
 
   if (first !== undefined) {
     useToolStore.getState().pick({ prefab: first.id });
   }
 
+  const action = { label: "Show", run: () => useToolStore.getState().openPicker(EToolKind.PREFAB) };
+
   if (kept.length > 0) {
-    notify(`${joinNames(kept.map(({ document }) => document.name))} ${kept.length === 1 ? "is" : "are"} among your prefabs.`, { action: { label: "Show", run: () => useToolStore.getState().openPicker(EToolKind.PREFAB) } });
+    notify(`${joinNames(kept.map(({ document }) => document.name))} ${kept.length === 1 ? "is" : "are"} among your prefabs.`, { action });
   }
-  else if (same.length > 0 && asked.length === 0) {
+
+  if (changed.length > 0) {
+    notify(`${joinNames(changed.map(({ document }) => document.name))} ${changed.length === 1 ? "is" : "are"} now as ${from} has ${changed.length === 1 ? "it" : "them"}.`, { action });
+  }
+
+  if (kept.length + changed.length === 0 && same.length > 0 && asked.length === 0) {
     notify(`${joinNames(same.map(({ document }) => document.name))} ${same.length === 1 ? "is" : "are"} among your prefabs already, just as ${from} has ${same.length === 1 ? "it" : "them"}.`);
   }
 
-  return [...kept, ...same].map(({ id }) => id);
+  return [...kept, ...changed, ...same].map(({ id }) => id);
 }
 
 /**

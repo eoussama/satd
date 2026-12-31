@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { RULER_SIZE } from "../../../core/consts/view.const.ts";
+import { EViewOption } from "../../../core/enums/view-option.enum.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -42,6 +44,18 @@ describe("the stage", () => {
 
     expect(canvas().contains(notice)).toBe(false);
     expect(screen.getByRole("main").contains(notice)).toBe(true);
+  });
+
+  it("should have what it says in the middle of what the rulers leave of it, and never over one", () => {
+    render(<TooltipProvider><Stage /></TooltipProvider>);
+
+    const place = screen.getByRole("note").parentElement;
+
+    expect(place?.style.left).toBe(`${RULER_SIZE}px`);
+
+    act(() => useViewStore.getState().toggleOption(EViewOption.RULERS));
+
+    expect(place?.style.left).toBe("0px");
   });
 
   it("should keep what it shows within itself, and every gesture of a finger for itself", () => {

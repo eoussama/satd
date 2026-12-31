@@ -10,9 +10,9 @@ export const HEALTH_COLOR: TColor = 0xB4191DFF;
 
 /**
  * @description
- * The color of the bar of the armour
+ * The color of the bar of the armor
  */
-export const ARMOUR_COLOR: TColor = 0xE1E1E1FF;
+export const ARMOR_COLOR: TColor = 0xE1E1E1FF;
 
 /**
  * @description
@@ -52,9 +52,9 @@ export const HEALTH_LEFT = 141;
 
 /**
  * @description
- * Where the bar of the armour starts, in units from the right edge of the screen, and how long it is
+ * Where the bar of the armor starts, in units from the right edge of the screen, and how long it is
  */
-export const ARMOUR_BAR = { left: 94, length: 62 } as const;
+export const ARMOR_BAR = { left: 94, length: 62 } as const;
 
 /**
  * @description
@@ -63,13 +63,13 @@ export const ARMOUR_BAR = { left: 94, length: 62 } as const;
  */
 export const HUD_TOPS = {
   health: { at: 77, raise: 10 },
-  armour: { at: 48, raise: 3 },
+  armor: { at: 48, raise: 3 },
   money: { at: 89, raise: 12 },
   stars: { at: 114, raise: 12 },
 } as const;
 
 /**
  * @description
- * How much armour a player has to have more than for the bar of it to show
+ * How much armor a player has to have more than for the bar of it to show
  */
-export const MIN_ARMOUR = 1;
+export const MIN_ARMOR = 1;

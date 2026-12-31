@@ -355,7 +355,7 @@ describe("the strip of tabs", () => {
       fireEvent.pointerUp(window);
       fireEvent.doubleClick(tab("two"));
 
-      const field = await screen.findByRole("textbox", { name: "Document name" });
+      const field = await screen.findByRole("textbox", { name: "Project name" });
 
       expect(document.activeElement).toBe(field);
 
@@ -374,7 +374,7 @@ describe("the strip of tabs", () => {
       tab("one").focus();
       press("F2");
 
-      const field = await screen.findByRole("textbox", { name: "Document name" });
+      const field = await screen.findByRole("textbox", { name: "Project name" });
 
       fireEvent.change(field, { target: { value: "Speedometer" } });
       fireEvent.keyDown(field, { key: "Escape" });

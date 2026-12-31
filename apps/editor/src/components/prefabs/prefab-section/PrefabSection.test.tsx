@@ -140,6 +140,17 @@ describe("the section of the properties for a copy of a prefab", () => {
     expect(changes()).toEqual(["labelColor"]);
   });
 
+  it("should say neither where the two have the same, whichever is in the later version", () => {
+    act(() => selectUnits([toGroupUnit("Button")]));
+
+    for (const version of [BUTTON.version + 1, BUTTON.version - 1]) {
+      act(() => knowPrefabs({ ...BUTTON, version, shaped: version }));
+
+      expect(screen.getByText("It is as the original, in its own place.")).toBeDefined();
+      expect(screen.queryByRole("button", { name: "Bring up to date" })).toBeNull();
+    }
+  });
+
   it("should count several, and do to all of them what it does to one", () => {
     say("label", "Mine");
     say("label2", "Yours");

@@ -30,9 +30,9 @@ import { readPrefabs } from "./own.helper.ts";
  * @returns The prefab, or null when the project is none
  */
 export function toPrefab(id: string, project: IProject): TNullable<IKnownPrefab> {
-  const { document, editor: { customs, prefab } } = project;
+  const { document, editor: { background, customs, prefab, screen } } = project;
 
-  return prefab === undefined ? null : { id, document, customs, ...prefab };
+  return prefab === undefined ? null : { id, document, customs, screen, background, ...prefab };
 }
 
 /**
@@ -40,12 +40,12 @@ export function toPrefab(id: string, project: IProject): TNullable<IKnownPrefab>
  * Make the project a prefab is kept as
  *
  * @param prefab - The prefab
- * @returns The project, which says no screen, no camera and nothing else of how it is looked at
+ * @returns The project, which says no camera, and nothing of what was done to it in the editor alone
  */
 export function toPrefabProject(prefab: IKnownPrefab): IProject {
-  const { customs, document, origin, shaped, version } = prefab;
+  const { background, customs, document, origin, screen, shaped, version } = prefab;
 
-  return createProject(document, { customs, prefab: { version, shaped, origin } });
+  return createProject(document, { screen, background, customs, prefab: { version, shaped, origin } });
 }
 
 /**
@@ -73,7 +73,7 @@ async function take(summary: IProjectSummary): Promise<void> {
     put(prefab);
 
     if (known !== undefined && known.version !== prefab.version) {
-      await followEverywhere(prefab, known.version);
+      await followEverywhere(prefab, known);
     }
   }
   else if (error?.failure === EStorageFailure.UNREADABLE) {

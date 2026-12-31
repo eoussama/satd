@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { revealFocused } from "../../../core/utils/reveal.ts";
+import { revealFocused } from "../../../core/utils/keyboard.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
 import IssueCount from "../../issues/issue-count/IssueCount.tsx";

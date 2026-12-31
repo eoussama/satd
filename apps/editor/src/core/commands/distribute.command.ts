@@ -29,7 +29,7 @@ function createDistribute(id: TCommand, title: string, shortcut: string, axis: T
   return {
     id,
     title,
-    words: "space, spread, gaps, evenly",
+    words: "distribute, spread, gaps, evenly, spacing",
     group: ECommandGroup.ARRANGE,
     shortcuts: [shortcut],
     whileTyping: false,
@@ -44,6 +44,6 @@ function createDistribute(id: TCommand, title: string, shortcut: string, axis: T
  * The commands that spread the selected TextDraws, by what the game draws of each: from left to right, and from top to bottom
  */
 export const DISTRIBUTE_COMMANDS: ReadonlyArray<ICommand> = [
-  createDistribute(ECommand.DISTRIBUTE_HORIZONTALLY, "Distribute horizontally", "alt+shift+h", EAxis.X),
-  createDistribute(ECommand.DISTRIBUTE_VERTICALLY, "Distribute vertically", "alt+shift+v", EAxis.Y),
+  createDistribute(ECommand.DISTRIBUTE_HORIZONTALLY, "Space out horizontally", "alt+shift+h", EAxis.X),
+  createDistribute(ECommand.DISTRIBUTE_VERTICALLY, "Space out vertically", "alt+shift+v", EAxis.Y),
 ];

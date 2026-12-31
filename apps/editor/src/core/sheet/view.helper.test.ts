@@ -74,6 +74,21 @@ function press(key: string): void {
 
 /**
  * @description
+ * Have all of the document be a copy of a prefab with nothing of its own
+ */
+function becomeCopy(): void {
+  const copy = { prefab: "p", name: "Card", version: 1, place: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, without: [], isArranged: false };
+
+  useDocumentStore.getState().change("Make a prefab", document => ({
+    ...document,
+    groups: [{ id: "card", name: "card", group: null, copy }],
+    textdraws: document.textdraws.map(textdraw => ({ ...textdraw, group: "card", part: textdraw.id })),
+  }));
+  vi.runAllTimers();
+}
+
+/**
+ * @description
  * Read the lines that are marked as those of what is selected
  *
  * @returns What each holds
@@ -142,6 +157,44 @@ describe("the field of the text of the document", () => {
 
     expect(shown().match(/id: "title";/g)).toHaveLength(1);
     expect(useDocumentStore.getState().history.present.state.textdraws.map(({ id, name }) => [id, name])).toEqual([["back", "back"], ["title", "titlesx"]]);
+  });
+
+  it("should leave the caret where it types something of a copy of a prefab over, which is written over it as its own, all of it one step", () => {
+    becomeCopy();
+
+    const { past } = useDocumentStore.getState().history;
+
+    Object.defineProperty(view(), "hasFocus", { value: true });
+    type("text: \"Bank", "s");
+
+    expect(shown()).toContain("own: \"text\";");
+    expect(view().state.selection.main.head).toBe(shown().indexOf("Banks") + "Banks".length);
+
+    type("Banks", "y");
+
+    expect(useDocumentStore.getState().history.present.state.textdraws[1]).toMatchObject({ text: "Banksy", own: ["text"] });
+    expect(useDocumentStore.getState().history.past).toHaveLength(past.length + 1);
+
+    useDocumentStore.getState().undo();
+
+    expect(shown()).toContain("text: \"Bank\";");
+    expect(shown()).not.toContain("own:");
+  });
+
+  it("should leave the caret where somebody types as something else changes, as a prefab does that is edited in another window, and take it to what an undo changes", () => {
+    Object.defineProperty(view(), "hasFocus", { value: true });
+    type("text: \"Bank", "s");
+    useDocumentStore.getState().change("Update Card", document => ({ ...document, textdraws: document.textdraws.map((textdraw, index) => index === 0 ? { ...textdraw, outline: 2 } : textdraw) }));
+    vi.runAllTimers();
+
+    expect(view().state.selection.main.head).toBe(shown().indexOf("Banks") + "Banks".length);
+
+    useDocumentStore.getState().undo();
+    useDocumentStore.getState().redo();
+    vi.runAllTimers();
+
+    expect(shown()).toContain("outline: 2;");
+    expect(view().state.selection.main.head).toBeLessThan(shown().indexOf("title"));
   });
 
   it("should show what is done on the canvas where it changed, and nothing of it as typed", () => {
@@ -290,6 +343,18 @@ describe("the field of the text of the document", () => {
     field.paint(0, "three");
 
     expect(shown()).toContain("$gold: #112233FF;");
+  });
+
+  it("should write each color of a drag over the one before it in a copy of a prefab as well, where the first is written over it as its own", () => {
+    becomeCopy();
+    parent.querySelector<HTMLElement>(".cm-swatch")?.click();
+    field.paint(0x112233FF, "one");
+    field.paint(0x223344FF, "one");
+    field.paint(0x33445566, "one");
+
+    expect(shown()).toContain("own: \"color\";");
+    expect(shown().match(/#.*/g)).toEqual(["#33445566;"]);
+    expect(useDocumentStore.getState().history.present.state.textdraws[1]).toMatchObject({ color: 0x33445566, own: ["color"] });
   });
 
   it("should write the color a drag began at the way it was written, whatever the drag went through", () => {

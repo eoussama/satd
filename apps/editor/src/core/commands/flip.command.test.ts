@@ -33,7 +33,7 @@ describe("the flip commands", () => {
     runCommand(ECommand.FLIP_HORIZONTALLY);
 
     expect(useDocumentStore.getState().history.present.state.textdraws[0]).toMatchObject({ position: { x: 120, y: 100 }, textSize: { x: -20, y: 30 } });
-    expect(undoLabel(useDocumentStore.getState().history)).toBe("Flip horizontally");
+    expect(undoLabel(useDocumentStore.getState().history)).toBe("Mirror horizontally");
 
     runCommand(ECommand.FLIP_VERTICALLY);
 

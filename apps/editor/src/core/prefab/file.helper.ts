@@ -10,6 +10,7 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { saveFile, toFileName } from "../file/file.helper.ts";
 import { parseJson } from "../file/json.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
+import { carryGuides } from "../guide/keep.helper.ts";
 import { parseFileValue, toFileValue } from "../project/content.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { toPrefab, toPrefabProject } from "./library.helper.ts";
@@ -19,6 +20,8 @@ import { readPrefabs } from "./own.helper.ts";
 
 /*
  * Prefabs as a file and as a text to be shared: a .tdp file holds prefabs as JSON, each as the project it is kept as with its id and its version.
+ * As the file of a project does, it says the target screen of each and what lies behind it, so that the original looks elsewhere as it does here.
+ * One that says neither is read all the same. It does not say what is hidden or locked in the original, nor where that was looked at from.
  *
  * It is not the text language, in which a document is written by hand and an id is whatever its name gives. The copies in the projects of others know a prefab
  * and what is in it by the ids and the version it has, so all of those have to arrive just as they left. What it holds copies of goes along for the same reason:
@@ -79,7 +82,7 @@ export function parsePrefabs(text: string): TResult<Error, ReadonlyArray<IKnownP
   const [, value] = parseJson(text);
 
   if (!isObject(value) || !Array.isArray(value.prefabs)) {
-    return [new Error("There are no SATD prefabs in it."), null];
+    return [new Error("There are no SATD prefabs in it, or a part of them is missing."), null];
   }
 
   if (typeof value.version === "number" && value.version > PREFAB_FILE_VERSION) {
@@ -101,7 +104,10 @@ export function parsePrefabs(text: string): TResult<Error, ReadonlyArray<IKnownP
       return [new Error("One of its prefabs says neither which it is nor in what version."), null];
     }
 
-    prefabs.set(prefab.id, { ...prefab, document: dropCopies(prefab.document, copy => copy.prefab === prefab.id) });
+    const document = dropCopies(prefab.document, copy => copy.prefab === prefab.id);
+
+    carryGuides(prefab.document, document);
+    prefabs.set(prefab.id, { ...prefab, document });
   }
 
   return prefabs.size === 0 ? [new Error("There is no prefab in it."), null] : [null, [...prefabs.values()]];

@@ -5,7 +5,7 @@ import type { IPrefab } from "../../src/index.ts";
 import { createTextDraw, EMemberKind, moveTextDraw, toMembers, withMembers } from "@satd/model";
 import { describe, expect, it, vi } from "vitest";
 
-import { isAhead, isBehind, trackCopies, updateCopies } from "../../src/index.ts";
+import { isAhead, isBehind, listUnlike, trackCopies, updateCopies } from "../../src/index.ts";
 import { BUTTON, draw, edit, hold, nameIn, put, revise, tell } from "../fixtures/prefab.fixture.ts";
 
 
@@ -123,6 +123,14 @@ describe("a copy that follows its prefab", () => {
     expect(tell(follow(trackCopies(SCREEN, extra), loose))).toBe("a Button(x back y label z icon)");
   });
 
+  it("should keep a group of it in which nothing is left but what was put into it", () => {
+    const extra = putInto(SCREEN, "art", "z", 1);
+    const without = trackCopies(extra, withMembers(extra, toMembers({ ...extra, textdraws: extra.textdraws.filter(({ id }) => id !== "icon") })));
+
+    expect(tell(without)).toBe("a Button(back label art(z))");
+    expect(tell(follow(without, revise(BUTTON, document => edit(document, "label", { color: 5 }))))).toBe("a Button(back label art(z))");
+  });
+
   it("should stay arranged where it was, with what came in over what the prefab draws before it", () => {
     const [a, back, label, icon] = SCREEN.textdraws as [ITextDraw, ITextDraw, ITextDraw, ITextDraw];
     const arranged = trackCopies(SCREEN, withMembers(SCREEN, toMembers({ ...SCREEN, textdraws: [a, icon, label, back] })));
@@ -167,6 +175,37 @@ describe("a copy that follows its prefab", () => {
 
     expect([SCREEN, newer].map(({ groups: [group] }) => isAhead(group!.copy!, BUTTON))).toEqual([false, true]);
     expect(follow(newer, BUTTON)).toBe(newer);
+  });
+
+  it("should be other than its prefab only where following it would change something, whatever the versions of the two say", () => {
+    const [older, newer] = [500, 2000].map(version => ({ ...BUTTON, version, shaped: version })) as [IPrefab, IPrefab];
+    const own = trackCopies(SCREEN, withMembers(edit(SCREEN, "label", { text: "Buy", position: { x: 130, y: 209 } }), toMembers({ ...edit(SCREEN, "label", { text: "Buy", position: { x: 130, y: 209 } }), textdraws: edit(SCREEN, "label", { text: "Buy", position: { x: 130, y: 209 } }).textdraws.filter(({ id }) => id !== "icon") })));
+    const list = (document: IDocument, prefab: IPrefab): Array<string> => [...listUnlike(document, prefab)];
+
+    expect([older, BUTTON, newer].flatMap(prefab => [list(SCREEN, prefab), list(own, prefab)])).toEqual(Array.from({ length: 6 }, () => []));
+
+    for (const prefab of [older, newer]) {
+      const change = (document: IDocument): IPrefab => ({ ...prefab, document });
+      const { document } = prefab;
+
+      expect(list(SCREEN, change(edit(document, "label", { color: 5 })))).toEqual(["Button"]);
+      expect(list(SCREEN, change(edit(document, "label", { position: { x: 111, y: 204 } })))).toEqual(["Button"]);
+      expect(list(SCREEN, change({ ...document, textdraws: document.textdraws.slice(1) }))).toEqual(["Button"]);
+      expect(list(SCREEN, change({ ...document, textdraws: document.textdraws.toReversed() }))).toEqual(["Button"]);
+      expect(list(SCREEN, change({ ...document, groups: [], textdraws: document.textdraws.map(textdraw => ({ ...textdraw, group: null })) }))).toEqual(["Button"]);
+      // What is its own does not follow, and its name is nothing a copy follows.
+      expect(list(own, change(edit({ ...document, name: "Other" }, "label", { text: "Press" })))).toEqual([]);
+      expect(list(own, change(edit(document, "icon", { color: 5 })))).toEqual([]);
+      // One that takes out what the prefab no longer has says so for nothing.
+      expect(list(own, change({ ...document, textdraws: document.textdraws.filter(({ id }) => id !== "icon") }))).toEqual(["Button"]);
+    }
+  });
+
+  it("should be told apart from the others, and one of another prefab not be looked at", () => {
+    const two = put(follow(SCREEN, revise(BUTTON, document => edit(document, "label", { color: 5 }))), BUTTON);
+
+    expect([...listUnlike(two, revise(BUTTON, document => edit(document, "label", { color: 5 })))]).toEqual(["Button2"]);
+    expect([...listUnlike(SCREEN, { ...BUTTON, id: "b2", version: 2000 })]).toEqual([]);
   });
 
   it("should be the ones that are meant alone", () => {

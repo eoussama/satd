@@ -1,3 +1,5 @@
+import type { IPrefabMark } from "@satd/prefab";
+
 import type { IPawnSettings } from "../types/export.type.ts";
 import type { IProject } from "../types/project.type.ts";
 
@@ -136,6 +138,15 @@ describe("what a project holds", () => {
       expect(isSameProject(exportedAs({ comments: false }), exportedAs({}))).toBe(false);
       expect(isSameProject(exportedAs({ comments: false }), exportedAs({ comments: false }))).toBe(true);
     });
+  });
+
+  it("should be the same as a prefab in another version, and not as one with its corner elsewhere", () => {
+    const of = (prefab: IPrefabMark): IProject => createProject(createDocument({ name: "Button" }), { prefab });
+    const mark = { version: 2000, shaped: 1000, origin: { x: 10, y: 20 } };
+
+    expect(isSameProject(of(mark), of({ ...mark, version: 5000, shaped: 5000 }))).toBe(true);
+    expect(isSameProject(of(mark), of({ ...mark, origin: { x: 11, y: 20 } }))).toBe(false);
+    expect(isSameProject(of(mark), createProject(createDocument({ name: "Button" })))).toBe(false);
   });
 
   it("should tell texts apart by their hash", () => {

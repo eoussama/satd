@@ -461,7 +461,7 @@ test.describe("every screen, for everybody", () => {
     await expectAccessible(page, "the tabs");
 
     await tab(page, "Menu").dblclick();
-    await expect(page.getByRole("textbox", { name: "Document name" })).toBeFocused();
+    await expect(page.getByRole("textbox", { name: "Project name" })).toBeFocused();
     await expectAccessible(page, "a name that is typed on a tab");
     await page.keyboard.press("Escape");
 

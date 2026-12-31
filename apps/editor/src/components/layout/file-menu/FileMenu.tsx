@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import { ChevronDown, Copy, FileInput, FilePlus, FolderOpen, MonitorDown, PencilLine, Save, SaveAll, Trash2, X } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { duplicateProject, removeProject } from "../../../core/project/manage.helper.ts";
+import { toProjectWord } from "../../../core/project/rename.helper.ts";
 import { useAppStore } from "../../../state/app.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
@@ -33,7 +34,7 @@ import SupportMenu from "../support-menu/SupportMenu.tsx";
  */
 function FileMenu(): JSX.Element {
   const installable = useAppStore(state => state.installable);
-  const word = useProjectStore(state => state.prefab === null ? "project" : "prefab");
+  const word = useProjectStore(toProjectWord);
 
   /**
    * @description

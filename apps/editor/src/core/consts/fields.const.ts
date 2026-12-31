@@ -4,6 +4,7 @@ import type { IField, INumberField, TColorField, TToggleField } from "../types/p
 
 import { EFont, isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { EProperty } from "../enums/property.enum.ts";
+import { alignText } from "../properties/alignment.helper.ts";
 
 
 
@@ -344,12 +345,12 @@ export const FONT_FIELD: IField<TFont> = {
 
 /**
  * @description
- * The alignment of a TextDraw, as the panel edits it
+ * The alignment of a TextDraw, as the panel edits it: the text goes to the other side of where it is, and its box and its click area stay
  */
 export const ALIGNMENT_FIELD: IField<TAlignment> = {
   property: EProperty.ALIGNMENT,
   title: "Alignment",
   action: "Align",
   read: textdraw => textdraw.alignment,
-  write: (textdraw, alignment) => ({ ...textdraw, alignment }),
+  write: alignText,
 };

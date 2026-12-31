@@ -17,17 +17,18 @@ import { formatCount } from "./time.helper.ts";
  * Which group one is in is nothing of what it is.
  *
  * @param browser - The document this browser has
- * @param file - The document a file has
+ * @param other - The document it is held against
+ * @param from - What that one came in, a file unless given
  * @returns What differs, in a sentence
  */
-export function describeDifference(browser: IDocument, file: IDocument): string {
-  const [ours, theirs] = [browser, file].map(({ textdraws }) => new Map(textdraws.map(textdraw => [textdraw.id, JSON.stringify({ ...textdraw, group: null })]))) as [Map<string, string>, Map<string, string>];
+export function describeDifference(browser: IDocument, other: IDocument, from: string = "the file"): string {
+  const [ours, theirs] = [browser, other].map(({ textdraws }) => new Map(textdraws.map(textdraw => [textdraw.id, JSON.stringify({ ...textdraw, group: null })]))) as [Map<string, string>, Map<string, string>];
   const left = Array.from(ours.keys()).filter(id => !theirs.has(id)).length;
   const added = Array.from(theirs.keys()).filter(id => !ours.has(id)).length;
   const changed = Array.from(ours).filter(([id, textdraw]) => theirs.has(id) && theirs.get(id) !== textdraw).length;
   const said = [
     ...(left === 0 ? [] : [`${formatCount(left)} ${left === 1 ? "is" : "are"} only in this browser`]),
-    ...(added === 0 ? [] : [`${formatCount(added)} ${added === 1 ? "is" : "are"} only in the file`]),
+    ...(added === 0 ? [] : [`${formatCount(added)} ${added === 1 ? "is" : "are"} only in ${from}`]),
     ...(changed === 0 ? [] : [`${formatCount(changed)} ${changed === 1 ? "is" : "are"} in both and not the same`]),
   ];
 

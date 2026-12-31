@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { ARMOUR_COLOR, BAR_EDGE_COLOR, HEALTH_COLOR, layoutArmour, layoutHealth } from "../../src/index.ts";
+import { ARMOR_COLOR, BAR_EDGE_COLOR, HEALTH_COLOR, layoutArmor, layoutHealth } from "../../src/index.ts";
 import { getGap, toEdges, toPainted } from "../builders/edges.builder.ts";
 import { GAME_ROWS } from "../tables/game.table.ts";
 import { PICTURE_ROWS } from "../tables/picture.table.ts";
 
 
 
-describe("the bars of the health and the armour", () => {
-  it.each(GAME_ROWS)("should be where the rules put them on $screen.width by $screen.height", ({ screen, health, armour }) => {
+describe("the bars of the health and the armor", () => {
+  it.each(GAME_ROWS)("should be where the rules put them on $screen.width by $screen.height", ({ screen, health, armor }) => {
     expect(getGap(toEdges(layoutHealth(screen, 100).rectangle), health)).toBeLessThan(0.001);
-    expect(getGap(toEdges(layoutArmour(screen, 100).rectangle), armour)).toBeLessThan(0.001);
+    expect(getGap(toEdges(layoutArmor(screen, 100).rectangle), armor)).toBeLessThan(0.001);
   });
 
   it.each(PICTURE_ROWS.flatMap(row => row.health === undefined ? [] : [{ ...row, seen: row.health }]))("should paint the pixels of the health in the picture $picture, within one", ({ screen, seen }) => {
     expect(getGap(toPainted(layoutHealth(screen, 100).rectangle), seen)).toBeLessThanOrEqual(1);
   });
 
-  it.each(PICTURE_ROWS.flatMap(row => row.armour === undefined ? [] : [{ ...row, seen: row.armour }]))("should paint the pixels of the armour in the picture $picture, within one", ({ screen, seen }) => {
-    expect(getGap(toPainted(layoutArmour(screen, 100).rectangle), seen)).toBeLessThanOrEqual(1);
+  it.each(PICTURE_ROWS.flatMap(row => row.armor === undefined ? [] : [{ ...row, seen: row.armor }]))("should paint the pixels of the armor in the picture $picture, within one", ({ screen, seen }) => {
+    expect(getGap(toPainted(layoutArmor(screen, 100).rectangle), seen)).toBeLessThanOrEqual(1);
   });
 
   it("should draw what is left, then what is gone at half the color, then four black edges inside the bar", () => {
@@ -42,9 +42,9 @@ describe("the bars of the health and the armour", () => {
 
   it("should be full with more than 100, and empty with less than nothing", () => {
     const screen = { width: 1024, height: 768 };
-    const { rectangle, pieces } = layoutArmour(screen, 250);
+    const { rectangle, pieces } = layoutArmor(screen, 250);
 
-    expect(pieces[0]).toEqual({ rectangle, color: ARMOUR_COLOR });
-    expect(layoutArmour(screen, -5).pieces[1]?.rectangle).toEqual(rectangle);
+    expect(pieces[0]).toEqual({ rectangle, color: ARMOR_COLOR });
+    expect(layoutArmor(screen, -5).pieces[1]?.rectangle).toEqual(rectangle);
   });
 });

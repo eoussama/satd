@@ -25,6 +25,7 @@ describe("two versions of a project", () => {
   it("should be told apart by the TextDraws only one has, and the ones that are not the same", () => {
     expect(describeDifference(of(A, B), of(A))).toBe("1 TextDraw is only in this browser.");
     expect(describeDifference(of(A), of(A, B, C))).toBe("2 TextDraws are only in the file.");
+    expect(describeDifference(of(A), of(A, B), "the clipboard")).toBe("1 TextDraw is only in the clipboard.");
     expect(describeDifference(of(A, B), of({ ...A, text: "x" }, { ...B, text: "y" }))).toBe("2 TextDraws are in both and not the same.");
     expect(describeDifference(of(A, B), of({ ...A, text: "x" }, C)))
       .toBe("1 TextDraw is only in this browser, 1 TextDraw is only in the file, and 1 TextDraw is in both and not the same.");

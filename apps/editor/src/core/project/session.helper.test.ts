@@ -1,5 +1,6 @@
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
 import type { IAskedToast } from "../../test/toasts.ts";
+import type { IKnownPrefab } from "../types/prefab.type.ts";
 import type { IProjectRecord } from "../types/storage.type.ts";
 
 import { canUndo } from "@satd/history";
@@ -17,6 +18,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { createCustom } from "../../test/custom.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
+import { makePrefab, revisePrefab } from "../../test/prefabs.ts";
 import { openTabs, readOnTab, readTabNames } from "../../test/tabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
@@ -31,6 +33,7 @@ import { EBackground } from "../enums/background.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { toPrefabProject } from "../prefab/library.helper.ts";
 import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
 import { writePicture } from "../storage/pictures.helper.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
@@ -406,6 +409,24 @@ describe("the session of the editor", () => {
       expect(useProjectStore.getState().projects).toHaveLength(2);
       expect(toasts).toEqual([]);
       expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).toBeNull();
+    });
+
+    it("should let go of a prefab the database has as it is in another version, and keep one it has otherwise as a prefab of its own", async () => {
+      const button = makePrefab();
+      const put = (prefab: IKnownPrefab): void => localStorage.setItem(`${PENDING_STORAGE_PREFIX}p1`, JSON.stringify({ record: toProjectRecord("p1", toPrefabProject(prefab), 999), since: 500 }));
+
+      await writeProject("p1", toPrefabProject(button), 1000);
+      put({ ...button, version: 5000, shaped: 5000 });
+      await seed("one");
+
+      expect(toasts).toEqual([]);
+      expect(useProjectStore.getState().projects).toHaveLength(3);
+
+      put(revisePrefab(button, "label", { text: "Press" }));
+      await restoreSession();
+
+      expect(toasts[0]?.description).toBe("The last changes to Button in a window that was closed were not in the prefab, which another window had gone on with. They are kept as a prefab of their own, Button (recovered).");
+      expect(useProjectStore.getState().projects.find(({ name }) => name === "Button (recovered)")).toMatchObject({ id: expect.stringMatching(/^[\da-f]{12}$/), isPrefab: true });
     });
 
     it("should move what several windows were left with, each to its own project", async () => {

@@ -490,6 +490,30 @@ export function togglePanel(settings: ISettings, panel: TPanel): ISettings {
 
 /**
  * @description
+ * Tell the settings as the user left them, with the side panel open where it only gives way to the text in this window
+ *
+ * @param settings - The settings as they are in this window
+ * @param displaced - Whether the side panel gives way in it
+ * @returns The settings to keep, or the same settings where it does not
+ */
+export function toLeftSettings(settings: ISettings, displaced: boolean): ISettings {
+  return displaced ? setSideCollapsed(settings, false) : settings;
+}
+
+/**
+ * @description
+ * Close the side panel or open it, keeping everything else in the settings
+ *
+ * @param settings - The settings to change
+ * @param collapsed - Whether it is to be closed
+ * @returns The settings with it so, or the same settings when it is already
+ */
+export function setSideCollapsed(settings: ISettings, collapsed: boolean): ISettings {
+  return withPanel(settings, EPanel.SIDE, { collapsed });
+}
+
+/**
+ * @description
  * Change how the halves of the side panel share it, keeping everything else in the settings
  *
  * @param settings - The settings to change

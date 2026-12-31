@@ -2,7 +2,7 @@ import type { THudPart } from "../../src/index.ts";
 
 import { ECommandKind } from "@satd/layout";
 import { describe, expect, it } from "vitest";
-import { EHudPart, HUD_FONT_DATA, layoutArmour, layoutHealth, layoutMap, layoutWeapon, listHudPart } from "../../src/index.ts";
+import { EHudPart, HUD_FONT_DATA, layoutArmor, layoutHealth, layoutMap, layoutWeapon, listHudPart } from "../../src/index.ts";
 import { createInit } from "../builders/init.builder.ts";
 
 
@@ -36,12 +36,12 @@ describe("what a part of the HUD is made of", () => {
   it("should be six rectangles for each of the two bars", () => {
     const { screen } = createInit();
 
-    expect(listHudPart(EHudPart.HEALTH, createInit(), HUD_FONT_DATA).map(command => command.rectangle)).toEqual([...layoutHealth(screen, 100).pieces, ...layoutArmour(screen, 50).pieces].map(piece => piece.rectangle));
+    expect(listHudPart(EHudPart.HEALTH, createInit(), HUD_FONT_DATA).map(command => command.rectangle)).toEqual([...layoutHealth(screen, 100).pieces, ...layoutArmor(screen, 50).pieces].map(piece => piece.rectangle));
   });
 
-  it("should have no bar of the armour for a player with 1 of it or less", () => {
-    expect(listHudPart(EHudPart.HEALTH, createInit({ armour: 1 }), HUD_FONT_DATA)).toHaveLength(6);
-    expect(listHudPart(EHudPart.HEALTH, createInit({ armour: 2 }), HUD_FONT_DATA)).toHaveLength(12);
+  it("should have no bar of the armor for a player with 1 of it or less", () => {
+    expect(listHudPart(EHudPart.HEALTH, createInit({ armor: 1 }), HUD_FONT_DATA)).toHaveLength(6);
+    expect(listHudPart(EHudPart.HEALTH, createInit({ armor: 2 }), HUD_FONT_DATA)).toHaveLength(12);
   });
 
   it("should be glyphs alone for the money, the clock and the stars", () => {

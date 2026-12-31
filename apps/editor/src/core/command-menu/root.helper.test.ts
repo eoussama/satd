@@ -120,11 +120,13 @@ describe("the first level of the command menu", () => {
       ["play", "command:view.preview"],
       ["preview", "command:view.preview"],
       ["text panel", "setting:editor.sheetTab"],
+      ["distribute", "command:arrange.distribute-horizontally"],
+      ["flip", "command:arrange.flip-horizontally"],
     ])("should have %s first among everything", (text, id) => {
       expect(first(text)).toBe(id);
     });
 
-    it("should have a command by its other name before a model that happens to be called so", () => {
+    it("should have a command before a model that happens to be called as it is", () => {
       fillDocument({ id: "Icon", font: EFont.SPRITE, text: "hud:arrow" });
 
       expect(first("mirror")).toBe("command:arrange.flip-horizontally");

@@ -7,11 +7,11 @@ import { expect, test } from "@playwright/test";
 import { buildGameFiles } from "../../src/test/game.ts";
 import { buildModelFiles } from "../../src/test/models.ts";
 import { openText, readText } from "./helpers/code.helper.ts";
-import { canvasToWindow, property, readSteps, tool } from "./helpers/document.helper.ts";
+import { canvasToWindow, property, readSteps, readTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { groupRow, readNest, readUnits, setNest } from "./helpers/group.helper.ts";
 import { command, menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
-import { editOriginal, makePrefab, prefabNotice, prefabPicker, prefabSection, readParts, sayText } from "./helpers/prefab.helper.ts";
+import { dropText, editOriginal, makePrefab, prefabNotice, prefabPicker, prefabSection, readParts, savePrefab, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openRecent, pickFromMenu, readTabs, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 import { readScreen } from "./helpers/stores.helper.ts";
 import { clickCanvas, readPlaces, showUnits } from "./helpers/tool.helper.ts";
@@ -235,11 +235,7 @@ test.describe("prefabs", () => {
     const page2 = await other.newPage();
 
     await openEditor(page2);
-    await page2.evaluate(`(() => {
-      const data = new DataTransfer();
-      data.items.add(new File([${JSON.stringify(text)}], "Card.tdp"));
-      window.dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true }));
-    })()`);
+    await dropText(page2, "Card.tdp", text);
     await expect(toast(page2, "Card is among your prefabs.")).toBeVisible();
     expect(await readTabs(page2)).toEqual(["Untitled"]);
     await toast(page2, "Card is among your prefabs.").getByRole("button", { name: "Show" }).click();
@@ -259,6 +255,65 @@ test.describe("prefabs", () => {
     await expect(page.getByRole("alertdialog", { name: "Which Card do you want to keep?" })).toBeVisible();
     await page.getByRole("button", { name: "Take the other" }).click();
     await expect.poll(async () => readParts(page)).toEqual(["B: hud:radardisc", "C: hud:radardisc"]);
+  });
+
+  test("go to another browser and back with the screen they were made on, and no copy says that it is behind for that", async ({ page, context }) => {
+    await makePrefab(page, "Card");
+
+    const other = await context.browser()!.newContext();
+    const page2 = await other.newPage();
+
+    await openEditor(page2);
+    await dropText(page2, "Card.tdp", await savePrefab(page, "Card"));
+    await expect(toast(page2, "Card is among your prefabs.")).toBeVisible();
+    await page2.getByRole("application", { name: "Canvas" }).focus();
+    await page2.keyboard.press("p");
+    await page2.keyboard.press("Enter");
+    await editOriginal(page2, "Card");
+    expect(await readScreen(page2)).toEqual({ width: 640, height: 448 });
+
+    await sayText(page2, "B", "hud:arrow");
+    await waitUntilSaved(page2);
+    await tab(page2, "Untitled").click();
+    await expect.poll(async () => readParts(page2)).toEqual(["B: hud:arrow", "C: hud:radardisc"]);
+
+    // The first has the original open as the other version of it comes back, and then the project of the other with a copy of that.
+    await editOriginal(page, "Card");
+    await dropText(page, "Card.tdp", await savePrefab(page2, "Card"));
+    await page.getByRole("button", { name: "Take the other" }).click();
+    await expect(toast(page, "Card is now as Card.tdp has it.")).toBeVisible();
+    await waitUntilSaved(page);
+    await page2.evaluate("delete window.showSaveFilePicker");
+
+    const [download] = await Promise.all([page2.waitForEvent("download"), page2.keyboard.press("ControlOrMeta+s")]);
+
+    await dropText(page, "Theirs.satd.json", await readFile(await download.path(), "utf8"));
+    await expect.poll(async () => readTabs(page)).toHaveLength(3);
+    expect(await readParts(page)).toEqual(["B: hud:arrow", "C: hud:radardisc"]);
+    await groupRow(page, "Card").click();
+    await expect(prefabSection(page)).toContainText("It is as the original, in its own place.");
+    await expect(prefabNotice(page)).toHaveCount(0);
+
+    await tab(page, "Untitled").first().click();
+    expect(await readParts(page)).toEqual(["B: hud:arrow", "C: hud:radardisc"]);
+    await expect(prefabNotice(page)).toHaveCount(0);
+    await other.close();
+  });
+
+  test("are refused from a file that is odd, and leave what is said of them in the window whatever they are called", async ({ page }) => {
+    await makePrefab(page, "Card");
+
+    const text = await savePrefab(page, "Card");
+    const { prefabs: [entry] } = JSON.parse(text) as { readonly prefabs: ReadonlyArray<{ readonly document: object; readonly editor: { readonly prefab: object } }> };
+
+    await dropText(page, "Odd.tdp", JSON.stringify({ version: 1, prefabs: [{ ...entry, editor: { ...entry!.editor, prefab: { ...entry!.editor.prefab, version: 9e15 } } }] }));
+    await expect(toast(page, "No prefab was taken from Odd.tdp.")).toBeVisible();
+    await toast(page, "No prefab was taken from Odd.tdp.").getByRole("button", { name: "Dismiss" }).click();
+
+    await dropText(page, "Long.tdp", JSON.stringify({ version: 1, prefabs: [{ ...entry, id: "long", document: { ...entry!.document, name: "Long ".repeat(9999) } }] }));
+    await expect(toast(page, "Long Long")).toBeInViewport({ ratio: 1 });
+    await toast(page, "Long Long").getByRole("button", { name: "Dismiss" }).click();
+    await expect(toast(page, "Long Long")).toHaveCount(0);
   });
 
   test("are followed in another window of the editor", async ({ page, context }) => {
@@ -294,6 +349,21 @@ test.describe("prefabs", () => {
     await waitUntilSaved(page);
     await tab(page, "Untitled").click();
     expect(await readParts(page)).toEqual(["B: hud:arrow", "C: hud:radardisc"]);
+  });
+
+  test("are changed by typing in the text, where the caret stays as what is their own is written over it", async ({ page }) => {
+    await makePrefab(page, "Card");
+    await (await openText(page)).locator(".cm-line").filter({ hasText: "part: \"B\";" }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("color: #ff8000;");
+    await expect.poll(async () => readText(page)).toContain("color: #ff8000;");
+
+    const { own, color } = (await readTextDraws(page)).find(({ name }) => name === "B")!;
+
+    expect([own, color]).toEqual([["color"], 0xFF8000FF]);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(async () => (await readTextDraws(page)).find(({ name }) => name === "B")!.own).toBeUndefined();
   });
 
   test("are drawn in the picker as the game draws them where its files are known", async ({ page }) => {

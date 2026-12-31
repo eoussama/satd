@@ -94,7 +94,7 @@ function fakeHandle(name: string, written: Array<string>, refuse?: Error): FileS
  * Name the document and add a TextDraw to it, as a project someone worked on has
  */
 function work(): void {
-  useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer"));
+  useDocumentStore.getState().change("Rename project", document => renameDocument(document, "Speedometer"));
   useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
 }
 
@@ -134,7 +134,7 @@ describe("the file of the project", () => {
       const downloads = recordDownloads();
 
       useProjectStore.getState().attach(createProjectFile({ name: "hud-v2.satd.json" }));
-      useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Renamed"));
+      useDocumentStore.getState().change("Rename project", document => renameDocument(document, "Renamed"));
 
       await saveProjectFile();
 

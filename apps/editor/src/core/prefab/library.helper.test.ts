@@ -16,10 +16,11 @@ import { openTabs } from "../../test/tabs.ts";
 import { DATABASE_NAME, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
 import { EAway } from "../enums/away.enum.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { getSelectedUnits, selectUnits, toGroupUnit } from "../group/unit.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { saveProjectFile } from "../project/file.helper.ts";
-import { lookAtStorage } from "../project/loss.helper.ts";
+import { lookAtStorage, watchStorage } from "../project/loss.helper.ts";
 import { createProject } from "../project/project.helper.ts";
 import { showProject } from "../project/session.helper.ts";
 import { isFileBehind } from "../project/snapshot.helper.ts";
@@ -181,15 +182,17 @@ describe("the prefabs of the browser", () => {
     expect(useDocumentStore.getState().history).toBe(history);
   });
 
-  it("should stay selected in a project whose tab is not on, with what comes into them", async () => {
+  it("should stay selected and locked in a project whose tab is not on, with what comes into them", async () => {
     putButton();
     selectUnits([toGroupUnit("Button")]);
+    useDocumentStore.getState().setLocked(useDocumentStore.getState().selection, true);
     showProject("p1", toPrefabProject(BUTTON));
     useDocumentStore.getState().change("Add", document => ({ ...document, textdraws: [...document.textdraws, { ...document.textdraws[0]!, id: "badge", name: "badge", group: null }] }));
     await keepProjects();
     await vi.waitFor(() => expect(findWork("one")?.document.history.present.state.textdraws.some(({ part }) => part === "badge")).toBe(true));
 
     expect(findWork("one")?.document.selection).toHaveLength(4);
+    expect([...findWork("one")!.document.locked]).toEqual(["back", "label", "icon", "badge"]);
 
     await goToTab("one");
 
@@ -210,6 +213,53 @@ describe("the prefabs of the browser", () => {
 
     expect(labels("one")).toEqual(["Button"]);
     expect(listNewer(useDocumentStore.getState().history.present.state).map(({ id }) => id)).toEqual(["p1"]);
+  });
+
+  it("should be followed by copies that are as they were, in whatever version those came", async () => {
+    putButton();
+    useDocumentStore.getState().change("Bring", document => ({ ...document, groups: document.groups.map(group => group.copy === undefined ? group : { ...group, copy: { ...group.copy, version: 700 } }) }));
+
+    expect(listNewer(useDocumentStore.getState().history.present.state)).toEqual([]);
+
+    await keep(revisePrefab(BUTTON, "label", { text: "Press" }));
+    await vi.waitFor(() => expect(labels("one")).toEqual(["Press"]));
+  });
+
+  it("should be no step of a project where they are in another version and nothing else", async () => {
+    putButton();
+
+    const { history } = useDocumentStore.getState();
+
+    await keep({ ...BUTTON, version: 3000, shaped: 3000 });
+    await vi.waitFor(() => expect(readPrefabs().get("p1")?.version).toBe(3000));
+    await new Promise(resolve => setTimeout(resolve, 5));
+
+    expect(useDocumentStore.getState().history).toBe(history);
+    expect(listNewer(history.present.state)).toEqual([]);
+
+    // The copy is as the one before, and goes along with the next.
+    await keep(revisePrefab({ ...BUTTON, version: 3000 }, "label", { text: "Press" }));
+    await vi.waitFor(() => expect(labels("one")).toEqual(["Press"]));
+  });
+
+  it("should not have a copy say that it is behind once they were changed and changed back", async () => {
+    putButton();
+    showProject("p1", toPrefabProject(BUTTON));
+    await goToTab("one");
+    await goToTab("p1");
+    await say("Press");
+    await vi.waitFor(() => expect(labels("one")).toEqual(["Press"]));
+    await goToTab("one");
+    useDocumentStore.getState().undo();
+
+    expect(listNewer(useDocumentStore.getState().history.present.state)).toHaveLength(1);
+
+    await goToTab("p1");
+    await say("Button");
+    await vi.waitFor(() => expect(readPrefabs().get("p1")?.document.textdraws.some(({ text }) => text === "Press")).toBe(false));
+    await goToTab("one");
+
+    expect(listNewer(useDocumentStore.getState().history.present.state)).toEqual([]);
   });
 
   it("should be another version only where a copy has something to follow", async () => {
@@ -261,11 +311,64 @@ describe("the prefabs of the browser", () => {
     expect(findWork("p2")).toBeNull();
   });
 
-  it("should be kept again after the storage was cleared, open or not", async () => {
+  it("should be kept again after the storage was cleared, open or not, with the screen each is laid out at", async () => {
+    const seen = { ...BUTTON, screen: { width: 1024, height: 768 } };
+
+    await keep(seen);
+    await vi.waitFor(() => expect(readPrefabs().get("p1")).toEqual(seen));
     fake.clear();
     await lookAtStorage();
 
-    expect((await readProject("p1"))[1]?.project.document.name).toBe("Button");
-    await vi.waitFor(() => expect(readPrefabs().get("p1")).toEqual(BUTTON));
+    expect((await readProject("p1"))[1]?.project).toMatchObject({ document: { name: "Button" }, editor: { screen: seen.screen } });
+    await vi.waitFor(() => expect(readPrefabs().get("p1")).toEqual(seen));
+  });
+
+  describe("in a storage that is cleared bit by bit", () => {
+    const names = (): Array<string> => Array.from(fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.keys() ?? []).map(String).toSorted();
+
+    beforeEach(() => {
+      stops = [...stops, watchStorage()];
+    });
+
+    it("should be kept again though it was cleared once more as that was done", async () => {
+      fake.onWrite = () => {
+        fake.onWrite = null;
+        fake.clear();
+      };
+      fake.clear();
+
+      await vi.waitFor(() => expect(names()).toEqual(["one", "p1"]));
+      expect(readPrefabs().get("p1")).toEqual(BUTTON);
+    });
+
+    it("should be kept again though a project that is open was kept there before anyone looked, and not be taken for one another window deleted", async () => {
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      fake.clear();
+      putButton();
+      await keepProjects();
+      expect(names()).toEqual(["one"]);
+
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+      window.dispatchEvent(new Event("focus"));
+
+      await vi.waitFor(() => expect(names()).toContain("p1"));
+      expect(readPrefabs().get("p1")).toEqual(BUTTON);
+      vi.restoreAllMocks();
+    });
+
+    it("should have the browser said to keep a project that was changed meanwhile, which it does", async () => {
+      putButton();
+
+      const keeping = keepProjects();
+
+      fake.clear();
+      await keeping;
+      await lookAtStorage();
+      await keepProjects();
+
+      expect(names()).toEqual(expect.arrayContaining(["one", "p1"]));
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.SAVED, failure: null });
+      expect((await readProject("one"))[1]?.project.document.groups).toHaveLength(2);
+    });
   });
 });

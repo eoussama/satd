@@ -2,7 +2,7 @@ import type { TScope } from "@satd/model";
 
 import { undoLabel } from "@satd/history";
 import { createDocument, createTextDraw, EFont, EIssueCode, EScope, ESeverity } from "@satd/model";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LAYER_INDENT } from "../../../core/consts/layers.const.ts";
@@ -880,6 +880,22 @@ describe("the layer list", () => {
       expect(shownRows()).toHaveLength(9);
     });
 
+    it("should stay closed over what is selected in them as the panel is closed and opened, and open for what was selected meanwhile", () => {
+      grouped();
+      act(() => useDocumentStore.getState().select(["b"]));
+      fireEvent.click(groupRows("Card")[1]!.querySelector("[data-row-action=fold]")!);
+      cleanup();
+      render(<TooltipProvider><LayerList /></TooltipProvider>);
+
+      expect(shownRows()).toEqual(["Card", "d", "Card", "a"]);
+
+      cleanup();
+      useDocumentStore.getState().select(["c"]);
+      render(<TooltipProvider><LayerList /></TooltipProvider>);
+
+      expect(shownRows()).toContain("  c");
+    });
+
     it("should be gone through with the arrow keys as any tree is", () => {
       const tree = grouped();
       const press = (key: string): boolean => fireEvent.keyDown(tree, { key });
@@ -1045,6 +1061,29 @@ describe("the layer list", () => {
 
     expect(area.scrollTop).toBe(900);
     expect(useDocumentStore.getState().selection).toEqual(["t59"]);
+  });
+
+  it("should be scrolled to where it was left once the panel it is in is opened again, and to what was selected elsewhere meanwhile", () => {
+    leaveFor(createDocument({ name: "one", textdraws: Array.from({ length: 60 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}` })) }));
+    useDocumentStore.getState().select(["t0"]);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(280);
+
+    const open = (): HTMLElement => {
+      cleanup();
+      render(<TooltipProvider><LayerList /></TooltipProvider>);
+
+      return screen.getByRole("tree", { name: "Layers" }).parentElement!;
+    };
+
+    open().scrollTop = 900;
+
+    expect(open().scrollTop).toBe(900);
+
+    cleanup();
+    useDocumentStore.getState().select(["t59"]);
+
+    expect(open().scrollTop).toBeLessThan(100);
+    vi.restoreAllMocks();
   });
 
   describe("searching", () => {

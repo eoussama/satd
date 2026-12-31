@@ -27,6 +27,13 @@ export interface ISettingsState {
 
   /**
    * @description
+   * Whether the side panel is closed in this window for want of room beside the text alone, and not by the user. It is open in what the browser keeps,
+   * and in every other window that has the room.
+   */
+  displaced: boolean;
+
+  /**
+   * @description
    * Set how wide a panel is. A width a panel cannot have is brought to the nearest one it can.
    *
    * @param panel - The panel to resize
@@ -41,6 +48,14 @@ export interface ISettingsState {
    * @param panel - The panel to toggle
    */
   togglePanel: (panel: TPanel) => void;
+
+  /**
+   * @description
+   * Close the side panel for want of room beside the text, or open it again once there is room
+   *
+   * @param displaced - Whether it is to give way
+   */
+  displaceSide: (displaced: boolean) => void;
 
   /**
    * @description

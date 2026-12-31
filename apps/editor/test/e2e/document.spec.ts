@@ -122,7 +122,7 @@ test.describe("the document", () => {
   test("is renamed in place, as a step that undo takes back", async ({ page }) => {
     await startRenaming(page);
 
-    const field = page.getByRole("textbox", { name: "Document name" });
+    const field = page.getByRole("textbox", { name: "Project name" });
 
     await expect(field).toBeFocused();
     await expect(field).toHaveValue("Untitled");
@@ -149,7 +149,7 @@ test.describe("the document", () => {
 
     await startRenaming(page);
 
-    const field = page.getByRole("textbox", { name: "Document name" });
+    const field = page.getByRole("textbox", { name: "Project name" });
 
     await expect(field).toBeFocused();
 
@@ -200,7 +200,7 @@ test.describe("the document", () => {
 
     await startRenaming(page);
 
-    const [field, name] = await Promise.all([page.getByRole("textbox", { name: "Document name" }), page.locator("[data-tab]")].map(async part => (await part.boundingBox())!));
+    const [field, name] = await Promise.all([page.getByRole("textbox", { name: "Project name" }), page.locator("[data-tab]")].map(async part => (await part.boundingBox())!));
 
     expect(field!.x).toBeGreaterThanOrEqual(name!.x);
     expect(field!.x).toBeLessThan(name!.x + 12);
@@ -230,7 +230,7 @@ test.describe("the document", () => {
     await addTextDraw(page);
     await startRenaming(page);
 
-    const field = page.getByRole("textbox", { name: "Document name" });
+    const field = page.getByRole("textbox", { name: "Project name" });
 
     await page.keyboard.type("HUDS");
 
@@ -261,8 +261,8 @@ test.describe("the document", () => {
     await page.keyboard.press("ControlOrMeta+b");
 
     await expect(page.getByRole("complementary", { name: "Layers" })).toBeHidden();
-    await expect(page.getByRole("textbox", { name: "Document name" })).toBeFocused();
-    await expect(page.getByRole("textbox", { name: "Document name" })).toHaveValue("Speedo");
+    await expect(page.getByRole("textbox", { name: "Project name" })).toBeFocused();
+    await expect(page.getByRole("textbox", { name: "Project name" })).toHaveValue("Speedo");
   });
 
   test("keeps its selection when Escape closes its menu", async ({ page }) => {

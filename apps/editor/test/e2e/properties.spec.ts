@@ -1,13 +1,14 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
-import { EFont } from "@satd/model";
+import { EAlignment, EFont } from "@satd/model";
 
 import { addTextDraw, layer, property, readSteps, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
 import { readShown } from "./helpers/game.helper.ts";
 import { menuRow } from "./helpers/menu.helper.ts";
 import { closeSettings, onTab, openSettings } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
+import { readTextDraw } from "./helpers/tool.helper.ts";
 
 
 
@@ -523,6 +524,22 @@ test.describe("the properties", () => {
     await expect(property(page, "Height, text size Y")).toBeVisible();
     await expect(size).not.toContainText("Click height");
     expect((await readTextDraws(page))[0]!.font).toBe(4);
+  });
+
+  test("leave a button where it is as its text is centered, with its box and the area it is clicked in, as one step", async ({ page }) => {
+    const button = { text: "Login", useBox: true, selectable: true, position: { x: 205, y: 282 }, letterSize: { x: 0.5, y: 1.5 }, textSize: { x: 305, y: 12 } };
+
+    await setTextDraws(page, [{ name: "Login", ...button }]);
+    await layer(page, "Login").click();
+    await page.getByRole("button", { name: "Center", exact: true }).click();
+
+    expect(await readTextDraw(page, "Login")).toMatchObject({ ...button, alignment: EAlignment.CENTER, position: { x: 255, y: 282 }, textSize: { x: 12, y: 100 } });
+    await expect(property(page, "Click height, text size X")).toHaveValue("12");
+    await expect(property(page, "Width, text size Y")).toHaveValue("100");
+
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    expect(await readTextDraw(page, "Login")).toMatchObject({ ...button, alignment: EAlignment.LEFT });
   });
 
   test("show what the game reads for what is selected, and leave the rest out", async ({ page }) => {

@@ -50,7 +50,7 @@ describe("useSelectedTextDraws", () => {
 
     const before = result.current;
 
-    act(() => useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer")));
+    act(() => useDocumentStore.getState().change("Rename project", document => renameDocument(document, "Speedometer")));
     act(() => useDocumentStore.getState().setHidden(["a"], true));
     act(() => useHoverStore.getState().hover("a"));
 

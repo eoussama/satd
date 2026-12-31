@@ -10,6 +10,7 @@ import type { IEditorInit, IProject } from "../types/project.type.ts";
 import { isObject } from "@eoussama/core";
 import { DOCUMENT_VERSION, readDocument, toWrittenDocument } from "@satd/model";
 import { createCamera } from "@satd/viewport";
+import { PREFAB_REACH } from "../consts/prefab.const.ts";
 import { CAMERA_REACH, PROJECT_VERSION } from "../consts/project.const.ts";
 import { SCENE_NAME_MAX } from "../consts/scene.const.ts";
 import { MADE_NEWER } from "../consts/version.const.ts";
@@ -126,7 +127,7 @@ function readBackground(value: unknown): TNullable<IBackground> {
 /**
  * @description
  * Read what is kept of the prefab a project is from a value that is not trusted. A version nothing can be counted on from is none:
- * the copies would never follow what is changed after it.
+ * the copies would never follow what is changed after it. A corner that is too far out is taken as far out as one can be.
  *
  * @param value - The value to read
  * @returns What is kept of it, or null for a project that is none
@@ -137,8 +138,9 @@ function readPrefabMark(value: unknown): TNullable<IPrefabMark> {
   }
 
   const { origin: { x, y }, shaped, version } = value;
+  const reach = (place: number): number => Math.max(-PREFAB_REACH, Math.min(PREFAB_REACH, place));
 
-  return { version, shaped: isFinite(shaped) ? Math.min(shaped, version) : version, origin: { x, y } };
+  return { version, shaped: isFinite(shaped) ? Math.min(shaped, version) : version, origin: { x: reach(x), y: reach(y) } };
 }
 
 /**

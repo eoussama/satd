@@ -17,12 +17,21 @@ describe("the halves store", () => {
     expect(useHalvesStore.getState()).toMatchObject({ height: 640, yielding: EHalf.PROPERTIES });
   });
 
+  it("should take note of how far down each thing is scrolled as it is taken away", () => {
+    useHalvesStore.getState().leave("fields", 40);
+    useHalvesStore.getState().leave("rows", 60);
+    useHalvesStore.getState().leave("fields", 0);
+
+    expect(useHalvesStore.getState().tops).toEqual(new Map([["fields", 0], ["rows", 60]]));
+  });
+
   it("should tell its listeners nothing when nothing changes", () => {
     const listener = vi.fn();
     const unsubscribe = useHalvesStore.subscribe(listener);
 
     useHalvesStore.getState().measure(0);
     useHalvesStore.getState().give(EHalf.LAYERS);
+    useHalvesStore.getState().leave("fields", 0);
     unsubscribe();
 
     expect(listener).not.toHaveBeenCalled();

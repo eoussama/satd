@@ -296,6 +296,21 @@ test.describe("the side panel", () => {
     await expect(side(page)).toHaveCount(0);
   });
 
+  test("comes back as the code is closed in a window with no room for both, also once the page was loaded again meanwhile", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 700 });
+    await expect(side(page)).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect(page.locator("[data-panel=sheet]")).toBeVisible();
+    await expect(side(page)).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.locator("[data-panel=sheet]")).toBeVisible();
+    await expect(side(page)).toHaveCount(0);
+    await page.getByRole("button", { name: "Code", exact: true }).click();
+    await expect(page.locator("[data-panel=sheet]")).toHaveCount(0);
+    await expect(side(page)).toBeVisible();
+  });
+
   test("opens as somebody left the layers and the properties while each was a panel of its own", async ({ page }) => {
     const open = async (layers: boolean, properties: boolean): Promise<void> => {
       await page.evaluate(settings => localStorage.setItem("satd.settings", settings), JSON.stringify({
@@ -502,6 +517,45 @@ test.describe("the halves of the side panel", () => {
       await expect(page.getByRole("button", { name: "Toggle side panel" })).toBeFocused();
 
       await page.keyboard.press("ControlOrMeta+b");
+    }
+  });
+
+  test("are opened where they were scrolled to, whatever closed them", async ({ page }) => {
+    await setTextDraws(page, Array.from({ length: 60 }, (_, index) => ({ id: `t${index}`, name: `t${index}` })));
+    await layer(page, "t55").click();
+
+    const tops = async (): Promise<Array<number>> => Promise.all([
+      half(page, "Properties").locator("[data-area-start]").evaluate(({ scrollTop }) => scrollTop),
+      page.getByRole("tree", { name: "Layers" }).evaluate(({ parentElement }) => parentElement!.scrollTop),
+    ]);
+
+    await half(page, "Properties").getByText("In the game").hover();
+    await page.mouse.wheel(0, 90);
+    await layer(page, "t55").hover();
+    await page.mouse.wheel(0, 200);
+
+    // Some browsers go on scrolling for a moment after the wheel is still.
+    let before = await tops();
+
+    await expect.poll(async () => {
+      const last = before;
+
+      before = await tops();
+
+      return Math.min(...before) > 50 && before.every((top, index) => top === last[index]);
+    }).toBe(true);
+
+    const button = page.getByRole("button", { name: "Toggle side panel" });
+
+    await button.click();
+    await button.click();
+    expect(await tops()).toEqual(before);
+
+    // With the layers collapsed there is room for more of the properties, or for all of them, and less of them to scroll.
+    for (const [index, name] of (["properties", "layers"] as const).entries()) {
+      await toggle(page, name).click();
+      await toggle(page, name).click();
+      expect((await tops())[index]).toBe(before[index]);
     }
   });
 

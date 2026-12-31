@@ -25,8 +25,15 @@ describe("what is said of where a TextDraw is clicked", () => {
       code: EClickIssue.BOUNDLESS,
       severity: ESeverity.WARNING,
       textdrawId: "a",
-      message: "It is selectable, but a number of its text size was never set. A click far beside it counts as one on it.",
+      message: "Set its right edge and click height under Place. Until then a click far beside it counts as one on it.",
     }]);
+  });
+
+  it("should name what is to be set as the properties do, which goes by the side the text is aligned to", () => {
+    const said = (init: Partial<ITextDraw>): string | undefined => findClickIssues([createTextDraw({ id: "a", name: "a", text: "Log in", selectable: true, ...init })])[0]?.message;
+
+    expect(said({ textSize: { x: 200, y: 1280 } })).toBe("Set its click height under Place. Until then a click far beside it counts as one on it.");
+    expect(said({ alignment: EAlignment.CENTER, textSize: { x: 12, y: 1280 } })).toBe("Set its width under Place. Until then a click far beside it counts as one on it.");
   });
 
   it("should be one too where only one number of it was set, however the text is aligned", () => {
