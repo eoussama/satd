@@ -44,6 +44,7 @@ describe("settleGroups", () => {
    */
   const toRaw = (textdraws: ReadonlyArray<readonly [string | null, string]>, groups: ReadonlyArray<readonly [string | null, string]>): IDocument => ({
     version: 1,
+    palettes: [],
     name: "",
     textdraws: textdraws.map(([group, id]) => createTextDraw({ id, name: id, group })),
     groups: groups.map(([group, id]) => ({ id, name: id, group })),
@@ -169,6 +170,7 @@ describe("copies of a prefab", () => {
   it("should tell the parts of one that stands in another apart from those of the other", () => {
     const document = settleGroups({
       version: 1,
+      palettes: [],
       name: "",
       textdraws: [createTextDraw({ id: "a", name: "a", group: "copy", part: "label" }), createTextDraw({ id: "b", name: "b", group: "copy2", part: "label" })],
       groups: [{ id: "copy", name: "", group: null, copy: COPY }, { id: "copy2", name: "", group: "copy", copy: COPY }],
