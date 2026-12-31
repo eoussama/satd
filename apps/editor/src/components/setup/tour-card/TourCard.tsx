@@ -45,7 +45,11 @@ function TourCard(): TNullable<JSX.Element> {
 
   // The store tells that something comes over the editor while the card is still there, with what has the focus in it.
   useEffect(() => useDialogStore.subscribe((state, last) => {
-    if (isCovered(state) && !isCovered(last)) {
+    if (state.tour === null) {
+      // It was started over.
+      isFocusedRef.current = true;
+    }
+    else if (isCovered(state) && !isCovered(last)) {
       isFocusedRef.current = cardRef.current?.contains(document.activeElement) === true;
     }
   }), []);

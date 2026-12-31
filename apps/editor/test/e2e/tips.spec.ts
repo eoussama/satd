@@ -196,9 +196,12 @@ test.describe("every button that shows an icon alone", () => {
 
     await closeSettings(page);
 
-    await page.evaluate("window.__SATD__.dialog.getState().openDialog('setup')");
+    await openSettings(page, "Editor");
+    await page.getByRole("button", { name: "Start the setup again" }).click();
     await expect(page.getByRole("dialog", { name: "Set up SATD" })).toBeVisible();
     await tips.look("the setup");
+    await page.getByRole("button", { name: "Next" }).click();
+    await tips.look("the setup, the game's files");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
