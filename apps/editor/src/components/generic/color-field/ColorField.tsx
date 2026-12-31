@@ -104,7 +104,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
           <TooltipContent align="start">{`Pick the ${title.toLowerCase()}`}</TooltipContent>
         </Tooltip>
 
-        <PopoverContent aria-label={title} data-steps={isStep ? "" : undefined} initialFocus={findFirstFocus} finalFocus={findKeys} side={side} align="start" sideOffset={({ positioner }) => side === "left" ? getBesideOffset(triggerRef.current, positioner.width) : 12}>
+        <PopoverContent aria-label={title} data-steps={isStep ? "" : undefined} initialFocus={findFirstFocus} finalFocus={findKeys} side={side} align="start" sideOffset={({ positioner, side: now }) => side === "left" ? getBesideOffset(triggerRef.current, positioner.width, now) : 12}>
           <LoadedPart
             part={COLORS_PART}
             what="The colors"
