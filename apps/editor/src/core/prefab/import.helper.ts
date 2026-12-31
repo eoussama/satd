@@ -88,7 +88,7 @@ async function replaceOpen(given: IKnownPrefab, work: ITabWork): Promise<boolean
   }
 
   const screen = given.screen ?? work.view.screen;
-  const hoverColor = given.hoverColor ?? work.view.hoverColor;
+  const { hoverColor, hoverNamed } = given.hoverColor === null ? work.view : { ...given, hoverColor: given.hoverColor };
   const [hidden, locked] = [new Set(given.hidden), new Set(given.locked)];
 
   if (id === useProjectStore.getState().id) {
@@ -96,14 +96,14 @@ async function replaceOpen(given: IKnownPrefab, work: ITabWork): Promise<boolean
     void settleCustoms();
     useDocumentStore.setState({ hidden, locked });
     useViewStore.getState().setScreen(screen);
-    useViewStore.getState().setHoverColor(hoverColor);
+    useViewStore.getState().setHoverColor(hoverColor, hoverNamed);
   }
   else {
     changeWork(id, own => ({
       ...own,
       document: { ...own.document, hidden, locked },
       customs: { ...own.customs, customs: given.customs.reduce(withCustom, own.customs.customs) },
-      view: isSameSize(screen, own.view.screen) ? { ...own.view, hoverColor } : { ...own.view, hoverColor, screen, isFitted: true },
+      view: isSameSize(screen, own.view.screen) ? { ...own.view, hoverColor, hoverNamed } : { ...own.view, hoverColor, hoverNamed, screen, isFitted: true },
     }));
   }
 
@@ -194,6 +194,7 @@ async function replace(known: IKnownPrefab, given: IKnownPrefab): Promise<boolea
       screen: editor.screen ?? own.screen,
       background: editor.background ?? own.background,
       hoverColor: editor.hoverColor ?? own.hoverColor,
+      hoverNamed: (editor.hoverColor === null ? own : editor).hoverNamed,
       prefab: editor.prefab ?? null,
     });
     const [error, summary] = await writeProject(id, project, Date.now());
@@ -279,9 +280,10 @@ async function readKnown(id: string): Promise<TNullable<IKnownPrefab>> {
  * @returns True if it is, false otherwise
  */
 function isSamePrefab(known: IKnownPrefab, given: IKnownPrefab): boolean {
-  const { background, hoverColor, screen } = known;
+  const { background, hoverColor, hoverNamed, screen } = known;
+  const hover = given.hoverColor === null ? { hoverColor, hoverNamed } : null;
 
-  return isSameProject(toPrefabProject(known), toPrefabProject({ ...given, screen: given.screen ?? screen, background: given.background ?? background, hoverColor: given.hoverColor ?? hoverColor }));
+  return isSameProject(toPrefabProject(known), toPrefabProject({ ...given, screen: given.screen ?? screen, background: given.background ?? background, ...hover }));
 }
 
 /**

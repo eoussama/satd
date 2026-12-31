@@ -1,6 +1,5 @@
 import type { IReading } from "../types/reading.type.ts";
 
-import { createDocument } from "@satd/model";
 import { EVariableShape } from "@satd/pawn";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -10,8 +9,7 @@ import { usePaletteStore } from "../../state/palette.state.ts";
 import { toPlainName } from "../character/plain.helper.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
 import { forgetTraces } from "../document/trace.helper.ts";
-import { createProject } from "../project/project.helper.ts";
-import { showProject, startProject } from "../project/session.helper.ts";
+import { showNewProject, startProject } from "../project/session.helper.ts";
 import { formatCount } from "../project/time.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
@@ -85,7 +83,7 @@ export function importAsProject(reading: IReading): void {
     startProject();
   }
   else {
-    showProject(createId(), createProject(createDocument({ name })));
+    showNewProject(createId(), name);
   }
 
   importTextDraws(reading, false);

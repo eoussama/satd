@@ -23,3 +23,22 @@ export interface IPictureRecord {
    */
   readonly bytes: Uint8Array<ArrayBuffer>;
 }
+
+/**
+ * @description
+ * The picture of the user's own that new projects are laid over, as it is shown where it is chosen
+ */
+export interface INewPicture {
+
+  /**
+   * @description
+   * What the file of the picture was called
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * Where the page has it from, for as long as it shows
+   */
+  readonly url: string;
+}

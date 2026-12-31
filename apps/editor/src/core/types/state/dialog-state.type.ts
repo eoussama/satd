@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TAnswer } from "../../enums/answer.enum.ts";
 import type { TDialog } from "../../enums/dialog.enum.ts";
 import type { TSettingsSection } from "../../enums/settings-section.enum.ts";
+import type { TSetupPage } from "../../enums/setup-page.enum.ts";
 import type { TQuestion } from "../question.type.ts";
 
 
@@ -49,6 +50,19 @@ export interface IDialogState {
    * Which of the dialogs that export and import is open, or null while none is
    */
   dialog: TNullable<TDialog>;
+
+  /**
+   * @description
+   * The step the setup shows, which begins with the first each time it is opened
+   */
+  setupPage: TSetupPage;
+
+  /**
+   * @description
+   * The step of the tour that shows, counted from 0, or null while nobody is shown around.
+   * It is no dialog: the editor is used as ever beside it. It is not there while one of those is open, and is again after that.
+   */
+  tour: TNullable<number>;
 
   /**
    * @description
@@ -129,6 +143,22 @@ export interface IDialogState {
    * Close the dialog that exports or imports
    */
   closeDialog: () => void;
+
+  /**
+   * @description
+   * Turn to a step of the setup
+   *
+   * @param page - The step to show
+   */
+  turnSetup: (page: TSetupPage) => void;
+
+  /**
+   * @description
+   * Go to a step of the tour
+   *
+   * @param step - The step, counted from 0, or null to end it
+   */
+  goTour: (step: TNullable<number>) => void;
 
   /**
    * @description

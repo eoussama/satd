@@ -72,12 +72,6 @@ export const DISTANCES_PART = createPart(async () => {
 
 /**
  * @description
- * What a color is picked with beside its field: the area, the sliders and the colors of the game
- */
-export const COLORS_PART = createPart(async () => import("../../components/generic/color-picker/ColorPicker.tsx"));
-
-/**
- * @description
  * What the color picker reads the screen with, and the magnifier that shows it
  */
 export const SAMPLE_PART = createPart(async () => {
@@ -140,6 +134,12 @@ export const PICTURE_EXPORT_PART = createPart(async () => import("../../componen
 
 /**
  * @description
+ * What the properties say of a model preview, with the small view it is turned in and the colors of the vehicles
+ */
+export const MODEL_PART = createPart(async () => import("../../components/models/model-properties/ModelProperties.tsx"));
+
+/**
+ * @description
  * Every model there is to pick from. How each is shown goes by the catalog, which is there first.
  */
 export const MODELS_PART = createPart(async () => CATALOG_PART.load().then(async () => import("../../components/models/model-browser/ModelBrowser.tsx")));
@@ -194,23 +194,58 @@ export const READER_PART = createPart(async () => import("../import/reading.help
 
 /**
  * @description
- * What changes the palettes of the browser, and keeps them and the projects that are open one. Until it arrives nothing is changed here,
+ * What changes the palettes of the browser, says what became of them, and keeps them and the projects that are open one. Until it arrives nothing is changed here,
  * and what another window changed meanwhile is taken in as it does. Whatever changes a palette has the function from here, though it be of a part itself:
  * the watching begins as this arrives, and without it an undo would be of the project alone.
  */
 export const PALETTES_PART = createPart(async () => {
-  const [change, { watchPalettes }] = await Promise.all([import("../palette/change.helper.ts"), import("../palette/watch.helper.ts")]);
+  const [change, { describePalettes }, { watchPalettes }] = await Promise.all([import("../palette/change.helper.ts"), import("../palette/say.helper.ts"), import("../palette/watch.helper.ts")]);
 
-  return { ...change, watchPalettes };
+  return { ...change, describePalettes, watchPalettes };
+});
+
+/**
+ * @description
+ * What a color is picked with beside its field: the area, the sliders, the colors of the palettes and those of the game.
+ * It changes palettes, so what does that is there first.
+ */
+export const COLORS_PART = createPart(async () => {
+  const [error] = await PALETTES_PART.load();
+
+  if (error !== null) {
+    throw error;
+  }
+
+  return import("../../components/generic/color-picker/ColorPicker.tsx");
+});
+
+/**
+ * @description
+ * The palettes among the properties, while nothing is selected, with what is done to them there. What changes them is there first.
+ */
+export const PALETTE_SECTION_PART = createPart(async () => {
+  const [error] = await PALETTES_PART.load();
+
+  if (error !== null) {
+    throw error;
+  }
+
+  const [component, section] = await Promise.all([import("../../components/palettes/palette-section/PaletteSection.tsx"), import("../palette/section.helper.ts")]);
+
+  return { ...component, ...section };
 });
 
 /**
  * @description
  * What the command menu holds, with everything it lists, which is made ready to be searched as it arrives.
- * It finds the models by the names of the catalog, which is there first.
+ * It finds the models by the names of the catalog and changes the colors of palettes, so both are there first.
  */
 export const MENU_PART = createPart(async () => {
-  await CATALOG_PART.load();
+  const [[error]] = await Promise.all([PALETTES_PART.load(), CATALOG_PART.load()]);
+
+  if (error !== null) {
+    throw error;
+  }
 
   const [panel, { prepareMenu }] = await Promise.all([import("../../components/command-menu/menu-panel/MenuPanel.tsx"), import("../command-menu/prepare.helper.ts")]);
 
@@ -221,12 +256,25 @@ export const MENU_PART = createPart(async () => {
 
 /**
  * @description
+ * What the dialog shows that asks how the editor is to start
+ */
+export const SETUP_PART = createPart(async () => import("../../components/setup/setup-view/SetupView.tsx"));
+
+/**
+ * @description
+ * What shows around the editor, a card at a time
+ */
+export const TOUR_PART = createPart(async () => import("../../components/setup/tour-card/TourCard.tsx"));
+
+/**
+ * @description
  * Every part of the editor that is loaded once it is asked for, in the order they are loaded ahead once the editor shows:
  * what is likely to be opened first comes first
  */
 export const PARTS: ReadonlyArray<IPart<object>> = [
   CATALOG_PART,
   PALETTES_PART,
+  PALETTE_SECTION_PART,
   NAMES_PART,
   SETTINGS_PART,
   MENU_PART,
@@ -235,6 +283,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   GUIDE_PART,
   GAME_VIEW_PART,
   COLORS_PART,
+  MODEL_PART,
   DISTANCES_PART,
   SAMPLE_PART,
   REPEAT_PART,
@@ -253,4 +302,6 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   PICTURE_EXPORT_PART,
   HUD_PART,
   CUSTOM_MODELS_PART,
+  SETUP_PART,
+  TOUR_PART,
 ];

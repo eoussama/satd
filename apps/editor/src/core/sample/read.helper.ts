@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { INamedColor, ITextDraw, TColor, TColorField } from "@satd/model";
 import type { IFoundColor, IPicture, ISheet, ISpritePicture, ITextures } from "@satd/raster";
 import type { IPoint } from "@satd/viewport";
 
@@ -9,7 +10,7 @@ import type { ISample } from "../types/sample.type.ts";
 
 import { invariant } from "@eoussama/core";
 import { ECommandKind, ELayoutKind, EPrintKind } from "@satd/layout";
-import { toColor } from "@satd/model";
+import { EColorField, toColor } from "@satd/model";
 import { createSurface, DEFAULT_FRAME_STATE, findColorAt, LEAST_COVER, paintDisplayList, toPlainPixels } from "@satd/raster";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useHudStore } from "../../state/hud.state.ts";
@@ -136,6 +137,34 @@ function findPrint(layout: IScreenLayout, found: IFoundColor): TSampleKind {
   }
 
   return ESampleKind.TEXT;
+}
+
+/**
+ * @description
+ * The colors of a TextDraw that what is found of it can have been painted with. A model has its tint and what it stands before.
+ */
+const PAINTED: Readonly<Partial<Record<TSampleKind, ReadonlyArray<TColorField>>>> = {
+  [ESampleKind.TEXT]: [EColorField.COLOR],
+  [ESampleKind.OUTLINE]: [EColorField.BACKGROUND_COLOR],
+  [ESampleKind.SHADOW]: [EColorField.BACKGROUND_COLOR],
+  [ESampleKind.BOX]: [EColorField.BOX_COLOR],
+  [ESampleKind.PICTURE]: [EColorField.COLOR],
+  [ESampleKind.MODEL]: [EColorField.COLOR, EColorField.BACKGROUND_COLOR],
+};
+
+/**
+ * @description
+ * Tell which color of a palette follows what was found of a TextDraw
+ *
+ * @param textdraw - The TextDraw, or undefined where it is none anymore
+ * @param kind - What was found of it
+ * @param color - The color it was given
+ * @returns What it follows, or undefined for a color that is free
+ */
+function findNamed(textdraw: ITextDraw | undefined, kind: TSampleKind, color: TColor): INamedColor | undefined {
+  const field = PAINTED[kind]?.find(painted => textdraw?.[painted] === color);
+
+  return field === undefined ? undefined : textdraw?.named?.[field];
 }
 
 /**
@@ -279,9 +308,11 @@ export function createSampler(context: CanvasRenderingContext2D, surround: strin
 
       if (found !== null) {
         const kinds = { [ECommandKind.RECTANGLE]: ESampleKind.BOX, [ECommandKind.BUTTON]: ESampleKind.PICTURE, [ECommandKind.SPRITE]: ESampleKind.PICTURE, [ECommandKind.PREVIEW]: ESampleKind.MODEL };
-        const name = textdraws.find(({ id }) => id === found.textdrawId)?.name ?? "";
+        const textdraw = textdraws.find(({ id }) => id === found.textdrawId);
+        const kind = found.kind === ECommandKind.GLYPH ? findPrint(layout, found) : kinds[found.kind];
+        const named = findNamed(textdraw, kind, found.color);
 
-        return { pixel, kind: found.kind === ECommandKind.GLYPH ? findPrint(layout, found) : kinds[found.kind], name, taken: { color: found.color, isGiven: true }, isKept: false };
+        return { pixel, kind, name: textdraw?.name ?? "", taken: { color: found.color, isGiven: true, ...named === undefined ? null : { named } }, isKept: false };
       }
 
       const part = over ?? findPart(pixel, false);

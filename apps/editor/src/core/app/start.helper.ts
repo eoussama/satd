@@ -4,31 +4,35 @@ import { wait } from "@eoussama/core";
 import { isPreviewFont } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { START_WAIT } from "../consts/loading.const.ts";
-import { CATALOG_PART, ENGINE_PART, GAME_VIEW_PART, HUD_PART, SCRIPT_PART, TEXT_PART } from "../consts/part.const.ts";
+import { CATALOG_PART, ENGINE_PART, GAME_VIEW_PART, HUD_PART, PALETTE_SECTION_PART, SCRIPT_PART, TEXT_PART } from "../consts/part.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { restoreGame } from "../game/game.helper.ts";
 import { isAnyHudShown } from "../hud/parts.helper.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
 import { restoreSession } from "../project/session.helper.ts";
+import { isSetupDue, offerSetup } from "../setup/setup.helper.ts";
 
 
 
 /**
  * @description
  * List the parts of the editor that show as soon as it does, as the user left it: the game view once there is a game to draw with,
- * what paints the HUD while any of it shows, the names of the models of a document that has a preview, and the field of the panel of the text when that is open
+ * what paints the HUD while any of it shows, the palettes where there are any, the names of the models of a document that has a preview, and the field of the panel of the text when that is open
  *
  * @returns The parts
  */
 function listShown(): ReadonlyArray<IPart<object>> {
   const { settings } = useSettingsStore.getState();
+  const { state: document } = useDocumentStore.getState().history.present;
 
   return [
     ...useGameStore.getState().game === null ? [] : [GAME_VIEW_PART],
     ...isAnyHudShown(settings.hud) ? [HUD_PART] : [],
-    ...useDocumentStore.getState().history.present.state.textdraws.some(textdraw => isPreviewFont(textdraw.font)) ? [CATALOG_PART] : [],
+    ...document.textdraws.some(textdraw => isPreviewFont(textdraw.font)) ? [CATALOG_PART] : [],
+    ...document.palettes.length + usePaletteStore.getState().palettes.length === 0 ? [] : [PALETTE_SECTION_PART],
     ...isSheetShown(settings, ESheetTab.TEXT) ? [ENGINE_PART, TEXT_PART] : [],
     ...isSheetShown(settings, ESheetTab.PAWN) ? [SCRIPT_PART] : [],
   ];
@@ -41,16 +45,24 @@ function listShown(): ReadonlyArray<IPart<object>> {
  * - The project that was open, so that the editor never shows another one first. It is waited for however long it takes.
  * - What the browser kept of the user's game, so that the document never shows in outline first.
  * - The parts of the editor that show with those two, and are not loaded with the rest.
+ * - The dialog that asks how the editor is to start, in a browser it was never used in. That is told before anything else, since all of this leaves something there.
  *
- * The last two only take the time they are given. A browser that keeps nothing, or does not answer, has the editor show all the same,
+ * The last three only take the time they are given. A browser that keeps nothing, or does not answer, has the editor show all the same,
  * and what arrives later is taken when it does.
  *
  * @returns A promise that settles once the editor can show
  */
 export async function prepareEditor(): Promise<void> {
-  const late = wait(START_WAIT);
+  const isFirst = isSetupDue();
+  let isLate = false;
+  const late = wait(START_WAIT).then(() => {
+    isLate = true;
+  });
   const game = restoreGame();
 
   await restoreSession();
-  await Promise.race([game.then(async () => Promise.all(listShown().map(async part => part.load()))), late]);
+
+  const shown = game.then(async () => Promise.all(listShown().map(async part => part.load())));
+
+  await Promise.race([Promise.all([shown, isFirst ? offerSetup(() => isLate) : null]), late]);
 }

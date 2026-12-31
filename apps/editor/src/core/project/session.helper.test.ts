@@ -5,6 +5,7 @@ import type { IProjectRecord } from "../types/storage.type.ts";
 
 import { canUndo } from "@satd/history";
 import { createDocument, createTextDraw } from "@satd/model";
+import { EPawnTarget } from "@satd/pawn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCustomStore } from "../../state/custom.state.ts";
@@ -22,7 +23,7 @@ import { makePrefab, revisePrefab } from "../../test/prefabs.ts";
 import { openTabs, readOnTab, readTabNames } from "../../test/tabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { FakeChannel, openOtherWindow } from "../../test/windows.ts";
-import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { DEFAULT_BACKGROUND, NEW_PICTURE_ID } from "../consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
@@ -37,11 +38,12 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { toPrefabProject } from "../prefab/library.helper.ts";
 import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
-import { writePicture } from "../storage/pictures.helper.ts";
+import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { listStorage } from "../storage/storage.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { keepTabs } from "../tabs/record.helper.ts";
+import { isUntouched } from "../tabs/show.helper.ts";
 import { findWork } from "../tabs/work.helper.ts";
 import { closeChannel } from "../window/channel.helper.ts";
 import { releaseProject } from "../window/hold.helper.ts";
@@ -58,6 +60,12 @@ const SPEEDOMETER = createProject(
   createDocument({ name: "Speedometer", textdraws: [createTextDraw({ id: "a", name: "Frame" }), createTextDraw({ id: "b", name: "Needle" })] }),
   { hidden: ["b"], locked: ["a"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 } },
 );
+
+/**
+ * @description
+ * A picture of San Andreas behind new projects
+ */
+const DESERT = { ...DEFAULT_BACKGROUND, kind: EBackground.PICTURE, scene: "desert" };
 
 const PICTURE = { name: "server.png", type: "image/png", bytes: Uint8Array.from([137, 80, 78, 71]) };
 
@@ -270,6 +278,37 @@ describe("the session of the editor", () => {
       expect(useProjectStore.getState().id).toMatch(/^[0-9a-f]{32}$/);
       expect(useViewStore.getState().screen).toEqual(DEFAULT_EDITOR_SETTINGS.screen);
     });
+
+    it("should start a new project for the server and over the picture the settings say, untouched, so that it gives its tab away", () => {
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, background: DESERT });
+      startProject();
+
+      expect(useExportStore.getState().settings.pawn).toEqual({ ...DEFAULT_PAWN_SETTINGS, target: EPawnTarget.SAMP });
+      expect(useViewStore.getState().background).toEqual({ ...DEFAULT_BACKGROUND, kind: EBackground.PICTURE, scene: "desert" });
+      expect(isUntouched()).toBe(true);
+      expect(hasUnkeptChanges()).toBe(false);
+
+      showProject("one", SPEEDOMETER);
+
+      expect(readTabNames()).toEqual(["Speedometer"]);
+    });
+
+    it("should show a project that says nothing of its export or its background for open.mp and over black, whatever new ones are", () => {
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, background: DESERT });
+      showProject("one", SPEEDOMETER);
+
+      expect(SPEEDOMETER.editor).toMatchObject({ background: null, export: null });
+      expect(useExportStore.getState().settings).toEqual(DEFAULT_EXPORT_SETTINGS);
+      expect(useViewStore.getState().background).toEqual(DEFAULT_BACKGROUND);
+    });
+
+    it("should leave the project that is open its server and its background as the settings of new ones change", () => {
+      startProject();
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, background: DESERT });
+
+      expect(useExportStore.getState().settings.pawn.target).toBe(EPawnTarget.OPEN_MP);
+      expect(useViewStore.getState().background).toEqual(DEFAULT_BACKGROUND);
+    });
   });
 
   describe("opening the session", () => {
@@ -329,6 +368,16 @@ describe("the session of the editor", () => {
 
       expect(shown()).toBe("Untitled");
       expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.UNAVAILABLE });
+    });
+
+    it("should have the empty project of a browser that keeps nothing be as the settings start one", async () => {
+      fake.refused = new DOMException("The operation is insecure.", "SecurityError");
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, background: DESERT });
+
+      await restoreSession();
+
+      expect(useExportStore.getState().settings.pawn.target).toBe(EPawnTarget.SAMP);
+      expect(useViewStore.getState().background).toMatchObject({ kind: EBackground.PICTURE, scene: "desert" });
     });
 
     it("should not write the empty project it opened with over the one that was open, once a browser that did not answer does", async () => {
@@ -392,14 +441,34 @@ describe("the session of the editor", () => {
       expect(useProjectStore.getState().projects).toHaveLength(3);
     });
 
-    it("should not move what was put aside over a version the database keeps later, and keep it as a project of its own", async () => {
+    it("should give one that was new, and left before the browser had the picture it began with, that picture, and no other one any", async () => {
+      const over = createProject(LEFT.document, { background: { kind: EBackground.PICTURE, color: 0xFF } });
+      const put = (id: string, picture?: string): void => localStorage.setItem(`${PENDING_STORAGE_PREFIX}${id}`, JSON.stringify({ record: toProjectRecord(id, over, 5000), since: 0, picture }));
+      const mark = `${PICTURE.bytes.length} ${PICTURE.name}`;
+
+      await writePicture(NEW_PICTURE_ID, PICTURE);
+      await writePicture("own", { ...PICTURE, name: "own.png" });
+      put("new", mark);
+      put("own", mark);
+      // New projects begin with another one by now, and this one came from a file that says it has a picture.
+      put("other", "7 other.png");
+      put("opened");
+      await restoreSession();
+
+      expect(await Promise.all(["new", "own", "other", "opened"].map(async id => (await readPicture(id))[1]?.name))).toEqual([PICTURE.name, "own.png", undefined, undefined]);
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}new`)).toBeNull();
+    });
+
+    it("should not move what was put aside over a version the database keeps later, and keep it as a project of its own, over the same picture", async () => {
       localStorage.setItem(`${PENDING_STORAGE_PREFIX}one`, JSON.stringify({ record: toProjectRecord("one", LEFT, 5000), since: 500 }));
 
+      await writePicture("one", PICTURE);
       await seed("one");
 
       expect(kept("one")).toMatchObject({ count: 2, updatedAt: 1000 });
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(2);
       expect(useProjectStore.getState().projects.map(({ name, count }) => [name, count])).toContainEqual(["Speedometer (recovered)", 3]);
+      expect((await readPicture(useProjectStore.getState().projects.find(({ name }) => name === "Speedometer (recovered)")?.id ?? ""))[1]?.name).toBe(PICTURE.name);
       expect(toasts[0]?.description).toContain("They are kept as a project of their own, Speedometer (recovered).");
       expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).toBeNull();
     });

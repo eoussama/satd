@@ -152,7 +152,7 @@ describe("the values that are gone through", () => {
     useViewStore.getState().setBackground({ kind: EBackground.CHECKERBOARD, color: 0xFF });
     useViewStore.getState().setHoverColor(0xFF000080);
 
-    expect(readView()).toEqual({ background, camera, hoverColor, screen });
+    expect(readView()).toEqual({ background, camera, hoverColor, hoverNamed: null, screen });
 
     putBack();
 

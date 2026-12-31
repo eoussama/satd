@@ -13,10 +13,13 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useImportStore } from "../../state/import.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
 import { keepPalettes, makePalette } from "../../test/palettes.ts";
 import { readTabNames } from "../../test/tabs.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 import { writeScript } from "../export/script.helper.ts";
@@ -304,6 +307,18 @@ describe("importing from Pawn", () => {
       expect(Object.keys(useExportStore.getState().settings.read)).toEqual(["Logo"]);
       expect(findWork(useTabsStore.getState().tabs[0]?.id ?? "")?.exported.settings.read).toEqual({});
       expect(useDialogStore.getState().dialog).toBeNull();
+    });
+
+    it("should be laid over what the settings lay a new project over, for the server they say", () => {
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, background: { kind: EBackground.PICTURE, color: 0x112233FF, scene: "desert" } });
+
+      for (const file of ["bank.pwn", null]) {
+        useImportStore.getState().take("x;", file);
+        importAsProject(readScript("Logo = TextDrawCreate(1.0, 2.0, \"a\");"));
+
+        expect(useExportStore.getState().settings.pawn.target).toBe(EPawnTarget.SAMP);
+        expect(useViewStore.getState().background).toMatchObject({ kind: EBackground.PICTURE, scene: "desert" });
+      }
     });
 
     it("should be called what any new one is when the code came from no file, and open none for code that creates nothing", () => {

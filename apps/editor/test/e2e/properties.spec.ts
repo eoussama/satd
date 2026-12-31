@@ -41,7 +41,7 @@ test.describe("the properties", () => {
     const panel = page.getByRole("complementary", { name: "Properties" });
 
     await expect(panel.getByText("Nothing selected")).toBeVisible();
-    await expect(panel.getByRole("heading", { level: 3 })).toHaveText(["Screen", "What the game shows", "Canvas", "Document"]);
+    await expect(panel.getByRole("heading", { level: 3 })).toHaveText(["Screen", "Palettes", "What the game shows", "Canvas", "Document"]);
     await expect(panel.getByRole("spinbutton", { name: "Width", exact: true })).toHaveValue("1920");
 
     await panel.getByRole("textbox", { name: "Name", exact: true }).fill("Speedometer");
@@ -62,6 +62,8 @@ test.describe("the properties", () => {
     const panel = page.getByRole("complementary", { name: "Properties" });
 
     await panel.getByRole("button", { name: "Duplicate" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(panel.getByRole("button", { name: "Repeat in a grid" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(panel.getByRole("button", { name: "Delete" })).toBeFocused();
     await page.keyboard.press("Enter");

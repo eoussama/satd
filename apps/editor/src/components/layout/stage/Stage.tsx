@@ -6,6 +6,7 @@ import { noteCanvasMenu, openCanvasMenu } from "../../../core/tool/menu.helper.t
 import { holdMenu } from "../../../core/utils/menu.ts";
 import { useCanvas } from "../../../hooks/canvas.hook.ts";
 import { useViewStore } from "../../../state/view.state.ts";
+import PaletteNotice from "../../palettes/palette-notice/PaletteNotice.tsx";
 import PrefabNotice from "../../prefabs/prefab-notice/PrefabNotice.tsx";
 import { ContextMenu, ContextMenuTrigger } from "../../ui/context-menu.tsx";
 import CanvasDescription from "../canvas-description/CanvasDescription.tsx";
@@ -61,6 +62,7 @@ function Stage(): JSX.Element {
       <div className="pointer-events-none absolute right-0 top-8 z-10 flex flex-col items-center gap-2 px-3 low:px-1" style={{ left: hasRulers ? RULER_SIZE : 0 }}>
         <StageNotice />
         <PrefabNotice />
+        <PaletteNotice />
       </div>
     </main>
   );

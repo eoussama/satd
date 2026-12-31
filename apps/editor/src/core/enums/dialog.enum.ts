@@ -1,6 +1,6 @@
 /**
  * @description
- * The dialogs work goes out of the editor and comes into it through. One is open at a time.
+ * The dialogs work goes out of the editor and comes into it through, and the one the editor is set up in. One is open at a time.
  */
 export const EDialog = {
 
@@ -21,6 +21,12 @@ export const EDialog = {
    * The one that paints the game's screen as a picture
    */
   EXPORT_PICTURE: "export-picture",
+
+  /**
+   * @description
+   * The one that asks how the editor is to start, on the very first use and whenever it is asked for
+   */
+  SETUP: "setup",
 } as const;
 
 export type TDialog = (typeof EDialog)[keyof typeof EDialog];

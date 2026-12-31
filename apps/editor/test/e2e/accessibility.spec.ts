@@ -13,8 +13,10 @@ import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { groupRow, setNest } from "./helpers/group.helper.ts";
 import { pullGuide } from "./helpers/guide.helper.ts";
 import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
+import { followGold } from "./helpers/palette.helper.ts";
 import { editOriginal, makePrefab, prefabNotice, prefabPicker, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { goToStep, NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
 
@@ -53,20 +55,28 @@ async function readOverflow(dialog: Locator): Promise<{ readonly sideways: numbe
 /**
  * @description
  * Find what is pressed with the pointer and is less than 24 pixels wide or tall to it: a press 11 pixels from its middle, any of the four ways, is on something else.
- * What is cut by the edge of what scrolls is left out.
+ * What is cut by the edge of what scrolls is left out, and so is what lies under the handle of the line between the halves of the side panel there.
+ * What the card of the tour lies over is no smaller for it: the card goes away.
  *
  * @param page - The page the editor is on
  * @returns What each is called
  */
 async function findSmall(page: Page): Promise<Array<string>> {
   return page.evaluate<Array<string>>(`[...document.querySelectorAll("button, a[href], [role=tab], [role=switch], [data-row-action]")].flatMap((element) => {
+    const handle = document.querySelector("[role=separator][aria-label='Resize properties and layers']")?.getBoundingClientRect();
     const { x, y, width, height } = element.getBoundingClientRect();
     const [middle, center] = [x + width / 2, y + height / 2];
-    const isHit = (dx, dy) => element.contains(document.elementFromPoint(middle + dx, center + dy));
+    const isHit = (dx, dy) => {
+      const hit = document.elementFromPoint(middle + dx, center + dy);
+      const card = hit?.closest("[data-area=tour]") ?? null;
+
+      return element.contains(hit) || (card !== null && !card.contains(element));
+    };
     const isCut = [...document.querySelectorAll("[data-area-start], .overflow-y-auto")].some((area) => {
       const { top, bottom } = area.getBoundingClientRect();
+      const end = handle !== undefined && handle.top < bottom && handle.bottom > bottom ? handle.top : bottom;
 
-      return area.contains(element) && (center - 12 < top || center + 12 > bottom);
+      return area.contains(element) && (center - 12 < top || center + 12 > end);
     });
 
     return !isHit(0, 0) || isCut || [[-11, 0], [11, 0], [0, -11], [0, 11]].every(([dx, dy]) => isHit(dx, dy)) ? [] : [element.getAttribute("aria-label") ?? element.textContent];
@@ -260,6 +270,7 @@ test.describe("every screen, for everybody", () => {
 
       await preview.getByRole("switch", { name: "Click areas" }).click();
       await preview.getByRole("button", { name: "Pick the hover color" }).click();
+      await expect(page.getByRole("dialog", { name: "Hover color" }).getByRole("slider", { name: "Hue" })).toBeVisible();
       await expectAccessible(page, `the preview with its rectangles and the picker, ${colorScheme}`);
       await page.keyboard.press("Escape");
       await preview.getByRole("switch", { name: "Click areas" }).click();
@@ -355,6 +366,57 @@ test.describe("every screen, for everybody", () => {
     await panel.getByRole("button", { name: "Pick vehicle color 1" }).click();
     await expect(page.getByRole("listbox", { name: "Vehicle color 1" })).toBeVisible();
     await expectAccessible(page, "the palette of vehicle colors");
+  });
+
+  test("holds for the palettes: their section with and without any, its menus, the page of a color with a name that is wrong, and the picker that has them, in both looks and in a contrast theme", async ({ page }) => {
+    test.slow();
+    await setTextDraws(page, KINDS);
+
+    const section = page.getByRole("region", { name: "Palettes" });
+
+    await expectAccessible(page, "the section of the palettes with none");
+    await followGold(page);
+
+    for (const colors of [{ colorScheme: "dark" }, { colorScheme: "light" }, { colorScheme: "dark", forcedColors: "active" }] as const) {
+      const look = Object.values(colors).join(", ");
+
+      await page.emulateMedia({ forcedColors: "none", ...colors });
+      await expectAccessible(page, `the section of the palettes, ${look}`);
+      await page.evaluate("window.__SATD__.palette.getState().put('shop', { id: 'shop', name: 'Los Santos', colors: [{ id: 'gold', name: 'gold', color: 0xFF0000FF }] })");
+      await expect(page.getByRole("note", { name: "Palettes with other colors" })).toBeVisible();
+      await expectAccessible(page, `a project with other colors than the browser, ${look}`);
+      await section.getByRole("button", { name: "Use those" }).click();
+      await expect(page.getByRole("note", { name: "Palettes with other colors" })).toHaveCount(0);
+      await page.evaluate("window.__SATD__.document.getState().undo()");
+      await page.evaluate("window.__SATD__.palette.getState().put('shop', window.__SATD__.document.getState().history.present.state.palettes[0])");
+      await section.getByRole("button", { name: /^Los Santos, / }).click();
+      await section.getByRole("button", { name: "More of Los Santos" }).click();
+      await expect(page.getByRole("menuitem", { name: "Rename" })).toBeVisible();
+      await expectAccessible(page, `the menu of a palette, ${look}`);
+      await page.keyboard.press("Escape");
+      await section.getByRole("button", { name: "New palette" }).click();
+      await expect(page.getByRole("menuitem", { name: "Empty palette" })).toBeVisible();
+      await expectAccessible(page, `the ways to make a palette, ${look}`);
+      await page.keyboard.press("Escape");
+      await section.getByRole("button", { name: /^gold/ }).click();
+      await page.getByRole("textbox", { name: "Name of the color" }).fill("ink");
+      await expect(page.getByRole("alert")).toBeVisible();
+      await expectAccessible(page, `the page of a color with a name that is taken, ${look}`);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await section.getByRole("button", { name: /^Los Santos, / }).click();
+
+      await layer(page, "Title").click();
+      await page.getByRole("button", { name: "Pick the color", exact: true }).click();
+      await expect(page.getByRole("toolbar", { name: "Los Santos" })).toBeVisible();
+      await expectAccessible(page, `the picker of a color that follows one of a palette, ${look}`);
+      await page.getByRole("button", { name: "Let go of gold, and keep the color" }).click();
+      await expectAccessible(page, `the picker of a color that is free, with palettes, ${look}`);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await page.evaluate("window.__SATD__.document.getState().undo(); window.__SATD__.document.getState().select([])");
+    }
   });
 
   test("holds for the numbers of a grid, with one a server does not hold, and for the magnifier of the color picker, in both looks and in a contrast theme", async ({ page }) => {
@@ -679,6 +741,85 @@ test.describe("every screen, for everybody", () => {
 
       expect(over.y).toBeGreaterThanOrEqual(under.y + under.height);
       expect(over.y + over.height).toBeLessThanOrEqual(height);
+    });
+  }
+});
+
+test.describe("the first use, for everybody", () => {
+  test.use({ storageState: NEVER_VISITED });
+
+  test("holds for what is asked, in both looks, with everything that is pressed at least 24 pixels wide and tall", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const dialog = await visitFirst(page);
+
+    await expectAccessible(page, "the setup");
+    expect(await findSmall(page)).toEqual([]);
+    await goToStep(page, "Game");
+    await expectAccessible(page, "the game's screen in the setup");
+    expect(await findSmall(page)).toEqual([]);
+    await dialog.getByRole("button", { name: "Color", exact: true }).click();
+    await expect(page.getByRole("slider", { name: "Hue" })).toBeVisible();
+    await expectAccessible(page, "the color of the background in the setup");
+    await page.keyboard.press("Escape");
+    await goToStep(page, "Editor");
+    await dialog.getByRole("button", { name: "Light" }).click();
+    await expectAccessible(page, "the setup in the light look");
+    await goToStep(page, "Game");
+    await dialog.getByRole("switch", { name: "HUD" }).click();
+    await expectAccessible(page, "the game's screen in the light look");
+    await goToStep(page, "Assets");
+    await expectAccessible(page, "the game's files in the light look");
+    expect(await findSmall(page)).toEqual([]);
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.evaluate("window.__SATD__.settings.getState().setEditor({ theme: 'auto' }); window.__SATD__.game.getState().fail('Nothing was found there.')");
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    await expectAccessible(page, "the game's files after a folder that was not right");
+    await page.evaluate("window.__SATD__.game.getState().begin(); window.__SATD__.game.getState().advance({ done: 1, total: 5, path: 'data/fonts.dat' })");
+    await expectAccessible(page, "the game's files as they are read");
+  });
+
+  test("holds for every card of the tour that follows, in both looks", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const dialog = await visitFirst(page);
+
+    await goToStep(page, "Assets");
+    await dialog.getByRole("button", { name: "Later" }).click();
+
+    const card = page.locator("[data-area=tour]");
+
+    for (let step = 1; step <= 5; step++) {
+      await expect(card).toContainText(`${step} of 5`);
+      await page.emulateMedia({ colorScheme: step % 2 === 0 ? "light" : "dark", reducedMotion: "reduce" });
+      await expectAccessible(page, `card ${step} of the tour`);
+      expect(await findSmall(page)).toEqual([]);
+      await card.getByRole("button", { name: /^(?:Next|Done)$/ }).click();
+    }
+  });
+
+  for (const [width, height] of [[390, 844], [844, 390], [320, 256]] as const) {
+    test(`fits in a window of ${width} by ${height}, with every way out of it in view`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width, height });
+
+      const dialog = await visitFirst(page);
+
+      expect(await readOverflow(dialog)).toEqual({ sideways: 0, isInWindow: true });
+      await expect(dialog.getByRole("button", { name: "Skip" })).toBeInViewport({ ratio: 1 });
+      await expect(dialog.getByRole("button", { name: "Next" })).toBeInViewport({ ratio: 1 });
+      expect((await walk(page)).filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
+      await expectAccessible(page, `the setup in a window of ${width} by ${height}`);
+
+      await dialog.getByRole("button", { name: "Next" }).click();
+      expect(await readOverflow(dialog)).toEqual({ sideways: 0, isInWindow: true });
+      expect((await walk(page)).filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
+      await expectAccessible(page, `the game's screen in a window of ${width} by ${height}`);
+
+      await dialog.getByRole("button", { name: "Next" }).click();
+      expect(await readOverflow(dialog)).toEqual({ sideways: 0, isInWindow: true });
+      await expect(dialog.getByRole("button", { name: "Later" })).toBeInViewport({ ratio: 1 });
+      expect((await walk(page)).filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
     });
   }
 });

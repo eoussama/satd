@@ -44,6 +44,9 @@ import { giveWebgl, installRecordingContexts } from "./context.ts";
 // The test environment draws nothing: a canvas is given a context that remembers what it was asked to draw.
 installRecordingContexts();
 
+// There is no server behind a test either: what a test does not give itself cannot be had, as without a network, and nothing goes out to look for it.
+globalThis.fetch = async () => Promise.reject(new TypeError("Failed to fetch"));
+
 // What is loaded once it is opened, such as the editor of the text, is waited for as long as a slow machine takes, within the time of a test.
 // The one second that is waited otherwise is not enough for a machine that is busy with other tests.
 configure({ asyncUtilTimeout: 15_000 });

@@ -21,7 +21,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * @returns The rendered button
  */
 function CommandButton(props: ICommandButtonProps): JSX.Element {
-  const { command, children, small = false, toggles = true, align } = props;
+  const { command, children, small = false, toggles = true, align, tour } = props;
   const { title, detail, shortcut, available, active, run } = useCommand(command);
 
   return (
@@ -34,6 +34,7 @@ function CommandButton(props: ICommandButtonProps): JSX.Element {
             aria-label={title}
             aria-pressed={toggles ? active ?? undefined : undefined}
             data-command={command}
+            data-tour={tour}
             disabled={!available}
             focusableWhenDisabled
             onClick={run}

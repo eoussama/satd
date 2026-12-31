@@ -56,7 +56,7 @@ function TopBar(): JSX.Element {
       <MenuButton />
 
       <div className="flex items-center gap-1.5 justify-self-end *:data-command:text-foreground">
-        <CommandButton command={ECommand.TOGGLE_SIDE} align={ESide.RIGHT}>
+        <CommandButton command={ECommand.TOGGLE_SIDE} align={ESide.RIGHT} tour="panel-button">
           <PanelRight />
         </CommandButton>
 

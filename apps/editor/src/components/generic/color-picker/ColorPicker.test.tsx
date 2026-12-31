@@ -1,8 +1,11 @@
 import type { TColor } from "@satd/model";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { IColorFollowing } from "../../../core/types/palette.type.ts";
+
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { follow as followShop, GILDED, keepPalettes, makePalette, openPainted } from "../../../test/palettes.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ColorPicker from "./ColorPicker.tsx";
 
@@ -57,6 +60,12 @@ describe("the color picker", () => {
 
       expect(track("Alpha").getAttribute("aria-valuemax")).toBe("255");
       expect(track("Alpha").getAttribute("aria-valuenow")).toBe("255");
+    });
+
+    it("should not ask how opaque a color is that is solid whatever is picked", () => {
+      render(<ColorPicker color={0xE1E1E1FF} isSolid onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} />);
+
+      expect(screen.getAllByRole("slider").map(slider => slider.getAttribute("aria-label"))).toEqual(["Saturation and brightness", "Hue"]);
     });
 
     it("should offer the game's own colors, each under what it is and as Pawn writes it", () => {
@@ -235,26 +244,103 @@ describe("the color picker", () => {
     });
   });
 
-  describe("the pipette", () => {
-    const onPipette = vi.fn<() => void>();
+  it("should have a pipette where a color can be taken from the canvas alone, which says what it is for", () => {
+    const [onTake, toGoal] = [vi.fn(), vi.fn()];
+
+    picker(0xFF0000FF);
+    expect(screen.queryByRole("button", { name: "Take a color from the canvas" })).toBeNull();
+    cleanup();
+
+    render(<TooltipProvider><ColorPicker color={0xFF0000FF} toGoal={toGoal} onTake={onTake} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} /></TooltipProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Take a color from the canvas" }));
+    expect(onTake).toHaveBeenCalledExactlyOnceWith(toGoal);
+  });
+
+  describe("of a color that can follow one of a palette", () => {
+    const follow = vi.fn<IColorFollowing["follow"]>();
 
     /**
      * @description
-     * Render a picker with a pipette
+     * Render the picker of such a color
+     *
+     * @param named - What it follows
+     * @param color - The color
      */
-    function mount(): void {
-      onPipette.mockClear();
-      render(<TooltipProvider><ColorPicker color={0xFF0000FF} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} onPipette={onPipette} /></TooltipProvider>);
-    }
+    const nameable = (named: IColorFollowing["named"], color: TColor = 0xF2C14EFF): void => {
+      render(<TooltipProvider><ColorPicker color={color} following={{ named, follow, followNew: vi.fn() }} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} /></TooltipProvider>);
+    };
+    const list = (): ReadonlyArray<string | null> => screen.getAllByRole("button").map(button => button.getAttribute("aria-label"));
 
-    it("should be there where a color can be taken from the canvas alone", () => {
-      picker(0xFF0000FF);
-      expect(screen.queryByRole("button", { name: "Take a color from the canvas" })).toBeNull();
+    it("should show nothing of palettes while there are none", () => {
+      nameable(null);
+
+      // But for the one quiet line that makes the first.
+      expect(list()).toHaveLength(10);
+      expect(screen.getByRole("button", { name: "Add to a palette" })).toBeDefined();
+      expect(document.querySelector("[data-slot=palette-line], [data-slot=palettes]")).toBeNull();
+      expect(screen.queryByText("Game")).toBeNull();
+    });
+
+    it("should have what it follows over it, and the palettes before the colors of the game, those of the project first", () => {
+      keepPalettes(makePalette("bank", { mint: 0x5FD3A1FF }, "Bank"));
+      openPainted([{ id: "Title", ...GILDED }]);
+      nameable(followShop("gold"));
+
+      expect(list().slice(0, 6)).toEqual(["Change gold wherever it is used", "Let go of gold, and keep the color", "gold, 0xF2C14EFF", "ink, 0x10141FFF", "Add this color to Bank", "mint, 0x5FD3A1FF"]);
+      expect(list()).toHaveLength(15);
+      expect(screen.getByText("Game")).toBeDefined();
+      expect(screen.getByRole("button", { name: /^gold/ }).getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("should have the color follow the one that is clicked, as its palette has it, and let go of it under a name of its own", () => {
+      openPainted([{ id: "Title", ...GILDED }]);
+      nameable(followShop("gold", 9));
+      fireEvent.click(screen.getByRole("button", { name: /^ink/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^Let go/ }));
+
+      expect(follow.mock.calls).toEqual([[followShop("ink")], [null, "Let go of gold"]]);
+      expect(onPick).not.toHaveBeenCalled();
+    });
+
+    it("should leave the palettes where they are as the project comes to use another one, which is listed first from the next time on", () => {
+      const bank = makePalette("bank", { mint: 0x5FD3A1FF }, "Bank");
+
+      openPainted([{ id: "Title", ...GILDED }]);
+      keepPalettes(bank);
+      nameable(followShop("gold"));
+
+      const names = (): ReadonlyArray<string | null> => screen.getAllByRole("toolbar").map(({ previousElementSibling }) => previousElementSibling?.firstElementChild?.textContent ?? null);
+
+      expect(names()).toEqual(["Los Santos", "Bank"]);
+      act(() => openPainted([{ id: "Title", color: 0x5FD3A1FF, named: { color: { palette: "bank", color: "mint" } } }], [bank]));
+      expect(names()).toEqual(["Los Santos", "Bank"]);
       cleanup();
 
-      mount();
-      fireEvent.click(screen.getByRole("button", { name: "Take a color from the canvas" }));
-      expect(onPipette).toHaveBeenCalledTimes(1);
+      nameable(null);
+      expect(names()).toEqual(["Bank", "Los Santos"]);
+    });
+
+    it("should have no way into a palette for colors that differ, nor into one that has that very color", () => {
+      openPainted([{ id: "Title", ...GILDED }]);
+      nameable(null);
+      expect(screen.queryByRole("button", { name: /^Add/ })).toBeNull();
+      cleanup();
+
+      nameable(null, 0xF2C14EFE);
+      expect(screen.getByRole("button", { name: "Add this color to Los Santos" })).toBeDefined();
+      cleanup();
+
+      render(<TooltipProvider><ColorPicker color={0xFFFFFFFF} isMixed following={{ named: null, follow, followNew: vi.fn() }} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} /></TooltipProvider>);
+      expect(screen.queryByRole("button", { name: /^Add/ })).toBeNull();
+      expect(screen.getByText("Mixed")).toBeDefined();
+    });
+
+    it("should mark no color of a palette for one that is free and happens to be the same", () => {
+      openPainted([{ id: "Title", ...GILDED }]);
+      nameable(null);
+
+      expect(screen.getByRole("button", { name: /^gold/ }).getAttribute("aria-pressed")).toBe("false");
+      expect(screen.getByText("Not from a palette")).toBeDefined();
     });
   });
 });

@@ -49,7 +49,7 @@ export function parseAsideProject(value: unknown): TNullable<IAsideProject> {
 
   const record = parseProjectRecord(value.record);
 
-  return record === null ? null : { record, since: value.since };
+  return record === null ? null : { record, since: value.since, ...typeof value.picture === "string" ? { picture: value.picture } : null };
 }
 
 /**

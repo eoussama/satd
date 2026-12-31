@@ -1,4 +1,6 @@
-import type { TColor } from "@satd/model";
+import type { IColorFollowing } from "../palette.type.ts";
+import type { TGoalMaker } from "../sample.type.ts";
+import type { IColorTracksProps } from "./color-tracks.props.type.ts";
 
 
 
@@ -6,47 +8,31 @@ import type { TColor } from "@satd/model";
  * @description
  * Props of the ColorPicker component
  */
-export interface IColorPickerProps {
+export interface IColorPickerProps extends Omit<IColorTracksProps, "onPipette"> {
 
   /**
    * @description
-   * The color the picker shows
+   * Whether what the color is of has several, so that the one the picker shows is only where it starts
    */
-  color: TColor;
+  isMixed?: boolean;
 
   /**
    * @description
-   * Called when a drag over the picker begins: a change made little by little, that one undo is to take back
+   * What the color has to do with palettes. The picker shows nothing of them unless it is given.
    */
-  onStart: () => void;
+  following?: IColorFollowing | undefined;
 
   /**
    * @description
-   * Called with the color a drag is at, as it moves on
+   * Tells what a color is for that is taken from the canvas in place of making one. There is no pipette for it unless it is given.
+   */
+  toGoal?: TGoalMaker | undefined;
+
+  /**
+   * @description
+   * Called to take a color from the canvas, for the color of the picker or for one of a palette that is changed in it
    *
-   * @param color - The color
+   * @param toGoal - Tells what it is for
    */
-  onChange: (color: TColor) => void;
-
-  /**
-   * @description
-   * Called when a drag ends
-   *
-   * @param keep - Whether what it changed is kept, which it is not when the pointer is taken away
-   */
-  onEnd: (keep: boolean) => void;
-
-  /**
-   * @description
-   * Called with a color picked in one go: with a key, or from one of the game's colors
-   *
-   * @param color - The color
-   */
-  onPick: (color: TColor) => void;
-
-  /**
-   * @description
-   * Called to take a color from the canvas in place of the picker, with the pipette. There is no pipette unless it is given.
-   */
-  onPipette?: (() => void) | undefined;
+  onTake?: ((toGoal: TGoalMaker) => void) | undefined;
 }

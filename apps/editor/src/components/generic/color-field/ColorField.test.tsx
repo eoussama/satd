@@ -1,8 +1,12 @@
-import type { TColor } from "@satd/model";
+import type { TNullable } from "@eoussama/core";
+import type { INamedColor, TColor } from "@satd/model";
+import type { JSX } from "react";
 
+import type { IColorFollowing } from "../../../core/types/palette.type.ts";
 import type { IColorFieldProps } from "../../../core/types/props/color-field.props.type.ts";
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { COLORS_PART } from "../../../core/consts/part.const.ts";
@@ -10,10 +14,12 @@ import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EStageTool } from "../../../core/enums/stage-tool.enum.ts";
 import { MIXED } from "../../../core/properties/mixed.helper.ts";
+import { usePaletteStore } from "../../../state/palette.state.ts";
 import { usePropertiesStore } from "../../../state/properties.state.ts";
 import { useSampleStore } from "../../../state/sample.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
+import { follow as followShop, GILDED, keepPalettes, makePalette, openPainted, SHOP } from "../../../test/palettes.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ColorField from "./ColorField.tsx";
 
@@ -23,6 +29,9 @@ const onSet = vi.fn<(color: TColor) => void>();
 const onDragStart = vi.fn<() => void>();
 const onDrag = vi.fn<(color: TColor) => void>();
 const onDragEnd = vi.fn<(keep: boolean) => void>();
+const BANK = makePalette("bank", { gold: 0xFFD700FF, mint: 0x5FD3A1FF }, "Bank");
+const follow = vi.fn<IColorFollowing["follow"]>();
+const followNew = vi.fn<IColorFollowing["followNew"]>();
 
 /**
  * @description
@@ -128,6 +137,25 @@ describe("the color field", () => {
       expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
       expect(onSet).toHaveBeenCalledExactlyOnceWith(0xFF000080);
       expect(document.activeElement).toBe(input);
+    });
+
+    it("should have all of it selected again once it was set, also where it is written in another way than it was typed, so that what is typed next takes its place", async () => {
+      const Owner = (): JSX.Element => {
+        const [value, setValue] = useState(0xE1E1E1FF);
+
+        return <TooltipProvider><ColorField title="Color" value={value} onSet={setValue} onDragStart={onDragStart} onDrag={onDrag} onDragEnd={onDragEnd} /></TooltipProvider>;
+      };
+
+      render(<Owner />);
+
+      const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Color" });
+
+      type(input, "#36682C");
+      input.setSelectionRange(7, 7);
+      fireEvent.keyDown(input, { key: "Enter" });
+      await act(async () => Promise.resolve());
+
+      expect([input.value, input.selectionStart, input.selectionEnd]).toEqual(["0x36682CFF", 0, 10]);
     });
 
     it("should take a color typed without its alpha as solid", () => {
@@ -257,6 +285,116 @@ describe("the color field", () => {
       fireEvent.input(input, { target: { value: "0xE1E1E1FF" }, inputType: "historyUndo" });
 
       expect(input.dataset.settled).toBe("");
+    });
+  });
+
+  describe("that can follow a color of a palette", () => {
+    /**
+     * @description
+     * Render a field whose color can follow one of a palette
+     *
+     * @param named - What it follows, or null for a color that is free
+     * @param value - The color, that of the gold of the shop unless given
+     * @returns The field
+     */
+    const nameable = (named: TNullable<INamedColor>, value: IColorFieldProps["value"] = 0xF2C14EFF): HTMLInputElement => field({ value, following: { named, follow, followNew } });
+
+    beforeEach(() => {
+      openPainted([{ id: "Title", ...GILDED }]);
+      keepPalettes(BANK);
+    });
+
+    it("should say the name of that in place of its number, and be round, which a free one is not", () => {
+      expect(nameable(followShop("gold")).value).toBe("gold");
+      expect(screen.getByRole("button", { name: "Pick the color" }).className).toContain("rounded-full");
+      cleanup();
+
+      expect(nameable(followShop("ink", 224), 0x10141FE0).value).toBe("ink 88%");
+      cleanup();
+
+      expect(nameable(null).value).toBe("0xF2C14EFF");
+      expect(screen.getByRole("button", { name: "Pick the color" }).className).not.toContain("rounded-full");
+      cleanup();
+
+      const mixed = nameable(null, MIXED);
+
+      expect([mixed.value, mixed.placeholder]).toEqual(["", "Mixed"]);
+    });
+
+    it("should say which palette it is of only where another one of the project has a color of that name", () => {
+      openPainted([{ id: "Title", ...GILDED }, { id: "Sum", color: 0xFFD700FF, named: { color: { palette: "bank", color: "gold" } } }], [SHOP, BANK]);
+
+      expect(nameable(followShop("gold")).value).toBe("Los_Santos.gold");
+    });
+
+    it("should follow what is typed by its name, with an alpha of its own where that says one, and take what reads as a color for one", () => {
+      const input = nameable(null, 0x000000FF);
+
+      for (const text of ["gold", "$INK 50%", "Bank.gold", "mint"]) {
+        type(input, text);
+        fireEvent.keyDown(input, { key: "Enter" });
+      }
+
+      expect(follow.mock.calls).toEqual([[followShop("gold")], [followShop("ink", 128)], [{ palette: "bank", color: "gold" }], [{ palette: "bank", color: "mint" }]]);
+      expect(onSet).not.toHaveBeenCalled();
+
+      act(() => keepPalettes(makePalette("odd", { facade: 0xFF00FFFF })));
+      type(input, "facade");
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(onSet).toHaveBeenCalledExactlyOnceWith(0xFACADEFF);
+
+      type(input, "$facade");
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(follow).toHaveBeenLastCalledWith({ palette: "odd", color: "facade" });
+    });
+
+    it("should change nothing where what it says already is typed over it", () => {
+      const input = nameable(followShop("ink", 225), 0x10141FE1);
+
+      type(input, "ink 88");
+      type(input, "ink 88%");
+      fireEvent.keyDown(input, { key: "Enter" });
+
+      expect(follow).not.toHaveBeenCalled();
+      expect(input.value).toBe("ink 88%");
+    });
+
+    it("should say that what is neither a color nor a name is wrong, in other words than where there is no palette to have it", () => {
+      const say = (input: HTMLInputElement): string | undefined => {
+        type(input, "silver");
+        fireEvent.keyDown(input, { key: "Enter" });
+
+        return document.getElementById(input.getAttribute("aria-describedby") ?? "")?.textContent;
+      };
+
+      expect(say(nameable(null))).toBe("That is no color and no name in a palette. Write one as 0xRRGGBBAA or #RRGGBB.");
+      cleanup();
+
+      openPainted([], []);
+      usePaletteStore.setState({ palettes: [] });
+      expect(say(nameable(null))).toBe("That is not a color. Write one as 0xRRGGBBAA or #RRGGBB.");
+    });
+
+    it("should give up on what was typed when the color is let go of under it, though that is the very same", () => {
+      const props = { title: "Color", value: 0xF2C14EFF, onSet, onDragStart, onDrag, onDragEnd };
+      const { rerender } = render(<ColorField {...props} following={{ named: followShop("gold"), follow, followNew }} />);
+      const input = screen.getByRole<HTMLInputElement>("textbox");
+
+      type(input, "ink");
+      rerender(<ColorField {...props} following={{ named: null, follow, followNew }} />);
+
+      expect(input.value).toBe("0xF2C14EFF");
+      act(() => input.blur());
+      expect(follow).not.toHaveBeenCalled();
+    });
+
+    it("should know of no name where the color can follow none", () => {
+      const input = field();
+
+      type(input, "gold");
+      fireEvent.keyDown(input, { key: "Enter" });
+
+      expect(input.getAttribute("aria-invalid")).toBe("true");
     });
   });
 

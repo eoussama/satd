@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { THudClient, THudPart } from "@satd/hud";
 import type { TOverrides } from "@satd/keymap";
 import type { TScope } from "@satd/model";
+import type { TPawnTarget } from "@satd/pawn";
 import type { ISize } from "@satd/viewport";
 
 import type { TAlignTarget } from "../enums/align-target.enum.ts";
@@ -13,6 +14,7 @@ import type { TSheetTab } from "../enums/sheet-tab.enum.ts";
 import type { TSnapTarget } from "../enums/snap-target.enum.ts";
 import type { TTheme } from "../enums/theme.enum.ts";
 import type { TWheelAction } from "../enums/wheel-action.enum.ts";
+import type { IBackground } from "./background.type.ts";
 import type { IViewOptions } from "./view.type.ts";
 
 
@@ -136,6 +138,18 @@ export interface IEditorSettings {
    * A project keeps its own from then on.
    */
   readonly screen: ISize;
+
+  /**
+   * @description
+   * The server the code of a new project is written for. A project keeps its own from then on.
+   */
+  readonly server: TPawnTarget;
+
+  /**
+   * @description
+   * What lies behind the TextDraws of a new project. A project keeps its own from then on.
+   */
+  readonly background: IBackground;
 
   /**
    * @description

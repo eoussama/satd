@@ -647,13 +647,17 @@ test.describe("the halves of the side panel", () => {
     await addTextDraw(page, "Text");
 
     const swatch = page.getByRole("button", { name: "Pick the color", exact: true });
-    const { x: edge } = (await swatch.boundingBox())!;
+    const { y: top } = (await swatch.boundingBox())!;
+    const { x: edge } = (await page.locator("[data-panel=side]").boundingBox())!;
 
     await swatch.click();
 
-    const picker = (await page.getByRole("dialog", { name: "Color" }).boundingBox())!;
+    // Beside the panel, of which it covers nothing, and level with the row it is of.
+    await expect.poll(async () => {
+      const { width, x, y } = (await page.getByRole("dialog", { name: "Color" }).boundingBox())!;
 
-    expect(picker.x + picker.width).toBeLessThanOrEqual(edge);
+      return [edge - x - width, y - top].map(Math.round);
+    }).toEqual([8, 0]);
     await page.keyboard.press("Escape");
 
     await page.getByRole("tree", { name: "Layers" }).getByRole("treeitem").click({ button: "right", position: { x: 220, y: 14 } });

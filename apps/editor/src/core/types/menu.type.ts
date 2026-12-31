@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IKeyPress } from "@satd/keymap";
-import type { ICopy, TColor, TSeverity } from "@satd/model";
+import type { ICopy, INamedColor, TColor, TSeverity } from "@satd/model";
 
 import type { EMenuControl } from "../enums/menu-control.enum.ts";
 import type { TMenuGroup } from "../enums/menu-group.enum.ts";
@@ -13,10 +13,10 @@ import type { INumberLimits } from "./number.type.ts";
 
 /**
  * @description
- * The small picture a row of the command menu starts with
+ * The small picture a row of the command menu starts with. That of a color of a palette is round, as it is everywhere.
  */
 export type TMenuMark
-  = | { readonly kind: typeof EMenuMark.COLOR; readonly color: TNullable<TColor> }
+  = | { readonly kind: typeof EMenuMark.COLOR; readonly color: TNullable<TColor>; readonly isNamed?: boolean }
     | { readonly kind: typeof EMenuMark.GROUP; readonly copy?: ICopy }
     | { readonly kind: typeof EMenuMark.ISSUE; readonly severity: TNullable<TSeverity> }
     | { readonly kind: typeof EMenuMark.KIND; readonly textdraw: TToolKind }
@@ -91,6 +91,12 @@ export interface IMenuItem {
    * The color it is set to now, which is shown beside its value
    */
   readonly swatch?: TColor;
+
+  /**
+   * @description
+   * Whether that color is one of a palette, which has a round swatch
+   */
+  readonly isNamed?: boolean;
 
   /**
    * @description
@@ -603,6 +609,37 @@ export interface IMenuNumbers extends IMenuControlBase {
 
 /**
  * @description
+ * What a color the menu sets has to do with palettes
+ */
+export interface IMenuFollowing {
+
+  /**
+   * @description
+   * Read what the color follows
+   *
+   * @returns The color of a palette, or null when it follows none, or when that differs among what it is set for
+   */
+  readonly read: () => TNullable<INamedColor>;
+
+  /**
+   * @description
+   * Have the color follow one of a palette
+   *
+   * @param named - What it is to follow
+   */
+  readonly write: (named: INamedColor) => void;
+
+  /**
+   * @description
+   * Show on the canvas what that looks like, without having it follow
+   *
+   * @param named - What it would follow
+   */
+  readonly show: (named: INamedColor) => void;
+}
+
+/**
+ * @description
  * Something the menu sets to a color
  */
 export interface IMenuColor extends IMenuControlBase {
@@ -636,6 +673,12 @@ export interface IMenuColor extends IMenuControlBase {
    * @param color - The color
    */
   readonly show?: (color: TColor) => void;
+
+  /**
+   * @description
+   * What it has to do with palettes, where it can follow a color of one
+   */
+  readonly following?: IMenuFollowing;
 }
 
 /**

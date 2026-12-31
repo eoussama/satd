@@ -58,8 +58,11 @@ describe("the head of the properties", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("should duplicate and delete what is selected from its buttons", () => {
+  it("should duplicate and delete what is selected from its buttons, with the one that repeats it in a grid between them", () => {
     renderSelected(SelectionHead, { id: "a" });
+
+    expect(screen.getAllByRole("button").map(button => button.getAttribute("aria-label"))).toEqual(["Duplicate", "Repeat in a grid", "Delete"]);
+
     fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
 
     expect(ids()).toHaveLength(2);

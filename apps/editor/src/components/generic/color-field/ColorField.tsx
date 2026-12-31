@@ -1,208 +1,71 @@
-import type { TNullable } from "@eoussama/core";
-import type { TColor } from "@satd/model";
-import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
+import type { JSX } from "react";
 
-import type { TShared } from "../../../core/properties/mixed.helper.ts";
 import type { IColorFieldProps } from "../../../core/types/props/color-field.props.type.ts";
+import type { IColorNames } from "../../../core/types/props/color-input.props.type.ts";
+import type { TGoalMaker } from "../../../core/types/sample.type.ts";
 
-import { formatHexColor } from "@satd/model";
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
-import { readColor, toCssColor } from "../../../core/color/color.helper.ts";
-import { isPressOf, readTyped } from "../../../core/commands/shortcut.helper.ts";
+import { getNamedColor } from "@satd/model";
+import { useRef } from "react";
+import { toCssColor } from "../../../core/color/color.helper.ts";
 import { PICKER_START } from "../../../core/consts/color.const.ts";
 import { COLORS_PART } from "../../../core/consts/part.const.ts";
-import { ECommand } from "../../../core/enums/command.enum.ts";
+import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
+import { readNamed, writeNamed } from "../../../core/palette/name.helper.ts";
+import { getBesideOffset } from "../../../core/panel/beside.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { takeColorTool } from "../../../core/sample/tool.helper.ts";
-import { getKeymap } from "../../../core/shortcuts/keymap.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
-import { findCanvas, leaveField } from "../../../core/utils/focus.ts";
-import { isFieldEnter } from "../../../core/utils/keyboard.ts";
-import { getPlatform } from "../../../core/utils/platform.ts";
+import { findCanvas } from "../../../core/utils/focus.ts";
 import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
-import { useSettingsStore } from "../../../state/settings.state.ts";
-import { Input } from "../../ui/input.tsx";
+import { useListedPalettes } from "../../../hooks/listed-palettes.hook.ts";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
-import FieldProblem from "../field-problem/FieldProblem.tsx";
+import ColorInput from "../color-input/ColorInput.tsx";
 import LoadedPart from "../loaded-part/LoadedPart.tsx";
 
 
 
 /**
  * @description
- * What is being typed in the field, and the color it is typed over
- */
-interface IDraft {
-
-  /**
-   * @description
-   * What the field holds while it is typed in
-   */
-  readonly text: string;
-
-  /**
-   * @description
-   * The color the field showed when the typing began. What is typed is given up once the field has another:
-   * it was typed for that color, and what the field edits may no longer be what it edited then.
-   */
-  readonly over: TShared<TColor>;
-}
-
-/**
- * @description
- * A field for a color: a swatch that opens the picker, and the color written as Pawn writes it, 0xRRGGBBAA.
- * A color typed in the field is set on Enter and when the field is left. It is read with or without its alpha,
- * after 0x, a # or nothing, and as the signed decimal number older editors wrote. What is not a color is said to be wrong on Enter, with how one is written,
- * and given up on when the field is left or on Escape. What is typed is given up too when the color changes under it,
- * as it does when something else is selected. While nothing is typed in it the field says so,
- * and undo and redo then act on the document from it.
+ * A field for a color: a swatch that opens the picker, and the color as it is written, to be typed over.
  * Colors that differ show as Mixed, with a swatch that says so, and the picker then starts from white.
+ * One that follows a color of a palette shows by the name of that, and its swatch is round.
  *
- * What is offered to take a color from the canvas does it for this field alone, and the picker is closed meanwhile.
+ * The picker of a field in a panel opens beside that, level with its row, and covers nothing of it.
+ *
+ * What is offered to take a color from the canvas does it for this field alone, or for the color of a palette that is changed there, and the picker is closed meanwhile.
  *
  * @param props - The color field props
  * @returns The rendered field
  */
 function ColorField(props: IColorFieldProps): JSX.Element {
-  const { title, value, asks = null, side = "left", toGoal, onSet, onDragStart, onDrag, onDragEnd } = props;
-  const [draft, setDraft] = useState<TNullable<IDraft>>(null);
-  const [invalid, setInvalid] = useState(false);
+  const { title, value, following, isSolid, asks = null, side = "left", isStep = false, toGoal, onSet, onDragStart, onDrag, onDragEnd } = props;
   const { open, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
-  const draftRef = useRef<TNullable<IDraft>>(null);
   const isTakingRef = useRef(false);
-  const canTake = toGoal !== undefined;
-  const problemId = useId();
+  const listed = useListedPalettes();
+  const palettes = following === undefined ? [] : listed.map(({ palette }) => palette);
   const mixed = isMixed(value);
-  const shown = mixed ? "" : formatHexColor(value);
-  const typed = draft !== null && draft.over === value ? draft.text : null;
-  const isProblem = invalid && typed !== null;
+  const named = mixed ? null : following?.named ?? null;
+  const own = listed.filter(({ isUsed }) => isUsed).map(({ palette }) => palette);
+  const name = named === null ? null : writeNamed(own, named);
+  // What it follows can be dragged at this moment, which the color itself hears of once that is over.
+  const shown = mixed ? null : (named === null ? null : getNamedColor(own, named)) ?? value;
+  const names: IColorNames | undefined = following === undefined
+    ? undefined
+    : { named, name, read: text => readNamed(text, palettes, named), onFollow: following.follow, hasAny: palettes.length > 0 };
 
   /**
    * @description
-   * Take what is typed, or that nothing is being typed anymore
-   *
-   * @param text - What the field holds while it is typed in, or null once it is not
-   */
-  const edit = (text: TNullable<string>): void => {
-    const next: TNullable<IDraft> = text === null ? null : { text, over: value };
-
-    draftRef.current = next;
-    setDraft(next);
-    setInvalid(false);
-  };
-
-  /**
-   * @description
-   * Set the color that was typed, if it is one
-   *
-   * @returns True if nothing was typed or what was typed is a color, false otherwise
-   */
-  const commit = (): boolean => {
-    const current = draftRef.current;
-
-    if (current === null || current.over !== value) {
-      edit(null);
-
-      return true;
-    }
-
-    const [error, color] = readColor(current.text);
-
-    if (error !== null) {
-      return false;
-    }
-
-    edit(null);
-    onSet(color);
-
-    return true;
-  };
-
-  /**
-   * @description
-   * Set what was typed on Enter and keep the field, unless it is not a color, which is then said.
-   * Escape gives up on what was typed and leaves the field.
-   *
-   * @param event - The key press
-   */
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.nativeEvent.isComposing || event.keyCode === 229) {
-      return;
-    }
-
-    if (isFieldEnter(event)) {
-      event.preventDefault();
-
-      if (commit()) {
-        event.currentTarget.select();
-      }
-      else {
-        setInvalid(true);
-      }
-    }
-    else if (event.key === "Escape") {
-      // Giving up on what was typed is all the key does then: a dialog the field is in stays open.
-      if (draftRef.current !== null) {
-        event.stopPropagation();
-      }
-
-      event.preventDefault();
-      edit(null);
-      leaveField(event.currentTarget);
-    }
-  };
-
-  /**
-   * @description
-   * Set what was typed when the field is left, and give up on what is not a color
-   */
-  const onBlur = (): void => {
-    if (!commit()) {
-      edit(null);
-    }
-  };
-
-  /**
-   * @description
-   * Take a color from the canvas for this field. The picker closes, so that it covers nothing of the canvas, and gives that the keys:
+   * Take a color from the canvas for this field, or for a color of a palette. The picker closes, so that it covers nothing of the canvas, and gives that the keys:
    * the swatch would open it again with the Enter that takes the color. It has them again once a color was taken, or none is.
-   */
-  const onPipette = (): void => {
-    if (toGoal !== undefined) {
-      isTakingRef.current = true;
-      setOpen(false);
-      takeColorTool(toGoal(triggerRef.current));
-    }
-  };
-
-  /**
-   * @description
-   * Take a color from the canvas for this field with the shortcut that does so everywhere else, while its picker is open
    *
-   * @param event - The key press
+   * @param toMeant - Tells what the color is for
    */
-  const onShortcut = useEffectEvent((event: globalThis.KeyboardEvent): void => {
-    if (isPressOf(event, ECommand.COLOR_TOOL, getKeymap(useSettingsStore.getState().settings.shortcuts), getPlatform())) {
-      event.preventDefault();
-      event.stopPropagation();
-      onPipette();
-    }
-  });
-
-  // The key is heard before anything else hears it. The picker keeps the keys to itself while they are in it, and for a moment after
-  // the swatch is pressed they are not yet: the canvas would take the tool up for what is selected, with the picker still over it.
-  useEffect(() => {
-    if (!open || !canTake) {
-      return;
-    }
-
-    const onKeyDown = (event: globalThis.KeyboardEvent): void => onShortcut(event);
-
-    document.addEventListener("keydown", onKeyDown, true);
-
-    return () => document.removeEventListener("keydown", onKeyDown, true);
-  }, [canTake, open]);
+  const onTake = (toMeant: TGoalMaker): void => {
+    isTakingRef.current = true;
+    setOpen(false);
+    takeColorTool(toMeant(triggerRef.current));
+  };
 
   /**
    * @description
@@ -227,53 +90,41 @@ function ColorField(props: IColorFieldProps): JSX.Element {
               <PopoverTrigger
                 ref={triggerRef}
                 aria-label={`Pick the ${title.toLowerCase()}`}
-                className="relative size-6 shrink-0 overflow-hidden rounded-md border border-input bg-checker transition-colors hover:border-muted-foreground focus-frame data-popup-open:border-ring"
+                className={cn("relative size-6 shrink-0 overflow-hidden rounded-md border border-input bg-checker transition-colors hover:border-muted-foreground focus-frame data-popup-open:border-ring", name !== null && "rounded-full")}
               />
             )}
           >
             <span
               data-mixed={mixed ? "" : undefined}
               className={cn("absolute inset-0", mixed && "bg-[repeating-linear-gradient(135deg,var(--wire)_0_2px,transparent_2px_5px)]")}
-              style={mixed ? undefined : { backgroundColor: toCssColor(value) }}
+              style={shown === null ? undefined : { backgroundColor: toCssColor(shown) }}
             />
           </TooltipTrigger>
 
           <TooltipContent align="start">{`Pick the ${title.toLowerCase()}`}</TooltipContent>
         </Tooltip>
 
-        <PopoverContent aria-label={title} finalFocus={findKeys} side={side} align="start" sideOffset={12}>
+        <PopoverContent aria-label={title} data-steps={isStep ? "" : undefined} initialFocus={findFirstFocus} finalFocus={findKeys} side={side} align="start" sideOffset={({ positioner, side: now }) => side === "left" ? getBesideOffset(triggerRef.current, positioner.width, now) : 12}>
           <LoadedPart
             part={COLORS_PART}
             what="The colors"
             props={{
               color: mixed ? PICKER_START : value,
+              isMixed: mixed,
+              following,
+              isSolid,
               onStart: onDragStart,
               onChange: onDrag,
               onEnd: onDragEnd,
               onPick: onSet,
-              onPipette: toGoal === undefined ? undefined : onPipette,
+              toGoal,
+              onTake,
             }}
           />
         </PopoverContent>
       </Popover>
 
-      <Input
-        aria-label={title}
-        aria-invalid={isProblem || undefined}
-        aria-describedby={isProblem ? problemId : undefined}
-        spellCheck={false}
-        autoComplete="off"
-        data-settled={typed === null ? "" : undefined}
-        value={typed ?? shown}
-        placeholder={mixed ? "Mixed" : undefined}
-        className="h-6 px-2 text-xs tabular-nums"
-        onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
-        onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
-        onKeyDown={onKeyDown}
-        onBlur={onBlur}
-      />
-
-      {isProblem && <FieldProblem id={problemId} message="That is not a color. Write one as 0xRRGGBBAA or #RRGGBB." />}
+      <ColorInput title={title} value={value} names={names} onSet={onSet} />
     </div>
   );
 }

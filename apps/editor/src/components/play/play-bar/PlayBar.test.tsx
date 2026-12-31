@@ -1,10 +1,13 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { canUndo } from "@satd/history";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDialogStore } from "../../../state/dialog.state.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
 import { usePlayStore } from "../../../state/play.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
+import { follow, keepPalettes, SHOP } from "../../../test/palettes.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import PlayBar from "./PlayBar.tsx";
 
@@ -53,6 +56,25 @@ describe("the bar of the preview", () => {
     fireEvent.keyDown(field, { key: "Enter" });
 
     expect(useViewStore.getState().hoverColor).toBe(0xFF000080);
+  });
+
+  it("should have the hover color follow a color of a palette, by the name that is typed, and let go of it with a number", () => {
+    act(() => keepPalettes(SHOP));
+
+    const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Hover color" });
+    const type = (value: string): void => {
+      fireEvent.change(field, { target: { value } });
+      fireEvent.keyDown(field, { key: "Enter" });
+    };
+
+    type("gold");
+    expect(useViewStore.getState()).toMatchObject({ hoverColor: 0xF2C14EFF, hoverNamed: follow("gold") });
+    expect(field.value).toBe("gold");
+
+    type("#00FF00");
+    expect(useViewStore.getState()).toMatchObject({ hoverColor: 0x00FF00FF, hoverNamed: null });
+    expect(useDocumentStore.getState().history.present.state.palettes).toEqual([]);
+    expect(canUndo(useDocumentStore.getState().history)).toBe(false);
   });
 
   it("should lead back to the editor", () => {

@@ -10,6 +10,17 @@ import { toPlainText } from "../character/plain.helper.ts";
 
 /**
  * @description
+ * Check if a value that is not trusted is a color, as the model writes one: a whole number of 32 bits
+ *
+ * @param value - The value to check
+ * @returns True if it is one, false otherwise
+ */
+export function isColor(value: unknown): value is TColor {
+  return Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 0xFFFFFFFF;
+}
+
+/**
+ * @description
  * Check if digits with nothing before them are a color as one is typed, and not a number: six of them, as every other tool shows a color,
  * or eight of which one is a letter, or whose first is a 0, which no number starts with.
  * Read as the number an older editor wrote, six digits would be a color with no red and next to no green, which hardly shows.

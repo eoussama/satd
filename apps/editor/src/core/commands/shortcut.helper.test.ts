@@ -311,6 +311,21 @@ describe("the shortcuts", () => {
       expect(count()).toBe(1);
     });
 
+    it("should undo and redo from what stands over the editor and says that each change in it is a step, but not from a field in it that is typed in", () => {
+      addNewTextDraw(ETextDrawKind.TEXT);
+
+      const picker = mount("<div role=\"dialog\" data-steps></div>");
+      const [slider, settled, typed] = [mount("<div role=\"slider\" tabindex=\"0\"></div>", picker), mount("<input data-settled />", picker), mount("<input />", picker)];
+      const travel = (target: Element, shiftKey = false): unknown => runKeyPress(press({ key: "z", code: "KeyZ", ctrlKey: true, shiftKey }, target), KEYMAP, EPlatform.OTHER)?.id;
+
+      expect(travel(typed)).toBeUndefined();
+      expect([travel(slider), count()]).toEqual([ECommand.UNDO, 0]);
+      expect([travel(settled, true), count()]).toEqual([ECommand.REDO, 1]);
+      expect([travel(picker), count()]).toEqual([ECommand.UNDO, 0]);
+      expect(runKeyPress(press({ key: "a", code: "KeyA", ctrlKey: true }, slider), KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(travel(mount("<div role=\"slider\" tabindex=\"0\"></div>", mount("<div role=\"dialog\"></div>", picker)))).toBeUndefined();
+    });
+
     it("should run a command that runs while typing", () => {
       const event = press({ key: "!", code: "Digit1", ctrlKey: true, shiftKey: true }, mount("<input />"));
 

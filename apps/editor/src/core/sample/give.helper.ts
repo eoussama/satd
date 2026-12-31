@@ -1,7 +1,7 @@
 import type { TColor } from "@satd/model";
 
 import type { TTextDrawEdit } from "../properties/edit.helper.ts";
-import type { TColorField } from "../types/property.type.ts";
+import type { IColorField } from "../types/property.type.ts";
 import type { IColorGoal, ITakenColor } from "../types/sample.type.ts";
 
 import { formatHexColor, toChannels, withAlpha } from "@satd/model";
@@ -12,6 +12,7 @@ import { COLOR_FIELDS, COLOR_ROLES, MAIN_COLOR_FIELDS } from "../consts/fields.c
 import { COLOR_HINTS, COPY_HINT } from "../consts/sample.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { EColorRole } from "../enums/color-role.enum.ts";
+import { toFollowEdit } from "../palette/field.helper.ts";
 import { changeSelection, toSetEdit } from "../properties/edit.helper.ts";
 import { changeField, listReaders } from "../properties/readers.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
@@ -42,16 +43,19 @@ export function toGivenColor(taken: ITakenColor, before: TColor): TColor {
 /**
  * @description
  * Make the change that gives a TextDraw a color that was taken from the screen. This is the one place where such a color becomes that of a TextDraw.
+ * One that follows a color of a palette has the TextDraw follow it as well.
  *
  * @param toField - Tells which of its colors a TextDraw is given it as
  * @param taken - The color
  * @returns The change
  */
-export function toTakenEdit(toField: (textdraw: Parameters<TTextDrawEdit>[0]) => TColorField, taken: ITakenColor): TTextDrawEdit {
+export function toTakenEdit(toField: (textdraw: Parameters<TTextDrawEdit>[0]) => IColorField, taken: ITakenColor): TTextDrawEdit {
   return (textdraw) => {
     const field = toField(textdraw);
 
-    return toSetEdit(field, toGivenColor(taken, field.read(textdraw)))(textdraw);
+    const given = toSetEdit(field, toGivenColor(taken, field.read(textdraw)))(textdraw);
+
+    return taken.named === undefined ? given : toFollowEdit(field, taken.named)(given);
   };
 }
 
@@ -123,7 +127,7 @@ export function describeColorGoal(): string {
  * @param back - What has the keys again after that
  * @returns What the color is taken for
  */
-export function toFieldGoal(field: TColorField, back: IColorGoal["back"]): IColorGoal {
+export function toFieldGoal(field: IColorField, back: IColorGoal["back"]): IColorGoal {
   const readers = listReaders(field, getSelectedTextDraws(useDocumentStore.getState()));
 
   return {

@@ -1,15 +1,18 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { IPaletteMoment } from "../palette/say.helper.ts";
 import type { IMoment, ISaidElsewhere } from "../types/announce.type.ts";
 
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { ANNOUNCE_REST } from "../consts/announce.const.ts";
+import { PALETTES_PART } from "../consts/part.const.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { describeChange } from "./change.helper.ts";
 
@@ -49,6 +52,7 @@ function readMoment(): IMoment {
     project: id,
     tab: [tabs.findIndex(tab => tab.id === id) + 1, tabs.length],
     guide: useGuideStore.getState().selected,
+    shared: usePaletteStore.getState().palettes,
   };
 }
 
@@ -92,8 +96,11 @@ export function watchChanges(rest: number = ANNOUNCE_REST): () => void {
       return;
     }
 
+    const [before, after] = [told, now].map(({ history, shared }) => ({ document: history.present.state, shared })) as [IPaletteMoment, IPaletteMoment];
+    const palettes = PALETTES_PART.get()?.describePalettes(before, after) ?? null;
+
     timer = null;
-    useAnnounceStore.getState().say(describeChange(told, now, readScreenLayout(), readSaid(), useAnnounceStore.getState().takeDone()));
+    useAnnounceStore.getState().say(describeChange(told, now, readScreenLayout(), readSaid(), useAnnounceStore.getState().takeDone(), palettes));
     told = now;
   };
 
@@ -114,6 +121,7 @@ export function watchChanges(rest: number = ANNOUNCE_REST): () => void {
     useIssuesStore.subscribe(follow),
     useToolStore.subscribe(({ tool }, before) => tool !== before.tool && follow()),
     useGuideStore.subscribe(({ selected }, before) => selected !== before.selected && follow()),
+    usePaletteStore.subscribe(follow),
     useProjectStore.subscribe(({ id }, before) => id !== before.id && follow()),
     useAnnounceStore.subscribe(({ done }, before) => done !== null && done !== before.done && follow()),
   ];

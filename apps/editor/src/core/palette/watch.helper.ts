@@ -13,6 +13,7 @@ import { notify } from "../toast/toast.helper.ts";
 import { hearPalettes } from "./change.helper.ts";
 import { describePaletteStep } from "./describe.helper.ts";
 import { followEverywhere, followMissed, followWaiting, spreadPalettes } from "./follow.helper.ts";
+import { watchHover } from "./hover.helper.ts";
 import { readPaletteStep } from "./step.helper.ts";
 
 
@@ -88,7 +89,7 @@ function goAlong(travel: ReadonlyArray<IPaletteChange>, documents: ReadonlyArray
 /**
  * @description
  * Keep the palettes of the browser and the projects of this window one, for as long as the editor shows: hear of what other windows do to them,
- * take them along with an undo and a redo, and have the projects follow what waited for a drag to be over
+ * take them along with an undo and a redo, have the projects follow what waited for a drag to be over, and have the hover color follow what it does
  *
  * @returns Stops the watching
  */
@@ -152,8 +153,11 @@ export function watchPalettes(): () => void {
   document.addEventListener("visibilitychange", onReturn);
   hearPalettes();
 
+  const stopHover = watchHover();
+
   return () => {
     stop();
+    stopHover();
     window.removeEventListener("storage", onStorage);
     window.removeEventListener("focus", onReturn);
     document.removeEventListener("visibilitychange", onReturn);

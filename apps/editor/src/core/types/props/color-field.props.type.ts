@@ -1,9 +1,9 @@
-import type { TNullable } from "@eoussama/core";
 import type { TColor } from "@satd/model";
 
 import type { TAsk } from "../../enums/ask.enum.ts";
 import type { TShared } from "../../properties/mixed.helper.ts";
-import type { IColorGoal } from "../sample.type.ts";
+import type { IColorFollowing } from "../palette.type.ts";
+import type { TGoalMaker } from "../sample.type.ts";
 
 
 
@@ -27,6 +27,18 @@ export interface IColorFieldProps {
 
   /**
    * @description
+   * What the color has to do with palettes. The field knows nothing of them unless it is given, as for a color no player sees.
+   */
+  following?: IColorFollowing | undefined;
+
+  /**
+   * @description
+   * Whether the color is solid whatever is picked, as what a screen is filled with is, so that nothing asks how opaque it is
+   */
+  isSolid?: boolean | undefined;
+
+  /**
+   * @description
    * What the properties are asked for to open the picker from elsewhere, nothing unless given
    */
   asks?: TAsk | undefined;
@@ -39,12 +51,15 @@ export interface IColorFieldProps {
 
   /**
    * @description
-   * Tells what a color is for that is taken from the canvas, which the picker offers with a pipette then. It does not where there is no canvas.
-   *
-   * @param back - What has the keys again after that: the swatch the picker opens from
-   * @returns What it is for
+   * Whether each color that is set is a step of the document, which undo and redo then go through from the picker as well. It is none unless given.
    */
-  toGoal?: (back: TNullable<HTMLElement>) => IColorGoal;
+  isStep?: boolean | undefined;
+
+  /**
+   * @description
+   * Tells what a color is for that is taken from the canvas, which the picker offers with a pipette then. It does not where there is no canvas.
+   */
+  toGoal?: TGoalMaker | undefined;
 
   /**
    * @description

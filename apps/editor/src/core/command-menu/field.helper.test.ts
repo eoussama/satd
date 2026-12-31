@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
+import { RESET_SETTINGS_QUESTION } from "../consts/question.const.ts";
+import { EAnswer } from "../enums/answer.enum.ts";
 import { EAsk } from "../enums/ask.enum.ts";
+import { EDialog } from "../enums/dialog.enum.ts";
 import { isKeyboardWorked, workKeyboard } from "../utils/keyboard.ts";
 import { findLastFocus, holdFocus, returnFocus, takeTyped } from "./field.helper.ts";
 
@@ -222,44 +225,82 @@ describe("the focus while the command menu is open", () => {
     }
   });
 
-  it("should be told to the preview that is opened from the menu, once, and not to one that the menu was opened over", () => {
-    field.focus();
-    holdFocus();
-    input.focus();
-    useDialogStore.getState().openPreview();
-    returnFocus();
+  describe("in a dialog that was opened from it", () => {
+    let dialog: HTMLElement;
 
-    const board = put("<div role='dialog' data-open><button>Buy</button></div>").querySelector("button");
+    /**
+     * @description
+     * Open something from the menu, with the focus in it once the menu is gone, and close it, with the focus in it still while it fades
+     *
+     * @param open - Opens it
+     * @param close - Closes it
+     */
+    function goThrough(open: () => void, close: () => void): void {
+      holdFocus();
+      input.focus();
+      open();
+      returnFocus();
+      dialog.querySelector("button")?.focus();
+      close();
+    }
 
-    board?.focus();
-    holdFocus();
-    input.focus();
-    returnFocus();
+    beforeEach(() => {
+      dialog = put("<div role='dialog'><button>Buy</button></div>");
+    });
 
-    expect(findLastFocus()).toBe(field);
-    expect(findLastFocus()).toBe(true);
-  });
+    afterEach(() => {
+      useDialogStore.setState({ customs: false, dialog: null, menu: false, preview: false, question: null, settings: false });
+      findLastFocus();
+    });
 
-  it("should be left to the dialog where what had it is gone, or the preview was opened otherwise", () => {
-    expect(findLastFocus()).toBe(true);
+    it.each([
+      ["the preview", () => useDialogStore.getState().openPreview(), () => useDialogStore.getState().closePreview()],
+      ["the settings", () => useDialogStore.getState().openSettings(), () => useDialogStore.getState().closeSettings()],
+      ["the custom models", () => useDialogStore.getState().openCustoms(), () => useDialogStore.getState().closeCustoms()],
+      ["an export", () => useDialogStore.getState().openDialog(EDialog.EXPORT_PAWN), () => useDialogStore.getState().closeDialog()],
+      ["a question", () => void useDialogStore.getState().ask(RESET_SETTINGS_QUESTION), () => useDialogStore.getState().answer(EAnswer.CANCEL)],
+    ])("should be told to %s, once, as it goes", (_, open, close) => {
+      field.focus();
+      goThrough(open, close);
 
-    field.focus();
-    holdFocus();
-    useDialogStore.getState().openPreview();
-    returnFocus();
-    field.remove();
+      expect(findLastFocus()).toBe(field);
+      expect(findLastFocus()).toBe(true);
+    });
 
-    expect(findLastFocus()).toBe(true);
-  });
+    it("should wait for the last of several that were opened one from the other, and for a question that is asked over one", () => {
+      field.focus();
+      goThrough(() => useDialogStore.getState().openSettings(), () => void useDialogStore.getState().ask(RESET_SETTINGS_QUESTION));
 
-  it("should stay with what a key opened in the moment the preview took to go", () => {
-    useDialogStore.getState().openMenu();
+      expect(findLastFocus()).toBe(true);
 
-    expect(findLastFocus()).toBe(false);
+      useDialogStore.getState().answer(EAnswer.CANCEL);
+      goThrough(() => useDialogStore.getState().openPreview(), () => useDialogStore.getState().closePreview());
 
-    useDialogStore.getState().closeMenu();
-    useDialogStore.getState().openSettings();
+      expect(findLastFocus()).toBe(field);
+    });
 
-    expect(findLastFocus()).toBe(false);
+    it("should be left to the dialog where what had it is gone, or it was opened otherwise", () => {
+      expect(findLastFocus()).toBe(true);
+
+      field.focus();
+      goThrough(() => useDialogStore.getState().openPreview(), () => useDialogStore.getState().closePreview());
+      field.remove();
+
+      expect(findLastFocus()).toBe(true);
+    });
+
+    it("should stay with what was opened or gone to in the moment the dialog took to go", () => {
+      const next = put("<div role='dialog' data-open><button>Next</button></div>").querySelector("button");
+      const beside = put("<button>Beside</button>");
+
+      field.focus();
+      goThrough(() => useDialogStore.getState().openPreview(), () => useDialogStore.getState().closePreview());
+
+      for (const gone of [next, input, beside]) {
+        gone?.focus();
+
+        expect(findLastFocus()).toBe(false);
+      }
+    });
   });
 });

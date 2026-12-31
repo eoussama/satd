@@ -1,10 +1,16 @@
 import type { Locator, Page } from "@playwright/test";
 
+import type { IScene } from "../../src/core/types/scene.type.ts";
+
 import { expect, test } from "@playwright/test";
 
+import { SCENES } from "../../src/core/consts/scene.const.ts";
+import { openPawn } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, readTextDraws } from "./helpers/document.helper.ts";
+import { buildPng } from "./helpers/game.helper.ts";
 import { closeSettings, onTab, openEditor, openRecent, openSettings, pickFromMenu, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera, readScreen } from "./helpers/stores.helper.ts";
+import { visitBefore } from "./helpers/visit.helper.ts";
 
 
 
@@ -256,6 +262,147 @@ test.describe("the projects", () => {
     await expect(toast(page, "Deleted Radar")).toBeVisible();
   });
 
+  test("start for the server and over the picture the settings say, and leave the one that is open its own", async ({ page }) => {
+    test.skip(SCENES.length === 0, "This version comes with no picture");
+
+    const [{ name, title }] = SCENES as readonly [IScene];
+    const server = page.getByRole("complementary", { name: "Text" }).getByRole("button", { pressed: true, name: /^(?:open\.mp|SA-MP)$/ });
+    const background = page.getByRole("complementary", { name: "Properties" }).getByRole("combobox", { name: "Background" });
+
+    await openPawn(page);
+    await addTextDraw(page);
+    await expect(server).toHaveText("open.mp");
+
+    const dialog = await openSettings(page, "Editor");
+
+    await dialog.getByRole("button", { name: "SA-MP" }).click();
+    await dialog.getByRole("combobox", { name: "Background" }).click();
+    await page.getByRole("option", { name: title, exact: true }).click();
+    await closeSettings(page);
+    await expect(server).toHaveText("open.mp");
+    expect(await page.evaluate("window.__SATD__.view.getState().background.kind")).toBe("black");
+
+    const [response] = await Promise.all([page.waitForResponse(`**/backgrounds/${name}.webp`), pickFromMenu(page, /^New project/)]);
+
+    expect(response.ok()).toBe(true);
+    await expect(onTab(page)).toHaveText("Untitled 2");
+    await expect(background).toHaveText("Picture");
+    await expect(page.getByRole("button", { name: title, exact: true })).toHaveAttribute("aria-pressed", "true");
+
+    // Nobody touched it: it is kept nowhere until something is done in it.
+    expect(await page.evaluate("window.__SATD__.project.getState().projects.length")).toBe(1);
+    await expect(server).toHaveText("SA-MP");
+    await addTextDraw(page);
+    await waitUntilSaved(page);
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await expect(background).toHaveText("Picture");
+    expect(await page.evaluate("window.__SATD__.view.getState().background.scene")).toBe(name);
+
+    // The one that was there before is as it was.
+    await tab(page, "Untitled").click();
+    await expect(background).toHaveText("Black");
+    await expect(server).toHaveText("open.mp");
+  });
+
+  test("start over a picture of the user's own, each with a copy that is its own from when it is kept", async ({ page }) => {
+    const panel = page.getByRole("complementary", { name: "Properties" });
+    const dialog = await openSettings(page, "Editor");
+    const row = dialog.getByRole("group", { name: "Background" });
+    const readKept = async (): Promise<Array<string>> => page.evaluate(`new Promise((resolve) => {
+      const opening = indexedDB.open("satd");
+
+      opening.onsuccess = () => {
+        const asking = opening.result.transaction("pictures").objectStore("pictures").getAll();
+
+        asking.onsuccess = () => {
+          opening.result.close();
+          resolve(asking.result.map(picture => picture.name).sort());
+        };
+      };
+    })`);
+
+    await row.getByRole("combobox", { name: "Background" }).click();
+    await page.getByRole("option", { name: "Your own picture" }).click();
+    await expect(row).toHaveAccessibleDescription(/Black shows until you pick a picture\. One of your own stays in the browser it was chosen in: no file carries it\.$/);
+
+    // Until there is one, new projects are over black, and nothing is said.
+    await closeSettings(page);
+    await pickFromMenu(page, /^New project/);
+    await expect(panel.getByRole("combobox", { name: "Background" })).toHaveText("Black");
+    await expect(page.locator("[data-slot=toast]")).toHaveCount(0);
+
+    await openSettings(page, "Editor");
+
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), row.getByRole("button", { name: "Choose" }).click()]);
+
+    await chooser.setFiles({ name: "street.png", mimeType: "image/png", buffer: buildPng(4, 4, () => [255, 255, 255, 255]) });
+    await expect(row.getByRole("button", { name: "Replace" })).toBeVisible();
+    await expect(row).toContainText("street.png");
+    await closeSettings(page);
+    await pickFromMenu(page, /^New project/);
+    await expect(panel.locator("[data-slot=background-picture]")).toHaveText("street.png");
+    expect(await readKept()).toEqual(["street.png"]);
+
+    await addTextDraw(page);
+    await waitUntilSaved(page);
+    await expect.poll(readKept).toEqual(["street.png", "street.png"]);
+
+    // What becomes of the one for new projects is nothing to it.
+    await openSettings(page, "Editor");
+    await dialog.getByRole("button", { name: "Reset settings" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: /^Reset/ }).click();
+    await expect(toast(page, "Settings reset")).toBeVisible();
+    await expect(row.getByRole("combobox", { name: "Background" })).toHaveText("Black");
+    await expect.poll(readKept).toEqual(["street.png"]);
+    await closeSettings(page);
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await expect(panel.locator("[data-slot=background-picture]")).toHaveText("street.png");
+  });
+
+  test("keep the picture of the user's own they began with where another takes its place, and the window is reloaded right after the first change", async ({ page }) => {
+    const shown = page.getByRole("complementary", { name: "Properties" }).locator("[data-slot=background-picture]");
+    const dialog = await openSettings(page, "Editor");
+    const row = dialog.getByRole("group", { name: "Background" });
+
+    /**
+     * @description
+     * Choose the picture new projects are laid over, in the settings, which are open
+     *
+     * @param button - The button that asks for it
+     * @param name - What its file is called
+     * @returns A promise that settles once the settings show it
+     */
+    const choose = async (button: string, name: string): Promise<void> => {
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), row.getByRole("button", { name: button }).click()]);
+
+      await chooser.setFiles({ name, mimeType: "image/png", buffer: buildPng(4, 4, () => [255, 255, 255, 255]) });
+      await expect(row).toContainText(name);
+    };
+
+    await row.getByRole("combobox", { name: "Background" }).click();
+    await page.getByRole("option", { name: "Your own picture" }).click();
+    await choose("Choose", "first.png");
+    await closeSettings(page);
+    await pickFromMenu(page, /^New project/);
+    await expect(shown).toHaveText("first.png");
+
+    await openSettings(page, "Editor");
+    await choose("Replace", "second.png");
+    await closeSettings(page);
+    await expect(shown).toHaveText("first.png");
+
+    // Before the project is kept.
+    await addTextDraw(page);
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await expect(shown).toHaveText("first.png");
+
+    await pickFromMenu(page, /^New project/);
+    await expect(shown).toHaveText("second.png");
+  });
+
   test("start with the target screen and the scope the settings give new things", async ({ page }) => {
     const dialog = await openSettings(page, "Editor");
     const width = dialog.getByRole("spinbutton", { name: "Default screen width" });
@@ -318,6 +465,9 @@ test.describe("a browser that keeps nothing", () => {
 });
 
 test.describe("a browser whose storage gives out", () => {
+  // How much a browser keeps can be set by having it start with nothing, as it is in Firefox.
+  test.beforeEach(async ({ page }) => visitBefore(page));
+
   /**
    * @description
    * Give the document so many TextDraws that the project no longer fits where a test left little room.

@@ -1,25 +1,24 @@
 import type { TNullable, TResult } from "@eoussama/core";
-import type { IDocument, TColor } from "@satd/model";
+import type { IDocument } from "@satd/model";
 import type { IPrefabMark } from "@satd/prefab";
 import type { ICamera, ISize } from "@satd/viewport";
 
-import type { IBackground } from "../types/background.type.ts";
 import type { IExportSettings } from "../types/export.type.ts";
 import type { IEditorInit, IProject } from "../types/project.type.ts";
 
 import { isObject } from "@eoussama/core";
-import { DOCUMENT_VERSION, readDocument, toWrittenDocument } from "@satd/model";
+import { DOCUMENT_VERSION, getNamedColor, readDocument, readNamedColor, toWrittenDocument } from "@satd/model";
 import { createCamera } from "@satd/viewport";
+import { isColor } from "../color/color.helper.ts";
 import { PREFAB_REACH } from "../consts/prefab.const.ts";
 import { CAMERA_REACH, PROJECT_VERSION } from "../consts/project.const.ts";
-import { SCENE_NAME_MAX } from "../consts/scene.const.ts";
 import { MADE_NEWER } from "../consts/version.const.ts";
 import { readCustomEntries } from "../custom/entry.helper.ts";
-import { EBackground } from "../enums/background.enum.ts";
 import { isDefaultExportSettings, readExportSettings, toWrittenExport } from "../export/settings.helper.ts";
 import { parseJson } from "../file/json.helper.ts";
 import { readGuides, setGuides, toSavedGuides } from "../guide/keep.helper.ts";
 import { isNewer } from "../utils/version.ts";
+import { readBackground } from "../view/background.helper.ts";
 import { clampScreen } from "../view/screen.helper.ts";
 
 
@@ -94,38 +93,6 @@ function readCamera(value: unknown): TNullable<ICamera> {
 
 /**
  * @description
- * Check if a value is a color, as the model writes one: a whole number of 32 bits
- *
- * @param value - The value to check
- * @returns True if it is one, false otherwise
- */
-function isColor(value: unknown): value is TColor {
-  return isFinite(value) && Number.isInteger(value) && value >= 0 && value <= 0xFFFFFFFF;
-}
-
-/**
- * @description
- * Read what the game's screen shows behind the TextDraws from a value that is not trusted
- *
- * @param value - The value to read
- * @returns What the screen shows, or null if the value does not say one of the things a screen can show with a color.
- * The name of a picture is taken as it is: a later version of the editor may have one this version does not.
- */
-function readBackground(value: unknown): TNullable<IBackground> {
-  const kinds: ReadonlyArray<unknown> = Object.values(EBackground);
-
-  if (!isObject(value) || !kinds.includes(value.kind) || !isColor(value.color)) {
-    return null;
-  }
-
-  const kind = Object.values(EBackground).find(known => known === value.kind) ?? EBackground.BLACK;
-  const scene = typeof value.scene === "string" && value.scene !== "" && value.scene.length <= SCENE_NAME_MAX ? { scene: value.scene } : {};
-
-  return { kind, color: value.color, ...scene };
-}
-
-/**
- * @description
  * Read what is kept of the prefab a project is from a value that is not trusted. A version nothing can be counted on from is none:
  * the copies would never follow what is changed after it. A corner that is too far out is taken as far out as one can be.
  *
@@ -173,6 +140,7 @@ function toSaidExport(document: IDocument, settings: TNullable<IExportSettings>)
  * Make a project of a document and what the editor keeps beside it.
  * The id of a TextDraw the document does not have is left out, so a project never speaks of what is gone.
  * The guides are those of the document, which has them wherever it goes.
+ * What the hover color follows is left out where that comes to another color in the document, or to none: the color counts, and never what it is said to follow.
  *
  * @param document - The document
  * @param editor - What the editor keeps beside it: what is hidden and locked, the target screen, the camera,
@@ -181,7 +149,7 @@ function toSaidExport(document: IDocument, settings: TNullable<IExportSettings>)
  * @returns The project, in the current version of the format
  */
 export function createProject(document: IDocument, editor: IEditorInit = {}): IProject {
-  const { hidden = [], locked = [], screen = null, camera = null, background = null, hoverColor = null, customs = [], export: exported = null, sheet = null, prefab = null } = editor;
+  const { hidden = [], locked = [], screen = null, camera = null, background = null, hoverColor = null, hoverNamed = null, customs = [], export: exported = null, sheet = null, prefab = null } = editor;
   const guides = toSavedGuides(document);
 
   return {
@@ -194,6 +162,7 @@ export function createProject(document: IDocument, editor: IEditorInit = {}): IP
       camera,
       background,
       hoverColor,
+      ...hoverNamed === null || hoverColor === null || getNamedColor(document.palettes, hoverNamed) !== hoverColor ? null : { hoverNamed },
       customs,
       export: toSaidExport(document, exported),
       sheet,
@@ -291,6 +260,7 @@ export function readProjectValue(value: unknown, none: string = NO_PROJECT): TRe
     camera: readCamera(editor.camera),
     background: readBackground(editor.background),
     hoverColor: isColor(editor.hoverColor) ? editor.hoverColor : null,
+    hoverNamed: readNamedColor(editor.hoverNamed),
     customs: readCustomEntries(editor.customs),
     export: readExportSettings(editor.export),
     sheet: typeof editor.sheet === "string" ? editor.sheet.replaceAll(/\r\n?/g, "\n") : null,

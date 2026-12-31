@@ -24,9 +24,11 @@ import { GAME_STORE } from "../consts/storage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
+import { EDialog } from "../enums/dialog.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
 import { EPreviewLack } from "../enums/preview-lack.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
+import { ESetupPage } from "../enums/setup-page.enum.ts";
 import { watchPreviews } from "../preview/previews.helper.ts";
 import { closeDatabase, transact } from "../storage/database.helper.ts";
 import { readGameFolder, readGameIndex, writeGameFolder } from "../storage/game.helper.ts";
@@ -141,6 +143,29 @@ describe("the user's game", () => {
 
       expect(useGameStore.getState().failure).toBe(NOTHING_FOUND);
       expect(said()).toEqual([]);
+    });
+
+    it("should leave it to the setup to say what comes of the files while that shows its step for them, and to a toast on any other", async () => {
+      useDialogStore.getState().openDialog(EDialog.SETUP);
+      useDialogStore.getState().turnSetup(ESetupPage.ASSETS);
+      await readGame(toListing(HOLIDAY), EGameReading.REPLACE);
+
+      expect(useGameStore.getState().failure).toBe(NOTHING_FOUND);
+
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+
+      expect(useGameStore.getState().game?.files).toBe(5);
+      expect(said()).toEqual([]);
+
+      useDialogStore.getState().turnSetup(ESetupPage.GAME);
+      await readGame(toListing(HOLIDAY), EGameReading.REPLACE);
+
+      expect(said()).toEqual([NOTHING_FOUND]);
+
+      useDialogStore.getState().closeDialog();
+      await readGame(toListing(FILES), EGameReading.REPLACE);
+
+      expect(said().slice(1)).toEqual(["Your game's files were read. The editor draws with them now."]);
     });
 
     it("should say why when the worker cannot read the files", async () => {

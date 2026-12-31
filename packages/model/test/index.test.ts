@@ -103,6 +103,7 @@ describe("the model", () => {
       "raiseToTop",
       "readDocument",
       "readHolders",
+      "readNamedColor",
       "readPalette",
       "readUsedPalettes",
       "renameGroup",

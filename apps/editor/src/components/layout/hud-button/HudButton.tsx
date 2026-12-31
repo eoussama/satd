@@ -29,7 +29,7 @@ function HudButton(): JSX.Element {
         <TooltipTrigger
           render={(
             <DropdownMenuTrigger
-              render={<Button variant="ghost" size="sm" className={cn("gap-1.5 px-1.5 font-normal @max-[36rem]/bar:w-6 @max-[36rem]/bar:px-0 @max-[21rem]/bar:hidden", isShown && "text-foreground")} />}
+              render={<Button variant="ghost" size="sm" data-tour="extras" className={cn("gap-1.5 px-1.5 font-normal @max-[36rem]/bar:w-6 @max-[36rem]/bar:px-0 @max-[21rem]/bar:hidden", isShown && "text-foreground")} />}
             />
           )}
         >

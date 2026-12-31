@@ -5,15 +5,18 @@ import { Buffer } from "node:buffer";
 import { expect, test } from "@playwright/test";
 import { createTextDraw, EFont } from "@satd/model";
 
+import { SCENES } from "../../src/core/consts/scene.const.ts";
 import { buildDictionary, buildGameFiles, buildSprite } from "../../src/test/game.ts";
 import { buildModel, buildModelFiles } from "../../src/test/models.ts";
 import { layer, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { pullGuide } from "./helpers/guide.helper.ts";
 import { openMenu } from "./helpers/menu.helper.ts";
+import { followGold } from "./helpers/palette.helper.ts";
 import { prefabSection, sayText } from "./helpers/prefab.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromMenu, toast } from "./helpers/project.helper.ts";
 import { checkTips } from "./helpers/tip.helper.ts";
+import { goToStep } from "./helpers/visit.helper.ts";
 
 
 
@@ -153,6 +156,37 @@ test.describe("every button that shows an icon alone", () => {
     expect(tips.list()).toEqual(expect.arrayContaining([expect.stringMatching(/^Search or do anything/), "Preview", "Code", expect.stringMatching(/^Target screen/)]));
   });
 
+  test("does so where there are palettes: in their section, in the picker of a color and on the page one of them is changed on", async ({ page }) => {
+    const tips = await checkTips(page);
+    const section = page.getByRole("region", { name: "Palettes" });
+
+    await followGold(page);
+    await section.getByRole("button", { name: /^Los Santos, / }).click();
+    await tips.look("the section of the palettes");
+    await section.getByRole("button", { name: /^gold/ }).click();
+    await expect(page.getByRole("dialog", { name: "gold" })).toBeVisible();
+    await tips.look("the page of a color");
+    await page.keyboard.press("Escape");
+
+    await layer(page, "Panel").click();
+    await page.getByRole("button", { name: "Pick the box color", exact: true }).click();
+    await tips.look("the picker of a color that is free");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await layer(page, "Title").click();
+    await page.getByRole("button", { name: "Pick the color", exact: true }).click();
+    await tips.look("the picker of a color that follows one");
+    await page.getByRole("button", { name: "Change gold wherever it is used" }).click();
+    await tips.look("the page of a color in the picker");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.evaluate("window.__SATD__.palette.getState().put('shop', { id: 'shop', name: 'Los Santos', colors: [] })");
+    await expect(page.getByRole("note", { name: "Palettes with other colors" })).toBeVisible();
+    await tips.look("what is said of a project with other colors than the browser");
+
+    expect(tips.list()).toEqual(expect.arrayContaining(["New palette", "Add a color to Los Santos", "More of Los Santos", "Add this color to Los Santos", "ink, 0x10141FFF", "Change gold wherever it is used", "Let go of gold, and keep the color", "Back", "Take a color from the canvas", "Dismiss"]));
+  });
+
   test("does so in every dialog", async ({ page }) => {
     test.slow();
 
@@ -195,6 +229,17 @@ test.describe("every button that shows an icon alone", () => {
 
     await closeSettings(page);
 
+    await openSettings(page, "Editor");
+    await page.getByRole("button", { name: "Start the setup again" }).click();
+    await expect(page.getByRole("dialog", { name: "Set up SATD" })).toBeVisible();
+    await tips.look("the setup");
+    await goToStep(page, "Game");
+    await tips.look("the setup, the game's screen");
+    await goToStep(page, "Assets");
+    await tips.look("the setup, the game's assets");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
     await page.getByRole("button", { name: "Manage custom models" }).click();
     await expect(page.getByRole("dialog", { name: "Custom models" })).toBeVisible();
     await tips.look("the custom models");
@@ -211,6 +256,7 @@ test.describe("every button that shows an icon alone", () => {
     await expect(page.getByRole("button", { name: "Copy the callback" })).toBeVisible();
     await tips.look("the preview");
     await page.getByRole("button", { name: "Pick the hover color" }).click();
+    await expect(page.getByRole("dialog", { name: "Hover color" })).toBeVisible();
     await tips.look("what picks the hover color");
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Back to editing" }).click();
@@ -224,6 +270,8 @@ test.describe("every button that shows an icon alone", () => {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
 
+    // What stays is gone through before the toast comes, which goes by itself.
+    await tips.look("the editor");
     await pickFromMenu(page, "Duplicate project");
     await expect(toast(page, /^Duplicated/)).toBeVisible();
     await tips.look("a toast");
@@ -232,7 +280,7 @@ test.describe("every button that shows an icon alone", () => {
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await tips.look("a question");
 
-    expect(tips.list()).toEqual(expect.arrayContaining(["Close", "Dismiss", "Remove chair", "Copy the callback", "Pick the hover color"]));
+    expect(tips.list()).toEqual(expect.arrayContaining(["Close", "Dismiss", "Remove chair", "Copy the callback", "Pick the hover color", "Black", "White", "Checkerboard", "Color", "Your own picture", ...SCENES.map(scene => scene.title)]));
   });
 
   test("does so where the files of the game are shown: the pickers with pictures and the model that is turned", async ({ page }) => {

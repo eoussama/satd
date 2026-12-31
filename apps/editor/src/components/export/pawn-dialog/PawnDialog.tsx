@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { findLastFocus } from "../../../core/command-menu/field.helper.ts";
 import { PAWN_EXPORT_PART } from "../../../core/consts/part.const.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { EDialog } from "../../../core/enums/dialog.enum.ts";
@@ -21,7 +22,7 @@ function PawnDialog(): JSX.Element {
 
   return (
     <Dialog open={open} onOpenChange={next => !next && useDialogStore.getState().closeDialog()}>
-      <DialogContent initialFocus={findFirstFocus} className="flex h-[46rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[min(68rem,calc(100%-2rem))]">
+      <DialogContent initialFocus={findFirstFocus} finalFocus={findLastFocus} className="flex h-[46rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[min(68rem,calc(100%-2rem))]">
         <div className="flex min-h-12 shrink-0 flex-col justify-center border-b py-1 pr-12 pl-4">
           <DialogTitle>Export to Pawn</DialogTitle>
           <DialogDescription className="text-xs">The code a script makes these TextDraws with. How it is written is kept with the project.</DialogDescription>

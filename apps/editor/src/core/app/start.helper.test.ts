@@ -4,6 +4,7 @@ import { EHudPart } from "@satd/hud";
 import { createDocument, createTextDraw, EFont } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -11,6 +12,8 @@ import { TEST_REPORT } from "../../test/report.ts";
 import { START_WAIT } from "../consts/loading.const.ts";
 import { PARTS } from "../consts/part.const.ts";
 import * as parts from "../consts/part.const.ts";
+import { PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
+import { EDialog } from "../enums/dialog.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { restoreGame } from "../game/game.helper.ts";
 import { showHudPart } from "../hud/parts.helper.ts";
@@ -39,6 +42,8 @@ function nameOf(part: IPart<object>): string {
 describe("the editor before it shows", () => {
   beforeEach(() => {
     loaded = [];
+    // The browser was used with the editor before.
+    localStorage.setItem(PROJECT_STORAGE_KEY, "\"one\"");
 
     for (const part of PARTS) {
       vi.spyOn(part, "load").mockImplementation(async () => {
@@ -108,5 +113,38 @@ describe("the editor before it shows", () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(isReady).toBe(true);
+  });
+
+  describe("in a browser it was never used in", () => {
+    beforeEach(() => localStorage.clear());
+
+    it("should have the setup open, which it tells before anything of it is kept there", async () => {
+      vi.mocked(restoreSession).mockImplementationOnce(async () => localStorage.setItem(PROJECT_STORAGE_KEY, "\"one\""));
+      await prepareEditor();
+
+      // The tour comes right after it.
+      expect(loaded).toEqual(["SETUP_PART", "TOUR_PART"]);
+      expect(useDialogStore.getState().dialog).toBe(EDialog.SETUP);
+    });
+
+    it("should not wait for a setup that takes long to load, and open it over an editor nobody did anything in yet", async () => {
+      let arrive: () => void = () => {};
+      let isReady = false;
+
+      vi.useFakeTimers();
+      vi.spyOn(parts.SETUP_PART, "load").mockReturnValueOnce(new Promise((resolve) => {
+        arrive = () => resolve([null, { default: vi.fn() }]);
+      }));
+      void prepareEditor().then(() => void (isReady = true));
+      await vi.advanceTimersByTimeAsync(START_WAIT);
+
+      expect(isReady).toBe(true);
+      expect(useDialogStore.getState().dialog).toBeNull();
+
+      arrive();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(useDialogStore.getState().dialog).toBe(EDialog.SETUP);
+    });
   });
 });

@@ -4,7 +4,7 @@ import type { TProperty } from "../enums/property.enum.ts";
 import type { TTextDrawEdit } from "../properties/edit.helper.ts";
 import type { TFrameKey } from "../types/frame-field.type.ts";
 import type { IMenuChoice, IMenuColor, IMenuNumbers, IMenuOption, IMenuSwitch, IMenuText, TMenuControl } from "../types/menu.type.ts";
-import type { IField, INumberField, TColorField, TToggleField } from "../types/property.type.ts";
+import type { IColorField, IField, INumberField, TToggleField } from "../types/property.type.ts";
 
 import { invariant } from "@eoussama/core";
 import { VEHICLE_COLORS } from "@satd/catalog";
@@ -30,6 +30,7 @@ import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
 import { isView, toViewEdit } from "../model/turn.helper.ts";
 import { getVehicleColor } from "../model/vehicle-color.helper.ts";
+import { getSharedNamed, toFollowEdit } from "../palette/field.helper.ts";
 import { toSetEdit } from "../properties/edit.helper.ts";
 import { getSharedIgnoredReason } from "../properties/ignored.helper.ts";
 import { getSharedTextSizeMeaning } from "../properties/meaning.helper.ts";
@@ -170,13 +171,18 @@ function toNumbers(property: TProperty, id: string, init: TPropertyInit & Pick<I
  * @param words - What else people call it
  * @returns The control
  */
-function toColor(property: TProperty, field: TColorField, words: string): IMenuColor {
+function toColor(property: TProperty, field: IColorField, words: string): IMenuColor {
   return {
     ...toBase(property, property, { title: field.title, words }),
     kind: EMenuControl.COLOR,
     read: () => readShared(field),
     write: color => changeField(field, toSetEdit(field, color)),
     show: color => updateFieldGesture(field, toSetEdit(field, color)),
+    following: {
+      read: () => getSharedNamed(readSelected(), field),
+      write: named => changeField(field, toFollowEdit(field, named)),
+      show: named => updateFieldGesture(field, toFollowEdit(field, named)),
+    },
     trial: toDocumentTrial(field.action),
   };
 }

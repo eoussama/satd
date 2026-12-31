@@ -24,7 +24,7 @@ function Switch({ className, onKeyDown, ...props }: SwitchPrimitive.Root.Props) 
     >
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
-        className="pointer-events-none block size-3 translate-x-px rounded-full bg-knob transition-transform data-checked:translate-x-[0.8125rem] data-checked:bg-primary-foreground"
+        className="pointer-events-none block size-3 translate-x-px rounded-full bg-knob transition-transform data-checked:translate-x-[0.8125rem] data-checked:bg-primary-foreground rtl:-translate-x-px rtl:data-checked:-translate-x-[0.8125rem]"
       />
     </SwitchPrimitive.Root>
   );
