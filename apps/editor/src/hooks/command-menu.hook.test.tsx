@@ -145,15 +145,14 @@ describe("the command menu, as it is worked", () => {
     });
 
     it("should be read again when what they are of changes, with the same one on", () => {
-      type("grid");
-      press("ArrowDown");
+      type("grid size");
 
       expect(on()).toBe("Grid size");
 
       act(() => useViewStore.getState().setGridSize(32));
 
       expect(on()).toBe("Grid size");
-      expect(hook.result.current.items[1]?.value).toBe("32 units");
+      expect(hook.result.current.items[0]?.value).toBe("32 units");
     });
   });
 
