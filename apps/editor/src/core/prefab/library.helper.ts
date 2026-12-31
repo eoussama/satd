@@ -73,7 +73,7 @@ async function take(summary: IProjectSummary): Promise<void> {
     put(prefab);
 
     if (known !== undefined && known.version !== prefab.version) {
-      await followEverywhere(prefab, known.version);
+      await followEverywhere(prefab, known);
     }
   }
   else if (error?.failure === EStorageFailure.UNREADABLE) {

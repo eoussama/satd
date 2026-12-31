@@ -55,6 +55,12 @@ describe("what is said of a project whose copies are behind their prefabs", () =
     expect(screen.getByRole("note")).toBeDefined();
   });
 
+  it("should be nothing for a prefab in a later version that has nothing else, as one that came back from another browser or was changed back", () => {
+    act(() => knowPrefabs({ ...NEWER, document: BUTTON.document }));
+
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
   it("should be back after it was sent away once a prefab is changed again", () => {
     act(() => knowPrefabs(NEWER));
     expect(screen.getByRole("note").textContent).toContain("Button was changed since its copies here.");

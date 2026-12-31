@@ -36,6 +36,7 @@ describe("the package", () => {
       "isCopy",
       "listChanges",
       "listCopies",
+      "listUnlike",
       "makeUnique",
       "placeParts",
       "putBack",
