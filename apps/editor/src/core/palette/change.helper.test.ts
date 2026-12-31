@@ -1,4 +1,4 @@
-import type { IDocument, IPalette } from "@satd/model";
+import type { IDocument, INamedColor, IPalette } from "@satd/model";
 
 import type { IToastRecording } from "../../test/toasts.ts";
 
@@ -296,6 +296,36 @@ describe("a palette of the browser", () => {
 
     expect(read("two")).toEqual([5, undefined, "Change color"]);
     expect(palettesOf("two")).toEqual([]);
+
+    // It is on its own from then on, though somebody gives it the very number of old before the same is done again.
+    await goToTab("two");
+    useDocumentStore.getState().change("Change color", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, color: textdraw.id === "a" ? GOLD : textdraw.color, boxColor: 0x10141FFF, named: { boxColor: follow("ink") } })) }));
+    await goToTab("one");
+    useDocumentStore.getState().redo();
+    undo();
+
+    expect(read("two").slice(0, 2)).toEqual([GOLD, undefined]);
+    expect(findWork("two")!.document.history.present.state.textdraws[0]?.named).toEqual({ boxColor: follow("ink") });
+  });
+
+  it("should not have a color follow again that followed another one meanwhile, once that one goes", async () => {
+    const link = (id: string, named: INamedColor): void => useDocumentStore.getState().change("Change color", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === id ? { ...textdraw, named: { color: named } } : textdraw) }));
+
+    keepPalettes(makePalette("bank", { coin: GOLD }));
+    changePalette("shop", dropGold);
+    await goToTab("two");
+    link("a", { palette: "bank", color: "coin" });
+    await goToTab("one");
+    undo();
+    await goToTab("two");
+    link("b", follow("ink"));
+
+    expect(read("two").slice(0, 2)).toEqual([GOLD, "coin"]);
+
+    await goToTab("one");
+    changePalette("bank", () => null);
+
+    expect(read("two").slice(0, 2)).toEqual([GOLD, undefined]);
   });
 
   it("should be added with what follows it as one step, under a name that is free, and go with one undo", () => {
@@ -477,6 +507,21 @@ describe("a palette of the browser", () => {
       expect(undoLabel(useDocumentStore.getState().history)).toBe("Change gold");
     });
 
+    it("should be as another window made it meanwhile once it is given up", async () => {
+      for (const id of ["one", "none"]) {
+        await goToTab(id);
+
+        const drag = dragPalette("shop", "Change gold")!;
+
+        drag.move(gild(1));
+        writeKeptPalettes([regild(id === "one" ? RED : 5)]);
+        drag.end(false);
+
+        expect(usePaletteStore.getState().palettes).toEqual(readKeptPalettes());
+        expect(read("one")[0]).toBe(id === "one" ? RED : 5);
+      }
+    });
+
     it("should be made of the palette as another window left it meanwhile, with what both did in it", () => {
       const drag = dragPalette("shop", "Change gold")!;
 
@@ -494,6 +539,36 @@ describe("a palette of the browser", () => {
       expect(readKeptPalettes()).toEqual([both]);
       expect(palettesOf("one")).toEqual([both]);
       expect(palettesOf("two")).toEqual([both]);
+    });
+  });
+
+  describe("dragged in a picker as the project is left", () => {
+    it.each(["one", "none"])("should be kept as one step of the project it began in, with nothing done in the one that is gone to: %s", async (began) => {
+      await goToTab(began);
+
+      const drag = dragPalette("shop", "Change gold")!;
+
+      drag.move(gild(1));
+      drag.move(gild(RED));
+      await goToTab("two");
+
+      // The hand lets go of it only now.
+      drag.move(gild(3));
+      drag.end(true);
+
+      expect(read("two")).toEqual([RED, "gold", "Change gold"]);
+      expect(read("one")).toEqual([RED, "gold", "Change gold"]);
+      expect(findWork("two")!.document.history.past).toHaveLength(1);
+      expect(findWork(began)!.document.history.past).toHaveLength(1);
+      expect(usePaletteStore.getState().palettes).toEqual([regild(RED)]);
+      expect(readKeptPalettes()).toEqual([regild(RED)]);
+
+      await goToTab(began);
+      undo();
+
+      expect(readKeptPalettes()).toEqual([SHOP]);
+      expect([read("one"), read("two")]).toEqual([[GOLD, "gold", null], [GOLD, "gold", null]]);
+      expect(undoLabel(useDocumentStore.getState().history)).toBeNull();
     });
   });
 
