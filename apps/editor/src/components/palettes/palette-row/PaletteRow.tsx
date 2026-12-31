@@ -1,0 +1,169 @@
+import type { JSX, KeyboardEvent } from "react";
+
+import type { IPaletteRowProps } from "../../../core/types/props/palette-row.props.type.ts";
+
+import { ChevronRight, Ellipsis, PencilLine, Plus, Trash2 } from "lucide-react";
+import { memo, useLayoutEffect, useRef, useState } from "react";
+import { toPaletteId } from "../../../core/palette/entry.helper.ts";
+import { addShownColor } from "../../../core/palette/section.helper.ts";
+import { usePaletteListStore } from "../../../state/palette-list.state.ts";
+import { Button } from "../../ui/button.tsx";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../../ui/dropdown-menu.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+import ColorDot from "../color-dot/ColorDot.tsx";
+import PaletteEntry from "../palette-entry/PaletteEntry.tsx";
+import PaletteName from "../palette-name/PaletteName.tsx";
+
+
+
+/**
+ * @description
+ * How many colors show behind the name of a palette that is closed. The others are counted.
+ */
+const DOTS = 5;
+
+/**
+ * @description
+ * A palette in the list of them: a row that opens and closes, with the way to add a color and a menu of what else is done with it, and its colors under it while it is open.
+ * Closed it shows the first of them as small dots behind its name: a palette is known by its look sooner than by a number.
+ * A double click on the name renames it, and so does F2. The arrow keys go through its colors, at which the Tab key stops once.
+ *
+ * @param props - The palette row props
+ * @returns The rendered palette
+ */
+function PaletteRow(props: IPaletteRowProps): JSX.Element {
+  const { listed: { palette }, isOpen, isRenaming, shown, onDelete } = props;
+  const { colors, id, name } = palette;
+  const { fold, rename } = usePaletteListStore.getState();
+  const [gone, setGone] = useState<string>();
+  const listRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const isNamedRef = useRef(false);
+  const stop = [gone, shown].find(known => colors.some(color => color.id === known)) ?? colors[0]?.id;
+  const [add, more] = [`Add a color to ${name}`, `More of ${name}`];
+
+  /**
+   * @description
+   * Have the row take the keys again once its name was given, unless its field was left for something else
+   *
+   * @param isLeft - Whether it was
+   */
+  const onNamed = (isLeft: boolean): void => {
+    isNamedRef.current = !isLeft;
+  };
+
+  useLayoutEffect(() => {
+    if (!isRenaming && isNamedRef.current) {
+      isNamedRef.current = false;
+      buttonRef.current?.focus();
+    }
+  }, [isRenaming]);
+
+  /**
+   * @description
+   * Go through the colors with the arrow keys, and to the first and the last one with Home and End
+   *
+   * @param event - The key press
+   */
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    const rows = Array.from(listRef.current?.querySelectorAll("button") ?? []);
+    const index = rows.findIndex(row => row === document.activeElement);
+    const steps: Readonly<Record<string, number>> = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: rows.length - 1 };
+    const next = steps[event.key];
+
+    if (next !== undefined) {
+      event.preventDefault();
+      rows[next]?.focus();
+    }
+  };
+
+  return (
+    <div role="group" aria-label={name} data-slot="palette-row" data-palette={id}>
+      <div className="flex h-7 items-center gap-1 px-2 hover:bg-muted">
+        {isRenaming
+          ? (
+              <>
+                <span className="size-6 shrink-0" />
+                <PaletteName palette={palette} onClose={onNamed} />
+              </>
+            )
+          : (
+              <button
+                ref={buttonRef}
+                id={toPaletteId(id)}
+                type="button"
+                tabIndex={0}
+                aria-expanded={isOpen}
+                aria-label={`${name}, ${colors.length} ${colors.length === 1 ? "color" : "colors"}`}
+                className="group/fold flex h-7 min-w-0 flex-1 items-center gap-1 rounded-md text-left text-xs focus-frame [--frame-offset:-2px]"
+                onClick={() => fold(id, !isOpen)}
+                onDoubleClick={() => rename({ id, mergeKey: null })}
+                onKeyDown={(event) => {
+                  if (event.key === "F2") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    rename({ id, mergeKey: null });
+                  }
+                }}
+              >
+                <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
+                  <ChevronRight className="size-3.5 transition-transform group-aria-expanded/fold:rotate-90 motion-reduce:transition-none" />
+                </span>
+
+                <span title={name} className="min-w-0 truncate font-medium">{name}</span>
+
+                {!isOpen && colors.length > 0 && (
+                  <span data-slot="palette-dots" className="ml-1 flex shrink-0 items-center gap-0.5 @max-[14rem]:hidden">
+                    {colors.slice(0, DOTS).map(color => <ColorDot key={color.id} color={color.color} className="size-2.25" />)}
+                    {colors.length > DOTS && <span className="pl-0.5 text-muted-foreground tabular-nums">{`+${colors.length - DOTS}`}</span>}
+                  </span>
+                )}
+              </button>
+            )}
+
+        <div className="flex shrink-0">
+          <Tooltip>
+            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={add} onClick={() => addShownColor(palette)} />}>
+              <Plus />
+            </TooltipTrigger>
+
+            <TooltipContent align="end">{add}</TooltipContent>
+          </Tooltip>
+
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={more} />} />}>
+                <Ellipsis />
+              </TooltipTrigger>
+
+              <TooltipContent align="end">{more}</TooltipContent>
+            </Tooltip>
+
+            {/* The field a palette is renamed in has the keys, and what is in the place of one that is gone. */}
+            <DropdownMenuContent align="end" className="min-w-40" finalFocus={() => document.getElementById(toPaletteId(id)) !== null && usePaletteListStore.getState().renaming === null}>
+              <DropdownMenuItem onClick={() => rename({ id, mergeKey: null })}>
+                <PencilLine />
+                Rename
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem variant="destructive" onClick={() => onDelete(palette)}>
+                <Trash2 />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {isOpen && colors.length > 0 && (
+        <div ref={listRef} role="toolbar" aria-orientation="vertical" aria-label={`Colors of ${name}`} onKeyDown={onKeyDown} onFocus={event => setGone(event.target.dataset.color)}>
+          {colors.map(color => <PaletteEntry key={color.id} palette={palette} color={color} isOn={color.id === shown} isStop={color.id === stop} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default memo(PaletteRow);
