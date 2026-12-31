@@ -1,9 +1,9 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument } from "@satd/model";
+import type { ICopy, IDocument } from "@satd/model";
 
 import type { IKnownPrefab } from "../types/prefab.type.ts";
 
-import { canHold, dropCopies, isCopy, trackCopies } from "@satd/prefab";
+import { canHold, dropCopies, isAhead, isCopy, trackCopies } from "@satd/prefab";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 
@@ -60,6 +60,20 @@ export function explainUnplaceable(prefab: string): TNullable<string> {
 
 /**
  * @description
+ * Check if the prefab of a copy has a part. One that is typed over in the text goes by many names on the way, none of which is missing from the copy after.
+ *
+ * @param copy - What the copy says of itself
+ * @param part - What the copy says something in it is
+ * @returns True if it has, or this browser cannot know, since it does not have the prefab or an older version of it alone. False otherwise.
+ */
+function isPart(copy: ICopy, part: string): boolean {
+  const prefab = readPrefabs().get(copy.prefab);
+
+  return prefab === undefined || isAhead(copy, prefab) || prefab.document.textdraws.some(({ id }) => id === part);
+}
+
+/**
+ * @description
  * Bring the copies of prefabs in the document being edited to the rules, once the document was changed: what was changed on one is its own from then on,
  * and in a prefab that is edited a copy of itself is a plain group, however it came there.
  *
@@ -68,5 +82,5 @@ export function explainUnplaceable(prefab: string): TNullable<string> {
  * @returns The document after with that, which is the very one it was where there is nothing to say
  */
 export function settleCopies(before: IDocument, after: IDocument): IDocument {
-  return before === after || !after.groups.some(isCopy) ? after : dropCopies(trackCopies(before, after), ({ prefab }) => !isPlaceable(prefab));
+  return before === after || !after.groups.some(isCopy) ? after : dropCopies(trackCopies(before, after, isPart), ({ prefab }) => !isPlaceable(prefab));
 }
