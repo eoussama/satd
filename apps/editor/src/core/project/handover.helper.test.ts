@@ -208,6 +208,16 @@ describe("a window beside others", () => {
       expect(other.heard.at(-1)).toEqual({ kind: EWindowMessage.ANSWER, project: "one", to: "other", isKept: true });
     });
 
+    it("should keep it again before it answers where the browser cleared it, which only this window has as it is", async () => {
+      add("b");
+      await keepProject();
+      fake.clear();
+      await takeOver();
+
+      expect(keptCount("one")).toBe(2);
+      expect(useProjectStore.getState()).toMatchObject({ id: "one", away: EAway.TAKEN });
+    });
+
     it("should hold on to it when its last changes cannot be kept, and say so", async () => {
       fake.full = true;
       add("b");
@@ -331,6 +341,21 @@ describe("a window beside others", () => {
       expect(useProjectStore.getState().id).not.toBe("one");
       expect(toasts.at(-1)?.description).toBe("Hud is no longer in this browser. It was deleted in another window.");
       expect(useProjectStore.getState().projects.map(project => project.id)).toEqual(["two"]);
+    });
+
+    it("should keep it again as it is here where the browser cleared it, which nobody deleted", async () => {
+      add("b");
+
+      const close = await takeOver();
+
+      close();
+      fake.clear();
+      window.dispatchEvent(new Event("focus"));
+
+      await vi.waitFor(() => expect(keptCount("one")).toBe(2));
+      expect(useProjectStore.getState()).toMatchObject({ id: "one", away: null });
+      expect(useDocumentStore.getState().history.past).toHaveLength(1);
+      expect(toasts.map(({ description }) => description)).toEqual(["The storage of this browser was cleared while SATD was open. Hud is kept again, as it is in this window. This is gone: the project Menu."]);
     });
 
     it("should go on by itself as the user comes to it once the other window let go of it, and not before", async () => {
@@ -538,6 +563,7 @@ describe("a window beside others", () => {
       const close = await takeOver();
 
       fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.delete("one");
+      other.say({ kind: EWindowMessage.GONE, project: "one" });
       close();
       window.dispatchEvent(new Event("focus"));
 
