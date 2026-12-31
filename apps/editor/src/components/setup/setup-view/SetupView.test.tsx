@@ -139,7 +139,8 @@ describe("what the setup shows", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
 
-    expect(useDialogStore.getState().dialog).toBeNull();
+    // It was asked for, and is not followed by the tour.
+    expect(useDialogStore.getState()).toMatchObject({ dialog: null, tour: null });
   });
 
   it("should leave the focus where it is while files are read, once it was taken somewhere else", () => {

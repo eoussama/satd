@@ -1,0 +1,109 @@
+import { createTextDraw } from "@satd/model";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useDialogStore } from "../../state/dialog.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { TOUR_PART } from "../consts/part.const.ts";
+import { addTextDraw } from "../document/document.helper.ts";
+import { EDialog } from "../enums/dialog.enum.ts";
+import { EPartFailure } from "../enums/part-failure.enum.ts";
+import { PartError } from "../errors/part.error.ts";
+import { startProject } from "../project/session.helper.ts";
+import { endSetup, endTour } from "./end.helper.ts";
+import { isSetupDue } from "./setup.helper.ts";
+
+
+
+/**
+ * @description
+ * Read what shows of the setup and the tour
+ *
+ * @returns The dialog that is open and the step of the tour
+ */
+function read(): object {
+  const { dialog, tour } = useDialogStore.getState();
+
+  return { dialog, tour };
+}
+
+describe("the end of the setup and of the tour", () => {
+  beforeEach(() => {
+    isSetupDue();
+    startProject("one");
+    useDialogStore.getState().openDialog(EDialog.SETUP);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.replaceChildren();
+  });
+
+  it("should be followed by the tour for whoever went through the setup on a first use, and not for whoever skipped it", () => {
+    vi.spyOn(TOUR_PART, "get").mockReturnValue({ default: () => null });
+    endSetup(true);
+
+    expect(read()).toEqual({ dialog: null, tour: 0 });
+
+    useDialogStore.getState().goTour(null);
+    useDialogStore.getState().openDialog(EDialog.SETUP);
+    endSetup(false);
+
+    expect(read()).toEqual({ dialog: null, tour: null });
+  });
+
+  it("should not be followed by it where the setup was started again", () => {
+    vi.spyOn(TOUR_PART, "get").mockReturnValue({ default: () => null });
+    sessionStorage.clear();
+    endSetup(true);
+
+    expect(read()).toEqual({ dialog: null, tour: null });
+  });
+
+  describe("on a slow line", () => {
+    let arrive: (part: Awaited<ReturnType<typeof TOUR_PART.load>>) => void = () => {};
+
+    beforeEach(() => {
+      vi.spyOn(TOUR_PART, "get").mockReturnValue(null);
+      vi.spyOn(TOUR_PART, "load").mockReturnValue(new Promise((resolve) => {
+        arrive = resolve;
+      }));
+      endSetup(true);
+    });
+
+    it("should be followed by the tour once that arrives", async () => {
+      expect(read()).toEqual({ dialog: null, tour: null });
+
+      arrive([null, { default: () => null }]);
+      await vi.waitFor(() => expect(read()).toEqual({ dialog: null, tour: 0 }));
+    });
+
+    it("should not be, once somebody is at work", async () => {
+      useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
+      arrive([null, { default: () => null }]);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(read()).toEqual({ dialog: null, tour: null });
+    });
+
+    it("should not be where it cannot be loaded, of which nothing is said", async () => {
+      arrive([new PartError(EPartFailure.UNREACHED), null]);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(read()).toEqual({ dialog: null, tour: null });
+    });
+  });
+
+  it("should give the canvas the keys as the tour ends", () => {
+    const canvas = document.body.appendChild(document.createElement("div"));
+
+    canvas.dataset.slot = "canvas";
+    canvas.tabIndex = -1;
+    useDialogStore.getState().goTour(3);
+    endTour();
+
+    expect(useDialogStore.getState().tour).toBeNull();
+    expect(document.activeElement).toBe(canvas);
+  });
+});

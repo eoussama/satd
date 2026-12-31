@@ -55,6 +55,22 @@ describe("the dialog store", () => {
     });
   });
 
+  describe("the tour", () => {
+    it("should be at no step to start with, go to one and end, with nothing of it closed by a dialog", () => {
+      expect(useDialogStore.getState().tour).toBeNull();
+
+      useDialogStore.getState().goTour(2);
+      useDialogStore.getState().openPreview();
+
+      expect(useDialogStore.getState()).toMatchObject({ preview: true, tour: 2 });
+
+      useDialogStore.getState().closePreview();
+      useDialogStore.getState().goTour(null);
+
+      expect(useDialogStore.getState().tour).toBeNull();
+    });
+  });
+
   describe("the preview", () => {
     it("should start closed, open in place of a dialog, and close", () => {
       expect(useDialogStore.getState().preview).toBe(false);

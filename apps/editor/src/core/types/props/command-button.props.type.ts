@@ -42,4 +42,10 @@ export interface ICommandButtonProps {
    * A button that is only there while that is on, as the one that closes a panel is, has nothing to show, and neither has one that opens a dialog.
    */
   toggles?: boolean;
+
+  /**
+   * @description
+   * What a step of the tour finds the button by, where one points at it
+   */
+  tour?: string;
 }

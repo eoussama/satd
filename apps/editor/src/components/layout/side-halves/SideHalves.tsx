@@ -24,6 +24,7 @@ function SideHalves(): JSX.Element {
     <div
       ref={ref}
       data-slot="halves"
+      data-tour="panel"
       className={cn(
         "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] *:last:border-t",
         collapsed === null && "grid-rows-[var(--properties,1fr)_minmax(0,1fr)]",
