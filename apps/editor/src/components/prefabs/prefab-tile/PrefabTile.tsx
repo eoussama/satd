@@ -9,8 +9,7 @@ import { getGroupPreview } from "../../../core/layers/preview.helper.ts";
 import { editPrefab } from "../../../core/prefab/copies.helper.ts";
 import { copyPrefab, savePrefab } from "../../../core/prefab/file.helper.ts";
 import { removePrefab } from "../../../core/prefab/manage.helper.ts";
-import { explainUnplaceable, isPlaceable } from "../../../core/prefab/own.helper.ts";
-import { cn } from "../../../core/utils/cn.ts";
+import { explainUnplaceable } from "../../../core/prefab/own.helper.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
 import { usePrefabPicture } from "../../../hooks/prefab-picture.hook.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
@@ -84,9 +83,8 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
             onClose={(isLeft) => {
               setIsRenaming(false);
 
-              // The button is out of sight until the field is gone, and takes no focus before that.
               if (!isLeft) {
-                queueMicrotask(() => menuRef.current?.focus());
+                menuRef.current?.focus();
               }
             }}
           />
@@ -95,7 +93,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
 
       <DropdownMenu>
         <Tooltip>
-          <TooltipTrigger render={<DropdownMenuTrigger ref={menuRef} render={<Button variant="ghost" size="icon-sm" aria-label={`More of ${name}`} className={cn("absolute right-1 bottom-2.5 text-muted-foreground", isRenaming && "invisible")} />} />}>
+          <TooltipTrigger render={<DropdownMenuTrigger ref={menuRef} render={<Button variant="ghost" size="icon-sm" aria-label={`More of ${name}`} className="absolute right-1 bottom-2.5 text-muted-foreground" />} />}>
             <Ellipsis className="size-3.5" />
           </TooltipTrigger>
 
