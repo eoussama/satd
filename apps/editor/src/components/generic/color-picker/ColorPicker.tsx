@@ -137,6 +137,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
     <div className="flex w-58 flex-col gap-2 forced-color-adjust-none" data-slot="color-picker">
       <div
         role="slider"
+        data-first-focus
         tabIndex={0}
         aria-label="Saturation and brightness"
         aria-roledescription="2D slider"

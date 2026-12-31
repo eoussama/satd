@@ -14,8 +14,8 @@ import LoadFailure from "../load-failure/LoadFailure.tsx";
  * @description
  * A part of the editor that is not loaded with the rest. It is there with the first render once it was loaded, which is a moment after the editor opened.
  * On a slow line it can be asked for before that: its place is empty until it arrives, and says that it is on its way when that takes long enough to wonder.
- * In a dialog that opened without it, what stands in its place has the focus, so that a key that closes the dialog closes it at once,
- * and hands it to what is first in the dialog as the part arrives. What is given to stand in for the part stands there in place of that,
+ * In a dialog that opened without it, as in what opens beside a field, what stands in its place has the focus, so that a key that closes either does it at once,
+ * and hands it to what is first in there as the part arrives. What is given to stand in for the part stands there in place of that,
  * or over it where that leaves room.
  *
  * @param props - The loaded part props
@@ -38,7 +38,7 @@ function LoadedPart<TProps extends object>(props: ILoadedPartProps<TProps>): JSX
       (first instanceof HTMLElement ? first : dialog).focus();
     }
 
-    dialogRef.current = placeRef.current?.closest<HTMLElement>("[data-slot=dialog-content]") ?? null;
+    dialogRef.current = placeRef.current?.closest<HTMLElement>("[data-slot=dialog-content], [data-slot=popover-content]") ?? null;
   }, [component, error]);
 
   if (component !== null) {
