@@ -176,6 +176,22 @@ describe("a ring in the code", () => {
     expect(comments(code)).toEqual(["// Fuel, 60% full: 5 of its 8 steps are lit"]);
   });
 
+  it("should tell its two colors by the names they go by, and define both though no step has the one of them, as long as they are told", () => {
+    const defines = [{ key: "g", name: "gold", value: 0xF2C14EFF, heading: "Los Santos" }, { key: "i", name: "ink", value: 0x10141FFF, heading: "Los Santos" }, { key: "m", name: "mint", value: 1, heading: "Los Santos" }];
+    const ring = make(EPieceKind.RADIAL, { "dots": 8, "full": 100, "color": 0xF2C14EFF, "background": 0x10141F80, "text-kind": "none" }, "Fuel");
+    const named = Object.fromEntries(ring.textdraws.filter(({ part }) => part?.startsWith("radial_step") === true).map(({ id }) => [id, { color: { define: "g" } }]));
+    const init = { defines, named, pieces: { Fuel: { color: { define: "g" }, background: { define: "i", alpha: 128 } } } };
+    const code = write(ring, init);
+
+    expect(code).toContain("#define COLOR_GOLD 0xF2C14EFF\n#define COLOR_INK 0x10141FFF\n\nnew Text:");
+    expect(comments(code)).toEqual(["// Los Santos", "// Fuel, 100% full: 8 of its 8 steps are lit", "// radial_step[i] is COLOR_GOLD while i is below 8, and (COLOR_INK & 0xFFFFFF00) | 0x80 from there on"]);
+    expect(code.match(/TextDrawColour\(radial_step\[\d\], COLOR_GOLD\);/g)).toHaveLength(8);
+
+    expect(write(ring, { ...init, comments: false })).not.toContain("COLOR_INK");
+    expect(write({ ...ring, textdraws: ring.textdraws.filter(({ part }) => part === "radial_middle") }, init)).not.toContain("COLOR_");
+    expect(comments(write(ring, { ...init, defines: [] }))[1]).toBe("// radial_step[i] is 0xF2C14EFF while i is below 8, and 0x10141F80 from there on");
+  });
+
   it("should be read back as the very TextDraws it was written from, in every way variables are written", () => {
     for (const variables of [EVariableShape.NAMED, EVariableShape.ARRAY, EVariableShape.SCRIPT]) {
       for (const scope of [EScope.GLOBAL, EScope.PLAYER]) {

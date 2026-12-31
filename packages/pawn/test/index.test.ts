@@ -123,6 +123,7 @@ describe("the pawn package", () => {
       "PLAYER_PARAMETER",
       "PREVIEW_PROPERTIES",
       "RESERVED_WORDS",
+      "RING_COLORS",
       "SAMP_UNKNOWN_DEFAULTS",
       "SETTER_NAMES",
       "SETTER_ORDER",
