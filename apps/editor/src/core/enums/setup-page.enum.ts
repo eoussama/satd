@@ -1,20 +1,26 @@
 /**
  * @description
- * The pages of the setup, in the order they come in
+ * The steps of the setup, in the order they come in
  */
 export const ESetupPage = {
 
   /**
    * @description
-   * What the code is for, how the editor looks, and what lies behind and over the screen
+   * How the editor looks and works
    */
-  CHOICES: "choices",
+  EDITOR: "editor",
+
+  /**
+   * @description
+   * What the code is for, and what lies behind and over the screen
+   */
+  GAME: "game",
 
   /**
    * @description
    * The game's files
    */
-  GAME: "game",
+  ASSETS: "assets",
 } as const;
 
 export type TSetupPage = (typeof ESetupPage)[keyof typeof ESetupPage];

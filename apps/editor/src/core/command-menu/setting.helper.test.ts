@@ -10,6 +10,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { EHalf } from "../enums/half.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
@@ -67,7 +68,7 @@ describe("the settings in the command menu", () => {
     expect(say("canvas.alignTo")).toBe("Selection");
     expect(say("editor.screen")).toBe("1920 × 1080");
     expect(say("editor.server")).toBe("open.mp");
-    expect(say("editor.scene")).toBe("Black");
+    expect(say("editor.background")).toBe("Black");
     expect(say("editor.scope")).toBe("Global");
     expect(say("editor.confirmations.deleteProject")).toBe(true);
     expect(say("view.grid")).toBe(false);
@@ -95,26 +96,32 @@ describe("the settings in the command menu", () => {
   it("should change what new things start with, and what is asked first", () => {
     set("editor.screen", "1280x720");
     set("editor.server", "samp");
-    set("editor.scene", "desert base");
+    set("editor.background", "desert base");
     set("editor.scope", "per-player");
     set("editor.showIgnored", "on");
     set("editor.confirmations.leaveFile", "off");
 
-    expect(useSettingsStore.getState().settings.editor).toMatchObject({ screen: { width: 1280, height: 720 }, server: EPawnTarget.SAMP, scene: "base", scope: EScope.PLAYER, showIgnored: true, confirmations: { leaveFile: false, deleteProject: true } });
+    expect(useSettingsStore.getState().settings.editor).toMatchObject({ screen: { width: 1280, height: 720 }, server: EPawnTarget.SAMP, background: { kind: EBackground.PICTURE, scene: "base" }, scope: EScope.PLAYER, showIgnored: true, confirmations: { leaveFile: false, deleteProject: true } });
   });
 
   it("should change what new projects are laid over and for which server, back as well, and nothing of the one that is open", () => {
     set("editor.server", "SA-MP");
-    set("editor.scene", "Desert");
+    set("editor.background", "Desert");
 
-    expect(say("editor.scene")).toBe("Desert");
+    expect(say("editor.background")).toBe("Desert");
     expect(useExportStore.getState().settings.pawn.target).toBe(EPawnTarget.OPEN_MP);
     expect(useViewStore.getState().background).toEqual(DEFAULT_BACKGROUND);
 
     set("editor.server", "open.mp");
-    set("editor.scene", "black");
+    set("editor.background", "black");
 
-    expect(useSettingsStore.getState().settings.editor).toMatchObject({ server: EPawnTarget.OPEN_MP, scene: null });
+    expect(useSettingsStore.getState().settings.editor).toMatchObject({ server: EPawnTarget.OPEN_MP, background: DEFAULT_BACKGROUND });
+
+    set("editor.background-color", "#3F6B4F80");
+
+    // A screen hides all of what lies behind it.
+    expect(useSettingsStore.getState().settings.editor.background).toEqual({ kind: EBackground.COLOR, color: 0x3F6B4FFF });
+    expect(say("editor.background")).toBe("Color");
   });
 
   it("should change the options of the view, which are the ones in use", () => {

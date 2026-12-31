@@ -1,7 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
 import type { IScene } from "../../src/core/types/scene.type.ts";
-import type { IEditorSettings, IHudSettings } from "../../src/core/types/settings.type.ts";
 
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -17,7 +16,7 @@ import { dropFolder, giveDirectoryPicker, playGame, removeFolder, viewStatus, wr
 import { paste } from "./helpers/keyboard.helper.ts";
 import { command, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { onTab, openEditor, openSettings, pickFromMenu, readTabs, toast } from "./helpers/project.helper.ts";
-import { NEVER_VISITED, setupDialog, visitFirst } from "./helpers/visit.helper.ts";
+import { goToStep, NEVER_VISITED, setupDialog, visitFirst } from "./helpers/visit.helper.ts";
 
 
 
@@ -34,12 +33,37 @@ async function withoutDirectoryPicker(page: Page): Promise<void> {
 
 /**
  * @description
- * Read what the settings say of new things, and of what the game shows
+ * What a test reads of the settings
+ */
+interface IReadSettings {
+
+  /**
+   * @description
+   * How the canvas behaves
+   */
+  readonly canvas: { readonly wheel: string };
+
+  /**
+   * @description
+   * What new things start with
+   */
+  readonly editor: { readonly background: { readonly kind: string; readonly scene?: string }; readonly server: string };
+
+  /**
+   * @description
+   * What the game shows
+   */
+  readonly hud: { readonly client: string; readonly parts: Readonly<Record<string, boolean>> };
+}
+
+/**
+ * @description
+ * Read what the settings say
  *
  * @param page - The page the editor is on
- * @returns The settings of the editor, and those of the HUD
+ * @returns The settings
  */
-async function readSettings(page: Page): Promise<{ readonly editor: IEditorSettings; readonly hud: IHudSettings }> {
+async function readSettings(page: Page): Promise<IReadSettings> {
   return page.evaluate("window.__SATD__.settings.getState().settings");
 }
 
@@ -89,8 +113,14 @@ test.describe("the setup", () => {
       expect(await page.evaluate("window.__first__")).toBe("Set up SATD");
       await expect(dialog).toHaveAccessibleDescription("It is filled in already, and you can change all of it later.");
       await expect(dialog.getByRole("button", { name: "Next" })).toBeFocused();
-      await expect(dialog.getByRole("button", { pressed: true })).toHaveText(["open.mp", "Auto", ...SCENES.length > 0 ? [""] : []]);
+      await expect(dialog.getByRole("button", { name: "Editor" })).toHaveAttribute("aria-current", "step");
+      await expect(dialog.getByRole("button", { pressed: true })).toHaveText(["Auto", "Pans"]);
+      expect(await dialog.getByRole("switch", { checked: true }).evaluateAll(switches => switches.map(item => item.getAttribute("aria-label")))).toEqual(["Rulers", "Snapping"]);
+
+      await goToStep(page, "Game");
+      expect(await dialog.getByRole("button", { pressed: true }).evaluateAll(cards => cards.map(card => card.getAttribute("aria-label")))).toEqual(["open.mp", "Black"]);
       await expect(dialog.getByRole("switch", { checked: true })).toHaveCount(0);
+      await expect(dialog.getByRole("combobox", { name: "Client" })).toHaveText("SA-MP 0.3.7");
 
       // The notice of the stage says the same as it is about to, and waits.
       await expect(page.getByRole("note", { name: "Outline view" })).toHaveCount(0);
@@ -108,10 +138,14 @@ test.describe("the setup", () => {
       await expect(other.getByRole("dialog")).toHaveCount(0);
       await other.close();
 
+      await goToStep(page, "Game");
       await dialog.getByRole("button", { name: "SA-MP" }).click();
       await page.reload();
-      await expect(dialog.getByRole("button", { name: "SA-MP" })).toHaveAttribute("aria-pressed", "true");
+      // It shows its first step again, with what was chosen.
+      await expect(page.getByRole("dialog", { name: "Set up SATD" })).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Next" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(dialog.getByRole("button", { name: "SA-MP" })).toHaveAttribute("aria-pressed", "true");
 
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
@@ -133,40 +167,113 @@ test.describe("the setup", () => {
       const panel = page.locator("aside");
       const theme = dialog.getByRole("group", { name: "Theme" });
 
-      await dialog.getByRole("button", { name: "SA-MP" }).click();
       await theme.getByRole("button", { name: "Light" }).click();
       await expect(page.locator("html")).toHaveAttribute("data-look", "light");
       await expect(theme.getByRole("button", { name: "Light" })).toBeFocused();
+
+      await dialog.getByRole("button", { name: "Zooms" }).click();
+      await dialog.getByRole("switch", { name: "Rulers" }).click();
+      await dialog.getByText("Grid", { exact: true }).click();
+      await expect(panel.locator("[role=switch][aria-label=Grid], [role=switch][aria-label='Show the grid']").first()).toHaveAttribute("aria-checked", "true");
+
+      await dialog.getByRole("button", { name: "Next" }).click();
+      await dialog.getByRole("button", { name: "SA-MP" }).click();
+      await dialog.getByRole("button", { name: "Checkerboard" }).click();
+      // The project behind begins with it, and the focus stays where it was.
+      await expect(dialog.getByRole("button", { name: "Checkerboard" })).toBeFocused();
+      await expect(panel.locator("[aria-label=Background]").first()).toHaveText("Checkerboard");
 
       if (SCENES.length > 0) {
         const [{ name, title }] = SCENES as readonly [IScene];
         const [response] = await Promise.all([page.waitForResponse(`**/backgrounds/${name}.webp`), dialog.getByRole("button", { name: title, exact: true }).click()]);
 
         expect(response.ok()).toBe(true);
-        // The project behind starts again with it, and the focus stays where it was.
         await expect(dialog.getByRole("button", { name: title, exact: true })).toBeFocused();
         await expect(panel.locator("[aria-label=Background]").first()).toHaveText("Picture");
       }
 
       await dialog.getByRole("switch", { name: "HUD" }).click();
       await dialog.getByText("Chat", { exact: true }).click();
+      await dialog.getByRole("combobox", { name: "Client" }).click();
+      await page.getByRole("option", { name: "Map stretched" }).click();
+      await expect(dialog.getByRole("group", { name: "Client" })).toHaveAccessibleDescription("The game alone, 0.3.7-R1 and R2, or /hudscalefix off.");
 
       for (const [part, isOn] of [["Map", true], ["Wanted stars", true], ["Chat", true], ["Kill list", false]] as const) {
         await expect(panel.locator(`[role=switch][aria-label="${part}"]`)).toHaveAttribute("aria-checked", String(isOn));
       }
 
-      const { editor, hud } = await readSettings(page);
+      const { canvas, editor, hud } = await readSettings(page);
 
-      expect(editor).toMatchObject({ server: "samp", theme: "light", scene: SCENES[0]?.name ?? null });
-      expect(hud.parts).toEqual({ map: true, health: true, money: true, weapon: true, clock: true, stars: true, chat: true, kills: false });
+      expect(canvas.wheel).toBe("zoom");
+      expect(editor).toMatchObject({ server: "samp", theme: "light", background: SCENES.length > 0 ? { kind: "picture", scene: SCENES[0]?.name } : { kind: "checkerboard" } });
+      expect(hud).toMatchObject({ client: "stretched", parts: { map: true, health: true, money: true, weapon: true, clock: true, stars: true, chat: true, kills: false } });
 
       await dialog.getByRole("button", { name: "Skip" }).click();
       await expect(dialog).toHaveCount(0);
       expect(await countProjects(page)).toEqual({ kept: 0, tabs: 1 });
       expect(await page.evaluate("window.__SATD__.document.getState().history.past.length")).toBe(0);
+      expect(await page.evaluate("(({ grid, rulers, snapping }) => ({ grid, rulers, snapping }))(window.__SATD__.view.getState().options)")).toEqual({ grid: true, rulers: false, snapping: true });
       await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
       await openPawn(page);
       await expect(page.getByRole("complementary", { name: "Text" }).getByRole("button", { name: "SA-MP" })).toHaveAttribute("aria-pressed", "true");
+    });
+
+    test("has its steps on top, each to be gone to at any time, with those behind checked and all as tall as each other", async ({ page }) => {
+      const dialog = await visitFirst(page);
+      const steps = dialog.getByRole("list", { name: "Steps of the setup" });
+      const heights: Array<number> = [];
+
+      for (const [name, title] of [["Assets", "Your game's assets"], ["Editor", "Set up SATD"], ["Game", "Your game's screen"]] as const) {
+        await steps.getByRole("button", { name }).click();
+        await expect(page.getByRole("dialog", { name: title })).toBeVisible();
+        await expect(steps.getByRole("button", { name })).toHaveAttribute("aria-current", "step");
+        await expect(steps.locator("[aria-current]")).toHaveCount(1);
+        heights.push((await dialog.boundingBox())!.height);
+      }
+
+      expect(new Set(heights).size).toBe(1);
+      expect(heights[0]).toBe(580);
+      await expect(steps.locator("svg")).toHaveCount(1);
+      await expect(page.locator("[data-slot=announcer]")).toContainText("Your game's screen, step 2 of 3");
+      // Nothing of a step is out of its room at the size it is made for.
+      expect(await dialog.locator("[data-slot=setup-body]").evaluate(body => body.scrollHeight - body.clientHeight)).toBe(0);
+    });
+
+    test("opens the picker of a color under its tile, which Escape closes alone, and lays the project over it as it is dragged", async ({ page }) => {
+      const dialog = await visitFirst(page);
+
+      await goToStep(page, "Game");
+      await dialog.getByRole("button", { name: "Color", exact: true }).click();
+
+      const area = page.getByRole("slider", { name: "Saturation and brightness" });
+      const box = (await area.boundingBox())!;
+
+      await expect(area).toBeFocused();
+      await page.mouse.move(box.x + 10, box.y + 10);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width - 1, box.y + 1, { steps: 10 });
+
+      const dragged = await page.evaluate("window.__SATD__.view.getState().background");
+
+      await page.mouse.up();
+      expect(dragged).toMatchObject({ kind: "color" });
+      expect((await readSettings(page)).editor.background).toEqual(dragged);
+
+      await page.keyboard.press("Escape");
+      await expect(area).toHaveCount(0);
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Color", exact: true })).toBeFocused();
+
+      // A list that is open is closed alone as well.
+      await dialog.getByRole("combobox", { name: "Client" }).click();
+      await expect(page.getByRole("option", { name: "Map stretched" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("option")).toHaveCount(0);
+      await expect(dialog).toBeVisible();
+
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      expect(await countProjects(page)).toEqual({ kept: 0, tabs: 1 });
     });
 
     test("is not lost to a click beside it, and keeps letters, shortcuts of the canvas and a paste from the project", async ({ page, context }) => {
@@ -226,8 +333,9 @@ test.describe("the setup", () => {
       await expect(dialog).toBeVisible();
 
       if (SCENES.length > 0) {
+        await goToStep(page, "Game");
         await dialog.getByRole("button", { name: SCENES[0]!.title, exact: true }).click();
-        await expect.poll(async () => (await readSettings(page)).editor.scene).toBe(SCENES[0]!.name);
+        await expect.poll(async () => (await readSettings(page)).editor.background.scene).toBe(SCENES[0]!.name);
       }
 
       expect(await page.evaluate("window.__SATD__.view.getState().background.kind")).toBe("black");
@@ -295,20 +403,20 @@ test.describe("the setup", () => {
      */
     const toasts = (page: Page): Locator => page.locator("[data-slot=toast]");
 
-    test("are asked for on the second page, are read there, and are what the editor draws with from then on", async ({ page }) => {
+    test("are asked for at the last step, are read there, and are what the editor draws with from then on", async ({ page }) => {
       await withoutDirectoryPicker(page);
 
       const dialog = await visitFirst(page);
-      const height = (await dialog.boundingBox())!.height;
 
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("dialog", { name: "Your game's files" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Your game's screen" })).toBeVisible();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("dialog", { name: "Your game's assets" })).toBeVisible();
       await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeFocused();
       await expect(dialog.getByText("The browser may ask to confirm an upload.", { exact: false })).toBeVisible();
-      await expect(page.locator("[data-slot=announcer]")).toContainText("Your game's files, step 2 of 2");
+      await expect(page.locator("[data-slot=announcer]")).toContainText("Your game's assets, step 3 of 3");
       // What is told lies outside the dialog, and is heard all the same.
       expect(await page.locator("[data-slot=announcer]").evaluate(element => element.closest("[inert], [aria-hidden=true]") === null)).toBe(true);
-      expect((await dialog.boundingBox())!.height).toBe(height);
 
       await dialog.getByLabel("Game folder", { exact: true }).setInputFiles(folder);
       await expect(dialog.getByText("SATD draws with your game now")).toBeVisible();
@@ -327,7 +435,7 @@ test.describe("the setup", () => {
 
       const dialog = await visitFirst(page);
 
-      await dialog.getByRole("button", { name: "Next" }).click();
+      await goToStep(page, "Assets");
       await Promise.all([page.waitForEvent("filechooser"), dialog.getByRole("button", { name: "Choose folder" }).click()]);
       await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeVisible();
     });
@@ -336,9 +444,9 @@ test.describe("the setup", () => {
       const dialog = await visitFirst(page);
 
       await giveDirectoryPicker(page, buildGameFiles());
-      await dialog.getByRole("button", { name: "Next" }).click();
-      await expect(dialog.getByText("Chrome and Edge do not let you pick a folder under Program Files. Drop it here instead.")).toBeVisible();
-      await dialog.getByRole("button", { name: "Pick folder" }).click();
+      await goToStep(page, "Assets");
+      await expect(dialog.getByText("Chrome and Edge do not let you choose a folder under Program Files. Drop it here instead.")).toBeVisible();
+      await dialog.getByRole("button", { name: "Choose folder" }).click();
       await expect(dialog.getByText("SATD draws with your game now")).toBeVisible();
       await dialog.getByRole("button", { name: "Done" }).click();
       await expect(dialog).toHaveCount(0);
@@ -347,6 +455,7 @@ test.describe("the setup", () => {
     test("can be left for later, and are not asked for by the notice of the stage again", async ({ page }) => {
       const dialog = await visitFirst(page);
 
+      await dialog.getByRole("button", { name: "Next" }).click();
       await dialog.getByRole("button", { name: "Next" }).click();
       await dialog.getByRole("button", { name: "Back" }).click();
       await expect(dialog.getByRole("group", { name: "Server" })).toBeVisible();
@@ -367,7 +476,13 @@ test.describe("the setup", () => {
 
       await dialog.getByRole("button", { name: "Next" }).dblclick();
       await page.mouse.move(5, 5);
-      await expect(page.getByRole("dialog", { name: "Your game's files" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Your game's screen" })).toBeVisible();
+      // The next click is one of its own again.
+      await page.waitForTimeout(700);
+      await dialog.getByRole("button", { name: "Next" }).dblclick();
+      await page.mouse.move(5, 5);
+      await expect(page.getByRole("dialog", { name: "Your game's assets" })).toBeVisible();
+      await page.waitForTimeout(700);
       await dialog.getByRole("button", { name: "Later" }).click();
       await expect(dialog).toHaveCount(0);
     });
@@ -382,7 +497,7 @@ test.describe("the setup", () => {
       const dialog = await visitFirst(page);
       const input = dialog.getByLabel("Game folder", { exact: true });
 
-      await dialog.getByRole("button", { name: "Next" }).click();
+      await goToStep(page, "Assets");
       await input.setInputFiles(other);
       await expect(dialog.getByRole("alert")).toHaveText(/^Nothing the editor reads was found there\. Give it the folder that holds gta_sa\.exe/);
       await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeFocused();
@@ -395,11 +510,11 @@ test.describe("the setup", () => {
       await expect(dialog.getByRole("alert")).toHaveText(/^The fonts were not all/);
       await dropFolder(page, empty);
       await expect(dialog.getByRole("alert")).toHaveText(/^Nothing the editor reads was found there\./);
-      await expect(dialog.getByRole("button", { name: "Choose another folder" })).toBeFocused();
+      await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeFocused();
 
       await input.setInputFiles(deep);
       await expect(dialog.getByRole("alert")).toHaveText("The fonts were not all in that folder. Give it the one that holds gta_sa.exe.");
-      await expect(dialog.getByRole("button", { name: "Choose another folder" })).toBeFocused();
+      await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeFocused();
       await expect(dialog.getByRole("button", { name: "Later" })).toBeVisible();
 
       await input.setInputFiles(folder);
@@ -411,17 +526,19 @@ test.describe("the setup", () => {
       await Promise.all([other, deep, empty].map(removeFolder));
     });
 
-    test("are read wherever the folder is dropped, on either page, and the second shows it", async ({ page }) => {
+    test("are read wherever the folder is dropped, at any step, and the last shows it", async ({ page }) => {
       const dialog = await visitFirst(page);
 
       await dropFolder(page, folder, { x: 20, y: 20 });
-      await expect(page.getByRole("dialog", { name: "Your game's files" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Your game's assets" })).toBeVisible();
       await expect(dialog.getByText("SATD draws with your game now")).toBeVisible();
+      // It is not asked for what it has.
+      await expect(dialog.getByText("SATD ships no file of the game.", { exact: false })).toHaveCount(0);
       await expect(dialog.getByRole("button", { name: "Done" })).toBeFocused();
       await expect(toasts(page)).toHaveCount(0);
 
       await dialog.getByRole("button", { name: "Back" }).click();
-      await expect(dialog.getByRole("group", { name: "Theme" })).toBeVisible();
+      await expect(dialog.getByRole("group", { name: "Server" })).toBeVisible();
     });
 
     test("go on being read once they are left for later, and a toast says how that ended", async ({ page }) => {
@@ -429,7 +546,7 @@ test.describe("the setup", () => {
 
       const dialog = await visitFirst(page);
 
-      await dialog.getByRole("button", { name: "Next" }).click();
+      await goToStep(page, "Assets");
       // A reading that takes its time, as that of a whole game does.
       await page.evaluate("window.__SATD__.game.getState().begin(); window.__SATD__.game.getState().advance({ done: 14, total: 38, path: 'models/txd/ld_card.txd' })");
       await expect(dialog.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "Reading models/txd/ld_card.txd");
@@ -464,13 +581,11 @@ test.describe("the setup", () => {
     await expect(dialog).toBeVisible();
     await expect(settings).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: "Next" })).toBeFocused();
+    await page.keyboard.press("Enter");
     await dialog.getByRole("button", { name: "SA-MP" }).click();
+    await dialog.getByRole("button", { name: "White" }).click();
 
-    if (SCENES.length > 0) {
-      await dialog.getByRole("button", { name: SCENES[0]!.title, exact: true }).click();
-    }
-
-    expect((await readSettings(page)).editor).toMatchObject({ server: "samp", scene: SCENES[0]?.name ?? null });
+    expect((await readSettings(page)).editor).toMatchObject({ server: "samp", background: { kind: "white" } });
     expect(await page.evaluate("window.__SATD__.view.getState().background.kind")).toBe("black");
     expect(await page.evaluate("JSON.stringify(window.__SATD__.document.getState().history)")).toBe(before);
 
@@ -487,6 +602,7 @@ test.describe("the setup", () => {
 
     // The next project has what was chosen.
     await pickFromMenu(page, /^New project/);
+    expect(await page.evaluate("window.__SATD__.view.getState().background.kind")).toBe("white");
     await openPawn(page);
     await expect(page.getByRole("complementary", { name: "Text" }).getByRole("button", { name: "SA-MP" })).toHaveAttribute("aria-pressed", "true");
   });
@@ -501,8 +617,10 @@ test.describe("the setup", () => {
 
     const dialog = setupDialog(page);
 
-    await expect(dialog.getByRole("button", { pressed: true })).toHaveText(["SA-MP", "Light", ...SCENES.length > 0 ? [""] : []]);
+    await expect(dialog.getByRole("button", { pressed: true })).toHaveText(["Light", "Pans"]);
     await expect(dialog.getByRole("button", { name: "Next" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("button", { name: "SA-MP" })).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Enter");
     await expect(dialog.getByText("SATD draws with your game now")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Done" })).toBeFocused();

@@ -11,7 +11,7 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { askForFiles, readHandedFile, takeDroppedFiles, takeFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { isScriptFile, openScriptFile } from "../import/source.helper.ts";
-import { importPrefabText } from "../prefab/import.helper.ts";
+import { takePrefabText } from "../prefab/take.helper.ts";
 import { isSheetFile, nameByText, readSheetFile, showText } from "../sheet/open.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -154,7 +154,7 @@ export async function openFiles(handed: ReadonlyArray<IHandedFile>): Promise<voi
     const file = await readOrSay(handed);
 
     if (file !== null) {
-      await importPrefabText(file.text, file.name);
+      await takePrefabText(file.text, file.name);
     }
   }
 

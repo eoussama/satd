@@ -15,6 +15,7 @@ import { openMenu } from "./helpers/menu.helper.ts";
 import { prefabSection, sayText } from "./helpers/prefab.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromMenu, toast } from "./helpers/project.helper.ts";
 import { checkTips } from "./helpers/tip.helper.ts";
+import { goToStep } from "./helpers/visit.helper.ts";
 
 
 
@@ -200,8 +201,10 @@ test.describe("every button that shows an icon alone", () => {
     await page.getByRole("button", { name: "Start the setup again" }).click();
     await expect(page.getByRole("dialog", { name: "Set up SATD" })).toBeVisible();
     await tips.look("the setup");
-    await page.getByRole("button", { name: "Next" }).click();
-    await tips.look("the setup, the game's files");
+    await goToStep(page, "Game");
+    await tips.look("the setup, the game's screen");
+    await goToStep(page, "Assets");
+    await tips.look("the setup, the game's assets");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
@@ -244,7 +247,7 @@ test.describe("every button that shows an icon alone", () => {
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await tips.look("a question");
 
-    expect(tips.list()).toEqual(expect.arrayContaining(["Close", "Dismiss", "Remove chair", "Copy the callback", "Pick the hover color", ...SCENES.length > 0 ? ["Black", ...SCENES.map(scene => scene.title)] : []]));
+    expect(tips.list()).toEqual(expect.arrayContaining(["Close", "Dismiss", "Remove chair", "Copy the callback", "Pick the hover color", "Black", "White", "Checkerboard", "Color", "Your own picture", ...SCENES.map(scene => scene.title)]));
   });
 
   test("does so where the files of the game are shown: the pickers with pictures and the model that is turned", async ({ page }) => {

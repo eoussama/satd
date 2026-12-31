@@ -145,9 +145,9 @@ describe("the user's game", () => {
       expect(said()).toEqual([]);
     });
 
-    it("should leave it to the setup to say what comes of the files while that shows its page for them, and to a toast on the other one", async () => {
+    it("should leave it to the setup to say what comes of the files while that shows its step for them, and to a toast on any other", async () => {
       useDialogStore.getState().openDialog(EDialog.SETUP);
-      useDialogStore.getState().turnSetup(ESetupPage.GAME);
+      useDialogStore.getState().turnSetup(ESetupPage.ASSETS);
       await readGame(toListing(HOLIDAY), EGameReading.REPLACE);
 
       expect(useGameStore.getState().failure).toBe(NOTHING_FOUND);
@@ -157,7 +157,7 @@ describe("the user's game", () => {
       expect(useGameStore.getState().game?.files).toBe(5);
       expect(said()).toEqual([]);
 
-      useDialogStore.getState().turnSetup(ESetupPage.CHOICES);
+      useDialogStore.getState().turnSetup(ESetupPage.GAME);
       await readGame(toListing(HOLIDAY), EGameReading.REPLACE);
 
       expect(said()).toEqual([NOTHING_FOUND]);

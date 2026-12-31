@@ -63,9 +63,9 @@ export const useDialogStore = create<IDialogState>((set, get) => {
 
     /**
      * @description
-     * The page the setup shows
+     * The step the setup shows
      */
-    setupPage: ESetupPage.CHOICES,
+    setupPage: ESetupPage.EDITOR,
 
     /**
      * @description
@@ -160,7 +160,7 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      * @param dialog - Which dialog
      */
     openDialog(dialog: TDialog): void {
-      set({ dialog, setupPage: ESetupPage.CHOICES, settings: false, customs: false, menu: false });
+      set({ dialog, setupPage: ESetupPage.EDITOR, settings: false, customs: false, menu: false });
     },
 
     /**
@@ -173,9 +173,9 @@ export const useDialogStore = create<IDialogState>((set, get) => {
 
     /**
      * @description
-     * Turn to a page of the setup
+     * Turn to a step of the setup
      *
-     * @param page - The page to show
+     * @param page - The step to show
      */
     turnSetup(page: TSetupPage): void {
       set({ setupPage: page });

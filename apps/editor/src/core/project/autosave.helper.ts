@@ -15,6 +15,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { settlePicture } from "../background/picture.helper.ts";
 import { releaseField } from "../command-menu/field.helper.ts";
 import { AUTOSAVE_DELAY, TEXT_WAIT } from "../consts/project.const.ts";
 import { PENDING_STORAGE_PREFIX } from "../consts/storage.const.ts";
@@ -254,6 +255,8 @@ async function write(id: string): Promise<void> {
   }
 
   await settleText(id);
+  // The picture is there before the project that is laid over it: without one it would be let go of.
+  await settlePicture(id);
 
   // A value may have begun to show meanwhile, and what there was to write may have been taken back.
   if (id === readOn()) {

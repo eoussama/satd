@@ -29,7 +29,7 @@ export const HUD_GROUPS: ReadonlyArray<IHudGroup> = [
     name: "SA-MP",
     offers: [
       { part: EHudPart.CHAT, title: "Chat", label: "Chat", words: "messages, chat box", command: ECommand.TOGGLE_HUD_CHAT },
-      { part: EHudPart.KILLS, title: "Kill list", label: "Kills", words: "death list, deaths, kill feed", command: ECommand.TOGGLE_HUD_KILLS },
+      { part: EHudPart.KILLS, title: "Kill list", label: "Kill list", words: "death list, deaths, kill feed", command: ECommand.TOGGLE_HUD_KILLS },
     ],
   },
 ];

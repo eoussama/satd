@@ -22,6 +22,12 @@ export interface ISetupRowProps {
 
   /**
    * @description
+   * Whether what it is chosen with takes the whole width under its name, as cards and pictures do. It stands at the end of the line unless given.
+   */
+  isWide?: boolean;
+
+  /**
+   * @description
    * What it is chosen with
    */
   children: ReactNode;
