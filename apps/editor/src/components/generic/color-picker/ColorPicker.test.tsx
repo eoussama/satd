@@ -238,27 +238,16 @@ describe("the color picker", () => {
     });
   });
 
-  describe("the pipette", () => {
-    const onPipette = vi.fn<() => void>();
+  it("should have a pipette where a color can be taken from the canvas alone, which says what it is for", () => {
+    const [onTake, toGoal] = [vi.fn(), vi.fn()];
 
-    /**
-     * @description
-     * Render a picker with a pipette
-     */
-    function mount(): void {
-      onPipette.mockClear();
-      render(<TooltipProvider><ColorPicker color={0xFF0000FF} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} onPipette={onPipette} /></TooltipProvider>);
-    }
+    picker(0xFF0000FF);
+    expect(screen.queryByRole("button", { name: "Take a color from the canvas" })).toBeNull();
+    cleanup();
 
-    it("should be there where a color can be taken from the canvas alone", () => {
-      picker(0xFF0000FF);
-      expect(screen.queryByRole("button", { name: "Take a color from the canvas" })).toBeNull();
-      cleanup();
-
-      mount();
-      fireEvent.click(screen.getByRole("button", { name: "Take a color from the canvas" }));
-      expect(onPipette).toHaveBeenCalledTimes(1);
-    });
+    render(<TooltipProvider><ColorPicker color={0xFF0000FF} toGoal={toGoal} onTake={onTake} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} /></TooltipProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Take a color from the canvas" }));
+    expect(onTake).toHaveBeenCalledExactlyOnceWith(toGoal);
   });
 
   describe("of a color that can follow one of a palette", () => {
