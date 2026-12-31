@@ -225,6 +225,16 @@ describe("several files at once", () => {
     expect(tabs()).toEqual(["Hud", "Menu"]);
   });
 
+  it("should say which of them could not be read, prefabs too, and open the others", async () => {
+    const gone = other("Button.tdp");
+
+    vi.spyOn(gone.file, "arrayBuffer").mockRejectedValue(new DOMException("It is gone.", "NotFoundError"));
+    await openFiles([gone, project("Hud")]);
+
+    expect(said()[0]).toMatch(/^Button\.tdp could not be read\. /);
+    expect(shown()).toBe("Hud");
+  });
+
   it("should open the others all the same when the first is not to be opened", async () => {
     await openFiles([project("Hud")]);
     useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "x", name: "X" })));
