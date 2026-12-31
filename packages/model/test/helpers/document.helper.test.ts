@@ -11,6 +11,7 @@ import { DocumentError } from "../../src/errors/document.error.ts";
 import { createDocument, parseDocument, readDocument, readPalette, serializeDocument, toWrittenDocument } from "../../src/helpers/document.helper.ts";
 import { createTextDraw } from "../../src/helpers/textdraw.helper.ts";
 import { follow, paint, SHOP, toPalette } from "../fixtures/palette.fixture.ts";
+import { toButton, toButtonDocument } from "../fixtures/piece.fixture.ts";
 
 
 
@@ -975,5 +976,77 @@ describe("the palettes of a document", () => {
     for (const value of [null, 4, [], {}, { id: "a", name: "a" }, { ...SHOP, id: 4 }, { ...SHOP, colors: [{ id: "a", name: "a", color: "red" }] }]) {
       expect(readPalette(value)).toBeNull();
     }
+  });
+});
+
+describe("what is ready-made in a document", () => {
+  /**
+   * @description
+   * Read a document with a button once what is written of the button was changed
+   *
+   * @param change - Changes it
+   * @returns What was read
+   */
+  const read = (change: (piece: Record<string, unknown>, group: Record<string, unknown>) => void): ReturnType<typeof readDocument> => {
+    const saved = JSON.parse(serializeDocument(toButtonDocument())) as { groups: Array<{ piece: Record<string, unknown> }> };
+
+    change(saved.groups[0]!.piece, saved.groups[0]!);
+
+    return readDocument(saved);
+  };
+
+  it("should be read as it was written, its parts among it", () => {
+    const document = toButtonDocument({ without: ["button_sides"], isArranged: true, named: { color: follow("gold") }, values: { ...toButton().values, color: SHOP.colors[0]!.color } }, [SHOP]);
+
+    expect(parseDocument(serializeDocument(document))).toEqual([null, document]);
+    expect(document.textdraws.map(({ part }) => part)).toEqual(["button_fill", "button_label", undefined]);
+    expect(JSON.parse(serializeDocument(document))).toMatchObject({ groups: [{ piece: { kind: "button", place: { x: 200, y: 140.1 }, values: { "text": "Button", "text-color": 0xFFFFFFFF, "corner": 6 } } }] });
+  });
+
+  it("should not be told of where there is none, so that such a document is written as it was before", () => {
+    expect(serializeDocument(createDocument({ name: "Shop", groups: [{ id: "a", name: "a", group: null }], textdraws: [createTextDraw({ id: "x", name: "x", group: "a" })] }))).not.toMatch(/piece|part|own/);
+  });
+
+  it("should be a plain group where something of it is not so, and never keep the document from being read", () => {
+    const wrong: ReadonlyArray<Parameters<typeof read>[0]> = [
+      piece => Object.assign(piece, { kind: "sofa" }),
+      piece => Object.assign(piece, { version: 2 }),
+      piece => Object.assign(piece, { version: 0 }),
+      piece => Object.assign(piece, { version: "1" }),
+      piece => Object.assign(piece, { size: { x: 0, y: 24 } }),
+      piece => Object.assign(piece, { size: { x: 80, y: 1e300 } }),
+      piece => Object.assign(piece, { place: null }),
+      piece => Object.assign(piece, { screen: { width: 1920, height: 0 } }),
+      piece => Object.assign(piece, { screen: null }),
+      piece => Object.assign(piece, { values: [] }),
+      piece => Object.assign(piece, { values: { corner: "6" } }),
+      piece => Object.assign(piece, { values: { corner: 1000 } }),
+      piece => Object.assign(piece, { without: "none" }),
+      piece => Object.assign(piece, { isArranged: 1 }),
+      (_, group) => Object.assign(group, { piece: "button" }),
+      (_, group) => Object.assign(group, { piece: null }),
+    ];
+
+    for (const change of wrong) {
+      const [error, document] = read(change);
+
+      expect(error).toBeNull();
+      expect(document?.groups).toEqual([{ id: "buy", name: "Buy", group: null }]);
+      expect(document?.textdraws.every(textdraw => !("part" in textdraw) && !("own" in textdraw))).toBe(true);
+    }
+  });
+
+  it("should start with what it does not say of itself, and forget what it has no use for", () => {
+    const [, document] = read(piece => Object.assign(piece, { values: { corner: 3, steps: 9 }, named: { color: { palette: "gone", color: "x" }, corner: follow("gold"), text: 4 } }));
+
+    expect(document?.groups[0]?.piece?.values).toEqual({ ...toButton().values, corner: 3 });
+    expect(document?.groups[0]?.piece).not.toHaveProperty("named");
+  });
+
+  it("should be none in a copy of a prefab, which a group is before it is anything else", () => {
+    const [, document] = read((_, group) => Object.assign(group, { copy: { prefab: "p", name: "P", version: 1, place: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, without: [], isArranged: false } }));
+
+    expect(document?.groups[0]).not.toHaveProperty("piece");
+    expect(document?.groups[0]).toHaveProperty("copy");
   });
 });

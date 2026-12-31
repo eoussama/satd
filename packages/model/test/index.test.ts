@@ -92,6 +92,7 @@ describe("the model", () => {
       "groupMembers",
       "isColorName",
       "isDrawnWith",
+      "isHolder",
       "isPieceValue",
       "isPreviewFont",
       "isSameNamed",

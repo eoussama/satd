@@ -275,6 +275,9 @@ importers:
       '@satd/pawn':
         specifier: workspace:*
         version: link:../../packages/pawn
+      '@satd/piece':
+        specifier: workspace:*
+        version: link:../../packages/piece
       '@satd/prefab':
         specifier: workspace:*
         version: link:../../packages/prefab

@@ -19,7 +19,8 @@ import { EMemberKind, EScope } from "../enums/index.ts";
  *   and in the text the document can be written as,
  * - the groups are in the order the first TextDraw of each is made in, one before those in it,
  * - a part of a prefab stands in a copy of that, and once: what is taken out of the copy it was in is a part of nothing,
- *   nor is one that is there a second time. A copy with none of its parts left is a plain group.
+ *   nor is one that is there a second time. A copy with none of its parts left is a plain group. It is the same with something ready-made and its parts,
+ *   and a part is always one of the nearest group around it that is either.
  *
  * What stands in what cannot break any of them. So whatever changes the TextDraws there are, their order or their groups
  * makes the document out of that again, with withMembers, or hands what it made to settleGroups.
@@ -61,7 +62,7 @@ interface IFound {
 
 /**
  * @description
- * A copy of a prefab while what stands in it is written down
+ * A copy of a prefab, or something ready-made, while what stands in it is written down
  */
 interface IHolder {
 
@@ -73,7 +74,7 @@ interface IHolder {
 
   /**
    * @description
-   * The TextDraws of the prefab that were found in it so far
+   * The TextDraws of the prefab, or the parts of what is ready-made, that were found in it so far
    */
   readonly textdraws: Set<string>;
 
@@ -86,20 +87,32 @@ interface IHolder {
 
 /**
  * @description
- * Tell which copy of a prefab is the nearest around what is right in each group
+ * Check if a group knows what is in it by the parts it is made of: a copy of a prefab, or something ready-made
+ *
+ * @param group - The group
+ * @returns True if it is one of the two, false for a plain group
+ */
+export function isHolder(group: Pick<IGroup, "copy" | "piece">): boolean {
+  return group.copy !== undefined || group.piece !== undefined;
+}
+
+/**
+ * @description
+ * Tell which copy of a prefab, or what that is ready-made, is the nearest around what is right in each group
  *
  * @param groups - The groups of a document, one before those in it
- * @returns The id of the group of the copy, by the id of each group that is in one or is one itself
+ * @returns The id of the group of the one or the other, by the id of each group that is in it or is it itself
  */
 export function readHolders(groups: ReadonlyArray<IGroup>): ReadonlyMap<string, string> {
   const holders = new Map<string, string>();
 
   // A group comes after the one it is in.
-  for (const { copy, group, id } of groups) {
-    const holder = copy === undefined ? holders.get(group ?? "") : id;
+  for (const group of groups) {
+    const isOne = isHolder(group);
+    const holder = isOne ? group.id : holders.get(group.group ?? "");
 
-    if (holder !== undefined && (copy !== undefined || group !== null)) {
-      holders.set(id, holder);
+    if (holder !== undefined && (isOne || group.group !== null)) {
+      holders.set(group.id, holder);
     }
   }
 
@@ -321,7 +334,7 @@ export function withMembers(document: IDocument, members: ReadonlyArray<TMember>
       const [place, count] = [groups.length, textdraws.length];
       const isIn = holder !== null && isPart(member.group, holder, holder.groups);
       const group = toPlaced(member.group, id, isIn);
-      const own = group.copy === undefined ? holder : { id: group.id, textdraws: new Set<string>(), groups: new Map<string, number>() };
+      const own = !isHolder(group) ? holder : { id: group.id, textdraws: new Set<string>(), groups: new Map<string, number>() };
 
       if (isIn) {
         holder.groups.set(group.part ?? "", place);
@@ -337,8 +350,8 @@ export function withMembers(document: IDocument, members: ReadonlyArray<TMember>
           holder.groups.delete(group.part ?? "");
         }
       }
-      else if (group.copy !== undefined && own?.textdraws.size === 0) {
-        const { copy: _copy, ...plain } = group;
+      else if (isHolder(group) && own?.textdraws.size === 0) {
+        const { copy: _copy, piece: _piece, ...plain } = group;
 
         groups[place] = plain;
 

@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IHistory } from "@satd/history";
-import type { IDocument, INamedPlace, IPalette, ITextDraw } from "@satd/model";
+import type { IDocument, IGroup, INamedPlace, IPalette, ITextDraw } from "@satd/model";
 
 import type { IPaletteChange } from "../types/palette.type.ts";
 
@@ -167,6 +167,21 @@ function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
 
 /**
  * @description
+ * Check if two groups are the same in everything, what the colors one is set to follow included, where one was made of the other with other colors
+ *
+ * @param first - A group
+ * @param second - Another one
+ * @returns True if they are, false otherwise
+ */
+function isSameGroup(first: IGroup, second: IGroup): boolean {
+  // The order in which its links stand says nothing, and is another one for a color that follows again.
+  const write = (group: IGroup): string => JSON.stringify({ ...group, piece: { ...group.piece, named: Object.entries(group.piece?.named ?? {}).toSorted(([one], [other]) => one < other ? -1 : 1) } });
+
+  return first === second || write(first) === write(second);
+}
+
+/**
+ * @description
  * Check if a document is as another one was before the palettes became others and others again. Which of them stands before which is not asked:
  * one that went and is back stands behind the others.
  *
@@ -176,7 +191,8 @@ function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
  */
 function isBack(document: IDocument, before: IDocument): boolean {
   return document.name === before.name
-    && document.groups === before.groups
+    && document.groups.length === before.groups.length
+    && document.groups.every((group, index) => isSameGroup(group, before.groups[index] ?? group))
     && getGuides(document) === getGuides(before)
     && document.palettes.length === before.palettes.length
     && document.palettes.every(palette => isSamePalette(palette, before.palettes.find(({ id }) => id === palette.id)))

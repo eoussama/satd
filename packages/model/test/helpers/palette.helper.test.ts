@@ -12,6 +12,7 @@ import { parseDocument, serializeDocument } from "../../src/helpers/document.hel
 import { bringPalettes, dropLooseColors, dropUnusedPalettes, findFreeColorName, findPaletteColor, followAgain, getNamedColor, isColorName, isSameNamed, isSamePalette, listNamed, readUsedPalettes, settleColors, settleNamed, tidyColorName, toColorName, toNamedColor, withNamedColor, withPalette, withPaletteColor } from "../../src/helpers/palette.helper.ts";
 import { createBelow } from "../fixtures/grouped.fixture.ts";
 import { edit, follow, paint, SHOP, toPalette } from "../fixtures/palette.fixture.ts";
+import { toButton, toButtonDocument } from "../fixtures/piece.fixture.ts";
 
 
 
@@ -357,5 +358,41 @@ describe("a document whose colors and palettes are changed by chance", () => {
 
       expect(parseDocument(serializeDocument(document))).toEqual([null, document]);
     }
+  });
+});
+
+describe("a color what is ready-made is set to", () => {
+  const values = { ...toButton().values, color: GOLD };
+  const button = toButtonDocument({ values, named: { color: follow("gold") } }, [SHOP]);
+
+  it("should change with the palette it follows, and be free once that is gone", () => {
+    const changed = settleColors(button, { ...button, palettes: [regild(0x112233FF)] });
+
+    expect(changed.groups[0]?.piece).toEqual({ ...button.groups[0]!.piece, values: { ...values, color: 0x112233FF } });
+    expect(changed.textdraws).toBe(button.textdraws);
+
+    const free = settleColors(button, { ...button, palettes: [] });
+
+    expect(free.groups[0]?.piece).toEqual(toButton({ values }));
+    expect(followAgain({ ...free, palettes: [SHOP] }, listNamed(button)).groups).toEqual(button.groups);
+  });
+
+  it("should follow nothing once it is given another number, and count as a use of its palette", () => {
+    const [group] = button.groups;
+    const set = settleColors(button, { ...button, groups: [{ ...group!, piece: { ...group!.piece!, values: { ...values, color: 0x000000FF } } }] });
+
+    expect(set.groups[0]?.piece?.named).toBeUndefined();
+    expect([...readUsedPalettes(button)]).toEqual([SHOP.id]);
+    expect(dropUnusedPalettes(set).palettes).toEqual([]);
+    expect(listNamed(button)).toHaveLength(1);
+    expect(dropLooseColors({ ...button, palettes: [regild(1)] }).groups[0]?.piece?.named).toBeUndefined();
+  });
+
+  it("should not be taken for one of a TextDraw that goes by the same id", () => {
+    const both = settleColors(button, { ...button, textdraws: button.textdraws.map((textdraw, index) => index === 0 ? { ...textdraw, id: "buy", color: GOLD, named: { color: follow("gold") } } : textdraw) });
+    const changed = settleColors(both, { ...both, textdraws: both.textdraws.map(textdraw => textdraw.id === "buy" ? { ...textdraw, color: 0x000000FF } : textdraw) });
+
+    expect(changed.textdraws[0]?.named).toBeUndefined();
+    expect(changed.groups[0]?.piece?.named).toEqual({ color: follow("gold") });
   });
 });
