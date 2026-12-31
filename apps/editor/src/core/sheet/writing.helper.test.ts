@@ -267,6 +267,26 @@ describe("writing a change of the canvas into the text", () => {
     expect(written.reading).toEqual(readSheet(written.reading.source));
   });
 
+  it("should leave each rule its id where one writes an id that a rule above it had, and that one is called otherwise or goes", () => {
+    const source = "// first\nrow { }\n\n// pasted\ncopy { id: \"row\"; shadow: 1; }\n";
+    const reading = readSheet(source);
+    const [document] = toDocument(reading, "Untitled");
+
+    expect(document.textdraws.map(({ id }) => id)).toEqual(["row", "copy"]);
+
+    const renamed = writeSheet(reading, document, { ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "row" ? { ...textdraw, id: "title", name: "title" } : textdraw) }, reading);
+
+    expect(renamed.reprinted).toBe(false);
+    expect(renamed.reading.source).toBe("// first\ntitle { }\n\n// pasted\ncopy { id: \"copy\"; shadow: 1; }\n");
+    expect(renamed.reading).toEqual(readSheet(renamed.reading.source));
+
+    const removed = writeSheet(reading, document, { ...document, textdraws: document.textdraws.slice(1) }, reading);
+
+    expect(removed.reprinted).toBe(false);
+    expect(removed.reading).toEqual(readSheet(removed.reading.source));
+    expect(removed.reading.textdraws.map(({ id }) => id)).toEqual(["copy"]);
+  });
+
   it("should print all of the text anew when what moves away leaves the braces of others to close something else", () => {
     // The rule that was pasted into the other one closed it. Without it the brace at the end of that one closes it again, and no longer the group.
     const reading = readSheet("@group g {\n  a { tex\nnew { }\nt: \"A\"; }\n  b { }\n}\nc { }\n");

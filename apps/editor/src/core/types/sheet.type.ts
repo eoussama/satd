@@ -51,7 +51,7 @@ export interface ISheetPlace extends ISheetRange {
 
   /**
    * @description
-   * The id it writes on a line of its own, or null when it leaves it to its name
+   * The id it writes on a line of its own, though a rule above may have it, or null when it leaves it to its name
    */
   readonly claim: TNullable<string>;
 
@@ -96,7 +96,7 @@ export interface ISheetCluster extends ISheetRange {
 
   /**
    * @description
-   * The id it writes, or null when it leaves its id to its name
+   * The id it writes, though a group above may have it, or null when it leaves its id to its name
    */
   readonly claim: TNullable<string>;
 
