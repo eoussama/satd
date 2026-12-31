@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, TFont, TScope } from "@satd/model";
 
 import type { TLineEnding, TPawnArgument, TPawnIssueCode, TPawnProperty } from "../enums/index.ts";
-import type { IPawnDefine, IPawnExport, IPawnExportOptions, IPawnHeading, IPawnIssue, IPawnParameter, IPawnPlace, IPawnPlacement, TPawnExportInit, TPawnNamed } from "../types/index.ts";
+import type { IPawnDefine, IPawnExport, IPawnExportOptions, IPawnHeading, IPawnIssue, IPawnParameter, IPawnPlace, IPawnPlacement, IPawnRing, TPawnExportInit, TPawnNamed } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 import { encodeText } from "@satd/fonts";
@@ -34,7 +34,7 @@ import { nameDefines, writeDefined } from "./define.helper.ts";
 import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
 import { isPawnName, toFreePawnName, toPawnName, toPawnNames, withPawnNames } from "./name.helper.ts";
-import { findRings } from "./piece.helper.ts";
+import { findRings, RING_COLORS } from "./piece.helper.ts";
 import { listNames, placeTextDraws, PLAYER_PARAMETER, withPlayer } from "./placement.helper.ts";
 import { formatString } from "./string.helper.ts";
 import { findPartners, splitAtCommas } from "./syntax.helper.ts";
@@ -610,9 +610,10 @@ function toDesign(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
  * @param reserved - The names no variable may take
  * @param variables - The variables they are kept in
  * @param issues - The issues found so far, which new ones are added to
+ * @param rings - The rings whose steps are in an array, over which the code says two colors. There are none unless given.
  * @returns The colors
  */
-function toColors(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptions, reserved: ReadonlyArray<string>, variables: ReadonlyArray<string>, issues: Array<IPawnIssue>): IColors {
+function toColors(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptions, reserved: ReadonlyArray<string>, variables: ReadonlyArray<string>, issues: Array<IPawnIssue>, rings: ReadonlyArray<IPawnRing> = []): IColors {
   const known = new Set(options.defines.map(({ key }) => key));
 
   const named = new Map((known.size === 0 ? [] : textdraws).flatMap(({ id }) => {
@@ -621,11 +622,15 @@ function toColors(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
     return found.length === 0 ? [] : [[id, Object.fromEntries(found)] as const];
   }));
 
-  const used = new Set(textdraws.flatMap((textdraw) => {
+  const passed = textdraws.flatMap((textdraw) => {
     const own: TPawnNamed | undefined = named.get(textdraw.id);
 
     return own === undefined ? [] : toProperties({ textdraw, options, verbatim: findOption(options.verbatim, textdraw.id) ?? {}, named: own }).flatMap(property => SETTER_PARAMETERS[property].flatMap(({ argument }) => own[argument]?.define ?? []));
-  }));
+  });
+
+  // A script that goes on with a ring has a use for both of its colors, though none of its steps has the one while it is full, or the other while it is empty.
+  const told = options.comments ? rings.flatMap(({ group }) => RING_COLORS.flatMap(key => findOption(options.pieces, group)?.[key]?.define ?? [])) : [];
+  const used = new Set([...passed, ...told]);
 
   const defines = options.defines.filter(({ key }) => used.has(key));
 
@@ -636,9 +641,9 @@ function toColors(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
   const design = toPawnNames(toDesign(textdraws, options).map(({ name }) => name), reserved);
   const script = Object.values(options.homes).flatMap(({ declaration, handle }) => [handle, declaration ?? ""]);
   const given = Object.values(options.verbatim).flatMap(texts => Object.values(texts));
-  const { issues: told, names } = nameDefines(defines, [...reserved, ...options.taken, ...variables, ...design], [...script, ...given].flatMap(listNames));
+  const { issues: changed, names } = nameDefines(defines, [...reserved, ...options.taken, ...variables, ...design], [...script, ...given].flatMap(listNames));
 
-  issues.push(...told, ...defines.filter(({ value }) => toCell(value) >>> 0 !== value).map(({ name, value }) =>
+  issues.push(...changed, ...defines.filter(({ value }) => toCell(value) >>> 0 !== value).map(({ name, value }) =>
     createPawnIssue(EPawnIssueCode.INVALID_NUMBER, `The value of ${name} is ${value}, which is not a color. It is written as ${formatColor(value, options)}.`)));
 
   return { named, defines, names };
@@ -756,7 +761,7 @@ function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
     return Array.from(places, ([id, place]) => [id, { handle: toHandle(variable, scope, place), declaration: scope === EScope.PLAYER ? `new PlayerText:${variable}[MAX_PLAYERS][${length}];` : `new Text:${variable}[${length}];` }] as const);
   }));
 
-  const colors = toColors(textdraws, options, reserved, [...variables, ...isArray ? [] : names.values()], issues);
+  const colors = toColors(textdraws, options, reserved, [...variables, ...isArray ? [] : names.values()], issues, rings);
   const blocks = textdraws.map((textdraw): IBlock => {
     const { id, scope } = textdraw;
     const step = steps.get(id);
@@ -1075,7 +1080,15 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
   const known = new Set([...reserved.filter(name => name !== PLAYER_PARAMETER || !options.functions), ...variables, ...colors.names.values(), player]);
   const spaces = variables.flatMap(variable => variable.match(/^.*::/) ?? []);
   const names = [...spaces, ...[...given, ...textdraws.flatMap(({ id }) => Object.values(findOption(options.verbatim, id) ?? {}))].flatMap(listNames).filter(name => !known.has(name))];
-  const toHeadings = createHeadings(options, blocks);
+  const toHeadings = createHeadings({
+    ...options,
+    nameColor: (group, setting) => {
+      const color = findOption(options.pieces, group)?.[setting];
+      const name = colors.names.get(color?.define ?? "");
+
+      return color === undefined || name === undefined ? null : writeDefined(name, color);
+    },
+  }, blocks);
   const output: IOutput = { lineEnding: options.lineEnding, places: [], code: "", count: 0 };
 
   appendDefines(output, colors, options);

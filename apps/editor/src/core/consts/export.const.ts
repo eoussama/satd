@@ -5,7 +5,7 @@ import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 
 
 
-const { defines: _defines, design: _design, explicit: _explicit, groups: _groups, homes: _homes, named: _named, taken: _taken, verbatim: _verbatim, ...DEFAULT_OPTIONS } = DEFAULT_EXPORT_OPTIONS;
+const { defines: _defines, design: _design, explicit: _explicit, groups: _groups, homes: _homes, named: _named, pieces: _pieces, taken: _taken, verbatim: _verbatim, ...DEFAULT_OPTIONS } = DEFAULT_EXPORT_OPTIONS;
 
 /**
  * @description

@@ -1,5 +1,5 @@
-import type { IGroup, IPalette, IPaletteColor, ITextDraw } from "@satd/model";
-import type { IPawnDefine, IPawnNamed, TPawnArgument, TPawnExportInit } from "@satd/pawn";
+import type { IGroup, INamedColor, IPalette, IPaletteColor, ITextDraw } from "@satd/model";
+import type { IPawnDefine, IPawnNamed, TPawnArgument, TPawnExportInit, TPawnSetColors } from "@satd/pawn";
 
 import type { IExportSettings } from "../types/export.type.ts";
 
@@ -22,6 +22,19 @@ export function toDefineKey(palette: string, color: string): string {
 
 /**
  * @description
+ * Tell the pawn package what something is written with that follows a color of a palette
+ *
+ * @param followed - What it follows
+ * @returns The color, and the alpha of its own where it has one
+ */
+function toNamed(followed: INamedColor): IPawnNamed {
+  const { alpha, color, palette } = followed;
+
+  return { define: toDefineKey(palette, color), ...alpha === undefined ? null : { alpha } };
+}
+
+/**
+ * @description
  * Tell which arguments of some TextDraws are written by the names of the colors they follow
  *
  * @param textdraws - The TextDraws
@@ -31,8 +44,21 @@ function listFollowed(textdraws: ReadonlyArray<ITextDraw>): Record<string, Parti
   return Object.fromEntries(textdraws.filter(isPainted).map(({ id, named }) => [id, Object.fromEntries(COLOR_ARGUMENTS.flatMap(([field, argument]) => {
     const followed = named?.[field];
 
-    return followed === undefined ? [] : [[argument, { define: toDefineKey(followed.palette, followed.color), alpha: followed.alpha }] as const];
+    return followed === undefined ? [] : [[argument, toNamed(followed)] as const];
   }))]));
+}
+
+/**
+ * @description
+ * Tell which colors of a palette what is ready-made is set to follow
+ *
+ * @param groups - The groups
+ * @returns What each of those colors is written with, by the id of the group and by the setting
+ */
+function listSetColors(groups: ReadonlyArray<IGroup>): Record<string, TPawnSetColors> {
+  return Object.fromEntries(groups.flatMap(({ id, piece }) => piece?.named === undefined
+    ? []
+    : [[id, Object.fromEntries(Object.entries(piece.named).flatMap(([setting, followed]) => followed === undefined ? [] : [[setting, toNamed(followed)] as const]))] as const]));
 }
 
 /**
@@ -80,6 +106,7 @@ export function toExportOptions(settings: IExportSettings, textdraws: ReadonlyAr
     verbatim: Object.fromEntries(keepsArguments ? known.map(([textdraw, read]) => [textdraw.id, findKeptArguments(textdraw, read)]) : []),
     defines: isNamed ? palettes.flatMap(palette => palette.colors.map(color => toDefine(palette, color))) : [],
     named: isNamed ? listFollowed(textdraws) : {},
+    pieces: isNamed ? listSetColors(groups) : {},
     homes: Object.fromEntries(known.flatMap(([{ id }, { home }]) => home === undefined ? [] : [[id, home]])),
     design,
     groups,

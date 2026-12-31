@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IGroup, IPiece, ITextDraw, TScope } from "@satd/model";
+import type { IGroup, IPiece, ITextDraw, TPieceSetting, TScope } from "@satd/model";
 
 import type { IPawnExportOptions, IPawnPart, IPawnRing } from "../types/index.ts";
 
@@ -17,9 +17,23 @@ import { formatFloat } from "./float.helper.ts";
 
 /**
  * @description
- * How the numbers and the colors are written that are said
+ * How the numbers and the colors are written that are said, and what gives a color it is set to by its name, or null for one that goes by none
  */
-export type TWrittenAs = Partial<Pick<IPawnExportOptions, "colorStyle" | "decimals" | "floatStyle">>;
+export type TWrittenAs = Partial<Pick<IPawnExportOptions, "colorStyle" | "decimals" | "floatStyle">> & {
+  readonly nameColor?: (group: string, setting: TPieceSetting) => TNullable<string>;
+};
+
+/**
+ * @description
+ * The colors a ring is said to have over its steps: those that are lit, and the others
+ */
+export const RING_COLORS = [EPieceSetting.COLOR, EPieceSetting.BACKGROUND] as const;
+
+/**
+ * @description
+ * A group that is something ready-made
+ */
+type TPieceGroup = Pick<IGroup, "id"> & Required<Pick<IGroup, "piece">>;
 
 /**
  * @description
@@ -91,7 +105,7 @@ export function findRings(textdraws: ReadonlyArray<ITextDraw>, groups: ReadonlyA
 
     return scope === undefined || others.length > 0
       ? []
-      : [{ name: stem === undefined || stem === "" || stems.length > 0 ? STEPS : stem, scope, length: countSteps(piece)[0], places: new Map(steps.map(({ place, textdraw }) => [textdraw.id, place])) }];
+      : [{ group: id, name: stem === undefined || stem === "" || stems.length > 0 ? STEPS : stem, scope, length: countSteps(piece)[0], places: new Map(steps.map(({ place, textdraw }) => [textdraw.id, place])) }];
   });
 }
 
@@ -119,20 +133,25 @@ function describeBar(piece: IPiece, fill: IPawnPart | undefined, options: TWritt
  * @description
  * Say of a ring what color its steps have, by their number, which is what a script that fills it goes by
  *
- * @param piece - What its group says
+ * @param group - Its group
+ * @param group.id - The id of that
+ * @param group.piece - What it says
  * @param steps - The steps as the code has them
  * @param options - How the colors are written
  * @returns The sentence, or nothing where the steps are in no array
  */
-function describeRing(piece: IPiece, steps: ReadonlyArray<IPawnPart>, options: TWrittenAs): ReadonlyArray<string> {
-  const { values } = piece;
-  const write = (color: unknown): string => options.colorStyle === EColorStyle.DECIMAL ? formatDecimalColor(Number(color)) : formatHexColor(Number(color));
+function describeRing({ id, piece }: TPieceGroup, steps: ReadonlyArray<IPawnPart>, options: TWrittenAs): ReadonlyArray<string> {
+  const [lit, unlit] = RING_COLORS.map((key) => {
+    const color = Number(piece.values[key]);
+
+    return options.nameColor?.(id, key) ?? (options.colorStyle === EColorStyle.DECIMAL ? formatDecimalColor(color) : formatHexColor(color));
+  });
   const arrays = new Set(steps.map(({ handle }) => /^(.*)\[\d+\]$/.exec(handle)?.[1]));
   const [array] = arrays;
 
   return array === undefined || arrays.size > 1
     ? []
-    : [`${array}[i] is ${write(values[EPieceSetting.COLOR])} while i is below ${countSteps(piece)[1]}, and ${write(values[EPieceSetting.BACKGROUND])} from there on`];
+    : [`${array}[i] is ${lit} while i is below ${countSteps(piece)[1]}, and ${unlit} from there on`];
 }
 
 /**
@@ -140,12 +159,13 @@ function describeRing(piece: IPiece, steps: ReadonlyArray<IPawnPart>, options: T
  * Say of something ready-made what a script has to know to go on with it: of a bar how full it is and how large its fill is when it is full, and of a ring
  * how many of its steps are lit and which. Of anything else there is nothing to know.
  *
- * @param piece - What its group says
+ * @param group - Its group
  * @param parts - What of it is written, as the code has it
  * @param options - How numbers and colors are written
  * @returns What goes on after its name, and what stands on the line after that, or null where there is nothing to say
  */
-export function describePiece(piece: IPiece, parts: ReadonlyArray<IPawnPart>, options: TWrittenAs): TNullable<readonly [lead: string, lines: ReadonlyArray<string>]> {
+export function describePiece(group: TPieceGroup, parts: ReadonlyArray<IPawnPart>, options: TWrittenAs): TNullable<readonly [lead: string, lines: ReadonlyArray<string>]> {
+  const { piece } = group;
   const full = `${piece.values[EPieceSetting.FULL]}% full`;
 
   if (piece.kind === EPieceKind.BAR) {
@@ -157,7 +177,7 @@ export function describePiece(piece: IPiece, parts: ReadonlyArray<IPawnPart>, op
   if (piece.kind === EPieceKind.RADIAL) {
     const [all, lit] = countSteps(piece);
 
-    return [`${full}: ${lit} of its ${all} steps are lit`, describeRing(piece, parts.filter(({ textdraw }) => toPlace(textdraw.part) !== null), options)];
+    return [`${full}: ${lit} of its ${all} steps are lit`, describeRing(group, parts.filter(({ textdraw }) => toPlace(textdraw.part) !== null), options)];
   }
 
   return null;
