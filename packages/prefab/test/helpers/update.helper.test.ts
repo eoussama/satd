@@ -85,6 +85,12 @@ describe("a copy that follows its prefab", () => {
     expect(find(follow(sized, elsewhere), "back")).toMatchObject({ position: { x: 100 }, textSize: { x: 290 } });
   });
 
+  it("should end its lines where the prefab does as a text is moved there and the place they end at is not, as when only one of the two is typed over", () => {
+    const next = revise(BUTTON, document => edit(document, "back", { position: { x: 104, y: 200 } }));
+
+    expect(find(follow(SCREEN, next), "back")).toMatchObject({ position: { x: 114, y: 205 }, textSize: { x: 190, y: 0 } });
+  });
+
   it("should have what came in, under a name that is free, and lose what is gone", () => {
     const next = revise(BUTTON, document => draw(...document.textdraws.filter(({ id }) => id === "back"), { id: "a", name: "a", position: { x: 105, y: 201 } }, hold("rest", { id: "price", name: "price" })));
     const followed = follow(SCREEN, next);
