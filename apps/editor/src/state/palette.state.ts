@@ -76,7 +76,7 @@ export const usePaletteStore = create<IPaletteState>((set, get) => {
 
     /**
      * @description
-     * The palettes that are typed in in the text and that the browser is yet to hear of, as it had them before
+     * The palettes that are being typed in the text and that the browser is yet to hear of, as it had them before
      */
     typed: new Map<string, IPalette>(),
 
@@ -110,7 +110,7 @@ export const usePaletteStore = create<IPaletteState>((set, get) => {
 
     /**
      * @description
-     * Take which palettes are typed in and are yet to come to the browser
+     * Take which palettes are being typed and are yet to come to the browser
      *
      * @param typed - Each as the browser had it as that began, by its id
      */
