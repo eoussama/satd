@@ -760,6 +760,7 @@ What is grouped, taken apart or put into another group on the canvas is written 
 - A group goes into another one as it is written. Its origin and what it shares go on to work, and are not rewritten.
 - A rule that leaves a group, or whose group is taken apart, says from then on what the group gave it: its place counted from what is around it now, and a line for each thing the group shared. Those lines are listed as `adjusted`.
 - A named value, and `@name`, stand outside every block. One that stands among the rules that are grouped goes above the group.
+- So does what stands among them outside every block and cannot be read, as it was typed: in the group a `}` too many would close it, and a line that was left behind such a `}` would be one the group shares.
 - A rule that shares its line with something else gets a line of its own as it is grouped.
 
 `title` and `debt` of the [sheet below](#shown-on-a-sheet), grouped as `Texts`:
