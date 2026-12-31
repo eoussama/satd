@@ -45,7 +45,7 @@ export function markWritten(document: IDocument): void {
  * @returns The document after with that, which is the very one it was where there is nothing to bring together
  */
 export function settlePalettes(before: IDocument, after: IDocument, given: ReadonlyArray<IPalette> = []): IDocument {
-  if (before === after || (before.textdraws === after.textdraws && before.palettes === after.palettes)) {
+  if (before === after) {
     return after;
   }
 
@@ -65,7 +65,7 @@ export function settlePalettes(before: IDocument, after: IDocument, given: Reado
  * @returns The document after without them, which is the very one it was where there are none
  */
 export function dropSpentPalettes(before: IDocument, after: IDocument, made: IDocument = after): IDocument {
-  if (after.palettes.length === 0 || before.textdraws === after.textdraws || written.has(made)) {
+  if (before === after || after.palettes.length === 0 || written.has(made)) {
     return after;
   }
 

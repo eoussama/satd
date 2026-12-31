@@ -361,7 +361,7 @@ function isUntouched(now: IColored, before: IColored): boolean {
  * @returns The document after with that, which is the very one it was where there is nothing to bring together
  */
 export function settleColors(before: IDocument, after: IDocument): IDocument {
-  if (before === after || (before.textdraws === after.textdraws && before.palettes === after.palettes)) {
+  if (before === after) {
     return after;
   }
 
