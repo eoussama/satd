@@ -72,6 +72,12 @@ export const DISTANCES_PART = createPart(async () => {
 
 /**
  * @description
+ * What a color is picked with beside its field: the area, the sliders and the colors of the game
+ */
+export const COLORS_PART = createPart(async () => import("../../components/generic/color-picker/ColorPicker.tsx"));
+
+/**
+ * @description
  * What the color picker reads the screen with, and the magnifier that shows it
  */
 export const SAMPLE_PART = createPart(async () => {
@@ -199,6 +205,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   ENGINE_PART,
   GUIDE_PART,
   GAME_VIEW_PART,
+  COLORS_PART,
   DISTANCES_PART,
   SAMPLE_PART,
   MODELS_PART,

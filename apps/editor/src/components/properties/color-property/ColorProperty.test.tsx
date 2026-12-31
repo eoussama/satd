@@ -3,9 +3,10 @@ import type { JSX } from "react";
 import { undoLabel } from "@satd/history";
 import { createTextDraw } from "@satd/model";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { COLOR_FIELDS } from "../../../core/consts/fields.const.ts";
+import { COLORS_PART } from "../../../core/consts/part.const.ts";
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import ColorProperty from "./ColorProperty.tsx";
@@ -50,6 +51,11 @@ function colors(): Array<number> {
 }
 
 describe("the color property", () => {
+  // It is loaded ahead in the editor, a moment after that shows.
+  beforeAll(async () => {
+    await COLORS_PART.load();
+  });
+
   beforeEach(() => {
     for (const [id, color] of [["a", 0xE1E1E1FF], ["b", 0xE1E1E1FF], ["c", 0xFF0000FF]] as const) {
       useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id, name: id, color })));
