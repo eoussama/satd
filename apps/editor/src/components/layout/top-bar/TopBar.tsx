@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import { PanelRight, Redo2, Settings, Undo2 } from "lucide-react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
-import { revealFocused } from "../../../core/utils/reveal.ts";
+import { revealFocused } from "../../../core/utils/keyboard.ts";
 import MenuButton from "../../command-menu/menu-button/MenuButton.tsx";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
 import PlayButton from "../../play/play-button/PlayButton.tsx";

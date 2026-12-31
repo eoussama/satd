@@ -236,6 +236,20 @@ test.describe("the toolbox", () => {
     await expect(tool(page, "Prefab")).toBeInViewport({ ratio: 1 });
   });
 
+  test("leaves a tool that shows only in part in a low window under the pointer that presses it, where it moved away and Firefox lost the click", async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 256 });
+
+    const { x, y, width } = (await tool(page, "Model").boundingBox())!;
+
+    await expect(tool(page, "Model")).not.toBeInViewport({ ratio: 1 });
+    await page.mouse.move(x + width / 2, y + 4);
+    await page.mouse.down();
+    await expect(tool(page, "Model")).toBeFocused();
+    expect((await tool(page, "Model").boundingBox())!.y).toBe(y);
+    await page.mouse.up();
+    await expect(picker(page)).toBeVisible();
+  });
+
   test("has the models of its picker in reach in a window zoomed to four times its size, with nothing of it over anything else", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 256 });
     await tool(page, "Model").click();
