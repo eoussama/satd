@@ -15,6 +15,7 @@ import type {
   ISheetNameStatement,
   ISheetOutline,
   ISheetPalette,
+  ISheetPalettesEdit,
   ISheetPaletteStatement,
   ISheetProblem,
   ISheetPropertySpec,
@@ -119,6 +120,7 @@ describe("the sheet language", () => {
       "applySheetChanges",
       "arrangeSheet",
       "composeSheetChanges",
+      "createOutlineNamer",
       "createSheetNamer",
       "createSheetProblem",
       "describeUnknownAtWord",
@@ -157,13 +159,16 @@ describe("the sheet language", () => {
       "insertSheetLead",
       "insertSheetRule",
       "isBlank",
+      "isFreeRest",
       "isPlaceTextSize",
       "isSameSheetCopy",
+      "isSameSheetNames",
       "isSheetColor",
       "isSheetWord",
       "listPaletteWords",
       "listWords",
       "nameSheetPalettes",
+      "orderSheetPalettes",
       "parseSheet",
       "parseSheetColor",
       "parseSheetOwn",
@@ -174,6 +179,7 @@ describe("the sheet language", () => {
       "readSheetCopy",
       "readSheetStatements",
       "readSheetText",
+      "relinkPalettes",
       "removeSheetDeclaration",
       "removeSheetRule",
       "skipLineEnding",
@@ -186,6 +192,7 @@ describe("the sheet language", () => {
       "toSheetTextDraw",
       "tokenizeSheet",
       "writeSheetCopies",
+      "writeSheetPalettes",
     ]);
   });
 
@@ -206,6 +213,7 @@ describe("the sheet language", () => {
     expectType<ISheetNameStatement>();
     expectType<ISheetOutline>();
     expectType<ISheetPalette>();
+    expectType<ISheetPalettesEdit>();
     expectType<ISheetPaletteStatement>();
     expectType<ISheetProblem>();
     expectType<ISheetPropertySpec>();
