@@ -318,7 +318,6 @@ function randomDeclaration(random: IRandom, isBroken: boolean, hasPalettes: bool
   return random.pick(isBroken ? [...whole, ...broken] : whole)();
 }
 
-
 /**
  * @description
  * Draw one of the two palettes of a sheet, on one line or on several, with or without comments
@@ -327,10 +326,11 @@ function randomDeclaration(random: IRandom, isBroken: boolean, hasPalettes: bool
  * @param ending - What ends a line in the sheet
  * @param head - What stands before its brace
  * @param colors - The names of its colors
+ * @param above - The names of colors that stand above it, which one of its own can be taken from
  * @returns The palette, with no line end after it
  */
-function randomPalette(random: IRandom, ending: string, head: string, colors: ReadonlyArray<string>): string {
-  const definitions = colors.filter((_, index) => index < 2 || random.chance(0.5)).map(name => `$${name}: ${random.pick(["#F2C14E", "#10141FFF", "0x112233E0", "red", "$pad_color", "#abc"])}`);
+function randomPalette(random: IRandom, ending: string, head: string, colors: ReadonlyArray<string>, above: ReadonlyArray<string>): string {
+  const definitions = colors.filter((_, index) => index < 2 || random.chance(0.5)).map((name, index) => `$${name}: ${random.pick(["#F2C14E", "#10141FFF", "0x112233E0", "red", "#abc", random.pick(index === 0 ? above : [...above, `$${colors[0]}`])])}`);
 
   if (random.chance(0.2)) {
     return `@palette ${head} { ${definitions.map(definition => `${definition}; `).join("")}}`;
@@ -422,7 +422,7 @@ export function randomSheet(random: IRandom, isBroken: boolean = false, hasPalet
   const blocks = [`$pad: 8;${ending}$gold: #F2C14E; // gold`];
 
   if (hasPalettes) {
-    blocks.push("$pad_color: #123;", randomPalette(random, ending, "Shop", ["amber", "ink", "dim"]), randomPalette(random, ending, "\"Los Santos\"", ["ink", "sky", "Dim"]), `$deep: $${random.pick(["Shop.ink", "amber"])};`);
+    blocks.push("$pad_color: #123;", randomPalette(random, ending, "Shop", ["amber", "ink", "dim"], ["$pad_color"]), randomPalette(random, ending, "\"Los Santos\"", ["sky", "ink", "Dim"], ["$pad_color", "$amber", "$Shop.ink"]), `$deep: $${random.pick(["Shop.ink", "amber"])};`);
   }
 
   if (random.chance(0.3)) {

@@ -107,7 +107,6 @@ function toKey(palette: string, color: string): string {
   return JSON.stringify([palette, color]);
 }
 
-
 /**
  * @description
  * Tell what each name stands for in a text with some palettes
@@ -478,10 +477,9 @@ function rewriteUses({ moved, outline, source }: Pick<IWriting, "moved" | "outli
    *
    * @param value - The value
    * @param alpha - What stands behind it, if anything does
-   * @param isPlain - Whether only a number can take its place, as in a palette, where a name has to stand above
    * @returns What to replace, nothing where it stays
    */
-  const rewrite = (value: ISheetValue | undefined, alpha: ISheetValue | undefined, isPlain: boolean): Array<ISheetChange> => {
+  const rewrite = (value: TNullable<ISheetValue> | undefined, alpha?: ISheetValue): Array<ISheetChange> => {
     if (value?.kind !== ESheetValueKind.VARIABLE) {
       return [];
     }
@@ -501,7 +499,7 @@ function rewriteUses({ moved, outline, source }: Pick<IWriting, "moved" | "outli
       return [];
     }
 
-    const written = isPlain ? null : names.get(key) ?? null;
+    const written = names.get(key) ?? null;
     const held = value.value ?? values.get(key);
 
     return written === null && isNil(held) ? [] : [{ start: value.start, end: value.end, text: written ?? formatSheetColor(Number(held)) }];
@@ -510,9 +508,9 @@ function rewriteUses({ moved, outline, source }: Pick<IWriting, "moved" | "outli
   const declared = [...outline.rules, ...outline.groups].flatMap(({ declarations }) => declarations).filter(({ property }) => property !== null && COLOR_FIELDS.has(property));
 
   return [
-    ...declared.flatMap(({ values: [value, alpha] }) => rewrite(value, alpha, false)),
-    ...outline.definitions.filter(definition => !into.has(definition.name)).flatMap(({ value }) => rewrite(value ?? undefined, undefined, false)),
-    ...outline.palettes.flatMap(({ definitions }) => definitions).flatMap(({ value }) => rewrite(value ?? undefined, undefined, true)),
+    ...declared.flatMap(({ values: [value, alpha] }) => rewrite(value, alpha)),
+    ...outline.definitions.filter(definition => !into.has(definition.name)).flatMap(({ value }) => rewrite(value)),
+    ...outline.palettes.flatMap(({ definitions }) => definitions).flatMap(({ value }) => rewrite(value)),
   ];
 }
 
@@ -624,7 +622,7 @@ export function writeSheetPalettes(source: string, outline: ISheetOutline, known
   const changes = blocks.flatMap(({ block, next, palette }) => next === null ? [] : rewritePalette(writing, block, palette, next));
 
   if (isSame) {
-    return sortChanges(source, changes);
+    return settleValues(source, outline, sortChanges(source, changes), known.map(palette => wanted.get(palette?.id ?? "") ?? null));
   }
 
   /**
@@ -673,7 +671,34 @@ export function writeSheetPalettes(source: string, outline: ISheetOutline, known
     there.add(palette.id);
   }
 
-  return all;
+  return settleValues(source, outline, all, next.map(({ id }) => wanted.get(id) ?? null));
+}
+
+/**
+ * @description
+ * Have a color that a palette takes from a name be written as its value where the name comes to another one, or to none, in the text as it is to be.
+ * It is its own to the document, and stays what it is there as the one it was taken from changes.
+ *
+ * @param source - The text
+ * @param outline - The outline of the text
+ * @param changes - What is replaced in it so far
+ * @param palettes - For each palette the text has then the one it is to say, or null for one the document does not have
+ * @returns What to replace with that, which is the very same where no palette takes a color from a name
+ */
+function settleValues(source: string, outline: ISheetOutline, changes: Array<ISheetChange>, palettes: ReadonlyArray<TNullable<IPalette>>): Array<ISheetChange> {
+  if (changes.length === 0 || !outline.palettes.some(({ definitions }) => definitions.some(({ value }) => value?.kind === ESheetValueKind.VARIABLE))) {
+    return changes;
+  }
+
+  const text = applySheetChanges(source, changes);
+
+  const values = parseSheet(text).outline.palettes.flatMap((block, index) => listSheetColors(block).flatMap(({ color, main, name }) => {
+    const wanted = main.value?.kind === ESheetValueKind.VARIABLE ? palettes[index]?.colors.find(other => other.name === name) : undefined;
+
+    return wanted === undefined || wanted.color === color ? [] : [writeValue(text, main, wanted.color)];
+  }));
+
+  return values.length === 0 ? changes : composeSheetChanges(source, changes, values);
 }
 
 /**
