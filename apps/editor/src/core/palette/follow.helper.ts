@@ -99,7 +99,8 @@ function toKey(place: INamedPlace): string {
 /**
  * @description
  * Bring a document to what became of the palettes of the browser, as far as it has them as they were. What followed a color that is gone is free, and is noted,
- * and what is noted follows again once its color is back. That is the one time it does: what is another color by then was given one, and is on its own from there on.
+ * and what is noted follows again once its color is back. That is the one time it does: what is another color by then was given one,
+ * and is on its own from there on, and so is what is undone to where it was free.
  *
  * @param document - The document
  * @param changes - What became of each palette
@@ -110,6 +111,8 @@ export function followPalettes(document: IDocument, changes: ReadonlyArray<IPale
   const lost = getLostColors(document);
   const [returned, left] = [lost.filter(isReturned), lost.filter(place => !isReturned(place))];
   let palettes: ReadonlyArray<IPalette> = document.palettes;
+
+  setLostColors(document, left);
 
   for (const { after, before } of changes) {
     const id = (after ?? before)?.id;
@@ -128,8 +131,6 @@ export function followPalettes(document: IDocument, changes: ReadonlyArray<IPale
   const needed = again.palettes.filter(({ id }) => used.has(id) || document.palettes.some(palette => palette.id === id));
 
   if (needed.length === document.palettes.length && needed.every((palette, index) => palette === document.palettes[index])) {
-    setLostColors(document, left);
-
     return document;
   }
 
@@ -205,9 +206,13 @@ export function followInHistory(history: IHistory<IDocument>, changes: ReadonlyA
   const recorded = record(history, next, { label, mergeKey: `follow-${changes.map(({ after, before }) => (after ?? before)?.id).join()}` });
   const before = recorded.past.at(-1);
 
-  return recorded.past === history.past && before !== undefined && isBack(next, before.state)
-    ? { ...recorded, past: recorded.past.slice(0, -1), present: before, mergeKey: null }
-    : recorded;
+  if (recorded.past !== history.past || before === undefined || !isBack(next, before.state)) {
+    return recorded;
+  }
+
+  setLostColors(before.state, getLostColors(next));
+
+  return { ...recorded, past: recorded.past.slice(0, -1), present: before, mergeKey: null };
 }
 
 /**
