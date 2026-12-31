@@ -31,6 +31,7 @@ import { writeProject } from "../storage/projects.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
 import { closeTab, reopenTab } from "../tabs/closing.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
+import { isHeld } from "../window/hold.helper.ts";
 import { deleteInTurn, hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { lookAtStorage, watchStorage } from "./loss.helper.ts";
 import { removeProject } from "./manage.helper.ts";
@@ -264,6 +265,49 @@ describe("a storage that is cleared while the editor is open", () => {
 
     await reopenTab();
     expect(readTabNames()).toEqual(["one", "two"]);
+  });
+
+  it("should be found cleared though other windows have kept as many projects since", async () => {
+    const unfollow = watchStorage();
+
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    fake.clear();
+
+    for (const id of ["x", "y", "z"]) {
+      await writeProject(id, createProject(createDocument({ name: id })), 2000);
+    }
+
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    window.dispatchEvent(new Event("focus"));
+
+    await vi.waitFor(() => expect(kept().toSorted()).toEqual(["one", "x", "y", "z"]));
+    await vi.waitFor(() => expect(toasts).toHaveLength(1));
+    vi.restoreAllMocks();
+    unfollow();
+  });
+
+  it("should have one kept again that is missing alone and whose tab was closed, which nobody said to have deleted", async () => {
+    await openTabs("one", "two");
+    await goToTab("two");
+    await closeTab();
+    fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.delete("two");
+    await lookAtStorage();
+
+    expect(kept()).toContain("two");
+  });
+
+  it("should give what is gone with its tab back for other windows, which would take it for one this window has", async () => {
+    const locks = new FakeLocks();
+
+    vi.stubGlobal("navigator", { locks });
+    await openTabs("one", "two");
+    expect(isHeld("two")).toBe(true);
+
+    fake.clear();
+    await lookAtStorage();
+
+    expect(readTabNames()).toEqual(["one"]);
+    expect(isHeld("two")).toBe(false);
   });
 
   it("should not go on saying that one is saved that was cleared once more before the browser had taken it", async () => {
