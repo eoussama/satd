@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { IFontData } from "@satd/fonts";
 import type { ICopy } from "@satd/model";
 import type { IPrefab, TCopyChanged } from "@satd/prefab";
 import type { ISize } from "@satd/viewport";
@@ -106,4 +107,23 @@ export interface ICopyDifference {
    * The change
    */
   readonly change: TCopyChanged;
+}
+
+/**
+ * @description
+ * What copies are laid out by that are larger or smaller than their prefab
+ */
+export interface ILaidBy {
+
+  /**
+   * @description
+   * The widths of the glyphs in force
+   */
+  readonly data: IFontData;
+
+  /**
+   * @description
+   * The target screen, in pixels
+   */
+  readonly screen: ISize;
 }
