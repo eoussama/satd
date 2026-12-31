@@ -41,6 +41,12 @@ export const SHEET_HINTS: Readonly<Record<TSheetProperty, ISheetHint>> = {
   [ESheetProperty.PREFAB_SCALE]: { takes: "x y", means: "How many times as large as the prefab the copy is." },
   [ESheetProperty.PREFAB_WITHOUT]: { takes: "\"parts\"", means: "The parts of the prefab that were taken out of this copy." },
   [ESheetProperty.PREFAB_ARRANGED]: { takes: "true or false", means: "Whether what is in the copy was put in another order than the prefab has. It stays so then." },
+  [ESheetProperty.PIECE]: { takes: "a kind and a version", means: "What it is of what comes ready-made: panel, button, frame, gradient, bar, radial or window. The editor writes it. Without this line it is a plain group." },
+  [ESheetProperty.PIECE_PLACE]: { takes: "x y width height", means: "Where its frame starts, and how large it is. Everything in it is laid out anew by that." },
+  [ESheetProperty.PIECE_SCREEN]: { takes: "width height", means: "The screen it is made for, in pixels. Its corners are round there, and its lines as thick on every side." },
+  [ESheetProperty.PIECE_SETTINGS]: { takes: "\"setting\" value, and so on", means: "What it is set to: its colors, its text, its corner. Everything in it is laid out anew by that." },
+  [ESheetProperty.PIECE_WITHOUT]: { takes: "\"parts\"", means: "The parts that were taken out of it." },
+  [ESheetProperty.PIECE_ARRANGED]: { takes: "true or false", means: "Whether what is in it was put in another order than it comes in. It stays so then." },
 };
 
 /**

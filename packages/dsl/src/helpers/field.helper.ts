@@ -52,6 +52,12 @@ export function getSheetFields(textdraw: ITextDraw): TSheetFields {
     [ESheetProperty.PREFAB_SCALE]: [],
     [ESheetProperty.PREFAB_WITHOUT]: [],
     [ESheetProperty.PREFAB_ARRANGED]: [],
+    [ESheetProperty.PIECE]: [],
+    [ESheetProperty.PIECE_PLACE]: [],
+    [ESheetProperty.PIECE_SCREEN]: [],
+    [ESheetProperty.PIECE_SETTINGS]: [],
+    [ESheetProperty.PIECE_WITHOUT]: [],
+    [ESheetProperty.PIECE_ARRANGED]: [],
   };
 }
 
