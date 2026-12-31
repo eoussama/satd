@@ -68,6 +68,35 @@ export function listFraming(textdraws: ReadonlyArray<ITextDraw>, groups: Readonl
 
 /**
  * @description
+ * Tell apart what there is to catch on of TextDraws that stand together: each by itself, but for what is ready-made, all of which is one thing.
+ * Nobody sees where the rectangles of a panel end, or means the edge of one step of a ring.
+ *
+ * @param textdraws - The TextDraws
+ * @param groups - The groups of the document they are of
+ * @returns The TextDraws of each thing
+ */
+export function partByPiece(textdraws: ReadonlyArray<ITextDraw>, groups: ReadonlyArray<IGroup>): ReadonlyArray<ReadonlyArray<ITextDraw>> {
+  const pieces = new Set(groups.filter(({ piece }) => piece !== undefined).map(({ id }) => id));
+
+  if (textdraws.length < 2 || pieces.size === 0) {
+    return textdraws.map(textdraw => [textdraw]);
+  }
+
+  const holders = readHolders(groups);
+  const things = new Map<ITextDraw | string, Array<ITextDraw>>();
+
+  for (const textdraw of textdraws) {
+    const holder = textdraw.part === undefined || textdraw.group === null ? undefined : holders.get(textdraw.group);
+    const key = holder !== undefined && pieces.has(holder) ? holder : textdraw;
+
+    things.set(key, [...things.get(key) ?? [], textdraw]);
+  }
+
+  return [...things.values()];
+}
+
+/**
+ * @description
  * Bring the edges of a disc back to those of the rectangles it goes with, where it reaches only a hair past them
  *
  * @param disc - The rectangle of the disc
@@ -94,6 +123,12 @@ function holdDisc(disc: IRect, edges: IRect, reach: Readonly<Record<"x" | "y", n
  * @returns The rectangle, or null when there are none
  */
 export function getJointBounds(textdraws: ReadonlyArray<ITextDraw>, layout: IScreenLayout, groups: ReadonlyArray<IGroup>): TNullable<IRect> {
+  const [first] = textdraws;
+
+  if (first !== undefined && textdraws.length === 1) {
+    return getTextDrawBounds(first, layout);
+  }
+
   const framing = listFraming(textdraws, groups);
   const rects = framing.map(textdraw => getTextDrawBounds(textdraw, layout));
 

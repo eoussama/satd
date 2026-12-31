@@ -8,7 +8,7 @@ import { nest } from "../../test/groups.ts";
 import { layOut } from "../../test/layout.ts";
 import { putPiece } from "../../test/pieces.ts";
 import { worldToCanvasRect } from "../view/units.helper.ts";
-import { getJointBounds, listFraming } from "./joint.helper.ts";
+import { getJointBounds, listFraming, partByPiece } from "./joint.helper.ts";
 
 
 
@@ -76,5 +76,17 @@ describe("the rectangle around several TextDraws", () => {
     expect(measure({ ...nest(), textdraws: [flat, { ...disc, position: { x: 94.7, y: 94.7 } }] })).toEqual([100, 100, 50, 50]);
     expect(measure({ ...nest(), textdraws: [disc, { ...disc, id: "b" }] })).toEqual([99, 100, 20, 20]);
     expect(getJointBounds([], layOut([], { screen: SCREENS[1]! }), [])).toBeNull();
+  });
+});
+
+describe("what is told apart of TextDraws that stand together", () => {
+  it("should be each by itself, but all the parts of what is ready-made as one", () => {
+    const star = createTextDraw({ id: "star", name: "star", group: "bar" });
+    const { groups, textdraws } = putPiece(putPiece(nest("a"), EPieceKind.BAR), EPieceKind.FRAME);
+    const tell = (some: Parameters<typeof partByPiece>[0]): ReadonlyArray<ReadonlyArray<string>> => partByPiece(some, groups).map(thing => thing.map(({ id }) => id));
+
+    expect(tell([...textdraws, star])).toEqual([["a"], ["bar_back", "bar_fill"], ["frame_top", "frame_bottom", "frame_left", "frame_right"], ["star"]]);
+    expect(tell(textdraws.slice(0, 1))).toEqual([["a"]]);
+    expect(partByPiece(textdraws, [])).toHaveLength(7);
   });
 });

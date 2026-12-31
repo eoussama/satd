@@ -157,7 +157,7 @@ export function createSnapping(excluded: ReadonlySet<string>, isGuided: boolean 
       const others = state.textdraws.filter(textdraw => !excluded.has(textdraw.id) && !hidden.has(textdraw.id) && known?.has(textdraw.id) !== false);
       const things = partTextDraws(others, textdraw => reach(textdraw.id));
 
-      laid = [keys, createTargets(readScreenLayout(), guides, things, toVisibleRect(camera, stage), canvas.snapTargets)];
+      laid = [keys, createTargets(readScreenLayout(), guides, things, toVisibleRect(camera, stage), canvas.snapTargets, state.groups)];
     }
 
     return { targets: laid[1], options: getSnapOptions(camera, screen, options, canvas) };
