@@ -3,9 +3,9 @@ import type { JSX } from "react";
 
 import { FIRST_STEPS } from "../../../core/consts/first-steps.const.ts";
 import { SCOPE_OPTIONS } from "../../../core/consts/options.const.ts";
-import { TARGET_CHOICES } from "../../../core/consts/pawn-options.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../../../core/consts/screen.const.ts";
 import { CONFIRMATION_TITLES, THEME_OPTIONS } from "../../../core/consts/setting-options.const.ts";
+import { TARGET_CHOICES } from "../../../core/consts/target.const.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import SelectProperty from "../../properties/select-property/SelectProperty.tsx";
