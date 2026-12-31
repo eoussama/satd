@@ -24,6 +24,12 @@ export const EDragKind = {
 
   /**
    * @description
+   * It draws a rectangle the view is filled with
+   */
+  ZOOM: "zoom",
+
+  /**
+   * @description
    * It draws a new TextDraw
    */
   DRAW: "draw",

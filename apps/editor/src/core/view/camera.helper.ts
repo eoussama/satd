@@ -78,12 +78,13 @@ export function getCanvasCenter(camera: ICamera, stage: ISize, screen: ISize, op
  * @param rect - The rectangle to show, in world units
  * @param stage - The size of the stage, in CSS pixels
  * @param options - The view options, which say whether the rulers are shown
+ * @param padding - How much room is left around it, in CSS pixels, the usual one unless given
  * @returns The camera that fits the rectangle
  */
-export function fitView(rect: IRect, stage: ISize, options: IViewOptions): ICamera {
+export function fitView(rect: IRect, stage: ISize, options: IViewOptions, padding: number = FIT_PADDING): ICamera {
   const insets = getRulerInsets(options);
 
-  return fitCamera(rect, stage, FIT_PADDING, { left: insets.x, top: insets.y });
+  return fitCamera(rect, stage, padding, { left: insets.x, top: insets.y });
 }
 
 /**

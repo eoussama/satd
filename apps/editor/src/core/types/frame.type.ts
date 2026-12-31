@@ -165,6 +165,12 @@ export interface IFrame extends IContentFrame {
 
   /**
    * @description
+   * Whether what is selected has its handles, which it has not while a tool is taken up that leaves it alone
+   */
+  readonly hasHandles: boolean;
+
+  /**
+   * @description
    * What a drag on the canvas shows, or null while there is none
    */
   readonly drag: TNullable<IDragView>;

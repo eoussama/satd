@@ -299,22 +299,26 @@ export const useViewStore = create<IViewState>((set, get) => {
 
     /**
      * @description
-     * Step the zoom in to the next stop, around the middle of the view
+     * Step the zoom in to the next stop, keeping the world point under a place of the stage under it
+     *
+     * @param anchor - The place, in CSS pixels from the stage's corner, the middle of the view unless given
      */
-    zoomIn(): void {
+    zoomIn(anchor?: IPoint): void {
       const { camera, stage, options } = get();
 
-      look(zoomIn(camera, getViewCenter(stage, options)));
+      look(zoomIn(camera, anchor ?? getViewCenter(stage, options)));
     },
 
     /**
      * @description
-     * Step the zoom out to the previous stop, around the middle of the view
+     * Step the zoom out to the previous stop, keeping the world point under a place of the stage under it
+     *
+     * @param anchor - The place, in CSS pixels from the stage's corner, the middle of the view unless given
      */
-    zoomOut(): void {
+    zoomOut(anchor?: IPoint): void {
       const { camera, stage, options } = get();
 
-      look(zoomOut(camera, getViewCenter(stage, options)));
+      look(zoomOut(camera, anchor ?? getViewCenter(stage, options)));
     },
 
     /**
@@ -322,12 +326,13 @@ export const useViewStore = create<IViewState>((set, get) => {
      * Fit the camera to a rectangle of the world
      *
      * @param rect - The rectangle to show, in world units
+     * @param padding - How much room is left around it, in CSS pixels, the usual one unless given
      */
-    fit(rect: IRect): void {
+    fit(rect: IRect, padding?: number): void {
       const { stage, options } = get();
 
       if (hasSize(stage)) {
-        look(fitView(rect, stage, options));
+        look(fitView(rect, stage, options, padding));
       }
     },
 

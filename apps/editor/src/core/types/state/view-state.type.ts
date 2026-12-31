@@ -200,15 +200,19 @@ export interface IViewState {
 
   /**
    * @description
-   * Step the zoom in to the next stop, around the middle of the view
+   * Step the zoom in to the next stop, keeping the world point under a place of the stage under it
+   *
+   * @param anchor - The place, in CSS pixels from the stage's corner, the middle of the view unless given
    */
-  zoomIn: () => void;
+  zoomIn: (anchor?: IPoint) => void;
 
   /**
    * @description
-   * Step the zoom out to the previous stop, around the middle of the view
+   * Step the zoom out to the previous stop, keeping the world point under a place of the stage under it
+   *
+   * @param anchor - The place, in CSS pixels from the stage's corner, the middle of the view unless given
    */
-  zoomOut: () => void;
+  zoomOut: (anchor?: IPoint) => void;
 
   /**
    * @description
@@ -216,8 +220,9 @@ export interface IViewState {
    * Nothing happens while the stage has no size.
    *
    * @param rect - The rectangle to show, in world units
+   * @param padding - How much room is left around it, in CSS pixels, the usual one unless given
    */
-  fit: (rect: IRect) => void;
+  fit: (rect: IRect, padding?: number) => void;
 
   /**
    * @description

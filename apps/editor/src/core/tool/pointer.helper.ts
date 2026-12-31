@@ -22,7 +22,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { runCommand } from "../commands/command.helper.ts";
 import { GUIDE_REACH, GUIDE_TOUCH_REACH, RULER_TOUCH_SLACK } from "../consts/guide.const.ts";
 import { DRAG_SLOP, HANDLE_REACH, HANDLE_TOUCH_REACH, SECOND_CLICK_TIME } from "../consts/stage.const.ts";
-import { DRAW_CURSOR } from "../consts/tool.const.ts";
+import { DRAW_CURSOR, ZOOM_CURSORS } from "../consts/tool.const.ts";
 import { isSameSelection } from "../document/selection.helper.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EToolKind } from "../enums/tool-kind.enum.ts";
@@ -47,6 +47,7 @@ import { createResizeDrag } from "./resize-drag.helper.ts";
 import { createScaleDrag } from "./scale-drag.helper.ts";
 import { findStack } from "./stack.helper.ts";
 import { readHandled, readHeld } from "./subject.helper.ts";
+import { createZoomDrag, zoomAt } from "./zoom-drag.helper.ts";
 
 
 
@@ -248,6 +249,7 @@ export function finishDrawing(kind: TToolKind): void {
  *
  * - While a tool is taken up that draws, a drag draws a TextDraw over whatever is there, and a click puts one of the usual size there. A prefab is put there by either.
  *   The tool is put down with that, and a drag that is given up leaves it taken up.
+ * - While the tool that zooms is taken up, a click zooms in there, and out with Alt held, and a drag draws a frame the view is filled with. It stays taken up.
  * - A click selects the TextDraw on top, and a click on nothing selects nothing. With Shift, Control or Command it adds
  *   the TextDraw or takes it out. A second click right after it in the same place, with nothing in between, reaches the TextDraw below,
  *   and a double click changes what the TextDraw shows: it edits a text, and opens what picks a sprite, a model or the color of a box.
@@ -310,7 +312,7 @@ export function attachPointer(container: HTMLElement): () => void {
     }
 
     if (drag !== null || tool !== null) {
-      point(drag?.cursor(keys) ?? (isDrawTool(tool) ? DRAW_CURSOR : ""), null);
+      point(drag?.cursor(keys) ?? (isDrawTool(tool) ? DRAW_CURSOR : keys.alt ? ZOOM_CURSORS.out : ZOOM_CURSORS.in), null);
 
       return;
     }
@@ -489,7 +491,7 @@ export function attachPointer(container: HTMLElement): () => void {
     const { hold } = useToolStore.getState();
 
     if (from.stageTool !== null) {
-      return null;
+      return createZoomDrag(from.point);
     }
 
     hold(useDocumentStore.getState());
@@ -607,7 +609,7 @@ export function attachPointer(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Put a TextDraw where a tool that draws is clicked, select what a click picks, or change what the TextDraw shows that a double click is on. The browser counts the clicks, by the pace
+   * Put a TextDraw where a tool that draws is clicked, zoom where the one that zooms is, select what a click picks, or change what the TextDraw shows that a double click is on. The browser counts the clicks, by the pace
    * the user has set the system to. The first click of a double click may have reached a TextDraw below
    * the one that was selected, which is the one that was meant. A double click on a group goes into it, and another one right after that further in.
    *
@@ -618,7 +620,13 @@ export function attachPointer(container: HTMLElement): () => void {
 
     clicked = null;
 
-    if (from === null || from.handle !== null || from.ruler !== null || from.stageTool !== null) {
+    if (from === null || from.handle !== null || from.ruler !== null) {
+      return;
+    }
+
+    if (from.stageTool !== null) {
+      zoomAt(from.place, keys.alt);
+
       return;
     }
 
