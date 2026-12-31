@@ -11,10 +11,9 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { forgetTraces } from "../document/trace.helper.ts";
 import { getSelectedUnits } from "../group/unit.helper.ts";
 import { switchProject } from "../project/manage.helper.ts";
-import { findPrefab, listNew, updateHere } from "./follow.helper.ts";
+import { findPrefab, startTraces, updateHere } from "./follow.helper.ts";
 import { followIn } from "./naming.helper.ts";
 import { isPlaceable } from "./own.helper.ts";
 import { createScaler } from "./scale.helper.ts";
@@ -169,7 +168,7 @@ export function putBackOn(changed: ReadonlyArray<readonly [meant: IMeantCopy, ch
   const scale = createScaler(useGameStore.getState().data, useViewStore.getState().screen);
   const next = changed.reduce((document, [{ id, prefab }, changes]) => putBack(document, id, prefab, followIn(document, scale), changes), state);
 
-  forgetTraces(listNew(state, next));
+  startTraces(state, next);
   change(PUT_BACK_LABEL, () => next);
 }
 
