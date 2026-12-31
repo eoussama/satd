@@ -26,7 +26,7 @@ import { listHeldElsewhere } from "../window/hold.helper.ts";
 import { inTurn, retryKeeping, settleKept } from "./autosave.helper.ts";
 import { announceUnkept } from "./failure.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
-import { snapshotProject } from "./snapshot.helper.ts";
+import { isProjectKept, snapshotProject } from "./snapshot.helper.ts";
 import { keepTie } from "./tie.helper.ts";
 
 
@@ -101,16 +101,17 @@ async function keepAgain(id: string, prefab: IKnownPrefab | undefined, begun: nu
  * nor one this window shows without editing it, which is looked for as this window goes on with it.
  * A browser clears what it keeps bit by bit. So what is missing after it closed the database was cleared, though there is something there again by then,
  * and a prefab it did not take is tried again the next time.
+ * What is deleted while this goes on is no longer listed, and is not kept again.
  *
  * @returns A promise that settles once the browser keeps what this window has
  */
 async function look(): Promise<void> {
-  const { projects: listed, forget } = useProjectStore.getState();
+  const { projects: before, forget } = useProjectStore.getState();
   const begun = closings;
   const isCleared = begun > settled;
-  const [, count] = listed.length === 0 ? [null, null] : await countProjects();
+  const [, count] = before.length === 0 ? [null, null] : await countProjects();
 
-  if (count === null || count >= listed.length) {
+  if (count === null || count >= before.length) {
     settled = count === null ? settled : begun;
 
     return;
@@ -124,6 +125,7 @@ async function look(): Promise<void> {
 
   const elsewhere = await listHeldElsewhere();
   const ids = new Set(projects.map(project => project.id));
+  const listed = before.filter(({ id }) => isProjectKept(id));
   const others = listed.filter(({ id }) => (findWork(id)?.project.away ?? null) !== null || elsewhere.has(id));
   const known = listed.filter(project => !others.includes(project));
   const gone = known.filter(project => !ids.has(project.id));
@@ -157,7 +159,11 @@ async function look(): Promise<void> {
   let missed = 0;
 
   for (const { id } of again) {
-    const isKept = await inTurn(async () => keepAgain(id, prefabs.get(id), begun));
+    const isKept = await inTurn(async () => isProjectKept(id) ? keepAgain(id, prefabs.get(id), begun) : null);
+
+    if (isKept === null) {
+      continue;
+    }
 
     if (isKept) {
       kept.push(findAnyWork(id)?.document.history.present.state.name ?? prefabs.get(id)?.document.name ?? "");
@@ -172,7 +178,8 @@ async function look(): Promise<void> {
 
   const { list, projects: now } = useProjectStore.getState();
 
-  list([...now.filter(({ id }) => !left.has(id)), ...projects.filter(({ id }) => now.every(project => project.id !== id))].toSorted((first, second) => second.updatedAt - first.updatedAt));
+  // What another window kept is new here. What was listed before and is not anymore was deleted.
+  list([...now.filter(({ id }) => !left.has(id)), ...projects.filter(({ id }) => [...before, ...now].every(project => project.id !== id))].toSorted((first, second) => second.updatedAt - first.updatedAt));
   settled = missed === 0 ? begun : settled;
 
   // The tab of one that was not read before it was gone has nothing to show.
