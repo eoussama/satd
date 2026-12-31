@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { openText } from "./helpers/code.helper.ts";
-import { addTextDraw, tool } from "./helpers/document.helper.ts";
+import { addTextDraw, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { openEditor, pickFromMenu, renameDocument } from "./helpers/project.helper.ts";
 
 
@@ -132,6 +132,26 @@ test.describe("the frame of the editor", () => {
 
     expect(new Set(lines).size, String(lines)).toBe(1);
     expect(edges.map(edge => edge.length), JSON.stringify(edges)).toEqual([1, 1, 1, 1]);
+  });
+
+  test("keeps the line under the search of the layers as the list scrolls under it", async ({ page }) => {
+    await setTextDraws(page, Array.from({ length: 60 }, (_, index) => ({ name: `T${index}` })));
+
+    const search = page.locator("[data-slot=layer-search]");
+    const list = page.getByRole("tree", { name: "Layers" });
+    const read = async (): Promise<number> => (await search.boundingBox())!.y + (await search.boundingBox())!.height;
+    const line = await read();
+
+    // One line parts the two: the head of the first scope has none of its own under it.
+    await expect(search).toHaveCSS("border-bottom-width", "1px");
+    await expect(page.locator("[data-scope]").first()).toHaveCSS("border-top-width", "0px");
+    await expect(page.locator("[data-scope]").last()).toHaveCSS("border-top-width", "1px");
+
+    await list.hover();
+    await page.mouse.wheel(0, 400);
+
+    await expect(page.locator("[data-scope]")).toHaveCount(0);
+    expect(await read()).toBe(line);
   });
 
   test("has all of it at hand in a window zoomed to four times its size, where the top bar scrolls", async ({ page }) => {
