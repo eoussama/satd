@@ -15,7 +15,7 @@ import type { useSheetStore } from "../../state/sheet.state.ts";
 import type { useTabsStore } from "../../state/tabs.state.ts";
 import type { useViewStore } from "../../state/view.state.ts";
 import type { readGuideList } from "../guide/change.helper.ts";
-import type { changePalette } from "../palette/change.helper.ts";
+import type { TPaletteMaker } from "./palette.type.ts";
 
 
 
@@ -106,9 +106,13 @@ export interface IE2eHook {
 
   /**
    * @description
-   * Changes a palette wherever it is used, as one step of the project that is on
+   * Change a palette wherever it is used, as one step of the project that is on
+   *
+   * @param id - The id of the palette
+   * @param make - Makes the changed palette
+   * @returns A promise that settles with whether it was changed
    */
-  readonly changePalette: typeof changePalette;
+  readonly changePalette: (id: string, make: TPaletteMaker) => Promise<boolean>;
 
   /**
    * @description

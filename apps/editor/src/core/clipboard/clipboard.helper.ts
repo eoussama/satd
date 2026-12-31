@@ -27,7 +27,7 @@ import { openScriptText } from "../import/source.helper.ts";
 import { centerOn } from "../move/center.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
 import { isPrefabText } from "../prefab/file.helper.ts";
-import { importPrefabText } from "../prefab/import.helper.ts";
+import { takePrefabText } from "../prefab/take.helper.ts";
 import { createProject, readDocumentValue, readProjectValue, serializeProject } from "../project/project.helper.ts";
 import { takeSheetText } from "../sheet/open.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -268,7 +268,7 @@ export function pasteText(clipboard: string, place: TNullable<IPoint>): void {
   const text = isWritten ? clipboard : copied?.text ?? clipboard;
 
   if (isPrefabText(text)) {
-    void importPrefabText(text, "the clipboard");
+    void takePrefabText(text, "the clipboard");
 
     return;
   }

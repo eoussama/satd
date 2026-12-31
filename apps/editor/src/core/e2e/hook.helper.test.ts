@@ -24,7 +24,7 @@ describe("the hook of the end-to-end tests", () => {
     expect(window.__SATD__).toBeUndefined();
   });
 
-  it("should hand over the very stores the editor runs on", () => {
+  it("should hand over the very stores the editor runs on", async () => {
     exposeStores();
 
     expect(window.__SATD__?.document).toBe(useDocumentStore);
@@ -37,7 +37,7 @@ describe("the hook of the end-to-end tests", () => {
     expect(window.__SATD__?.issues).toBe(useIssuesStore);
     expect(window.__SATD__?.layers).toBe(useLayersStore);
     expect(window.__SATD__?.palette).toBe(usePaletteStore);
-    expect(window.__SATD__?.changePalette("gone", () => null)).toBe(false);
+    expect(await window.__SATD__?.changePalette("gone", () => null)).toBe(false);
     expect(window.__SATD__?.project).toBe(useProjectStore);
     expect(window.__SATD__?.dialog).toBe(useDialogStore);
   });

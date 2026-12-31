@@ -128,6 +128,12 @@ export const PREFABS_PART = createPart(async () => import("../../components/pref
 
 /**
  * @description
+ * What takes prefabs in that come from elsewhere, as from a file or a text that is pasted, and asks which is to be kept of two
+ */
+export const PREFAB_IMPORT_PART = createPart(async () => import("../prefab/import.helper.ts"));
+
+/**
+ * @description
  * The guide that tells an AI chat how to write a screen as text
  */
 export const GUIDE_PART = createPart(async () => import("../sheet/guide.helper.ts"));
@@ -152,6 +158,13 @@ export const READER_PART = createPart(async () => import("../import/reading.help
 
 /**
  * @description
+ * What changes the palettes of the browser, and keeps them and the projects that are open one. Until it arrives nothing is changed here,
+ * and what another window changed meanwhile is taken in as it does.
+ */
+export const PALETTES_PART = createPart(async () => import("../palette/watch.helper.ts"));
+
+/**
+ * @description
  * What the command menu holds, with everything it lists, which is made ready to be searched as it arrives.
  * It finds the models by the names of the catalog, which is there first.
  */
@@ -172,6 +185,7 @@ export const MENU_PART = createPart(async () => {
  */
 export const PARTS: ReadonlyArray<IPart<object>> = [
   CATALOG_PART,
+  PALETTES_PART,
   NAMES_PART,
   SETTINGS_PART,
   MENU_PART,
@@ -182,6 +196,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   MODELS_PART,
   SPRITES_PART,
   PREFABS_PART,
+  PREFAB_IMPORT_PART,
   PAWN_EXPORT_PART,
   PAWN_SETTINGS_PART,
   PLAY_PART,

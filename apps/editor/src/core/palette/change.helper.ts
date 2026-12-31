@@ -7,10 +7,12 @@ import { bringPalettes, isSamePalette, withPalette } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { EPaletteStanding } from "../enums/palette-standing.enum.ts";
 import { findFreeGroupName } from "../group/name.helper.ts";
 import { changeAtOnce } from "../utils/at-once.ts";
 import { describePaletteStep } from "./describe.helper.ts";
 import { followEverywhere, spreadPalettes } from "./follow.helper.ts";
+import { listPalettes } from "./list.helper.ts";
 import { notePaletteStep } from "./step.helper.ts";
 
 
@@ -208,22 +210,6 @@ export function sharePalette(id: string): boolean {
 
 /**
  * @description
- * List the palettes of a project that the browser has other colors for
- *
- * @param document - The document of the project
- * @param shared - The palettes of the browser
- * @returns Those of the browser, in the order the project has its own
- */
-export function listOtherPalettes(document: Pick<IDocument, "palettes">, shared: ReadonlyArray<IPalette>): ReadonlyArray<IPalette> {
-  return document.palettes.flatMap((palette) => {
-    const known = find(shared, palette.id);
-
-    return known === null || isSamePalette(known, palette) ? [] : [known];
-  });
-}
-
-/**
- * @description
  * What the step is called that brings the project to the palettes of the browser
  */
 const TAKE_LABEL = "Use this browser's colors";
@@ -239,7 +225,10 @@ const TAKE_LABEL = "Use this browser's colors";
 export function takeSharedPalettes(ids?: ReadonlyArray<string>): boolean {
   hearPalettes();
 
-  const others = listOtherPalettes(readPresent(), usePaletteStore.getState().palettes).filter(({ id }) => ids === undefined || ids.includes(id));
+  const { palettes } = usePaletteStore.getState();
+  const others = listPalettes(readPresent(), palettes)
+    .filter(({ palette: { id }, standing }) => standing === EPaletteStanding.OTHER && (ids === undefined || ids.includes(id)))
+    .flatMap(({ palette: { id } }) => find(palettes, id) ?? []);
 
   return others.length > 0 && takePaletteStep({ label: TAKE_LABEL, update: document => others.reduce((next, palette) => putOwn(next, palette.id, palette), document) });
 }

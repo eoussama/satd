@@ -508,11 +508,14 @@ export function withPalette(palettes: ReadonlyArray<IPalette>, palette: IPalette
  * @returns The palette with it, which is the very one it was where it is full
  */
 export function withPaletteColor(palette: IPalette, color: IPaletteColor): IPalette {
+  // Whatever number is given, what is held is one a file can hold.
+  const held = { ...color, color: color.color >>> 0 };
+
   if (palette.colors.some(({ id }) => id === color.id)) {
-    return { ...palette, colors: palette.colors.map(other => other.id === color.id ? color : other) };
+    return { ...palette, colors: palette.colors.map(other => other.id === color.id ? held : other) };
   }
 
-  return palette.colors.length < MAX_PALETTE_COLORS ? { ...palette, colors: [...palette.colors, color] } : palette;
+  return palette.colors.length < MAX_PALETTE_COLORS ? { ...palette, colors: [...palette.colors, held] } : palette;
 }
 
 /**
