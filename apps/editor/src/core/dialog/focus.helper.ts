@@ -1,3 +1,7 @@
+import type { TPopupFocus, TPopupWay } from "../types/focus.type.ts";
+
+
+
 /**
  * @description
  * Find what a dialog, or what opens beside a field, gives the focus to as it opens: whatever in it is marked with `data-first-focus`.
@@ -8,4 +12,54 @@
 export function findFirstFocus(): HTMLElement | true {
   // One dialog can take the place of another, which is still there for a moment as it fades.
   return document.querySelector<HTMLElement>(":is([data-slot=dialog-content], [data-slot=popover-content])[data-open] [data-first-focus]:not(:disabled)") ?? true;
+}
+
+/**
+ * @description
+ * Tell what a dialog, or what opens beside a field, is asked to give the focus to now
+ *
+ * @param asked - What it is asked for, or undefined where nothing was said, which leaves it to find that by itself
+ * @param way - What it was opened or closed with
+ * @returns What is to have the focus, true for what it finds by itself, or false for nothing
+ */
+export function findAskedFocus(asked: TPopupFocus | undefined, way: TPopupWay): HTMLElement | boolean {
+  if (typeof asked === "function") {
+    const told = asked(way);
+
+    return told === undefined ? false : told ?? true;
+  }
+
+  return typeof asked === "object" ? asked.current ?? true : asked ?? true;
+}
+
+/**
+ * @description
+ * Check if nothing but what closes has the focus: it is in there still, or nowhere
+ *
+ * @param popup - What closes
+ * @returns True if it is free to be given on, false once something else took it
+ */
+export function isFocusFree(popup: Element): boolean {
+  const focused = document.activeElement;
+
+  return focused === null || focused === document.body || popup.contains(focused);
+}
+
+/**
+ * @description
+ * Wait for a dialog, or for what opens beside a field, to be told to close, which it says of itself for as long as it fades.
+ * It is heard of right after the page was changed for that, and before the browser tells of another key.
+ *
+ * @param popup - The dialog, which is open
+ * @param onClose - Called once it closes
+ */
+export function watchClosing(popup: Element, onClose: () => void): void {
+  const observer = new MutationObserver(() => {
+    if (popup.hasAttribute("data-closed")) {
+      observer.disconnect();
+      onClose();
+    }
+  });
+
+  observer.observe(popup, { attributeFilter: ["data-closed"] });
 }

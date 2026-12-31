@@ -27,7 +27,8 @@ import { tokenizeSheet } from "./token.helper.ts";
  * 1. What is gone is taken out. A group goes whole when every TextDraw in it is gone.
  * 2. A group that is taken apart loses its at-word, its declarations and its brace, and what is in it comes one step back to the left.
  * 3. What stands elsewhere is moved, a group with everything in it, and what is new is put in.
- * 4. A named value that would come to stand in a new group goes above it, and a rule that shares its line gets a line of its own.
+ * 4. A named value that would come to stand in a new group goes above it, a closing brace too many that would close it goes,
+ *    and a rule that shares its line gets a line of its own.
  * 5. A new group is written around what is in it, which goes one step to the right. A group that is called otherwise gets its new name.
  *
  * What the rules say is not looked at here. A rule that leaves a group or comes into one is brought to its TextDraw afterward (edit.helper.ts).
@@ -748,8 +749,62 @@ function findUnnamed(source: string, planned: ReadonlyArray<TSheetPlanned>, outl
 
 /**
  * @description
- * Make room for the groups that are to be written: what they go around gets lines of its own, and a named value or the name of the document,
- * which stand in no group, go above the group they would come to stand in
+ * Check if what is left of a line holds nothing, or a comment that ends with it
+ *
+ * @param rest - What is left of the line
+ * @returns True if it does, false otherwise
+ */
+function isFree(rest: string): boolean {
+  return /^[ \t]*(?:\/\/.*|\/\*.*\*\/[ \t]*)?$/.test(rest);
+}
+
+/**
+ * @description
+ * Take the closing braces out of a part of the text that close nothing, each with its line when it is alone on it.
+ * What stood on both sides of one stands on two lines then, so that neither is read as more of the other.
+ *
+ * @param work - The text that is arranged, in which everything is found
+ * @param start - Where the part starts
+ * @param end - Where it ends
+ * @returns What to take out
+ */
+function clearBraces(work: IArranging, start: number, end: number): Array<ISheetChange> {
+  const { ending, root, text: source } = work;
+  const runs: Array<{ readonly start: number; end: number }> = [];
+
+  // A brace closes whatever is open, so one that closes nothing stands in no block.
+  for (const token of tokenizeSheet(source).tokens) {
+    const isStray = token.start >= start && token.end <= end && source.slice(token.start, token.end) === "}" && !root.members.some(({ at }) => token.start >= at.start && token.start < at.end);
+    const last = runs.at(-1);
+
+    if (isStray && last !== undefined && isBlank(source.slice(last.end, token.start))) {
+      last.end = token.end;
+    }
+    else if (isStray) {
+      runs.push({ start: token.start, end: token.end });
+    }
+  }
+
+  return runs.map((run) => {
+    const [lineStart, lineEnd] = [findLineStart(source, run.start), findLineEnd(source, run.end)];
+    const [ahead, behind] = [source.slice(lineStart, run.start), source.slice(run.end, lineEnd)];
+
+    if (isBlank(ahead) && isBlank(behind)) {
+      return { start: lineStart, end: skipLineEnding(source, lineEnd), text: "" };
+    }
+
+    if (isBlank(ahead)) {
+      return { ...run, end: lineEnd - behind.trimStart().length, text: "" };
+    }
+
+    return { start: lineStart + ahead.trimEnd().length, end: lineEnd - behind.trimStart().length, text: isBlank(behind) ? "" : isFree(behind) ? " " : `${ending}${getIndent(source, run.start)}` };
+  });
+}
+
+/**
+ * @description
+ * Make room for the groups that are to be written: what they go around gets lines of its own, a closing brace too many, which would close them, goes,
+ * and a named value or the name of the document, which stand in no group, go above the group they would come to stand in
  *
  * @param work - The text that is arranged
  * @param wraps - The groups that are to be written
@@ -765,7 +820,6 @@ function makeRoom(work: IArranging, wraps: ReadonlyArray<IWrap>): TNullable<bool
   }
 
   const { comments, ending, outline, text: source } = work;
-  const isFree = (rest: string): boolean => /^[ \t]*(?:\/\/.*|\/\*.*\*\/[ \t]*)?$/.test(rest);
   // One goes with the comment behind it.
   const statements = [...outline.definitions, ...isNil(outline.name) ? [] : [outline.name]].map(({ end, start }) => ({ start, end: isFree(source.slice(end, findLineEnd(source, end))) ? findLineEnd(source, end) : end }));
   // The line is broken in the place of the blanks there, once between two groups that share it, and where one starts with another.
@@ -788,10 +842,14 @@ function makeRoom(work: IArranging, wraps: ReadonlyArray<IWrap>): TNullable<bool
     }
   }
 
+  const ranges = wraps.filter(({ depth }) => depth === 0).map(({ first, last }) => ({ top: findLineStart(source, findAttachedStart(source, comments, first.at.start)), last }));
   const changes = [...breaks.values()];
 
-  for (const { first, last } of changes.length > 0 ? [] : wraps.filter(({ depth }) => depth === 0)) {
-    const top = findLineStart(source, findAttachedStart(source, comments, first.at.start));
+  if (changes.length === 0) {
+    changes.push(...ranges.flatMap(({ last, top }) => clearBraces(work, top, last.at.end)));
+  }
+
+  for (const { last, top } of changes.length > 0 ? [] : ranges) {
     const inside = statements.filter(({ start }) => start >= top && start < last.at.end).toSorted((one, other) => one.start - other.start);
 
     if (inside.length > 0) {
@@ -919,9 +977,9 @@ export function* arrangeSheet(source: string, plan: ReadonlyArray<TSheetPlanned>
   const written = new Map<TSheetPlanned, TBlock>(listBlocks(work.root.members).flatMap(block => block.plan === null ? [] : [[block.plan, block] as const]));
   const wraps = listWraps(plan, written);
 
-  // A rule that shared its line stands on one of its own after the first time, and what is in the way of a group is found then.
+  // A rule that shared its line stands on one of its own after the first time, and what is in the way of a group is found then: the braces first.
   for (let count = 0, isDone = false; !isDone; count++) {
-    const result = count > 2 ? null : makeRoom(work, wraps);
+    const result = count > 3 ? null : makeRoom(work, wraps);
 
     if (result === null) {
       return null;
