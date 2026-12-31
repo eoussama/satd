@@ -2,15 +2,16 @@ import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { SELECTION_PART } from "../../../core/consts/part.const.ts";
 import { EHalf } from "../../../core/enums/half.enum.ts";
 import { useSelectedGuide } from "../../../hooks/selected-guide.hook.ts";
 import { useSelectedTextDraws } from "../../../hooks/selected-textdraws.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import DocumentProperties from "../../properties/document-properties/DocumentProperties.tsx";
 import GuideHead from "../../properties/guide-head/GuideHead.tsx";
 import GuideProperties from "../../properties/guide-properties/GuideProperties.tsx";
 import SelectionHead from "../../properties/selection-head/SelectionHead.tsx";
-import SelectionProperties from "../../properties/selection-properties/SelectionProperties.tsx";
 import SideHalf from "../side-half/SideHalf.tsx";
 
 
@@ -70,7 +71,7 @@ function PropertiesPanel(): JSX.Element {
   return (
     <SideHalf half={EHalf.PROPERTIES} header={header}>
       <div ref={ref} role="group" aria-label={`Properties of the ${subject}`} tabIndex={-1} className="flex flex-col focus-frame [--frame-offset:-2px]">
-        {!empty && <SelectionProperties textdraws={textdraws} />}
+        {!empty && <LoadedPart part={SELECTION_PART} what="The properties" props={{ textdraws }} />}
         {empty && guide !== null && <GuideProperties guide={guide} />}
         {empty && guide === null && <DocumentProperties />}
       </div>

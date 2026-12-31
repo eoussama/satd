@@ -50,6 +50,31 @@ export function findPieceAround(document: Pick<IDocument, "groups">, textdraw: P
 
 /**
  * @description
+ * Find the TextDraws that stand for something ready-made that is selected as one, by itself or in a group that is: whatever is done to all of that
+ * is done to it as a whole, and not to each of them
+ *
+ * @param document - The document
+ * @param selectedGroups - The groups that are selected as one
+ * @returns The group each is a part of, by the id of the TextDraw
+ */
+export function readStanding(document: IDocument, selectedGroups: ReadonlyArray<string>): ReadonlyMap<string, string> {
+  if (selectedGroups.length === 0 || !document.groups.some(isPiece)) {
+    return new Map();
+  }
+
+  const pieces = new Set(document.groups.filter(isPiece).map(({ id }) => id));
+  const holders = readHolders(document.groups);
+  const held = findHeld(document, selectedGroups);
+
+  return new Map(document.textdraws.flatMap(({ group, id, part }) => {
+    const holder = part === undefined || group === null || !held.has(id) ? undefined : holders.get(group);
+
+    return holder !== undefined && pieces.has(holder) ? [[id, holder] as const] : [];
+  }));
+}
+
+/**
+ * @description
  * Check if a TextDraw stands for something ready-made that is selected as one, by itself or in a group that is. That is resized as a whole then,
  * though it may be of this one TextDraw.
  *
@@ -59,7 +84,7 @@ export function findPieceAround(document: Pick<IDocument, "groups">, textdraw: P
  * @returns True if it does, false otherwise
  */
 export function standsForPiece(document: IDocument, selectedGroups: ReadonlyArray<string>, textdraw: ITextDraw): boolean {
-  return selectedGroups.length > 0 && findPieceAround(document, textdraw) !== null && findHeld(document, selectedGroups).has(textdraw.id);
+  return readStanding(document, selectedGroups).has(textdraw.id);
 }
 
 /**

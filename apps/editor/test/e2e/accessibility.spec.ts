@@ -13,6 +13,7 @@ import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { groupRow, setNest } from "./helpers/group.helper.ts";
 import { pullGuide } from "./helpers/guide.helper.ts";
 import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
+import { pick } from "./helpers/piece.helper.ts";
 import { editOriginal, makePrefab, prefabNotice, prefabPicker, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
@@ -242,6 +243,51 @@ test.describe("every screen, for everybody", () => {
     expect(await findSmall(page)).toEqual([]);
     await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
     await expectAccessible(page, "a copy that is behind in a contrast theme");
+  });
+
+  test("holds for what comes ready-made: its picker, what is set on a ring and on a bar, and a part that was changed by hand", async ({ page }) => {
+    test.slow();
+    await pick(page, "radial");
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Own", exact: true }).click();
+    await expect(property(page, "Own text")).toBeVisible();
+
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expectAccessible(page, `a ring in the ${colorScheme} look`);
+    }
+
+    expect(await findSmall(page)).toEqual([]);
+    await page.emulateMedia({ forcedColors: "active" });
+    await expectAccessible(page, "a ring in a contrast theme");
+    await page.emulateMedia({ forcedColors: "none", colorScheme: "dark" });
+
+    // Every row is reached with the Tab key, one after the other.
+    await property(page, "Full").focus();
+
+    const stops: Array<string | null> = [];
+
+    for (let stop = 0; stop < 5; stop++) {
+      await page.keyboard.press("Tab");
+      stops.push(await page.evaluate("document.activeElement.getAttribute('aria-label')"));
+    }
+
+    expect(stops).toEqual(["Dots", "Thickness", "Pick the color", "Color", "Pick the background"]);
+
+    await pick(page, "progress bar");
+    await page.keyboard.press("Enter");
+    await page.evaluate(`{
+      const { change, select } = window.__SATD__.document.getState();
+
+      change("Edit", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.name === "bar_fill" ? { ...textdraw, outline: 2 } : textdraw) }));
+      select(["bar_fill"]);
+    }`);
+    await expect(page.getByRole("list", { name: "Changed by hand" })).toBeVisible();
+    await expectAccessible(page, "a part of a bar that was changed by hand");
+    await groupRow(page, "Progress bar").click();
+    await expect(page.getByRole("button", { name: "Across" })).toBeVisible();
+    await expectAccessible(page, "a bar with a part that was changed by hand");
+    expect(await findSmall(page)).toEqual([]);
   });
 
   test("holds for the preview, in both looks, with where each thing reacts and with nothing to click", async ({ page }) => {

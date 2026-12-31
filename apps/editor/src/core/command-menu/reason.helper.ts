@@ -15,6 +15,7 @@ import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EOutlineReason } from "../enums/outline-reason.enum.ts";
 import { hasLayers } from "../layers/search.helper.ts";
+import { listHeldBy, readMeantPieces } from "../piece/own.helper.ts";
 import { readPieces } from "../piece/read.helper.ts";
 import { explainKept, listMeantChanges, readCopies } from "../prefab/copies.helper.ts";
 import { readPlace } from "../tabs/going.helper.ts";
@@ -249,8 +250,14 @@ function explainPutBack(): string {
   const { state } = useDocumentStore.getState().history.present;
   const changed = readCopies().filter(meant => listMeantChanges(state, meant).length > 0);
 
+  const byHand = readMeantPieces().filter(meant => listHeldBy(state, meant).length > 0);
+
   if (changed.length === 0) {
-    return readCopies().length === 0 ? NO_COPY : "Nothing was changed on it";
+    if (byHand.length > 0) {
+      return "What was changed on it is locked";
+    }
+
+    return readMeantPieces().length === 0 && readCopies().length === 0 ? NO_COPY : "Nothing was changed on it";
   }
 
   return changed.map(explainKept).find(problem => problem !== null) ?? "What was changed on it is locked";

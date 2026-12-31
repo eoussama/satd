@@ -11,6 +11,7 @@ import { layer, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { pullGuide } from "./helpers/guide.helper.ts";
 import { openMenu } from "./helpers/menu.helper.ts";
+import { pick } from "./helpers/piece.helper.ts";
 import { prefabSection, sayText } from "./helpers/prefab.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromMenu, toast } from "./helpers/project.helper.ts";
 import { checkTips } from "./helpers/tip.helper.ts";
@@ -123,6 +124,15 @@ test.describe("every button that shows an icon alone", () => {
     await page.keyboard.press("Escape");
     await page.keyboard.press("v");
     await page.evaluate("window.__SATD__.document.getState().undo(); window.__SATD__.document.getState().undo()");
+
+    await pick(page, "progress bar");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Progress bar" })).toBeVisible();
+    await tips.look("the properties of a bar that comes ready-made");
+    expect(tips.list()).toEqual(expect.arrayContaining(["Across", "Up"]));
+    await page.keyboard.press("ControlOrMeta+z");
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("Escape");
 
     await pullGuide(page, "left", { x: 360, y: 60 });
     await expect(page.locator("[data-slot=guide-head]")).toBeVisible();
