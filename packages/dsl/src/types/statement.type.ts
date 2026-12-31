@@ -78,6 +78,49 @@ export interface ISheetDefinitionStatement extends ISheetRange {
 
 /**
  * @description
+ * A palette: an at-word, a name, and a block of definitions, each of which names a color
+ */
+export interface ISheetPaletteStatement extends ISheetRange {
+
+  /**
+   * @description
+   * What tells it from the other statements
+   */
+  readonly kind: typeof ESheetStatementKind.PALETTE;
+
+  /**
+   * @description
+   * The name it is given, or null when it is given none that can be read
+   */
+  readonly name: TNullable<string>;
+
+  /**
+   * @description
+   * Where its at-word and its name stand
+   */
+  readonly head: ISheetRange;
+
+  /**
+   * @description
+   * Its opening brace
+   */
+  readonly open: ISheetToken;
+
+  /**
+   * @description
+   * Whether it has a closing brace of its own, which is then its last character
+   */
+  readonly closed: boolean;
+
+  /**
+   * @description
+   * What it defines, in the order it is written
+   */
+  readonly definitions: ReadonlyArray<ISheetDefinitionStatement>;
+}
+
+/**
+ * @description
  * A declaration: a property, a colon and its values
  */
 export interface ISheetDeclarationStatement extends ISheetRange {
@@ -198,7 +241,7 @@ export interface ISheetGroupStatement extends ISheetRange {
  * @description
  * A statement that stands outside every block
  */
-export type TSheetStatement = ISheetNameStatement | ISheetDefinitionStatement | ISheetRuleStatement | ISheetGroupStatement;
+export type TSheetStatement = ISheetNameStatement | ISheetDefinitionStatement | ISheetPaletteStatement | ISheetRuleStatement | ISheetGroupStatement;
 
 /**
  * @description

@@ -1,7 +1,7 @@
-import type { IDocument, IPicked, ITextDraw } from "@satd/model";
+import type { IDocument, INamedColor, IPalette, IPicked, ITextDraw, TNamedColors } from "@satd/model";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { createDocument, createTextDraw, EAlignment, EFont, EOwnField, EScope, groupMembers, settleGroups } from "@satd/model";
+import { createDocument, createTextDraw, EAlignment, EColorField, EFont, EOwnField, EScope, getNamedColor, groupMembers, settleGroups } from "@satd/model";
 
 
 
@@ -84,6 +84,18 @@ const CHARACTERS: ReadonlyArray<string> = ["a", "B", "_", "~", "r", "\"", "\\", 
  * Names a rule can have: words, names that are none, names that come twice, and names that look like something else
  */
 const NAMES: ReadonlyArray<string> = ["row", "row", "title", "a-b", "x y", "", "1st", "$x", "box", "ñ", "true", "@group", "row#2", "position"];
+
+/**
+ * @description
+ * Names a palette can have: words, texts, names that come twice, and names that come to the same word or to none
+ */
+const PALETTES: ReadonlyArray<string> = ["Shop", "Shop", "Los Santos", "Los-Santos", "", "3rd", "ñ", "夜", "Shop 2", "@name"];
+
+/**
+ * @description
+ * Names a color can have, which no palette has twice
+ */
+const COLORS: ReadonlyArray<string> = ["gold", "ink", "_a", "red", "position", "Steel_2", "x"];
 
 /**
  * @description
@@ -181,7 +193,40 @@ export function randomDocument(random: IRandom): IDocument {
     }
   }
 
-  return random.chance(0.4) ? randomCopies(random, document) : document;
+  const colored = random.chance(0.6) ? randomPalettes(random, document) : document;
+
+  return random.chance(0.4) ? randomCopies(random, colored) : colored;
+}
+
+/**
+ * @description
+ * Give a document palettes, and have some of its colors follow one, some of those with an alpha of their own
+ *
+ * @param random - The source of numbers
+ * @param document - The document
+ * @returns The document
+ */
+function randomPalettes(random: IRandom, document: IDocument): IDocument {
+  const palettes = Array.from({ length: 1 + random.below(3) }, (_, index): IPalette => ({
+    id: `p${index}`,
+    name: random.pick(PALETTES),
+    colors: COLORS.filter(() => random.chance(0.4)).map((name, place) => ({ id: random.chance(0.5) ? name : `c${place}`, name, color: random.pick([0, 0xFFFFFFFF, 0xF2C14EFF, 0xE1E1E1FF, random.below(0x100000000)]) })),
+  }));
+  const colors = palettes.flatMap(palette => palette.colors.map((color): INamedColor => ({ palette: palette.id, color: color.id })));
+
+  const textdraws = document.textdraws.map((textdraw): ITextDraw => {
+    const links = Object.values(EColorField).flatMap((field) => {
+      const named = { ...colors[random.below(colors.length * 2)], ...random.chance(0.3) ? { alpha: random.pick([0, 128, 255]) } : null };
+
+      return "palette" in named ? [[field, named as INamedColor] as const] : [];
+    });
+
+    return links.length === 0
+      ? textdraw
+      : { ...textdraw, ...Object.fromEntries(links.map(([field, named]) => [field, getNamedColor(palettes, named)])), named: Object.fromEntries(links) as TNamedColors };
+  });
+
+  return { ...document, palettes, textdraws };
 }
 
 /**
@@ -214,7 +259,7 @@ function randomCopies(random: IRandom, document: IDocument): IDocument {
  * @description
  * Pieces garbage is made of: everything a sheet is written in, whole and broken
  */
-const PIECES: ReadonlyArray<string> = ["a", "title", "{", "}", ":", ";", ",", "(", ")", "+", "-", "*", "/", "$x", "$y", "@group", "@name", "@media", "position", "text", "color", "origin", "id", "font", "1", "2.5", ".5", "12px", "#fff", "#12345", "0x12345678", "0xFF", "\"s\"", "\"open", "'q'", "// c", "/* c */", "/* open", "\n", "\n", " ", "  ", "\t", "\r\n", "\r", "red", "true", "center", "!", "\\", "ñ", "\uFEFF", "\uD83D\uDE00", "\uD800", "letter-size", "text-size", "alignment", "use-box", "shadow", "part", "own", "prefab", "prefab-place", "\u0000"];
+const PIECES: ReadonlyArray<string> = ["a", "title", "{", "}", ":", ";", ",", "(", ")", "+", "-", "*", "/", "$x", "$y", "$x:", "$a.x", "@group", "@name", "@palette", "@palette a {", "@media", "position", "text", "color", "origin", "id", "font", "1", "2.5", ".5", "12px", "#fff", "#12345", "0x12345678", "0xFF", "\"s\"", "\"open", "'q'", "// c", "/* c */", "/* open", "\n", "\n", " ", "  ", "\t", "\r\n", "\r", "red", "true", "center", "!", "\\", "ñ", "\uFEFF", "\uD83D\uDE00", "\uD800", "letter-size", "text-size", "alignment", "use-box", "shadow", "part", "own", "prefab", "prefab-place", "\u0000"];
 
 /**
  * @description
@@ -229,15 +274,22 @@ export function randomGarbage(random: IRandom): string {
 
 /**
  * @description
+ * What a color can be written as in a sheet with the two palettes of randomPalette, each of which has an ink
+ */
+const FOLLOWED: ReadonlyArray<string> = ["$amber", "$amber 128", "$sky, 0", "$Shop.ink", "$Los_Santos.ink 64", "$Shop.amber", "$deep", "$deep ($pad + 1)"];
+
+/**
+ * @description
  * Draw a declaration a rule can have, written in one of the ways a sheet allows
  *
  * @param random - The source of numbers
  * @param isBroken - Whether the declaration may be one that cannot be read
+ * @param hasPalettes - Whether its colors may be those of the palettes of the sheet
  * @returns The declaration, without its semicolon
  */
-function randomDeclaration(random: IRandom, isBroken: boolean): string {
+function randomDeclaration(random: IRandom, isBroken: boolean, hasPalettes: boolean): string {
   const place = () => random.pick(["0", "8", "12.5", "320", "-4", "0.1", "200.3", "($pad + 2)", "$pad", "(1 + 2 * 3)", "-$pad", "1280"]);
-  const color = () => random.pick(["#fff", "#F2C14E", "#00000080", "0x112233FF", "red", "transparent", "$gold", "white"]);
+  const color = () => random.pick(hasPalettes && random.chance(0.6) ? FOLLOWED : ["#fff", "#F2C14E", "#00000080", "0x112233FF", "red", "transparent", "$gold", "white"]);
   const whole = [
     () => `text: "${random.pick(["Hello", "~r~Hi", "a \\\"b\\\"", "ñ", "_", ""])}"`,
     () => `position: ${place()} ${place()}`,
@@ -266,6 +318,29 @@ function randomDeclaration(random: IRandom, isBroken: boolean): string {
   return random.pick(isBroken ? [...whole, ...broken] : whole)();
 }
 
+
+/**
+ * @description
+ * Draw one of the two palettes of a sheet, on one line or on several, with or without comments
+ *
+ * @param random - The source of numbers
+ * @param ending - What ends a line in the sheet
+ * @param head - What stands before its brace
+ * @param colors - The names of its colors
+ * @returns The palette, with no line end after it
+ */
+function randomPalette(random: IRandom, ending: string, head: string, colors: ReadonlyArray<string>): string {
+  const definitions = colors.filter((_, index) => index < 2 || random.chance(0.5)).map(name => `$${name}: ${random.pick(["#F2C14E", "#10141FFF", "0x112233E0", "red", "$pad_color", "#abc"])}`);
+
+  if (random.chance(0.2)) {
+    return `@palette ${head} { ${definitions.map(definition => `${definition}; `).join("")}}`;
+  }
+
+  const lines = definitions.flatMap(definition => [...random.chance(0.15) ? ["", "  // more"] : [], `  ${definition}${random.chance(0.9) ? ";" : ""}${random.chance(0.2) ? " // why" : ""}`]);
+
+  return [`@palette ${head} {${random.chance(0.1) ? " // colors" : ""}`, ...lines, "}"].join(ending);
+}
+
 /**
  * @description
  * Draw a rule, on one line or on several, with or without a comment above it
@@ -274,11 +349,12 @@ function randomDeclaration(random: IRandom, isBroken: boolean): string {
  * @param indent - What its lines are indented by
  * @param ending - What ends a line in the sheet
  * @param isBroken - Whether its declarations may be ones that cannot be read, and its closing brace missing
+ * @param hasPalettes - Whether its colors may be those of the palettes of the sheet
  * @returns The rule, with no line end after it
  */
-function randomRule(random: IRandom, indent: string, ending: string, isBroken: boolean): string {
+function randomRule(random: IRandom, indent: string, ending: string, isBroken: boolean, hasPalettes: boolean): string {
   const name = random.pick(["row", "row", "title", "back", "hint", "a-b", "\"x y\"", "\"\"", "box", "quit"]);
-  const declarations = Array.from({ length: random.below(5) }, () => randomDeclaration(random, isBroken));
+  const declarations = Array.from({ length: random.below(5) }, () => randomDeclaration(random, isBroken, hasPalettes));
 
   if (random.chance(0.25)) {
     return `${indent}${name} { ${declarations.map(declaration => `${declaration};`).join(" ")}${declarations.length > 0 ? " " : ""}}${random.chance(0.2) ? " // note" : ""}`;
@@ -299,10 +375,11 @@ function randomRule(random: IRandom, indent: string, ending: string, isBroken: b
  * @param indent - What its lines are indented by
  * @param ending - What ends a line in the sheet
  * @param isBroken - Whether what stands in it may be broken, and its closing brace missing
+ * @param hasPalettes - Whether its colors may be those of the palettes of the sheet
  * @param depth - How many groups stand around it
  * @returns The group, with no line end after it
  */
-function randomGroup(random: IRandom, indent: string, ending: string, isBroken: boolean, depth: number): string {
+function randomGroup(random: IRandom, indent: string, ending: string, isBroken: boolean, hasPalettes: boolean, depth: number): string {
   const shared = Array.from({ length: random.below(3) }, () => random.pick([
     `origin: ${random.pick(["200", "200.5", "10", "-30"])} ${random.pick(["140", "0.1", "20"])}`,
     "shadow: 1",
@@ -310,14 +387,14 @@ function randomGroup(random: IRandom, indent: string, ending: string, isBroken: 
     "alignment: center",
     "font: 2",
     "text-size: 240 12",
-    "color: $gold",
+    hasPalettes ? `color: ${random.pick(FOLLOWED)}` : "color: $gold",
     "outline: 1",
     "scope: player",
     ...random.chance(0.1) ? ["id: \"g1\""] : [],
   ]));
   const note = random.chance(0.2) ? [`${indent}  // in ${depth}`] : [];
   const members = Array.from({ length: random.below(4) }, () =>
-    depth < 2 && random.chance(0.25) ? randomGroup(random, `${indent}  `, ending, isBroken, depth + 1) : randomRule(random, `${indent}  `, ending, isBroken));
+    depth < 2 && random.chance(0.25) ? randomGroup(random, `${indent}  `, ending, isBroken, hasPalettes, depth + 1) : randomRule(random, `${indent}  `, ending, isBroken, hasPalettes));
   const name = random.chance(0.6) ? ` ${random.pick(["panel", "menu", "\"my group\""])}` : "";
 
   if (depth === 0 && random.chance(0.1)) {
@@ -337,11 +414,16 @@ function randomGroup(random: IRandom, indent: string, ending: string, isBroken: 
  *
  * @param random - The source of numbers
  * @param isBroken - Whether the sheet may hold lines that cannot be read and blocks that are not closed
+ * @param hasPalettes - Whether it has palettes, whose colors its rules and groups follow
  * @returns The text of the sheet
  */
-export function randomSheet(random: IRandom, isBroken: boolean = false): string {
+export function randomSheet(random: IRandom, isBroken: boolean = false, hasPalettes: boolean = false): string {
   const ending = random.pick(["\n", "\n", "\n", "\r\n"]);
   const blocks = [`$pad: 8;${ending}$gold: #F2C14E; // gold`];
+
+  if (hasPalettes) {
+    blocks.push("$pad_color: #123;", randomPalette(random, ending, "Shop", ["amber", "ink", "dim"]), randomPalette(random, ending, "\"Los Santos\"", ["ink", "sky", "Dim"]), `$deep: $${random.pick(["Shop.ink", "amber"])};`);
+  }
 
   if (random.chance(0.3)) {
     blocks.unshift("@name \"Menu\";");
@@ -352,7 +434,7 @@ export function randomSheet(random: IRandom, isBroken: boolean = false): string 
       blocks.push(`$more${count}: ${count}; // more ${count}`);
     }
 
-    blocks.push(random.chance(0.35) ? randomGroup(random, "", ending, isBroken, 0) : randomRule(random, "", ending, isBroken));
+    blocks.push(random.chance(0.35) ? randomGroup(random, "", ending, isBroken, hasPalettes, 0) : randomRule(random, "", ending, isBroken, hasPalettes));
   }
 
   return `${blocks.join(`${ending}${ending}`)}${random.chance(0.9) ? ending : ""}`;

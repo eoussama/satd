@@ -151,7 +151,7 @@ describe("arrangeSheet", () => {
     let count = 0;
 
     for (let round = 0; round < 800; round++) {
-      const source = randomSheet(random);
+      const source = randomSheet(random, false, random.chance(0.4));
       const { document } = parseSheet(source);
       const target = rearrange(random, document);
       const arranged = arrange(source, target);
@@ -160,6 +160,7 @@ describe("arrangeSheet", () => {
       expect(arranged, context).not.toBeNull();
       expect(toLine(parseSheet(arranged?.source ?? "").document), context).toBe(toLine(target));
       expect(parseSheet(arranged?.source ?? "").document.groups.map(group => group.id), context).toEqual(target.groups.map(group => group.id));
+      expect(parseSheet(arranged?.source ?? "").document.palettes, context).toEqual(document.palettes);
       expect(applySheetChanges(source, arranged?.changes ?? []), context).toBe(arranged?.source);
 
       // Where nothing is gone, no comment is either.

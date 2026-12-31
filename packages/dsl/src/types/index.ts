@@ -2,6 +2,7 @@ export * from "./arithmetic.type.ts";
 export * from "./arrange.type.ts";
 export * from "./edit.type.ts";
 export * from "./outline.type.ts";
+export * from "./palette.type.ts";
 export * from "./problem.type.ts";
 export * from "./property.type.ts";
 export * from "./range.type.ts";

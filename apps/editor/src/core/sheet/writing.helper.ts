@@ -25,7 +25,6 @@ import {
   insertSheetRule,
   isBlank,
   parseSheet,
-  printSheet,
   removeSheetDeclaration,
   removeSheetRule,
   toDerivedId,
@@ -33,7 +32,7 @@ import {
   writeSheetCopies,
 } from "@satd/dsl";
 import { EMemberKind, toMembers } from "@satd/model";
-import { isSaid, toDocument } from "./document.helper.ts";
+import { isSaid, printDocument, toDocument } from "./document.helper.ts";
 import { createFragment } from "./fragment.helper.ts";
 import { isSameNesting, pairGroups } from "./groups.helper.ts";
 import { readIndentUnit } from "./indent.helper.ts";
@@ -340,8 +339,9 @@ function toOutline(reading: ISheetReading): ISheetOutline {
     rules: reading.rules.map(rule => ({ ...rule, offset: origin, declarations: [] })),
     // What a group declares is taken out with it when it is taken apart, and what it says of a prefab is replaced: that takes no more than what stands where.
     groups: reading.groups.map(group => ({ ...group, origin, declarations: group.declarations.map(line => ({ ...line, name: line, values: [] })), rules: [] })),
-    // A named value and the name of the document go above what is grouped around them, and that takes no more than where they stand either.
+    // A named value, a palette and the name of the document go above what is grouped around them, and that takes no more than where they stand either.
     definitions: reading.statements.map(range => ({ ...range, name: "", value: null, holds: null })),
+    palettes: [],
     name: null,
   };
 }
@@ -850,7 +850,7 @@ export function* writeSteps(reading: ISheetReading, before: IDocument, after: ID
     return { ...written, typed: known, reprinted: false };
   }
 
-  const printed = printSheet(after);
+  const printed = printDocument(after);
 
   return { reading: readSheet(printed), changes: [{ start: 0, end: source.length, text: printed }], typed: known, detached: [], reprinted: true };
 }
