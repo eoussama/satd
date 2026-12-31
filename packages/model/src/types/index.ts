@@ -8,6 +8,7 @@ export * from "./member.type.ts";
 export * from "./palette.type.ts";
 export * from "./parse-problem.type.ts";
 export * from "./picked.type.ts";
+export * from "./piece.type.ts";
 export * from "./place.type.ts";
 export * from "./preview.type.ts";
 export * from "./sprite-text.type.ts";

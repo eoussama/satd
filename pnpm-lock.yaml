@@ -487,6 +487,22 @@ importers:
         specifier: workspace:*
         version: link:../model
 
+  packages/piece:
+    dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@satd/model':
+        specifier: workspace:*
+        version: link:../model
+    devDependencies:
+      '@satd/layout':
+        specifier: workspace:*
+        version: link:../layout
+      '@satd/raster':
+        specifier: workspace:*
+        version: link:../raster
+
   packages/prefab:
     dependencies:
       '@eoussama/core':

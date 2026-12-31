@@ -1,0 +1,24 @@
+{
+  "name": "@satd/piece",
+  "type": "module",
+  "version": "0.3.0",
+  "private": true,
+  "description": "What comes ready-made, such as a button with round corners or a progress bar: which TextDraws make it at any place, in any size and with any settings",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eoussama/core": "^0.1.2",
+    "@satd/model": "workspace:*"
+  },
+  "devDependencies": {
+    "@satd/layout": "workspace:*",
+    "@satd/raster": "workspace:*"
+  }
+}
