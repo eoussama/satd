@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IPalette } from "@satd/model";
+import type { IDocument, INamedColor, IPalette } from "@satd/model";
 
 import type { TPaletteStanding } from "../enums/palette-standing.enum.ts";
 
@@ -120,4 +120,35 @@ export interface IListedPalette {
    * Whether the project has it
    */
   readonly isUsed: boolean;
+}
+
+/**
+ * @description
+ * What the field of a color has to do with palettes, where the color can follow one of them
+ */
+export interface IColorFollowing {
+
+  /**
+   * @description
+   * What the color follows. It is null for one that is free, and where the field is of several that do not all follow the same.
+   */
+  readonly named: TNullable<INamedColor>;
+
+  /**
+   * @description
+   * Have the color follow one of a palette, or let go of the one it follows and keep the color, as one step
+   *
+   * @param named - What it is to follow, or null for nothing
+   * @param label - What the step is called, which is as any change of the color unless given
+   */
+  readonly follow: (named: TNullable<INamedColor>, label?: string) => void;
+
+  /**
+   * @description
+   * Have the color follow one that is only being made, in the very step that makes it
+   *
+   * @param named - What it is to follow
+   * @param make - Makes the color in its palette. It is handed what the step does to the document besides, where the color is in there.
+   */
+  readonly followNew: (named: INamedColor, make: (update?: IPaletteStep["update"]) => void) => void;
 }

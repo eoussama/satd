@@ -3,6 +3,7 @@ import type { TColor } from "@satd/model";
 
 import type { TAsk } from "../../enums/ask.enum.ts";
 import type { TShared } from "../../properties/mixed.helper.ts";
+import type { IColorFollowing } from "../palette.type.ts";
 import type { IColorGoal } from "../sample.type.ts";
 
 
@@ -24,6 +25,12 @@ export interface IColorFieldProps {
    * The color the field shows, or the mark that the things it edits do not share one
    */
   value: TShared<TColor>;
+
+  /**
+   * @description
+   * What the color has to do with palettes. The field knows nothing of them unless it is given, as for a color no player sees.
+   */
+  following?: IColorFollowing | undefined;
 
   /**
    * @description

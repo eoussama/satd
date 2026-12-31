@@ -4,7 +4,7 @@ import type { TProperty } from "../enums/property.enum.ts";
 import type { TTextDrawEdit } from "../properties/edit.helper.ts";
 import type { TFrameKey } from "../types/frame-field.type.ts";
 import type { IMenuChoice, IMenuColor, IMenuNumbers, IMenuOption, IMenuSwitch, IMenuText, TMenuControl } from "../types/menu.type.ts";
-import type { IField, INumberField, TColorField, TToggleField } from "../types/property.type.ts";
+import type { IColorField, IField, INumberField, TToggleField } from "../types/property.type.ts";
 
 import { invariant } from "@eoussama/core";
 import { VEHICLE_COLORS } from "@satd/catalog";
@@ -170,7 +170,7 @@ function toNumbers(property: TProperty, id: string, init: TPropertyInit & Pick<I
  * @param words - What else people call it
  * @returns The control
  */
-function toColor(property: TProperty, field: TColorField, words: string): IMenuColor {
+function toColor(property: TProperty, field: IColorField, words: string): IMenuColor {
   return {
     ...toBase(property, property, { title: field.title, words }),
     kind: EMenuControl.COLOR,
