@@ -1,4 +1,5 @@
-import type { IDocument, IPalette } from "@satd/model";
+import type { TNullable } from "@eoussama/core";
+import type { IDocument, INamedColor, IPalette } from "@satd/model";
 
 import { bringPalettes, readUsedPalettes, settleColors } from "@satd/model";
 import { usePaletteStore } from "../../state/palette.state.ts";
@@ -62,9 +63,10 @@ export function settlePalettes(before: IDocument, after: IDocument, given: Reado
  * @param before - The document before
  * @param after - The document after
  * @param made - What the change made of the document, before anything of it was brought together
+ * @param beside - What follows one beside the document, as the hover color of the project does. Nothing does unless given.
  * @returns The document after without them, which is the very one it was where there are none
  */
-export function dropSpentPalettes(before: IDocument, after: IDocument, made: IDocument = after): IDocument {
+export function dropSpentPalettes(before: IDocument, after: IDocument, made: IDocument = after, beside: TNullable<INamedColor> = null): IDocument {
   if (before === after || after.palettes.length === 0 || written.has(made)) {
     return after;
   }
@@ -74,7 +76,7 @@ export function dropSpentPalettes(before: IDocument, after: IDocument, made: IDo
   // One that came with something that follows a color it does not have here has nothing to stay for either.
   const isNew = after.palettes.some(({ id }) => !had.has(id));
   const now = was.size === 0 && !isNew ? was : readUsedPalettes(after);
-  const palettes = after.palettes.filter(({ id }) => now.has(id) || !known.has(id) || (had.has(id) && !was.has(id)));
+  const palettes = after.palettes.filter(({ id }) => now.has(id) || id === beside?.palette || !known.has(id) || (had.has(id) && !was.has(id)));
 
   return palettes.length === after.palettes.length ? after : { ...after, palettes };
 }
@@ -85,11 +87,11 @@ export function dropSpentPalettes(before: IDocument, after: IDocument, made: IDo
  *
  * @param before - The document before
  * @param after - The document after
- * @param given - The palettes that came with what is new in it. None did unless given.
+ * @param beside - What follows a palette beside the document, as the hover color of the project does. Nothing does unless given.
  * @returns The document after with that, which is the very one it was where there is nothing to bring together
  */
-export function settleAside(before: IDocument, after: IDocument, given: ReadonlyArray<IPalette> = []): IDocument {
-  const next = dropSpentPalettes(before, settlePalettes(before, after, given), after);
+export function settleAside(before: IDocument, after: IDocument, beside: TNullable<INamedColor> = null): IDocument {
+  const next = dropSpentPalettes(before, settlePalettes(before, after), after, beside);
 
   carryLostColors(before, next);
 
