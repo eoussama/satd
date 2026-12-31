@@ -533,21 +533,30 @@ test.describe("the halves of the side panel", () => {
     await page.mouse.wheel(0, 90);
     await layer(page, "t55").hover();
     await page.mouse.wheel(0, 200);
-    await expect.poll(async () => Math.min(...await tops())).toBeGreaterThan(50);
 
-    const before = await tops();
+    // Some browsers go on scrolling for a moment after the wheel is still.
+    let before = await tops();
 
-    for (const name of ["properties", "layers"] as const) {
-      await toggle(page, name).click();
-      await toggle(page, name).click();
-      expect(await tops()).toEqual(before);
-    }
+    await expect.poll(async () => {
+      const last = before;
+
+      before = await tops();
+
+      return Math.min(...before) > 50 && before.every((top, index) => top === last[index]);
+    }).toBe(true);
 
     const button = page.getByRole("button", { name: "Toggle side panel" });
 
     await button.click();
     await button.click();
     expect(await tops()).toEqual(before);
+
+    // With the layers collapsed there is room for more of the properties, or for all of them, and less of them to scroll.
+    for (const [index, name] of (["properties", "layers"] as const).entries()) {
+      await toggle(page, name).click();
+      await toggle(page, name).click();
+      expect((await tops())[index]).toBe(before[index]);
+    }
   });
 
   test("still say what is selected and how many layers and issues there are, collapsed", async ({ page }) => {
