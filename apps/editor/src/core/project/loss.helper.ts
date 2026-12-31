@@ -12,6 +12,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { followGame } from "../game/game.helper.ts";
 import { toPrefabProject } from "../prefab/library.helper.ts";
@@ -42,6 +43,12 @@ let closings = 0;
  * How many of those everything was found to be there after, or was kept again
  */
 let settled = 0;
+
+/**
+ * @description
+ * What was said of what the browser cleared while something of it is to be tried again, or null while nothing is
+ */
+let said: TNullable<string> = null;
 
 /**
  * @description
@@ -100,7 +107,7 @@ async function keepAgain(id: string, prefab: IKnownPrefab | undefined, begun: nu
  * A project another window has is that window's to keep again, and is not told of here: neither one it edits,
  * nor one this window shows without editing it, which is looked for as this window goes on with it.
  * A browser clears what it keeps bit by bit. So what is missing after it closed the database was cleared, though there is something there again by then,
- * and a prefab it did not take is tried again the next time.
+ * and what it did not take is tried again the next time.
  * What is deleted while this goes on is no longer listed, and is not kept again.
  *
  * @returns A promise that settles once the browser keeps what this window has
@@ -169,8 +176,8 @@ async function look(): Promise<void> {
       kept.push(findAnyWork(id)?.document.history.present.state.name ?? prefabs.get(id)?.document.name ?? "");
     }
 
-    // One that is open is tried again as any is that the browser does not take. The store of the prefabs forgets the others with the list.
-    if (isKept || findAnyWork(id) === null) {
+    // One that is open is tried again as any is that the browser does not take, once that was said. Any other stays listed, to be found missing the next time.
+    if (isKept || findWork(id)?.project.status !== ESaveStatus.FAILED) {
       left.delete(id);
       missed += isKept ? 0 : 1;
     }
@@ -193,13 +200,18 @@ async function look(): Promise<void> {
   useNoticeStore.getState().keep();
   await followGame();
 
-  const said = [
+  const text = [
     "The storage of this browser was cleared while SATD was open.",
     ...(kept.length === 0 ? [] : [`${joinNames(kept)} ${kept.length === 1 ? "is kept again, as it is" : "are kept again, as they are"} in this window.`]),
     ...(lost.length === 0 ? [] : [`This is gone: ${lost.join("; ")}.`]),
-  ];
+  ].join(" ");
 
-  notify(said.join(" "), { tone: EToastTone.ERROR });
+  // While something is tried again as the user comes back, the same is not said each time.
+  if (text !== said) {
+    notify(text, { tone: EToastTone.ERROR });
+  }
+
+  said = missed === 0 ? null : text;
 }
 
 /**
