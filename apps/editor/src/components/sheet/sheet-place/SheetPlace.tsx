@@ -1,4 +1,4 @@
-import type { FocusEvent, JSX, KeyboardEvent } from "react";
+import type { FocusEvent, JSX, KeyboardEvent, SyntheticEvent } from "react";
 
 import type { ISheetPlaceProps } from "../../../core/types/props/sheet-place.props.type.ts";
 
@@ -11,7 +11,7 @@ import { useSheetStore } from "../../../state/sheet.state.ts";
 /**
  * @description
  * What has the keys for the text of the document while its field is on its way: a plain field, in which no letter is lost, or runs a command
- * as it would over the canvas. The text goes on with what was typed in it, once it is there.
+ * as it would over the canvas. The text goes on with what was typed in it, where the caret is, once it is there.
  *
  * @param props - The sheet place props
  * @returns The rendered field
@@ -37,6 +37,20 @@ function SheetPlace(props: ISheetPlaceProps): JSX.Element {
 
   /**
    * @description
+   * Note what the field holds, and where the caret is in it, unless it was given up: the browser can tell of the caret right after that
+   *
+   * @param event - What was done in the field
+   */
+  const tell = (event: SyntheticEvent<HTMLTextAreaElement>): void => {
+    const { selectionEnd, value } = event.currentTarget;
+
+    if (useSheetStore.getState().asked !== null) {
+      useSheetStore.getState().ask(value, value.length - selectionEnd);
+    }
+  };
+
+  /**
+   * @description
    * Leave the field with Escape, as any field of the editor
    *
    * @param event - The key press
@@ -57,7 +71,8 @@ function SheetPlace(props: ISheetPlaceProps): JSX.Element {
       autoComplete="off"
       value={typed}
       className="min-h-0 flex-1 resize-none bg-transparent px-3 py-2 font-mono text-xs text-foreground outline-none"
-      onChange={event => useSheetStore.getState().ask(event.target.value)}
+      onChange={tell}
+      onSelect={tell}
       onBlur={onBlur}
       onKeyDown={onKeyDown}
     />

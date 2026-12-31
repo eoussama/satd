@@ -379,15 +379,18 @@ test.describe("the parts of the editor that show only once they are opened", () 
     });
     await openEditor(page);
     await page.keyboard.press("ControlOrMeta+j");
-    await page.keyboard.type("tbsm {", { delay: 0 });
-    await expect(page.getByRole("textbox", { name: TEXT_FIELD })).toHaveValue("tbsm {");
+    await page.keyboard.type("tbsm {}", { delay: 0 });
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("textbox", { name: TEXT_FIELD })).toHaveValue("tbsm {}");
     await expect(page.locator("[data-slot=tool-status]")).toHaveCount(0);
 
     arrive();
-    await expect(codeField(page, TEXT_FIELD)).toContainText("tbsm {");
+    await expect(codeField(page, TEXT_FIELD)).toContainText("tbsm {}");
     await expect(codeField(page, TEXT_FIELD)).toBeFocused();
+    // It goes on where the caret is, which is between the braces.
     await page.keyboard.type(" text: \"Hi\"");
     await expect.poll(async () => (await readTextDraws(page)).map(({ name, text }) => [name, text])).toEqual([["tbsm", "Hi"]]);
+    await expect(codeField(page, TEXT_FIELD)).toContainText("tbsm { text: \"Hi\"");
   });
 
   test("have the text of the document in its panel once the network is back, and say only there that it was missing", async ({ page }) => {

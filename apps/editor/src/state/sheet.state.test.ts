@@ -45,11 +45,15 @@ describe("the store of the text", () => {
 
     useSheetStore.getState().ask("box");
 
-    expect(useSheetStore.getState().asked).toBe("box");
+    expect(useSheetStore.getState()).toMatchObject({ asked: "box", behind: 0 });
+
+    useSheetStore.getState().ask("box {}", 1);
+
+    expect(useSheetStore.getState()).toMatchObject({ asked: "box {}", behind: 1 });
 
     useSheetStore.getState().answer();
 
-    expect(useSheetStore.getState().asked).toBeNull();
+    expect(useSheetStore.getState()).toMatchObject({ asked: null, behind: 0 });
   });
 
   it("should keep where the caret was, for as long as the project is open", () => {

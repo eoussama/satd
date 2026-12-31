@@ -532,6 +532,13 @@ describe("the field of the text of the document", () => {
       expect(useSheetStore.getState().asked).toBeNull();
     });
 
+    it("should go on with what was typed for the field before it was there, where the caret was in that", () => {
+      reopen(() => useSheetStore.getState().ask("last {}", 1));
+
+      expect(shown()).toBe(`${SOURCE}last {}`);
+      expect(view().state.selection.main.head).toBe(SOURCE.length + 6);
+    });
+
     it("should have the caret where it was, in what became of the text since", () => {
       const at = SOURCE.indexOf("color: $gold");
 

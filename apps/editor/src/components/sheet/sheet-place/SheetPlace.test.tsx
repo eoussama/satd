@@ -26,6 +26,24 @@ describe("what has the keys for the text while it is on its way", () => {
     expect(useSheetStore.getState().asked).toBe("box {");
   });
 
+  it("should hand on where the caret is in it", () => {
+    useSheetStore.getState().ask("box {}");
+    render(<SheetPlace typed="box {}" />);
+
+    const field = screen.getByRole<HTMLTextAreaElement>("textbox");
+
+    field.setSelectionRange(5, 5);
+    fireEvent.select(field);
+
+    expect(useSheetStore.getState()).toMatchObject({ asked: "box {}", behind: 1 });
+
+    act(() => useSheetStore.getState().answer());
+    field.setSelectionRange(1, 1);
+    fireEvent.select(field);
+
+    expect(useSheetStore.getState().asked).toBeNull();
+  });
+
   it("should give the keys to the canvas on Escape, and have the text take none as it arrives", () => {
     document.body.append(Object.assign(document.createElement("div"), { tabIndex: 0 }));
     document.body.lastElementChild!.setAttribute("data-slot", "canvas");
