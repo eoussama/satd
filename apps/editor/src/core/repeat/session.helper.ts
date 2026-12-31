@@ -240,12 +240,17 @@ export function openGrid(): void {
 
   /**
    * @description
-   * Settle the grid as something other than the canvas takes the keys, such as a dialog or the command menu
+   * Settle the grid as something other than the canvas takes the keys, such as a dialog or the command menu.
+   * What stands at the ends of the popover for the Tab key hands the focus on by itself, and back into the popover where that is gone already: it hears of it no more.
    *
    * @param event - The focus going there
    */
   const onFocusIn = (event: FocusEvent): void => {
     if (!isInPopover(event.target) && !isInButton(event.target) && !isInCanvas(event.target)) {
+      if (event.target instanceof Element && event.target.matches(POPOVER_ENDS)) {
+        event.stopImmediatePropagation();
+      }
+
       settleGrid();
     }
   };
