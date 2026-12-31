@@ -10,7 +10,9 @@ import PaletteLine from "./PaletteLine.tsx";
 
 
 
+const onChange = vi.fn<() => void>();
 const onLetGo = vi.fn<(name: string) => void>();
+const onNamed = vi.fn<(isLeft: boolean) => void>();
 
 /**
  * @description
@@ -20,7 +22,7 @@ const onLetGo = vi.fn<(name: string) => void>();
  * @returns The line
  */
 function line(change: Partial<IPaletteLineProps> = {}): HTMLElement {
-  render(<TooltipProvider><PaletteLine color={0xF2C14EFF} named={follow("gold")} palettes={listPalettes({ palettes: [SHOP] }, [])} onLetGo={onLetGo} {...change} /></TooltipProvider>);
+  render(<TooltipProvider><PaletteLine color={0xF2C14EFF} named={follow("gold")} palettes={listPalettes({ palettes: [SHOP] }, [])} fresh={null} onNamed={onNamed} onChange={onChange} onLetGo={onLetGo} {...change} /></TooltipProvider>);
 
   return document.querySelector<HTMLElement>("[data-slot=palette-line]")!;
 }
@@ -35,11 +37,28 @@ describe("the line that says what a color follows", () => {
     expect(line({ named: follow("ink", 224), color: 0x10141FE0 }).ownerDocument.querySelectorAll("[data-slot=palette-line]")[1]?.textContent).toBe("ink 88% Los Santos");
   });
 
-  it("should let go of it, and say so before it does", () => {
+  it("should have it changed or let go of, and say which before it does", () => {
     line();
+    fireEvent.click(screen.getByRole("button", { name: "Change gold wherever it is used" }));
     fireEvent.click(screen.getByRole("button", { name: "Let go of gold, and keep the color" }));
 
+    expect(onChange).toHaveBeenCalledOnce();
     expect(onLetGo).toHaveBeenCalledExactlyOnceWith("gold");
+  });
+
+  it("should ask for the name of the one that was only just made, with all of it selected, and for no other", () => {
+    line({ fresh: { palette: "shop", color: "ink", mergeKey: "add" } });
+    expect(screen.queryByRole("textbox")).toBeNull();
+
+    line({ fresh: { palette: "shop", color: "gold", mergeKey: "add" } });
+
+    const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Name of the color" });
+
+    expect(document.activeElement).toBe(field);
+    expect([field.value, field.selectionStart, field.selectionEnd]).toEqual(["gold", 0, 4]);
+
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(onNamed).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it("should be there for a color that is free, without a button, and for colors that differ", () => {
