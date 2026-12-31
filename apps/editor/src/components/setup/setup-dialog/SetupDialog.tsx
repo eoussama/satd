@@ -1,0 +1,45 @@
+import type { JSX } from "react";
+
+import { useEffect } from "react";
+import { SETUP_PART } from "../../../core/consts/part.const.ts";
+import { isCovered } from "../../../core/dialog/dialog.helper.ts";
+import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
+import { EDialog } from "../../../core/enums/dialog.enum.ts";
+import { endSetup, watchSetup } from "../../../core/setup/setup.helper.ts";
+import { findCanvas } from "../../../core/utils/focus.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
+import { Dialog, DialogContent } from "../../ui/dialog.tsx";
+
+
+
+/**
+ * @description
+ * The dialog that asks how the editor is to start. What lies over the editor is half as strong as behind any other dialog:
+ * what is chosen is in force at once, and the editor behind it is where that is seen. Escape closes it, and a click outside does not:
+ * it comes by itself only once, and is not to be lost by a slip. It has no button at its corner, since the one that skips it says so in a word.
+ * The canvas has the focus after it: on a first use nothing had it before.
+ *
+ * @returns The rendered dialog, or nothing while it is closed
+ */
+function SetupDialog(): JSX.Element {
+  const open = useDialogStore(state => state.dialog === EDialog.SETUP);
+
+  useEffect(() => watchSetup(), []);
+
+  return (
+    <Dialog open={open} disablePointerDismissal onOpenChange={next => !next && endSetup()}>
+      <DialogContent
+        initialFocus={findFirstFocus}
+        finalFocus={() => isCovered(useDialogStore.getState()) ? false : findCanvas()}
+        showCloseButton={false}
+        overlayClassName="bg-veil/[50%]"
+        className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-[35rem]"
+      >
+        <LoadedPart part={SETUP_PART} what="The setup" props={{}} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default SetupDialog;
