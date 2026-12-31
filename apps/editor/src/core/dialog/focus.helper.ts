@@ -1,3 +1,5 @@
+import type { TNullable } from "@eoussama/core";
+
 import type { TPopupFocus, TPopupWay } from "../types/focus.type.ts";
 
 
@@ -36,13 +38,13 @@ export function findAskedFocus(asked: TPopupFocus | undefined, way: TPopupWay): 
  * @description
  * Check if nothing but what closes has the focus: it is in there still, or nowhere
  *
- * @param popup - What closes
+ * @param popup - What closes, or null once it is gone
  * @returns True if it is free to be given on, false once something else took it
  */
-export function isFocusFree(popup: Element): boolean {
+export function isFocusFree(popup: TNullable<Element>): boolean {
   const focused = document.activeElement;
 
-  return focused === null || focused === document.body || popup.contains(focused);
+  return focused === null || focused === document.body || popup?.contains(focused) === true;
 }
 
 /**
