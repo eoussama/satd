@@ -214,6 +214,53 @@ describe("the prefabs of the browser", () => {
     expect(listNewer(useDocumentStore.getState().history.present.state).map(({ id }) => id)).toEqual(["p1"]);
   });
 
+  it("should be followed by copies that are as they were, in whatever version those came", async () => {
+    putButton();
+    useDocumentStore.getState().change("Bring", document => ({ ...document, groups: document.groups.map(group => group.copy === undefined ? group : { ...group, copy: { ...group.copy, version: 700 } }) }));
+
+    expect(listNewer(useDocumentStore.getState().history.present.state)).toEqual([]);
+
+    await keep(revisePrefab(BUTTON, "label", { text: "Press" }));
+    await vi.waitFor(() => expect(labels("one")).toEqual(["Press"]));
+  });
+
+  it("should be no step of a project where they are in another version and nothing else", async () => {
+    putButton();
+
+    const { history } = useDocumentStore.getState();
+
+    await keep({ ...BUTTON, version: 3000, shaped: 3000 });
+    await vi.waitFor(() => expect(readPrefabs().get("p1")?.version).toBe(3000));
+    await new Promise(resolve => setTimeout(resolve, 5));
+
+    expect(useDocumentStore.getState().history).toBe(history);
+    expect(listNewer(history.present.state)).toEqual([]);
+
+    // The copy is as the one before, and goes along with the next.
+    await keep(revisePrefab({ ...BUTTON, version: 3000 }, "label", { text: "Press" }));
+    await vi.waitFor(() => expect(labels("one")).toEqual(["Press"]));
+  });
+
+  it("should not have a copy say that it is behind once they were changed and changed back", async () => {
+    putButton();
+    showProject("p1", toPrefabProject(BUTTON));
+    await goToTab("one");
+    await goToTab("p1");
+    await say("Press");
+    await vi.waitFor(() => expect(labels("one")).toEqual(["Press"]));
+    await goToTab("one");
+    useDocumentStore.getState().undo();
+
+    expect(listNewer(useDocumentStore.getState().history.present.state)).toHaveLength(1);
+
+    await goToTab("p1");
+    await say("Button");
+    await vi.waitFor(() => expect(readPrefabs().get("p1")?.document.textdraws.some(({ text }) => text === "Press")).toBe(false));
+    await goToTab("one");
+
+    expect(listNewer(useDocumentStore.getState().history.present.state)).toEqual([]);
+  });
+
   it("should be another version only where a copy has something to follow", async () => {
     showProject("p1", toPrefabProject(BUTTON));
     useDocumentStore.getState().change("Rename", document => ({ ...document, name: "Push button" }));

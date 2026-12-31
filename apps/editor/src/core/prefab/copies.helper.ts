@@ -13,7 +13,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getSelectedUnits } from "../group/unit.helper.ts";
 import { switchProject } from "../project/manage.helper.ts";
-import { findPrefab, startTraces, updateHere } from "./follow.helper.ts";
+import { findPrefab, readUnlike, startTraces, updateHere } from "./follow.helper.ts";
 import { followIn } from "./naming.helper.ts";
 import { isPlaceable } from "./own.helper.ts";
 import { createScaler } from "./scale.helper.ts";
@@ -41,7 +41,8 @@ const UNIQUE_LABEL = "Make unique";
  * @returns The copies, each once. One of a prefab that this browser does not have is a plain group, and none of them.
  */
 export function readCopies(state: Pick<IDocumentState, "history" | "selectedGroups" | "selection"> = useDocumentStore.getState()): ReadonlyArray<IMeantCopy> {
-  const { groups, textdraws } = state.history.present.state;
+  const { state: document } = state.history.present;
+  const { groups, textdraws } = document;
   const found = new Map<string, IMeantCopy>();
 
   if (!groups.some(({ copy }) => copy !== undefined)) {
@@ -61,7 +62,7 @@ export function readCopies(state: Pick<IDocumentState, "history" | "selectedGrou
     const { parts = new Set<string>() } = found.get(id) ?? {};
 
     if (copy !== undefined && prefab !== null && (isWhole || member?.part !== undefined)) {
-      found.set(id, { id, name, copy, prefab, parts: isWhole || parts === null ? null : new Set([...parts, ...listPartsIn(state.history.present.state, unit.id, member?.part)]) });
+      found.set(id, { id, name, copy, prefab, isUnlike: readUnlike(document, prefab).has(id), parts: isWhole || parts === null ? null : new Set([...parts, ...listPartsIn(document, unit.id, member?.part)]) });
     }
   }
 
@@ -137,12 +138,34 @@ export function listMeantChanges(document: IDocument, meant: IMeantCopy): Readon
 
 /**
  * @description
+ * Check if the prefab of a copy was changed since: it is in a later version, and bringing the copy to that would change something
+ *
+ * @param meant - The copy
+ * @returns True if it was, false otherwise
+ */
+export function isLate(meant: IMeantCopy): boolean {
+  return meant.isUnlike && isBehind(meant.copy, meant.prefab);
+}
+
+/**
+ * @description
+ * Check if a copy has something of a later version of its prefab than this browser has
+ *
+ * @param meant - The copy
+ * @returns True if it has, false otherwise
+ */
+export function isEarly(meant: IMeantCopy): boolean {
+  return meant.isUnlike && isAhead(meant.copy, meant.prefab);
+}
+
+/**
+ * @description
  * Tell which of the copies that are meant are behind their prefab
  *
  * @returns The copies. None is in a prefab that is edited and that theirs holds by now, which it could not follow.
  */
 export function listMeantBehind(): ReadonlyArray<IMeantCopy> {
-  return readCopies().filter(({ copy, prefab }) => isBehind(copy, prefab) && isPlaceable(prefab.id));
+  return readCopies().filter(meant => isLate(meant) && isPlaceable(meant.prefab.id));
 }
 
 /**
@@ -201,13 +224,11 @@ function isKeptByLock(document: IDocument, group: string, change: TCopyChanged):
  * @returns The reason, or null when what was changed on it can be put back
  */
 export function explainKept(meant: IMeantCopy): TNullable<string> {
-  const { copy, prefab } = meant;
-
-  if (prefab.document.textdraws.length === 0) {
+  if (meant.prefab.document.textdraws.length === 0) {
     return "There is nothing in the prefab";
   }
 
-  return isBehind(copy, prefab) ? "It is brought up to date first" : isAhead(copy, prefab) ? "The prefab here is older than this copy" : null;
+  return isLate(meant) ? "It is brought up to date first" : isEarly(meant) ? "The prefab here is older than this copy" : null;
 }
 
 /**
