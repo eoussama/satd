@@ -34,6 +34,7 @@ import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
 import { closeTab } from "../tabs/closing.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
+import { pinTab } from "../tabs/pin.helper.ts";
 import { releaseProject } from "../window/hold.helper.ts";
 import { hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { duplicateProject, removeProject, switchProject } from "./manage.helper.ts";
@@ -366,6 +367,18 @@ describe("what is done with the projects", () => {
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(3);
       expect(kept("one")?.count).toBe(3);
       expect(useProjectStore.getState().projects.map(project => project.id).toSorted()).toEqual(["one", "two"]);
+    });
+
+    it("should bring the project back pinned where it was, among the others that are", async () => {
+      await seedBoth();
+      pinTab("one", true);
+      pinTab("two", true);
+
+      await removeProject();
+      toasts[0]?.actionProps?.onClick();
+      await vi.waitFor(() => expect(shown()).toBe("Speedometer"));
+
+      expect(useTabsStore.getState().tabs.map(({ id, isPinned }) => [id, isPinned])).toEqual([["one", true], ["two", true]]);
     });
 
     it("should take the picture the project was laid over out of the browser with it, and bring it back with it", async () => {
