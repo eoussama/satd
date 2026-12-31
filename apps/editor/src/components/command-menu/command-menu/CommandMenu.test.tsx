@@ -89,6 +89,33 @@ describe("the command menu", () => {
       expect(useDialogStore.getState().menu).toBe(true);
     });
 
+    it("should go on where the caret is in what was typed", async () => {
+      const waiting = openEarly();
+
+      fireEvent.change(waiting, { target: { value: "newbox" } });
+      waiting.setSelectionRange(3, 3);
+
+      const field = await screen.findByRole<HTMLInputElement>("combobox", { name: "Command menu" }, { timeout: 15_000 });
+
+      expect(document.activeElement).toBe(field);
+      expect([field.selectionStart, field.selectionEnd]).toEqual([3, 3]);
+    });
+
+    it("should close with Escape at once, and with the second one after Enter, since the first is for what that did", async () => {
+      const waiting = openEarly();
+
+      fireEvent.change(waiting, { target: { value: "new b" } });
+      fireEvent.keyDown(waiting, { key: "Enter" });
+      fireEvent.keyDown(waiting, { key: "Escape" });
+      expect(useDialogStore.getState().menu).toBe(true);
+      fireEvent.pointerDown(waiting);
+      expect(waiting.readOnly).toBe(false);
+      fireEvent.keyDown(waiting, { key: "Escape" });
+      expect(useDialogStore.getState().menu).toBe(false);
+      await act(async () => {});
+      expect(useToolStore.getState().tool).toBeNull();
+    });
+
     it("should leave the keys of shortcuts and those that only compose a character alone", () => {
       const waiting = openEarly();
 
