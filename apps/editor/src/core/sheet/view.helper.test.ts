@@ -1,6 +1,7 @@
 import type { ISheetPickedColor, ISheetProblemLine, ISheetView } from "../types/sheet.type.ts";
 
 import { foldable, foldCode, foldedRanges } from "@codemirror/language";
+import { EditorSelection } from "@codemirror/state";
 import { EditorView, runScopeHandlers } from "@codemirror/view";
 import { createDocument, createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -195,6 +196,29 @@ describe("the field of the text of the document", () => {
 
     expect(shown()).toContain("outline: 2;");
     expect(view().state.selection.main.head).toBeLessThan(shown().indexOf("title"));
+  });
+
+  it("should leave the caret where somebody types between two TextDraws that both have a line more, as with a prefab that has two copies", () => {
+    useDocumentStore.getState().change("Add text", document => ({ ...document, textdraws: [...document.textdraws, createTextDraw({ id: "last", name: "last" })] }));
+    vi.runAllTimers();
+    type("text: \"Bank", "s");
+    useDocumentStore.getState().change("Update Card", document => ({ ...document, textdraws: document.textdraws.map((textdraw, index) => index === 1 ? textdraw : { ...textdraw, outline: 2 }) }));
+    vi.runAllTimers();
+
+    expect(shown().match(/outline: 2;/g)).toHaveLength(2);
+    expect(view().state.selection.main.head).toBe(shown().indexOf("Banks") + "Banks".length);
+  });
+
+  it("should leave each of several carets where it types something of a copy of a prefab over, which is written over all of them as its own", () => {
+    type("use-box: true;", " text: \"Box\";");
+    becomeCopy();
+    view().dispatch({ selection: EditorSelection.create(["text: \"Box", "text: \"Bank"].map(find => EditorSelection.cursor(shown().indexOf(find) + find.length))) });
+    view().dispatch({ ...view().state.replaceSelection("s"), userEvent: "input.type" });
+    view().dispatch({ ...view().state.replaceSelection("y"), userEvent: "input.type" });
+
+    expect(shown().match(/own: "text";/g)).toHaveLength(2);
+    expect(useDocumentStore.getState().history.present.state.textdraws).toMatchObject([{ text: "Boxsy", own: ["text"] }, { text: "Banksy", own: ["text"] }]);
+    expect(view().state.selection.ranges.map(({ head }) => shown().slice(head - 6, head))).toEqual(["\"Boxsy", "Banksy"]);
   });
 
   it("should show what is done on the canvas where it changed, and nothing of it as typed", () => {
