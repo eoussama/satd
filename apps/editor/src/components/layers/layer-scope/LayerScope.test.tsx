@@ -59,6 +59,16 @@ describe("the row that heads a scope", () => {
     expect((container.querySelector("[data-scope]") as HTMLElement).style.top).toBe("84px");
   });
 
+  it("should have a line over it, but for the first one, which has that of the search over the list", () => {
+    const { container } = render(<LayerScope scope={EScope.PLAYER} count={1} top={0} />);
+
+    expect(container.querySelector("[data-scope]")?.classList.contains("border-t")).toBe(false);
+
+    render(<LayerScope scope={EScope.GLOBAL} count={1} top={84} />);
+
+    expect(document.querySelector(`[data-scope="${EScope.GLOBAL}"]`)?.classList.contains("border-t")).toBe(true);
+  });
+
   it("should hide all of its scope with its mark and show them again, and say which it does", () => {
     for (const [id, scope] of [["a", EScope.GLOBAL], ["b", EScope.PLAYER], ["c", EScope.GLOBAL]] as const) {
       useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id, name: id, scope })));
