@@ -254,6 +254,26 @@ describe("a palette of the browser", () => {
     }
   });
 
+  it("should leave no step behind in another tab as its deletion is undone, though that has another palette behind it", async () => {
+    const bank = makePalette("bank", { navy: 5 });
+
+    keepPalettes(bank);
+    await goToTab("two");
+    useDocumentStore.getState().change("Change color", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "b" ? { ...textdraw, named: { color: { palette: "bank", color: "navy" } } } : textdraw) }));
+
+    const { state } = useDocumentStore.getState().history.present;
+
+    await goToTab("one");
+    changePalette("shop", () => null);
+
+    expect(palettesOf("two")).toEqual([bank]);
+
+    undo();
+
+    expect(findWork("two")!.document.history.present.state).toBe(state);
+    expect(findWork("two")!.document.history.past).toHaveLength(1);
+  });
+
   it("should be followed again after its deletion was undone, though something else was done in the other tab meanwhile", async () => {
     keepPalettes(makePalette("bank", {}));
     changePalette("shop", () => null);
@@ -306,6 +326,24 @@ describe("a palette of the browser", () => {
 
     expect(read("two").slice(0, 2)).toEqual([GOLD, undefined]);
     expect(findWork("two")!.document.history.present.state.textdraws[0]?.named).toEqual({ boxColor: follow("ink") });
+  });
+
+  it("should not follow again and again in a tab in which that was undone, which is left alone from then on", async () => {
+    changePalette("shop", dropGold);
+    await goToTab("two");
+    useDocumentStore.getState().change("Set text", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, text: "x" })) }));
+    await goToTab("one");
+    undo();
+
+    expect(read("two").slice(0, 2)).toEqual([GOLD, "gold"]);
+
+    await goToTab("two");
+    undo();
+    await goToTab("one");
+    useDocumentStore.getState().redo();
+    undo();
+
+    expect(read("two")).toEqual([GOLD, undefined, "Set text"]);
   });
 
   it("should not have a color follow again that followed another one meanwhile, once that one goes", async () => {

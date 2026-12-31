@@ -222,14 +222,21 @@ function push(project: IModelProject, state: IState, effects: ReadonlyArray<IEff
  * @param shared - The palettes of the browser now
  */
 function follow(project: IModelProject, effects: ReadonlyArray<IEffect>, shared: ReadonlyArray<IPalette>): void {
-  const { state } = project.steps[project.at]!;
+  const { effects: done, state } = project.steps[project.at]!;
+  const lost = Object.entries(state.lost);
+  // A color that is back has what it had lost follow it again, this once: what is another color by then is on its own.
+  const isReturned = ([, { color, named }]: readonly [string, IMeant]): boolean => effects.some(({ after }) => after !== null && look([after], named!) === color);
+  const returned = Object.fromEntries(lost.filter(isReturned));
+  const gone = lost.filter(entry => !isReturned(entry));
   let { palettes } = state;
+
+  project.steps[project.at] = { state: { ...state, lost: Object.fromEntries(gone) }, effects: done };
 
   for (const effect of effects) {
     const own = find(state.palettes, idOf(effect));
 
     if (own === null) {
-      const isWanted = effect.after !== null && Object.values(state.lost).some(({ color, named }) => look([effect.after!], named!) === color);
+      const isWanted = effect.after !== null && Object.values(returned).some(({ named }) => named!.palette === idOf(effect));
 
       palettes = isWanted ? [...palettes, effect.after!] : palettes;
     }
@@ -244,7 +251,7 @@ function follow(project: IModelProject, effects: ReadonlyArray<IEffect>, shared:
 
   const followed = settle(state, { ...state, palettes }, []);
   const colors = Object.fromEntries(Object.entries(followed.colors).map(([key, meant]) => {
-    const old = state.lost[key];
+    const old = returned[key];
 
     return [key, old !== undefined && meant.named === null && meant.color === old.color && look(palettes, old.named!) === old.color ? old : meant];
   }));
@@ -256,8 +263,7 @@ function follow(project: IModelProject, effects: ReadonlyArray<IEffect>, shared:
   }
 
   const freed = Object.entries(state.colors).filter(([, { named }]) => named !== null);
-  const lost = Object.fromEntries([...Object.entries(state.lost), ...freed].filter(([key]) => colors[key]!.named === null));
-  const next = { palettes: left, colors, lost };
+  const next = { palettes: left, colors, lost: Object.fromEntries([...gone, ...freed].filter(([key]) => colors[key]!.named === null)) };
   const run = effects.map(idOf).join();
 
   if (project.run !== run) {
@@ -267,10 +273,12 @@ function follow(project: IModelProject, effects: ReadonlyArray<IEffect>, shared:
     return;
   }
 
-  const before = project.steps[project.at - 1]!.state;
+  const { effects: made, state: before } = project.steps[project.at - 1]!;
+  // One that went and is back stands behind the others.
+  const write = ({ colors: written, palettes: all }: Pick<IState, "colors" | "palettes">): string => JSON.stringify([all.toSorted((first, second) => first.id < second.id ? -1 : 1), written]);
 
-  if (JSON.stringify([before.palettes, before.colors]) === JSON.stringify([next.palettes, next.colors])) {
-    project.steps = project.steps.slice(0, project.at);
+  if (write(before) === write(next)) {
+    project.steps = [...project.steps.slice(0, project.at - 1), { state: { ...before, lost: next.lost }, effects: made }];
     project.at--;
     project.run = null;
   }
@@ -372,7 +380,8 @@ describe("two windows with two projects each, in which things are done by chance
     for (let seed = 0; seed < 120; seed++) {
       const below = createBelow(seed);
       const pick = <T>(list: ReadonlyArray<T>): T | undefined => list[below(list.length)];
-      const documents = ["one", "two", "three", "four"].map(name => createDocument({ name, textdraws: ["a", "b"].map(id => createTextDraw({ id, name: id })) }));
+      // What a window remembers of a project goes by its id, which is its name here.
+      const documents = ["one", "two", "three", "four"].map(name => createDocument({ name: `${name} ${seed}`, textdraws: ["a", "b"].map(id => createTextDraw({ id, name: id })) }));
       const model: ReadonlyArray<IModelWindow> = [0, 1].map(index => ({
         projects: documents.slice(index * 2, index * 2 + 2).map(document => ({ steps: [{ state: { ...toState(document), lost: {} }, effects: [] }], at: 0, run: null })),
         on: 1,
