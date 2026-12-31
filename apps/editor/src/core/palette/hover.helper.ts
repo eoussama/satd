@@ -8,6 +8,7 @@ import type { IViewState } from "../types/state/view-state.type.ts";
 import { getNamedColor, readUsedPalettes, settleNamed } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { amendDocument } from "../document/amend.helper.ts";
@@ -22,7 +23,7 @@ import { onceChanged } from "../utils/at-once.ts";
  * That color is in no document and in no step of the history, and neither is what it follows, which stands beside it. Its palette is put into the document as no step
  * either, for the file to have it, and goes from there as any palette does: once nothing follows it anymore, and the browser has it.
  * The number is worked out again whenever a palette is another, by an undo too: from the palette of the project, or that of the browser where the project has none.
- * Where neither has the color it stays as it was, and is free.
+ * Where neither has the color it stays as it was, and is free, until an undo brings that back.
  */
 
 /**
@@ -46,6 +47,42 @@ export function settleHover(hover: THover, palettes: ReadonlyArray<IPalette>, be
   const change = settleNamed(toColored(hover), before === undefined ? undefined : toColored(before), palettes);
 
   return change === null ? hover : { hoverColor: change.colors.hover ?? hover.hoverColor, hoverNamed: change.named?.hover ?? null };
+}
+
+/**
+ * @description
+ * What the hover color of a project followed that is gone since, by the id of the project, with the number it has kept.
+ * As that color is in no step of the history, it is noted here for an undo to have it follow again.
+ */
+const lost = new Map<string, THover>();
+
+/**
+ * @description
+ * Bring the hover color of a project that is open together with its palettes, once those are others. What it follows can be gone from them, which is noted,
+ * and what is noted is followed again once it is back, unless the color is another one by then.
+ *
+ * @param project - The id of the project
+ * @param hover - The color, and what it follows
+ * @param palettes - The palettes there are
+ * @returns The two, which are the very ones they were where there is nothing to bring together
+ */
+export function settleOpenHover(project: string, hover: THover, palettes: ReadonlyArray<IPalette>): THover {
+  const known = lost.get(project);
+
+  if (hover.hoverNamed === null) {
+    return known !== undefined && known.hoverColor === hover.hoverColor && known.hoverNamed !== null && getNamedColor(palettes, known.hoverNamed) === hover.hoverColor ? known : hover;
+  }
+
+  const next = settleHover(hover, palettes);
+
+  if (next.hoverNamed === null) {
+    lost.set(project, { hoverColor: next.hoverColor, hoverNamed: hover.hoverNamed });
+  }
+  else {
+    lost.delete(project);
+  }
+
+  return next;
 }
 
 /**
@@ -98,14 +135,15 @@ function readPresent(): IDocument {
  */
 export function bringHover(): void {
   const { hoverColor, hoverNamed, setHoverColor } = useViewStore.getState();
+  const { id: project } = useProjectStore.getState();
 
-  if (hoverNamed === null || isOnlyShown()) {
+  if ((hoverNamed === null && !lost.has(project)) || isOnlyShown()) {
     return;
   }
 
   const document = readPresent();
   const palettes = listFollowed(document);
-  const next = settleHover({ hoverColor, hoverNamed }, palettes);
+  const next = settleOpenHover(project, { hoverColor, hoverNamed }, palettes);
   const lacking = palettes.slice(document.palettes.length).find(({ id }) => id === next.hoverNamed?.palette);
 
   setHoverColor(next.hoverColor, next.hoverNamed);
@@ -159,6 +197,7 @@ export function showHover(color: TColor, before: THover = useViewStore.getState(
  */
 export function endHover(before: THover, isKept: boolean): void {
   if (isKept) {
+    lost.delete(useProjectStore.getState().id);
     letGo(before.hoverNamed);
   }
   else {
@@ -203,6 +242,7 @@ export function setHoverNamed(named: TNullable<INamedColor>): void {
 export function followHover(named: TNullable<INamedColor>): void {
   const { hoverNamed } = useViewStore.getState();
 
+  lost.delete(useProjectStore.getState().id);
   setHoverNamed(named);
   bringHover();
   letGo(hoverNamed);
@@ -238,6 +278,7 @@ export function watchHover(): () => void {
     useDocumentStore.subscribe(({ history }, { history: before }) => history.present.state.palettes !== before.present.state.palettes && bring()),
     usePaletteStore.subscribe(bring),
     useViewStore.subscribe(({ hoverNamed }, before) => hoverNamed !== before.hoverNamed && bring()),
+    useProjectStore.subscribe(({ id }, before) => id !== before.id && bring()),
   ];
 
   bringHover();
