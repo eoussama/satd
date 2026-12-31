@@ -11,6 +11,7 @@ import { findFreeCopyName } from "../group/name.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
 import { settlePalettes } from "../palette/settle.helper.ts";
+import { listAsNamed } from "../piece/order.helper.ts";
 import { toSettling } from "../prefab/own.helper.ts";
 import { findFreeName, nameCopies } from "../textdraw/name.helper.ts";
 import { listIds } from "./id.helper.ts";
@@ -164,15 +165,16 @@ export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<IT
   const ids = listIds(document);
   const skips = new Map<string, number>();
   const named = nameGroups(listGroupNames(document), groups, (taken, group) => taken.has(group.name) ? findFreeCopyName(taken, group) : group.name);
-  const added = textdraws.map((textdraw) => {
+  const called = new Map(listAsNamed(textdraws, groups).map((textdraw) => {
     const name = names.has(textdraw.name) ? findFreeName(names, textdraw.name, skips) : textdraw.name;
     const id = toDerivedId(name, ids);
 
     names.add(name);
     ids.add(id);
 
-    return { ...textdraw, id, name, group: textdraw.group === null ? null : named.get(textdraw.group)?.id ?? null };
-  });
+    return [textdraw, { id, name }] as const;
+  }));
+  const added = textdraws.map((textdraw): ITextDraw => ({ ...textdraw, ...called.get(textdraw), group: textdraw.group === null ? null : named.get(textdraw.group)?.id ?? null }));
   const put = settlePalettes(document, putOnTop(document, into, { textdraws: added, groups: [...named.values()] }), palettes);
   const next = layPieces(put, Array.from(named.values(), ({ id }) => id), toSettling(put));
 
@@ -214,9 +216,10 @@ export function duplicateTextDraws(document: IDocument, ids: ReadonlyArray<strin
   const whole = new Set(groups);
   const taken = listIds(document);
   const originals = document.textdraws.filter(textdraw => duplicated.has(textdraw.id));
-  const names = nameCopies(new Set(document.textdraws.map(textdraw => textdraw.name)), originals.map(textdraw => textdraw.name), offsets.length);
+  const listed = listAsNamed(originals, document.groups);
+  const names = nameCopies(new Set(document.textdraws.map(textdraw => textdraw.name)), listed.map(textdraw => textdraw.name), offsets.length);
 
-  const places = offsets.map((offset, place) => new Map(originals.map((textdraw, index) => {
+  const places = offsets.map((offset, place) => new Map(listed.map((textdraw, index) => {
     const name = names[place]?.[index] ?? textdraw.name;
     // Which group it is in is said by where it is put. A group that is copied as one has it as the part of a prefab it is.
     const copy = { ...shiftTextDraw(textdraw, offset), id: toDerivedId(name, taken), name, group: null };
