@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { EPanel } from "../core/enums/panel.enum.ts";
+import { EStageTool } from "../core/enums/stage-tool.enum.ts";
 import { ETextDrawKind } from "../core/enums/textdraw-kind.enum.ts";
 import { useAppStore } from "./app.state.ts";
 import { useCursorStore } from "./cursor.state.ts";
@@ -144,8 +145,16 @@ describe("the stores", () => {
     useDocumentStore.getState().updateGesture(document => ({ ...document, name: "Drawn" }));
     useDocumentStore.getState().commitGesture();
     useToolStore.getState().hold(null);
-    unsubscribe();
 
     expect(follow).not.toHaveBeenCalled();
+
+    // Any other tool that is taken up has nothing to do with what is dragged.
+    useToolStore.getState().take(EStageTool.ZOOM);
+    useToolStore.getState().hold(useDocumentStore.getState());
+    useDocumentStore.getState().change("Move", document => ({ ...document, name: "Moved" }));
+    useToolStore.getState().hold(null);
+    unsubscribe();
+
+    expect(follow).toHaveBeenCalledTimes(2);
   });
 });

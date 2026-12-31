@@ -4,14 +4,18 @@ import type { ITestStage } from "../../test/pointer.ts";
 
 import { undoLabel } from "@satd/history";
 import { createTextDraw, EFont, EScope, groupMembers } from "@satd/model";
+import { EAxis } from "@satd/snap";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGuideStore } from "../../state/guide.state.ts";
+import { useHoverStore } from "../../state/hover.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { layGuides } from "../../test/guides.ts";
 import { addSprite, key, mountStage } from "../../test/pointer.ts";
 import { runCommand } from "../commands/command.helper.ts";
 import { SECOND_CLICK_TIME } from "../consts/stage.const.ts";
@@ -19,6 +23,7 @@ import { addTextDraw } from "../document/document.helper.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
+import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 import { getSelectedUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
@@ -1112,6 +1117,35 @@ describe("the pointer on the canvas", () => {
 
       expect(textdraws()).toHaveLength(3);
       expect(useToolStore.getState().tool).toBe(ETextDrawKind.BOX);
+    });
+  });
+
+  describe("a tool that draws nothing", () => {
+    beforeEach(() => {
+      layGuides([EAxis.X, 320]);
+      useDocumentStore.getState().select(["a"]);
+      useToolStore.getState().take(EStageTool.ZOOM);
+    });
+
+    it("should leave everything as it is where it is pressed and dragged: a TextDraw, a handle, a guide", () => {
+      const { history } = useDocumentStore.getState();
+
+      stage.click(320, 230);
+      stage.drag([150, 150], [400, 300]);
+      stage.drag([200, 200], [260, 260]);
+      stage.drag([320, 50], [400, 50]);
+
+      expect(useDocumentStore.getState().history).toBe(history);
+      expect(selected()).toEqual(["a"]);
+      expect(useToolStore.getState()).toMatchObject({ tool: EStageTool.ZOOM, handle: null, held: null, drag: null });
+      expect(useHoverStore.getState().id).toBeNull();
+    });
+
+    it("should leave the guide selected that is", () => {
+      useGuideStore.getState().select("x320");
+      stage.click(150, 150);
+
+      expect(useGuideStore.getState().selected).toBe("x320");
     });
   });
 

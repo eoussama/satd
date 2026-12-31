@@ -10,7 +10,7 @@ import { ECommand } from "../enums/command.enum.ts";
 
 /**
  * @description
- * Select nothing, no guide either. While a tool is taken up that draws it is put down, and what is selected stays so until the next time. While what is selected is in a group, its shortcut goes out of that first.
+ * Select nothing, no guide either. While a tool is taken up it is put down, and what is selected stays so until the next time. While what is selected is in a group, its shortcut goes out of that first.
  */
 export const deselectCommand: ICommand = {
   id: ECommand.DESELECT,

@@ -10,6 +10,7 @@ import { layGuides } from "../../test/guides.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { EHalf } from "../enums/half.enum.ts";
+import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { isHalfShown, toggleHalf } from "../panel/half.helper.ts";
 import { editContentCommand } from "./edit-content.command.ts";
@@ -80,6 +81,20 @@ describe("the edit content command", () => {
     expect(selection).toEqual([added?.id]);
     expect(usePropertiesStore.getState().asked).toBe(EAsk.SPRITE);
     expect(useToolStore.getState().tool).toBeNull();
+  });
+
+  it("should put nothing there with a tool that draws nothing, and ask for what is selected as without one", () => {
+    useDocumentStore.getState().select([]);
+    useToolStore.getState().take(EStageTool.ZOOM);
+
+    expect(editContentCommand.isAvailable()).toBe(false);
+
+    useDocumentStore.getState().select(["sprite"]);
+    editContentCommand.run();
+
+    expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(5);
+    expect(usePropertiesStore.getState().asked).toBe(EAsk.SPRITE);
+    expect(useToolStore.getState().tool).toBe(EStageTool.ZOOM);
   });
 
   it("should open the properties for it", () => {

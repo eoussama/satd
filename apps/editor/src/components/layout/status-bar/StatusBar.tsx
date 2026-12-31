@@ -16,7 +16,7 @@ import ViewStatus from "../view-status/ViewStatus.tsx";
  * @description
  * The status bar, along the bottom of the window: how many TextDraws the document has
  * and how many of them are selected, how many issues it has, whether everything is saved, and what is selected and how large it is,
- * or while a tool is taken up what it draws,
+ * or while a tool is taken up what it does,
  * and at its other end where the pointer is on the game's screen, which view the stage shows, and the version of the editor,
  * each as far from the next.
  * The zoom is not among them: the bar over the stage shows it, where it is changed too.
@@ -38,7 +38,7 @@ function StatusBar(): JSX.Element {
         <span role="status" aria-live="off">{selected > 0 ? `${textdraws}, ${selected} selected` : textdraws}</span>
         <IssueCount />
         <SaveStatus />
-        {tool === null ? <SelectionStatus /> : <ToolStatus kind={tool} />}
+        {tool === null ? <SelectionStatus /> : <ToolStatus tool={tool} />}
       </div>
 
       <div data-slot="status-end" className="flex shrink-0 items-center gap-6">

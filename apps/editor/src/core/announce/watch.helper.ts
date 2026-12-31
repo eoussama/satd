@@ -69,7 +69,7 @@ function readSaid(): ISaidElsewhere {
  * Tell a screen reader what changes on the canvas and in the document, whatever it was changed with: the arrow keys, a shortcut, an item of a menu.
  * It is told once everything has rested for a moment, by what it was when something was told last. So a key that is held is told of once,
  * with where it led, and a drag once it is over. What the control that has the focus says by itself is left to it.
- * A tool that is taken up to draw is told with what draws with it.
+ * A tool that is taken up is told by what is done with it.
  * What was done from the command menu is told here too, for it to be told once and not beside what it changed.
  *
  * @param rest - How long everything has to stay as it is before it is told, in milliseconds

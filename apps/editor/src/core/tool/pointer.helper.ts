@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IGuide, TAxis, THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
+import type { TStageTool } from "../enums/stage-tool.enum.ts";
 import type { TToolKind } from "../enums/tool-kind.enum.ts";
 import type { ISelected } from "../types/selected.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
@@ -37,6 +38,7 @@ import { readViewMode } from "../view/mode.helper.ts";
 import { createEdgePan } from "./edge-pan.helper.ts";
 import { createGuideDrag, GUIDE_CURSORS } from "./guide-drag.helper.ts";
 import { findGuideAt } from "./guide-pick.helper.ts";
+import { isDrawTool } from "./kind.helper.ts";
 import { createMarqueeDrag } from "./marquee-drag.helper.ts";
 import { createMoveDrag } from "./move-drag.helper.ts";
 import { isSamePlace, isSecondClick, pickOnClick, pickOnPress } from "./pick.helper.ts";
@@ -101,6 +103,12 @@ interface IPress {
    * What it draws or puts on the canvas, or null when no tool was taken up that does
    */
   readonly draws: TNullable<TToolKind>;
+
+  /**
+   * @description
+   * The tool it is for that draws nothing, or null when none is taken up
+   */
+  readonly stageTool: TNullable<TStageTool>;
 
   /**
    * @description
@@ -201,10 +209,10 @@ function findHandle(place: IPoint, reach: number): TNullable<THandle> {
  */
 function findOver(place: IPoint, isTouch: boolean, adds: boolean): Pick<IPress, "guide" | "ruler"> {
   const { options } = useViewStore.getState();
-  const isDrawing = useToolStore.getState().tool !== null;
+  const hasTool = useToolStore.getState().tool !== null;
   const ruler = findRuler(place, options);
 
-  if (ruler !== null || isDrawing || findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) !== null) {
+  if (ruler !== null || hasTool || findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) !== null) {
     return { ruler, guide: null };
   }
 
@@ -302,7 +310,7 @@ export function attachPointer(container: HTMLElement): () => void {
     }
 
     if (drag !== null || tool !== null) {
-      point(drag?.cursor(keys) ?? DRAW_CURSOR, null);
+      point(drag?.cursor(keys) ?? (isDrawTool(tool) ? DRAW_CURSOR : ""), null);
 
       return;
     }
@@ -381,7 +389,7 @@ export function attachPointer(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Press what is under the pointer: a ruler, a handle, a guide, a TextDraw or nothing. A tool that draws presses on nothing of it, and what is selected
+   * Press what is under the pointer: a ruler, a handle, a guide, a TextDraw or nothing. A tool that is taken up presses on nothing of it, and what is selected
    * stays so until something is drawn. So it does as a ruler is pressed, until a guide has come out of it.
    *
    * @param event - The pointer going down
@@ -424,9 +432,11 @@ export function attachPointer(container: HTMLElement): () => void {
     setKeys(readKeys(event));
     last = place;
 
-    const draws = ruler === null ? useToolStore.getState().tool : null;
-    const handle = draws === null && ruler === null ? findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) : null;
-    const isPick = draws === null && handle === null && ruler === null && guide === null;
+    const tool = ruler === null ? useToolStore.getState().tool : null;
+    const draws = isDrawTool(tool) ? tool : null;
+    const stageTool = isDrawTool(tool) ? null : tool;
+    const handle = tool === null && ruler === null ? findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) : null;
+    const isPick = tool === null && handle === null && ruler === null && guide === null;
     const { select: selectGuide, selected: previousGuide } = useGuideStore.getState();
     const stack = isPick ? findStack(place) : [];
     const things = toThings(stack, keys.mod);
@@ -443,6 +453,7 @@ export function attachPointer(container: HTMLElement): () => void {
       previousGuide,
       handle,
       draws,
+      stageTool,
       pick,
       stack,
       things,
@@ -453,7 +464,7 @@ export function attachPointer(container: HTMLElement): () => void {
     clicked = null;
     container.setPointerCapture(event.pointerId);
 
-    if (ruler === null) {
+    if (ruler === null && stageTool === null) {
       selectGuide(guide?.id ?? null);
     }
 
@@ -476,6 +487,10 @@ export function attachPointer(container: HTMLElement): () => void {
    */
   const begin = (from: IPress): TNullable<IToolDrag> => {
     const { hold } = useToolStore.getState();
+
+    if (from.stageTool !== null) {
+      return null;
+    }
 
     hold(useDocumentStore.getState());
 
@@ -603,7 +618,7 @@ export function attachPointer(container: HTMLElement): () => void {
 
     clicked = null;
 
-    if (from === null || from.handle !== null || from.ruler !== null) {
+    if (from === null || from.handle !== null || from.ruler !== null || from.stageTool !== null) {
       return;
     }
 
