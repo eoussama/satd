@@ -72,7 +72,7 @@ export function describeUnknownAtWord(written: string): string {
   }
 
   return nearest === null
-    ? `There is no ${written}. A sheet has ${ESheetAtWord.GROUP} and ${ESheetAtWord.NAME}.`
+    ? `There is no ${written}. A sheet has ${ESheetAtWord.GROUP}, ${ESheetAtWord.NAME} and ${ESheetAtWord.PALETTE}.`
     : `There is no ${written}. Did you mean ${nearest}?`;
 }
 
