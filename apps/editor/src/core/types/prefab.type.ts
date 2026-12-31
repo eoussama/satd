@@ -1,14 +1,17 @@
 import type { TNullable } from "@eoussama/core";
 import type { ICopy } from "@satd/model";
 import type { IPrefab, TCopyChanged } from "@satd/prefab";
+import type { ISize } from "@satd/viewport";
 
+import type { IBackground } from "./background.type.ts";
 import type { ICustomEntry } from "./custom.type.ts";
 
 
 
 /**
  * @description
- * A prefab as this browser knows it: what a copy follows, and the custom models that are in it, which come along to a project it is put into
+ * A prefab as this browser knows it: what a copy follows, the custom models that are in it, which come along to a project it is put into,
+ * and what the original is looked at with, which no copy follows
  */
 export interface IKnownPrefab extends IPrefab {
 
@@ -17,6 +20,18 @@ export interface IKnownPrefab extends IPrefab {
    * The custom models of the prefab, each with the names and the hashes of its two files
    */
   readonly customs: ReadonlyArray<ICustomEntry>;
+
+  /**
+   * @description
+   * The target screen of the original, in pixels, or null for one that does not say, which is then laid out at the one a new project has
+   */
+  readonly screen: TNullable<ISize>;
+
+  /**
+   * @description
+   * What the game's screen shows behind the original, or null for one that does not say, which is then shown over black
+   */
+  readonly background: TNullable<IBackground>;
 }
 
 /**

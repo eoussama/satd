@@ -100,11 +100,10 @@ async function make(): Promise<TNullable<IKnownPrefab>> {
   const group = plain ?? made.id;
   const title = getGroupTitle(state.groups.find(({ id }) => id === plain) ?? made);
   const base = createPrefab(document, group, { id: createPrefabId(), name: taken.has(title) ? findFreeGroupName(taken, title) : title, now: Date.now() });
-  const prefab = { ...base, customs: listShown(base.document) };
-  const { name } = prefab.document;
-  const { editor, ...rest } = toPrefabProject(prefab);
   // The original opens on the screen it was made on, where it looks as it did.
-  const [error, summary] = await writeProject(prefab.id, { ...rest, editor: { ...editor, screen: useViewStore.getState().screen } }, prefab.version);
+  const prefab: IKnownPrefab = { ...base, customs: listShown(base.document), screen: useViewStore.getState().screen, background: null };
+  const { name } = prefab.document;
+  const [error, summary] = await writeProject(prefab.id, toPrefabProject(prefab), prefab.version);
 
   if (error !== null) {
     notify(`${name} could not be made a prefab. ${error.message}`, { tone: EToastTone.ERROR });

@@ -19,6 +19,8 @@ import { readPrefabs } from "./own.helper.ts";
 
 /*
  * Prefabs as a file and as a text to be shared: a .tdp file holds prefabs as JSON, each as the project it is kept as with its id and its version.
+ * As the file of a project does, it says the target screen of each and what lies behind it, so that the original looks elsewhere as it does here.
+ * One that says neither is read all the same. It does not say what is hidden or locked in the original, nor where that was looked at from.
  *
  * It is not the text language, in which a document is written by hand and an id is whatever its name gives. The copies in the projects of others know a prefab
  * and what is in it by the ids and the version it has, so all of those have to arrive just as they left. What it holds copies of goes along for the same reason:
