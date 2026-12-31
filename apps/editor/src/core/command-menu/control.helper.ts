@@ -1,18 +1,21 @@
 import type { TNullable } from "@eoussama/core";
+import type { INamedColor, IPalette } from "@satd/model";
 
-import type { IMenuChoice, IMenuColor, IMenuItem, IMenuListing, IMenuNumbers, IMenuOffer, IMenuOption, IMenuPage, IMenuSection, IMenuSwitch, IMenuText, TMenuControl } from "../types/menu.type.ts";
+import type { IMenuChoice, IMenuColor, IMenuFollowing, IMenuItem, IMenuListing, IMenuNumbers, IMenuOffer, IMenuOption, IMenuPage, IMenuSection, IMenuSwitch, IMenuText, TMenuControl } from "../types/menu.type.ts";
 
 import { isDefined } from "@eoussama/core";
 import { COLOR_NAMES } from "@satd/dsl";
-import { formatHexColor } from "@satd/model";
+import { formatHexColor, getNamedColor, toNamedColor } from "@satd/model";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { isBareColor } from "../color/color.helper.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuMark } from "../enums/menu-mark.enum.ts";
+import { readNamed, writeNamed } from "../palette/name.helper.ts";
 import { clampNumber, formatNumber } from "../properties/number.helper.ts";
 import { toSearch } from "./match.helper.ts";
 import { filterSections, groupBy, scoreItems, sortItems } from "./search.helper.ts";
+import { readPalettes } from "./trial.helper.ts";
 import { readMenuColor, readNumbers, readSwitch } from "./value.helper.ts";
 
 
@@ -110,9 +113,9 @@ export function describeControl(control: TMenuControl): string {
     }
 
     case EMenuControl.COLOR: {
-      const color = control.read();
+      const [color, named] = [control.read(), control.following?.read() ?? null];
 
-      return color === null ? MIXED : formatHexColor(color);
+      return color === null ? MIXED : (named === null ? null : writeNamed(readPalettes().map(({ palette }) => palette), named)) ?? formatHexColor(color);
     }
 
     case EMenuControl.TEXT: {
@@ -298,6 +301,79 @@ function toColorItem(control: IMenuColor, key: string, title: string, color: num
 
 /**
  * @description
+ * Tell a color of a palette from the others that are listed
+ *
+ * @param named - What is followed
+ * @returns What tells it
+ */
+function toNamedKey(named: INamedColor): string {
+  return [named.palette, named.color, named.alpha].filter(isDefined).join(".");
+}
+
+/**
+ * @description
+ * Make the row that has a color follow one of a palette
+ *
+ * @param control - What is set
+ * @param following - What it has to do with palettes
+ * @param palette - The palette
+ * @param named - What it is to follow
+ * @param isWhole - Whether the row names what is set too
+ * @returns The item, or null where the palette has no such color
+ */
+function toNamedItem(control: IMenuColor, following: IMenuFollowing, palette: IPalette, named: INamedColor, isWhole: boolean): TNullable<IMenuItem> {
+  const color = getNamedColor([palette], named);
+  const name = writeNamed([palette], named);
+
+  return color === null || name === null
+    ? null
+    : {
+        ...toValueItem(control, toNamedKey(named), isWhole ? `${control.title}: ${name}` : name, name, {
+          value: formatHexColor(color),
+          mark: { kind: EMenuMark.COLOR, color, isNamed: true },
+          problem: control.problem?.() ?? null,
+          run: () => following.write(named),
+          show: () => following.show(named),
+        }),
+        place: palette.name,
+      };
+}
+
+/**
+ * @description
+ * List the colors of the palettes something can follow, each palette under its name
+ *
+ * @param control - What is set
+ * @returns The sections, none where it follows nothing
+ */
+function listNamedSections(control: IMenuColor): ReadonlyArray<IMenuSection> {
+  const { following } = control;
+
+  return following === undefined
+    ? []
+    : readPalettes().map(({ palette }) => ({ title: palette.name, rows: palette.colors.map(color => toNamedItem(control, following, palette, toNamedColor(palette, color), false)).filter(isDefined) }));
+}
+
+/**
+ * @description
+ * Make the row that has a color follow the one of a palette whose name was typed, such as gold, gold 50% or Los_Santos.gold
+ *
+ * @param control - What is set
+ * @param text - What was typed
+ * @param isWhole - Whether the row names what is set too
+ * @returns The item, or null when no palette has a color of that name
+ */
+function readNamedItem(control: IMenuColor, text: string, isWhole: boolean): TNullable<IMenuItem> {
+  const { following } = control;
+  const palettes = readPalettes().map(({ palette }) => palette);
+  const named = following === undefined ? null : readNamed(text, palettes, following.read());
+  const palette = palettes.find(({ id }) => id === named?.palette);
+
+  return following === undefined || named === null || palette === undefined ? null : toNamedItem(control, following, palette, named, isWhole);
+}
+
+/**
+ * @description
  * Make the row that sets a text that was typed
  *
  * @param control - What is set
@@ -352,7 +428,7 @@ export function readTypedValue(control: TMenuControl, text: string): ReadonlyArr
       // Digits alone are a color here when they can be nothing else, where a field of one takes any number.
       const color = /^\s*[+-]?\d+\s*$/.test(text) && !isBareColor(text.trim()) ? null : readMenuColor(text);
 
-      return color === null ? [] : [toColorItem(control, TYPED, `${control.title}: ${formatHexColor(color)}`, color)];
+      return [readNamedItem(control, text, true), color === null ? null : toColorItem(control, TYPED, `${control.title}: ${formatHexColor(color)}`, color)].filter(isDefined);
     }
 
     case EMenuControl.TEXT:
@@ -448,7 +524,8 @@ const COLOR_NOTE = "Type a color, as in #F2C14E or 0xF2C14EFF";
 
 /**
  * @description
- * List what something set to a color has for what is typed: the color that is typed, those of the document, and those that have a name.
+ * List what something set to a color has for what is typed: the color that is typed, those of the palettes, those of the document, and those that have a name everywhere.
+ * A name can be one of a palette and one that is known everywhere, as gold is: that of the palette comes first.
  * What is typed after # or 0x is a color that is not whole yet, and no name.
  *
  * @param control - What is set
@@ -460,8 +537,15 @@ function listColors(control: IMenuColor, text: string): IMenuListing {
   const now = control.read();
   const known = Array.from(new Set([...now === null ? [] : [now], ...listDocumentColors()])).slice(0, COLORS_SHOWN);
 
-  if (typed !== null) {
-    return { sections: [{ title: null, rows: [toColorItem(control, TYPED, `Set it to ${formatHexColor(typed)}`, typed)] }], note: null };
+  const palettes = listNamedSections(control);
+  const meant = text.trim() === "" ? null : readNamedItem(control, text, false);
+
+  if (typed !== null || meant !== null) {
+    const found = filterSections(palettes, text);
+    const others = found.isNear === true ? [] : found.sections.flatMap(({ rows }) => rows).filter(({ id }) => id !== meant?.id);
+    const rows = [meant, typed === null ? null : toColorItem(control, TYPED, `Set it to ${formatHexColor(typed)}`, typed), ...others].filter(isDefined);
+
+    return { sections: [{ title: null, rows }], note: null };
   }
 
   if (/^\s*(?:#|0x)/i.test(text)) {
@@ -469,6 +553,7 @@ function listColors(control: IMenuColor, text: string): IMenuListing {
   }
 
   const listing = filterSections([
+    ...palettes,
     { title: "In the document", rows: known.map(color => toColorItem(control, formatHexColor(color), formatHexColor(color), color)) },
     { title: "By name", rows: NAMED.map(([name, color]) => toColorItem(control, name, `${name.charAt(0).toUpperCase()}${name.slice(1)}`, color)) },
   ], text);
@@ -503,6 +588,12 @@ function findChosen(control: TMenuControl): TNullable<string> {
 
   if (value === null || control.kind === EMenuControl.TEXT) {
     return null;
+  }
+
+  const named = control.kind === EMenuControl.COLOR ? control.following?.read() ?? null : null;
+
+  if (named !== null) {
+    return `${control.id}=${toNamedKey(named)}`;
   }
 
   return `${control.id}=${control.kind === EMenuControl.COLOR ? formatHexColor(Number(value)) : Array.isArray(value) ? value.join(" ") : String(value)}`;
@@ -571,6 +662,7 @@ export function toControlItem(control: TMenuControl): IMenuItem {
       ...base,
       value: describeControl(control),
       swatch: color ?? undefined,
+      isNamed: control.kind === EMenuControl.COLOR && (control.following?.read() ?? null) !== null,
       open: () => toControlPage(control),
     };
   }
