@@ -11,6 +11,7 @@ import { readColor, toCssColor } from "../../../core/color/color.helper.ts";
 import { isPressOf, readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { PICKER_START } from "../../../core/consts/color.const.ts";
 import { COLORS_PART } from "../../../core/consts/part.const.ts";
+import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { getBesideOffset } from "../../../core/panel/beside.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
@@ -243,7 +244,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
           <TooltipContent align="start">{`Pick the ${title.toLowerCase()}`}</TooltipContent>
         </Tooltip>
 
-        <PopoverContent aria-label={title} finalFocus={findKeys} side={side} align="start" sideOffset={({ positioner }) => side === "left" ? getBesideOffset(triggerRef.current, positioner.width) : 12}>
+        <PopoverContent aria-label={title} initialFocus={findFirstFocus} finalFocus={findKeys} side={side} align="start" sideOffset={({ positioner }) => side === "left" ? getBesideOffset(triggerRef.current, positioner.width) : 12}>
           <LoadedPart
             part={COLORS_PART}
             what="The colors"
