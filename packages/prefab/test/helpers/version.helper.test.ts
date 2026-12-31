@@ -2,8 +2,8 @@ import type { IDocument } from "@satd/model";
 
 import { describe, expect, it } from "vitest";
 
-import { countTaken, countVersion, createMark, listUnlike, updateCopies } from "../../src/index.ts";
-import { draw, edit, hold, nameIn, put } from "../fixtures/prefab.fixture.ts";
+import { countTaken, countVersion, createMark, updateCopies } from "../../src/index.ts";
+import { draw, edit, hold, listUnlike, nameIn, put } from "../fixtures/prefab.fixture.ts";
 
 
 

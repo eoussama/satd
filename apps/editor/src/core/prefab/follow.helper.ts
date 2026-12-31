@@ -8,7 +8,7 @@ import type { ITabWork } from "../types/tab.type.ts";
 
 import { record } from "@satd/history";
 import { listGroupsAround, listGroupTextDraws } from "@satd/model";
-import { canHold, countVersion, isBehind, isCopy, listCopies, listUnlike, updateCopies } from "@satd/prefab";
+import { canHold, countVersion, createUnlikeList, isBehind, isCopy, listCopies, updateCopies } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -19,6 +19,7 @@ import { carryGuides } from "../guide/keep.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { changeWork, findWork, listLoaded } from "../tabs/work.helper.ts";
 import { withMembers } from "../utils/set.ts";
+import { isSameSize } from "../view/screen.helper.ts";
 import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
 import { followIn } from "./naming.helper.ts";
 import { isPlaceable, readPrefabs } from "./own.helper.ts";
@@ -49,13 +50,13 @@ export type TIsMeant = (copy: ICopy, id: string) => boolean;
 
 /**
  * @description
- * The copies of a document that were found not to be as a prefab is, with what they were scaled by as they were looked at
+ * What lists the copies that are not as a prefab is, with what it lays out those by that are larger or smaller
  */
-interface ILooked {
+interface ICompared {
 
   /**
    * @description
-   * The widths of the glyphs that were in force
+   * The widths of the glyphs in force
    */
   readonly data: IFontData;
 
@@ -67,20 +68,21 @@ interface ILooked {
 
   /**
    * @description
-   * The ids of the groups of the copies
+   * Lists those of a document, and remembers what it found
    */
-  readonly unlike: ReadonlySet<string>;
+  readonly list: (document: IDocument) => ReadonlySet<string>;
 }
 
 /**
  * @description
- * What was found of each document and each prefab. All that tells of copies asks for it, some of that with every move of the camera, and neither is ever changed in place.
+ * What each prefab was compared with last. All that tells of copies asks for it, some of that with every move of the camera, and a prefab is never changed in place.
  */
-const looked = new WeakMap<IDocument, WeakMap<IKnownPrefab, ILooked>>();
+const compared = new WeakMap<IKnownPrefab, ICompared>();
 
 /**
  * @description
- * List the copies of a document that are not as a prefab is, but for what is their own, whatever the versions of the two say
+ * List the copies of a document that are not as a prefab is, but for what is their own, whatever the versions of the two say.
+ * After a change of the document only the copies that changed are looked at again, until it is shown on another screen or with other game files.
  *
  * @param document - The document
  * @param prefab - The prefab
@@ -89,18 +91,17 @@ const looked = new WeakMap<IDocument, WeakMap<IKnownPrefab, ILooked>>();
  */
 export function readUnlike(document: IDocument, prefab: IKnownPrefab, screen: ISize = useViewStore.getState().screen): ReadonlySet<string> {
   const { data } = useGameStore.getState();
-  const found = looked.get(document) ?? new WeakMap<IKnownPrefab, ILooked>();
-  const known = found.get(prefab);
+  const known = compared.get(prefab);
 
-  if (known !== undefined && known.data === data && known.screen === screen) {
-    return known.unlike;
+  if (known !== undefined && known.data === data && isSameSize(known.screen, screen)) {
+    return known.list(document);
   }
 
-  const unlike = listUnlike(document, prefab, createScaler(data, screen));
+  const list = createUnlikeList(prefab, createScaler(data, screen));
 
-  looked.set(document, found.set(prefab, { data, screen, unlike }));
+  compared.set(prefab, { data, screen, list });
 
-  return unlike;
+  return list(document);
 }
 
 /**

@@ -1,10 +1,10 @@
 import type { IDocument, IGroup, ITextDraw, IVector2, TTextDrawInit } from "@satd/model";
 
-import type { IFollowing, IPrefab } from "../../src/index.ts";
+import type { IFollowing, IPrefab, TScaler } from "../../src/index.ts";
 
 import { createDocument, createTextDraw, EMemberKind, toMembers } from "@satd/model";
 
-import { createCopyContent, createPrefab, shiftCopies, shiftPart } from "../../src/index.ts";
+import { createCopyContent, createPrefab, createUnlikeList, shiftCopies, shiftPart } from "../../src/index.ts";
 
 
 
@@ -150,6 +150,19 @@ export function revise(prefab: IPrefab, change: (document: IDocument) => IDocume
  */
 export function edit(document: IDocument, id: string, change: Partial<ITextDraw>): IDocument {
   return { ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === id ? { ...textdraw, ...change } : textdraw) };
+}
+
+/**
+ * @description
+ * List the copies of a document that are not as a prefab, with nothing remembered of them
+ *
+ * @param document - The document
+ * @param prefab - The prefab
+ * @param scale - Scales the TextDraws of the prefab to those of a copy, which their numbers alone are unless it is given
+ * @returns The ids of their groups
+ */
+export function listUnlike(document: IDocument, prefab: IPrefab, scale?: TScaler): ReadonlySet<string> {
+  return createUnlikeList(prefab, scale)(document);
 }
 
 /**
