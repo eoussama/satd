@@ -40,7 +40,7 @@ import { goToTab } from "../tabs/going.helper.ts";
 import { findWork } from "../tabs/work.helper.ts";
 import { closeChannel } from "../window/channel.helper.ts";
 import { isHeld, releaseProject } from "../window/hold.helper.ts";
-import { hasUnkeptChanges, isLeavingUnsafe, keepProject } from "./autosave.helper.ts";
+import { deleteInTurn, hasUnkeptChanges, isLeavingUnsafe, keepProject } from "./autosave.helper.ts";
 import { goOnHere, saveLeftover, watchWindows } from "./handover.helper.ts";
 import { switchProject } from "./manage.helper.ts";
 import { createProject } from "./project.helper.ts";
@@ -428,13 +428,21 @@ describe("a window beside others", () => {
       expect(useProjectStore.getState().projects.find(project => project.id === "one")?.count).toBe(1);
     });
 
-    it("should tell the others what it keeps and what it deletes", async () => {
+    it("should tell the others what it keeps and what it deletes, and nothing of what only goes off its list, as what was cleared does", async () => {
+      const two = useProjectStore.getState().projects.find(({ id }) => id === "two")!;
+
       add("b");
       await keepProject();
       useProjectStore.getState().forget("two");
-      await vi.waitFor(() => expect(other.heard).toHaveLength(2));
+      useProjectStore.getState().keep(two, null);
+      await deleteInTurn("two");
+      await vi.waitFor(() => expect(other.heard.at(-1)?.kind).toBe(EWindowMessage.GONE));
 
-      expect(other.heard).toMatchObject([{ kind: EWindowMessage.KEPT, summary: { id: "one", count: 2 } }, { kind: EWindowMessage.GONE, project: "two" }]);
+      expect(other.heard).toMatchObject([
+        { kind: EWindowMessage.KEPT, summary: { id: "one", count: 2 } },
+        { kind: EWindowMessage.KEPT, summary: { id: "two" } },
+        { kind: EWindowMessage.GONE, project: "two" },
+      ]);
     });
 
     it("should follow the game's files as another window reads or forgets them", async () => {

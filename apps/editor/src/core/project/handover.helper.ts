@@ -361,10 +361,8 @@ export function watchWindows(): () => void {
         return;
       }
 
-      const ids = new Set(projects.map(project => project.id));
-
+      // One that is off the list was not deleted for that: the browser can have cleared it, and another window can have it. Whoever deletes one says so.
       projects.filter(project => !before.includes(project)).forEach(summary => tellWindows({ kind: EWindowMessage.KEPT, summary }));
-      before.filter(project => !ids.has(project.id)).forEach(project => tellWindows({ kind: EWindowMessage.GONE, project: project.id }));
     }),
   ];
 
