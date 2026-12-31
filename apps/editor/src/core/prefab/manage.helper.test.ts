@@ -15,6 +15,7 @@ import { openTabs, readTabNames } from "../../test/tabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
+import { EAway } from "../enums/away.enum.ts";
 import { selectUnits, toGroupUnit } from "../group/unit.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { duplicateProject, removeProject, switchProject } from "../project/manage.helper.ts";
@@ -22,6 +23,7 @@ import { closeDatabase } from "../storage/database.helper.ts";
 import { readProject } from "../storage/projects.helper.ts";
 import { closeTab } from "../tabs/closing.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
+import { changeKeeping, findWork } from "../tabs/work.helper.ts";
 import { readCopies } from "./copies.helper.ts";
 import { importPrefabs } from "./import.helper.ts";
 import { watchLibrary } from "./library.helper.ts";
@@ -90,6 +92,20 @@ describe("what is done with a prefab from outside of its tab", () => {
 
     expect(useDocumentStore.getState().history.present.state.name).toBe("Second");
     expect(readTabNames()).toEqual(["one", "two", "Second"]);
+  });
+
+  it("should leave one to the window that took it over, whether the tab that shows it here is on or not", async () => {
+    await switchProject("p1");
+    changeKeeping("p1", { away: EAway.TAKEN });
+
+    expect(await renamePrefab("p1", "First")).toBe(false);
+
+    await goToTab("one");
+    changeKeeping("p1", { away: EAway.TAKEN });
+
+    expect(await renamePrefab("p1", "Second")).toBe(false);
+    expect(toasts.slice(-2).map(({ description }) => description)).toEqual(["Button is open in another window. Change it there.", "Button is open in another window. Change it there."]);
+    expect(findWork("p1")?.document.history.present.state.name).toBe("Button");
   });
 
   it("should delete one, whose copies are plain groups until it is brought back", async () => {
