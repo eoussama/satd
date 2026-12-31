@@ -611,7 +611,7 @@ function isInStatement(source: string, place: number, kind: RegExp): boolean {
 /**
  * @description
  * Check if a caret is in a line that says which prefab a group is a copy of, or which part of one something is, half of which says something else.
- * So it is in one that said so in the text the document has, and is typed over since.
+ * So does a line that said so in the text the document has and lost its name to the typing since.
  *
  * @param said - What the text said last that the document says as well
  * @param draft - The text as it is typed now, and what it says as far as that is known
