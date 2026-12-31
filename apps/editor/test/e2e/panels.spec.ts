@@ -468,6 +468,28 @@ test.describe("the halves of the side panel", () => {
     await expect(page.getByRole("region", { name: "Screen" })).toBeVisible();
   });
 
+  test("hand on the focus from the color picker and the list of choices of a field as well, which stand outside of the panel", async ({ page }) => {
+    await setTextDraws(page, [{ name: "Title", text: "Score" }]);
+    await layer(page, "Title").click();
+
+    for (const opener of [page.getByRole("button", { name: "Pick the color", exact: true }), page.getByRole("combobox", { name: "Font" })]) {
+      await opener.click();
+      await expect(page.getByRole("dialog", { name: "Color" }).or(page.getByRole("listbox")).locator(":focus")).toHaveCount(1);
+      await page.keyboard.press("ControlOrMeta+Shift+2");
+
+      await expect(toggle(page, "properties")).toBeFocused();
+
+      await page.keyboard.press("ControlOrMeta+Shift+2");
+      await opener.click();
+      await expect(page.getByRole("dialog", { name: "Color" }).or(page.getByRole("listbox")).locator(":focus")).toHaveCount(1);
+      await page.keyboard.press("ControlOrMeta+b");
+
+      await expect(page.getByRole("button", { name: "Toggle side panel" })).toBeFocused();
+
+      await page.keyboard.press("ControlOrMeta+b");
+    }
+  });
+
   test("still say what is selected and how many layers and issues there are, collapsed", async ({ page }) => {
     await setTextDraws(page, [{ name: "Title", text: "Score" }, { name: "Long", text: "a".repeat(1100) }]);
     await layer(page, "Title").click();
@@ -596,7 +618,7 @@ test.describe("the halves of the side panel", () => {
 
     await page.setViewportSize({ width: 1280, height: 720 });
     await layer(page, "Title").click();
-    await page.keyboard.press("Control+f");
+    await page.keyboard.press("ControlOrMeta+f");
     await field.click();
     await page.setViewportSize({ width: 1280, height: 360 });
 

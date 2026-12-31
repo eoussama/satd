@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { EAsk } from "../enums/ask.enum.ts";
-import { findCanvas, leaveField, returnsFocus } from "./focus.ts";
+import { findCanvas, holdsFocus, leaveField, returnsFocus } from "./focus.ts";
 
 
 
@@ -77,5 +77,33 @@ describe("the focus of a field that is left with Escape", () => {
     leaveField(field);
 
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("the focus in a part of the page", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("should be in it, or in what is open for something in it, wherever that stands", () => {
+    document.body.innerHTML = "<div id='part'><input id='field'><button aria-expanded='true' aria-controls='picker'></button></div>"
+      + "<div id='picker'><button id='choice' aria-expanded='true' aria-controls='list'></button></div><ul id='list'><li id='option' tabindex='-1'></li></ul><button id='other'></button>";
+
+    const part = document.querySelector("#part");
+    const holds = ["field", "choice", "option", "other"].filter((id) => {
+      document.getElementById(id)?.focus();
+
+      return holdsFocus(part);
+    });
+
+    expect(holds).toEqual(["field", "choice", "option"]);
+    expect(holdsFocus(null)).toBe(false);
+  });
+
+  it("should not be in it for what is closed, or is not on the page", () => {
+    document.body.innerHTML = "<div id='part'><button aria-expanded='false' aria-controls='picker'></button><button aria-expanded='true' aria-controls='gone'></button></div><div id='picker'><input></div>";
+    document.querySelector("input")?.focus();
+
+    expect(holdsFocus(document.querySelector("#part"))).toBe(false);
   });
 });
