@@ -287,6 +287,22 @@ describe("writing a change of the canvas into the text", () => {
     expect(removed.reading.textdraws.map(({ id }) => id)).toEqual(["copy"]);
   });
 
+  it("should not go by what a rule was where the id it writes is told by a named value, or is given to one above it", () => {
+    for (const source of ["$id: \"row\";\nrow { }\ncopy { id: $id; }\n", "row { }\nrow { }\ncopy { id: \"title\"; }\n"]) {
+      const reading = readSheet(source);
+      const [document] = toDocument(reading, "Untitled");
+      const [first, ...others] = document.textdraws;
+
+      invariant(first !== undefined, "the text has a rule");
+
+      const after = { ...document, textdraws: [{ ...first, id: "title", name: "title" }, ...others.map(textdraw => textdraw.id === "title" ? { ...textdraw, id: "copy" } : textdraw)] };
+      const written = writeSheet(reading, document, after, reading);
+
+      expect(written.reading).toEqual(readSheet(written.reading.source));
+      expect(isSaid(written.reading, after)).toBe(true);
+    }
+  });
+
   it("should print all of the text anew when what moves away leaves the braces of others to close something else", () => {
     // The rule that was pasted into the other one closed it. Without it the brace at the end of that one closes it again, and no longer the group.
     const reading = readSheet("@group g {\n  a { tex\nnew { }\nt: \"A\"; }\n  b { }\n}\nc { }\n");

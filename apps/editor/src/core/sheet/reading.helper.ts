@@ -584,7 +584,8 @@ export function followSheet(reading: ISheetReading, source: string, changes: Rea
 /**
  * @description
  * Put rules that were changed in place, each by itself, in the place of what they were.
- * All of them are put in at once, however many there are.
+ * All of them are put in at once, however many there are. Where a rule writes an id that another above it has, or had, only all of the text says
+ * which of them it is: it is read whole then.
  *
  * @param reading - What the text said before
  * @param source - The text now
@@ -632,7 +633,7 @@ export function patchSheet(reading: ISheetReading, source: string, patches: Read
     return patched.has(index) && start < (reading.rules[index]?.end ?? 0);
   };
 
-  return {
+  const next: ISheetReading = {
     ...reading,
     source,
     title: reading.title === null ? null : moveRange(reading.title),
@@ -655,4 +656,7 @@ export function patchSheet(reading: ISheetReading, source: string, patches: Read
       ...patches.flatMap(patch => patch.faults.map(fault => shift(fault, (reading.rules[patch.index]?.start ?? 0) + measure(reading.rules[patch.index]?.start ?? 0)))),
     ].sort((first, second) => first.start - second.start || first.end - second.end),
   };
+  const isSure = reading.faults.every(({ code }) => code !== ESheetProblemCode.DUPLICATE_ID) && next.rules.every(({ claim }, index) => claim === null || claim === next.textdraws[index]?.id);
+
+  return isSure ? next : readSheet(source);
 }
