@@ -22,6 +22,7 @@ import { useLookStore } from "../state/look.state.ts";
 import { useMenuStore } from "../state/menu.state.ts";
 import { useModelStore } from "../state/model.state.ts";
 import { useNoticeStore } from "../state/notice.state.ts";
+import { usePaletteStore } from "../state/palette.state.ts";
 import { usePictureStore } from "../state/picture.state.ts";
 import { usePlayStore } from "../state/play.state.ts";
 import { usePrefabStore } from "../state/prefab.state.ts";
@@ -54,7 +55,7 @@ beforeEach(() => useModelStore.getState().know(findCatalogModel));
 // nothing told to a screen reader, the side panel not measured yet, the layers on their list, nothing asked of the properties panel, no issue found, the settings dialog closed, nothing asked,
 // nothing used from the command menu, the preview as it first opens,
 // a project the browser keeps nothing of on the only tab there is, exported as every new one is and written as no text and no code yet, no code to import, nothing known of the user's game and of no model preview,
-// no notice sent away, no picture behind the TextDraws, no custom model, no prefab, and a browser without WebGL2.
+// no notice sent away, no picture behind the TextDraws, no custom model, no prefab, no palette, and a browser without WebGL2.
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -86,6 +87,7 @@ afterEach(() => {
   useSheetStore.setState(useSheetStore.getInitialState(), true);
   useGameStore.setState(useGameStore.getInitialState(), true);
   useNoticeStore.setState({ dismissed: new Set() });
+  usePaletteStore.setState(usePaletteStore.getInitialState(), true);
   usePictureStore.setState(usePictureStore.getInitialState(), true);
   useCustomStore.setState(useCustomStore.getInitialState(), true);
   useModelStore.setState(useModelStore.getInitialState(), true);

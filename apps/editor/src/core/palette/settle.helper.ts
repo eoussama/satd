@@ -1,0 +1,84 @@
+import type { IDocument, IPalette } from "@satd/model";
+
+import { bringPalettes, readUsedPalettes, settleColors } from "@satd/model";
+import { usePaletteStore } from "../../state/palette.state.ts";
+
+
+
+/*
+ * How the colors of a document and its palettes stay one thing.
+ *
+ * Nothing that changes a color knows of palettes: not the properties, not a tool, not a prefab, not the text. It gives a color a number, as it always did,
+ * and the document is looked at once that is done, by the rules of @satd/model. The store of the document does it for the project that is on, with every change
+ * and every move of a gesture. Whatever changes a document elsewhere, as one of a tab that is not on, does it with `settleAside`.
+ *
+ * - What follows a color of a palette the document does not have brings that along: the one of the browser, or the one it came with.
+ * - A palette the browser has as well goes with the last thing in the document that follows it. One that is only in this project has no other home, and stays,
+ *   and so does one nothing followed before either.
+ */
+
+/**
+ * @description
+ * The documents that were made of the text they are written as, which has its palettes written down whether anything follows them or not
+ */
+const written = new WeakSet<IDocument>();
+
+/**
+ * @description
+ * Say of a document that it is made of the text it is written as, before it is handed to the store: no palette goes for want of something that follows it
+ *
+ * @param document - The document
+ */
+export function markWritten(document: IDocument): void {
+  written.add(document);
+}
+
+/**
+ * @description
+ * Bring the colors of a document together with its palettes, once it was changed
+ *
+ * @param before - The document before
+ * @param after - The document after, in which something can follow a palette it does not have
+ * @param given - The palettes that came with what is new in it, for those the browser does not have. None did unless given.
+ * @returns The document after with that, which is the very one it was where there is nothing to bring together
+ */
+export function settlePalettes(before: IDocument, after: IDocument, given: ReadonlyArray<IPalette> = []): IDocument {
+  const isSame = before === after || (before.textdraws === after.textdraws && before.palettes === after.palettes);
+
+  return isSame ? after : settleColors(before, bringPalettes(after, [...usePaletteStore.getState().palettes, ...given]));
+}
+
+/**
+ * @description
+ * Let go of the palettes of a document that nothing follows anymore since it was changed, and that the browser has. It comes after everything else:
+ * whoever asks why a color is free, as a copy of a prefab does, can still tell that from one whose palette is gone.
+ *
+ * @param before - The document before
+ * @param after - The document after
+ * @param made - What the change made of the document, before anything of it was brought together
+ * @returns The document after without them, which is the very one it was where there are none
+ */
+export function dropSpentPalettes(before: IDocument, after: IDocument, made: IDocument = after): IDocument {
+  if (before.palettes.length === 0 || before.textdraws === after.textdraws || written.has(made)) {
+    return after;
+  }
+
+  const [known, was] = [new Set(usePaletteStore.getState().palettes.map(({ id }) => id)), readUsedPalettes(before)];
+  const now = was.size === 0 ? was : readUsedPalettes(after);
+  const palettes = after.palettes.filter(({ id }) => now.has(id) || !was.has(id) || !known.has(id));
+
+  return palettes.length === after.palettes.length ? after : { ...after, palettes };
+}
+
+/**
+ * @description
+ * Bring the colors and the palettes of a document together that no store holds, once it was changed: one of a tab that is not on, or of a prefab nobody has open
+ *
+ * @param before - The document before
+ * @param after - The document after
+ * @param given - The palettes that came with what is new in it. None did unless given.
+ * @returns The document after with that, which is the very one it was where there is nothing to bring together
+ */
+export function settleAside(before: IDocument, after: IDocument, given: ReadonlyArray<IPalette> = []): IDocument {
+  return dropSpentPalettes(before, settlePalettes(before, after, given), after);
+}
