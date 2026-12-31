@@ -9,7 +9,7 @@ import { KINDS } from "../consts/kind.const.ts";
 import { getIgnoredReason } from "../properties/ignored.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { createPaletteId } from "../utils/id.ts";
-import { nameColor } from "./look.helper.ts";
+import { nameColor, readTextNames } from "./look.helper.ts";
 
 
 
@@ -127,9 +127,10 @@ export function hasColors(document: IDocument): boolean {
  */
 export function collectPalette(document: IDocument, name: string): IPalette {
   const colors: Array<IPaletteColor> = [];
+  const names = readTextNames();
 
   for (const color of collectColors(document)) {
-    const free = findFreeColorName(nameColor(color), colors.map(other => other.name));
+    const free = findFreeColorName(nameColor(color, names), colors.map(other => other.name));
 
     colors.push({ id: toDerivedId(free, new Set(colors.map(({ id }) => id))), name: free, color });
   }
