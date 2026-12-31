@@ -21,7 +21,7 @@ import { keepWithTab } from "../../../core/tabs/keeper.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { isArrow, isKeyboardWorked, isPointerWorked, workKeyboard } from "../../../core/utils/keyboard.ts";
 import { holdMenu, placeMenu } from "../../../core/utils/menu.ts";
-import { isMainPress } from "../../../core/utils/press.ts";
+import { holdPress, isMainPress } from "../../../core/utils/press.ts";
 import { useLayerSearch } from "../../../hooks/layer-search.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
@@ -817,7 +817,7 @@ function LayerList(): JSX.Element {
       <>
         {finder}
 
-        <div data-slot="layers-unfound" className="flex flex-col items-start gap-2 p-4 text-xs text-pretty text-muted-foreground">
+        <div data-slot="layers-unfound" className="flex flex-col items-start gap-2 p-3 text-xs text-pretty text-muted-foreground">
           <p>No layer has that in its name, its text or its kind.</p>
           <Button variant="outline" size="sm" onClick={onShowAll}>Show all</Button>
         </div>
@@ -860,6 +860,8 @@ function LayerList(): JSX.Element {
             data-shortcuts=""
             className="group/list relative min-h-full outline-none"
             style={{ height }}
+            // A row can be dragged, so nothing but that comes of a press on one.
+            onMouseDown={event => findRow(event.target) !== null && holdPress(event)}
             onKeyDown={onKeyDown}
             onFocus={() => currentIndex !== -1 && isKeyboardWorked() && reveal(currentIndex)}
           >

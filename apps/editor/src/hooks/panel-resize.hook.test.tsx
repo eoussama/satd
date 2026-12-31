@@ -23,7 +23,7 @@ import { usePanelResize } from "./panel-resize.hook.ts";
 function Edge(props: { panel: TPanel }): JSX.Element {
   const { dragging, handlers } = usePanelResize(props.panel);
 
-  return <div data-testid="edge" data-dragging={dragging} {...handlers} />;
+  return <div data-testid="edge" tabIndex={0} data-dragging={dragging} {...handlers} />;
 }
 
 /**
@@ -47,6 +47,13 @@ describe("usePanelResize", () => {
   });
 
   describe("dragging the edge", () => {
+    it("should have the focus on the edge, and leave nothing of the press to the browser, which would select text with it", () => {
+      render(<Edge panel={EPanel.SIDE} />);
+
+      expect(fireEvent.mouseDown(screen.getByTestId("edge"), { button: 0 })).toBe(false);
+      expect(document.activeElement).toBe(screen.getByTestId("edge"));
+    });
+
     it("should widen a panel as its edge is dragged to the left, toward the stage", () => {
       render(<Edge panel={EPanel.SIDE} />);
 

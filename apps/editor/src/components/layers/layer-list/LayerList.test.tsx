@@ -630,6 +630,15 @@ describe("the layer list", () => {
       expect(area.querySelector("[data-drop-line]")).toBeNull();
     });
 
+    it("should have the keys in the list from a press on a row, and leave nothing of it to the browser, which would select text with it", () => {
+      const tree = list();
+
+      expect(fireEvent.mouseDown(row("a"), { button: 0 })).toBe(false);
+      expect(document.activeElement).toBe(tree);
+      // A press beside the rows is none of a drag.
+      expect(fireEvent.mouseDown(tree, { button: 0 })).toBe(true);
+    });
+
     it("should give up on a press that ended outside the list, where it was not told, and take no later click for a drop", () => {
       const area = scroller();
 

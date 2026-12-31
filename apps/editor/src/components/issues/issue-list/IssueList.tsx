@@ -82,7 +82,8 @@ function IssueList(): JSX.Element {
               data-severity={formatSeverity(issue.severity).toLowerCase()}
               disabled={issue.textdrawId === null}
               className={cn(
-                "flex size-full items-start gap-2 border-b px-3 py-2 text-left text-xs not-disabled:hover:bg-muted focus-frame [--frame-offset:-2px] disabled:cursor-default",
+                "flex size-full items-start gap-2 px-3 py-2 text-left text-xs not-disabled:hover:bg-muted focus-frame [--frame-offset:-2px] disabled:cursor-default",
+                index < issues.length - 1 && "border-b",
                 lit && "bg-selected shadow-[inset_2px_0_0_var(--primary)] not-disabled:hover:bg-accent",
               )}
               onClick={() => onPick(issue)}

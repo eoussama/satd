@@ -361,6 +361,21 @@ test.describe("the halves of the side panel", () => {
     await expect(line(page)).toHaveAttribute("aria-valuetext", "Properties 50%, layers 50%");
   });
 
+  test("leave the focus on the line as it is dragged over the search, and on the edge over the code, and select no text, as Safari would", async ({ page }) => {
+    await setTextDraws(page, [{ name: "Title", text: "Score" }]);
+    await toggle(page, "properties").click();
+    await drag(page, line(page), { y: 360 });
+
+    await expect(toggle(page, "properties")).toHaveAttribute("aria-expanded", "true");
+    await expect(line(page)).toBeFocused();
+
+    await openText(page);
+    await drag(page, page.getByRole("separator", { name: "Resize side panel" }), { x: -120, y: 60 });
+
+    await expect(page.getByRole("separator", { name: "Resize side panel" })).toBeFocused();
+    expect(await page.evaluate("getSelection().toString()")).toBe("");
+  });
+
   test("keep their least height, collapse to their header further on, and open again on the way back", async ({ page }) => {
     const { x, y, width, height } = (await line(page).boundingBox())!;
     const top = (await side(page).boundingBox())!.y;
@@ -466,6 +481,28 @@ test.describe("the halves of the side panel", () => {
 
     await expect(page.getByText(CONTENT.Layers)).toBeVisible();
     await expect(page.getByRole("region", { name: "Screen" })).toBeVisible();
+  });
+
+  test("hand on the focus from the color picker and the list of choices of a field as well, which stand outside of the panel", async ({ page }) => {
+    await setTextDraws(page, [{ name: "Title", text: "Score" }]);
+    await layer(page, "Title").click();
+
+    for (const opener of [page.getByRole("button", { name: "Pick the color", exact: true }), page.getByRole("combobox", { name: "Font" })]) {
+      await opener.click();
+      await expect(page.getByRole("dialog", { name: "Color" }).or(page.getByRole("listbox")).locator(":focus")).toHaveCount(1);
+      await page.keyboard.press("ControlOrMeta+Shift+2");
+
+      await expect(toggle(page, "properties")).toBeFocused();
+
+      await page.keyboard.press("ControlOrMeta+Shift+2");
+      await opener.click();
+      await expect(page.getByRole("dialog", { name: "Color" }).or(page.getByRole("listbox")).locator(":focus")).toHaveCount(1);
+      await page.keyboard.press("ControlOrMeta+b");
+
+      await expect(page.getByRole("button", { name: "Toggle side panel" })).toBeFocused();
+
+      await page.keyboard.press("ControlOrMeta+b");
+    }
   });
 
   test("still say what is selected and how many layers and issues there are, collapsed", async ({ page }) => {
@@ -590,5 +627,26 @@ test.describe("the halves of the side panel", () => {
 
     await expect(toggle(page, "properties")).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByRole("searchbox", { name: "Find a layer" })).toBeFocused();
+
+    // A field of the properties keeps its place as well, though the layers were asked for before.
+    const field = half(page, "Properties").getByRole("spinbutton", { name: "Position X" });
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await layer(page, "Title").click();
+    await page.keyboard.press("ControlOrMeta+f");
+    await field.click();
+    await page.setViewportSize({ width: 1280, height: 360 });
+
+    await expect(toggle(page, "layers")).toHaveAttribute("aria-expanded", "false");
+    await expect(field).toBeFocused();
+  });
+
+  test("leave the properties open in a window that gets too low for both right after the line between them was dragged", async ({ page }) => {
+    await drag(page, line(page), { y: 40 });
+    await page.setViewportSize({ width: 1280, height: 360 });
+
+    await expect(toggle(page, "properties")).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle(page, "layers")).toHaveAttribute("aria-expanded", "false");
+    await expect(line(page)).toBeFocused();
   });
 });
