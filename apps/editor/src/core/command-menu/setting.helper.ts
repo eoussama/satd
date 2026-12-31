@@ -222,7 +222,7 @@ export const CANVAS_CONTROLS: Readonly<Record<keyof ICanvasSettings, ReadonlyArr
   roundStep: [toNumber("canvas.roundStep", { title: "Rounding step", place: PLACES.canvas, words: "whole numbers", unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.roundStep, roundStep => setCanvas({ roundStep }))],
   alignTo: [toChoice("canvas.alignTo", { title: "Align to", place: PLACES.canvas }, ALIGN_TARGET_OPTIONS, () => readMenuSettings().canvas.alignTo, alignTo => setCanvas({ alignTo }))],
   rulerUnit: [toChoice("canvas.rulerUnit", { title: "Ruler units", place: PLACES.canvas, words: "measure, pixels", trial: beginSettingsTrial }, RULER_UNIT_OPTIONS, () => readMenuSettings().canvas.rulerUnit, rulerUnit => setCanvas({ rulerUnit }))],
-  wheel: [toChoice("canvas.wheel", { title: "The wheel", place: PLACES.canvas, words: "mouse wheel, scroll, pan, zoom" }, WHEEL_ACTION_OPTIONS, () => readMenuSettings().canvas.wheel, wheel => setCanvas({ wheel }))],
+  wheel: [toChoice("canvas.wheel", { title: "Mouse wheel", place: PLACES.canvas, words: "the wheel, scroll, pan, zoom" }, WHEEL_ACTION_OPTIONS, () => readMenuSettings().canvas.wheel, wheel => setCanvas({ wheel }))],
 };
 
 /**
