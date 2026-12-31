@@ -1,9 +1,8 @@
 import type { IEditorSettings, IHudSettings } from "../types/settings.type.ts";
 
-import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { HUD_GROUPS } from "../consts/hud.const.ts";
-import { startProject } from "../project/session.helper.ts";
+import { renewProject } from "../project/session.helper.ts";
 import { isUntouched } from "../tabs/show.helper.ts";
 
 
@@ -16,16 +15,16 @@ const GAME_PARTS = (HUD_GROUPS[0]?.offers ?? []).map(offer => offer.part);
 
 /**
  * @description
- * Choose what new projects start with. The one that is on is a new one too for as long as nobody touched it: it is started again with what was chosen,
- * under its own id, so it shows that at once and is still one nobody touched, which the browser keeps nothing of. Any other keeps what it has.
+ * Choose what new projects start with. The one that is on is a new one too for as long as nobody touched it: it begins with what was chosen,
+ * so it shows that at once and is still one nobody touched, which the browser keeps nothing of. Any other keeps what it has.
  *
  * @param change - What new projects are to start with
  */
-export function setNewProjects(change: Partial<Pick<IEditorSettings, "scene" | "server">>): void {
+export function setNewProjects(change: Partial<Pick<IEditorSettings, "background" | "server">>): void {
   useSettingsStore.getState().setEditor(change);
 
   if (isUntouched()) {
-    startProject(useProjectStore.getState().id);
+    renewProject(change.background !== undefined);
   }
 }
 
