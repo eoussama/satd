@@ -1,6 +1,6 @@
 import type { IDocument, ITextDraw, TOwnField, TPieceKind, TPieceValues } from "@satd/model";
 
-import { createTextDraw, EFont, EOwnField, EPieceKind, groupMembers, lowerToBottom, moveTextDraw, parseDocument, raiseToTop, readHolders, renameGroup, serializeDocument, settleColors, settleGroups, ungroupMembers } from "@satd/model";
+import { createPieceValues, createTextDraw, EFont, EOwnField, EPieceKind, groupMembers, lowerToBottom, moveTextDraw, parseDocument, raiseToTop, readHolders, renameGroup, serializeDocument, settleColors, settleGroups, ungroupMembers } from "@satd/model";
 import { layPiece } from "@satd/piece";
 import { describe, expect, it } from "vitest";
 
@@ -387,6 +387,15 @@ describe("a group that is something ready-made", () => {
 
     expect(readPiece(after)).toMatchObject({ id: "back", piece: { values: { color: 0x1B2533FF } } });
     expect(find(after, "panel_fill").own).toEqual(["color"]);
+  });
+
+  it("should be laid out as something else once it says it is that", () => {
+    const bar = make(EPieceKind.BAR, { full: 30 });
+    const after = act(edit(bar, "bar_fill", { color: 1 }), say({ kind: EPieceKind.FRAME, values: createPieceValues(EPieceKind.FRAME) }, "bar"));
+
+    expect(tell(after)).toBe("bar(frame_top frame_bottom frame_left frame_right)");
+    expect(listOff(after)).toEqual([]);
+    expect(listByHand(after, "bar")).toEqual([]);
   });
 
   it("should be none anymore once it is taken apart, or the last of its parts is gone", () => {

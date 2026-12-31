@@ -115,6 +115,15 @@ describe("what is ready-made in the text", () => {
     expect(text()).toContain("  button_label {\n    part: \"button_label\";\n    text: \"Button\";\n    position: 260 ");
   });
 
+  it("should be laid out as something else once it is said to be that, with what both can be set to", () => {
+    type("piece: button 1;", "piece: window 1;");
+
+    expect(readSaid()).toMatchObject({ kind: "window", values: { "text": "Button", "color": 0x2F7DEBFF, "bar-height": 20 } });
+    expect(useDocumentStore.getState().history.present.state.textdraws.map(({ id }) => id)).toContain("window_title");
+    expect(text()).not.toContain("button_label");
+    expect(text()).toContain("  window_title {\n    part: \"window_title\";\n");
+  });
+
   it("should take the text of a rule that is all of a setting as that, and anything else as made by hand", () => {
     type("text: \"Button\"", "text: \"Buy\"");
     expect(readSaid().values.text).toBe("Buy");

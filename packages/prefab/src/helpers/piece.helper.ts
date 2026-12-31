@@ -443,7 +443,14 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
           return other === undefined ? [] : [[other, textdraw]];
         });
 
-    if (old === undefined || old.piece.kind !== now.piece.kind || pairs.length === 0) {
+    if (old === undefined || pairs.length === 0) {
+      continue;
+    }
+
+    // One that says it is something else, as the text can have it say, has none of the parts it had, and is laid out as that.
+    if (old.piece.kind !== now.piece.kind) {
+      changes.set(id, now);
+
       continue;
     }
 
