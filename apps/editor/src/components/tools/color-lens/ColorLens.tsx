@@ -9,7 +9,7 @@ import { followSample } from "../../../core/sample/lens.helper.ts";
 /**
  * @description
  * The magnifier beside the pointer while the color picker is taken up: the pixels of the game's screen around the one that is pointed at, each as a square,
- * and under them the color a click would take, and what it is of.
+ * and under them the color a click would take, by its name too where it follows one of a palette, and what it is of.
  * It is rendered once as the tool is taken up, and goes along with the pointer and shows what is there by itself from then on.
  * A screen reader is told the same in words, once the pointer rests.
  *
@@ -19,14 +19,15 @@ function ColorLens(): JSX.Element {
   const lensRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const swatchRef = useRef<HTMLSpanElement>(null);
+  const nameRef = useRef<HTMLSpanElement>(null);
   const valueRef = useRef<HTMLSpanElement>(null);
   const titleRef = useRef<HTMLParagraphElement>(null);
   const markRef = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
-    const [lens, canvas, swatch, value, title, mark] = [lensRef.current, canvasRef.current, swatchRef.current, valueRef.current, titleRef.current, markRef.current];
+    const [lens, canvas, swatch, name, value, title, mark] = [lensRef.current, canvasRef.current, swatchRef.current, nameRef.current, valueRef.current, titleRef.current, markRef.current];
 
-    return lens === null || canvas === null || swatch === null || value === null || title === null || mark === null ? undefined : followSample({ lens, canvas, swatch, value, title, mark });
+    return lens === null || canvas === null || swatch === null || name === null || value === null || title === null || mark === null ? undefined : followSample({ lens, canvas, swatch, name, value, title, mark });
   }, []);
 
   return (
@@ -44,7 +45,8 @@ function ColorLens(): JSX.Element {
             <span className="size-3.5 shrink-0 overflow-hidden rounded-sm border border-input bg-checker">
               <span ref={swatchRef} className="block size-full" />
             </span>
-            <span ref={valueRef} />
+            <span ref={nameRef} className="min-w-0 truncate empty:hidden" />
+            <span ref={valueRef} className="shrink-0" />
           </div>
 
           <p ref={titleRef} className="line-clamp-2 leading-4 wrap-anywhere text-muted-foreground" />

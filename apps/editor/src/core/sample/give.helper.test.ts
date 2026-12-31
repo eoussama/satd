@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useSampleStore } from "../../state/sample.state.ts";
 import { editNest } from "../../test/groups.ts";
+import { follow, keepPalettes, SHOP } from "../../test/palettes.ts";
 import { COLOR_FIELDS, KIND_COLOR_FIELDS } from "../consts/fields.const.ts";
 import { selectUnits, toGroupUnit } from "../group/unit.helper.ts";
 import { describeColorGoal, giveColor, toFieldGoal, toGivenColor } from "./give.helper.ts";
@@ -101,6 +102,31 @@ describe("what a taken color is given to", () => {
 
     expect(readStep()).toEqual(["Change box color", 2]);
     expect([read("text").boxColor, read("text").color, read("sprite").color]).toEqual([0x4C837380, 0xE1E1E1FF, 0xFFFFFF40]);
+  });
+
+  it("should bring what it follows, to every kind and to the one color it was taken for, and go on without it where only the number is taken", () => {
+    const taken = { color: 0x10141F80, isGiven: true, named: follow("ink", 0x80) };
+
+    keepPalettes(SHOP);
+    useDocumentStore.getState().select(["text", "box"]);
+    giveColor(taken);
+    expect([read("text"), read("box")].map(({ color, boxColor, named }) => [color, boxColor, named])).toEqual([
+      [0x10141F80, 0x11111180, { color: taken.named }],
+      [0xE1E1E1FF, 0x10141F80, { boxColor: taken.named }],
+    ]);
+    expect(readStep()[1]).toBe(2);
+
+    // One that is the very same number changes nothing, and what was followed still is.
+    giveColor({ color: 0x10141F80, isGiven: true });
+    expect(read("text").named).toEqual({ color: taken.named });
+
+    useSampleStore.getState().aim(toFieldGoal(COLOR_FIELDS.boxColor, null));
+    giveColor({ color: 0xF2C14EFF, isGiven: true, named: follow("gold") });
+    expect(read("text").named).toEqual({ color: taken.named, boxColor: follow("gold") });
+
+    useSampleStore.getState().aim(null);
+    giveColor(GOLD);
+    expect([read("text").color, read("text").named]).toEqual([0xF2C14E80, { boxColor: follow("gold") }]);
   });
 
   it("should be the clipboard with nothing selected, as Pawn writes it, in the very call", () => {
