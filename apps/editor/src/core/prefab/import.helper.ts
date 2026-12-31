@@ -18,6 +18,7 @@ import { EToolKind } from "../enums/tool-kind.enum.ts";
 import { askForFiles, readHandedFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { isSameProject } from "../project/content.helper.ts";
+import { createProject } from "../project/project.helper.ts";
 import { describeDifference } from "../project/versions.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { changeWork, findWork } from "../tabs/work.helper.ts";
@@ -81,7 +82,11 @@ async function replace(known: IKnownPrefab, given: IKnownPrefab): Promise<boolea
   const mark = given.version > known.version ? given : countVersion(known, known.document, document, Date.now());
 
   return withHeld(id, async () => {
-    const [error, summary] = await writeProject(id, toPrefabProject({ ...given, version: mark.version, shaped: mark.shaped, origin: mark.origin }), Date.now());
+    const { document: next, editor } = toPrefabProject({ ...given, version: mark.version, shaped: mark.shaped, origin: mark.origin });
+    const [, kept] = await readProject(id);
+    // How the one that is here is looked at, as its screen and what lies behind it, is not in what came, and stays as it was.
+    const project = kept === null ? createProject(next, editor) : createProject(next, { ...kept.project.editor, sheet: null, customs: editor.customs, prefab: editor.prefab ?? null });
+    const [error, summary] = await writeProject(id, project, Date.now());
 
     if (error === null) {
       useProjectStore.getState().keep(summary, null);

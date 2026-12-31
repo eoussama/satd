@@ -19,11 +19,12 @@ import { pasteText } from "../clipboard/clipboard.helper.ts";
 import { DATABASE_NAME, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { openFiles } from "../project/batch.helper.ts";
 import { showProject } from "../project/session.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
-import { readProject } from "../storage/projects.helper.ts";
+import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { serializePrefabs } from "./file.helper.ts";
 import { importPrefabs, importPrefabText } from "./import.helper.ts";
 import { toPrefabProject, watchLibrary } from "./library.helper.ts";
@@ -148,6 +149,20 @@ describe("taking prefabs in from elsewhere", () => {
 
     expect(readPrefabs().get("p1")?.version).toBeGreaterThan(1000);
     await vi.waitFor(() => expect(useDocumentStore.getState().history.present.state.textdraws.find(({ part }) => part === "label")?.text).toBe("Older"));
+  });
+
+  it("should leave the one in its place on the screen and over the background it had, with what was hidden in it", async () => {
+    await importPrefabs([BUTTON], "button.tdp");
+
+    const { editor, ...rest } = toPrefabProject(BUTTON);
+    const own = { hidden: ["label"], screen: { width: 640, height: 480 }, background: { kind: EBackground.COLOR, color: 0x336699FF } };
+
+    await writeProject("p1", { ...rest, editor: { ...editor, ...own, sheet: "text \"Button\"" } }, 2000);
+    answer(EAnswer.SECOND);
+    await importPrefabs([OLDER], "button.tdp");
+    await vi.waitFor(() => expect(label()).toBe("Older"));
+
+    expect((await readProject("p1"))[1]?.project.editor).toMatchObject({ ...own, sheet: null });
   });
 
   it("should be a step of the prefab where that is open", async () => {
