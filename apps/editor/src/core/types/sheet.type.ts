@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import type { TNullable } from "@eoussama/core";
 import type { ISheetChange, ISheetRange, TSheetProblemCode, TSheetProperty, TSheetScalar, TSheetValueKind } from "@satd/dsl";
-import type { ICopy, IDocument, IGroup, ITextDraw, TColor, TSeverity } from "@satd/model";
+import type { ICopy, IDocument, IGroup, IPalette, ITextDraw, TColor, TSeverity } from "@satd/model";
 
 import type { ICodeSpan } from "./code.type.ts";
 
@@ -789,6 +789,12 @@ export interface IReadSheet {
    * The groups they are in, one before those in it
    */
   readonly groups: ReadonlyArray<IGroup>;
+
+  /**
+   * @description
+   * The palettes their colors follow
+   */
+  readonly palettes: ReadonlyArray<IPalette>;
 
   /**
    * @description

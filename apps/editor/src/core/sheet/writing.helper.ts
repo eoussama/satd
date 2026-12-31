@@ -133,6 +133,7 @@ interface IRuleWritten {
 /**
  * @description
  * Find the fields of a TextDraw that are other than another has them. Which group it is in is no field: that is said by where its rule stands.
+ * Nor is what a color of it follows, of which the text says the number.
  *
  * @param before - The other TextDraw
  * @param after - The TextDraw
@@ -150,8 +151,8 @@ function findFields(before: ITextDraw, after: ITextDraw): TNullable<TSheetSetFie
     return typeof value === "object" && value !== null && typeof old === "object" && old !== null ? !isSame(old, value as object) : old !== value;
   })) as Partial<T>;
 
-  const { group: _group, id: _id, name: _name, own, part, preview, ...fields } = after;
-  const { group: _around, id: _old, name: _was, own: _own, part: _part, preview: known, ...values } = before;
+  const { group: _group, id: _id, name: _name, named: _named, own, part, preview, ...fields } = after;
+  const { group: _around, id: _old, name: _was, named: _known, own: _own, part: _part, preview: known, ...values } = before;
   const changed = pick(known, preview);
 
   // What is a part of nothing says nothing of that, which its lines are taken out for.

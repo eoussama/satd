@@ -2,6 +2,7 @@ import type { IProjectMark } from "../types/project.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { createDocument } from "@satd/model";
+import { isSameDocument } from "../document/same.helper.ts";
 import { isSameExportSettings } from "../export/settings.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 import { isSameBackground } from "../view/background.helper.ts";
@@ -73,7 +74,8 @@ function isSameIds(first: ReadonlySet<string>, second: ReadonlySet<string>): boo
  * the same document, the same TextDraws hidden and locked, the same target screen,
  * the same thing behind the TextDraws, the same hover color, the same custom models, and exported the same way.
  * This is what a file is behind by, and what makes a project that was never kept worth keeping. Panning is not.
- * A document is told by which it is, since a change makes another and undoing it brings the first one back.
+ * A document is told by which things are in it, since a change makes others and undoing it brings the first ones back. One in which nothing is other,
+ * as after a step that only changed a palette of the browser, is the same.
  * What is hidden and locked is told by the ids: hidden and shown again, a TextDraw is as it was.
  *
  * @param first - What the project held at one moment
@@ -81,7 +83,7 @@ function isSameIds(first: ReadonlySet<string>, second: ReadonlySet<string>): boo
  * @returns True if nothing but the camera differs, false otherwise
  */
 export function isSameContent(first: IProjectMark, second: IProjectMark): boolean {
-  return first.document === second.document
+  return isSameDocument(first.document, second.document)
     && isSameIds(first.hidden, second.hidden)
     && isSameIds(first.locked, second.locked)
     && isSameSize(first.screen, second.screen)

@@ -32,6 +32,10 @@ export function describeDifference(browser: IDocument, other: IDocument, from: s
     ...(changed === 0 ? [] : [`${formatCount(changed)} ${changed === 1 ? "is" : "are"} in both and not the same`]),
   ];
 
+  if (said.length === 0 && [browser, other].some(({ palettes }) => palettes.length > 0)) {
+    return "Their TextDraws are the same. What differs is their palettes, their order, their groups, the name, the guides, or how the editor shows or exports them.";
+  }
+
   if (said.length === 0) {
     return "Their TextDraws are the same. What differs is their order, their groups, the name, the guides, or how the editor shows or exports them.";
   }

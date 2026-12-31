@@ -21,6 +21,7 @@ import { carryTraces, forgetTraces } from "../document/trace.helper.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { carryOpen } from "../layers/fold.helper.ts";
+import { markWritten } from "../palette/settle.helper.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
@@ -454,7 +455,7 @@ function write(budget: number): boolean {
     return true;
   }
 
-  // Only its guides are others, which the text says nothing of: it is the text of this document as well, with whatever is typed and still waits.
+  // Only its guides or its palettes are others, which the text says nothing of: it is the text of this document as well, with whatever is typed and still waits.
   if (said.document.textdraws === document.textdraws && said.document.groups === document.groups && said.document.name === document.name) {
     const own = texts.get(said.document);
 
@@ -685,6 +686,7 @@ function keepIds(document: IDocument, ids: Iterable<readonly [before: string, af
  */
 function changeAsTyped(document: IDocument, selected: ISelected): void {
   typedAs = useSheetStore.getState().said?.document ?? null;
+  markWritten(document);
   useDocumentStore.getState().change(SHEET_STEP, () => document, `sheet-${burst.count}`, selected.selection, selected.selectedGroups);
 
   // The two are the same, and there is nothing to write.
@@ -1079,9 +1081,9 @@ export function readCopied(source: string): TNullable<IReadSheet> {
   }
 
   const reading = readSheet(source);
-  const { groups, textdraws } = toDocument(reading, "")[0];
+  const { groups, palettes, textdraws } = toDocument(reading, "")[0];
 
-  return textdraws.length === 0 ? null : { name: reading.name, groups, textdraws, isPartial: reading.faults.some(fault => fault.severity === ESeverity.ERROR) };
+  return textdraws.length === 0 ? null : { name: reading.name, groups, palettes, textdraws, isPartial: reading.faults.some(fault => fault.severity === ESeverity.ERROR) };
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IGroup, ITextDraw, IVector2, TMember } from "@satd/model";
+import type { IDocument, IGroup, IPalette, ITextDraw, IVector2, TMember } from "@satd/model";
 
 import type { IDuplication } from "../types/duplication.type.ts";
 
@@ -9,6 +9,7 @@ import { readParts, shiftCopies } from "@satd/prefab";
 import { DEFAULT_DOCUMENT_NAME, DUPLICATE_OFFSET } from "../consts/document.const.ts";
 import { findFreeCopyName } from "../group/name.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
+import { settlePalettes } from "../palette/settle.helper.ts";
 import { findFreeName } from "../textdraw/name.helper.ts";
 import { listIds } from "./id.helper.ts";
 
@@ -117,14 +118,17 @@ function nameGroups(document: IDocument, groups: ReadonlyArray<IGroup>, toName: 
  * Add TextDraws from elsewhere to a document, over the others of their scope and in the order they have, with the groups they are in.
  * A name is kept unless the document has it already, as it does when what was copied is put back beside it,
  * and each has the id its name gives. They are in no group of the document, but in those that come with them, unless they are to go into one.
+ * A color that follows one of a palette is what that is in the document: gold is gold there. Where the document does not have the palette,
+ * it gets the one of the browser, or else the one that comes with them.
  *
  * @param document - The document
  * @param textdraws - The TextDraws, where they go
  * @param groups - The groups they are in, one before those in it, none unless given
  * @param into - The id of the group of the document they go into, or null for none, which it is unless given
+ * @param palettes - The palettes that come with them, none unless given
  * @returns The document with them, the id each was given, in the order they were given in, and the ids of the groups that are in no other of those that came with them
  */
-export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<ITextDraw>, groups: ReadonlyArray<IGroup> = [], into: TNullable<string> = null): readonly [document: IDocument, ids: ReadonlyArray<string>, groups: ReadonlyArray<string>] {
+export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<ITextDraw>, groups: ReadonlyArray<IGroup> = [], into: TNullable<string> = null, palettes: ReadonlyArray<IPalette> = []): readonly [document: IDocument, ids: ReadonlyArray<string>, groups: ReadonlyArray<string>] {
   const names = new Set(document.textdraws.map(textdraw => textdraw.name));
   const ids = listIds(document);
   const skips = new Map<string, number>();
@@ -138,7 +142,7 @@ export function insertTextDraws(document: IDocument, textdraws: ReadonlyArray<IT
 
     return { ...textdraw, id, name, group: textdraw.group === null ? null : named.get(textdraw.group)?.id ?? null };
   });
-  const next = putOnTop(document, into, { textdraws: added, groups: [...named.values()] });
+  const next = settlePalettes(document, putOnTop(document, into, { textdraws: added, groups: [...named.values()] }), palettes);
 
   return [next, added.map(textdraw => textdraw.id), [...named.values()].filter(group => group.group === null).map(group => group.id)];
 }
