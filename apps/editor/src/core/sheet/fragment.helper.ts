@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { TSheetNamer } from "@satd/dsl";
+import type { ISheetOutline, TSheetNamer } from "@satd/dsl";
 
 import type { ISheetFragment, ISheetFrame, ISheetHeld, ISheetReading } from "../types/sheet.type.ts";
 
@@ -43,6 +43,19 @@ export function listGroupsAround(reading: ISheetReading, group: TNullable<number
   }
 
   return around;
+}
+
+/**
+ * @description
+ * Take the names a text defines as the outline the package finds out by how a color of a palette is written
+ *
+ * @param reading - What the text says
+ * @returns The outline, as far as names go
+ */
+export function toNaming(reading: Pick<ISheetReading, "palettes" | "variables">): Pick<ISheetOutline, "definitions" | "palettes"> {
+  const { palettes, variables } = reading;
+
+  return { palettes, definitions: Array.from(variables.keys(), name => ({ name, value: null, holds: null, start: 0, end: 0 })) };
 }
 
 /**
@@ -122,7 +135,7 @@ function writeDefinitions(reading: ISheetReading, used: string, isFollowing: boo
   const colors = new Set(palettes.flatMap(({ definitions }) => definitions.map(({ name }) => name)));
   const others = new Set(palettes.flatMap(({ definitions, word }) => definitions.map(({ name }) => `$${word}.${name.slice(1)}`)));
   const isDefined = names.every(name => variables.has(name) || colors.has(name) || others.has(name));
-  const namer = createOutlineNamer({ palettes, definitions: Array.from(variables.keys(), name => ({ name, value: null, holds: null, start: 0, end: 0 })) });
+  const namer = createOutlineNamer(toNaming(reading));
 
   return [...writePalettes(reading), ...[...variables].filter(([name]) => !isDefined || names.includes(name) || colors.has(name)).map(([name, held]) => writeDefinition(name, held, namer))];
 }

@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IPalette, IPaletteColor } from "@satd/model";
+import type { IDocument, INamedColor, IPalette, IPaletteColor, TNamedColors } from "@satd/model";
 
 import type { ISheetChange, ISheetColor, ISheetDefinition, ISheetOutline, ISheetPalette, ISheetRange, ISheetSlot, ISheetToken, ISheetValue } from "../types/index.ts";
 
@@ -7,7 +7,7 @@ import { isDefined, isNil } from "@eoussama/core";
 import { isColorName } from "@satd/model";
 
 import { COLOR_FIELDS } from "../consts/index.ts";
-import { ESheetAtWord, ESheetTokenKind, ESheetValueKind } from "../enums/index.ts";
+import { ESheetAtWord, ESheetProperty, ESheetTokenKind, ESheetValueKind } from "../enums/index.ts";
 import { findAttachedStart, insertSheetDeclarations, insertSheetRule, removeSheetDeclaration, removeSheetRule } from "./block.helper.ts";
 import { applySheetChanges, composeSheetChanges } from "./change.helper.ts";
 import { findColorName, formatSheetColor } from "./color.helper.ts";
@@ -410,10 +410,10 @@ function rewritePalette(writing: IWriting, block: ISheetPalette, known: IPalette
  * @param source - The text
  * @param outline - What stands where in it
  * @param added - The colors that are new, each with the id of its palette
- * @param textdraws - The TextDraws the text is to say, in the order of its rules
+ * @param document - The document the text is to say, with its TextDraws in the order of the rules
  * @returns The definitions, each by what tells the color it is
  */
-function findMoved(source: string, outline: ISheetOutline, added: ReadonlyArray<readonly [palette: string, color: IPaletteColor]>, textdraws: IDocument["textdraws"]): ReadonlyMap<string, ISheetDefinition> {
+function findMoved(source: string, outline: ISheetOutline, added: ReadonlyArray<readonly [palette: string, color: IPaletteColor]>, document: Pick<IDocument, "groups" | "textdraws">): ReadonlyMap<string, ISheetDefinition> {
   const moved = new Map<string, ISheetDefinition>();
 
   for (const [palette, color] of added) {
@@ -433,12 +433,26 @@ function findMoved(source: string, outline: ISheetOutline, added: ReadonlyArray<
       }
     }
 
-    const follows = outline.rules.flatMap((_, index) => [...COLOR_FIELDS].flatMap(([property, field]) => {
-      const value = findSheetValue(outline, index, property);
-      const named = textdraws[index]?.named?.[field];
+    /**
+     * @description
+     * Tell of a value that is written with it whether what it is for follows the color
+     *
+     * @param value - The value
+     * @param named - What it is for follows
+     * @returns Whether it does, or nothing for a value that is written with something else
+     */
+    const check = (value: TNullable<ISheetValue> | undefined, named: INamedColor | undefined): Array<boolean> => value?.kind === ESheetValueKind.VARIABLE && names.has(source.slice(value.start, value.end))
+      ? [named?.palette === palette && named.color === color.id]
+      : [];
 
-      return value?.kind === ESheetValueKind.VARIABLE && names.has(source.slice(value.start, value.end)) ? [named?.palette === palette && named.color === color.id] : [];
-    }));
+    const follows = [
+      ...outline.rules.flatMap((_, index) => [...COLOR_FIELDS].flatMap(([property, field]) => check(findSheetValue(outline, index, property), document.textdraws[index]?.named?.[field]))),
+      ...outline.groups.flatMap(({ declarations, id }) => {
+        const named: TNamedColors<string> = document.groups.find(group => group.id === id)?.piece?.named ?? {};
+
+        return declarations.filter(({ property }) => property === ESheetProperty.PIECE_SETTINGS).flatMap(({ values }) => values.flatMap((value, place) => check(value, named[String(values[place - 1]?.value)])));
+      }),
+    ];
 
     if (follows.length > 0 && follows.every(Boolean)) {
       moved.set(toKey(palette, color.id), definition);
@@ -505,10 +519,14 @@ function rewriteUses({ moved, outline, source }: Pick<IWriting, "moved" | "outli
     return written === null && isNil(held) ? [] : [{ start: value.start, end: value.end, text: written ?? formatSheetColor(Number(held)) }];
   };
 
-  const declared = [...outline.rules, ...outline.groups].flatMap(({ declarations }) => declarations).filter(({ property }) => property !== null && COLOR_FIELDS.has(property));
+  const declarations = [...outline.rules, ...outline.groups].flatMap(block => block.declarations);
+  const declared = declarations.filter(({ property }) => property !== null && COLOR_FIELDS.has(property));
+  // What is ready-made says its colors among whatever else it is set to, each with the alpha of its own behind it, if it has one.
+  const set = declarations.filter(({ property }) => property === ESheetProperty.PIECE_SETTINGS);
 
   return [
     ...declared.flatMap(({ values: [value, alpha] }) => rewrite(value, alpha)),
+    ...set.flatMap(({ values: settings }) => settings.flatMap((value, place) => rewrite(value, value.named?.alpha === undefined ? undefined : settings[place + 1]))),
     ...outline.definitions.filter(definition => !into.has(definition.name)).flatMap(({ value }) => rewrite(value)),
     ...outline.palettes.flatMap(({ definitions }) => definitions).flatMap(({ value }) => rewrite(value)),
   ];
@@ -604,7 +622,7 @@ export function insertSheetPalette(source: string, palette: Pick<IPalette, "colo
  * @param unit - What the sheet indents by, which is looked up unless given
  * @returns What to replace, in the order of the text
  */
-export function writeSheetPalettes(source: string, outline: ISheetOutline, known: ReadonlyArray<TNullable<IPalette>>, document: Pick<IDocument, "palettes" | "textdraws">, unit: string = getIndentUnit(source)): Array<ISheetChange> {
+export function writeSheetPalettes(source: string, outline: ISheetOutline, known: ReadonlyArray<TNullable<IPalette>>, document: Pick<IDocument, "groups" | "palettes" | "textdraws">, unit: string = getIndentUnit(source)): Array<ISheetChange> {
   const ending = getLineEnding(source);
   const isSame = isSameSheetNames(known, document.palettes);
   // A color that is dragged is written several times a second, and nothing but its value is another then.
@@ -612,7 +630,7 @@ export function writeSheetPalettes(source: string, outline: ISheetOutline, known
   const wanted = new Map(document.palettes.map(palette => [palette.id, palette]));
   const had = new Map(known.filter(isDefined).map(palette => [palette.id, palette]));
   const added = document.palettes.flatMap(({ colors, id }) => colors.filter(color => had.get(id)?.colors.every(other => other.id !== color.id) !== false).map(color => [id, color] as const));
-  const writing: IWriting = { source, outline, comments, ending, unit, moved: isSame ? new Map() : findMoved(source, outline, added, document.textdraws) };
+  const writing: IWriting = { source, outline, comments, ending, unit, moved: isSame ? new Map() : findMoved(source, outline, added, document) };
 
   const blocks = outline.palettes.flatMap((block, index) => {
     const palette = known[index] ?? null;
