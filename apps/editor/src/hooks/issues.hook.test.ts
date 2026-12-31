@@ -1,8 +1,9 @@
 import { createTextDraw, EIssueCode } from "@satd/model";
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VALIDATION_DELAY } from "../core/consts/issue.const.ts";
+import { ISSUES_PART } from "../core/consts/part.const.ts";
 import { addTextDraw } from "../core/document/document.helper.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useIssuesStore } from "../state/issues.state.ts";
@@ -11,6 +12,10 @@ import { useIssues } from "./issues.hook.ts";
 
 
 describe("useIssues", () => {
+  beforeAll(async () => {
+    await ISSUES_PART.load();
+  });
+
   beforeEach(() => {
     vi.useFakeTimers();
   });
