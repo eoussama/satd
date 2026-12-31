@@ -143,6 +143,24 @@ describe("what is ready-made in a project", () => {
     expect(history.present.state.textdraws.filter(({ part }) => part !== undefined)).toHaveLength(7);
   });
 
+  it("should have the steps of a ring counted on from those there are, in the order they go around, however they come in", () => {
+    const steps = (id: string): ReadonlyArray<[string, string]> => useDocumentStore.getState().history.present.state.textdraws.flatMap(({ group, name, part = "" }): Array<[string, string]> => group === id && part.startsWith("radial_step") ? [[part, name]] : []).toSorted(([first], [second]) => Number(first.slice(12)) - Number(second.slice(12)));
+
+    const count = (from: number, to: number, first: number): Array<[string, string]> => Array.from({ length: to - from + 1 }, (_, index) => [`radial_step_${from + index}`, `radial_step_${first + index}`]);
+
+    editPiece(EPieceKind.RADIAL, { dots: 8 });
+    duplicateCommand.run();
+    expect(steps("radial")).toEqual(count(1, 8, 1));
+    expect(steps("radial 2")).toEqual(count(1, 8, 9));
+
+    useDocumentStore.getState().open(putPiece(useDocumentStore.getState().history.present.state, EPieceKind.RADIAL, { dots: 8 }));
+    expect(steps("radial 3")).toEqual(count(1, 8, 17));
+
+    // The ones there are keep their names as more of them come.
+    set({ dots: 12 });
+    expect(steps("radial")).toEqual([...count(1, 8, 1), ...count(9, 12, 25)]);
+  });
+
   it("should be without what stays behind as it is cut, or is hidden as it is dragged off", async () => {
     giveClipboard();
     useDocumentStore.getState().setLocked(["button_label"], true);

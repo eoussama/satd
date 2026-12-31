@@ -19,6 +19,7 @@ describe("the package", () => {
     expect(Object.keys(piece).toSorted()).toEqual([
       "DISC_SPRITE",
       "FLAT_SPRITE",
+      "countParts",
       "createPiece",
       "fitPiece",
       "getUsualSize",
