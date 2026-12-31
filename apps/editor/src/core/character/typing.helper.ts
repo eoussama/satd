@@ -142,17 +142,83 @@ function insert(field: TField, text: string): void {
 
 /**
  * @description
- * Type a key in what has the focus, as a browser does with one that nothing else takes: a character comes in where the caret is,
- * and Backspace takes out the one before it. Any other key types nothing.
+ * Move the caret of a field as the arrow keys, Home and End do, and what is selected along with it while Shift is held.
+ * Up and down go by the lines as they were typed, and to an end of the text where there is no further one.
+ *
+ * @param field - The field
+ * @param key - The key, as a browser names it
+ * @param isSelecting - Whether what the caret goes over is selected
+ */
+function moveCaret(field: TField, key: string, isSelecting: boolean): void {
+  const { selectionDirection, value } = field;
+  const start = field.selectionStart ?? 0;
+  const end = field.selectionEnd ?? start;
+  const [anchor, head] = selectionDirection === "backward" ? [end, start] : [start, end];
+  // What is selected is left by its own end, and no character further.
+  const isLeaving = start !== end && !isSelecting;
+  const first = value.slice(0, head).lastIndexOf("\n") + 1;
+  const last = head + (value.slice(head).split("\n")[0]?.length ?? 0);
+  const above = value.slice(0, Math.max(0, first - 1)).lastIndexOf("\n") + 1;
+  const below = value.slice(last + 1).split("\n")[0]?.length ?? 0;
+
+  const places: Readonly<Record<string, number>> = {
+    ArrowLeft: isLeaving ? start : head - (Array.from(value.slice(0, head)).at(-1)?.length ?? 0),
+    ArrowRight: isLeaving ? end : head + (Array.from(value.slice(head)).at(0)?.length ?? 0),
+    ArrowUp: first === 0 ? 0 : Math.min(above + head - first, first - 1),
+    ArrowDown: last === value.length ? last : last + 1 + Math.min(head - first, below),
+    Home: first,
+    End: last,
+  };
+  const place = places[key];
+
+  if (place !== undefined) {
+    const from = isSelecting ? anchor : place;
+
+    field.setSelectionRange(Math.min(from, place), Math.max(from, place), place < from ? "backward" : "forward");
+  }
+}
+
+/**
+ * @description
+ * Do what a browser does with a key in what has the focus, where nothing else takes it: a character comes in where the caret is, in a field of code too.
+ * In any other field Backspace and Delete take one out, or what is selected, the arrow keys, Home and End move the caret,
+ * and with Control or Command A selects all there is and Z takes back what was typed.
  *
  * @param target - What has the focus, or null when nothing has it
- * @param key - The key, as a browser names it
+ * @param press - The key press
+ * @param isTyped - Whether it types a character
  */
-export function typeKey(target: TNullable<Element>, key: string): void {
+export function typeKey(target: TNullable<Element>, press: Pick<KeyboardEvent, "ctrlKey" | "key" | "metaKey" | "shiftKey">, isTyped: boolean): void {
+  const { ctrlKey, key, metaKey, shiftKey } = press;
   const field = findField(target);
 
-  if (field !== null && (key === "Backspace" || Array.from(key).length === 1)) {
-    insert(field, key === "Backspace" ? "" : key);
+  if (field === null) {
+    if (isTyped && target instanceof HTMLElement && target.isContentEditable) {
+      document.execCommand("insertText", false, key);
+    }
+  }
+  else if (isTyped) {
+    insert(field, key);
+  }
+  else if (ctrlKey || metaKey) {
+    const letter = key.toLowerCase();
+
+    if (letter === "a") {
+      field.select();
+    }
+    else if (letter === "z" && typeof document.execCommand === "function") {
+      document.execCommand(shiftKey ? "redo" : "undo");
+    }
+  }
+  else if (key === "Backspace" || key === "Delete") {
+    if (field.selectionStart === field.selectionEnd) {
+      moveCaret(field, key === "Delete" ? "ArrowRight" : "ArrowLeft", true);
+    }
+
+    insert(field, "");
+  }
+  else {
+    moveCaret(field, key, shiftKey);
   }
 }
 

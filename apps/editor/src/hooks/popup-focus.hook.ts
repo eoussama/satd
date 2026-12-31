@@ -32,7 +32,7 @@ export interface IPopupFocus {
 
   /**
    * @description
-   * What Base UI gives the focus to once what closed is gone, unless it was given back by then
+   * What Base UI gives the focus to once what closed is gone, unless it was given back by then or something else has it
    */
   readonly finalFocus: TPopupFocus | undefined;
 }
@@ -66,10 +66,11 @@ export function usePopupFocus(first: TPopupFocus | undefined, last: TPopupFocus 
    * @param before - What had the focus before it opened, or null when that is not known
    */
   const giveBack = (popup: Element, before: TNullable<HTMLElement>): void => {
-    const asked = isFocusFree(popup) ? findAskedFocus(lastRef.current, "") : false;
+    // It is asked for in any case, since what tells it can go by how it was closed and is to know that this is over.
+    const asked = findAskedFocus(lastRef.current, "");
     const target = asked === true ? before : asked;
 
-    if (target === false) {
+    if (target === false || !isFocusFree(popup)) {
       return;
     }
 
@@ -111,6 +112,7 @@ export function usePopupFocus(first: TPopupFocus | undefined, last: TPopupFocus 
 
       return false;
     },
-    finalFocus: typeof last === "function" ? closer => isGivenRef.current ? false : last(closer) : last,
+    // Told what to give the focus to, Base UI gives it to that whatever has it by then, as what was opened while this one faded.
+    finalFocus: typeof last === "function" ? closer => isGivenRef.current || !isFocusFree(ref.current) ? false : last(closer) : last,
   };
 }

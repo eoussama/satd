@@ -97,4 +97,23 @@ describe("usePickerStart", () => {
     await act(async () => {});
     expect(onKey).not.toHaveBeenCalled();
   });
+
+  it("should have Escape give up on those that wait, and be for what the picker is in and not for its search", async () => {
+    const onEscape = vi.fn();
+    const ahead: ITypedAhead = { text: "sultan", keys: pressAhead("ArrowDown") };
+    const { rerender } = render(<div onKeyDown={onEscape}><Picker ahead={ahead} isReady={false} /></div>);
+    const field = screen.getByRole("textbox");
+
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    expect(onEscape).not.toHaveBeenCalled();
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(onEscape).toHaveBeenCalledOnce();
+    rerender(<div onKeyDown={onEscape}><Picker ahead={ahead} isReady /></div>);
+    await act(async () => {});
+    expect(onKey).not.toHaveBeenCalled();
+
+    // With none that waits it is the search's own.
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(onKey.mock.calls).toEqual([["Escape"]]);
+  });
 });
