@@ -407,7 +407,7 @@ test.describe("palettes", () => {
 
     await page.evaluate("navigator.clipboard.writeText('')");
     await page.keyboard.press("Escape");
-    await section(page).getByRole("button", { name: "More of Los Santos" }).click();
+    await section(page).getByRole("button", { name: "More of Los Santos" }).press("Enter");
     await page.getByRole("menuitem", { name: "Copy as text" }).click();
     await expect.poll(readClipboard).toBe(text);
     await expect(section(page).getByRole("button", { name: "More of Los Santos" })).toBeFocused();
