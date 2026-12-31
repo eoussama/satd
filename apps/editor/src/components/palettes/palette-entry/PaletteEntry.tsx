@@ -28,7 +28,7 @@ function PaletteEntry(props: IPaletteEntryProps): JSX.Element {
       data-slot="palette-entry"
       data-color={color.id}
       aria-current={isOn || undefined}
-      className={cn("flex h-7 w-full items-center gap-2 pr-3 pl-9.5 text-left text-xs focus-frame [--frame-offset:-2px]", isOn ? "bg-selected hover:bg-accent" : "hover:bg-muted")}
+      className={cn("flex h-7 w-full items-center gap-2 pe-3 ps-9.5 text-start text-xs focus-frame [--frame-offset:-2px]", isOn ? "bg-selected hover:bg-accent" : "hover:bg-muted")}
     >
       <ColorDot color={color.color} />
       <span title={color.name} className="min-w-0 flex-1 truncate">{color.name}</span>

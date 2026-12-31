@@ -61,7 +61,7 @@ function PaletteSwatches(props: IPaletteSwatchesProps): JSX.Element {
 
         {onAdd !== undefined && (
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={add} className="-mr-1" onClick={onAdd} />}>
+            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={add} className="-me-1" onClick={onAdd} />}>
               <Plus />
             </TooltipTrigger>
 
