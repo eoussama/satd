@@ -132,6 +132,12 @@ test.describe("the frame of the editor", () => {
 
     expect(new Set(lines).size, String(lines)).toBe(1);
     expect(edges.map(edge => edge.length), JSON.stringify(edges)).toEqual([1, 1, 1, 1]);
+
+    // What is said where no layer is found starts there as well, under the search.
+    const search = page.getByRole("searchbox", { name: "Find a layer" });
+
+    await search.fill("nothing has this");
+    expect((await page.getByRole("button", { name: "Show all", exact: true }).boundingBox())!.x).toBe((await search.boundingBox())!.x);
   });
 
   test("keeps the line under the search of the layers as the list scrolls under it", async ({ page }) => {
