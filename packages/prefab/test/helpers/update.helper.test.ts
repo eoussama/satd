@@ -5,8 +5,8 @@ import type { IPrefab } from "../../src/index.ts";
 import { createTextDraw, EMemberKind, moveTextDraw, toMembers, withMembers } from "@satd/model";
 import { describe, expect, it, vi } from "vitest";
 
-import { isAhead, isBehind, listUnlike, trackCopies, updateCopies } from "../../src/index.ts";
-import { BUTTON, draw, edit, hold, nameIn, put, revise, tell } from "../fixtures/prefab.fixture.ts";
+import { createUnlikeList, isAhead, isBehind, trackCopies, updateCopies } from "../../src/index.ts";
+import { BUTTON, draw, edit, hold, listUnlike, nameIn, put, revise, tell } from "../fixtures/prefab.fixture.ts";
 
 
 
