@@ -32,7 +32,7 @@ describe("the distribute commands", () => {
     runCommand(ECommand.DISTRIBUTE_HORIZONTALLY);
 
     expect(places()).toEqual([[100, 100], [200, 110], [300, 300]]);
-    expect(undoLabel(useDocumentStore.getState().history)).toBe("Distribute horizontally");
+    expect(undoLabel(useDocumentStore.getState().history)).toBe("Space out horizontally");
 
     runCommand(ECommand.DISTRIBUTE_VERTICALLY);
 

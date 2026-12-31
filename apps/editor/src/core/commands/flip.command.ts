@@ -30,7 +30,7 @@ function createFlip(id: TCommand, title: string, shortcut: string, axis: TAxis):
   return {
     id,
     title,
-    words: "mirror, reverse, turn over",
+    words: "flip, reverse, turn over",
     group: ECommandGroup.ARRANGE,
     shortcuts: [shortcut],
     whileTyping: false,
@@ -45,6 +45,6 @@ function createFlip(id: TCommand, title: string, shortcut: string, axis: TAxis):
  * The commands that mirror the selected sprites, model previews and groups: left for right, and top for bottom
  */
 export const FLIP_COMMANDS: ReadonlyArray<ICommand> = [
-  createFlip(ECommand.FLIP_HORIZONTALLY, "Flip horizontally", "shift+h", EAxis.X),
-  createFlip(ECommand.FLIP_VERTICALLY, "Flip vertically", "shift+v", EAxis.Y),
+  createFlip(ECommand.FLIP_HORIZONTALLY, "Mirror horizontally", "shift+h", EAxis.X),
+  createFlip(ECommand.FLIP_VERTICALLY, "Mirror vertically", "shift+v", EAxis.Y),
 ];
