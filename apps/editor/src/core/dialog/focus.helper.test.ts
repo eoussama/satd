@@ -24,6 +24,12 @@ describe("what a dialog gives the focus to first", () => {
     expect(findFirstFocus()).toBe(document.querySelector("[data-first-focus]"));
   });
 
+  it("should be in what opened beside a field of a dialog, and not in the dialog", () => {
+    document.body.innerHTML = "<div data-slot=\"dialog-content\" data-open><button data-first-focus>Screen</button></div><div data-slot=\"popover-content\" data-open><input data-first-focus></div>";
+
+    expect(findFirstFocus()).toBe(document.querySelector("input"));
+  });
+
   it("should be what is marked in the picker beside the toolbox", () => {
     document.body.innerHTML = "<div data-slot=\"tool-picker\" data-open><button>Close</button><input data-first-focus></div>";
 

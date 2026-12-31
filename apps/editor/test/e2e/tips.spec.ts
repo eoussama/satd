@@ -256,6 +256,7 @@ test.describe("every button that shows an icon alone", () => {
     await expect(page.getByRole("button", { name: "Copy the callback" })).toBeVisible();
     await tips.look("the preview");
     await page.getByRole("button", { name: "Pick the hover color" }).click();
+    await expect(page.getByRole("dialog", { name: "Hover color" })).toBeVisible();
     await tips.look("what picks the hover color");
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Back to editing" }).click();
