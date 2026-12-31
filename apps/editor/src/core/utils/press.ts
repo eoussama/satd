@@ -28,6 +28,20 @@ export function isMainPress(event: Pick<MouseEvent, "button" | "ctrlKey">): bool
 
 /**
  * @description
+ * Take a press for a drag of what it is on: that has the focus, for the Escape key to end the drag, and nothing else comes of the press.
+ * Safari goes on to select text with one that is dragged, whatever has the pointer, and gives the focus to a field that comes under it.
+ *
+ * @param event - The button of the mouse going down
+ */
+export function holdPress(event: Pick<MouseEvent, "button" | "ctrlKey" | "preventDefault"> & { readonly currentTarget: HTMLElement }): void {
+  if (isMainPress(event)) {
+    event.preventDefault();
+    event.currentTarget.focus({ preventScroll: true });
+  }
+}
+
+/**
+ * @description
  * Check if the main button is still down, as a drag goes on: a page does not hear of a release while something of the system has the pointer
  *
  * @param event - What the pointer does
