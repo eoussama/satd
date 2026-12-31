@@ -6,11 +6,13 @@ import { EPieceSetting, isSpriteFont, listGroupTextDraws, MAX_TEXTURES } from "@
 import { Fragment } from "react";
 import { PIECE_TITLES } from "../../../core/consts/piece.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { ESpriteIssue } from "../../../core/enums/sprite-issue.enum.ts";
 import { getGroupPreview } from "../../../core/layers/preview.helper.ts";
 import { explainClear, fitSelected, listUnfit } from "../../../core/piece/screen.helper.ts";
 import { listPieceFields } from "../../../core/piece/value.helper.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
+import { useIssuesStore } from "../../../state/issues.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import CommandTextButton from "../../generic/command-text-button/CommandTextButton.tsx";
 import PropertyRow from "../../properties/property-row/PropertyRow.tsx";
@@ -51,6 +53,7 @@ function PieceSection(props: IPiecesProps): JSX.Element {
   const isLocked = locked.size > 0 && [...inside].every(id => locked.has(id));
   const clear = explainClear(pieces);
   const unfit = listUnfit(pieces, screen);
+  const solid = useIssuesStore(state => state.issues.find(({ code, textdrawId }) => code === ESpriteIssue.SOLID && inside.has(textdrawId ?? ""))?.message);
   const shapes = new Set(unfit.map(({ piece }) => getScreenShape(piece.screen)));
 
   return (
@@ -72,6 +75,7 @@ function PieceSection(props: IPiecesProps): JSX.Element {
 
       {isLocked && <p className={NOTE_CLASS}>It is locked. Unlock it to change what it is set to.</p>}
       {clear !== null && <p className={NOTE_CLASS}>{clear}</p>}
+      {solid !== undefined && <p data-slot="solid" className={NOTE_CLASS}>{solid}</p>}
 
       {unfit.length > 0 && !isLocked && (
         <>

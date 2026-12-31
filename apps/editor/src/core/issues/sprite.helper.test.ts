@@ -1,10 +1,12 @@
 import type { ITextDraw } from "@satd/model";
 import type { ISpritePicture } from "@satd/raster";
 
-import { createTextDraw, EFont, EScope } from "@satd/model";
+import { createTextDraw, EFont, EPieceKind, EScope } from "@satd/model";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { nest } from "../../test/groups.ts";
 import { layOut } from "../../test/layout.ts";
+import { putPiece } from "../../test/pieces.ts";
 import { TEXTURES } from "../game/textures.helper.ts";
 import { findSpriteNotes } from "./sprite.helper.ts";
 
@@ -44,7 +46,7 @@ function sprite(id: string, init: Partial<ITextDraw> = {}): ITextDraw {
  * @returns Their ids
  */
 function solid(...textdraws: ReadonlyArray<ITextDraw>): Array<string | null> {
-  return findSpriteNotes(layOut(textdraws).list, textdraws).map(({ textdrawId }) => textdrawId);
+  return findSpriteNotes(layOut(textdraws).list, { groups: [], textdraws }).map(({ textdrawId }) => textdrawId);
 }
 
 describe("the notes of the sprites", () => {
@@ -54,7 +56,7 @@ describe("the notes of the sprites", () => {
 
   it("should say of a see-through sprite after a box that the game draws it solid, and which box has it do so, as a note", () => {
     const textdraws = [box("Panel"), sprite("Track")];
-    const notes = findSpriteNotes(layOut(textdraws).list, textdraws);
+    const notes = findSpriteNotes(layOut(textdraws).list, { groups: [], textdraws });
 
     expect(notes).toEqual([{
       code: "sprite-solid",
@@ -62,6 +64,15 @@ describe("the notes of the sprites", () => {
       textdrawId: "Track",
       message: "The game draws it solid, though its color is see-through: its texture has no alpha, and the box of Panel is drawn before it. With no box before it, it is see-through.",
     }]);
+  });
+
+  it("should say it once of what is ready-made, for each box, however many rectangles that is made of", () => {
+    const { groups, textdraws: parts } = putPiece(nest(), EPieceKind.WINDOW, { "bar-color": 0x11223380, "color": 0x44556680 });
+    const textdraws = [box("Panel"), ...parts, sprite("Track")];
+    const notes = findSpriteNotes(layOut(textdraws).list, { groups, textdraws });
+
+    expect(notes.map(({ textdrawId }) => textdrawId)).toEqual(["window_bar", "Track"]);
+    expect(notes[0]?.message).toBe("The game draws the rectangles of window solid, though their color is see-through: their texture has no alpha, and the box of Panel is drawn before them. With no box before them, they are see-through.");
   });
 
   it("should say nothing of one before every box, of one whose color hides what is behind it, and of a model preview", () => {
