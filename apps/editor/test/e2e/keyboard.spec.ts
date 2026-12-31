@@ -426,6 +426,7 @@ test.describe("the editor without a mouse", () => {
     await expect(page.getByRole("textbox", { name: "TextDraw name" })).toHaveValue("Heading");
     expect(await save()).toContain("\"Heading\"");
     await expect(layer(page, "Heading")).toBeVisible();
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
 
     // On the tab of the project.
     await page.getByRole("button", { name: "File", exact: true }).click();
@@ -433,6 +434,7 @@ test.describe("the editor without a mouse", () => {
     await page.keyboard.type("Shop");
     expect(await save()).toContain("\"Shop\"");
     await expect(onTab(page)).toHaveText("Shop");
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
 
     // In the picker of the prefabs.
     await layer(page, "Heading").click();

@@ -131,6 +131,19 @@ export function releaseField(): void {
 
 /**
  * @description
+ * Check if a field that is told it was left was left for something else, and not only asked to take what was typed in it.
+ * One that goes away for that has the focus go where it does with Enter.
+ *
+ * @param event - The event the field is told by
+ * @param event.currentTarget - The field
+ * @returns True if something else has the focus or is about to, false while the field still has it
+ */
+export function isFieldLeft(event: { readonly currentTarget: Element }): boolean {
+  return document.activeElement !== event.currentTarget;
+}
+
+/**
+ * @description
  * Take what is being typed as typed, before what is done now goes by the document, as saving it does. The field that is typed in is told that it was left
  * and keeps the focus, with the caret where it is, and so is one that waits under the menu. The text of the document has what was typed in it as well.
  */
