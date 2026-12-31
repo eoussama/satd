@@ -84,6 +84,12 @@ export const EMenuGroup = {
 
   /**
    * @description
+   * The colors of the palettes, each to change wherever it is used
+   */
+  PALETTES: "palettes",
+
+  /**
+   * @description
    * The user's own game, and what the browser keeps of it and of the projects
    */
   GAME: "game",
