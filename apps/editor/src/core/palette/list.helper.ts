@@ -14,7 +14,7 @@ import { EPaletteStanding } from "../enums/palette-standing.enum.ts";
  *
  * @param document - The document of the project
  * @param shared - The palettes of the browser
- * @param typed - Those that are typed in in the text and that it is yet to hear of, as it had them before that. None are unless given.
+ * @param typed - Those that are being typed in the text and that it is yet to hear of, as it had them before that. None are unless given.
  * @returns Each, with how it stands to those of the browser
  */
 export function listPalettes(document: Pick<IDocument, "palettes">, shared: ReadonlyArray<IPalette>, typed: ReadonlyMap<string, IPalette> = new Map()): ReadonlyArray<IListedPalette> {
