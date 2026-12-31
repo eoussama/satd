@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { EHalf } from "../enums/half.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
@@ -72,6 +73,13 @@ describe("the settings in the command menu", () => {
     set("canvas.snapTargets.grid", "off");
 
     expect(useSettingsStore.getState().settings.canvas).toMatchObject({ nudge: 2.5, snapThreshold: 32, round: false, rulerUnit: ERulerUnit.PIXELS, snapTargets: { [ESnapTarget.GRID]: false, [ESnapTarget.SCREEN]: true } });
+  });
+
+  it("should share the side panel between the properties and the layers, with both open", () => {
+    useSettingsStore.getState().setHalves({ collapsed: EHalf.LAYERS });
+    set("halves.share", "30");
+
+    expect(useSettingsStore.getState().settings.halves).toEqual({ share: 0.3, collapsed: null });
   });
 
   it("should change what new things start with, and what is asked first", () => {
