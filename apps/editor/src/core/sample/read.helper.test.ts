@@ -6,11 +6,15 @@ import { createTextDraw, EFont } from "@satd/model";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useGameStore } from "../../state/game.state.ts";
 import { useHudStore } from "../../state/hud.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { TEST_REPORT } from "../../test/report.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { ESampleKind } from "../enums/sample-kind.enum.ts";
+import { EViewOption } from "../enums/view-option.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
+import { PREVIEWS } from "../preview/previews.helper.ts";
 import { createSampler } from "./read.helper.ts";
 
 
@@ -72,6 +76,17 @@ describe("what the color picker points at", () => {
     expect(readAt(210, 190)).toMatchObject({ kind: ESampleKind.TEXT, name: "title", taken: { color: 0xF2C14EFF, isGiven: true } });
     expect(readAt(420, 170)).toMatchObject({ kind: ESampleKind.PICTURE, name: "icon", taken: { color: 0x80808040, isGiven: true } });
     expect(readAt(470, 170)).toMatchObject({ kind: ESampleKind.MODEL, name: "car", taken: { color: 0xFFFFFFC0, isGiven: true } });
+  });
+
+  it("should be the texel times the tint in the game view, and the tint alone in the outline view, whatever is known of the game", () => {
+    fill({ name: "car", font: EFont.PREVIEW, color: 0xFF8040C0, position: { x: 450, y: 150 }, textSize: { x: 40, y: 40 } });
+    PREVIEWS.set("car", { width: 1, height: 1, pixels: Uint8Array.of(0, 255, 255, 255) });
+    useGameStore.getState().take(TEST_REPORT);
+    expect(readAt(470, 170).taken).toEqual({ color: 0x008040C0, isGiven: true });
+
+    useViewStore.getState().toggleOption(EViewOption.OUTLINE);
+    expect(readAt(470, 170).taken).toEqual({ color: 0xFF8040C0, isGiven: true });
+    PREVIEWS.clear();
   });
 
   it("should tell an outline and a shadow from the letters they are of", () => {
