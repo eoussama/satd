@@ -118,9 +118,9 @@ function CanvasSettings(): JSX.Element {
       </SettingGroup>
 
       <SettingGroup title="Wheel">
-        <SettingRow label="The wheel" hint={`What the wheel does by itself. It always zooms with ${modifier} held, and pans sideways with Shift.`}>
+        <SettingRow label="Mouse wheel" hint={`What the wheel does by itself. It always zooms with ${modifier} held, and pans sideways with Shift.`}>
           <div className="flex w-32">
-            <SelectProperty title="The wheel" value={canvas.wheel} options={WHEEL_ACTION_OPTIONS} onChange={wheel => set({ wheel })} />
+            <SelectProperty title="Mouse wheel" value={canvas.wheel} options={WHEEL_ACTION_OPTIONS} onChange={wheel => set({ wheel })} />
           </div>
         </SettingRow>
       </SettingGroup>

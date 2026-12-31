@@ -36,3 +36,9 @@ export const CHECKER_SIZE = 8;
  * The largest file a picture is taken from, in bytes. A screenshot of the largest screen is a fraction of it.
  */
 export const PICTURE_MAX_BYTES = 32 * 1024 * 1024;
+
+/**
+ * @description
+ * What the browser keeps the user's own picture under that new projects are laid over. No project has that id: one is made of letters and digits.
+ */
+export const NEW_PICTURE_ID = "@new";

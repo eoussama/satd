@@ -42,7 +42,7 @@ describe("the dialog store", () => {
     it("should begin with its first page each time it is opened", () => {
       useDialogStore.getState().openDialog(EDialog.SETUP);
 
-      expect(useDialogStore.getState().setupPage).toBe(ESetupPage.CHOICES);
+      expect(useDialogStore.getState().setupPage).toBe(ESetupPage.EDITOR);
 
       useDialogStore.getState().turnSetup(ESetupPage.GAME);
 
@@ -51,7 +51,7 @@ describe("the dialog store", () => {
       useDialogStore.getState().closeDialog();
       useDialogStore.getState().openDialog(EDialog.SETUP);
 
-      expect(useDialogStore.getState().setupPage).toBe(ESetupPage.CHOICES);
+      expect(useDialogStore.getState().setupPage).toBe(ESetupPage.EDITOR);
     });
   });
 

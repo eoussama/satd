@@ -1,12 +1,18 @@
 /**
  * @description
- * What a page of the setup says over and beside what it asks
+ * What a step of the setup says over what it asks
  */
 export interface ISetupPage {
 
   /**
    * @description
-   * What the page is
+   * What the step is called, among the others on top
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * What it is about
    */
   readonly title: string;
 
@@ -18,19 +24,7 @@ export interface ISetupPage {
 
   /**
    * @description
-   * Which page of how many it is, for the eye
-   */
-  readonly place: string;
-
-  /**
-   * @description
-   * The same for whoever has it read out, who does not see that it stands at the corner of a page
-   */
-  readonly spokenPlace: string;
-
-  /**
-   * @description
-   * What a screen reader is told as the page takes the place of the other
+   * What a screen reader is told as it takes the place of another
    */
   readonly said: string;
 }
