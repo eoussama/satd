@@ -14,11 +14,13 @@ import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { PIECE_TITLES } from "../consts/piece.const.ts";
 import { toCustomLibrary } from "../custom/entry.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { findFreeGroupName, getGroupTitle } from "../group/name.helper.ts";
-import { getSelectedUnits, toPicked } from "../group/unit.helper.ts";
+import { findFreeGroupName, getGroupTitle, nameGroup } from "../group/name.helper.ts";
+import { getSelectedUnits, toGroupUnit, toPicked } from "../group/unit.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
+import { readPieces } from "../piece/read.helper.ts";
 import { writeProject } from "../storage/projects.helper.ts";
 import { changeWork, findAnyWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -42,7 +44,8 @@ const NAME_STEM = "Prefab 0";
 
 /**
  * @description
- * Tell which group is made a prefab as it is: the one that is selected and nothing else, unless it is a copy of one
+ * Tell which group is made a prefab as it is: the one that is selected and nothing else, unless it is a copy of one, or ready-made.
+ * What a prefab is made of is what is in the group, and what is ready-made says on its group what it is.
  *
  * @returns The id of the group, or null when what is selected is put in a group first
  */
@@ -50,7 +53,26 @@ function readPlainGroup(): TNullable<string> {
   const [unit, ...others] = getSelectedUnits();
   const group = unit?.kind === EMemberKind.GROUP && others.length === 0 ? useDocumentStore.getState().history.present.state.groups.find(({ id }) => id === unit.id) : undefined;
 
-  return group !== undefined && findPrefab(group.copy) === null ? group.id : null;
+  return group !== undefined && group.piece === undefined && findPrefab(group.copy) === null ? group.id : null;
+}
+
+/**
+ * @description
+ * Put what is selected in a group a prefab is made of. That is called as the next prefab is that has no name of its own.
+ * The one around something ready-made is called what that was, which is called what it is from then on: Buy holds a Rounded button.
+ *
+ * @param document - The document
+ * @param taken - The names the prefabs have
+ * @returns The document, and the id of the group
+ */
+function wrap(document: IDocument, taken: ReadonlySet<string>): readonly [document: IDocument, group: string] {
+  const [piece, ...others] = readPieces();
+  const single = others.length === 0 ? piece : undefined;
+  const name = single === undefined ? findFreeGroupName(taken, NAME_STEM) : getGroupTitle(single);
+  const [named, inner] = single === undefined ? [document, null] : nameGroup(document, single.id, PIECE_TITLES[single.piece.kind]);
+  const id = toDerivedId(name, new Set(named.groups.map(group => group.id)));
+
+  return [groupMembers(named, toPicked(inner === null ? getSelectedUnits() : [toGroupUnit(inner)]), { id, name }), id];
 }
 
 /**
@@ -128,11 +150,8 @@ async function make(): Promise<TNullable<IKnownPrefab>> {
   const { state } = history.present;
   const taken = new Set(usePrefabStore.getState().prefabs.map(({ document }) => document.name));
   const plain = readPlainGroup();
-  const next = findFreeGroupName(taken, NAME_STEM);
-  const made = { id: toDerivedId(next, new Set(state.groups.map(({ id }) => id))), name: next };
-  const document = plain === null ? groupMembers(state, toPicked(getSelectedUnits()), made) : state;
-  const group = plain ?? made.id;
-  const title = getGroupTitle(state.groups.find(({ id }) => id === plain) ?? made);
+  const [document, group] = plain === null ? wrap(state, taken) : [state, plain];
+  const title = getGroupTitle(document.groups.find(({ id }) => id === group) ?? { name: "" });
   const base = createPrefab(document, group, { id: createPrefabId(), name: taken.has(title) ? findFreeGroupName(taken, title) : title, now: Date.now() });
   // The original opens on the screen it was made on, where it looks as it did.
   const prefab: IKnownPrefab = { ...base, customs: listShown(base.document), screen: useViewStore.getState().screen, background: null, hoverColor: null, hidden: [], locked: [] };
