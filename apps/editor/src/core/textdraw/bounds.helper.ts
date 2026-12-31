@@ -6,8 +6,9 @@ import type { IRect, ISize } from "@satd/viewport";
 import type { IScreenLayout } from "../types/layout.type.ts";
 
 import { ELayoutKind, layoutTextDraw, normalizeRectangle, toSpriteRectangle, toTextPosition } from "@satd/layout";
-import { isTextFont } from "@satd/model";
+import { isSpriteFont, isTextFont } from "@satd/model";
 import { PIXEL_CENTER } from "@satd/raster";
+import { SPRITE_RIMS } from "../consts/sprite.const.ts";
 import { getTextExtent } from "./extent.helper.ts";
 import { toSentTextDraw } from "./sent.helper.ts";
 
@@ -49,11 +50,25 @@ export function toPaintedRect(rect: IRect): IRect {
 
 /**
  * @description
+ * Leave the empty rim of the picture of a sprite out of the rectangle it is stretched over, where it is known to have one
+ *
+ * @param textdraw - The sprite
+ * @param rect - The rectangle its picture is stretched over
+ * @returns The rectangle that shows, or the very one that was given for any other TextDraw
+ */
+function withoutRim(textdraw: ITextDraw, rect: IRect): IRect {
+  const rim = isSpriteFont(textdraw.font) ? SPRITE_RIMS.get(textdraw.text.toLowerCase()) : undefined;
+
+  return rim === undefined ? rect : { x: rect.x + rect.width * rim, y: rect.y + rect.height * rim, width: rect.width * (1 - 2 * rim), height: rect.height * (1 - 2 * rim) };
+}
+
+/**
+ * @description
  * Tell the rectangle a TextDraw takes on a screen from where the game puts it there: the smallest rectangle that holds
  * everything that shows of it, its letters with their shadow or outline, its buttons and its box,
  * or the rectangle its sprite or its model preview is stretched over.
  * It ends where the last letter does, a little before the layout says the text does: the layout counts the whole cell
- * the letter is cut from, the empty part of it too.
+ * the letter is cut from, the empty part of it too. A disc ends where its edge does, for the same reason.
  *
  * A TextDraw the game draws nothing of still has a place, so that it can be pointed at and framed:
  *
@@ -68,14 +83,14 @@ export function toPaintedRect(rect: IRect): IRect {
  * @returns Its rectangle, in world units, which are the pixels of the screen
  */
 export function getLayoutBounds(textdraw: ITextDraw, layout: TNullable<TLayout>, screen: ISize): IRect {
-  const bounds = layout?.kind === ELayoutKind.TEXT ? getTextExtent(layout).bounds : layout === null ? null : toRect(layout.bounds);
+  const bounds = layout?.kind === ELayoutKind.TEXT ? getTextExtent(layout).bounds : layout === null ? null : withoutRim(textdraw, toRect(layout.bounds));
 
   if (bounds !== null) {
     return bounds;
   }
 
   if (!isTextFont(textdraw.font)) {
-    return toRect(toSpriteRectangle(textdraw.position, textdraw.textSize, screen));
+    return withoutRim(textdraw, toRect(toSpriteRectangle(textdraw.position, textdraw.textSize, screen)));
   }
 
   const pen = toTextPosition(textdraw.position, screen);
