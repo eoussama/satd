@@ -2,8 +2,10 @@ import type { JSX, KeyboardEvent } from "react";
 
 import type { IPaletteRowProps } from "../../../core/types/props/palette-row.props.type.ts";
 
-import { ChevronRight, Ellipsis, PencilLine, Plus, Trash2 } from "lucide-react";
-import { memo, useLayoutEffect, useRef, useState } from "react";
+import { AppWindow, ChevronRight, Ellipsis, PencilLine, Plus, Trash2 } from "lucide-react";
+import { memo, useId, useLayoutEffect, useRef, useState } from "react";
+import { EPaletteStanding } from "../../../core/enums/palette-standing.enum.ts";
+import { readPalettesPart } from "../../../core/palette/add.helper.ts";
 import { toPaletteId } from "../../../core/palette/entry.helper.ts";
 import { addShownColor } from "../../../core/palette/section.helper.ts";
 import { usePaletteListStore } from "../../../state/palette-list.state.ts";
@@ -13,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import ColorDot from "../color-dot/ColorDot.tsx";
 import PaletteEntry from "../palette-entry/PaletteEntry.tsx";
 import PaletteName from "../palette-name/PaletteName.tsx";
+import PaletteStanding from "../palette-standing/PaletteStanding.tsx";
 
 
 
@@ -32,8 +35,10 @@ const DOTS = 5;
  * @returns The rendered palette
  */
 function PaletteRow(props: IPaletteRowProps): JSX.Element {
-  const { listed: { palette }, isOpen, isRenaming, shown, onDelete } = props;
+  const { listed, isOpen, isRenaming, shown, onDelete } = props;
+  const { palette, standing } = listed;
   const { colors, id, name } = palette;
+  const standingId = useId();
   const { fold, rename } = usePaletteListStore.getState();
   const [gone, setGone] = useState<string>();
   const listRef = useRef<HTMLDivElement>(null);
@@ -94,6 +99,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
                 type="button"
                 tabIndex={0}
                 aria-expanded={isOpen}
+                aria-describedby={standing === EPaletteStanding.SHARED ? undefined : standingId}
                 aria-label={`${name}, ${colors.length} ${colors.length === 1 ? "color" : "colors"}`}
                 className="group/fold flex h-7 min-w-0 flex-1 items-center gap-1 rounded-md text-left text-xs focus-frame [--frame-offset:-2px]"
                 onClick={() => fold(id, !isOpen)}
@@ -146,6 +152,13 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
                 Rename
               </DropdownMenuItem>
 
+              {standing === EPaletteStanding.OTHER && (
+                <DropdownMenuItem onClick={() => readPalettesPart().sharePalette(id)}>
+                  <AppWindow />
+                  Use this one in this browser
+                </DropdownMenuItem>
+              )}
+
               <DropdownMenuSeparator />
 
               <DropdownMenuItem variant="destructive" onClick={() => onDelete(palette)}>
@@ -156,6 +169,8 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
           </DropdownMenu>
         </div>
       </div>
+
+      <PaletteStanding id={standingId} listed={listed} />
 
       {isOpen && colors.length > 0 && (
         <div ref={listRef} role="toolbar" aria-orientation="vertical" aria-label={`Colors of ${name}`} onKeyDown={onKeyDown} onFocus={event => setGone(event.target.dataset.color)}>
