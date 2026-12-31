@@ -23,6 +23,12 @@ export interface IHalvesState {
 
   /**
    * @description
+   * How far down what the halves hold was scrolled as it was last taken away, in CSS pixels, by the name of what scrolls
+   */
+  tops: ReadonlyMap<string, number>;
+
+  /**
+   * @description
    * Take note of how tall the side panel is
    *
    * @param height - Its height, in CSS pixels
@@ -36,4 +42,13 @@ export interface IHalvesState {
    * @param half - The half
    */
   give: (half: THalf) => void;
+
+  /**
+   * @description
+   * Take note of how far down something in a half is scrolled as it is taken away with the half
+   *
+   * @param name - The name of what scrolls
+   * @param top - How far down it is scrolled, in CSS pixels
+   */
+  leave: (name: string, top: number) => void;
 }

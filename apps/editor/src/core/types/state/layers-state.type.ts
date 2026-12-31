@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TLayersTab } from "../../enums/layers-tab.enum.ts";
+import type { ILayerListPlace } from "../layer.type.ts";
 
 
 
@@ -62,6 +63,12 @@ export interface ILayersState {
 
   /**
    * @description
+   * Where the list of each project was left as it was last taken away, by the id of the project
+   */
+  places: ReadonlyMap<string, ILayerListPlace>;
+
+  /**
+   * @description
    * Whether the field of the search was asked for from elsewhere, and did not take the keys yet
    */
   sought: boolean;
@@ -109,6 +116,15 @@ export interface ILayersState {
    * @param isShut - Whether it is to be closed
    */
   setShut: (group: string, isShut: boolean) => void;
+
+  /**
+   * @description
+   * Take note of where the list of a project is left
+   *
+   * @param project - The id of the project
+   * @param place - Where it is scrolled to
+   */
+  leave: (project: string, place: ILayerListPlace) => void;
 
   /**
    * @description

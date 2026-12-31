@@ -72,6 +72,14 @@ describe("the layers store", () => {
     expect(useLayersStore.getState().sought).toBe(false);
   });
 
+  it("should take note of where the list of each project is left", () => {
+    useLayersStore.getState().leave("one", { top: 40, row: "a" });
+    useLayersStore.getState().leave("two", { top: 0, row: null });
+    useLayersStore.getState().leave("one", { top: 60, row: "b" });
+
+    expect(useLayersStore.getState().places).toEqual(new Map([["one", { top: 60, row: "b" }], ["two", { top: 0, row: null }]]));
+  });
+
   it("should take the rows the keyboard and Shift count from", () => {
     useLayersStore.getState().track("a", "c");
 
