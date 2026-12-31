@@ -291,6 +291,15 @@ describe("the palettes of the text", () => {
       expect(text()).toContain("  color: $gold;");
     });
 
+    it("should be taken with the new line that is typed behind its own", () => {
+      type("$gold: ", "$amber: ", true);
+      type("#F2C14EFF;\n", "#F2C14EFF;\n  \n", true);
+
+      expect(present().palettes).toEqual([{ ...SHOP, colors: [{ id: "gold", name: "amber", color: 0xF2C14EFF }, SHOP.colors[1]] }]);
+      expect(text()).toContain("  color: $amber;");
+      expect(draw()).toMatchObject(GILDED);
+    });
+
     it("should wait though all of the line is typed over, or nothing of it is left, and be another color where it goes whole", () => {
       type("$gold: #F2C14EFF;", "");
 
