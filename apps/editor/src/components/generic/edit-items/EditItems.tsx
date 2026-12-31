@@ -4,11 +4,12 @@ import type { TArrangeCommand } from "../../../core/consts/arrange.const.ts";
 import type { IEditItemsProps } from "../../../core/types/props/edit-items.props.type.ts";
 
 import { EScope } from "@satd/model";
-import { ClipboardPaste, Component, Copy, CopyPlus, CornerDownRight, Eye, EyeOff, Globe, Group, Layers, Lock, LockOpen, PencilLine, RefreshCw, Scissors, SquareArrowOutUpRight, TextCursor, Trash2, Undo2, Ungroup, Unlink, User } from "lucide-react";
+import { ClipboardPaste, Component, Copy, CopyPlus, CornerDownRight, Eye, EyeOff, Globe, Grid2x2Plus, Group, Layers, Lock, LockOpen, PencilLine, RefreshCw, Scissors, SquareArrowOutUpRight, TextCursor, Trash2, Undo2, Ungroup, Unlink, User } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { getNextScope } from "../../../core/commands/toggle-scope.command.ts";
 import { ALIGN_IDS, DISTRIBUTE_IDS, FLIP_IDS, ORDER_IDS } from "../../../core/consts/arrange.const.ts";
 import { ASK_TITLES } from "../../../core/consts/ask.const.ts";
+import { REPEAT_TITLE } from "../../../core/consts/repeat.const.ts";
 import { SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
@@ -85,6 +86,10 @@ function EditItems(props: IEditItemsProps): JSX.Element {
 
       <CommandMenuItem command={ECommand.DUPLICATE}>
         <CopyPlus />
+      </CommandMenuItem>
+
+      <CommandMenuItem command={ECommand.REPEAT_IN_GRID} label={`${REPEAT_TITLE}…`}>
+        <Grid2x2Plus />
       </CommandMenuItem>
 
       <CommandMenuItem command={ECommand.DELETE}>

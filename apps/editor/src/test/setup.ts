@@ -29,6 +29,7 @@ import { usePrefabStore } from "../state/prefab.state.ts";
 import { usePreviewStore } from "../state/preview.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
 import { usePropertiesStore } from "../state/properties.state.ts";
+import { useRepeatStore } from "../state/repeat.state.ts";
 import { useSampleStore } from "../state/sample.state.ts";
 import { useScriptStore } from "../state/script.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
@@ -75,6 +76,7 @@ afterEach(() => {
   useAppStore.setState(useAppStore.getInitialState(), true);
   useToolStore.setState(useToolStore.getInitialState(), true);
   useSampleStore.setState(useSampleStore.getInitialState(), true);
+  useRepeatStore.setState(useRepeatStore.getInitialState(), true);
   useLayersStore.setState(useLayersStore.getInitialState(), true);
   usePropertiesStore.setState(usePropertiesStore.getInitialState(), true);
   useIssuesStore.setState(useIssuesStore.getInitialState(), true);

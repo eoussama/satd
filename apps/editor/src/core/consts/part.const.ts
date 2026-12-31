@@ -88,6 +88,16 @@ export const SAMPLE_PART = createPart(async () => {
 
 /**
  * @description
+ * What repeats what is selected in a grid, and the popover its numbers are asked for in
+ */
+export const REPEAT_PART = createPart(async () => {
+  const [component, session] = await Promise.all([import("../../components/tools/repeat-popover/RepeatPopover.tsx"), import("../repeat/session.helper.ts")]);
+
+  return { ...component, ...session };
+});
+
+/**
+ * @description
  * What the preview shows, which has the game's screen as a player sees it
  */
 export const PLAY_PART = createPart(async () => import("../../components/play/play-view/PlayView.tsx"));
@@ -227,6 +237,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   COLORS_PART,
   DISTANCES_PART,
   SAMPLE_PART,
+  REPEAT_PART,
   MODELS_PART,
   SPRITES_PART,
   PREFABS_PART,
