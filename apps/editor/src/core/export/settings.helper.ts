@@ -8,6 +8,7 @@ import { isObject } from "@eoussama/core";
 import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnArgument, EPawnProperty, EPawnTarget, ESetterPolicy, EVariableShape, MAX_FIXED_DECIMALS } from "@satd/pawn";
 
 import { DEFAULT_PAWN_SETTINGS, DEFAULT_PICTURE_SETTINGS, PICTURE_SCALE_MAX } from "../consts/export.const.ts";
+import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 
 
 
@@ -90,6 +91,7 @@ function readPawnSettings(value: unknown): IPawnSettings {
     accents: readOneOf(given.accents, Object.values(EAccentStyle), initial.accents),
     indent: readText(given.indent, initial.indent),
     lineEnding: readOneOf(given.lineEnding, Object.values(ELineEnding), initial.lineEnding),
+    paletteColors: readOneOf(given.paletteColors, Object.values(EPaletteColors), initial.paletteColors),
     keepsArguments: readFlag(given.keepsArguments, initial.keepsArguments),
     keepsSetters: readFlag(given.keepsSetters, initial.keepsSetters),
   };
@@ -229,6 +231,24 @@ export function readExportSettings(value: unknown): TNullable<IExportSettings> {
     picture: readPictureSettings(value.picture),
     read: Object.fromEntries(Object.entries(read).map(([id, textdraw]) => [id, readReadTextDraw(textdraw)])),
   };
+}
+
+/**
+ * @description
+ * Tell what is written of how a project is exported. It is all there is but for how the colors of palettes are written, which is left out while they are
+ * written as any other color is: a project from before there were palettes is written as it was.
+ *
+ * @param settings - How the project is exported, or null for one that does not say
+ * @returns What is written of it
+ */
+export function toWrittenExport(settings: TNullable<IExportSettings>): TNullable<object> {
+  if (settings === null) {
+    return null;
+  }
+
+  const { paletteColors, ...pawn } = settings.pawn;
+
+  return { ...settings, pawn: paletteColors === EPaletteColors.VALUES ? pawn : { ...pawn, paletteColors } };
 }
 
 /**

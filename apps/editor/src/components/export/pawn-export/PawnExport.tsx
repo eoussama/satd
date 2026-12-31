@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import { findLineStarts, formatLines } from "../../../core/code/code.helper.ts";
 import { runCommand } from "../../../core/commands/command.helper.ts";
 import { PAWN_FILE } from "../../../core/consts/file.const.ts";
-import { TARGET_CHOICES } from "../../../core/consts/pawn-options.const.ts";
+import { TARGET_CHOICES } from "../../../core/consts/target.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EReach } from "../../../core/enums/reach.enum.ts";
 import { toFileName } from "../../../core/file/file.helper.ts";

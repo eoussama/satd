@@ -12,6 +12,7 @@ import {
   FLOAT_CHOICES,
   INDENT_CHOICES,
   LINE_ENDING_CHOICES,
+  PALETTE_COLOR_CHOICES,
   SETTER_CHOICES,
 } from "../../../core/consts/pawn-options.const.ts";
 import { listVariableChoices, toUsedVariables } from "../../../core/export/variables.helper.ts";
@@ -36,7 +37,8 @@ const RARE: ReadonlyArray<keyof IPawnSettings> = ["declarations", "comments", "a
  * The server is what is changed most, and stands where whoever shows the options has it at hand.
  *
  * - An option shows only while it does something: how many decimals there are while they are fixed, what the arrays are called
- *   while there are arrays, the names of groups while there are groups, and what one server alone has while the code is for that server.
+ *   while there are arrays, the names of groups while there are groups, those of colors while a palette is used, and what one server alone has
+ *   while the code is for that server.
  * - The ones a scripter seldom touches are under More, which starts open when one of them was changed.
  * - What was read of imported code has two options of its own, while one of the TextDraws was imported, and the names of its script are a choice among the variables.
  *
@@ -44,7 +46,7 @@ const RARE: ReadonlyArray<keyof IPawnSettings> = ["declarations", "comments", "a
  * @returns The rendered options
  */
 function PawnOptions(props: IPawnOptionsProps): JSX.Element {
-  const { settings, imported, scripted, grouped, onChange } = props;
+  const { settings, imported, scripted, grouped, painted, onChange } = props;
   const decimalsId = useId();
   const isArray = settings.variables === EVariableShape.ARRAY;
   const isSamp = settings.target === EPawnTarget.SAMP;
@@ -75,6 +77,8 @@ function PawnOptions(props: IPawnOptionsProps): JSX.Element {
       )}
 
       <OptionChoice label="Colors" value={settings.colorStyle} choices={COLOR_CHOICES} onChange={colorStyle => onChange({ colorStyle })} />
+
+      {painted && <OptionChoice label="Palette colors" value={settings.paletteColors} choices={PALETTE_COLOR_CHOICES} onChange={paletteColors => onChange({ paletteColors })} />}
 
       <OptionMore initially={RARE.some(option => settings[option] !== DEFAULT_PAWN_SETTINGS[option])}>
         {imported && (

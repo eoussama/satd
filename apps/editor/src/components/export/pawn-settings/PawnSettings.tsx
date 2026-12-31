@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 
 import { RotateCcw } from "lucide-react";
-import { hasHome } from "../../../core/export/options.helper.ts";
+import { hasHome, isPainted } from "../../../core/export/options.helper.ts";
 import { isSameOptions } from "../../../core/export/settings.helper.ts";
 import { toInitialPawn, toUsedVariables } from "../../../core/export/variables.helper.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
@@ -24,13 +24,14 @@ function PawnSettings(): JSX.Element {
   const imported = useSettledDocument(state => state.history.present.state.textdraws.some(textdraw => Object.hasOwn(settings.read, textdraw.id)));
   const scripted = useSettledDocument(state => hasHome(state.history.present.state.textdraws, settings));
   const grouped = useSettledDocument(state => state.history.present.state.groups.length > 0);
+  const painted = useSettledDocument(state => state.history.present.state.textdraws.some(isPainted));
   const { setPawn } = useExportStore.getState();
   const initial = toInitialPawn(settings.pawn, scripted);
   const used = { ...settings.pawn, variables: toUsedVariables(settings.pawn.variables, scripted) };
 
   return (
     <>
-      <PawnOptions settings={settings.pawn} imported={imported} scripted={scripted} grouped={grouped} onChange={setPawn} />
+      <PawnOptions settings={settings.pawn} imported={imported} scripted={scripted} grouped={grouped} painted={painted} onChange={setPawn} />
 
       {!isSameOptions(used, initial) && (
         <Button variant="ghost" className="-mx-2 my-1 shrink-0 justify-start gap-1.5 px-2" onClick={() => setPawn(initial)}>
