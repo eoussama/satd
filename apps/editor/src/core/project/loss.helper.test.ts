@@ -13,6 +13,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
+import { keepPalettes, SHOP } from "../../test/palettes.ts";
 import { knowPrefabs, makePrefab } from "../../test/prefabs.ts";
 import { addToTab, openTabs, readTabNames } from "../../test/tabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
@@ -24,6 +25,7 @@ import { EAway } from "../enums/away.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { followGame } from "../game/game.helper.ts";
+import { readKeptPalettes } from "../palette/storage.helper.ts";
 import { toPrefabProject } from "../prefab/library.helper.ts";
 import { removePrefab } from "../prefab/manage.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
@@ -77,9 +79,10 @@ describe("a storage that is cleared while the editor is open", () => {
     vi.clearAllMocks();
   });
 
-  it("should keep the project that is open again, with its file and the settings, and say what is gone", async () => {
+  it("should keep the project that is open again, with its file, the settings and the palettes, and say what is gone", async () => {
     useProjectStore.getState().attach(createProjectFile());
     useSettingsStore.getState().setCanvas({ nudge: 4 });
+    keepPalettes(SHOP);
     fake.clear();
     localStorage.clear();
     sessionStorage.clear();
@@ -92,6 +95,7 @@ describe("a storage that is cleared while the editor is open", () => {
     expect(localStorage.getItem(PROJECT_STORAGE_KEY)).toBe("\"one\"");
     expect(sessionStorage.getItem(PROJECT_STORAGE_KEY)).toBe("\"one\"");
     expect(localStorage.getItem(SETTINGS_STORAGE_KEY)).toContain("\"nudge\":4");
+    expect(readKeptPalettes()).toEqual([SHOP]);
     expect(followGame).toHaveBeenCalledOnce();
     expect(toasts.map(toast => toast.description)).toEqual([
       "The storage of this browser was cleared while SATD was open. Hud is kept again, as it is in this window. This is gone: the projects Menu and Radar.",

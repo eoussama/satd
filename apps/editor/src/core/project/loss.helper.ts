@@ -8,6 +8,7 @@ import { isDefined } from "@eoussama/core";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useNoticeStore } from "../../state/notice.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -126,7 +127,7 @@ function listAll(before: ReadonlyArray<IProjectSummary>, projects: ReadonlyArray
  * @description
  * Look whether the browser still has the projects it kept. A user can clear what a browser keeps while the editor is open,
  * which then would go on saying that everything is saved. What this window has is kept again: the projects it has read, which are open or whose tab was closed, the settings,
- * and the notices that were sent away. What is gone is said:
+ * the palettes, and the notices that were sent away. What is gone is said:
  * the other projects, the game's files, and what lies beside the projects. A single project that is missing and that this window has nothing of
  * is only taken out of the list, and one that is there and not listed comes in.
  * A project another window has is that window's to keep again, and is not told of here. One this window only shows is its own to keep once the other is gone.
@@ -218,6 +219,7 @@ async function look(): Promise<void> {
   keepTabs();
   useSettingsStore.getState().keep();
   useNoticeStore.getState().keep();
+  usePaletteStore.getState().keep();
   await followGame();
 
   const text = [

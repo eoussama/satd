@@ -128,6 +128,18 @@ export const NOTICES_STORAGE_KEY = "satd.notices";
 
 /**
  * @description
+ * The key the palettes of the browser are kept under in its local storage, which every window reads at once and is told of by the browser
+ */
+export const PALETTES_STORAGE_KEY = "satd.palettes";
+
+/**
+ * @description
+ * The version of the format the palettes are kept in. It goes up when the format changes in a way an older build cannot read.
+ */
+export const PALETTES_VERSION = 1;
+
+/**
+ * @description
  * The key it is kept under when the browser was last asked to keep the storage for good
  */
 export const PERSISTENCE_STORAGE_KEY = "satd.persistence";
