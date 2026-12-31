@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { ITextDraw } from "@satd/model";
 import type { THandle } from "@satd/snap";
 import type { ICamera, IRect } from "@satd/viewport";
 
@@ -7,7 +8,6 @@ import type { ISelected } from "../types/selected.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 import type { IMarquee } from "../types/tool.type.ts";
 
-import { getBounds } from "@satd/snap";
 import { worldToDevicePixelRect } from "@satd/viewport";
 import { GROUP_ALPHA, HANDLE_SIZE } from "../consts/stage.const.ts";
 import { EDragKind } from "../enums/drag-kind.enum.ts";
@@ -15,6 +15,7 @@ import { findHeld } from "../group/unit.helper.ts";
 import { getFrameRect, getResizeFrame } from "../resize/frame.helper.ts";
 import { getHandled } from "../resize/handled.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { getJointBounds } from "../textdraw/joint.helper.ts";
 import { isSameRect } from "../view/rect.helper.ts";
 import { getShownRect, placeHandles } from "./handle.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
@@ -148,14 +149,14 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
   const pointed = findHeld(document, hoveredGroup === null ? [] : [hoveredGroup]);
   const line = getLineWidth(ratio);
   const isSelecting = getMarquee(frame) !== null;
-  const handled = isSelecting || distances !== null ? null : getHandled(document.textdraws, frame, layout);
-  const sole = isSelecting || distances !== null ? null : selection.length === 1 ? selection[0] : handled?.textdraws.length === 1 ? handled.textdraws[0]?.id : null;
+  const handled = isSelecting || distances !== null ? null : getHandled(document, frame, layout);
+  const sole = isSelecting || distances !== null ? null : selection.length === 1 && handled?.isScaled !== true ? selection[0] : handled?.isScaled === false ? handled.textdraws[0]?.id : null;
   const locate = (rect: IRect): IRect => worldToDevicePixelRect(camera, ratio, getShownRect(rect, mode));
 
   const frames: Array<readonly [rect: IRect, thick: number]> = [];
-  const wholes = new Map<string, Array<IRect>>(selectedGroups.map(id => [id, []]));
-  const shownOfPointed: Array<IRect> = [];
-  const allOfPointed: Array<IRect> = [];
+  const wholes = new Map<string, Array<ITextDraw>>(selectedGroups.map(id => [id, []]));
+  const shownOfPointed: Array<ITextDraw> = [];
+  const allOfPointed: Array<ITextDraw> = [];
 
   /**
    * @description
@@ -185,7 +186,7 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
     const bounds = resized === null ? getTextDrawBounds(textdraw, layout) : getFrameRect(resized);
 
     if (isOfPointed) {
-      (hidden.has(id) ? allOfPointed : shownOfPointed).push(bounds);
+      (hidden.has(id) ? allOfPointed : shownOfPointed).push(textdraw);
     }
 
     const holder = held.get(id);
@@ -195,12 +196,12 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
     }
 
     if (isShown && holder !== undefined) {
-      wholes.get(holder)?.push(bounds);
+      wholes.get(holder)?.push(textdraw);
     }
   }
 
-  const rects = [...wholes].filter(([id]) => id !== hoveredGroup).flatMap(([, list]) => getBounds(list) ?? []);
-  const over = getBounds(shownOfPointed.length === 0 ? allOfPointed : shownOfPointed);
+  const rects = [...wholes].filter(([id]) => id !== hoveredGroup).flatMap(([, list]) => getJointBounds(list, layout, document.groups) ?? []);
+  const over = getJointBounds(shownOfPointed.length === 0 ? allOfPointed : shownOfPointed, layout, document.groups);
 
   rects.forEach(rect => add(rect, false));
 
@@ -211,7 +212,7 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
   const all = distances?.from ?? handled?.rect ?? null;
   const around = all === null ? null : locate(all);
   const isFramed = around !== null && selectedGroups.length === 1 && [...rects, ...over === null ? [] : [over]].some(rect => isSameRect(locate(rect), around));
-  const isSeveral = distances === null ? handled !== null && handled.textdraws.length > 1 : frames.length > 1;
+  const isSeveral = distances === null ? handled !== null && handled.isScaled : frames.length > 1;
   const group = isSeveral && !isFramed ? around : null;
 
   context.fillStyle = theme.casing;

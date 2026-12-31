@@ -9,11 +9,25 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { flipParts } from "../arrange/arrange.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { partByUnit } from "../group/unit.helper.ts";
+import { findHeld, partByUnit } from "../group/unit.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { readMovable } from "../tool/subject.helper.ts";
 
 
+
+/**
+ * @description
+ * Read what is mirrored of what is selected, thing by thing. What is ready-made has nothing in it to mirror, and stays as it is where it is selected by itself.
+ *
+ * @returns The TextDraws of each thing, those that are locked left out
+ */
+function readMirrored(): ReturnType<typeof partByUnit> {
+  const { history, selectedGroups } = useDocumentStore.getState();
+  const { state } = history.present;
+  const pieces = findHeld(state, state.groups.filter(({ id, piece }) => piece !== undefined && selectedGroups.includes(id)).map(({ id }) => id));
+
+  return partByUnit(readMovable().filter(({ id }) => !pieces.has(id)));
+}
 
 /**
  * @description
@@ -35,8 +49,8 @@ function createFlip(id: TCommand, title: string, shortcut: string, axis: TAxis):
     shortcuts: [shortcut],
     whileTyping: false,
     repeats: false,
-    isAvailable: () => useDocumentStore.getState().selection.length > 0 && partByUnit(readMovable()).some(part => part.length > 1 || part.some(textdraw => !isTextFont(textdraw.font))),
-    run: () => useDocumentStore.getState().change(title, document => flipParts(document, partByUnit(readMovable()), readScreenLayout(), axis)),
+    isAvailable: () => useDocumentStore.getState().selection.length > 0 && readMirrored().some(part => part.length > 1 || part.some(textdraw => !isTextFont(textdraw.font))),
+    run: () => useDocumentStore.getState().change(title, document => flipParts(document, readMirrored(), readScreenLayout(), axis)),
   };
 }
 

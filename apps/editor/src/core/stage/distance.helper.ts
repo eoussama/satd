@@ -8,7 +8,6 @@ import type { IDocumentState } from "../types/state/document-state.type.ts";
 import type { IDistances } from "../types/tool.type.ts";
 
 import { EMemberKind, listGroupTextDraws } from "@satd/model";
-import { getBounds } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -18,7 +17,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { HOVER_SLACK } from "../consts/stage.const.ts";
 import { readReach } from "../group/reach.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { getJointBounds } from "../textdraw/joint.helper.ts";
 import { noteAltUsed } from "../utils/alt-key.ts";
 import { onceChanged } from "../utils/at-once.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
@@ -81,7 +80,7 @@ interface IMeasured {
  * @returns The rectangle, in world units, or null when none of them shows
  */
 function findBounds(document: IDocument, ids: ReadonlySet<string>, hidden: ReadonlySet<string>, layout: IScreenLayout): TNullable<IRect> {
-  return getBounds(document.textdraws.filter(({ id }) => ids.has(id) && !hidden.has(id)).map(textdraw => getTextDrawBounds(textdraw, layout)));
+  return getJointBounds(document.textdraws.filter(({ id }) => ids.has(id) && !hidden.has(id)), layout, document.groups);
 }
 
 /**
