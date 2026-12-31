@@ -340,11 +340,12 @@ Where two palettes have a gold, `$gold` alone is an `ambiguous-variable` and set
 
 A palette that is not closed ends before the first line that is neither a definition, a comment nor blank, so what stands under it is read as ever while its `}` is being typed.
 
-| What        | Does                                                                                                                                                                                |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Compiles to | A palette of the document. A color that follows one is its number, with what it follows beside it                                                                                   |
-| The printer | Writes each palette whole, and what follows a color of one as its name: the short one wherever that is enough                                                                       |
-| Ids         | None are written. A palette has the id its name gives, as [a TextDraw](#ids) has, and each of its colors that of its own name. An editor that knows others puts them in their place |
+| What          | Does                                                                                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compiles to   | A palette of the document. A color that follows one is its number, with what it follows beside it                                                                                               |
+| The printer   | Writes each palette whole, and what follows a color of one as its name: the short one wherever that is enough                                                                                   |
+| A canvas edit | Writes the name of the color something follows, or its value once it follows none. A palette that is changed is [written where it stands](#changing-the-palettes), with the names that go by it |
+| Ids           | None are written. A palette has the id its name gives, as [a TextDraw](#ids) has, and each of its colors that of its own name. An editor that knows others puts them in their place             |
 
 ## Arithmetic
 
@@ -738,13 +739,15 @@ The printer never throws. A document the model would not accept, with a number t
 | `ungroup`, the id of a group   | That group taken apart, with what is in it where it is                |
 | `rename-group`, an id, a name  | That group under another name, with the same id                       |
 
+| `palettes`, some palettes | Those palettes in place of the ones the text has, and what follows a color of one to have what that is then |
+
 ### What it promises
 
-1. Parsing the new text gives the document that was parsed from the old text with exactly that change, and nothing else changed in it. A float is compared as the float32 it is held as.
+1. Parsing the new text gives the document that was parsed from the old text with exactly that change, and nothing else changed in it. A float is compared as the float32 it is held as, and a palette by its name, as no text says an id.
 2. Whatever the list of changes does not cover is the old text, byte for byte: comments, order, spacing, names, named values, groups.
 3. Whatever was changed beyond what the edit names is listed in the result.
 
-It checks the first promise itself, by parsing what it wrote. An edit that names a TextDraw or a group the text does not have, an id that is taken, a group that would hold nothing or stand too deep, an index out of the order, or a value a sheet cannot hold, is refused with an error, and nothing is written.
+It checks the first promise itself, by parsing what it wrote. An edit that names a TextDraw or a group the text does not have, an id that is taken, a group that would hold nothing or stand too deep, an index out of the order, palettes or a value a sheet cannot hold, is refused with an error, and nothing is written.
 
 ### What it gives back
 
@@ -756,10 +759,10 @@ It checks the first promise itself, by parsing what it wrote. An edit that names
 | `effects`   | What was changed beyond what the edits name, each with the id of its TextDraw or its group, and the property   |
 | `reprinted` | Whether the last resort was taken                                                                              |
 
-| Effect     | When                                                                                                                              |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `detached` | A named value or arithmetic was replaced by the value itself, so that the place no longer follows the name                        |
-| `adjusted` | A declaration was added or rewritten that no edit named, to keep a TextDraw as it was: an `id`, a place, a look its group gave it |
+| Effect     | When                                                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `detached` | A named value or arithmetic was replaced by the value itself, so that the place no longer follows the name. A color of a palette is none of these: it was let go of |
+| `adjusted` | A declaration was added or rewritten that no edit named, to keep a TextDraw as it was: an `id`, a place, a look its group gave it                                   |
 
 ### Setting a field
 
@@ -772,7 +775,8 @@ A field is written into the rule of its own TextDraw, and nowhere else.
 | Has one that could not be read whole  | Its values are replaced by the new ones, which mends the line. No second line is added beside a broken one |
 | Has none                              | A declaration is added after the last one of the rule, with its indentation                                |
 
-- A value is written as the printer writes it. A color that replaces a `0x` color stays a `0x` color.
+- A value is written as the printer writes it. A color that replaces a `0x` color stays a `0x` color, and one that follows a color of a palette is its name, with the alpha of its own behind it.
+- A color that is given another number follows nothing from then on. One with the red, green and blue of the color it follows goes on following it, with an alpha of its own.
 - A rule on one line gets its new declaration on that line: `debt { text: "Debt"; }` becomes `debt { text: "Debt"; color: #EF476FFF; }`.
 - A new declaration is written where it is read, whatever else its rule holds. It goes right behind the last declaration when something else follows that one on its line. In a rule on one line whose only line could not be read, a semicolon ends that line first: `a { text "x" }` becomes `a { text "x"; shadow: 1; }`.
 - A line the user wrote is never removed for a TextDraw that still exists. A field set back to its default says the default.
@@ -837,6 +841,32 @@ What is grouped, taken apart or put into another group on the canvas is written 
   }
 }
 ```
+
+### Changing the palettes
+
+The palettes are given as they are to be, those there are under the ids the text gives them. What is another of them is written in this order, and nothing else is touched.
+
+1. A value or a name that changed is replaced where it stands. A color that is new is a line behind the one before it, and one that is gone goes with its line and the comment behind it. Colors in another order trade lines.
+2. A palette that is new is written behind the one before it, or else under `@name`, or above everything where the document has no name there. One that is gone goes with its block.
+3. A named value of the text moves into a palette, as it is written and with the comment behind it, when a color that is new there has its name and its value and everything that is written with it follows that color. Otherwise it stays, and the color is written with the word of its palette. So a line of the user's own never begins to follow something by itself.
+4. What is written with a name that would mean something else then, or nothing, is written otherwise: `$gold` as `$amber` once it is called so, as `$Shop.gold` once another has a gold too, and as `#F2C14EFF` once it is gone. That goes for what a group shares as well.
+5. Then the rules are looked at, as for any edit. One that says already what it is to say is left as it is.
+
+The palettes that stay keep their places in the text, whatever order they are given in. In the [sheet with a palette](#palettes) above, gold is called amber, and given another value:
+
+```text
+@palette "Los Santos" {
+  $amber: #FF8800FF;
+  $ink: #10141F;
+}
+
+shop_title {
+  text: "Weapon shop";
+  color: $amber;
+}
+```
+
+`writeSheetPalettes` does all of that but the last, for an editor that writes many changes at a time.
 
 ### The last resort
 
@@ -926,6 +956,8 @@ close {
 The smaller pieces these are made of are exported too: the helpers that write a value, a name or a text, and the ones that read the statements of a sheet.
 
 `writeSheetCopies` has the groups of a text say which prefab each is a copy of, as those of a document do. Which part a rule is, and what of it is its own, are fields of a TextDraw, and `editSheet` sets them as it sets any other.
+
+`writeSheetPalettes` brings the palettes of a text, and what goes by their names, to those of a document.
 
 `arrangeSheet` puts the rules and the groups of a text where a plan of them says, all at once, and touches nothing else. It is what `editSheet` uses, and what an editor that writes many changes at a time can use by itself.
 
@@ -1199,7 +1231,7 @@ A test that does not need pixels can compare texts: `printSheet(parseSheet(a).do
 | `\xNN` for a byte of the game's set                                                                             | The model's text is characters. Which character stands for which byte is the knowledge of `@satd/fonts`, which this package does not depend on                                     |
 | `@import`, several screens in one file, a version line                                                          | One text is one document. An unknown `@word` is reported, so a later version can add one                                                                                           |
 | Always printing `position` and `text`                                                                           | "Only what differs from the default" is one rule with no exception                                                                                                                 |
-| Rewriting an origin, a shared declaration or a definition from the canvas                                       | Each is read by several TextDraws. A drag changes the TextDraw that was dragged                                                                                                    |
+| Rewriting an origin, a shared declaration or a definition from the canvas                                       | Each is read by several TextDraws. A drag changes the TextDraw that was dragged. Only a palette is there to be changed for all of them                                             |
 | Keeping a place on its name under a drag, as `($x + 5)`                                                         | A value that changes becomes the value itself, and the result says that it left its name. An offset grafted onto a name is arithmetic nobody wrote                                 |
 | A formatter that tidies a sheet and keeps its groups and names                                                  | Not needed for the four jobs. `printSheet` of the parsed document is the plain form                                                                                                |
 | Anything that is not a field of `ITextDraw`                                                                     | The hover color, shown and hidden states, layers, locks, notes. A document would lose them. A comment is where a note goes                                                         |

@@ -1,12 +1,12 @@
-import type { IDocument, ITextDraw } from "@satd/model";
+import type { IDocument, INamedColor, IPalette, ITextDraw } from "@satd/model";
 
 import type { ISheetRange, TSheetEdit, TSheetSetFields } from "../src/index.ts";
 import type { IRandom } from "./fixtures/random.fixture.ts";
 
-import { canGroup, createTextDraw, EAlignment, EFont, EScope, groupMembers, listGroupsAround, parseDocument, renameGroup, serializeDocument, settleGroups, ungroupMembers } from "@satd/model";
+import { canGroup, createTextDraw, EAlignment, EFont, EScope, groupMembers, listGroupsAround, parseDocument, renameGroup, serializeDocument, settleColors, settleGroups, ungroupMembers } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { applySheetChanges, editSheet, ESheetEditKind, ESheetProperty, formatSheetName, nameSheetPalettes, parseSheet, parseSheetColor, printSheet, SHEET_PROPERTY_SPECS, tokenizeSheet } from "../src/index.ts";
+import { applySheetChanges, editSheet, ESheetEditKind, ESheetProperty, formatSheetName, nameSheetPalettes, orderSheetPalettes, parseSheet, parseSheetColor, printSheet, SHEET_PROPERTY_SPECS, tokenizeSheet } from "../src/index.ts";
 import { createRandom, randomDocument, randomGarbage, randomPicked, randomSheet, randomText } from "./fixtures/random.fixture.ts";
 
 
@@ -228,10 +228,12 @@ function randomEdit(random: IRandom, document: IDocument): readonly [edit: TShee
   }
 
   if (kind === ESheetEditKind.SET) {
-    const fields = randomFields(random);
+    const colors = document.palettes.flatMap(palette => palette.colors.map((color): INamedColor => ({ palette: palette.id, color: color.id })));
+    const named = () => ({ ...current.named, boxColor: random.chance(0.2) ? undefined : random.pick([...colors, ...colors.map(color => ({ ...color, alpha: 9 }))]) });
+    const fields = { ...randomFields(random), ...colors.length > 0 && random.chance(0.4) ? { named: named() } : null };
     const textdraw = createTextDraw({ ...current, ...fields, preview: { ...current.preview, ...fields.preview } });
 
-    return [{ kind, id: current.id, fields }, { ...document, textdraws: textdraws.with(index, textdraw) }];
+    return [{ kind, id: current.id, fields }, settleColors(document, { ...document, textdraws: textdraws.with(index, textdraw) })];
   }
 
   if (kind === ESheetEditKind.REMOVE) {
@@ -251,24 +253,62 @@ function randomEdit(random: IRandom, document: IDocument): readonly [edit: TShee
 
 /**
  * @description
+ * Draw other palettes for a sheet, and work out the document they ask for: some of its own with other names, colors and places for them,
+ * and some new ones, whose names the sheet may have already
+ *
+ * @param random - The source of numbers
+ * @param document - The document of the sheet
+ * @returns The edit and the document with exactly that change
+ */
+function randomPalettesEdit(random: IRandom, document: IDocument): readonly [edit: TSheetEdit, wanted: IDocument] {
+  const names = ["amber", "ink", "sky", "gold", "Dim", "pad", "deep", "x", "pad_color", "position"];
+  const named = ["Shop", "Los Santos", "Los-Santos", "Bank", "", "Shop 2"];
+  const color = () => random.pick([0xF2C14EFF, 0x112233FF, 0xFF, 5]);
+
+  const kept = document.palettes.filter(() => random.chance(0.8)).map((palette): IPalette => {
+    const taken = new Set(palette.colors.map(({ name }) => name.toLowerCase()));
+
+    // Each finds a name that no other has, or keeps its own.
+    const toName = (name: string): string => {
+      const free = random.pick(names);
+
+      return taken.has(free.toLowerCase()) ? name : (taken.add(free.toLowerCase()), free);
+    };
+    const colors = palette.colors.filter(() => random.chance(0.8)).map(old => ({ ...old, name: random.chance(0.3) ? toName(old.name) : old.name, color: random.chance(0.3) ? color() : old.color }));
+    const added = toName("");
+    const all = added === "" ? colors : colors.toSpliced(random.below(colors.length + 1), 0, { id: "new", name: added, color: color() });
+
+    return { ...palette, name: random.chance(0.3) ? random.pick(named) : palette.name, colors: random.chance(0.2) ? all.toReversed() : all };
+  });
+
+  const added = Array.from({ length: random.below(3) }, (_, index): IPalette => ({ id: `new${index}`, name: random.pick(named), colors: names.filter(() => random.chance(0.3)).map(name => ({ id: `id-${name}`, name, color: color() })) }));
+  const palettes = added.reduce((all, palette) => all.toSpliced(random.below(all.length + 1), 0, palette), kept);
+
+  return [{ kind: ESheetEditKind.PALETTES, palettes }, settleColors(document, { ...document, palettes: orderSheetPalettes(document.palettes, palettes) })];
+}
+
+/**
+ * @description
  * Write random edits into random sheets, and check what a write-back promises of each
  *
  * @param seed - Where the numbers start from
  * @param count - How many sheets to edit
  * @param isBroken - Whether the sheets may be broken
  * @param draw - Draws an edit and what it asks for, which is one of the rules unless given
+ * @param hasPalettes - Whether the sheets have palettes, which none has unless given
  * @returns How many of the sheets were printed anew
  */
-function expectEdits(seed: number, count: number, isBroken: boolean, draw: typeof randomEdit = randomEdit): number {
+function expectEdits(seed: number, count: number, isBroken: boolean, draw: typeof randomEdit = randomEdit, hasPalettes: boolean = false): number {
   const random = createRandom(seed);
   let reprinted = 0;
 
   for (let round = 0; round < count; round++) {
-    const source = randomSheet(random, isBroken);
+    const source = randomSheet(random, isBroken, hasPalettes);
     const drawn = draw(random, parseSheet(source).document);
 
     if (drawn !== null) {
-      const [edit, wanted] = drawn;
+      const [edit, asked] = drawn;
+      const wanted = nameSheetPalettes(asked);
       const [error, edited] = editSheet(source, [edit]);
       const context = `seed ${seed}, round ${round}: ${JSON.stringify(edit)} in\n${source}`;
 
@@ -498,6 +538,35 @@ describe("a write-back", () => {
 
   it("should give the document with exactly the change of its groups for a sheet that is broken", () => {
     expect(expectEdits(707, 500, true, randomGroupEdit)).toBeLessThan(500);
+  });
+
+  it("should give the document with exactly the change, in place, when its colors follow palettes", () => {
+    expect(expectEdits(111, 800, false, randomEdit, true)).toBe(0);
+    expect(expectEdits(112, 400, false, randomGroupEdit, true)).toBe(0);
+    expect(expectEdits(113, 300, true, randomEdit, true)).toBeLessThan(300);
+  });
+
+  it("should give the document with exactly the palettes that are asked for, in place, however they were changed, for a whole sheet and a broken one", () => {
+    expect(expectEdits(121, 1000, false, randomPalettesEdit, true)).toBe(0);
+    expect(expectEdits(122, 300, false, randomPalettesEdit)).toBe(0);
+    expect(expectEdits(123, 500, true, randomPalettesEdit, true)).toBe(0);
+  });
+
+  it("should keep every comment when the palettes are changed, but for those of a palette and of a color that go", () => {
+    const random = createRandom(131);
+    const list = (source: string) => tokenizeSheet(source).tokens.filter(token => token.kind === "comment").map(token => slice(source, token).replaceAll(/^\/[/*]|\*\/$/g, "").trim()).sort();
+
+    for (let round = 0; round < 400; round++) {
+      const source = randomSheet(random, false, true);
+      const { document } = parseSheet(source);
+      const [edit] = randomPalettesEdit(random, document);
+      const palettes = edit.kind === ESheetEditKind.PALETTES ? edit.palettes : [];
+      const isKept = document.palettes.every(({ colors, id }) => colors.every(color => palettes.find(palette => palette.id === id)?.colors.some(other => other.id === color.id) === true));
+
+      if (isKept) {
+        expect(list(editSheet(source, [edit])[1]?.source ?? ""), source).toEqual(list(source));
+      }
+    }
   });
 
   it("should keep every comment, every named value and every rule there is when groups are made and taken apart", () => {
