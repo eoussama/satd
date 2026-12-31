@@ -128,6 +128,12 @@ export const PREFABS_PART = createPart(async () => import("../../components/pref
 
 /**
  * @description
+ * What takes prefabs in that come from elsewhere, as from a file or a text that is pasted, and asks which is to be kept of two
+ */
+export const PREFAB_IMPORT_PART = createPart(async () => import("../prefab/import.helper.ts"));
+
+/**
+ * @description
  * The guide that tells an AI chat how to write a screen as text
  */
 export const GUIDE_PART = createPart(async () => import("../sheet/guide.helper.ts"));
@@ -182,6 +188,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   MODELS_PART,
   SPRITES_PART,
   PREFABS_PART,
+  PREFAB_IMPORT_PART,
   PAWN_EXPORT_PART,
   PAWN_SETTINGS_PART,
   PLAY_PART,
