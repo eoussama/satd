@@ -836,7 +836,8 @@ export function* writeSteps(reading: ISheetReading, before: IDocument, after: ID
     const arranged = yield* arrangeSheet(source, planGroups(reading, before, after, pairs), { ...outline, touched: moved, unit: readIndentUnit(source) });
     const next = arranged === null ? null : followSheet(reading, arranged.source, arranged.changes);
 
-    if (arranged !== null && next !== null && next.rules.length === after.textdraws.length) {
+    // Where braces are missing or too many a rule can have come to stand in another group than it was put in, which no line in it mends.
+    if (arranged !== null && next !== null && next.rules.length === after.textdraws.length && next.textdraws.every((textdraw, index) => textdraw.group === after.textdraws[index]?.group)) {
       yield;
 
       const [now] = toDocument(next, before.name, { reading, document: before });
