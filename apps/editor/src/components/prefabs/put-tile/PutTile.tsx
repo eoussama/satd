@@ -41,7 +41,7 @@ function PutTile(props: IPutTileProps): JSX.Element {
       onClick={() => placeable && onPick()}
     >
       <span className="flex w-full items-center justify-center overflow-hidden rounded-sm bg-ground forced-color-adjust-none">
-        <canvas ref={canvasRef} aria-hidden style={{ ...PREFAB_PICTURE_SIZE, maxWidth: "100%" }} />
+        <canvas ref={canvasRef} aria-hidden className="shrink-0" style={PREFAB_PICTURE_SIZE} />
       </span>
 
       <span className={cn("leading-3.5", hasMenu ? "w-full truncate pr-6" : "-mr-1 wrap-break-word")}>{name}</span>
