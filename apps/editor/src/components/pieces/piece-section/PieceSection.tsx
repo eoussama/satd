@@ -61,7 +61,7 @@ function PieceSection(props: IPiecesProps): JSX.Element {
       title={first === undefined ? "" : PIECE_TITLES[first.piece.kind]}
       action={<span className="text-xs text-muted-foreground">{getGroupPreview(inside.size)}</span>}
     >
-      <fieldset disabled={isLocked} className="flex min-w-0 flex-col gap-1.5 disabled:pointer-events-none disabled:opacity-50">
+      <fieldset disabled={isLocked} className="flex min-w-0 flex-col gap-1.5 disabled:pointer-events-none disabled:opacity-50 disabled:**:disabled:opacity-100">
         {fields.map(field => (
           <Fragment key={field.setting.key}>
             <PropertyRow label={field.setting.key === EPieceSetting.TEXT && fields.some(({ setting }) => setting.key === EPieceSetting.TEXT_KIND) ? "" : field.title}>
