@@ -12,6 +12,20 @@ export const PREFAB_FILE_VERSION = 1;
 
 /**
  * @description
+ * The latest version a prefab from a file can be in: the end of the year 9999, in milliseconds since the first of January 1970.
+ * A version is a time, and is shown as one, and what is changed on the prefab is counted on from it.
+ */
+export const LATEST_VERSION = Date.UTC(10_000, 0) - 1;
+
+/**
+ * @description
+ * How far from the corner of the screen that of a prefab can be, along either axis, in canvas units. A copy is told where it stands by it, and one farther out
+ * could end up at a number the game cannot hold, with which no project is read again.
+ */
+export const PREFAB_REACH = 1_000_000;
+
+/**
+ * @description
  * How large the small picture of a prefab is, in CSS pixels
  */
 export const PREFAB_PICTURE_SIZE = { width: 148, height: 84 } as const;
