@@ -8,7 +8,7 @@ import type { IReadSheet, ISheetDraft, ISheetReading, ISheetSaid, ISheetTyping, 
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { wait } from "@eoussama/core";
-import { findLineEnd, findLineStart, parseSheet, printSheet } from "@satd/dsl";
+import { findLineEnd, findLineStart, parseSheet } from "@satd/dsl";
 import { ESeverity } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -26,7 +26,7 @@ import { isSheetShown } from "../panel/sheet.helper.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 import { findChange, findChanges } from "./diff.helper.ts";
-import { isSaid, toDocument } from "./document.helper.ts";
+import { isSaid, printDocument, toDocument } from "./document.helper.ts";
 import { adoptGroups, pairGroups } from "./groups.helper.ts";
 import { describeWritten, OUTDATED_NOTE } from "./note.helper.ts";
 import { findPicked, findPickedGroups } from "./place.helper.ts";
@@ -345,7 +345,7 @@ function start(): void {
   lost.clear();
 
   if (kept === null) {
-    take({ reading: readSheet(printSheet(document)), document }, null);
+    take({ reading: readSheet(printDocument(document)), document }, null);
 
     return;
   }
@@ -1045,7 +1045,7 @@ export function bringText(source: string, document: IDocument): TNullable<string
  */
 export function readText(): string {
   if (useSheetStore.getState().said === null && useSheetStore.getState().kept === null) {
-    return printSheet(readPresent());
+    return printDocument(readPresent());
   }
 
   settleSheet();

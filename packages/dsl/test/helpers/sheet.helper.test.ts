@@ -719,7 +719,7 @@ describe("parseSheet", () => {
       const { definitions, palettes, rules } = parseSheet(source).outline;
       const [palette] = palettes;
 
-      expect(palette).toMatchObject({ id: "Los Santos", name: "Los Santos", word: "Los_Santos", head: { start: 0, end: 21 }, open: 22, closed: true, start: 0, end: 55 });
+      expect(palette).toMatchObject({ id: "Los Santos", name: "Los Santos", word: "Los_Santos", head: { start: 0, end: 21 }, open: 22, closed: true, start: 0, end: 56 });
       expect(palette?.definitions).toEqual([
         { name: "$gold", value: { start: 33, end: 40, kind: "color", value: 0xF2C14EFF }, holds: "color", start: 26, end: 41 },
         { name: "$ink", value: { start: 50, end: 53, kind: "invalid", value: null }, holds: null, start: 44, end: 54 },

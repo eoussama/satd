@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, INamedColor, IPalette, ITextDraw, IVector2, TColor, TNamedColors } from "@satd/model";
+import type { INamedColor, IPalette, ITextDraw, IVector2, TColor, TNamedColors } from "@satd/model";
 
 import type { TSheetProblemCode, TSheetProperty } from "../enums/index.ts";
 import type {

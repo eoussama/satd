@@ -3,8 +3,6 @@ import type { IDocument, INamedColor, IPalette, ITextDraw, TNamedColors } from "
 
 import type { TSheetNamer } from "../types/index.ts";
 
-import { tidyColorName } from "@satd/model";
-
 import { toDerivedId } from "./id.helper.ts";
 import { formatSheetNumber } from "./number.helper.ts";
 
@@ -26,14 +24,14 @@ const NAMELESS = "palette";
 
 /**
  * @description
- * Give the word a palette goes by in front of the name of one of its colors: its name, with an underscore for whatever is no letter, digit or underscore,
- * and one more in front of a digit
+ * Give the word a palette goes by in front of the name of one of its colors: its name without accents, with an underscore for whatever is no letter,
+ * digit or underscore, and one more in front of a digit
  *
  * @param name - The name of the palette
  * @returns The word, which another palette can come to as well
  */
 export function toPaletteWord(name: string): string {
-  const word = tidyColorName(name).replaceAll(/\W+/g, "_");
+  const word = name.normalize("NFD").replaceAll(/\p{M}/gu, "").trim().replaceAll(/\W+/g, "_");
 
   if (word.replaceAll("_", "") === "") {
     return NAMELESS;
