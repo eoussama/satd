@@ -125,6 +125,20 @@ describe("the document store", () => {
       expect(present().textdraws[0]?.position.x).toBe(0);
     });
 
+    it("should record no change that comes to a number no file can hold, in one go or little by little, after which nobody could open the project again", () => {
+      add("a");
+
+      const { history } = useDocumentStore.getState();
+
+      useDocumentStore.getState().change("Move", moveBy("a", Infinity));
+      useDocumentStore.getState().beginGesture("Move");
+      useDocumentStore.getState().updateGesture(moveBy("a", Number.NaN));
+      useDocumentStore.getState().commitGesture();
+
+      expect(useDocumentStore.getState().history.past).toHaveLength(history.past.length);
+      expect(present()).toBe(history.present.state);
+    });
+
     it("should forget what was undone", () => {
       add("a");
       useDocumentStore.getState().undo();
