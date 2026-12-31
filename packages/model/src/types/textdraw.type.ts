@@ -40,13 +40,14 @@ export interface ITextDraw {
 
   /**
    * @description
-   * Which part of the prefab it is, in the copy it stands in: the id of the TextDraw in the prefab. It is left out for one that is none.
+   * Which part it is of what it stands in: of a copy of a prefab the id of the TextDraw in the prefab, and of something ready-made the name of the part.
+   * It is left out for one that is none.
    */
   readonly part?: string;
 
   /**
    * @description
-   * What of it is its own, in a copy, and does not follow the prefab. It is left out where that is nothing.
+   * What of it was changed by hand, and follows neither the prefab nor the settings of what it is a part of. It is left out where that is nothing.
    */
   readonly own?: ReadonlyArray<TOwnField>;
 
