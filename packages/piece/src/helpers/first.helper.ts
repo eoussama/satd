@@ -50,7 +50,7 @@ const THIN = 1 / 8;
 
 /**
  * @description
- * How many places next to the one it was worked out for the edge of a line is tried at, for one that takes no long numbers to write
+ * How many places next to the one it was worked out for an edge is tried at on each side, for one that takes no long numbers to write
  */
 const TRIES = 12;
 
@@ -241,18 +241,44 @@ function soften(place: number, unit: number): number {
 
 /**
  * @description
+ * Check if something can go from one place to another with a size that is written with a few decimals, as the game adds the two
+ *
+ * @param start - Where it starts, held in 32 bits
+ * @param end - Where it is to end, held in 32 bits
+ * @returns True if it can, false otherwise
+ */
+function isEven(start: number, end: number): boolean {
+  return add(start, tidy(end - start)) === end;
+}
+
+/**
+ * @description
+ * List the places something can be at so that its numbers take few decimals to write
+ *
+ * @param meant - Where it is meant to be, in canvas units
+ * @param grain - How finely it is told, as a part of a unit
+ * @returns That place, held in 32 bits, and the ones around it, the nearest first
+ */
+function listNear(meant: number, grain: number): ReadonlyArray<number> {
+  return Array.from({ length: 2 * TRIES + 1 }, (_, index) => toFloat32(tidy(meant + (index % 2 === 0 ? -index : index + 1) / 2 / grain)));
+}
+
+/**
+ * @description
  * Find the edge of a line that is some pixels from another edge, wherever that falls between the pixels
  *
  * @param from - The edge it is counted from, held in 32 bits
  * @param pixels - How many pixels it is further to the right or down, or to the left or up for less than none
  * @param unit - How many pixels a canvas unit is on that axis
+ * @param other - The edge of the line across from it, where there is one: what lies between the two has a size as well
  * @returns The edge, held in 32 bits: as far as the pixels are, give or take a hair, and one with a few decimals wherever there is such a one
  */
-function toLineEdge(from: number, pixels: number, unit: number): number {
-  const [meant, wanted] = [tidy(from + pixels / unit), toPixel(from, unit) + pixels];
-  const places = Array.from({ length: 2 * TRIES + 1 }, (_, index) => toFloat32(tidy(meant + (index % 2 === 0 ? -index : index + 1) / 2 / LINE))).filter(place => toPixel(place, unit) === wanted);
+function toLineEdge(from: number, pixels: number, unit: number, other?: number): number {
+  const [meant, wanted] = [Math.round((from + pixels / unit) * LINE) / LINE, toPixel(from, unit) + pixels];
+  const places = listNear(meant, LINE).filter(place => toPixel(place, unit) === wanted);
+  const even = places.filter(place => pixels < 0 ? isEven(place, from) : isEven(from, place));
 
-  return places.find(place => (pixels < 0 ? add(place, reach(place, from)) === from && reach(place, from) === tidy(from - place) : reach(from, place) === tidy(place - from))) ?? places[0] ?? toFloat32(meant);
+  return even.find(place => other === undefined || isEven(other, place)) ?? even[0] ?? places[0] ?? toFloat32(meant);
 }
 
 /**
@@ -434,7 +460,9 @@ function toRounding(corner: IVector2, ground: IGround): IRounding {
     const disc = isApart[axis] ? 2 * corner[axis] : far - near;
     const inward = Math.min(corner[axis], snap(REACH * Math.sqrt(corner[axis] * unit[axis]) / unit[axis]));
 
-    return { first: near, last: far - disc, disc, from: tidy(start[axis] + corner[axis] - inward), to: tidy(end[axis] - corner[axis] + inward) };
+    const [from, meant] = [toFloat32(tidy(start[axis] + corner[axis] - inward)), end[axis] - corner[axis] + inward];
+
+    return { first: near, last: far - disc, disc, from, to: listNear(meant, FINE).find(place => isEven(from, place)) ?? tidy(meant) };
   };
   const [x, y] = [along("x", "y"), along("y", "x")];
 
@@ -497,7 +525,7 @@ function layButton(ground: IGround, read: TRead, letters: TPieceLetters): Array<
     toText("button_label", letters, {
       ...read.color(EPieceSetting.TEXT_COLOR),
       text: read.text(EPieceSetting.TEXT),
-      position: { x: start.x + size.x / 2, y },
+      position: { x: tidy(start.x + size.x / 2), y },
       // The game scales how high a click on centered text lands as it does what is across the screen.
       textSize: { x: snap(Math.max(1, end.y - y) * unit.y / unit.x), y: size.x },
       alignment: EAlignment.CENTER,
@@ -524,7 +552,7 @@ function toInside(border: number, ground: IGround): Readonly<Record<"end" | "sta
   }
 
   const near = (axis: "x" | "y"): number => Math.min(end[axis], toLineEdge(start[axis], pixels, unit[axis]));
-  const far = (axis: "x" | "y"): number => Math.max(near(axis), toLineEdge(end[axis], -pixels, unit[axis]));
+  const far = (axis: "x" | "y"): number => Math.max(near(axis), toLineEdge(end[axis], -pixels, unit[axis], near(axis)));
 
   return { start: { x: near("x"), y: near("y") }, end: { x: far("x"), y: far("y") } };
 }
@@ -598,6 +626,26 @@ function layGradient(ground: IGround, read: TRead): Array<ITextDraw> {
 
 /**
  * @description
+ * Tell where the edge of what fills a bar is that moves as it fills. It is right on the ends of the way when the bar is empty and when it is full,
+ * and meets nothing in between.
+ *
+ * @param from - The edge it moves away from, held in 32 bits
+ * @param to - The edge it is at when the bar is full, held in 32 bits
+ * @param part - How full the bar is, from 0 to 1
+ * @returns The edge, held in 32 bits
+ */
+function toFillEdge(from: number, to: number, part: number): number {
+  if (part <= 0 || part >= 1) {
+    return part <= 0 ? from : to;
+  }
+
+  const places = listNear(from + (to - from) * part, FINE).filter(place => place >= Math.min(from, to) && place <= Math.max(from, to));
+
+  return places.find(place => from < to ? isEven(from, place) : isEven(place, from)) ?? places[0] ?? to;
+}
+
+/**
+ * @description
  * Lay out a bar that is as full as it is told to be, over a background that is seen around it as a border
  *
  * @param ground - What it is laid out in
@@ -615,8 +663,8 @@ function layBar(ground: IGround, read: TRead): Array<ITextDraw> {
   return [
     toFlat("bar_back", start, end, read.color(EPieceSetting.BACKGROUND)),
     isUp
-      ? toFlat("bar_fill", { x: from.x, y: part === 0 ? to.y : Math.min(to.y, Math.max(from.y, tidy(to.y - (to.y - from.y) * part))) }, to, color)
-      : toFlat("bar_fill", from, { x: part === 0 ? from.x : Math.min(to.x, Math.max(from.x, tidy(from.x + (to.x - from.x) * part))), y: to.y }, color),
+      ? toFlat("bar_fill", { x: from.x, y: toFillEdge(to.y, from.y, part) }, to, color)
+      : toFlat("bar_fill", from, { x: toFillEdge(from.x, to.x, part), y: to.y }, color),
   ];
 }
 
@@ -728,7 +776,7 @@ function layRadial(ground: IGround, read: TRead, given: Partial<TPieceLetters>):
     : [toText("radial_label", letters, {
         ...read.color(EPieceSetting.TEXT_COLOR),
         text: isNumber ? `${full}%` : read.text(EPieceSetting.TEXT),
-        position: { x: middle.x, y: toLine(middle.y, letters) },
+        position: { x: tidy(middle.x), y: toLine(middle.y, letters) },
         alignment: EAlignment.CENTER,
       })];
 
