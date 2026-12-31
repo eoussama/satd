@@ -122,6 +122,21 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await expect(dialog.getByText("Loading")).toHaveCount(0);
   });
 
+  test("have the picker of a color open at once on a slow line, and give its keys to the area of it as that arrives", async ({ page }) => {
+    const arrive = await holdFile(page, "ColorPicker");
+
+    await openEditor(page);
+    await addTextDraw(page);
+    await page.getByRole("button", { name: "Pick the color", exact: true }).click();
+
+    const picker = page.getByRole("dialog", { name: "Color" });
+
+    await expect(picker.getByText("Loading")).toBeFocused();
+    arrive();
+    await expect(picker.getByRole("slider", { name: "Saturation and brightness" })).toBeFocused();
+    await expect(picker.getByText("Loading")).toHaveCount(0);
+  });
+
   test("have the field of the import take what is typed and pasted before they arrive, and go on where the caret is", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 
