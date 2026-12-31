@@ -1,10 +1,10 @@
 import type { TNullable } from "@eoussama/core";
 import type { ISheetPalette } from "@satd/dsl";
-import type { INamedColor, IPalette, IPaletteColor, ITextDraw, TNamedColors } from "@satd/model";
+import type { INamedColor, IPalette, IPaletteColor, ITextDraw, TColorField } from "@satd/model";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { listSheetColors, toDerivedId } from "@satd/dsl";
-import { isSamePalette } from "@satd/model";
+import { EColorField, isSamePalette } from "@satd/model";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { createPaletteId } from "../utils/id.ts";
 
@@ -24,6 +24,12 @@ import { createPaletteId } from "../utils/id.ts";
  * What tells the palettes of a text apart from those of another one
  */
 type TWrittenPalettes = ReadonlyArray<ISheetPalette>;
+
+/**
+ * @description
+ * The colors of a TextDraw that can follow one of a palette
+ */
+const FIELDS: ReadonlyArray<TColorField> = Object.values(EColorField);
 
 /**
  * @description
@@ -227,13 +233,19 @@ function relink(textdraw: ITextDraw, link: (named: INamedColor) => TNullable<INa
   }
 
   const { named, ...free } = textdraw;
-  const links = Object.entries(named).flatMap(([field, followed]) => {
-    const other = link(followed);
+  const links: Partial<Record<TColorField, INamedColor>> = {};
+  let isFree = true;
 
-    return other === null ? [] : [[field, other] as const];
-  });
+  for (const field of FIELDS) {
+    const other = named[field] === undefined ? null : link(named[field]);
 
-  return links.length === 0 ? free : { ...free, named: Object.fromEntries(links) as TNamedColors };
+    if (other !== null) {
+      links[field] = other;
+      isFree = false;
+    }
+  }
+
+  return isFree ? free : { ...free, named: links };
 }
 
 /**
