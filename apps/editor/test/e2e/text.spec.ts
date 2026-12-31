@@ -8,7 +8,7 @@ import { expect, test } from "@playwright/test";
 import { codeField, openText, readText, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { layer, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { dropFolder } from "./helpers/game.helper.ts";
-import { groupRow } from "./helpers/group.helper.ts";
+import { groupRow, readNest } from "./helpers/group.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { onTab, openEditor, pickFromMenu, renameDocument, saveStatus, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { dragCanvas, readTextDraw } from "./helpers/tool.helper.ts";
@@ -252,6 +252,25 @@ test.describe("the document as text", () => {
     await panel(page).getByRole("button", { name: /Line 19/ }).click();
     await page.keyboard.type("gold");
     await expect.poll(async () => (await readTextDraw(page, "title")).color).toBe(0xFFD700FF);
+  });
+
+  test("has a group that is made on the canvas hold what is grouped and no more where a brace is too many, with all else as it was typed", async ({ page }) => {
+    await write(page, "// first\na { text: \"A\"; }\n}\n\n// second\nb { text: \"B\"; }\n\n// apart\nc { text: \"C\"; }\n");
+    await page.evaluate("window.__SATD__.document.getState().select(['a', 'b'])");
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("ControlOrMeta+g");
+
+    const text = "}\n\n@group \"Group 1\" {\n  // first\n  a { text: \"A\"; }\n\n  // second\n  b { text: \"B\"; }\n}\n\n// apart\nc { text: \"C\"; }\n";
+
+    await expect.poll(async () => readText(page)).toBe(text);
+    expect(await readNest(page)).toEqual(["Group 1/a", "Group 1/b", "c"]);
+
+    // What the text says is what is there: another letter in it takes nothing out of the group.
+    await line(page, "// apart").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" from it");
+    await expect.poll(async () => readText(page)).toBe(text.replace("// apart", "// apart from it"));
+    expect(await readNest(page)).toEqual(["Group 1/a", "Group 1/b", "c"]);
   });
 
   test("leaves the TextDraws as they are while something they share is typed over, or a brace that was deleted is typed again", async ({ page }) => {
