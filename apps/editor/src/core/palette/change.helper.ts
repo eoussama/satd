@@ -256,6 +256,12 @@ export function dragPalette(id: string, label: string): TNullable<IPaletteDrag> 
     return null;
   }
 
+  /**
+   * @description
+   * End the drag, unless it is over
+   *
+   * @param isKept - Whether what it changed is kept
+   */
   const end = (isKept: boolean): void => {
     if (isOver) {
       return;
