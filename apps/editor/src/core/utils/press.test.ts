@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isMainHeld, isMainPress } from "./press.ts";
+import { holdPress, isMainHeld, isMainPress } from "./press.ts";
 
 
 
@@ -21,6 +21,24 @@ describe("a press of the main button", () => {
     vi.stubGlobal("navigator", { platform: "MacIntel" });
     expect(isMainPress(new PointerEvent("pointerdown", { button: 0, ctrlKey: true }))).toBe(false);
     expect(isMainPress(new PointerEvent("pointerdown", { button: 0, metaKey: true }))).toBe(true);
+  });
+
+  it("should be all for what it is on where that is dragged, which has the focus then", () => {
+    const line = document.body.appendChild(document.createElement("div"));
+    const press = { button: 0, ctrlKey: false, currentTarget: line, preventDefault: vi.fn() };
+
+    line.tabIndex = 0;
+    holdPress({ ...press, button: 2 });
+
+    expect(press.preventDefault).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+
+    holdPress(press);
+
+    expect(press.preventDefault).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(line);
+
+    line.remove();
   });
 
   it("should be held for as long as its button is down, whatever other one is", () => {

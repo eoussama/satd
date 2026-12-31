@@ -8,7 +8,7 @@ import { useRef, useState } from "react";
 import { PANEL_RESIZE_STEP, PANELS } from "../core/consts/panel.const.ts";
 import { EPanel } from "../core/enums/panel.enum.ts";
 import { fitPanels, getMaxPanelWidth } from "../core/panel/panel.helper.ts";
-import { isMainPress } from "../core/utils/press.ts";
+import { holdPress, isMainPress } from "../core/utils/press.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 
 
@@ -76,6 +76,8 @@ export function usePanelResize(panel: TPanel): IPanelResize {
   return {
     dragging,
     handlers: {
+      onMouseDown: holdPress,
+
       onPointerDown(event: PointerEvent<HTMLElement>): void {
         if (!isMainPress(event)) {
           return;

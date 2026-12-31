@@ -33,7 +33,7 @@ function Line(): JSX.Element {
 
   return (
     <div data-slot="halves">
-      <div ref={ref} data-testid="line" data-dragging={dragging} {...handlers} />
+      <div ref={ref} data-testid="line" tabIndex={0} data-dragging={dragging} {...handlers} />
     </div>
   );
 }
@@ -69,6 +69,13 @@ describe("useHalfResize", () => {
   beforeEach(() => useHalvesStore.getState().measure(PANEL.height));
 
   describe("dragging the line", () => {
+    it("should have the focus on the line, and leave nothing of the press to the browser, which would select text with it", () => {
+      const element = line();
+
+      expect(fireEvent.mouseDown(element, { button: 0 })).toBe(false);
+      expect(document.activeElement).toBe(element);
+    });
+
     it("should share the panel where the pointer is, from wherever on the line it was pressed", () => {
       const element = line();
 

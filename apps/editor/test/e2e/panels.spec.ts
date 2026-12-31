@@ -361,6 +361,21 @@ test.describe("the halves of the side panel", () => {
     await expect(line(page)).toHaveAttribute("aria-valuetext", "Properties 50%, layers 50%");
   });
 
+  test("leave the focus on the line as it is dragged over the search, and on the edge over the code, and select no text, as Safari would", async ({ page }) => {
+    await setTextDraws(page, [{ name: "Title", text: "Score" }]);
+    await toggle(page, "properties").click();
+    await drag(page, line(page), { y: 360 });
+
+    await expect(toggle(page, "properties")).toHaveAttribute("aria-expanded", "true");
+    await expect(line(page)).toBeFocused();
+
+    await openText(page);
+    await drag(page, page.getByRole("separator", { name: "Resize side panel" }), { x: -120, y: 60 });
+
+    await expect(page.getByRole("separator", { name: "Resize side panel" })).toBeFocused();
+    expect(await page.evaluate("getSelection().toString()")).toBe("");
+  });
+
   test("keep their least height, collapse to their header further on, and open again on the way back", async ({ page }) => {
     const { x, y, width, height } = (await line(page).boundingBox())!;
     const top = (await side(page).boundingBox())!.y;

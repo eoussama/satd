@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { HALF_DEFAULT_SHARE, HALF_MIN_HEIGHT, PANEL_RESIZE_STEP } from "../core/consts/panel.const.ts";
 import { EHalf } from "../core/enums/half.enum.ts";
 import { describeShare, getOtherHalf, getPropertiesHeight, isTooLow, readCollapsedHalf, readShare, shareAt, showHalf, subscribeToHalves } from "../core/panel/half.helper.ts";
-import { isMainPress } from "../core/utils/press.ts";
+import { holdPress, isMainPress } from "../core/utils/press.ts";
 import { useHalvesStore } from "../state/halves.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 
@@ -171,6 +171,8 @@ export function useHalfResize(): IHalfResize {
     ref,
     dragging,
     handlers: {
+      onMouseDown: holdPress,
+
       onPointerDown(event: PointerEvent<HTMLElement>): void {
         const panel = event.currentTarget.closest("[data-slot=halves]");
 
