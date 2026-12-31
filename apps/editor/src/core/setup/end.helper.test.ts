@@ -9,8 +9,8 @@ import { EDialog } from "../enums/dialog.enum.ts";
 import { EPartFailure } from "../enums/part-failure.enum.ts";
 import { PartError } from "../errors/part.error.ts";
 import { startProject } from "../project/session.helper.ts";
-import { endSetup, endTour } from "./end.helper.ts";
-import { isSetupDue } from "./setup.helper.ts";
+import { endSetup, endTour, watchSetup } from "./end.helper.ts";
+import { isFirstUse, isSetupDue } from "./setup.helper.ts";
 
 
 
@@ -92,6 +92,57 @@ describe("the end of the setup and of the tour", () => {
       await Promise.resolve();
 
       expect(read()).toEqual({ dialog: null, tour: null });
+    });
+  });
+
+  describe("a setup that closes", () => {
+    let stop: () => void = () => {};
+
+    beforeEach(() => {
+      stop = watchSetup();
+    });
+
+    afterEach(() => stop());
+
+    it("should be noted as it is ended", () => {
+      expect(isFirstUse()).toBe(true);
+
+      useDialogStore.getState().closeDialog();
+
+      expect(useDialogStore.getState().dialog).toBeNull();
+      expect(isFirstUse()).toBe(false);
+    });
+
+    it.each([
+      ["the settings", () => useDialogStore.getState().openSettings()],
+      ["the preview", () => useDialogStore.getState().openPreview()],
+      ["another dialog", () => useDialogStore.getState().openDialog(EDialog.EXPORT_PAWN)],
+      ["what is done from the command menu", () => {
+        useDialogStore.getState().openMenu();
+        useDialogStore.getState().closeMenu(false);
+      }],
+    ])("should be noted as %s takes its place", (_, open) => {
+      open();
+
+      expect(isFirstUse()).toBe(false);
+    });
+
+    it("should not be the command menu that is only looked at over it", () => {
+      useDialogStore.getState().openMenu();
+
+      expect(isFirstUse()).toBe(true);
+
+      useDialogStore.getState().closeMenu();
+
+      expect(isFirstUse()).toBe(true);
+      expect(useDialogStore.getState().dialog).toBe(EDialog.SETUP);
+    });
+
+    it("should no longer be noted once nobody watches for it", () => {
+      stop();
+      useDialogStore.getState().closeDialog();
+
+      expect(isFirstUse()).toBe(true);
     });
   });
 

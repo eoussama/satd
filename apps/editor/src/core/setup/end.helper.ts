@@ -1,11 +1,29 @@
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { TOUR_PART } from "../consts/part.const.ts";
+import { SETUP_STORAGE_KEY } from "../consts/storage.const.ts";
 import { isCovered } from "../dialog/dialog.helper.ts";
+import { EDialog } from "../enums/dialog.enum.ts";
+import { EStorageArea } from "../enums/storage-area.enum.ts";
+import { removeStorage } from "../storage/storage.helper.ts";
 import { isUntouched } from "../tabs/show.helper.ts";
 import { findCanvas } from "../utils/focus.ts";
 import { isFirstUse } from "./setup.helper.ts";
 
 
+
+/**
+ * @description
+ * Take note of it as the setup closes, whatever closes it, as the command menu, the settings and the preview do too: it was answered, and a reload asks nothing any more
+ *
+ * @returns Stops watching for it
+ */
+export function watchSetup(): () => void {
+  return useDialogStore.subscribe(({ dialog }, before) => {
+    if (before.dialog === EDialog.SETUP && dialog !== EDialog.SETUP) {
+      removeStorage(SETUP_STORAGE_KEY, EStorageArea.WINDOW);
+    }
+  });
+}
 
 /**
  * @description
