@@ -18,6 +18,12 @@ export const ESheetStatementKind = {
 
   /**
    * @description
+   * A palette, which holds named colors
+   */
+  PALETTE: "palette",
+
+  /**
+   * @description
    * A group, which places and dresses the rules in it
    */
   GROUP: "group",

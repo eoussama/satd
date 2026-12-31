@@ -4,7 +4,7 @@ import type { IDocument, ITextDraw } from "@satd/model";
 
 import type { ISheetPlace, ISheetReading, ISheetSaid } from "../types/sheet.type.ts";
 
-import { getSheetFields, SHEET_PROPERTIES, toSheetTextDraw } from "@satd/dsl";
+import { getSheetFields, printSheet, SHEET_PROPERTIES, toSheetTextDraw } from "@satd/dsl";
 import { createDocument, EColorField, withNamedColor } from "@satd/model";
 import { isSameGroups, toGroups } from "./groups.helper.ts";
 import { isSameTextDraw } from "./same.helper.ts";
@@ -148,6 +148,17 @@ export function toDocument(reading: ISheetReading, name: string, before: TNullab
   });
 
   return [createDocument({ name: reading.name ?? name, textdraws, groups: toGroups(reading), palettes: before?.document.palettes }), pairs];
+}
+
+/**
+ * @description
+ * Print a document as a text that says each color as the number it is, and nothing of palettes
+ *
+ * @param document - The document
+ * @returns The text
+ */
+export function printDocument(document: IDocument): string {
+  return printSheet({ ...document, palettes: [] });
 }
 
 /**

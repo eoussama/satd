@@ -50,4 +50,5 @@ export const SHEET_HINTS: Readonly<Record<TSheetProperty, ISheetHint>> = {
 export const SHEET_WORD_HINTS: Readonly<Record<TSheetAtWord, ISheetHint>> = {
   [ESheetAtWord.GROUP]: { takes: "a name, if any, and a block", means: "Holds TextDraws together: they are placed from its origin, and share whatever else is written in it." },
   [ESheetAtWord.NAME]: { takes: "\"text\"", means: "What the document is called." },
+  [ESheetAtWord.PALETTE]: { takes: "a name and a block", means: "Holds colors under their names, a line for each. What has one of them, as in color: $gold;, changes with it." },
 };

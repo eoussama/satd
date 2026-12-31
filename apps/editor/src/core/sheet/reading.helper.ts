@@ -267,7 +267,7 @@ function toFaults(sheet: ISheet): Array<ISheetFault> {
  */
 export function readSheet(source: string): ISheetReading {
   const sheet = parseSheet(source);
-  const { definitions, name } = sheet.outline;
+  const { definitions, name, palettes } = sheet.outline;
   const variables = new Map<string, TNullable<ISheetHeld>>();
 
   // A definition that could not be read leaves the name what it was, as it does for the package.
@@ -284,7 +284,7 @@ export function readSheet(source: string): ISheetReading {
     textdraws: sheet.document.textdraws,
     rules: toPlaces(source, sheet),
     groups: toClusters(source, sheet),
-    statements: [...definitions, ...isNil(name) ? [] : [name]].map(({ start, end }) => ({ start, end })).sort((first, second) => first.start - second.start),
+    statements: [...definitions, ...palettes, ...isNil(name) ? [] : [name]].map(({ start, end }) => ({ start, end })).sort((first, second) => first.start - second.start),
     variables,
     faults: toFaults(sheet),
   };
@@ -392,7 +392,7 @@ function findPart(reading: ISheetReading, change: ISheetRange, group: TNullable<
  */
 export function toPart(sheet: ISheet, fragment: ISheetFragment): TNullable<ISheetPart> {
   const { depth, range } = fragment;
-  const { definitions, groups, name } = sheet.outline;
+  const { definitions, groups, name, palettes } = sheet.outline;
   const around = groups.slice(0, depth);
   const isWithin = ({ start }: ISheetRange): boolean => start >= range.start;
   const faults = toFaults(sheet).filter(isWithin);
@@ -401,7 +401,7 @@ export function toPart(sheet: ISheet, fragment: ISheetFragment): TNullable<IShee
   const isContained = around.every((cluster, index) => cluster.closed && cluster.end === range.end + 1 + depth - index);
   const changesGroup = around.some(cluster => cluster.declarations.some(isWithin));
 
-  if (!isContained || changesGroup || definitions.some(isWithin) || isDefined(name) || faults.some(fault => FAR_REACHING.has(fault.code))) {
+  if (!isContained || changesGroup || definitions.some(isWithin) || palettes.length > 0 || isDefined(name) || faults.some(fault => FAR_REACHING.has(fault.code))) {
     return null;
   }
 

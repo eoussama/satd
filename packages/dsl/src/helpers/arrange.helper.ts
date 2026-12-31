@@ -808,7 +808,7 @@ function listLoose(work: IArranging, part: ISheetRange, statements: ReadonlyArra
 /**
  * @description
  * Make room for the groups that are to be written: what they go around gets lines of its own, and what stands in no group goes above the group
- * it would come to stand in: a named value, the name of the document, and what cannot be read, as a closing brace too many, which would close it
+ * it would come to stand in: a named value, a palette, the name of the document, and what cannot be read, as a closing brace too many, which would close it
  *
  * @param work - The text that is arranged
  * @param wraps - The groups that are to be written
@@ -825,7 +825,7 @@ function makeRoom(work: IArranging, wraps: ReadonlyArray<IWrap>): TNullable<bool
 
   const { comments, ending, outline, text: source } = work;
   const isFree = (rest: string): boolean => /^[ \t]*(?:\/\/.*|\/\*.*\*\/[ \t]*)?$/.test(rest);
-  const said = [...outline.definitions, ...isNil(outline.name) ? [] : [outline.name]];
+  const said = [...outline.definitions, ...outline.palettes, ...isNil(outline.name) ? [] : [outline.name]];
   // The line is broken in the place of the blanks there, once between two groups that share it, and where one starts with another.
   const breaks = new Map<number, ISheetChange>();
 
@@ -942,7 +942,7 @@ function writeGroups(work: IArranging, wraps: ReadonlyArray<IWrap>, unnamed: Rea
 /**
  * @description
  * Put the rules and the groups of a text where they are to stand, a pass over the text in each step, and leave everything else as it is written:
- * comments, blank lines, named values, and the origin and the shared declarations of every group that stays.
+ * comments, blank lines, named values, palettes, and the origin and the shared declarations of every group that stays.
  * A rule that is planned and not written yet is written with nothing between its braces, and one that comes into a group or leaves one
  * keeps its lines: what each says is to be brought to its TextDraw afterward.
  * See "Groups on the canvas" in docs/dsl.md.
@@ -951,7 +951,7 @@ function writeGroups(work: IArranging, wraps: ReadonlyArray<IWrap>, unnamed: Rea
  * @param plan - What is to stand in it, in the order of the document
  * @param known - What is known of the text and of what was done, each found out unless given
  * @param known.outline - The outline of the text. Of a group its id, its name, its declarations and where it stands are gone by, of a rule its group and where it stands,
- * and of a named value and of the name of the document where they stand.
+ * and of a named value, a palette and the name of the document where they stand.
  * @param known.touched - The places among the rules of the ones the user moved, which go around the others
  * @param known.unit - What the text indents by
  * @returns The new text, once the last step is taken, or null when the text cannot be brought there in place

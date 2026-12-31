@@ -318,7 +318,7 @@ function readPiece(source: string, start: number, lastClose: number): IPiece {
   }
 
   if (character === "$") {
-    return { kind: ESheetTokenKind.VARIABLE, end: start + matchAt(source, start, /\$\w+/y).length, value: null, faults: [] };
+    return { kind: ESheetTokenKind.VARIABLE, end: start + matchAt(source, start, /\$\w+(?:\.[a-z_]\w*)?/iy).length, value: null, faults: [] };
   }
 
   if (character === "@") {
@@ -336,6 +336,7 @@ function readPiece(source: string, start: number, lastClose: number): IPiece {
  * A U+FEFF at the very start is skipped. A line ends at a line feed, at a carriage return and a line feed,
  * or at a lone carriage return. Comments are among the pieces, for an editor to color:
  * whoever reads the sheet leaves them out.
+ * A variable can have the word of a palette before its name, and a point between the two.
  * See "The text" in docs/dsl.md.
  *
  * @param source - The text of the sheet
