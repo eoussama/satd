@@ -78,7 +78,7 @@ describe("the edit items", () => {
       "Make a prefab",
       "Order",
       "Align",
-      "Flip",
+      "Mirror",
       "Make per-player",
       "Hide",
       "Lock",
@@ -179,8 +179,8 @@ describe("the edit items", () => {
 
   it.each([
     ["Order", ["Bring to front]", "Bring forwardCtrl+]", "Send backwardCtrl+[", "Send to back["]],
-    ["Align", ["Align leftAlt+A", "Align centerAlt+H", "Align rightAlt+D", "Align topAlt+W", "Align middleAlt+V", "Align bottomAlt+S", "Distribute horizontallyAlt+Shift+H", "Distribute verticallyAlt+Shift+V"]],
-    ["Flip", ["Flip horizontallyShift+H", "Flip verticallyShift+V"]],
+    ["Align", ["Align leftAlt+A", "Align centerAlt+H", "Align rightAlt+D", "Align topAlt+W", "Align middleAlt+V", "Align bottomAlt+S", "Space out horizontallyAlt+Shift+H", "Space out verticallyAlt+Shift+V"]],
+    ["Mirror", ["Mirror horizontallyShift+H", "Mirror verticallyShift+V"]],
   ])("should have a menu of its own under %s", (name, expected) => {
     useDocumentStore.getState().select(["a"]);
     open();

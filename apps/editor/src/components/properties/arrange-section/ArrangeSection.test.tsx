@@ -56,8 +56,8 @@ describe("the arrange section", () => {
       ["Align left", "Align center", "Align right"],
       ["Align top", "Align middle", "Align bottom"],
       ["Bring to front", "Bring forward", "Send backward", "Send to back"],
-      ["Distribute horizontally", "Distribute vertically"],
-      ["Flip horizontally", "Flip vertically"],
+      ["Space out horizontally", "Space out vertically"],
+      ["Mirror horizontally", "Mirror vertically"],
     ]);
   });
 
@@ -66,6 +66,11 @@ describe("the arrange section", () => {
 
     expect(rows).toEqual(["Align", "Order", "Space out"]);
     expect(screen.getByText("Mirror")).toBeDefined();
+  });
+
+  it("should call what mirrors and what spaces out by the word that stands before it", () => {
+    expect(screen.getAllByRole("button", { name: /^Space out / })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /^Mirror / })).toHaveLength(2);
   });
 
   it("should align to each other, and to the screen once that is picked in its heading", () => {
@@ -89,10 +94,10 @@ describe("the arrange section", () => {
   });
 
   it("should have distributing disabled while two are selected, which are spread already", () => {
-    expect(screen.getByRole("button", { name: "Distribute horizontally" }).getAttribute("aria-disabled")).not.toBe("true");
+    expect(screen.getByRole("button", { name: "Space out horizontally" }).getAttribute("aria-disabled")).not.toBe("true");
 
     act(() => useDocumentStore.getState().select(["a", "b"]));
 
-    expect(screen.getByRole("button", { name: "Distribute horizontally" }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("button", { name: "Space out horizontally" }).getAttribute("aria-disabled")).toBe("true");
   });
 });

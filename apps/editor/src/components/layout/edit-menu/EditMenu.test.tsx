@@ -66,7 +66,7 @@ describe("the edit menu", () => {
       "Make a prefab",
       "Order",
       "Align",
-      "Flip",
+      "Mirror",
       "Make per-player",
       "Hide",
       "Lock",
