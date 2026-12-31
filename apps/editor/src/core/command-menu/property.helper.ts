@@ -38,6 +38,7 @@ import { clampNumber, holdNumber } from "../properties/number.helper.ts";
 import { changeField, getSharedField, updateFieldGesture } from "../properties/readers.helper.ts";
 import { checkName } from "../textdraw/name.helper.ts";
 import { toModelOptions, toSpriteOptions } from "./library.helper.ts";
+import { toPieceControls } from "./piece.helper.ts";
 import { readMenuSettings, readSelected, toDocumentTrial } from "./trial.helper.ts";
 import { readNumbers } from "./value.helper.ts";
 
@@ -586,4 +587,20 @@ export function toPropertyControls(): Readonly<Record<TProperty, ReadonlyArray<T
     ],
     [EProperty.VEHICLE_COLORS]: VEHICLE_CONTROLS,
   };
+}
+
+/**
+ * @description
+ * List what sets the properties of what is selected. Of what is ready-made they are what is set on it as a whole, its name, its place and whom it is made for:
+ * what its parts have is a mix of them, as in the properties.
+ *
+ * @returns The controls
+ */
+export function listPropertyControls(): ReadonlyArray<TMenuControl> {
+  const pieces = toPieceControls();
+  const controls = toPropertyControls();
+
+  return pieces.length === 0
+    ? Object.values(controls).flat()
+    : [...controls[EProperty.NAME], ...pieces, ...controls[EProperty.POSITION], ...controls[EProperty.SCOPE]];
 }

@@ -26,4 +26,10 @@ export interface ITextDrawSectionProps extends ITextDrawsProps {
    * Whether a group is among what is selected, so that the place that is told is that of the frame around all of it. Not unless given.
    */
   hasFrame?: boolean;
+
+  /**
+   * @description
+   * Whether what is selected is ready-made and nothing else, so that the section has only what goes for all of it: what is of one part is set on that. Not unless given.
+   */
+  isWhole?: boolean;
 }

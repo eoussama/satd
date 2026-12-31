@@ -4,9 +4,8 @@ import type { JSX } from "react";
 import { undoLabel } from "@satd/history";
 import { createTextDraw, EAlignment, EFont, EScope } from "@satd/model";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
-import { MODEL_PROPERTIES_PART } from "../../../core/consts/part.const.ts";
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { selectUnits, toGroupUnit, toTextDrawUnit } from "../../../core/group/unit.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
@@ -111,8 +110,6 @@ function sections(): Array<string> {
 }
 
 describe("the selection properties", () => {
-  beforeAll(async () => void await MODEL_PROPERTIES_PART.load());
-
   describe("what they show", () => {
     it("should start with what is changed most, which goes by the kind, and end with what the game ignores", () => {
       showIgnored();

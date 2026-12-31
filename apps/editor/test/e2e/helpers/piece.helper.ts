@@ -1,11 +1,32 @@
 import type { Page } from "@playwright/test";
 import type { IPiece } from "@satd/model";
 
+import { expect } from "@playwright/test";
+import { tool } from "./document.helper.ts";
+import { prefabPicker } from "./prefab.helper.ts";
+
 
 
 /*
- * What the end-to-end tests read of what comes ready-made.
+ * What the end-to-end tests do with what comes ready-made, and what they read of it.
  */
+
+/**
+ * @description
+ * Pick something of the picker by its name with the keys, which has the tool put it from then on
+ *
+ * @param page - The page the editor is on
+ * @param name - What it is called
+ * @returns A promise that settles once the canvas has the keys
+ */
+export async function pick(page: Page, name: string): Promise<void> {
+  await tool(page, "Prefab").click();
+  await expect(page.getByRole("searchbox", { name: "Search prefabs" })).toBeFocused();
+  await page.keyboard.type(name);
+  await page.keyboard.press("Enter");
+  await expect(prefabPicker(page)).toBeHidden();
+  await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+}
 
 /**
  * @description
