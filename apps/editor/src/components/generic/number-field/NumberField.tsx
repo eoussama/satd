@@ -242,6 +242,8 @@ function NumberField(props: INumberFieldProps): JSX.Element {
 
       event.preventDefault();
       edit(null);
+      // The number is back in the field before all of it is selected there, where a field keeps the focus: one that is put in after that has nothing selected.
+      event.currentTarget.value = shown;
       leaveField(event.currentTarget);
     }
     else if (event.key === "ArrowUp" || event.key === "ArrowDown") {

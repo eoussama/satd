@@ -48,6 +48,12 @@ describe("why a command cannot run", () => {
     expect(explain(ECommand.CUT)).toBe("What is selected is locked");
     expect(explain(ECommand.COPY)).toBeNull();
 
+    expect(explain(ECommand.REPEAT_IN_GRID)).toBeNull();
+
+    useDocumentStore.getState().setHidden(["One"], true);
+
+    expect(explain(ECommand.REPEAT_IN_GRID)).toBe("What is selected is hidden");
+
     fillDocument({ id: "Two" });
     useDocumentStore.getState().select(["One", "Two"]);
 
