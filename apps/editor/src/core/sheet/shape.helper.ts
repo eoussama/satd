@@ -10,7 +10,7 @@ import { findFrom } from "./reading.helper.ts";
 
 /**
  * @description
- * What folds at a line: the rule or the group that opens on it and closes on a later one
+ * What folds at a line: the rule, the palette or the group that opens on it and closes on a later one
  */
 export const FOLDS = foldService.of((state, from, to) => {
   const reading = state.field(readingField);
@@ -20,7 +20,7 @@ export const FOLDS = foldService.of((state, from, to) => {
   }
 
   const rule = reading.rules[findFrom(reading.rules, to + 1) - 1];
-  const blocks = [rule, ...reading.groups].filter(block => block !== undefined).filter(({ closed, end, open }) => closed && open >= from && open < to && end > to);
+  const blocks = [rule, ...reading.palettes, ...reading.groups].filter(block => block !== undefined).filter(({ closed, end, open }) => closed && open >= from && open < to && end > to);
   const block = blocks.at(-1);
 
   return block === undefined ? null : { from: block.open + 1, to: block.end - 1 };
