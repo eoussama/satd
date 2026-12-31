@@ -6,7 +6,7 @@ import type { IRandom } from "./fixtures/random.fixture.ts";
 import { canGroup, createTextDraw, EAlignment, EFont, EScope, groupMembers, listGroupsAround, parseDocument, renameGroup, serializeDocument, settleGroups, ungroupMembers } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { applySheetChanges, editSheet, ESheetEditKind, ESheetProperty, formatSheetName, parseSheet, parseSheetColor, printSheet, SHEET_PROPERTY_SPECS, tokenizeSheet } from "../src/index.ts";
+import { applySheetChanges, editSheet, ESheetEditKind, ESheetProperty, formatSheetName, nameSheetPalettes, parseSheet, parseSheetColor, printSheet, SHEET_PROPERTY_SPECS, tokenizeSheet } from "../src/index.ts";
 import { createRandom, randomDocument, randomGarbage, randomPicked, randomSheet, randomText } from "./fixtures/random.fixture.ts";
 
 
@@ -30,7 +30,7 @@ function slice(source: string, range: ISheetRange): string {
 /**
  * @description
  * Check that everything a sheet tells of where things stand points at exactly what it claims:
- * its problems, its rules, its groups, its declarations, their values and its definitions
+ * its problems, its rules, its groups, its palettes, its declarations, their values and its definitions
  *
  * @param source - The text of the sheet
  */
@@ -47,6 +47,15 @@ function expectPlaces(source: string): void {
 
   expect(problems.map(problem => problem.offset)).toEqual(problems.map(problem => problem.offset).toSorted((first, second) => first - second));
   expect(outline.rules.map(rule => [rule.id, rule.name])).toEqual(document.textdraws.map(textdraw => [textdraw.id, textdraw.name]));
+  expect(outline.palettes.map(palette => [palette.id, palette.name ?? ""])).toEqual(document.palettes.map(palette => [palette.id, palette.name]));
+
+  for (const palette of outline.palettes) {
+    expect(source.charAt(palette.open)).toBe("{");
+    expect(slice(source, palette.head)).toMatch(/^@palette/);
+    expect(palette.head.start).toBe(palette.start);
+    expect(slice(source, palette).endsWith("}")).toBe(palette.closed || slice(source, palette).endsWith("}"));
+    expect(palette.definitions.every(({ end, start }) => start > palette.open && end <= palette.end)).toBe(true);
+  }
 
   for (const block of [...outline.rules, ...outline.groups]) {
     const text = slice(source, block);
@@ -81,7 +90,7 @@ function expectPlaces(source: string): void {
         }
 
         if (value.kind === "variable") {
-          expect(written).toMatch(/^\$\w+$/);
+          expect(written).toMatch(/^\$\w+(?:\.\w+)?$/);
         }
       }
     }
@@ -98,8 +107,12 @@ function expectPlaces(source: string): void {
     expect(group.rules.every(index => (outline.rules[index]?.start ?? -1) > group.open && (outline.rules[index]?.end ?? Infinity) <= group.end)).toBe(true);
   }
 
-  for (const definition of outline.definitions) {
+  for (const definition of [...outline.definitions, ...outline.palettes.flatMap(palette => palette.definitions)]) {
     expect(slice(source, definition).startsWith(definition.name)).toBe(true);
+
+    if (definition.value?.kind === "color" && definition.value.value !== null) {
+      expect(parseSheetColor(slice(source, definition.value))).toBe(definition.value.value);
+    }
   }
 }
 
@@ -272,8 +285,9 @@ function expectEdits(seed: number, count: number, isBroken: boolean, draw: typeo
 }
 
 describe("a printed document", () => {
-  it("should parse back as the same document, with no problem, whatever it holds", () => {
+  it("should parse back as the same document, with no problem, whatever it holds, its palettes under the ids their names give", () => {
     const random = createRandom(20240601);
+    let followed = 0;
 
     for (let round = 0; round < 400; round++) {
       const document = randomDocument(random);
@@ -281,8 +295,13 @@ describe("a printed document", () => {
       const { document: read, problems } = parseSheet(printed);
 
       expect(problems, printed).toEqual([]);
-      expect(read, printed).toEqual(document);
+      expect(read, printed).toEqual(nameSheetPalettes(document));
+      expect(nameSheetPalettes(read), printed).toEqual(read);
+
+      followed += document.textdraws.filter(({ named }) => named !== undefined).length;
     }
+
+    expect(followed).toBeGreaterThan(100);
   });
 
   it("should be a document the model accepts, and print the same way again", () => {
@@ -396,6 +415,27 @@ describe("a sheet as a person writes one", () => {
     for (let round = 0; round < 300; round++) {
       expectPlaces(randomSheet(random, true));
     }
+  });
+
+  it("should have its colors follow its palettes, and come back from its print as the same document", () => {
+    const random = createRandom(15);
+    let followed = 0;
+
+    for (let round = 0; round < 400; round++) {
+      const source = randomSheet(random, random.chance(0.3), true);
+      const { document, problems } = parseSheet(source);
+      const [error, saved] = parseDocument(serializeDocument(document));
+
+      expect(error, source).toBeNull();
+      expect(saved, source).toEqual(document);
+      expect(parseSheet(printSheet(document)), source).toMatchObject({ document, problems: [] });
+      expect(problems.filter(({ code }) => code === "ambiguous-variable"), source).toEqual([]);
+      expectPlaces(source);
+
+      followed += document.textdraws.filter(({ named }) => named !== undefined).length;
+    }
+
+    expect(followed).toBeGreaterThan(100);
   });
 
   it("should change exactly the field whose value is replaced where the outline says it stands", () => {
