@@ -34,9 +34,10 @@ const OUTDATED = "VersionError";
 
 /**
  * @description
- * What a browser calls the error of a database that is asked for while it is still clearing it away
+ * What a browser calls the error of a database that is asked for while it is still clearing it away. Firefox gives the one or the other,
+ * by how far it is with that, and the second for a database it cannot open at all too.
  */
-const CLEARING = "AbortError";
+const CLEARING: ReadonlySet<string> = new Set(["AbortError", "UnknownError"]);
 
 /**
  * @description
@@ -128,7 +129,7 @@ async function connect(attempts: number = ATTEMPTS): Promise<IDBDatabase> {
   if (error !== null) {
     const reason = failed ?? error;
 
-    if (reason.name === CLEARING && attempts > 1) {
+    if (CLEARING.has(reason.name) && attempts > 1) {
       await wait(PAUSE);
 
       return connect(attempts - 1);
