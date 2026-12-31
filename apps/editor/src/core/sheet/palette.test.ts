@@ -15,7 +15,7 @@ import { EPanel } from "../enums/panel.enum.ts";
 import { changePalette } from "../palette/change.helper.ts";
 import { watchPalettes } from "../palette/watch.helper.ts";
 import { findChange } from "./diff.helper.ts";
-import { leaveSheet, pickFromSheet, settleSheet, typeSheet, watchSheet } from "./sync.helper.ts";
+import { leaveSheet, pickFromSheet, settleSheet, shareLeft, typeSheet, watchSheet } from "./sync.helper.ts";
 
 
 
@@ -424,6 +424,24 @@ describe("the palettes of the text", () => {
 
       expect(shared()).toEqual([SHOP]);
       expect(present().palettes).toEqual([SHOP]);
+    });
+
+    it("should hear of a color that is picked for a line the caret is not in, and wait for the caret where it is", () => {
+      type("#F2C14EFF", "#112233");
+      shareLeft(shown().indexOf("$ink"));
+
+      expect(shared()).toEqual([SHOP]);
+
+      shareLeft(shown().indexOf("// Mine"));
+
+      expect(shared()).toEqual([regild(0x112233FF)]);
+    });
+
+    it("should hear of what is typed as the panel is closed", () => {
+      type("#F2C14EFF", "#112233");
+      useSettingsStore.getState().togglePanel(EPanel.SHEET);
+
+      expect(shared()).toEqual([regild(0x112233FF)]);
     });
 
     it("should not hear of what is typed in a palette the project has otherwise, nor lose what another tab did meanwhile", () => {

@@ -983,6 +983,25 @@ export function typeSheet(source: string, change: ISheetChange, how: ISheetTypin
 
 /**
  * @description
+ * Tell the browser what was typed in the palettes a caret is not in, or not anymore. A color that is picked for the line of one is typed there
+ * without the caret, wherever that is.
+ *
+ * @param place - Where the caret is
+ */
+export function shareLeft(place: number): void {
+  const { draft, said } = useSheetStore.getState();
+
+  if (draft !== null || said === null) {
+    return;
+  }
+
+  const matched = matchPalettes(said.reading.palettes, said.document.palettes);
+
+  shareTyped(readPresent(), said.reading.palettes.flatMap(({ end, start }, index) => start <= place && place <= end ? matched[index]?.id ?? [] : []));
+}
+
+/**
+ * @description
  * Select the TextDraws of the rules a caret or a selection of the text is in, or the group whose own line it is on. Elsewhere what is selected stays so.
  * What is typed after the caret went somewhere is a step of its own. What was typed in a line that waits for the caret to leave it is taken first,
  * and the browser hears of what was typed in a palette the caret is not in anymore.
@@ -997,14 +1016,9 @@ export function pickFromSheet(from: number, to: number): void {
     settleSheet();
   }
 
+  shareLeft(to);
+
   const { draft, said } = useSheetStore.getState();
-
-  if (draft === null && said !== null) {
-    const matched = matchPalettes(said.reading.palettes, said.document.palettes);
-
-    shareTyped(readPresent(), said.reading.palettes.flatMap(({ end, start }, index) => start <= to && to <= end ? matched[index]?.id ?? [] : []));
-  }
-
   const picked = draft !== null || said === null ? null : findSelected(said.reading, { from, to });
 
   burst = { ...burst, time: Number.NEGATIVE_INFINITY };
@@ -1296,6 +1310,7 @@ export function watchSheet(): () => void {
       }
       else if (!isOpen && wasOpen && isTyped()) {
         settleSheet();
+        shareTyped(readPresent());
       }
       else if (!isOpen && wasOpen) {
         useSheetStore.getState().open(null);
