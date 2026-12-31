@@ -123,6 +123,21 @@ describe("how what is ready-made is made, version 1", () => {
       expect(lay(EPieceKind.PANEL, { values: { corner: 50 }, size: [100 * 6750 / 8400, 100] }).map(({ id }) => id)).toEqual(["panel_top_left"]);
     });
 
+    it("should take four decimals at most to write, but for a hair of cases, since all of it ends up in somebody's code", () => {
+      const random = createRandom(3);
+      const place = (from: number, to: number): number => from + Math.round(random() * (to - from) * 2) / 2;
+      const numbers: Array<number> = [];
+
+      for (let round = 0; round < 7000; round++) {
+        const kind = Object.values(EPieceKind)[round % 7] ?? EPieceKind.PANEL;
+        const parts = lay(kind, { screen: SCREENS[round % 5], at: [place(0, 500), place(0, 400)], size: [place(20, 200), place(10, 150)], values: { full: Math.round(random() * 100) } });
+
+        numbers.push(...parts.flatMap(({ position, textSize }) => [position.x, position.y, textSize.x, textSize.y]));
+      }
+
+      expect(numbers.filter(value => (formatFloat32(value).split(".")[1] ?? "").length > 4).length / numbers.length).toBeLessThan(1 / 10_000);
+    });
+
     it("should never be thinner than an eighth of a unit but where nothing else can be, nor reach out of its frame by more than half a pixel, however it is set", () => {
       const random = createRandom(7);
       const kinds = Object.values(EPieceKind).filter(kind => kind !== EPieceKind.RADIAL);
