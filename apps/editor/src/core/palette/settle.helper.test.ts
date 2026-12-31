@@ -143,6 +143,18 @@ describe("a document whose colors follow a palette", () => {
     expect(present().palettes.map(({ id }) => id)).toEqual(["unused", "alone"]);
   });
 
+  it("should not bring one in for something that follows a color it does not have", () => {
+    const [content, given] = [createTextDraw({ id: "x", name: "x", color: 9, named: { color: follow("silver") } }), makePalette("shop", { silver: 9 })];
+
+    useDocumentStore.getState().open(createDocument({ name: "Bank" }));
+    change(document => insertTextDraws(document, [content], [], null, [given])[0]);
+
+    // The palette of the browser goes before the one it came with, and has no silver.
+    expect(find("x")).toMatchObject({ color: 9 });
+    expect(find("x")).not.toHaveProperty("named");
+    expect(present().palettes).toEqual([]);
+  });
+
   it("should let go of none in a document that is made of its text, where it is written down", () => {
     const next = edit("a", { color: 1 })(START);
 
