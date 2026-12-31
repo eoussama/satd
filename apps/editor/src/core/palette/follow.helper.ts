@@ -305,13 +305,16 @@ export async function followInPrefabs(changes: ReadonlyArray<IPaletteChange>, la
   const ids = new Set(changes.map(({ after, before }) => (after ?? before)?.id));
   const isMeant = (document: IDocument, id: string): boolean => document.palettes.some(palette => ids.has(palette.id)) || lostInPrefabs.get(id)?.some(({ named }) => ids.has(named.palette)) === true;
 
-  turn = turn.then(async () => {
+  const follow = async (): Promise<void> => {
     for (const { document, id } of readPrefabs().values()) {
       if (findWork(id) === null && isMeant(document, id)) {
         await followInPrefab(id, changes, label);
       }
     }
-  });
+  };
+
+  // What went wrong with one change is no reason not to follow the next.
+  turn = turn.then(follow, follow);
 
   return turn;
 }
