@@ -140,6 +140,16 @@ describe("taking prefabs in from elsewhere", () => {
     expect([held("p5"), held("p6"), held("p7"), held("p8")]).toEqual([["p6", undefined], [undefined, undefined], ["p5", undefined], ["p7", undefined]]);
   });
 
+  it("should say of what only the other has where that is", async () => {
+    await importPrefabs([{ ...BUTTON, document: { ...BUTTON.document, textdraws: BUTTON.document.textdraws.slice(1) } }], "button.tdp");
+
+    const asked = answer(EAnswer.FIRST);
+
+    await importPrefabs([BUTTON], "the clipboard");
+
+    expect(asked).toMatchObject([{ message: expect.stringContaining("1 TextDraw is only in the clipboard.") }]);
+  });
+
   it("should ask which to keep of one that is here and another, and keep the one that is here", async () => {
     await importPrefabs([BUTTON], "button.tdp");
 
@@ -158,6 +168,7 @@ describe("taking prefabs in from elsewhere", () => {
     await importPrefabs([OLDER], "button.tdp");
     await vi.waitFor(() => expect(label()).toBe("Older"));
 
+    expect(toasts.at(-1)?.description).toBe("Button is now as button.tdp has it.");
     expect(readPrefabs().get("p1")?.version).toBeGreaterThan(1000);
     await vi.waitFor(() => expect(useDocumentStore.getState().history.present.state.textdraws.find(({ part }) => part === "label")?.text).toBe("Older"));
   });
@@ -337,6 +348,9 @@ describe("taking prefabs in from elsewhere", () => {
     expect(button).not.toBe("p1");
     expect(label()).toBe("Button");
     expect(label(button)).toBe("Older");
+    // They are told apart where one is picked.
+    expect(readPrefabs().get(button!)?.document.name).toBe("Button 2");
+    expect(toasts.at(-1)?.description).toBe("Card and Button 2 are among your prefabs.");
     expect(readPrefabs().get("p2")?.document.groups[0]?.copy?.prefab).toBe(button);
   });
 
