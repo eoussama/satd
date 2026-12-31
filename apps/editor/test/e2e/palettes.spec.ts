@@ -464,7 +464,7 @@ test.describe("the section of the palettes", () => {
 
     const before = await page.getByRole("main").screenshot();
 
-    await section(page).getByRole("button", { name: "New palette" }).click();
+    await section(page).getByRole("button", { name: "New palette" }).press("Enter");
     await page.getByRole("menuitem", { name: "From this project's colors" }).click();
 
     const name = section(page).getByRole("textbox", { name: "Name of the palette" });
@@ -714,7 +714,7 @@ test.describe("a project with other colors than the browser", () => {
     await page.keyboard.press("Escape");
     expect(await readPalettes(page)).toEqual(["Los Santos: gold ff0000ff, ink 10141fff"]);
 
-    await section(page).getByRole("button", { name: "More of Los Santos" }).click();
+    await section(page).getByRole("button", { name: "More of Los Santos" }).press("Enter");
     await page.getByRole("menuitem", { name: "Use this one in this browser" }).click();
     expect(await readPalettes(page)).toEqual(["Los Santos: gold f2c14eff, ink 0000ffff"]);
     await expect(row).toHaveAccessibleDescription("");
@@ -731,7 +731,7 @@ test.describe("a project with other colors than the browser", () => {
   test("keeps a palette that is deleted while it is closed, which the browser gets back only when it is asked to", async ({ page }) => {
     await page.keyboard.press("Escape");
     await pickFromMenu(page, "Close project");
-    await section(page).getByRole("button", { name: "More of Los Santos" }).click();
+    await section(page).getByRole("button", { name: "More of Los Santos" }).press("Enter");
     await page.getByRole("menuitem", { name: "Delete" }).click();
     expect(await readPalettes(page)).toEqual([]);
     await openRecent(page, "Shop");
