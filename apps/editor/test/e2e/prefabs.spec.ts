@@ -296,6 +296,21 @@ test.describe("prefabs", () => {
     expect(await readParts(page)).toEqual(["B: hud:arrow", "C: hud:radardisc"]);
   });
 
+  test("are changed by typing in the text, where the caret stays as what is their own is written over it", async ({ page }) => {
+    await makePrefab(page, "Card");
+    await (await openText(page)).getByText("position:").first().click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("color: #ff8000;");
+    await expect.poll(async () => readText(page)).toContain("color: #ff8000;");
+
+    const { own, color } = (await readTextDraws(page)).find(({ name }) => name === "B")!;
+
+    expect([own, color]).toEqual([["color"], 0xFF8000FF]);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(async () => (await readTextDraws(page)).find(({ name }) => name === "B")!.own).toBeUndefined();
+  });
+
   test("are drawn in the picker as the game draws them where its files are known", async ({ page }) => {
     const game = await writeFolder(new Map([...buildGameFiles(), ...buildModelFiles()]));
 
