@@ -6,6 +6,7 @@ import type { IPaletteChange } from "../types/palette.type.ts";
 
 import { record } from "@satd/history";
 import { EColorField, followAgain, getNamedColor, isSameNamed, isSamePalette, listNamed, readUsedPalettes, settleColors, withPalette } from "@satd/model";
+import { settlePieces } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
@@ -14,7 +15,7 @@ import { useTabsStore } from "../../state/tabs.state.ts";
 import { ENGINE_PART } from "../consts/part.const.ts";
 import { carryGuides, getGuides } from "../guide/keep.helper.ts";
 import { toPrefab } from "../prefab/library.helper.ts";
-import { readPrefabs } from "../prefab/own.helper.ts";
+import { readPrefabs, toSettling } from "../prefab/own.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { changeWork, findWork, listLoaded } from "../tabs/work.helper.ts";
 import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
@@ -135,7 +136,9 @@ export function followPalettes(document: IDocument, changes: ReadonlyArray<IPale
     return document;
   }
 
-  const next = dropSpentPalettes(document, needed.length === again.palettes.length ? again : { ...again, palettes: needed });
+  const kept = needed.length === again.palettes.length ? again : { ...again, palettes: needed };
+  // What lies between two colors that something ready-made is set to follows neither, and is made anew of them.
+  const next = dropSpentPalettes(document, settlePieces(document, kept, toSettling(kept)));
   const followed = new Set(listNamed(next).map(toKey));
   const gone = new Map([...left, ...listNamed(document)].map(place => [toKey(place), place]));
 
