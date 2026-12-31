@@ -22,6 +22,7 @@ describe("the package", () => {
       "countParts",
       "createPiece",
       "fitPiece",
+      "getMostThickness",
       "getUsualSize",
       "layPiece",
       "readPartSettings",

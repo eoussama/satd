@@ -1,7 +1,7 @@
 import { EPieceKind } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { countParts, layPiece, readPartSettings, withPieceValue } from "../../src/index.ts";
+import { countParts, getMostThickness, layPiece, readPartSettings, withPieceValue } from "../../src/index.ts";
 import { toShape } from "../fixtures/piece.fixture.ts";
 
 
@@ -37,6 +37,22 @@ describe("what something ready-made is set to", () => {
     expect(withPieceValue(toShape(EPieceKind.RADIAL, { values: { full: 35, text: "Fuel" } }), "text-kind", "own")).toMatchObject({ text: "Fuel" });
     expect(withPieceValue(toShape(EPieceKind.RADIAL, { values: { "full": 35, "text": "50%", "text-kind": "own" } }), "text-kind", "own")).toMatchObject({ text: "50%" });
     expect(withPieceValue(toShape(EPieceKind.RADIAL, { values: { full: 35, text: "Fuel" } }), "text-kind", "none")).toMatchObject({ "text": "Fuel", "text-kind": "none" });
+  });
+});
+
+describe("how thick the dots of a ring can be", () => {
+  it("should be less the more there are, more the larger the ring is, and what they have once they are set to more", () => {
+    const most = (dots: number, size: number = 64): number => getMostThickness(toShape(EPieceKind.RADIAL, { size: [size, size], values: { dots } }))!;
+    const laid = (thickness: number): number => layPiece(toShape(EPieceKind.RADIAL, { size: [64, 64], values: { dots: 24, thickness } })).find(({ id }) => id === "radial_step_5")!.textSize.y * 2 / 3;
+
+    expect([8, 12, 24, 40].map(dots => most(dots)).every((thickness, index, all) => index === 0 || thickness < all[index - 1]!)).toBe(true);
+    expect(most(24, 128)).toBeCloseTo(2 * most(24), 3);
+    expect([laid(200), laid(most(24) + 0.1)]).toEqual([most(24), most(24)]);
+    expect(laid(3)).toBeCloseTo(3, 3);
+  });
+
+  it("should be nothing for a ring without gaps, and for what has no dots", () => {
+    expect([toShape(EPieceKind.RADIAL, { values: { dots: "smooth" } }), toShape(EPieceKind.FRAME), toShape(EPieceKind.BAR)].map(getMostThickness)).toEqual([null, null, null]);
   });
 });
 
