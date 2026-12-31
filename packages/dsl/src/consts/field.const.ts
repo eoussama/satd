@@ -43,6 +43,12 @@ export const DEFAULT_SHEET_FIELDS: TSheetFields = {
   [ESheetProperty.PREFAB_SCALE]: [1, 1],
   [ESheetProperty.PREFAB_WITHOUT]: [""],
   [ESheetProperty.PREFAB_ARRANGED]: [false],
+  [ESheetProperty.PIECE]: ["", 0],
+  [ESheetProperty.PIECE_PLACE]: [0, 0, 0, 0],
+  [ESheetProperty.PIECE_SCREEN]: [0, 0],
+  [ESheetProperty.PIECE_SETTINGS]: [],
+  [ESheetProperty.PIECE_WITHOUT]: [""],
+  [ESheetProperty.PIECE_ARRANGED]: [false],
 };
 
 /**
