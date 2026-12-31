@@ -219,6 +219,21 @@ describe("a document whose colors follow a palette", () => {
 
     expect(present().palettes).toEqual([]);
     expect(find("label").own).toEqual(["color"]);
+
+    // So is one that was given a number, and one with an alpha of its own, though neither says anything of what it follows.
+    for (const color of [0x112233FF, 0xF2C14E80]) {
+      useDocumentStore.getState().open(state);
+      change(edit("label", { color }));
+
+      expect(find("label").own).toEqual(["color"]);
+    }
+
+    // What gold comes to is nobody's own.
+    useDocumentStore.getState().open(state);
+    change(document => ({ ...document, palettes: [regild(1)] }));
+
+    expect(find("label")).toMatchObject({ color: 1 });
+    expect(find("label")).not.toHaveProperty("own");
   });
 
   it("should be brought together where no store holds it as well", () => {
