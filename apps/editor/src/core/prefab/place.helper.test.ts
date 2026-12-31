@@ -81,7 +81,7 @@ describe("putting a prefab on the canvas", () => {
     expect(new Set(places()).size).toBe(2);
   });
 
-  it("should bring the palette its colors follow along, which goes behind the one of the browser, and leave the one the project has", () => {
+  it("should bring the palette its colors follow along, unless the project or the browser has it, which goes before that", () => {
     const gilded = { ...BUTTON, document: { ...BUTTON.document, palettes: [SHOP], textdraws: BUTTON.document.textdraws.map(textdraw => ({ ...textdraw, ...GILDED })) } };
     const read = (): ReadonlyArray<unknown> => {
       const { palettes, textdraws } = useDocumentStore.getState().history.present.state;
@@ -90,18 +90,18 @@ describe("putting a prefab on the canvas", () => {
     };
 
     knowPrefabs(gilded);
-    addPrefab("p1");
+    addPrefab(gilded);
 
     expect(read()).toEqual([[SHOP], new Set([`${GILDED.color} gold`])]);
 
     useDocumentStore.getState().undo();
     keepPalettes(regild(7));
-    addPrefab("p1");
+    addPrefab(gilded);
 
     expect(read()).toEqual([[regild(7)], new Set(["7 gold"])]);
 
     useDocumentStore.getState().open({ ...createDocument({ name: "Shop" }), palettes: [regild(5)] });
-    addPrefab("p1");
+    addPrefab(gilded);
 
     expect(read()).toEqual([[regild(5)], new Set(["5 gold"])]);
   });
