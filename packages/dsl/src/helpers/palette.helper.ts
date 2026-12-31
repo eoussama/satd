@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument, INamedColor, IPalette, ITextDraw, TNamedColors } from "@satd/model";
 
-import type { TSheetNamer } from "../types/index.ts";
+import type { ISheetOutline, TSheetNamer } from "../types/index.ts";
 
 import { toDerivedId } from "./id.helper.ts";
 import { formatSheetNumber } from "./number.helper.ts";
@@ -94,6 +94,23 @@ export function createSheetNamer(palettes: ReadonlyArray<IPalette>, taken: Reado
 
 /**
  * @description
+ * Tell how a text writes the colors of its own palettes, by what it defines: a color whose definition cannot be read has its name all the same
+ *
+ * @param outline - What stands where in the text
+ * @returns What writes a color of it, which goes by the ids the names give
+ */
+export function createOutlineNamer(outline: Pick<ISheetOutline, "definitions" | "palettes">): TSheetNamer {
+  const palettes = outline.palettes.map(({ definitions, id, name }, index): IPalette => ({
+    id: id ?? `\0${index}`,
+    name: name ?? "",
+    colors: [...new Set(id === null ? [] : definitions.map(definition => definition.name.slice(1)))].map(color => ({ id: color, name: color, color: 0 })),
+  }));
+
+  return createSheetNamer(palettes, new Set(outline.definitions.map(({ name }) => name)));
+}
+
+/**
+ * @description
  * Write what a color follows, with the alpha of its own where it has one
  *
  * @param namer - What writes the colors of the palettes
@@ -108,29 +125,22 @@ export function formatSheetNamed(namer: TSheetNamer, named: INamedColor): TNulla
 
 /**
  * @description
- * Give the palettes of a document, and each of their colors, the ids their names give, as a text that says the document does. What follows a color goes along.
- * Two documents whose palettes have other ids are the same to a text when they are the same after this.
+ * Give the palettes of a document and their colors other ids, and have what follows a color go along
  *
  * @param document - The document
- * @returns The document under those ids. One with no palette is the very one it was.
+ * @param palettes - Its palettes under the ids they are to have, in the same order, each with the same names in it
+ * @returns The document with them. One with no palette is the very one it was.
  */
-export function nameSheetPalettes(document: IDocument): IDocument {
-  const taken = new Set<string>();
-  const cursors = new Map<string, number>();
-  const known = new Map<string, readonly [id: string, colors: ReadonlyMap<string, string>]>();
-
+export function relinkPalettes(document: IDocument, palettes: ReadonlyArray<IPalette>): IDocument {
   if (document.palettes.length === 0) {
     return document;
   }
 
-  const palettes = document.palettes.map(({ colors, id: old, name }): IPalette => {
-    const id = toDerivedId(name, taken, cursors);
+  const known = new Map(document.palettes.map(({ colors, id }, index) => {
+    const ids = new Map(palettes[index]?.colors.map(color => [color.name, color.id]));
 
-    taken.add(id);
-    known.set(old, [id, new Map(colors.map(color => [color.id, color.name]))]);
-
-    return { id, name, colors: colors.map(color => ({ ...color, id: color.name })) };
-  });
+    return [id, [palettes[index]?.id, new Map(colors.map(color => [color.id, ids.get(color.name)]))] as const];
+  }));
 
   const textdraws = document.textdraws.map((textdraw): ITextDraw => {
     if (textdraw.named === undefined) {
@@ -149,4 +159,25 @@ export function nameSheetPalettes(document: IDocument): IDocument {
   });
 
   return { ...document, palettes, textdraws };
+}
+
+/**
+ * @description
+ * Give the palettes of a document, and each of their colors, the ids their names give, as a text that says the document does. What follows a color goes along.
+ * Two documents whose palettes have other ids are the same to a text when they are the same after this.
+ *
+ * @param document - The document
+ * @returns The document under those ids. One with no palette is the very one it was.
+ */
+export function nameSheetPalettes(document: IDocument): IDocument {
+  const taken = new Set<string>();
+  const cursors = new Map<string, number>();
+
+  return relinkPalettes(document, document.palettes.map(({ colors, name }): IPalette => {
+    const id = toDerivedId(name, taken, cursors);
+
+    taken.add(id);
+
+    return { id, name, colors: colors.map(color => ({ ...color, id: color.name })) };
+  }));
 }

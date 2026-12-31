@@ -9,7 +9,7 @@ import { ESheetProperty, ESheetTokenKind, ESheetValueKind } from "../enums/index
 import { findAttachedStart, getSlotIndent, insertSheetRule, removeSheetDeclaration, removeSheetRule } from "./block.helper.ts";
 import { applySheetChanges, composeSheetChanges } from "./change.helper.ts";
 import { toDerivedId } from "./id.helper.ts";
-import { findLineEnd, findLineStart, getIndent, getIndentUnit, getLineEnding, isBlank, skipLineEnding } from "./line.helper.ts";
+import { findLineEnd, findLineStart, getIndent, getIndentUnit, getLineEnding, isBlank, isFreeRest, skipLineEnding } from "./line.helper.ts";
 import { formatSheetName } from "./name.helper.ts";
 import { formatSheetGroupHead } from "./print.helper.ts";
 import { findStayingPlaces } from "./rising.helper.ts";
@@ -765,9 +765,8 @@ function makeRoom(work: IArranging, wraps: ReadonlyArray<IWrap>): TNullable<bool
   }
 
   const { comments, ending, outline, text: source } = work;
-  const isFree = (rest: string): boolean => /^[ \t]*(?:\/\/.*|\/\*.*\*\/[ \t]*)?$/.test(rest);
   // One goes with the comment behind it.
-  const statements = [...outline.definitions, ...outline.palettes, ...isNil(outline.name) ? [] : [outline.name]].map(({ end, start }) => ({ start, end: isFree(source.slice(end, findLineEnd(source, end))) ? findLineEnd(source, end) : end }));
+  const statements = [...outline.definitions, ...outline.palettes, ...isNil(outline.name) ? [] : [outline.name]].map(({ end, start }) => ({ start, end: isFreeRest(source.slice(end, findLineEnd(source, end))) ? findLineEnd(source, end) : end }));
   // The line is broken in the place of the blanks there, once between two groups that share it, and where one starts with another.
   const breaks = new Map<number, ISheetChange>();
 
@@ -783,7 +782,7 @@ function makeRoom(work: IArranging, wraps: ReadonlyArray<IWrap>): TNullable<bool
       breaks.set(start, { start, end: first.at.start, text: `${ending}${indent}` });
     }
 
-    if (!isFree(behind)) {
+    if (!isFreeRest(behind)) {
       breaks.set(last.at.end, { start: last.at.end, end: last.at.end + (/^[ \t]*/.exec(behind)?.[0].length ?? 0), text: `${ending}${indent}` });
     }
   }
