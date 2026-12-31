@@ -128,11 +128,14 @@ describe("useHalfHeights", () => {
     height = 800;
 
     const { unmount } = render(<Halves />);
+    const { style } = screen.getByTestId("halves");
 
     unmount();
     height = 300;
     resize();
+    useSettingsStore.getState().setHalves({ share: 0.7 });
 
     expect(useHalvesStore.getState().height).toBe(800);
+    expect(style.getPropertyValue("--properties")).toBe("400px");
   });
 });
