@@ -241,6 +241,24 @@ test.describe("the setup", () => {
       expect(await dialog.locator("[data-slot=setup-body]").evaluate(body => body.scrollHeight - body.clientHeight)).toBe(0);
     });
 
+    test("has only the marks of the other steps in a window as narrow as a phone, each with its name as a tooltip", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await visitFirst(page);
+
+      const steps = page.getByRole("list", { name: "Steps of the setup" });
+
+      expect((await steps.getByRole("button", { name: "Assets" }).boundingBox())!.width).toBeLessThan(40);
+      expect((await steps.getByRole("button", { name: "Editor" }).boundingBox())!.width).toBeGreaterThan(60);
+      await steps.getByRole("button", { name: "Assets" }).hover();
+      await expect(page.locator("[data-slot=tooltip-content]", { hasText: "Assets" })).toBeVisible();
+
+      // Where the names are there, a tooltip would only say them again.
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await steps.getByRole("button", { name: "Game" }).hover();
+      await page.waitForTimeout(800);
+      await expect(page.locator("[data-slot=tooltip-content]").filter({ visible: true })).toHaveCount(0);
+    });
+
     test("opens the picker of a color under its tile, which Escape closes alone, and lays the project over it as it is dragged", async ({ page }) => {
       const dialog = await visitFirst(page);
 
