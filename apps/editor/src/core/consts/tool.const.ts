@@ -27,6 +27,7 @@ export const DRAW_TOOLS: ReadonlyArray<{ readonly kind: TToolKind; readonly comm
  */
 export const STAGE_TOOLS: ReadonlyArray<{ readonly tool: TStageTool; readonly command: TCommand; readonly title: string }> = [
   { tool: EStageTool.ZOOM, command: ECommand.ZOOM_TOOL, title: "Zoom" },
+  { tool: EStageTool.COLOR, command: ECommand.COLOR_TOOL, title: "Color picker" },
 ];
 
 /**
@@ -35,6 +36,7 @@ export const STAGE_TOOLS: ReadonlyArray<{ readonly tool: TStageTool; readonly co
  */
 export const STAGE_TOOL_ENDS: Readonly<Record<TStageTool, string>> = {
   [EStageTool.ZOOM]: "Zooming is off",
+  [EStageTool.COLOR]: "Picking a color is off",
 };
 
 /**
@@ -49,7 +51,7 @@ export const PICKER_TITLES: Readonly<Record<TPickedKind, string>> = {
 
 /**
  * @description
- * The cursor of the stage while a tool is taken up that draws or puts something there, as CSS names it
+ * The cursor of the stage while a tool is taken up that draws or puts something there, or takes a color, as CSS names it
  */
 export const DRAW_CURSOR = "crosshair";
 

@@ -874,6 +874,12 @@ export const ECommand = {
    * Take up the tool that zooms where it is clicked and to what it frames, or put it down
    */
   ZOOM_TOOL: "tool.zoom",
+
+  /**
+   * @description
+   * Take up the tool that takes a color from the screen for what is selected, or put it down
+   */
+  COLOR_TOOL: "tool.color",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];

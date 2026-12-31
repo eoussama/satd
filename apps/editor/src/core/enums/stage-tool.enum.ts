@@ -9,6 +9,12 @@ export const EStageTool = {
    * It zooms in and out where it is clicked, and to what it frames
    */
   ZOOM: "zoom",
+
+  /**
+   * @description
+   * It takes the color of what is clicked for what is selected
+   */
+  COLOR: "color",
 } as const;
 
 /**
