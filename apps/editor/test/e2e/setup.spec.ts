@@ -259,6 +259,33 @@ test.describe("the setup", () => {
       await expect(page.locator("[data-slot=tooltip-content]").filter({ visible: true })).toHaveCount(0);
     });
 
+    test("is laid out from right to left as well, with the knob of each switch in it", async ({ page }) => {
+      await page.addInitScript("document.addEventListener('DOMContentLoaded', () => { document.documentElement.dir = 'rtl'; });");
+
+      const dialog = await visitFirst(page);
+      const readX = async (name: string): Promise<number> => (await dialog.getByRole("button", { name, exact: true }).boundingBox())?.x ?? 0;
+
+      expect(await readX("Editor")).toBeGreaterThan(await readX("Game"));
+      expect(await readX("Skip")).toBeGreaterThan(await readX("Next"));
+
+      for (const name of ["Rulers", "Grid", "Snapping"]) {
+        const track = dialog.getByRole("switch", { name });
+        const readBoxes = async (): Promise<ReadonlyArray<number>> => track.evaluate((element) => {
+          const outer = element.getBoundingClientRect();
+          const inner = element.firstElementChild?.getBoundingClientRect() ?? outer;
+
+          return [inner.left - outer.left, outer.right - inner.right];
+        });
+
+        // It is at the end that is left where it is on, and slides there.
+        const [near, far] = await track.isChecked() ? [0, 1] : [1, 0];
+
+        await expect.poll(async () => (await readBoxes())[near]).toBeLessThan(3);
+        expect((await readBoxes())[near]).toBeGreaterThan(0);
+        expect((await readBoxes())[far]).toBeGreaterThan(10);
+      }
+    });
+
     test("opens the picker of a color under its tile, which Escape closes alone, and lays the project over it as it is dragged", async ({ page }) => {
       const dialog = await visitFirst(page);
 
