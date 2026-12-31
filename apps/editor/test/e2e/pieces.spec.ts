@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
-import { canvasToWindow, readSteps, tool } from "./helpers/document.helper.ts";
+import { canvasToWindow, property, readSteps, tool } from "./helpers/document.helper.ts";
 import { readNest, readUnits, setNest } from "./helpers/group.helper.ts";
 import { menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { readFrame, readPieces } from "./helpers/piece.helper.ts";
@@ -157,5 +157,91 @@ test.describe("what comes ready-made", () => {
     await menuField(page).fill("dialog");
     await menuRow(page, /^Window,/).first().click();
     expect((await readPieces(page)).map(({ kind }) => kind)).toEqual(["gradient", "bar", "window"]);
+  });
+
+  test("has its settings in the properties, with the caret in the text of a button as it is put there", async ({ page }) => {
+    await pick(page, "rounded button");
+    await dragCanvas(page, { x: 300, y: 300 }, { x: 420, y: 330 });
+    await expect(property(page, "Text")).toBeFocused();
+    await page.keyboard.type("Buy");
+    await page.keyboard.press("Escape");
+    expect(await readPieces(page)).toMatchObject([{ values: { text: "Buy" } }]);
+
+    const section = page.getByRole("region", { name: "Rounded button" });
+
+    await expect(section).toContainText("7 TextDraws");
+    await property(page, "Corner").fill("0");
+    await page.keyboard.press("Enter");
+    await expect(section).toContainText("2 TextDraws");
+
+    // What was typed is one step, and so is each change after it.
+    const steps = await readSteps(page);
+
+    await pressOnCanvas(page, "ControlOrMeta+z");
+    await expect(section).toContainText("7 TextDraws");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(property(page, "Text")).toHaveValue("Button");
+    expect(await readSteps(page)).toBe(steps - 2);
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+
+    // A part that is changed by itself keeps that, whatever is set on the whole.
+    const label = await canvasToWindow(page, { x: 360, y: 315 });
+
+    await page.mouse.dblclick(label.x, label.y);
+    expect(await readUnits(page)).toEqual(["button_label"]);
+    await expect(page.getByRole("heading", { name: "In a rounded button" })).toBeVisible();
+    await property(page, "Outline").fill("1");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("list", { name: "Changed by hand" })).toHaveText("button_labelOutline");
+
+    await page.mouse.click(label.x, label.y + 200);
+    await page.mouse.click(label.x, label.y);
+    await expect(section.getByRole("list", { name: "Changed by hand" })).toHaveText("button_labelOutline");
+    await section.getByRole("button", { name: "Put back what was changed" }).click();
+    await expect(section.getByRole("list", { name: "Changed by hand" })).toBeHidden();
+  });
+
+  test("goes from a few dots to a smooth ring by dragging along the stops, as one step that Escape gives up", async ({ page }) => {
+    await pick(page, "radial progress");
+    await dragCanvas(page, { x: 200, y: 300 }, { x: 300, y: 310 });
+
+    const slider = page.getByRole("slider", { name: "Dots" });
+    const box = (await slider.boundingBox())!;
+    const [y, first, last] = [box.y + box.height / 2, box.x + 8, box.x + box.width - 8];
+    const before = await readSteps(page);
+
+    await expect(slider).toHaveAttribute("aria-valuetext", "24");
+    await page.mouse.move(first + (last - first) * 4 / 7, y);
+    await page.mouse.down();
+    await page.mouse.move(last, y, { steps: 6 });
+    await expect(slider).toHaveAttribute("aria-valuetext", "Smooth");
+    await page.keyboard.press("Escape");
+    await expect(slider).toHaveAttribute("aria-valuetext", "24");
+    await page.mouse.up();
+    expect(await readSteps(page)).toBe(before);
+
+    await page.mouse.move(last, y);
+    await page.mouse.down();
+    await page.mouse.move(first, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(slider).toHaveAttribute("aria-valuetext", "8");
+    await expect(page.getByText("Takes 9 of the game's 200 sprites.")).toBeVisible();
+    expect(await readSteps(page)).toBe(before + 1);
+
+    await slider.press("End");
+    await expect(slider).toHaveAttribute("aria-valuetext", "Smooth");
+    await page.getByRole("button", { name: "Own", exact: true }).click();
+    await property(page, "Own text").fill("Fuel");
+    expect(await readPieces(page)).toMatchObject([{ values: { "dots": "smooth", "text": "Fuel", "text-kind": "own" } }]);
+  });
+
+  test("is made for the screen that shows, once that has another shape", async ({ page }) => {
+    await pick(page, "rounded rectangle");
+    await clickCanvas(page, { x: 100, y: 330 });
+    await page.evaluate("window.__SATD__.view.getState().setScreen({ width: 1920, height: 1080 })");
+    await expect(page.getByText("Made for 10:7, and this screen is 16:9.")).toBeVisible();
+    await page.getByRole("button", { name: "Fit to this screen" }).click();
+    await expect(page.getByText("Made for")).toBeHidden();
+    expect(await readPieces(page)).toMatchObject([{ screen: { width: 1920, height: 1080 } }]);
   });
 });

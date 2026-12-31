@@ -227,15 +227,15 @@ export const ISSUES_PART = createPart(async () => import("../issues/validation.h
 
 /**
  * @description
- * What tells a screen reader what changes. It is loaded ahead first of all that does not show, and tells of what changes from then on.
+ * What tells a screen reader what changes. The first change is told of too, so it is there before the editor shows.
  */
 export const ANNOUNCE_PART = createPart(async () => import("../announce/watch.helper.ts"));
 
 /**
  * @description
- * The section of the properties of a model preview, with the view that turns it and the colors of a vehicle
+ * The properties of what is selected. Nothing is as the editor shows, and it is loaded with it all the same, for the first thing that is selected.
  */
-export const MODEL_PROPERTIES_PART = createPart(async () => import("../../components/models/model-properties/ModelProperties.tsx"));
+export const SELECTION_PART = createPart(async () => import("../../components/properties/selection-properties/SelectionProperties.tsx"));
 
 /**
  * @description
@@ -245,8 +245,8 @@ export const MODEL_PROPERTIES_PART = createPart(async () => import("../../compon
 export const PARTS: ReadonlyArray<IPart<object>> = [
   ISSUES_PART,
   ANNOUNCE_PART,
+  SELECTION_PART,
   CATALOG_PART,
-  MODEL_PROPERTIES_PART,
   PALETTES_PART,
   NAMES_PART,
   SETTINGS_PART,

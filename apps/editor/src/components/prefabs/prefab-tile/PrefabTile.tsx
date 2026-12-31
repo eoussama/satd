@@ -51,7 +51,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
       <PutTile document={document} problem={problem} hasMenu selected={selected} isStop={isStop} onPick={onPick} onHold={onHold} />
 
       {isRenaming && (
-        <div className="absolute inset-x-0.5 bottom-4 z-10">
+        <div className="absolute right-6.5 bottom-4 left-0.5">
           <PrefabName
             id={id}
             name={name}

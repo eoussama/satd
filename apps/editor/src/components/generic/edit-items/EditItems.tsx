@@ -49,6 +49,7 @@ function toItems(commands: ReadonlyArray<TArrangeCommand>): ReadonlyArray<JSX.El
  * - Cut, copy, paste, duplicate and delete.
  * - Change what one shows, by what it is: its text, its texture, its model or the color of its box, or go into a group. And rename it.
  * - Hold them together in a group, take a group apart, and make a prefab of them.
+ * - Of what is ready-made: put back what was changed on it by hand, where anything was.
  * - Of a copy of a prefab: open the original, bring the copy up to date, put back what was changed on it, and have it follow nothing.
  * - Move them in the order of their scope, align and distribute them, and mirror pictures, each in a menu of its own.
  * - Give the other scope, hide or show and lock or unlock in the editor.
@@ -64,6 +65,7 @@ function EditItems(props: IEditItemsProps): JSX.Element {
   const selected = useSelectedTextDraws();
   const hasGroup = useSettledDocument(state => state.selectedGroups.length > 0);
   const hasCopy = useCommand(ECommand.MAKE_UNIQUE).available;
+  const canPutBack = useCommand(ECommand.PUT_BACK).available;
   const [first] = selected;
   const kind = first === undefined || selected.length > 1 ? null : getTextDrawKind(first);
   const scope = useSyncExternalStore(useDocumentStore.subscribe, getNextScope);
@@ -150,6 +152,12 @@ function EditItems(props: IEditItemsProps): JSX.Element {
             <Unlink />
           </CommandMenuItem>
         </>
+      )}
+
+      {!hasCopy && canPutBack && (
+        <CommandMenuItem command={ECommand.PUT_BACK}>
+          <Undo2 />
+        </CommandMenuItem>
       )}
 
       <DropdownMenuSeparator />

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { SELECTION_PART } from "../../../core/consts/part.const.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
 import { ETheme } from "../../../core/enums/theme.enum.ts";
 import { notify } from "../../../core/toast/toast.helper.ts";
@@ -30,6 +31,8 @@ function addTextDraw(): void {
 }
 
 describe("the app", () => {
+  beforeAll(async () => void await SELECTION_PART.load());
+
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
