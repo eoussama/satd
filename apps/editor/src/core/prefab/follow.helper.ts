@@ -216,9 +216,9 @@ export function updateHere(prefabs: ReadonlyArray<IKnownPrefab>, isMeant: TIsMea
  * @returns What it has then, which is the very thing it had when none is
  */
 function updateAside(work: ITabWork, prefab: IKnownPrefab, before: IKnownPrefab): ITabWork {
-  const { document: { hidden, history, locked }, view: { screen } } = work;
+  const { document: { hidden, history, locked }, view: { hoverNamed, screen } } = work;
   const { state } = history.present;
-  const next = settleAside(state, keepNumbers(state, updateCopies(state, prefab, followIn(state, createScaler(useGameStore.getState().data, screen)), createGoing(state, prefab, before, screen))));
+  const next = settleAside(state, keepNumbers(state, updateCopies(state, prefab, followIn(state, createScaler(useGameStore.getState().data, screen)), createGoing(state, prefab, before, screen))), hoverNamed);
 
   if (next === state) {
     return work;
@@ -284,7 +284,7 @@ async function updateHolders(prefab: IKnownPrefab, before: IKnownPrefab): Promis
     if (kept !== null && kept.project.editor.prefab !== undefined) {
       const { document, editor } = kept.project;
       const screen = editor.screen ?? useViewStore.getState().screen;
-      const next = settleAside(document, keepNumbers(document, updateCopies(document, prefab, followIn(document, createScaler(useGameStore.getState().data, screen)), createGoing(document, prefab, before, screen))));
+      const next = settleAside(document, keepNumbers(document, updateCopies(document, prefab, followIn(document, createScaler(useGameStore.getState().data, screen)), createGoing(document, prefab, before, screen))), editor.hoverNamed);
 
       if (next !== document) {
         const keepMarks = (marked: ReadonlyArray<string>): Array<string> => {
