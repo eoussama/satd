@@ -99,9 +99,11 @@ export async function importSettings(): Promise<void> {
  */
 export async function resetSettings(): Promise<void> {
   if (await askFirst(EConfirmation.RESET_SETTINGS, RESET_SETTINGS_QUESTION) === EAnswer.CONFIRM) {
-    const picture = await takeNewPicture();
+    // The browser can take its time to answer, and the settings do not wait for that.
+    const picture = takeNewPicture();
 
-    swap(DEFAULT_SETTINGS, "Settings reset", () => picture !== null && void keepNewPicture(picture));
+    swap(DEFAULT_SETTINGS, "Settings reset", () => void picture.then(async taken => taken !== null && keepNewPicture(taken)));
+    await picture;
   }
 }
 
