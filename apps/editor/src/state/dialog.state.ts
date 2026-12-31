@@ -3,12 +3,14 @@ import type { TNullable } from "@eoussama/core";
 import type { TAnswer } from "../core/enums/answer.enum.ts";
 import type { TDialog } from "../core/enums/dialog.enum.ts";
 import type { TSettingsSection } from "../core/enums/settings-section.enum.ts";
+import type { TSetupPage } from "../core/enums/setup-page.enum.ts";
 import type { TQuestion } from "../core/types/question.type.ts";
 import type { IDialogState } from "../core/types/state/dialog-state.type.ts";
 
 import { create } from "zustand";
 import { EAnswer } from "../core/enums/answer.enum.ts";
 import { ESettingsSection } from "../core/enums/settings-section.enum.ts";
+import { ESetupPage } from "../core/enums/setup-page.enum.ts";
 
 
 
@@ -58,6 +60,12 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      * Which of the dialogs that export and import is open
      */
     dialog: null,
+
+    /**
+     * @description
+     * The page the setup shows
+     */
+    setupPage: ESetupPage.CHOICES,
 
     /**
      * @description
@@ -146,7 +154,7 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      * @param dialog - Which dialog
      */
     openDialog(dialog: TDialog): void {
-      set({ dialog, settings: false, customs: false, menu: false });
+      set({ dialog, setupPage: ESetupPage.CHOICES, settings: false, customs: false, menu: false });
     },
 
     /**
@@ -155,6 +163,16 @@ export const useDialogStore = create<IDialogState>((set, get) => {
      */
     closeDialog(): void {
       set({ dialog: null });
+    },
+
+    /**
+     * @description
+     * Turn to a page of the setup
+     *
+     * @param page - The page to show
+     */
+    turnSetup(page: TSetupPage): void {
+      set({ setupPage: page });
     },
 
     /**

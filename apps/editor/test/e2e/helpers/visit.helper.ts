@@ -34,13 +34,13 @@ export async function visitBefore(page: Page): Promise<void> {
 
 /**
  * @description
- * Find the setup, which asks how the editor is to start
+ * Find the setup, which asks how the editor is to start, whichever of its pages shows
  *
  * @param page - The page the editor is on
  * @returns Its dialog
  */
 export function setupDialog(page: Page): Locator {
-  return page.getByRole("dialog", { name: "Set up SATD" });
+  return page.getByRole("dialog", { name: /^(?:Set up SATD|Your game's files)$/ });
 }
 
 /**

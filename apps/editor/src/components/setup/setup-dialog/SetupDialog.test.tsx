@@ -43,7 +43,7 @@ describe("the dialog of the setup", () => {
 
     expect(screen.getByRole("dialog", { name: "Set up SATD", description: "It is filled in already, and you can change all of it later." })).toBeDefined();
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
-    await waitFor(() => expect(document.activeElement?.textContent).toBe("Done"));
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Next"));
   });
 
   it("should close with Escape, note that it was answered, and give the canvas the focus", async () => {

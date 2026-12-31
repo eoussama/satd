@@ -662,6 +662,15 @@ test.describe("the first use, for everybody", () => {
     await dialog.getByRole("button", { name: "Light" }).click();
     await dialog.getByRole("switch", { name: "HUD" }).click();
     await expectAccessible(page, "the setup in the light look");
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await expectAccessible(page, "the game's files in the light look");
+    expect(await findSmall(page)).toEqual([]);
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.evaluate("window.__SATD__.settings.getState().setEditor({ theme: 'auto' }); window.__SATD__.game.getState().fail('Nothing was found there.')");
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    await expectAccessible(page, "the game's files after a folder that was not right");
+    await page.evaluate("window.__SATD__.game.getState().begin(); window.__SATD__.game.getState().advance({ done: 1, total: 5, path: 'data/fonts.dat' })");
+    await expectAccessible(page, "the game's files as they are read");
   });
 
   for (const [width, height] of [[390, 844], [844, 390], [320, 256]] as const) {
@@ -673,9 +682,14 @@ test.describe("the first use, for everybody", () => {
 
       expect(await readOverflow(dialog)).toEqual({ sideways: 0, isInWindow: true });
       await expect(dialog.getByRole("button", { name: "Skip" })).toBeInViewport({ ratio: 1 });
-      await expect(dialog.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
+      await expect(dialog.getByRole("button", { name: "Next" })).toBeInViewport({ ratio: 1 });
       expect((await walk(page)).filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
       await expectAccessible(page, `the setup in a window of ${width} by ${height}`);
+
+      await dialog.getByRole("button", { name: "Next" }).click();
+      expect(await readOverflow(dialog)).toEqual({ sideways: 0, isInWindow: true });
+      await expect(dialog.getByRole("button", { name: "Later" })).toBeInViewport({ ratio: 1 });
+      expect((await walk(page)).filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
     });
   }
 });
