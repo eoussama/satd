@@ -9,6 +9,7 @@ import { openPawn } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, readTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, onTab, openEditor, openRecent, openSettings, pickFromMenu, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera, readScreen } from "./helpers/stores.helper.ts";
+import { visitBefore } from "./helpers/visit.helper.ts";
 
 
 
@@ -365,6 +366,9 @@ test.describe("a browser that keeps nothing", () => {
 });
 
 test.describe("a browser whose storage gives out", () => {
+  // How much a browser keeps can be set by having it start with nothing, as it is in Firefox.
+  test.beforeEach(async ({ page }) => visitBefore(page));
+
   /**
    * @description
    * Give the document so many TextDraws that the project no longer fits where a test left little room.
