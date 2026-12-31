@@ -31,7 +31,7 @@ import { writeProject } from "../storage/projects.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
 import { closeTab, reopenTab } from "../tabs/closing.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
-import { isHeld } from "../window/hold.helper.ts";
+import { isHeld, releaseProject } from "../window/hold.helper.ts";
 import { deleteInTurn, hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { lookAtStorage, watchStorage } from "./loss.helper.ts";
 import { removeProject } from "./manage.helper.ts";
@@ -219,7 +219,20 @@ describe("a storage that is cleared while the editor is open", () => {
     expect(toasts).toEqual([]);
   });
 
+  it("should keep a project again that was left to another window once that is gone, with what is shown of it here", async () => {
+    useProjectStore.getState().leave(EAway.TAKEN);
+    fake.clear();
+    await lookAtStorage();
+
+    expect(kept()).toEqual(["one"]);
+  });
+
   it("should not keep a project again that another window has", async () => {
+    const locks = new FakeLocks();
+
+    vi.stubGlobal("navigator", { locks });
+    releaseProject("one");
+    locks.holdElsewhere(`${PROJECT_LOCK_PREFIX}one`);
     useProjectStore.getState().leave(EAway.TAKEN);
     fake.clear();
     await lookAtStorage();
@@ -239,6 +252,8 @@ describe("a storage that is cleared while the editor is open", () => {
     expect(toasts[0]?.description).toBe("The storage of this browser was cleared while SATD was open. Hud is kept again, as it is in this window. This is gone: the project Radar.");
     expect(useProjectStore.getState().projects.map(project => project.id)).toEqual(["one", "two"]);
 
+    releaseProject("one");
+    locks.holdElsewhere(`${PROJECT_LOCK_PREFIX}one`);
     useProjectStore.getState().leave(EAway.TAKEN);
     fake.clear();
     await lookAtStorage();
@@ -284,19 +299,19 @@ describe("a storage that is cleared while the editor is open", () => {
   it("should be found cleared though other windows have kept as many projects since", async () => {
     const unfollow = watchStorage();
 
-    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    // The browser is still clearing it as this window looks, and others are sooner after that.
+    fake.refused = new DOMException("It is being cleared.", "AbortError");
     fake.clear();
+    await lookAtStorage();
+    fake.refused = null;
 
     for (const id of ["x", "y", "z"]) {
       await writeProject(id, createProject(createDocument({ name: id })), 2000);
     }
 
-    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
     window.dispatchEvent(new Event("focus"));
-
     await vi.waitFor(() => expect(kept().toSorted()).toEqual(["one", "x", "y", "z"]));
     await vi.waitFor(() => expect(toasts).toHaveLength(1));
-    vi.restoreAllMocks();
     unfollow();
   });
 
@@ -322,6 +337,17 @@ describe("a storage that is cleared while the editor is open", () => {
 
     expect(readTabNames()).toEqual(["one"]);
     expect(isHeld("two")).toBe(false);
+  });
+
+  it("should be looked at in a window nobody looks at too, which can be closed before anyone does", async () => {
+    const unfollow = watchStorage();
+
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    fake.clear();
+
+    await vi.waitFor(() => expect(kept()).toEqual(["one"]));
+    vi.restoreAllMocks();
+    unfollow();
   });
 
   it("should not go on saying that one is saved that was cleared once more before the browser had taken it", async () => {
