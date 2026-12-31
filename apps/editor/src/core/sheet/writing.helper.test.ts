@@ -288,7 +288,8 @@ describe("writing a change of the canvas into the text", () => {
   });
 
   it("should not go by what a rule was where the id it writes is told by a named value, or is given to one above it", () => {
-    for (const source of ["$id: \"row\";\nrow { }\ncopy { id: $id; }\n", "row { }\nrow { }\ncopy { id: \"title\"; }\n"]) {
+    // The last writes an id that was not refused but cannot be read.
+    for (const source of ["$id: \"row\";\nrow { }\ncopy { id: $id; }\n", "row { }\nrow { }\ncopy { id: \"title\"; }\n", "row { id: \"row\":; }\n"]) {
       const reading = readSheet(source);
       const [document] = toDocument(reading, "Untitled");
       const [first, ...others] = document.textdraws;
