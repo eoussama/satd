@@ -1,0 +1,72 @@
+import type { JSX } from "react";
+
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { SETUP_PART } from "../../../core/consts/part.const.ts";
+import { SETUP_STORAGE_KEY } from "../../../core/consts/storage.const.ts";
+import { EDialog } from "../../../core/enums/dialog.enum.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
+import SetupDialog from "./SetupDialog.tsx";
+
+
+
+/**
+ * @description
+ * The dialog over a page that has a canvas
+ *
+ * @returns The rendered page
+ */
+function Page(): JSX.Element {
+  return (
+    <TooltipProvider>
+      <div data-slot="canvas" tabIndex={-1} />
+      <SetupDialog />
+    </TooltipProvider>
+  );
+}
+
+describe("the dialog of the setup", () => {
+  // What it holds is loaded before it is opened.
+  beforeAll(async () => void await SETUP_PART.load());
+
+  it("should show nothing while it is closed", () => {
+    render(<Page />);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("should open with the focus on what answers it, and have no button at its corner", async () => {
+    render(<Page />);
+    act(() => useDialogStore.getState().openDialog(EDialog.SETUP));
+
+    expect(screen.getByRole("dialog", { name: "Set up SATD", description: "It is filled in already, and you can change all of it later." })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Done"));
+  });
+
+  it("should close with Escape, note that it was answered, and give the canvas the focus", async () => {
+    render(<Page />);
+    sessionStorage.setItem(SETUP_STORAGE_KEY, "true");
+    act(() => useDialogStore.getState().openDialog(EDialog.SETUP));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+    expect(useDialogStore.getState().dialog).toBeNull();
+    expect(sessionStorage.getItem(SETUP_STORAGE_KEY)).toBeNull();
+    await waitFor(() => expect(document.activeElement?.getAttribute("data-slot")).toBe("canvas"));
+  });
+
+  it("should stay as something beside it is clicked", () => {
+    render(<Page />);
+    act(() => useDialogStore.getState().openDialog(EDialog.SETUP));
+
+    const overlay = document.querySelector("[data-slot=dialog-overlay]")!;
+
+    fireEvent.pointerDown(overlay);
+    fireEvent.mouseDown(overlay);
+    fireEvent.click(overlay);
+
+    expect(useDialogStore.getState().dialog).toBe(EDialog.SETUP);
+  });
+});
