@@ -4,7 +4,6 @@ import type { IPoint } from "@satd/viewport";
 import type { IDuplication } from "../types/duplication.type.ts";
 import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
 
-import { getBounds } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -15,8 +14,9 @@ import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { findMove, shiftTextDraw, shiftTextDraws } from "../move/move.helper.ts";
 import { tidyRect } from "../move/snapping.helper.ts";
+import { toLead } from "../piece/lead.helper.ts";
 import { settleCopies } from "../prefab/own.helper.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { getJointBounds } from "../textdraw/joint.helper.ts";
 import { describeMove } from "./readout.helper.ts";
 import { createSnapping, readMovable, readStep } from "./subject.helper.ts";
 
@@ -54,9 +54,10 @@ export function createMoveDrag(start: IPoint, leadId: string): TNullable<IToolDr
   const origin = history.present.state;
   const movable = readMovable();
   const shown = movable.filter(textdraw => !hidden.has(textdraw.id));
-  const lead = shown.find(textdraw => textdraw.id === leadId) ?? shown[0];
+  const held = shown.find(textdraw => textdraw.id === leadId) ?? shown[0];
+  const lead = held === undefined ? undefined : toLead(shown, held, origin.groups);
   const layout = readScreenLayout();
-  const bounds = getBounds(shown.map(textdraw => getTextDrawBounds(textdraw, layout)));
+  const bounds = getJointBounds(shown, layout, origin.groups);
 
   if (lead === undefined || bounds === null) {
     return null;

@@ -10,6 +10,7 @@ import { describeSize } from "../../../core/view/size.helper.ts";
 import { useScreenLayout } from "../../../hooks/screen-layout.hook.ts";
 import { useSelectedGroup } from "../../../hooks/selected-group.hook.ts";
 import { useSelectedTextDraws } from "../../../hooks/selected-textdraws.hook.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
 import { followDrag } from "../../../state/stores.helper.ts";
 import GroupIcon from "../../generic/group-icon/GroupIcon.tsx";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
@@ -31,11 +32,11 @@ function SelectionStatus(): TNullable<JSX.Element> {
   const layout = useScreenLayout();
   const unitsRef = useRef<HTMLSpanElement>(null);
   const pixelsRef = useRef<HTMLSpanElement>(null);
-  const size = describeSize(textdraws, layout);
+  const size = describeSize(textdraws, layout, useDocumentStore.getState());
   const [first] = textdraws;
 
   useEffect(() => followDrag((state) => {
-    const next = describeSize(getSelectedTextDraws(state), readScreenLayout());
+    const next = describeSize(getSelectedTextDraws(state), readScreenLayout(), state);
 
     if (next !== null && unitsRef.current !== null && pixelsRef.current !== null) {
       unitsRef.current.textContent = `${next.units} units`;

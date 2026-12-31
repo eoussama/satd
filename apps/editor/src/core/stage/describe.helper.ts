@@ -34,7 +34,7 @@ export function describeCanvas(state: Pick<IDocumentState, "history" | "selected
   const selected = getSelectedTextDraws(state);
   const [first] = selected;
   const screen = `The game's screen, ${formatScreen(layout.screen)},`;
-  const size = describeSize(selected, layout)?.units ?? "";
+  const size = describeSize(selected, layout, state)?.units ?? "";
 
   const picked = guide === null ? "" : ` ${describeGuide(guide)} is selected.`;
 

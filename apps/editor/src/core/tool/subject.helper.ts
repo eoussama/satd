@@ -44,7 +44,7 @@ export function readMovable(): Array<ITextDraw> {
 export function readHandled(): TNullable<IHandled> {
   const state = useDocumentStore.getState();
 
-  return getHandled(state.history.present.state.textdraws, state, readScreenLayout());
+  return getHandled(state.history.present.state, state, readScreenLayout());
 }
 
 /**
@@ -140,6 +140,7 @@ export function createSnapping(excluded: ReadonlySet<string>, isGuided: boolean 
     const { camera, stage, screen, options } = useViewStore.getState();
     const { canvas } = useSettingsStore.getState().settings;
     const { history, hidden } = useDocumentStore.getState();
+    const { gesture } = history;
     // Guides nobody sees catch nothing.
     const guides = isGuided && options.guides ? getGuides(history.present.state) : NO_GUIDES;
     const keys = [camera, stage, screen, canvas.snapTargets, hidden, guides];
@@ -151,7 +152,9 @@ export function createSnapping(excluded: ReadonlySet<string>, isGuided: boolean 
     if (laid === null || keys.some((key, index) => key !== laid?.[0][index])) {
       const { state } = history.present;
       const reach = createReach(state, [...excluded].map(toTextDrawUnit), false);
-      const others = state.textdraws.filter(textdraw => !excluded.has(textdraw.id) && !hidden.has(textdraw.id));
+      // What the drag itself made, as a corner that comes into what is ready-made, goes along with it.
+      const known = gesture === null ? null : new Set(gesture.origin.present.state.textdraws.map(({ id }) => id));
+      const others = state.textdraws.filter(textdraw => !excluded.has(textdraw.id) && !hidden.has(textdraw.id) && known?.has(textdraw.id) !== false);
       const things = partTextDraws(others, textdraw => reach(textdraw.id));
 
       laid = [keys, createTargets(readScreenLayout(), guides, things, toVisibleRect(camera, stage), canvas.snapTargets)];

@@ -11,6 +11,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { DRAG_TOLERANCE } from "../consts/drag.const.ts";
 import { ENudge } from "../enums/nudge.enum.ts";
 import { getNextPixel, shiftTextDraws } from "../move/move.helper.ts";
+import { toLead } from "../piece/lead.helper.ts";
 import { toNeat } from "../textdraw/neat.helper.ts";
 import { readMovable } from "../tool/subject.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
@@ -62,17 +63,18 @@ export function nudgeSelection(direction: TDirection, amount: TNudge): void {
   const { selection, change } = useDocumentStore.getState();
   const { nudge, bigNudge } = useSettingsStore.getState().settings.canvas;
   const movable = readMovable();
-  const [first] = movable;
+  const [topmost] = movable;
   const now = performance.now();
   const way = WAYS[direction];
   const unit = getUnitSize(useViewStore.getState().screen);
 
-  if (first === undefined) {
+  if (topmost === undefined) {
     return;
   }
 
+  const first = toLead(movable, topmost, useDocumentStore.getState().history.present.state.groups);
   // What was edited, dragged or undone since is another TextDraw, and is where its position says.
-  const from = nudged?.textdraw === first ? nudged.place : first.position;
+  const from = nudged?.textdraw === topmost ? nudged.place : first.position;
 
   const toNext = (axis: keyof IVector2): readonly [place: number, offset: number] => {
     if (way[axis] === 0) {
@@ -96,7 +98,7 @@ export function nudgeSelection(direction: TDirection, amount: TNudge): void {
   run = { selection, time: now, count: selection === run.selection && now - run.time < NUDGE_PAUSE ? run.count : run.count + 1 };
   change("Nudge", document => shiftTextDraws(document, movable.map(textdraw => textdraw.id), { x: across, y: down }), `nudge-${run.count}`);
 
-  const moved = useDocumentStore.getState().history.present.state.textdraws.find(textdraw => textdraw.id === first.id);
+  const moved = useDocumentStore.getState().history.present.state.textdraws.find(textdraw => textdraw.id === topmost.id);
 
   nudged = moved === undefined ? null : { textdraw: moved, place: { x, y } };
 }

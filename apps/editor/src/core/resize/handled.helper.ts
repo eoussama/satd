@@ -1,12 +1,12 @@
 import type { TNullable } from "@eoussama/core";
-import type { ITextDraw } from "@satd/model";
+import type { IDocument, ITextDraw } from "@satd/model";
 
 import type { IHandled } from "../types/handled.type.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
-import { getBounds } from "@satd/snap";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { standsForPiece } from "../piece/read.helper.ts";
+import { getJointBounds } from "../textdraw/joint.helper.ts";
 import { EVERY_HANDLE, getFrameRect, getResizeFrame } from "./frame.helper.ts";
 
 
@@ -38,25 +38,26 @@ export function listHandled(textdraws: ReadonlyArray<ITextDraw>, state: Pick<IDo
  * - On the one selected TextDraw, around what its handles resize, with those that change something of it.
  *   One that is selected with others that are all locked or hidden is alone too.
  * - Around several, on the rectangle that holds everything the game draws of them. They are scaled together, by every handle.
+ *   So is what is ready-made and selected as one, though it may be a single TextDraw.
  *
  * What is locked or hidden has no part in it.
  *
- * @param textdraws - The TextDraws of the document
+ * @param document - The document
  * @param state - What is selected, hidden and locked
  * @param layout - The layout of the document on the target screen
  * @returns What the handles are on, or null when there are none
  */
-export function getHandled(textdraws: ReadonlyArray<ITextDraw>, state: Pick<IDocumentState, "selection" | "hidden" | "locked">, layout: IScreenLayout): TNullable<IHandled> {
-  const handled = listHandled(textdraws, state);
+export function getHandled(document: IDocument, state: Pick<IDocumentState, "selection" | "selectedGroups" | "hidden" | "locked">, layout: IScreenLayout): TNullable<IHandled> {
+  const handled = listHandled(document.textdraws, state);
   const [first] = handled;
 
-  if (first !== undefined && handled.length === 1) {
+  if (first !== undefined && handled.length === 1 && !standsForPiece(document, state.selectedGroups, first)) {
     const frame = getResizeFrame(first, layout);
 
-    return frame === null ? null : { textdraws: handled, rect: getFrameRect(frame), handles: frame.handles };
+    return frame === null ? null : { textdraws: handled, rect: getFrameRect(frame), handles: frame.handles, isScaled: false };
   }
 
-  const rect = getBounds(handled.map(textdraw => getTextDrawBounds(textdraw, layout)));
+  const rect = getJointBounds(handled, layout, document.groups);
 
-  return rect === null ? null : { textdraws: handled, rect, handles: EVERY_HANDLE };
+  return rect === null ? null : { textdraws: handled, rect, handles: EVERY_HANDLE, isScaled: true };
 }
