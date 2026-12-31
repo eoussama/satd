@@ -130,7 +130,8 @@ describe("the fields of a TextDraw", () => {
       ...Object.values(TOGGLE_FIELDS).map(field => [field.title, field.write(TEXTDRAW, !field.read(TEXTDRAW))] as const),
       [TEXT_FIELD.title, TEXT_FIELD.write(TEXTDRAW, "Other")],
       [FONT_FIELD.title, FONT_FIELD.write(TEXTDRAW, EFont.PRICEDOWN)],
-      [ALIGNMENT_FIELD.title, ALIGNMENT_FIELD.write(TEXTDRAW, EAlignment.RIGHT)],
+      // The numbers a text keeps its place by at another side go along with the side (core/properties/alignment.helper.ts).
+      [ALIGNMENT_FIELD.title, { ...TEXTDRAW, alignment: ALIGNMENT_FIELD.write(TEXTDRAW, EAlignment.RIGHT).alignment }],
     ];
 
     for (const argument of Object.values(EPawnArgument)) {
