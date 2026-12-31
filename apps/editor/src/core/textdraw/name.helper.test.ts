@@ -1,7 +1,7 @@
 import { createDocument, createTextDraw, MAX_NAME_LENGTH } from "@satd/model";
 import { describe, expect, it, vi } from "vitest";
 
-import { checkName, findFreeName, renameTextDraw } from "./name.helper.ts";
+import { checkName, findFreeName, nameCopies, renameTextDraw } from "./name.helper.ts";
 
 
 
@@ -98,6 +98,50 @@ const DOCUMENT = createDocument({
     createTextDraw({ id: "b", name: "Needle" }),
     createTextDraw({ id: "c", name: "Speed" }),
   ],
+});
+
+describe("the names of copies of what belongs together", () => {
+  it("should end in the same number for each copy, the first that is free for all of it", () => {
+    expect(nameCopies(new Set(["slot_box", "slot_icon", "slot_price"]), ["slot_box", "slot_icon", "slot_price"], 2)).toEqual([["slot_box2", "slot_icon2", "slot_price2"], ["slot_box3", "slot_icon3", "slot_price3"]]);
+    expect(nameCopies(new Set(["icon", "price", "price2", "icon4"]), ["icon", "price"], 3)).toEqual([["icon3", "price3"], ["icon5", "price5"], ["icon6", "price6"]]);
+  });
+
+  it("should go on from the number that is there, the greatest one where there are several", () => {
+    expect(nameCopies(new Set(["row_1"]), ["row_1"], 3)).toEqual([["row_2"], ["row_3"], ["row_4"]]);
+    expect(nameCopies(new Set(["icon", "price3"]), ["icon", "price3"], 2)).toEqual([["icon4", "price4"], ["icon5", "price5"]]);
+  });
+
+  it("should go on in order for what differs by its number alone, and have one number for the rest", () => {
+    expect(nameCopies(new Set(["btn1", "btn2", "btn3"]), ["btn1", "btn2", "btn3"], 2)).toEqual([["btn4", "btn5", "btn6"], ["btn7", "btn8", "btn9"]]);
+    expect(nameCopies(new Set(["title", "btn1", "btn2"]), ["title", "btn1", "btn2"], 2)).toEqual([["title2", "btn3", "btn4"], ["title3", "btn5", "btn6"]]);
+  });
+
+  it("should tell long names apart by what is left of them beside the number, and lose the end of the word and never the number", () => {
+    const [one, other] = [`${"a".repeat(MAX_NAME_LENGTH - 1)}b`, `${"a".repeat(MAX_NAME_LENGTH - 1)}c`];
+    const short = `${"d".repeat(MAX_NAME_LENGTH - 2)}`;
+    const cut = "a".repeat(MAX_NAME_LENGTH - 1);
+
+    expect(nameCopies(new Set([one, other, short]), [one, other, short], 2)).toEqual([[`${cut}2`, `${cut}3`, `${short}2`], [`${cut}4`, `${cut}5`, `${short}3`]]);
+  });
+
+  it("should part two words once the number grows by a digit they have no room for", () => {
+    const [one, other] = [`${"a".repeat(MAX_NAME_LENGTH - 2)}b`, `${"a".repeat(MAX_NAME_LENGTH - 2)}c`];
+    const names = nameCopies(new Set([one, other]), [one, other], 12);
+
+    expect(names[7]).toEqual([`${one}9`, `${other}9`]);
+    expect(names[8]).toEqual([`${"a".repeat(MAX_NAME_LENGTH - 2)}10`, `${"a".repeat(MAX_NAME_LENGTH - 2)}11`]);
+    expect(new Set(names.flat()).size).toBe(24);
+    expect(names.flat().every(name => name.length <= MAX_NAME_LENGTH)).toBe(true);
+  });
+
+  it("should find the number after a very large one at once", () => {
+    expect(nameCopies(new Set(["a999999999", "b"]), ["a999999999", "b"], 1)).toEqual([["a1000000000", "b1000000000"]]);
+  });
+
+  it("should be none for nothing, and for no copy", () => {
+    expect(nameCopies(new Set(["a"]), [], 2)).toEqual([[], []]);
+    expect(nameCopies(new Set(["a"]), ["a"], 0)).toEqual([]);
+  });
 });
 
 describe("the name a TextDraw would take", () => {
