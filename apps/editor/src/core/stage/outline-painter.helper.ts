@@ -425,7 +425,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
       const skipped = place === 0 ? piece.length - piece.trimStart().length : 0;
 
-      return text.trim() === "" ? [] : [{ rect: { ...rect, x: start, width: end - start }, text, own: Math.min(Math.max(own - skipped, 0), text.length), width: measureLine(context, text) }];
+      return text.trim() === "" ? [] : [{ rect: pieces.length === 1 ? rect : { x: start, y: rect.y, width: end - start, height: rect.height }, text, own: Math.min(Math.max(own - skipped, 0), text.length), width: measureLine(context, text) }];
     });
   };
 
