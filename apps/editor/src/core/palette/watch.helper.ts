@@ -12,7 +12,7 @@ import { PALETTES_STORAGE_KEY } from "../consts/storage.const.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { hearPalettes } from "./change.helper.ts";
 import { describePaletteStep } from "./describe.helper.ts";
-import { followEverywhere, followWaiting, spreadPalettes } from "./follow.helper.ts";
+import { followEverywhere, followMissed, followWaiting, spreadPalettes } from "./follow.helper.ts";
 import { readPaletteStep } from "./step.helper.ts";
 
 
@@ -142,7 +142,14 @@ export function watchPalettes(): () => void {
 
     shown = id;
 
-    if (history === before || isOther) {
+    if (isOther) {
+      // Whoever shows it says right after that whether another window has it.
+      queueMicrotask(followMissed);
+
+      return;
+    }
+
+    if (history === before) {
       return;
     }
 
