@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { ITextDraw } from "@satd/model";
+import type { IPalette, ITextDraw } from "@satd/model";
 
 
 
@@ -106,4 +106,11 @@ export interface IFollowing {
    * Scales the TextDraws of the prefab to those of a copy that is larger or smaller. The numbers alone are scaled unless it is given.
    */
   readonly scale?: TScaler;
+
+  /**
+   * @description
+   * The palettes that go before those of the prefab where something that comes in follows one the document does not have.
+   * They come from the prefab alone unless they are given.
+   */
+  readonly palettes?: ReadonlyArray<IPalette>;
 }

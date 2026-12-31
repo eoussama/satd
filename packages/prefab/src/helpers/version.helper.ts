@@ -5,7 +5,7 @@ import type { IPrefab, IPrefabMark } from "../types/index.ts";
 
 import { EOwnField } from "@satd/model";
 
-import { isSameField, isSameValue } from "./field.helper.ts";
+import { isReleased, isSameField, isSameValue } from "./field.helper.ts";
 import { shiftPart, tidyNumber } from "./place.helper.ts";
 
 
@@ -59,7 +59,8 @@ export function findCommonMove(pairs: ReadonlyArray<readonly [before: ITextDraw,
 /**
  * @description
  * Count on the versions of a prefab once it was changed. A version is only another one where a copy has something to follow:
- * a name is none, nor is moving all of the prefab, which its corner goes along with. One that was emptied is followed by nothing,
+ * a name is none, nor is moving all of the prefab, which its corner goes along with, nor what a palette does to its colors, since the copies follow
+ * the palette themselves. One that was emptied is followed by nothing,
  * and is the version it was until there is something in it again.
  *
  * @param mark - What was kept beside it
@@ -89,7 +90,9 @@ export function countVersion(mark: IPrefabMark, before: IDocument, after: IDocum
   }
 
   const moved = pairs.map(([old, textdraw]) => [shiftPart(old, offset), textdraw] as const);
-  const isSame = (fields: ReadonlyArray<TOwnField>): boolean => moved.every(([old, textdraw]) => fields.every(field => isSameField(old, textdraw, field)));
+  // A palette goes with the last thing that follows it. One that is gone does not say that a color was taken out of it, and what followed it may have been let go of.
+  const palettes = [...after.palettes, ...before.palettes.filter(({ id }) => after.palettes.every(palette => palette.id !== id))];
+  const isSame = (fields: ReadonlyArray<TOwnField>): boolean => moved.every(([old, textdraw]) => fields.every(field => isSameField(old, textdraw, field) || isReleased(old, textdraw, field, palettes)));
   const place = ({ group, id }: Pick<IGroup, "group" | "id">): string => JSON.stringify([id, group]);
   const isAlike = (first: ReadonlyArray<Pick<IGroup, "group" | "id">>, second: ReadonlyArray<Pick<IGroup, "group" | "id">>): boolean => first.length === second.length && first.every((member, index) => place(member) === place(second[index] ?? member));
 
