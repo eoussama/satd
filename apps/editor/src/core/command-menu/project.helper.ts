@@ -4,6 +4,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
+import { FIRST_STEPS } from "../consts/first-steps.const.ts";
 import { SCRIPT_ACCEPT } from "../consts/import.const.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
@@ -139,7 +140,8 @@ export const listProjectItems: () => ReadonlyArray<IMenuItem> = remember(
 
 /**
  * @description
- * List what is done with all of the settings: taking them from a file, saving them to one, and putting them back to their defaults
+ * List what is done with all of the settings: taking them from a file, saving them to one, putting them back to their defaults,
+ * and going through the first of them again as on the first use, with the tour that comes after it there
  *
  * @returns The items
  */
@@ -152,5 +154,6 @@ export function listSettingsActions(): ReadonlyArray<IMenuItem> {
     { ...base, id: "settings:export", title: "Export settings", words: "save, back up, file", run: () => void exportSettings() },
     { ...base, id: "settings:reset", title: "Reset settings", words: "defaults, restore", run: () => void resetSettings() },
     { ...base, id: "settings:reset-shortcuts", title: "Reset all shortcuts", place: "Settings, Shortcuts", words: "defaults, restore, keys", problem: isChanged ? null : "No shortcut was changed", run: () => void resetShortcuts() },
+    ...FIRST_STEPS.map(({ id, start, title, words }): IMenuItem => ({ ...base, id: `settings:${id}`, title, place: "Settings, Editor", words, run: () => void start() })),
   ];
 }

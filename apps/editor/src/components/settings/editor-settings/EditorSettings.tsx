@@ -2,6 +2,7 @@ import type { ISize } from "@satd/viewport";
 import type { JSX } from "react";
 
 import { listSceneOptions } from "../../../core/background/scene-option.helper.ts";
+import { FIRST_STEPS } from "../../../core/consts/first-steps.const.ts";
 import { SCOPE_OPTIONS } from "../../../core/consts/options.const.ts";
 import { TARGET_CHOICES } from "../../../core/consts/pawn-options.const.ts";
 import { NO_SCENE, SCENES } from "../../../core/consts/scene.const.ts";
@@ -10,6 +11,7 @@ import { CONFIRMATION_TITLES, THEME_OPTIONS } from "../../../core/consts/setting
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import SelectProperty from "../../properties/select-property/SelectProperty.tsx";
+import { Button } from "../../ui/button.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import { ToggleGroup, ToggleGroupItem } from "../../ui/toggle-group.tsx";
 import NumberSetting from "../number-setting/NumberSetting.tsx";
@@ -29,7 +31,7 @@ const SIDES: ReadonlyArray<readonly [side: keyof ISize, unit: string, title: str
 
 /**
  * @description
- * The editor section of the settings: what the editor looks like, what new things start with, what the panels show, and what it asks before doing.
+ * The editor section of the settings: what the editor looks like, what new things start with, what the panels show, what it asks before doing, and what it began with.
  *
  * - Appearance: the theme, with a button for each: Auto, which goes by the system, Dark and Light. The one it has is pressed.
  * - New projects: the target screen a new project is laid out at, the server its code is written for, and what lies behind its TextDraws.
@@ -37,6 +39,7 @@ const SIDES: ReadonlyArray<readonly [side: keyof ISize, unit: string, title: str
  * - New TextDraws: whether one is made for the server or for each player.
  * - Properties: whether the panel shows what the game ignores for what is selected, or leaves it out.
  * - Confirmations: each thing the editor can ask before doing, on or off.
+ * - First steps: the setup and the tour of the first use, each to start again. Either takes the place of the settings.
  *
  * Every change is kept in the settings as it is made.
  *
@@ -142,6 +145,14 @@ function EditorSettings(): JSX.Element {
               checked={editor.confirmations[confirmation]}
               onCheckedChange={checked => setEditor({ confirmations: { ...editor.confirmations, [confirmation]: checked } })}
             />
+          </SettingRow>
+        ))}
+      </SettingGroup>
+
+      <SettingGroup title="First steps">
+        {FIRST_STEPS.map(({ id, hint, label, start, title }) => (
+          <SettingRow key={id} label={title} hint={hint}>
+            <Button variant="outline" className="min-w-16" aria-label={label} onClick={() => void start()}>Start</Button>
           </SettingRow>
         ))}
       </SettingGroup>
