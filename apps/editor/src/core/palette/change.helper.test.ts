@@ -328,6 +328,24 @@ describe("a palette of the browser", () => {
     expect(findWork("two")!.document.history.present.state.textdraws[0]?.named).toEqual({ boxColor: follow("ink") });
   });
 
+  it("should not follow again and again in a tab in which that was undone, which is left alone from then on", async () => {
+    changePalette("shop", dropGold);
+    await goToTab("two");
+    useDocumentStore.getState().change("Set text", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, text: "x" })) }));
+    await goToTab("one");
+    undo();
+
+    expect(read("two").slice(0, 2)).toEqual([GOLD, "gold"]);
+
+    await goToTab("two");
+    undo();
+    await goToTab("one");
+    useDocumentStore.getState().redo();
+    undo();
+
+    expect(read("two")).toEqual([GOLD, undefined, "Set text"]);
+  });
+
   it("should not have a color follow again that followed another one meanwhile, once that one goes", async () => {
     const link = (id: string, named: INamedColor): void => useDocumentStore.getState().change("Change color", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === id ? { ...textdraw, named: { color: named } } : textdraw) }));
 
