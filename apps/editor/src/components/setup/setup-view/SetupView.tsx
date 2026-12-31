@@ -1,11 +1,12 @@
-import type { JSX, KeyboardEvent, MouseEvent } from "react";
+import type { JSX, MouseEvent } from "react";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { GAME_TAKEN, SETUP_PAGES } from "../../../core/consts/setup.const.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { ESetupPage } from "../../../core/enums/setup-page.enum.ts";
 import { hasFonts } from "../../../core/game/summary.helper.ts";
-import { endSetup } from "../../../core/setup/setup.helper.ts";
+import { endSetup } from "../../../core/setup/end.helper.ts";
+import { pressOnce } from "../../../core/setup/press.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { useAnnounceStore } from "../../../state/announce.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -19,25 +20,13 @@ import SetupGame from "../setup-game/SetupGame.tsx";
 
 /**
  * @description
- * Keep a key that is held from pressing what has the focus again and again: the page turns with the first press, and the button of the next one would be pressed as well
- *
- * @param event - The key press
- */
-function pressOnce(event: KeyboardEvent): void {
-  if (event.repeat && event.key === "Enter") {
-    event.preventDefault();
-  }
-}
-
-/**
- * @description
  * End the setup with the button at the end of its last page. The second click of a double click on the button of the first page lands on that one, and is none of its own.
  *
  * @param event - The click
  */
 function end(event: MouseEvent): void {
   if (event.detail < 2) {
-    endSetup();
+    endSetup(true);
   }
 }
 
@@ -119,7 +108,7 @@ function SetupView(): JSX.Element {
       <div className="flex shrink-0 items-center justify-between gap-2 border-t px-4 py-3">
         {isGame
           ? <Button key="back" variant="ghost" className="-ms-1" onClick={() => useDialogStore.getState().turnSetup(ESetupPage.CHOICES)}>Back</Button>
-          : <Button key="skip" variant="ghost" className="-ms-1" onClick={endSetup}>Skip</Button>}
+          : <Button key="skip" variant="ghost" className="-ms-1" onClick={() => endSetup(false)}>Skip</Button>}
 
         {isGame
           ? <Button key="end" ref={endRef} data-first-focus={isReading || isTaken || undefined} variant={isTaken ? "default" : "outline"} onClick={end}>{isTaken ? "Done" : "Later"}</Button>

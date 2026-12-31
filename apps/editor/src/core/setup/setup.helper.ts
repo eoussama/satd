@@ -1,5 +1,5 @@
 import { useDialogStore } from "../../state/dialog.state.ts";
-import { SETUP_PART } from "../consts/part.const.ts";
+import { SETUP_PART, TOUR_PART } from "../consts/part.const.ts";
 import { SETUP_STORAGE_KEY, STORAGE_PREFIX } from "../consts/storage.const.ts";
 import { isCovered } from "../dialog/dialog.helper.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
@@ -11,6 +11,16 @@ import { isUntouched } from "../tabs/show.helper.ts";
 
 /**
  * @description
+ * Check if the setup that is open came by itself on a first use, and was not asked for: the window keeps that it does
+ *
+ * @returns True if it did, false otherwise
+ */
+export function isFirstUse(): boolean {
+  return readStorage(SETUP_STORAGE_KEY, value => value === true, EStorageArea.WINDOW);
+}
+
+/**
+ * @description
  * Check if this window is one the editor asks in how it is to start, since the browser was never used with it: nothing of the editor's is kept there.
  * It has to be asked before anything of the editor is written, which the first look at it does already, so nobody who was here before is ever asked.
  * The window keeps that it asks until it was answered, so a reload in the middle asks again, and another window that is opened meanwhile does not.
@@ -19,8 +29,7 @@ import { isUntouched } from "../tabs/show.helper.ts";
  * @returns True if it is to be asked here, false otherwise
  */
 export function isSetupDue(): boolean {
-  return readStorage(SETUP_STORAGE_KEY, value => value === true, EStorageArea.WINDOW)
-    || (listStorage(STORAGE_PREFIX).length === 0 && writeStorage(SETUP_STORAGE_KEY, true, EStorageArea.WINDOW));
+  return isFirstUse() || (listStorage(STORAGE_PREFIX).length === 0 && writeStorage(SETUP_STORAGE_KEY, true, EStorageArea.WINDOW));
 }
 
 /**
@@ -43,6 +52,8 @@ export async function offerSetup(isLate: () => boolean): Promise<void> {
   }
   else {
     useDialogStore.getState().openDialog(EDialog.SETUP);
+    // It comes right after.
+    void TOUR_PART.load();
   }
 }
 
@@ -58,12 +69,4 @@ export function watchSetup(): () => void {
       removeStorage(SETUP_STORAGE_KEY, EStorageArea.WINDOW);
     }
   });
-}
-
-/**
- * @description
- * End the setup. What was chosen is in force already, and stays.
- */
-export function endSetup(): void {
-  useDialogStore.getState().closeDialog();
 }

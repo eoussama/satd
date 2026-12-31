@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
-import { SETUP_PART } from "../consts/part.const.ts";
+import { SETUP_PART, TOUR_PART } from "../consts/part.const.ts";
 import { PROJECT_STORAGE_KEY, SETUP_STORAGE_KEY } from "../consts/storage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
@@ -12,7 +12,7 @@ import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { PartError } from "../errors/part.error.ts";
 import { createProject } from "../project/project.helper.ts";
 import { showProject } from "../project/session.helper.ts";
-import { endSetup, isSetupDue, offerSetup, watchSetup } from "./setup.helper.ts";
+import { isFirstUse, isSetupDue, offerSetup, watchSetup } from "./setup.helper.ts";
 
 
 
@@ -34,8 +34,10 @@ describe("the setup", () => {
       localStorage.setItem("other", "1");
       localStorage.setItem("not.satd.project", "1");
 
+      expect(isFirstUse()).toBe(false);
       expect(isSetupDue()).toBe(true);
       expect(isAsking()).toBe(true);
+      expect(isFirstUse()).toBe(true);
     });
 
     it.each([PROJECT_STORAGE_KEY, "satd.settings", "satd.notices", "satd.whatever-comes"])("should not be one that keeps %s, which is left alone", (key) => {
@@ -81,6 +83,8 @@ describe("the setup", () => {
 
       expect(useDialogStore.getState().dialog).toBe(EDialog.SETUP);
       expect(isAsking()).toBe(true);
+      // What comes after it is on its way as well.
+      await expect(TOUR_PART.arrival).resolves.toBeDefined();
     });
 
     it("should open it later as well while nobody did anything", async () => {
@@ -129,7 +133,7 @@ describe("the setup", () => {
     it("should be noted as it is ended", () => {
       expect(isAsking()).toBe(true);
 
-      endSetup();
+      useDialogStore.getState().closeDialog();
 
       expect(useDialogStore.getState().dialog).toBeNull();
       expect(isAsking()).toBe(false);
@@ -162,7 +166,7 @@ describe("the setup", () => {
 
     it("should no longer be noted once nobody watches for it", () => {
       stop();
-      endSetup();
+      useDialogStore.getState().closeDialog();
 
       expect(isAsking()).toBe(true);
     });

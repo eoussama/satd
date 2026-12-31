@@ -227,6 +227,12 @@ export const SETUP_PART = createPart(async () => import("../../components/setup/
 
 /**
  * @description
+ * What shows around the editor, a card at a time
+ */
+export const TOUR_PART = createPart(async () => import("../../components/setup/tour-card/TourCard.tsx"));
+
+/**
+ * @description
  * Every part of the editor that is loaded once it is asked for, in the order they are loaded ahead once the editor shows:
  * what is likely to be opened first comes first
  */
@@ -260,4 +266,5 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   HUD_PART,
   CUSTOM_MODELS_PART,
   SETUP_PART,
+  TOUR_PART,
 ];
