@@ -1,3 +1,4 @@
+import { readDocument } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { becomeCopy, createCopyContent, createPrefab, dropCopies, listCopies, makeUnique, readParts } from "../../src/index.ts";
@@ -31,6 +32,16 @@ describe("making a prefab of a group", () => {
     ]);
     expect(copied.textdraws.map(({ part }) => part)).toEqual([undefined, "back", "icon", undefined]);
     expect(copied.textdraws.map(({ part, ...textdraw }) => textdraw)).toEqual(screen.textdraws);
+  });
+
+  it("should leave no copy around it that has nothing of its own prefab anymore, as the document is once it is read again", () => {
+    const nested = draw(hold("card", hold("button", { id: "back", name: "back" })));
+    const card = becomeCopy(nested, "card", createPrefab(nested, "card", { id: "c", name: "Card", now: 1 }));
+    const copied = becomeCopy(card, "button", createPrefab(card, "button", { id: "p", name: "Button", now: 2 }));
+
+    expect(listCopies(copied).map(({ id }) => id)).toEqual(["button"]);
+    expect(copied.groups[0]).toEqual({ id: "card", name: "card", group: null });
+    expect(readDocument(copied)).toEqual([null, copied]);
   });
 });
 

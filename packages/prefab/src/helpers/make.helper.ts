@@ -2,7 +2,7 @@ import type { ICopy, IDocument, IGroup, IGroupMember, ITextDraw, TMember } from 
 
 import type { IPrefab, IPrefabInit } from "../types/index.ts";
 
-import { createDocument, EMemberKind, toMembers, withMembers } from "@satd/model";
+import { createDocument, EMemberKind, settleGroups, toMembers, withMembers } from "@satd/model";
 
 import { dropCopies } from "./hold.helper.ts";
 import { createMark } from "./version.helper.ts";
@@ -92,6 +92,7 @@ export function createPrefab(document: Pick<IDocument, "groups" | "textdraws">, 
 /**
  * @description
  * Have the group a prefab was made of be the first copy of it. Nothing that is drawn changes.
+ * A copy around it that has nothing else of its own prefab is a plain group from then on, as the rules of groups have it.
  *
  * @param document - The document, as it was when the prefab was made of the group
  * @param group - The id of the group
@@ -104,11 +105,11 @@ export function becomeCopy(document: IDocument, group: string, prefab: IPrefab):
   const loose = dropCopies(document, (_, id) => inside.has(id));
   const textdraws = new Set(prefab.document.textdraws.map(({ id }) => id));
 
-  return {
+  return settleGroups({
     ...loose,
     textdraws: loose.textdraws.map(textdraw => textdraws.has(textdraw.id) ? toTextDrawPart(textdraw) : textdraw),
     groups: loose.groups.map(other => other.id === group ? { ...other, copy: createCopy(prefab) } : inside.has(other.id) ? toGroupPart(other) : other),
-  };
+  });
 }
 
 /**
