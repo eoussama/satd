@@ -1,0 +1,70 @@
+import type { TNullable } from "@eoussama/core";
+
+import type { IBackground } from "../types/background.type.ts";
+import type { IPictureRecord } from "../types/picture.type.ts";
+
+import { useNewPictureStore } from "../../state/new-picture.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { NEW_PICTURE_ID } from "../consts/background.const.ts";
+import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { pickFile } from "../file/file.helper.ts";
+import { writePicture } from "../storage/pictures.helper.ts";
+import { notify } from "../toast/toast.helper.ts";
+import { readPictureFile, takePicture } from "./picture.helper.ts";
+import { withPicture } from "./scene.helper.ts";
+
+
+
+/**
+ * @description
+ * Have the browser keep a picture for new projects, in place of the one it has for them, and say so where it does not
+ *
+ * @param record - The picture
+ * @returns A promise that settles with whether it is kept
+ */
+export async function keepNewPicture(record: IPictureRecord): Promise<boolean> {
+  const [failure] = await writePicture(NEW_PICTURE_ID, record);
+
+  if (failure !== null) {
+    notify(`This browser could not keep the picture for new projects. ${failure.message}`, { tone: EToastTone.ERROR });
+
+    return false;
+  }
+
+  useNewPictureStore.getState().change();
+
+  return true;
+}
+
+/**
+ * @description
+ * Ask the user for a picture of their own to lay new projects over, such as a screenshot of their server, and have the browser keep it.
+ * It stays there: neither the settings nor a file has it. What is no picture, or too large, is refused as it is for a project.
+ * Whoever picks something else to lie behind new projects while it is read stays with that, and has the picture for later.
+ *
+ * @param take - Has new projects laid over it
+ * @returns A promise that settles once it is kept, was refused, or the user gave up
+ */
+export async function chooseNewPicture(take: (background: IBackground) => void): Promise<void> {
+  const file = await pickFile("image/*");
+  const { background } = useSettingsStore.getState().settings.editor;
+  const read = file === null ? null : await readPictureFile(file);
+
+  if (read !== null && await keepNewPicture(read[0]) && useSettingsStore.getState().settings.editor.background === background) {
+    take(withPicture(background, null));
+  }
+}
+
+/**
+ * @description
+ * Let go of the picture for new projects, as the settings are reset, and hand it back for that to be undone with
+ *
+ * @returns A promise that settles with the picture, or with null when the browser had none
+ */
+export async function takeNewPicture(): Promise<TNullable<IPictureRecord>> {
+  const record = await takePicture(NEW_PICTURE_ID);
+
+  useNewPictureStore.getState().change();
+
+  return record;
+}
