@@ -1,0 +1,53 @@
+import type { IPalette } from "@satd/model";
+
+import type { IPaletteChange } from "../types/palette.type.ts";
+
+
+
+/**
+ * @description
+ * Tell what became of the colors of a palette
+ *
+ * @param before - The palette as it was
+ * @param after - The palette as it is
+ * @returns What a step is called that does it, for each thing that was done
+ */
+function describeColors(before: IPalette, after: IPalette): ReadonlyArray<string> {
+  const [gone, added] = [before.colors.filter(({ id }) => after.colors.every(color => color.id !== id)), after.colors.filter(({ id }) => before.colors.every(color => color.id !== id))];
+  const changed = before.colors.flatMap((color) => {
+    const now = after.colors.find(({ id }) => id === color.id);
+
+    return now === undefined || (now.name === color.name && now.color === color.color) ? [] : [`${now.color === color.color ? "Rename" : "Change"} ${color.name}`];
+  });
+
+  return [...changed, ...gone.map(({ name }) => `Delete ${name}`), ...added.map(() => "Add color")];
+}
+
+/**
+ * @description
+ * Tell what a step is called that does something to palettes, by what became of them. It is called so in every tab it comes to.
+ *
+ * @param changes - What became of each palette, at least one
+ * @returns The name of the step
+ */
+export function describePaletteStep(changes: ReadonlyArray<IPaletteChange>): string {
+  const [change, ...others] = changes;
+
+  if (change === undefined || others.length > 0) {
+    return "Change palettes";
+  }
+
+  const { after, before } = change;
+
+  if (before === null || after === null) {
+    return `${before === null ? "Add" : "Delete"} ${(before ?? after)?.name ?? ""}`;
+  }
+
+  const [color, ...more] = describeColors(before, after);
+
+  if (before.name !== after.name && color === undefined) {
+    return `Rename ${before.name}`;
+  }
+
+  return before.name === after.name && color !== undefined && more.length === 0 ? color : `Change ${before.name}`;
+}
