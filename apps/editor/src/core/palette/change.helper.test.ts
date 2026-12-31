@@ -477,6 +477,21 @@ describe("a palette of the browser", () => {
       expect(undoLabel(useDocumentStore.getState().history)).toBe("Change gold");
     });
 
+    it("should be as another window made it meanwhile once it is given up", async () => {
+      for (const id of ["one", "none"]) {
+        await goToTab(id);
+
+        const drag = dragPalette("shop", "Change gold")!;
+
+        drag.move(gild(1));
+        writeKeptPalettes([regild(id === "one" ? RED : 5)]);
+        drag.end(false);
+
+        expect(usePaletteStore.getState().palettes).toEqual(readKeptPalettes());
+        expect(read("one")[0]).toBe(id === "one" ? RED : 5);
+      }
+    });
+
     it("should be made of the palette as another window left it meanwhile, with what both did in it", () => {
       const drag = dragPalette("shop", "Change gold")!;
 
@@ -494,6 +509,36 @@ describe("a palette of the browser", () => {
       expect(readKeptPalettes()).toEqual([both]);
       expect(palettesOf("one")).toEqual([both]);
       expect(palettesOf("two")).toEqual([both]);
+    });
+  });
+
+  describe("dragged in a picker as the project is left", () => {
+    it.each(["one", "none"])("should be kept as one step of the project it began in, with nothing done in the one that is gone to: %s", async (began) => {
+      await goToTab(began);
+
+      const drag = dragPalette("shop", "Change gold")!;
+
+      drag.move(gild(1));
+      drag.move(gild(RED));
+      await goToTab("two");
+
+      // The hand lets go of it only now.
+      drag.move(gild(3));
+      drag.end(true);
+
+      expect(read("two")).toEqual([RED, "gold", "Change gold"]);
+      expect(read("one")).toEqual([RED, "gold", "Change gold"]);
+      expect(findWork("two")!.document.history.past).toHaveLength(1);
+      expect(findWork(began)!.document.history.past).toHaveLength(1);
+      expect(usePaletteStore.getState().palettes).toEqual([regild(RED)]);
+      expect(readKeptPalettes()).toEqual([regild(RED)]);
+
+      await goToTab(began);
+      undo();
+
+      expect(readKeptPalettes()).toEqual([SHOP]);
+      expect([read("one"), read("two")]).toEqual([[GOLD, "gold", null], [GOLD, "gold", null]]);
+      expect(undoLabel(useDocumentStore.getState().history)).toBeNull();
     });
   });
 

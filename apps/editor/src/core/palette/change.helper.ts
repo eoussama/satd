@@ -237,6 +237,7 @@ export function takeSharedPalettes(ids?: ReadonlyArray<string>): boolean {
  * @description
  * Begin to change a palette little by little, as with a color of it that is dragged in a picker. What follows it on the canvas goes along with each move, and nothing of it
  * is kept, or comes to another tab, before it ends: it is one step then, made of the palette as it is by that time.
+ * Whoever leaves the project meanwhile, as with the shortcut of another tab, ends it and has it kept, as any other drag.
  *
  * @param id - The id of the palette
  * @param label - What the step is called
@@ -246,36 +247,69 @@ export function dragPalette(id: string, label: string): TNullable<IPaletteDrag> 
   hearPalettes();
 
   const [own, shared] = [readPresent(), usePaletteStore.getState()].map(({ palettes }) => find(palettes, id)) as [TNullable<IPalette>, TNullable<IPalette>];
+  const { beginGesture, history: origin } = useDocumentStore.getState();
   let last: TNullable<TPaletteMaker> = null;
+  let isOver = false;
+  let stop = (): void => {};
 
   if (useProjectStore.getState().away !== null || (own === null && shared === null)) {
     return null;
   }
 
-  useDocumentStore.getState().beginGesture(label);
+  const end = (isKept: boolean): void => {
+    if (isOver) {
+      return;
+    }
+
+    isOver = true;
+    stop();
+    useDocumentStore.getState().cancelGesture();
+
+    if (own === null && shared !== null) {
+      usePaletteStore.getState().show(shared);
+    }
+
+    if (isKept && last !== null) {
+      changePalette(id, last, { label });
+    }
+    else {
+      // What another window did to it meanwhile was not to be seen here.
+      hearPalettes();
+    }
+  };
+
+  beginGesture(label);
+
+  stop = useDocumentStore.subscribe(({ history }) => {
+    if (history.gesture === null) {
+      const isKept = history.present.state !== origin.present.state;
+
+      stop();
+
+      if (isKept) {
+        // It was made a step of the project alone, and is to be one of the palette.
+        useDocumentStore.getState().take(origin);
+      }
+
+      end(isKept);
+    }
+  });
 
   return {
     move(make): void {
+      if (isOver) {
+        return;
+      }
+
       last = make;
 
-      if (own !== null) {
-        useDocumentStore.getState().updateGesture(document => putOwn(document, id, make(own)));
-      }
-      else if (shared !== null) {
+      if (own === null && shared !== null) {
         usePaletteStore.getState().show(make(shared) ?? shared);
       }
+
+      // In a project that does not use it, it is another document with nothing in it that is other, as the step is.
+      useDocumentStore.getState().updateGesture(document => own === null ? { ...document } : putOwn(document, id, make(own)));
     },
-
-    end(isKept): void {
-      useDocumentStore.getState().cancelGesture();
-
-      if (own === null && shared !== null) {
-        usePaletteStore.getState().show(shared);
-      }
-
-      if (isKept && last !== null) {
-        changePalette(id, last, { label });
-      }
-    },
+    end,
   };
 }
