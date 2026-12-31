@@ -7,7 +7,7 @@ import type { IPaletteColorProps } from "../../../core/types/props/palette-color
 import type { IColorGoal } from "../../../core/types/sample.type.ts";
 
 import { ChevronLeft } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { readPalettesPart, toValueChange } from "../../../core/palette/add.helper.ts";
 import { describeUse } from "../../../core/palette/use.helper.ts";
 import { toGivenColor } from "../../../core/sample/give.helper.ts";
@@ -33,7 +33,9 @@ import ColorName from "../color-name/ColorName.tsx";
 function PaletteColor(props: IPaletteColorProps): JSX.Element {
   const { palette, color, fresh = null, onBack, onDelete, onTake } = props;
   const { id, name, color: value } = color;
-  const use = useSettledDocument(({ history }) => describeUse(history.present.state, { palette: palette.id, color: id }));
+  const settled = useSettledDocument(({ history }) => history.present.state);
+  // Every color of the document is counted, which a drag has no time for with thousands of them.
+  const use = useMemo(() => describeUse(settled, { palette: palette.id, color: id }), [settled, palette.id, id]);
   const dragRef = useRef<TNullable<IPaletteDrag>>(null);
 
   const onSet = (next: TColor): void => void readPalettesPart().changePalette(palette.id, toValueChange(id, next));
