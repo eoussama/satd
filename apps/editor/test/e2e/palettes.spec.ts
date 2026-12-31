@@ -222,6 +222,56 @@ test.describe("palettes", () => {
     expect(await readKept()).toBe("f2c14eff");
   });
 
+  test("are said to be others in the browser for no moment of the typing, and are once another window made them so", async ({ page, context }) => {
+    const notice = page.getByRole("note", { name: "Palettes with other colors" });
+    const line = section(page).getByText("Not as in this browser.");
+    const content = await openText(page);
+    const type = async (color: string): Promise<void> => {
+      await content.locator(".cm-line").filter({ hasText: "$gold: " }).click();
+      await page.keyboard.press("Home");
+      await page.keyboard.press("Shift+End");
+      await page.keyboard.type(`$gold: #${color};`);
+    };
+
+    await page.evaluate("window.__SATD__.document.getState().select([])");
+    await type("FF0000");
+    await expect.poll(async () => readColors(page)).toEqual([RED]);
+    await page.waitForTimeout(500);
+    expect(await readPalettes(page)).toEqual(["Los Santos: gold f2c14eff, ink 10141fff"]);
+    await expect(section(page).getByRole("button", { name: "Los Santos, 2 colors" })).toBeVisible();
+    await expect(notice).toHaveCount(0);
+    await expect(line).toHaveCount(0);
+
+    await content.locator(".cm-line").filter({ hasText: "@name" }).click();
+    await expect.poll(async () => readPalettes(page)).toEqual(["Los Santos: gold ff0000ff, ink 10141fff"]);
+    await expect(notice).toHaveCount(0);
+    await expect(line).toHaveCount(0);
+
+    // Another window has it otherwise from now on, with the caret still in the block.
+    const other = await context.newPage();
+
+    await other.goto("/");
+    await other.getByRole("alertdialog", { name: /is open in another window/ }).getByRole("button", { name: "New project" }).click();
+    await addTextDraw(other);
+    await type("00FF00");
+    await expect.poll(async () => readColors(page)).toEqual(["00ff00ff gold"]);
+    await expect(notice).toHaveCount(0);
+    await changeGold(other, 0x0000FFFF);
+    await expect(notice).toContainText("This browser has other colors for Los Santos.");
+    await page.evaluate("window.__SATD__.document.getState().select([])");
+    await expect(line).toBeVisible();
+    await content.locator(".cm-line").filter({ hasText: "@name" }).click();
+    expect(await readColors(page)).toEqual(["00ff00ff gold"]);
+    await expect(notice).toBeVisible();
+
+    // The text goes along with the button as well, and says nothing else of it.
+    await notice.getByRole("button", { name: "Use them" }).click();
+    await expect.poll(async () => readText(page)).toContain("  $gold: #0000FFFF;");
+    expect(await readColors(page)).toEqual(["0000ffff gold"]);
+    await expect(notice).toHaveCount(0);
+    await expect(line).toHaveCount(0);
+  });
+
   test("stay as they are in the browser and in the other tabs once the answer of a chat is pasted over all of the text", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await openBeside(page, "Bank");

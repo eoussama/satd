@@ -76,6 +76,12 @@ export const usePaletteStore = create<IPaletteState>((set, get) => {
 
     /**
      * @description
+     * The palettes that are typed in in the text and that the browser is yet to hear of, as it had them before
+     */
+    typed: new Map<string, IPalette>(),
+
+    /**
+     * @description
      * Have the browser keep a palette, in place of the one it has under that id
      *
      * @param id - The id of the palette
@@ -100,6 +106,18 @@ export const usePaletteStore = create<IPaletteState>((set, get) => {
      */
     show(palette: IPalette): void {
       set({ palettes: withPalette(get().palettes, palette) });
+    },
+
+    /**
+     * @description
+     * Take which palettes are typed in and are yet to come to the browser
+     *
+     * @param typed - Each as the browser had it as that began, by its id
+     */
+    wait(typed: ReadonlyMap<string, IPalette>): void {
+      if (typed.size > 0 || get().typed.size > 0) {
+        set({ typed });
+      }
     },
 
     /**
