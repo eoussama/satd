@@ -226,7 +226,8 @@ test.describe("the color of a palette", () => {
     await page.keyboard.press("Enter");
     await expect(picker(page).getByRole("slider", { name: "Saturation and brightness" })).toBeFocused();
 
-    for (let stop = 0; stop < 4; stop++) {
+    // The pipette, the two sliders, the way into the palette, and then the palette itself.
+    for (let stop = 0; stop < 5; stop++) {
       await page.keyboard.press("Tab");
     }
 
