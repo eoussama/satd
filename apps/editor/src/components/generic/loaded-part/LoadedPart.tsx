@@ -31,8 +31,8 @@ function LoadedPart<TProps extends object>(props: ILoadedPartProps<TProps>): JSX
     const dialog = dialogRef.current;
     const focused = document.activeElement;
 
-    // What had the focus went with what stood here. A field that takes the focus by itself has it by now.
-    if (dialog !== null && (focused === null || focused === document.body)) {
+    // What had the focus went with what stood here. A field that takes the focus by itself has it by now, and a dialog that was closed meanwhile takes none.
+    if (dialog !== null && !dialog.hasAttribute("data-closed") && (focused === null || focused === document.body)) {
       const first = findFirstFocus();
 
       (first instanceof HTMLElement ? first : dialog).focus();
