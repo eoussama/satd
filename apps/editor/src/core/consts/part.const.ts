@@ -159,9 +159,14 @@ export const READER_PART = createPart(async () => import("../import/reading.help
 /**
  * @description
  * What changes the palettes of the browser, and keeps them and the projects that are open one. Until it arrives nothing is changed here,
- * and what another window changed meanwhile is taken in as it does.
+ * and what another window changed meanwhile is taken in as it does. Whatever changes a palette has the function from here, though it be of a part itself:
+ * the watching begins as this arrives, and without it an undo would be of the project alone.
  */
-export const PALETTES_PART = createPart(async () => import("../palette/watch.helper.ts"));
+export const PALETTES_PART = createPart(async () => {
+  const [change, { watchPalettes }] = await Promise.all([import("../palette/change.helper.ts"), import("../palette/watch.helper.ts")]);
+
+  return { ...change, watchPalettes };
+});
 
 /**
  * @description

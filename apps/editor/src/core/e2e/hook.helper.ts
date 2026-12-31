@@ -14,6 +14,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { PALETTES_PART } from "../consts/part.const.ts";
 import { readGuideList } from "../guide/change.helper.ts";
 
 
@@ -41,7 +42,7 @@ export function exposeStores(): void {
     script: useScriptStore,
     project: useProjectStore,
     palette: usePaletteStore,
-    changePalette: async (id, make) => (await import("../palette/change.helper.ts")).changePalette(id, make),
+    changePalette: async (id, make) => (await PALETTES_PART.load())[1]?.changePalette(id, make) ?? false,
     prefab: usePrefabStore,
     tabs: useTabsStore,
     dialog: useDialogStore,
