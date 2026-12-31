@@ -3,6 +3,7 @@ import { ECommandKind } from "@satd/layout";
 import { describe, expect, it } from "vitest";
 import { CHAT_LINES, HUD_RIFLE, KILLS } from "./hud-sample.const.ts";
 import { HUD_CLIENT_HINTS, HUD_CLIENT_OPTIONS, HUD_LIBRARIES, HUD_OFFERS, HUD_OVER } from "./hud.const.ts";
+import { MENU_SPELLINGS } from "./menu.const.ts";
 
 
 
@@ -10,6 +11,13 @@ describe("what is offered of the HUD", () => {
   it("should be every part once, with those of SA-MP over the TextDraws", () => {
     expect(HUD_OFFERS.map(offer => offer.part).toSorted()).toEqual(Object.values(EHudPart).toSorted());
     expect([...HUD_OVER]).toEqual([EHudPart.CHAT, EHudPart.KILLS]);
+  });
+
+  it("should be spelled as the rest of the editor is, and found by the other spelling too", () => {
+    const words = HUD_OFFERS.flatMap(offer => offer.title.toLowerCase().split(" "));
+
+    expect(words).toContain(MENU_SPELLINGS.armour);
+    expect(words.filter(word => word in MENU_SPELLINGS)).toEqual([]);
   });
 
   it("should be every client, each with a line that says which it is", () => {
