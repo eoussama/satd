@@ -166,6 +166,9 @@ describe("the properties of what is ready-made", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fit to this screen" }));
     expect(step()).toBe("Fit to the screen");
     expect(screen.queryByText(/Made for/)).toBeNull();
+    // The keyboard goes on right after where the button was.
+    expect(document.activeElement?.contains(screen.getByRole("button", { name: "Ungroup" }))).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   it("should list what was changed by hand, and put it back", () => {
