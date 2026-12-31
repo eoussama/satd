@@ -39,4 +39,13 @@ describe("amending a document", () => {
     expect(file?.mark.document).toBe(GROUPED);
     expect(file?.left?.document).toBe(GROUPED);
   });
+
+  it("should take one for kept as well that a step made another of, with nothing in it other", () => {
+    useDocumentStore.getState().open(DOCUMENT);
+    useProjectStore.getState().settle(readProjectMark(), null);
+    useDocumentStore.getState().change("Rename palette", document => ({ ...document }));
+    amendDocument(GROUPED);
+
+    expect(useProjectStore.getState().kept?.document).toBe(GROUPED);
+  });
 });

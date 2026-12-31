@@ -48,7 +48,7 @@ describe("what the browser keeps of the tabs", () => {
 
   it("should say of a project the window has read what it is by now, and not what it was before", () => {
     const work = takeWork();
-    const file = createProjectFile({ mark: { ...createProjectFile().mark, document: { ...work.document.history.present.state } } });
+    const file = createProjectFile({ mark: { ...createProjectFile().mark, document: { ...work.document.history.present.state, name: "Menu" } } });
 
     useTabsStore.getState().arrange([...useTabsStore.getState().tabs, { ...UNREAD, isAway: false, isBehind: false, work: { ...work, project: { ...work.project, away: EAway.TAKEN, file } } }]);
     useProjectStore.getState().list([{ id: "two", name: "Menu", count: 0, updatedAt: 1 }]);

@@ -1,6 +1,7 @@
 import { createDocument, createTextDraw, groupMembers } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
+import { makePalette } from "../../test/palettes.ts";
 import { createProject } from "./project.helper.ts";
 import { createVersionQuestion, describeDifference } from "./versions.helper.ts";
 
@@ -36,6 +37,13 @@ describe("two versions of a project", () => {
 
     expect(describeDifference(of(A, B), of(B, A))).toBe(same);
     expect(describeDifference(of(A, B), groupMembers(of(A, B), { groups: [], textdraws: [A.id] }, { id: "g", name: "Card" }))).toBe(same);
+  });
+
+  it("should be said to differ in their palettes as well where either has any", () => {
+    const palettes = [makePalette("shop", { gold: 1 })];
+
+    expect(describeDifference(of(A), { ...of(A), palettes })).toBe("Their TextDraws are the same. What differs is their palettes, their order, their groups, the name, the guides, or how the editor shows or exports them.");
+    expect(describeDifference({ ...of({ ...A, color: 1, named: { color: { palette: "shop", color: "gold" } } }), palettes }, of({ ...A, color: 1 }))).toBe("1 TextDraw is in both and not the same.");
   });
 
   it("should be set side by side with what each holds, and only say that they differ when nothing ties them", () => {
