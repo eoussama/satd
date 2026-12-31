@@ -1,12 +1,12 @@
 import type { TNullable } from "@eoussama/core";
 import type { ICopy, IDocument, IGroup, IGroupMember, ITextDraw, TMember } from "@satd/model";
 
-import type { IFollowing, IPrefab } from "../types/index.ts";
+import type { IFollowing, IIdentity, IPrefab, TScaler } from "../types/index.ts";
 import type { ICopyParts, TCopyGroup } from "./copy.helper.ts";
 
 import { DEFAULT_TEXTDRAW, EMemberKind, EOwnField, isTextSizePlace, toGroupMember, toMembers, withMembers } from "@satd/model";
 
-import { isCopy, readParts } from "./copy.helper.ts";
+import { isCopy, listCopies, readParts } from "./copy.helper.ts";
 import { isSameField, takeField } from "./field.helper.ts";
 import { toTextDrawPart } from "./make.helper.ts";
 import { placeParts, scaleNumbers, tidyNumber } from "./place.helper.ts";
@@ -39,11 +39,11 @@ export type TAstray = (part: string, field: TPlaceField) => boolean;
 
 /**
  * @description
- * Check if a prefab was changed since a copy of it was last brought to it
+ * Check if a copy is of an older version than the prefab, and can be brought to it. That the two differ in anything is not said by that: `listUnlike` tells.
  *
  * @param copy - The copy
  * @param prefab - The prefab
- * @returns True if there is something newer to follow, false otherwise, as for a copy of a newer version than the prefab is known in
+ * @returns True if there is a newer version to follow, false otherwise, as for a copy of a newer version than the prefab is known in
  */
 export function isBehind(copy: ICopy, prefab: IPrefab): boolean {
   return copy.version < prefab.version && prefab.document.textdraws.length > 0;
@@ -315,6 +315,80 @@ function bringIn(members: ReadonlyArray<TMember>, order: ReadonlyArray<string>, 
   }
 
   return next;
+}
+
+/**
+ * @description
+ * Check if a copy has the same in it as another state of it: the very same TextDraws, in the same order and in the same groups
+ *
+ * @param before - The copy, with what stands in it
+ * @param after - The copy in the other state
+ * @returns True if it has, false otherwise
+ */
+function isSameInside(before: IGroupMember, after: IGroupMember): boolean {
+  return before.members.length === after.members.length && before.members.every((member, index) => {
+    const other = after.members[index];
+
+    return member.kind === EMemberKind.TEXTDRAW
+      ? other?.kind === EMemberKind.TEXTDRAW && other.textdraw === member.textdraw
+      : other?.kind === EMemberKind.GROUP && other.group.id === member.group.id && isSameInside(member, other);
+  });
+}
+
+/**
+ * @description
+ * List the copies of a document that are not as the prefab is now, but for what is their own: those that would change as they are brought to it.
+ * A copy of another version need not be one of them. A prefab that is changed and changed back is in a version of its own each time,
+ * and the very same prefab can be in another version in another browser. One of the version the prefab is in is as that is.
+ *
+ * @param document - The document
+ * @param prefab - The prefab
+ * @param scale - Scales the TextDraws of the prefab to those of a copy that is larger or smaller. The numbers alone are scaled unless it is given.
+ * @returns The ids of their groups
+ */
+export function listUnlike(document: IDocument, prefab: IPrefab, scale?: TScaler): ReadonlySet<string> {
+  const others = new Set(listCopies(document, prefab.id).filter(({ copy }) => copy.version !== prefab.version).map(({ id }) => id));
+  const unlike = new Set<string>();
+
+  if (others.size === 0) {
+    return unlike;
+  }
+
+  const parts = readParts(document);
+  // What comes in makes a copy another one whatever it goes by.
+  const give = (name: string): IIdentity => ({ id: name, name });
+  const following: IFollowing = { nameTextDraw: give, nameGroup: give, ...scale === undefined ? null : { scale } };
+
+  /**
+   * @description
+   * Look at the copies that stand somewhere. One can stand in a copy of another.
+   *
+   * @param members - What stands there
+   */
+  const look = (members: ReadonlyArray<TMember>): void => members.forEach((member) => {
+    if (member.kind === EMemberKind.TEXTDRAW) {
+      return;
+    }
+
+    const { group } = member;
+    const known = parts.get(group.id);
+
+    if (known !== undefined && isCopy(group) && others.has(group.id)) {
+      // Where the parts of one of a later version are is looked up, since the prefab does not say when it was changed after it.
+      const isAstray = isAhead(group.copy, prefab);
+      const after = followMember(member, group.copy, known, { following, isAstray: () => isAstray, prefab });
+
+      if (after.group.copy?.without.length !== group.copy.without.length || !isSameInside(member, after)) {
+        unlike.add(group.id);
+      }
+    }
+
+    look(member.members);
+  });
+
+  look(toMembers(document));
+
+  return unlike;
 }
 
 /**
