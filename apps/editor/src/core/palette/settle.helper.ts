@@ -2,6 +2,7 @@ import type { IDocument, IPalette } from "@satd/model";
 
 import { bringPalettes, readUsedPalettes, settleColors } from "@satd/model";
 import { usePaletteStore } from "../../state/palette.state.ts";
+import { carryLostColors } from "./lost.helper.ts";
 
 
 
@@ -85,5 +86,9 @@ export function dropSpentPalettes(before: IDocument, after: IDocument, made: IDo
  * @returns The document after with that, which is the very one it was where there is nothing to bring together
  */
 export function settleAside(before: IDocument, after: IDocument, given: ReadonlyArray<IPalette> = []): IDocument {
-  return dropSpentPalettes(before, settlePalettes(before, after, given), after);
+  const next = dropSpentPalettes(before, settlePalettes(before, after, given), after);
+
+  carryLostColors(before, next);
+
+  return next;
 }
