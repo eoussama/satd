@@ -96,6 +96,7 @@ test.describe("the export to Pawn", () => {
   test("copies on a page that did not come over https, which has no clipboard, and leaves the focus where it was", async ({ page }) => {
     await page.addInitScript("delete Navigator.prototype.clipboard; delete window.ClipboardItem;");
     await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
     await setTextDraws(page, [{ name: "Speed", text: "120" }]);
     expect(await page.evaluate("'clipboard' in navigator")).toBe(false);
 
@@ -133,6 +134,7 @@ test.describe("the export to Pawn", () => {
     await page.keyboard.press("Escape");
 
     // And from the keys, for the canvas of another window.
+    await page.getByRole("searchbox", { name: "Find a layer" }).fill("");
     await layer(page, "Speed").click();
     await page.keyboard.press("ControlOrMeta+c");
     expect(await paste()).toContain("\"Speed\"");
