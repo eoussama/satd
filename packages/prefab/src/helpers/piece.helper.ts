@@ -447,9 +447,9 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
       continue;
     }
 
-    // One that says it is something else, as the text can have it say, has none of the parts it had, and is laid out as that.
+    // One that says it is something else, as the text can have it say, is laid out as that. It has none of the parts it had then, nor what was changed on them.
     if (old.piece.kind !== now.piece.kind) {
-      changes.set(id, now);
+      changes.set(id, { piece: now.piece, parts: new Map(Array.from(now.parts, ([part, { own: _own, ...textdraw }]) => [part, textdraw])) });
 
       continue;
     }

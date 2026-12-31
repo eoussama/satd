@@ -396,6 +396,12 @@ describe("a group that is something ready-made", () => {
     expect(tell(after)).toBe("bar(frame_top frame_bottom frame_left frame_right)");
     expect(listOff(after)).toEqual([]);
     expect(listByHand(after, "bar")).toEqual([]);
+
+    // The letters of a title that were made larger say nothing of those in a ring.
+    const title = act(make(EPieceKind.WINDOW), document => edit(document, "window_title", { letterSize: { x: 1, y: 4 } }));
+    const ring = act(title, say({ kind: EPieceKind.RADIAL, values: createPieceValues(EPieceKind.RADIAL) }, "window"));
+
+    expect(listOff(ring)).toEqual([]);
   });
 
   it("should be none anymore once it is taken apart, or the last of its parts is gone", () => {
