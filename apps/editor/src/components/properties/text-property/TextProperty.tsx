@@ -70,12 +70,14 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
   const asked = usePropertiesStore(state => state.asked === EAsk.TEXT || (state.asked === EAsk.SPRITE && !pickable));
 
   // The field shows the text of what is selected by now, so the caret lands in the text it was asked for.
+  // Safari leaves the panel scrolled as it is where the text is selected as the field takes the focus: what is typed would go to a field out of sight.
   useLayoutEffect(() => {
     const field = ref.current;
 
     if (asked && field !== null) {
       field.focus();
       field.select();
+      field.scrollIntoView({ block: "nearest" });
       usePropertiesStore.getState().answer();
     }
   }, [asked]);
