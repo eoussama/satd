@@ -7,15 +7,16 @@ import type { INumberLimits } from "../types/number.type.ts";
 import type { IGrid, IGridExcess, IRepeated } from "../types/repeat.type.ts";
 
 import { CANVAS_HEIGHT, CANVAS_WIDTH, EScope } from "@satd/model";
-import { EAxis, getBounds, tidy } from "@satd/snap";
+import { EAxis, tidy } from "@satd/snap";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { DRAG_TOLERANCE } from "../consts/drag.const.ts";
 import { GRID_COUNT_MAX, GRID_EXCESS, GRID_GAP_DECIMALS, GRID_GAP_MAX, GRID_STEP_MIN, START_GRID } from "../consts/repeat.const.ts";
 import { SCOPE_LIMITS } from "../consts/scope.const.ts";
 import { duplicateTextDraws } from "../document/document.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
+import { toLead } from "../piece/lead.helper.ts";
 import { clampNumber } from "../properties/number.helper.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { getJointBounds } from "../textdraw/joint.helper.ts";
 import { holdNeat } from "../textdraw/neat.helper.ts";
 import { getUnitSize, worldToCanvasRect } from "../view/units.helper.ts";
 
@@ -35,11 +36,11 @@ import { getUnitSize, worldToCanvasRect } from "../view/units.helper.ts";
  */
 export function readRepeated(): TNullable<IRepeated> {
   const { hidden, history, selectedGroups, selection } = useDocumentStore.getState();
-  const { textdraws } = history.present.state;
+  const { groups, textdraws } = history.present.state;
   const selected = new Set(selection);
   const repeated = textdraws.filter(({ id }) => selected.has(id) && !hidden.has(id));
   const layout = readScreenLayout();
-  const bounds = getBounds(repeated.map(textdraw => getTextDrawBounds(textdraw, layout)));
+  const bounds = getJointBounds(repeated, layout, groups);
   const [first] = repeated;
 
   if (bounds === null || first === undefined) {
@@ -56,7 +57,7 @@ export function readRepeated(): TNullable<IRepeated> {
     ids: repeated.map(({ id }) => id),
     selection,
     groups: selectedGroups,
-    position: first.position,
+    position: toLead(repeated, first, groups).position,
     start: { x, y },
     size: { x: width, y: height },
     unit: getUnitSize(layout.screen),

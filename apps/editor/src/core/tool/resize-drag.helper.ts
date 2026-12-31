@@ -73,9 +73,9 @@ function toInner(snapping: ISnapping, reach: IPoint): ISnapping {
  * @returns The drag, or null when nothing has handles, and when several TextDraws have them together
  */
 export function createResizeDrag(start: IPoint, handle: THandle): TNullable<IToolDrag> {
-  const { textdraws = [] } = readHandled() ?? {};
+  const { isScaled = false, textdraws = [] } = readHandled() ?? {};
   const [textdraw] = textdraws;
-  const frame = textdraw === undefined || textdraws.length > 1 ? null : getResizeFrame(textdraw, readScreenLayout());
+  const frame = textdraw === undefined || isScaled ? null : getResizeFrame(textdraw, readScreenLayout());
 
   if (textdraw === undefined || frame === null) {
     return null;
