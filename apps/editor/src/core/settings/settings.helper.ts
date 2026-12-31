@@ -372,7 +372,6 @@ export function readSettings(value: unknown): ISettings {
       [EPanel.SHEET]: readPanel(panels[EPanel.SHEET], EPanel.SHEET),
       [EPanel.SIDE]: side,
     },
-    displaced: side.collapsed && readBoolean(value.displaced, DEFAULT_SETTINGS.displaced),
     halves,
     view: readViewOptions(value.view, DEFAULT_SETTINGS.view),
     canvas: readCanvas(value.canvas, DEFAULT_SETTINGS.canvas),
@@ -479,26 +478,38 @@ export function resizePanel(settings: ISettings, panel: TPanel, width: number): 
 
 /**
  * @description
- * Collapse a panel that is open, or open one that is collapsed, at the width it had. A side panel that is toggled is as the user wants it from then on.
+ * Collapse a panel that is open, or open one that is collapsed, at the width it had
  *
  * @param settings - The settings to change
  * @param panel - The panel to toggle
  * @returns The settings with the panel the other way
  */
 export function togglePanel(settings: ISettings, panel: TPanel): ISettings {
-  return { ...withPanel(settings, panel, { collapsed: !settings.panels[panel].collapsed }), displaced: settings.displaced && panel !== EPanel.SIDE };
+  return withPanel(settings, panel, { collapsed: !settings.panels[panel].collapsed });
 }
 
 /**
  * @description
- * Close the side panel for want of room beside the text, or open it again once there is room
+ * Tell the settings as the user left them, with the side panel open where it only gives way to the text in this window
+ *
+ * @param settings - The settings as they are in this window
+ * @param displaced - Whether the side panel gives way in it
+ * @returns The settings to keep, or the same settings where it does not
+ */
+export function toLeftSettings(settings: ISettings, displaced: boolean): ISettings {
+  return displaced ? setSideCollapsed(settings, false) : settings;
+}
+
+/**
+ * @description
+ * Close the side panel or open it, keeping everything else in the settings
  *
  * @param settings - The settings to change
- * @param displaced - Whether it is to give way
- * @returns The settings with the side panel closed for that, or open
+ * @param collapsed - Whether it is to be closed
+ * @returns The settings with it so, or the same settings when it is already
  */
-export function displaceSide(settings: ISettings, displaced: boolean): ISettings {
-  return { ...withPanel(settings, EPanel.SIDE, { collapsed: displaced }), displaced };
+export function setSideCollapsed(settings: ISettings, collapsed: boolean): ISettings {
+  return withPanel(settings, EPanel.SIDE, { collapsed });
 }
 
 /**
