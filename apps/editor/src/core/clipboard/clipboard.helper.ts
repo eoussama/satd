@@ -16,7 +16,7 @@ import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { insertTextDraws, removeTextDraws } from "../document/document.helper.ts";
+import { insertTextDraws, removeTextDraws, takeName } from "../document/document.helper.ts";
 import { readUnlocked } from "../document/locked.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
 import { copyTraces } from "../document/trace.helper.ts";
@@ -196,16 +196,17 @@ export function readPastePlace(): TNullable<IPoint> {
 /**
  * @description
  * Add what was on the clipboard to the document, as one step, and select it. It goes over everything else, or into the group that was gone into,
- * over what is in there.
+ * over what is in there. An empty document nobody named takes the name of the text over with them.
  *
  * @param content - The TextDraws, at least one, and their groups
  * @param text - The text they were read from
  * @param place - The place their middle goes to, in canvas units, or null for where they were copied
+ * @param name - What the text calls its document, or null when it says no name, as one that was copied on the canvas
  */
-function insertPasted(content: TContent, text: string, place: TNullable<IPoint>): void {
+function insertPasted(content: TContent, text: string, place: TNullable<IPoint>, name: TNullable<string> = null): void {
   const { groups, textdraws } = content;
   const { history, change } = useDocumentStore.getState();
-  const document = history.present.state;
+  const document = takeName(history.present.state, name);
   const offset = place === null ? { x: 0, y: 0 } : centerOn(textdraws, place);
   const moved = textdraws.map(textdraw => shiftTextDraw(textdraw, offset));
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
@@ -229,14 +230,14 @@ function insertPasted(content: TContent, text: string, place: TNullable<IPoint>)
  */
 async function pasteWritten(text: string): Promise<void> {
   const { id } = useProjectStore.getState();
-  const isTaken = await openScriptText(text) || await takeSheetText(text, ({ isPartial, ...content }) => {
+  const isTaken = await openScriptText(text) || await takeSheetText(text, ({ isPartial, name, ...content }) => {
     if (useProjectStore.getState().id !== id) {
       notify("Nothing was pasted. Another project was gone to before the text was read.");
 
       return;
     }
 
-    insertPasted(content, text, null);
+    insertPasted(content, text, null, name);
 
     if (isPartial) {
       notify("Some of the text could not be read. Paste it in the Text panel to see what is wrong with it.");

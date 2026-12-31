@@ -394,6 +394,40 @@ describe("the clipboard", () => {
       expect(useDocumentStore.getState().history.present).toBe(history.present);
     });
 
+    it("should call an empty document nobody named what the text of a screen is called, in the step that brings the screen", async () => {
+      const read = (): string => useDocumentStore.getState().history.present.state.name;
+
+      useDocumentStore.getState().open(createDocument({ name: "Untitled 2" }));
+      pasteText("Here it is:\n\n```text\n@name \"Bank\";\n\ntitle { text: \"Bank\"; position: 320 100; }\n```", null);
+      await vi.waitFor(() => expect(places()).toEqual(["title 320 100"]));
+
+      expect(read()).toBe("Bank");
+      expect(useDocumentStore.getState().history.past).toHaveLength(1);
+
+      useDocumentStore.getState().undo();
+
+      expect(read()).toBe("Untitled 2");
+      expect(places()).toEqual([]);
+
+      useDocumentStore.getState().open(createDocument({ name: "Shop" }));
+      pasteText("@name \"Bank\";\ntitle { text: \"Bank\"; position: 320 100; }", null);
+      await vi.waitFor(() => expect(places()).toHaveLength(1));
+
+      expect(read()).toBe("Shop");
+    });
+
+    it("should not give a document the name of the one some TextDraws were copied from on the canvas", async () => {
+      const { name } = useDocumentStore.getState().history.present.state;
+
+      useDocumentStore.getState().change("Rename project", document => ({ ...document, name: "Bank" }));
+      await copySelection();
+      useDocumentStore.getState().open(createDocument({ name }));
+      pasteText(clipboard.text, null);
+
+      expect(places()).toHaveLength(2);
+      expect(useDocumentStore.getState().history.present.state.name).toBe(name);
+    });
+
     it("should not add those of a text to another project that is gone to before it is read, and say so", async () => {
       const before = places();
       const { id, open } = useProjectStore.getState();

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { nest, toNest } from "../../test/groups.ts";
 import { getGuides, withGuides } from "../guide/keep.helper.ts";
-import { addTextDraw, duplicateTextDraws, insertTextDraws, removeTextDraws, renameDocument } from "./document.helper.ts";
+import { addTextDraw, duplicateTextDraws, insertTextDraws, removeTextDraws, renameDocument, takeName } from "./document.helper.ts";
 
 
 
@@ -56,6 +56,40 @@ describe("a document", () => {
 
       expect(renameDocument(document, "Untitled")).toBe(document);
       expect(renameDocument(document, " Untitled ")).toBe(document);
+    });
+  });
+
+  describe("taking the name of a screen that comes into it", () => {
+    it("should be called so while it is empty and nobody named it, with the guides it has", () => {
+      const document = withGuides(documentOf(), [{ id: "one", axis: EAxis.X, position: 320 }]);
+      const named = takeName(document, " Bank ");
+
+      expect(named.name).toBe("Bank");
+      expect(getGuides(named)).toBe(getGuides(document));
+      expect(takeName({ ...document, name: "Untitled 12" }, "Bank").name).toBe("Bank");
+    });
+
+    it("should keep its name where somebody gave it one, where something is in it, and where the text has none to give", () => {
+      const empty = documentOf();
+
+      for (const name of ["Shop", "Untitled shop", "untitled"]) {
+        const given = { ...empty, name };
+
+        expect(takeName(given, "Bank")).toBe(given);
+      }
+
+      const filled = documentOf("A");
+
+      expect(takeName(filled, "Bank")).toBe(filled);
+      expect(takeName(empty, null)).toBe(empty);
+      expect(takeName(empty, "  ")).toBe(empty);
+    });
+
+    it("should not be called what another one is that nobody named either, which the number tells it from", () => {
+      const second = { ...documentOf(), name: "Untitled 2" };
+
+      expect(takeName(second, "Untitled")).toBe(second);
+      expect(takeName(second, " Untitled 3 ")).toBe(second);
     });
   });
 
