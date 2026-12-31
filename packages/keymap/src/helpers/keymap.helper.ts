@@ -11,7 +11,7 @@ import { isSameShortcut } from "./shortcut.helper.ts";
  * @description
  * Build the keymap: for each command the app has, the shortcuts the user left it with, or its defaults if they left it alone.
  * The overrides of a command the app does not have bind nothing.
- * The commands the user changed come first, so that a shortcut the user gave to one runs it where another has it by default,
+ * A shortcut the user gave a command is told from those it starts with, so that it runs that command where another has it by default,
  * as a command does that a later version of the app brought.
  *
  * @param defaults - The commands of the app, each with the shortcuts it starts with
@@ -19,11 +19,20 @@ import { isSameShortcut } from "./shortcut.helper.ts";
  * @returns The keymap
  */
 export function createKeymap(defaults: ReadonlyArray<ICommandDefault>, overrides: TOverrides = {}): TKeymap {
-  const isChanged = ({ command }: ICommandDefault): boolean => findOverride(overrides, command) !== null;
+  return defaults.flatMap(({ command, shortcuts, context = null }) => (findOverride(overrides, command) ?? shortcuts).map((shortcut): IBinding => {
+    return { command, shortcut, context, ...shortcuts.some(own => isSameShortcut(own, shortcut)) ? null : { isGiven: true } };
+  }));
+}
 
-  return [...defaults.filter(isChanged), ...defaults.filter(item => !isChanged(item))].flatMap(({ command, shortcuts, context = null }) => {
-    return (findOverride(overrides, command) ?? shortcuts).map(shortcut => ({ command, shortcut, context }));
-  });
+/**
+ * @description
+ * Put the bindings of one shortcut in the order they count in: those the user gave first, and otherwise as they are in the keymap
+ *
+ * @param bindings - The bindings
+ * @returns The bindings, the one that runs its command first
+ */
+function rank(bindings: ReadonlyArray<IBinding>): ReadonlyArray<IBinding> {
+  return bindings.toSorted((first, second) => Number(second.isGiven === true) - Number(first.isGiven === true));
 }
 
 /**
@@ -43,7 +52,7 @@ export function findShortcuts(keymap: TKeymap, command: string): ReadonlyArray<I
  * Find the command a shortcut runs where it is pressed.
  * A command of the context the key is pressed in comes before one that runs everywhere,
  * so one shortcut can run one command on the canvas and another in a text field.
- * Where two commands could still run, the first in the keymap does.
+ * Where two commands could still run, the one does that the user gave the shortcut to, and otherwise the first in the keymap.
  *
  * @param keymap - The keymap to look in
  * @param shortcut - The shortcut pressed
@@ -51,7 +60,7 @@ export function findShortcuts(keymap: TKeymap, command: string): ReadonlyArray<I
  * @returns The id of the command, or null if the shortcut runs nothing there
  */
 export function resolveCommand(keymap: TKeymap, shortcut: IShortcut, context: TNullable<string> = null): TNullable<string> {
-  const bound = keymap.filter(binding => isSameShortcut(binding.shortcut, shortcut));
+  const bound = rank(keymap.filter(binding => isSameShortcut(binding.shortcut, shortcut)));
   const binding = bound.find(candidate => candidate.context === context) ?? bound.find(candidate => candidate.context === null);
 
   return binding?.command ?? null;
@@ -59,7 +68,7 @@ export function resolveCommand(keymap: TKeymap, shortcut: IShortcut, context: TN
 
 /**
  * @description
- * Find the shortcuts that more than one command has in one context, each of which can only run the first of them.
+ * Find the shortcuts that more than one command has in one context, each of which can only run one of them, which is told first.
  * A shortcut that one command has in a context and another has without one is no conflict:
  * the command of the context is the one meant to run there.
  *
@@ -69,7 +78,7 @@ export function resolveCommand(keymap: TKeymap, shortcut: IShortcut, context: TN
 export function findConflicts(keymap: TKeymap): ReadonlyArray<IConflict> {
   return keymap.flatMap((binding, index) => {
     const shares = (other: IBinding): boolean => other.context === binding.context && isSameShortcut(other.shortcut, binding.shortcut);
-    const commands = [...new Set(keymap.filter(shares).map(other => other.command))];
+    const commands = [...new Set(rank(keymap.filter(shares)).map(other => other.command))];
 
     return keymap.findIndex(shares) === index && commands.length > 1
       ? [{ shortcut: binding.shortcut, context: binding.context, commands }]
