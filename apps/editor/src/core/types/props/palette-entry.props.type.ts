@@ -1,4 +1,4 @@
-import type { IPalette, IPaletteColor } from "@satd/model";
+import type { IPaletteColor } from "@satd/model";
 
 
 
@@ -10,9 +10,9 @@ export interface IPaletteEntryProps {
 
   /**
    * @description
-   * The palette the color is in
+   * The id of the palette the color is in. It stays the same as another color of that is dragged, and the row is not drawn anew then.
    */
-  palette: Pick<IPalette, "id">;
+  palette: string;
 
   /**
    * @description

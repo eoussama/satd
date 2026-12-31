@@ -181,7 +181,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
 
       {isOpen && colors.length > 0 && (
         <div ref={listRef} role="toolbar" aria-orientation="vertical" aria-label={`Colors of ${name}`} onKeyDown={onKeyDown} onFocus={event => setGone(event.target.dataset.color)}>
-          {colors.map(color => <PaletteEntry key={color.id} palette={palette} color={color} isOn={color.id === shown} isStop={color.id === stop} />)}
+          {colors.map(color => <PaletteEntry key={color.id} palette={id} color={color} isOn={color.id === shown} isStop={color.id === stop} />)}
         </div>
       )}
     </div>
