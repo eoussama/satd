@@ -7,6 +7,7 @@ import { bringPalettes, isSamePalette, withPalette } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { useToolStore } from "../../state/tool.state.ts";
 import { EPaletteStanding } from "../enums/palette-standing.enum.ts";
 import { findFreeGroupName } from "../group/name.helper.ts";
 import { changeAtOnce } from "../utils/at-once.ts";
@@ -237,6 +238,7 @@ export function takeSharedPalettes(ids?: ReadonlyArray<string>): boolean {
  * @description
  * Begin to change a palette little by little, as with a color of it that is dragged in a picker. What follows it on the canvas goes along with each move, and nothing of it
  * is kept, or comes to another tab, before it ends: it is one step then, made of the palette as it is by that time.
+ * The panels stay with the document as it was, as in any drag that can change thousands of TextDraws. Only what shows palettes goes along.
  * Whoever leaves the project meanwhile, as with the shortcut of another tab, ends it and has it kept, as any other drag.
  *
  * @param id - The id of the palette
@@ -282,8 +284,11 @@ export function dragPalette(id: string, label: string): TNullable<IPaletteDrag> 
       // What another window did to it meanwhile was not to be seen here.
       hearPalettes();
     }
+
+    useToolStore.getState().hold(null);
   };
 
+  useToolStore.getState().hold(useDocumentStore.getState());
   beginGesture(label);
 
   stop = useDocumentStore.subscribe(({ history }) => {
