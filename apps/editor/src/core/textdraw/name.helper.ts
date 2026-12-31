@@ -15,6 +15,50 @@ const NAME_RULE = `A name has letters, digits, _ and @, starts with a letter or 
 
 /**
  * @description
+ * What a copy of a TextDraw is named after
+ */
+interface INameStem {
+
+  /**
+   * @description
+   * The name of what is copied without the number it ends in, or what a new TextDraw is called when there is nothing else in it
+   */
+  readonly base: string;
+
+  /**
+   * @description
+   * The number that comes after the one it ends in, or 2 when it ends in none
+   */
+  readonly next: number;
+}
+
+/**
+ * @description
+ * Take the name of a TextDraw apart, for a copy of it to be named after it
+ *
+ * @param name - The name
+ * @returns What the copy is named after
+ */
+function readStem(name: string): INameStem {
+  const [, stem = "", digits] = /^(.*?)(\d{1,9})?$/.exec(name) ?? [];
+
+  return { base: stem === "" ? TEXTDRAW_NAME_STEM : stem, next: Number(digits ?? 1) + 1 };
+}
+
+/**
+ * @description
+ * Put a number behind the stem of a name, as much of which is left as there is room for
+ *
+ * @param base - The stem
+ * @param number - The number
+ * @returns The name
+ */
+function toNumberedName(base: string, number: number): string {
+  return `${base.slice(0, MAX_NAME_LENGTH - String(number).length)}${number}`;
+}
+
+/**
+ * @description
  * Find a name no TextDraw has, for one that is new.
  * A new TextDraw is called TextDraw and the first number from 1 that makes a free name.
  * A copy is named after what it copies: the same name without the number it ends in,
@@ -33,29 +77,99 @@ const NAME_RULE = `A name has letters, digits, _ and @, starts with a letter or 
  * @returns The free name
  */
 export function findFreeName(taken: ReadonlySet<string>, like?: string, skips: Map<string, number> = new Map()): string {
-  const [, stem = "", digits] = /^(.*?)(\d{1,9})?$/.exec(like ?? "") ?? [];
-  const base = stem === "" ? TEXTDRAW_NAME_STEM : stem;
+  const { base, next } = readStem(like ?? "");
   const met: Array<string> = [];
+  let number = like === undefined ? 1 : next;
 
-  /**
-   * @description
-   * Put a number behind the stem, as much of which is left as there is room for
-   *
-   * @param number - The number
-   * @returns The name
-   */
-  const toName = (number: number): string => `${base.slice(0, MAX_NAME_LENGTH - String(number).length)}${number}`;
-
-  let number = like === undefined ? 1 : Number(digits ?? 1) + 1;
-
-  while (taken.has(toName(number))) {
-    met.push(toName(number));
-    number = skips.get(toName(number)) ?? number + 1;
+  while (taken.has(toNumberedName(base, number))) {
+    met.push(toNumberedName(base, number));
+    number = skips.get(toNumberedName(base, number)) ?? number + 1;
   }
 
   met.forEach(name => skips.set(name, number));
 
-  return toName(number);
+  return toNumberedName(base, number);
+}
+
+/**
+ * @description
+ * Name the copies of some TextDraws that are copied together, once or several times over. All that is in one copy has the same number,
+ * the first that is free for all of it, so that what belongs together reads so: slot_icon7 is in the slot slot_price7 is in.
+ * Of TextDraws whose names differ by their number alone each has a number of its own, one after the other: the copies of Line1 and Line2 are Line3 and Line4.
+ * The words are told apart as they are once they were cut to make room for the number, which can make one of two long ones.
+ *
+ * @param taken - The names the TextDraws of the document have
+ * @param likes - The names of what is copied, in its order
+ * @param count - How often it is copied
+ * @returns The names of each copy, in the order of what is copied
+ */
+export function nameCopies(taken: ReadonlySet<string>, likes: ReadonlyArray<string>, count: number): ReadonlyArray<ReadonlyArray<string>> {
+  const names = new Set(taken);
+  const skips = new Map<string, number>();
+  const stems = likes.map(readStem);
+  const alone = new Map<number, ReadonlySet<INameStem>>();
+  let number = 1;
+
+  /**
+   * @description
+   * List the stems no other is the same as before a number
+   *
+   * @param digits - How many digits the number has
+   * @returns The stems
+   */
+  const listAlone = (digits: number): ReadonlySet<INameStem> => {
+    const known = alone.get(digits);
+
+    if (known !== undefined) {
+      return known;
+    }
+
+    const words = stems.map(({ base }) => base.slice(0, MAX_NAME_LENGTH - digits));
+    const uses = new Map<string, number>();
+
+    words.forEach(word => uses.set(word, (uses.get(word) ?? 0) + 1));
+
+    const found = new Set(stems.filter((_, index) => uses.get(words[index] ?? "") === 1));
+
+    alone.set(digits, found);
+
+    return found;
+  };
+
+  /**
+   * @description
+   * Find the next number that is free behind every stem that no other is the same as.
+   * One that was not free for an earlier copy is not for a later one, so the search goes on from there.
+   *
+   * @returns The stems
+   */
+  const findNumber = (): ReadonlySet<INameStem> => {
+    for (;;) {
+      const free = listAlone(String(number).length);
+      const least = [...free].reduce((most, { next }) => Math.max(most, next), number);
+
+      if (least === number && ![...free].some(({ base }) => names.has(toNumberedName(base, number)))) {
+        return free;
+      }
+
+      number = Math.max(least, number + 1);
+    }
+  };
+
+  return Array.from({ length: count }, () => {
+    const numbered = findNumber();
+    const given = stems.map(stem => numbered.has(stem) ? toNumberedName(stem.base, number) : null);
+
+    given.forEach(name => name !== null && names.add(name));
+
+    return given.map((name, index) => {
+      const next = name ?? findFreeName(names, likes[index], skips);
+
+      names.add(next);
+
+      return next;
+    });
+  });
 }
 
 /**

@@ -18,7 +18,7 @@ import { carryCopies, findRepeatOffset, noteCopies } from "./repeat.helper.ts";
  */
 function copy(offset: IVector2, isChosen: boolean = false): void {
   const { change, history, selection } = useDocumentStore.getState();
-  const duplication = duplicateTextDraws(history.present.state, selection, offset);
+  const duplication = duplicateTextDraws(history.present.state, selection, [offset]);
 
   change("Duplicate", () => duplication.document, null, duplication.copies);
   noteCopies(history.present.state.textdraws, duplication, isChosen ? null : offset);

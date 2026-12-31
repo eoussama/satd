@@ -33,7 +33,7 @@ export const duplicateCommand: ICommand = {
     const places = textdraws.map(textdraw => textdraw.position);
     const repeated = findRepeatOffset();
     const offset = repeated ?? findFreeOffset(places, textdraws.filter(textdraw => selected.has(textdraw.id)).map(textdraw => textdraw.position), 1);
-    const duplication = duplicateTextDraws(history.present.state, selection, offset, selectedGroups);
+    const duplication = duplicateTextDraws(history.present.state, selection, [offset], selectedGroups);
     const { document, copies, groups, sources } = duplication;
     const made = new Set(copies);
 
