@@ -3,7 +3,7 @@ import type { IDocument, IMemberKey, TSeverity } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 import type { JSX, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 
-import type { IDropPlace, IListSelection, IPickMode, TLayerRow } from "../../../core/types/layer.type.ts";
+import type { IDropPlace, ILayerListPlace, IListSelection, IPickMode, TLayerRow } from "../../../core/types/layer.type.ts";
 
 import { EMemberKind, listGroupsAround, moveMembers } from "@satd/model";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -212,7 +212,7 @@ function findWorst(ids: ReadonlyArray<string>, severities: ReadonlyMap<string, T
  * Only the rows in view are rendered, so a document as full as a server holds is as quick as one of ten TextDraws.
  * The list is one stop of the Tab key, and welcomes the shortcuts of the editor: Delete deletes what is selected in it.
  * The keyboard shows on the row it is on, and around the whole list while it is on none.
- * Each project that is open has the list scrolled to where it was left.
+ * Each project that is open has the list scrolled to where it was left, also once the half of the panel it is in was collapsed meanwhile.
  * To a screen reader it is a tree, which says how deep each row is and whether a group is open.
  * The field a row is renamed in lies over it and beside the tree, since an item of a tree holds no field.
  *
@@ -253,7 +253,7 @@ function LayerList(): JSX.Element {
   const dragRef = useRef<TNullable<IDrag>>(null);
   const pointerRef = useRef<TNullable<IPoint>>(null);
   const revealedRef = useRef<TNullable<string>>(null);
-  const keptRef = useRef<TNullable<number>>(null);
+  const keptRef = useRef<TNullable<ILayerListPlace>>(null);
   const pointedRef = useRef<TNullable<string>>(null);
   const searchedRef = useRef({ project, search });
   const pickedRef = useRef<TNullable<{ readonly project: string; readonly units: typeof units }>>(null);
@@ -289,19 +289,37 @@ function LayerList(): JSX.Element {
   }, [project, units]);
 
   // Where the list is scrolled to goes with the tab of the project, and is had back in the render that has the rows of that again.
-  // The row the keyboard is on is where it was left then, in view or not.
-  useLayoutEffect(() => keepWithTab<number>("layers", {
-    read: () => ref.current?.scrollTop ?? 0,
-    take: (kept) => {
-      keptRef.current = kept ?? 0;
-    },
-  }), [ref]);
+  // It is kept as well while the half of the panel the list is in is collapsed, or the panel is closed.
+  // The row the keyboard is on is where it was left then, in view or not, unless it became another meanwhile.
+  useLayoutEffect(() => {
+    const leave = (): ILayerListPlace => {
+      const place = { top: ref.current?.scrollTop ?? 0, row: revealedRef.current };
+
+      useLayersStore.getState().leave(useProjectStore.getState().id, place);
+
+      return place;
+    };
+
+    const stopKeeping = keepWithTab<ILayerListPlace>("layers", {
+      read: leave,
+      take: (kept) => {
+        keptRef.current = kept ?? { top: 0, row: null };
+      },
+    });
+
+    keptRef.current = useLayersStore.getState().places.get(useProjectStore.getState().id) ?? null;
+
+    return () => {
+      stopKeeping();
+      leave();
+    };
+  }, [ref]);
 
   useLayoutEffect(() => {
     if (keptRef.current !== null) {
-      restore(keptRef.current);
+      restore(keptRef.current.top);
+      revealedRef.current = keptRef.current.row;
       keptRef.current = null;
-      revealedRef.current = current;
     }
   });
 
