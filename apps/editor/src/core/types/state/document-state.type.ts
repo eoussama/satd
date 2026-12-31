@@ -93,6 +93,15 @@ export interface IDocumentState {
 
   /**
    * @description
+   * Take a history that was made of the one there is, for what every project follows that is open, whether its tab is on or not, as a palette of the browser.
+   * Its document has the same TextDraws as the one there is, under the same ids, and nothing is noted of what is other about them as somebody's doing.
+   *
+   * @param history - The history, which changes nothing where it is the one there is
+   */
+  take: (history: IHistory<IDocument>) => void;
+
+  /**
+   * @description
    * Begin a gesture: a change made little by little, such as a drag, that one undo is to take back.
    * Nothing is recorded until the gesture changes something. Beginning one in the middle of another changes nothing.
    *

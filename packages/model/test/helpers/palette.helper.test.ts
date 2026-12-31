@@ -75,6 +75,7 @@ describe("a palette", () => {
 
     expect(regild(1).colors.map(({ color, id }) => [id, color])).toEqual([["gold", 1], ["ink", 0x10141FFF]]);
     expect(withPaletteColor(SHOP, { id: "x", name: "x", color: 2 }).colors.map(({ id }) => id)).toEqual(["gold", "ink", "x"]);
+    expect([Number.NaN, -1, 1.5].map(color => regild(color).colors[0]?.color)).toEqual([0, 0xFFFFFFFF, 1]);
     expect(withPaletteColor(full, { id: "x", name: "x", color: 2 })).toBe(full);
     expect(withPaletteColor(full, { id: "c0", name: "x", color: 2 }).colors[0]?.name).toBe("x");
   });
