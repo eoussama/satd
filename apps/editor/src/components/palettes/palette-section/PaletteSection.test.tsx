@@ -5,10 +5,13 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PALETTE_SECTION_PART } from "../../../core/consts/part.const.ts";
+import { EAsk } from "../../../core/enums/ask.enum.ts";
+import { addEmptyPalette } from "../../../core/palette/section.helper.ts";
 import * as toast from "../../../core/toast/toast.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { usePaletteListStore } from "../../../state/palette-list.state.ts";
 import { usePaletteStore } from "../../../state/palette.state.ts";
+import { usePropertiesStore } from "../../../state/properties.state.ts";
 import { follow, GILDED, keepPalettes, makePalette, openPainted, SHOP } from "../../../test/palettes.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import PaletteSection from "./PaletteSection.tsx";
@@ -190,6 +193,31 @@ describe("the section of the palettes", () => {
 
     act(() => useDocumentStore.getState().undo());
     expect(useDocumentStore.getState().history.present.state.textdraws[0]?.named).toEqual({ color: follow("gold") });
+  });
+
+  it("should have the keys at its first palette when it is asked for from elsewhere, and at the way to make one where there is none", () => {
+    mount();
+    act(() => usePropertiesStore.getState().ask(EAsk.PALETTES));
+    expect(document.activeElement).toBe(button("Los Santos, 2 colors"));
+    expect(usePropertiesStore.getState().asked).toBeNull();
+
+    act(() => {
+      openPainted([], []);
+      usePaletteStore.setState({ palettes: [] });
+      usePropertiesStore.getState().ask(EAsk.PALETTES);
+    });
+    expect(document.activeElement).toBe(button("New palette"));
+  });
+
+  it("should leave the keys to the name of a palette that is made as it is asked for", () => {
+    act(() => {
+      usePropertiesStore.getState().ask(EAsk.PALETTES);
+      addEmptyPalette();
+    });
+    mount();
+
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Name of the palette" }));
+    expect(usePropertiesStore.getState().asked).toBeNull();
   });
 
   it("should make an empty one that is open, whose name is asked for and is of the same step", async () => {
