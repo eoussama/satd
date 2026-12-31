@@ -205,6 +205,32 @@ test.describe("the layers", () => {
     await expect(layer(page, "TextDraw1")).toBeVisible();
   });
 
+  test("stay where they are as one that shows in part is pressed, so that a double click renames that one", async ({ page }) => {
+    await setTextDraws(page, Array.from({ length: 60 }, (_, index) => ({ name: `t${index}` })));
+
+    const scroller = page.getByRole("tree", { name: "Layers" }).locator("..");
+    const { x, y, height } = (await scroller.boundingBox())!;
+    const readTop = async (): Promise<number> => scroller.evaluate(element => element.scrollTop);
+
+    // The last row in view shows 8 pixels of itself.
+    await scroller.evaluate((element, place) => element.scrollTo(0, place), 15 * ROW + 8 - height % ROW);
+
+    const top = await readTop();
+    const place = { x: x + 90, y: y + height - 4 };
+    const name = await page.getByRole("treeitem").evaluateAll((rows, down) => {
+      return rows.find(row => row.getBoundingClientRect().top < down && row.getBoundingClientRect().bottom > down)?.querySelector("[data-layer-name]")?.textContent ?? "";
+    }, place.y);
+
+    await page.mouse.move(place.x, place.y);
+    await page.mouse.down();
+    await expect.poll(() => readSelection(page)).toEqual([name]);
+    expect(await readTop()).toBe(top);
+    await page.mouse.up();
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+    await expect(page.getByRole("textbox", { name: "TextDraw name" })).toHaveValue(name);
+  });
+
   test("rename a TextDraw with a double click, and refuse the name of another and one no Pawn variable can have", async ({ page }) => {
     await addTextDraw(page, "Text");
     await addTextDraw(page, "Text");
