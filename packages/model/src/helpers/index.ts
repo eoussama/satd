@@ -6,6 +6,7 @@ export * from "./group.helper.ts";
 export * from "./name.helper.ts";
 export * from "./order.helper.ts";
 export * from "./palette.helper.ts";
+export * from "./piece.helper.ts";
 export * from "./sprite.helper.ts";
 export * from "./textdraw.helper.ts";
 export * from "./tree.helper.ts";
