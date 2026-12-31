@@ -35,6 +35,11 @@ describe("what two texts differ in", () => {
     expect(findChanges("part: 1;\ntext: 1;\n", "part: 1;\nown: 1;\ntext: 2;\n")).toEqual([{ start: 8, end: 8, text: "\nown: 1;" }, { start: 15, end: 16, text: "2" }]);
   });
 
+  it("should be only what is put into a line where that has line breaks of its own", () => {
+    expect(findChanges("a: 1; b {\n}\nc: 1;\n", "a: 1;\nx: 1; b {\n}\nc: 2;\n")).toEqual([{ start: 5, end: 5, text: "\nx: 1;" }, { start: 15, end: 16, text: "2" }]);
+    expect(findChanges("a: 1;\nx: 1; b {\n", "a: 1; b {\n")).toEqual([{ start: 5, end: 11, text: "" }]);
+  });
+
   it("should be told of as one stretch where so much differs that to tell it apart would take long", () => {
     const [before, after] = ["a", "b"].map(letter => Array.from({ length: 1200 }, (_, index) => `${letter}${index}`));
 
