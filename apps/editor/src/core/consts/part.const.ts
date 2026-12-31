@@ -221,6 +221,20 @@ export const COLORS_PART = createPart(async () => {
 
 /**
  * @description
+ * The palettes among the properties, while nothing is selected. What changes them is there first.
+ */
+export const PALETTE_SECTION_PART = createPart(async () => {
+  const [error] = await PALETTES_PART.load();
+
+  if (error !== null) {
+    throw error;
+  }
+
+  return import("../../components/palettes/palette-section/PaletteSection.tsx");
+});
+
+/**
+ * @description
  * What the command menu holds, with everything it lists, which is made ready to be searched as it arrives.
  * It finds the models by the names of the catalog, which is there first.
  */
@@ -242,6 +256,7 @@ export const MENU_PART = createPart(async () => {
 export const PARTS: ReadonlyArray<IPart<object>> = [
   CATALOG_PART,
   PALETTES_PART,
+  PALETTE_SECTION_PART,
   NAMES_PART,
   SETTINGS_PART,
   MENU_PART,
