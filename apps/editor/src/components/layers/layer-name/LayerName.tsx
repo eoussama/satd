@@ -7,7 +7,7 @@ import { useId, useRef, useState } from "react";
 import { giveName } from "../../../core/document/rename.helper.ts";
 import { giveGroupName } from "../../../core/group/change.helper.ts";
 import { checkName } from "../../../core/textdraw/name.helper.ts";
-import { isFieldEnter } from "../../../core/utils/keyboard.ts";
+import { isFieldEnter, isShortcutPress } from "../../../core/utils/keyboard.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import FieldProblem from "../../generic/field-problem/FieldProblem.tsx";
 import { Input } from "../../ui/input.tsx";
@@ -62,7 +62,7 @@ function LayerName(props: ILayerNameProps): JSX.Element {
   /**
    * @description
    * Keep the name on Enter when the TextDraw can take it, and give up on it on Escape. The keys are not those of the list around the field,
-   * but for the shortcut that Enter is part of, which the editor is to hear.
+   * but for what can be a shortcut, which the editor is to hear.
    * A key that only settles what an input method is composing is neither.
    *
    * @param event - The key press
@@ -70,7 +70,7 @@ function LayerName(props: ILayerNameProps): JSX.Element {
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     const isShortcut = event.key === "Enter" && !isFieldEnter(event);
 
-    if (!isShortcut) {
+    if (!isShortcutPress(event)) {
       event.stopPropagation();
     }
 

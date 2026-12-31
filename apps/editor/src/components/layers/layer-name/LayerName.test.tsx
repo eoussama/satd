@@ -182,6 +182,20 @@ describe("the layer name", () => {
     expect(onKeyDown).not.toHaveBeenCalled();
   });
 
+  it("should let the editor hear what can be a shortcut, as the browser would save the page otherwise", () => {
+    const heard = vi.fn((event: KeyboardEvent) => event.key);
+
+    window.addEventListener("keydown", heard);
+    render(<LayerName unit={toTextDrawUnit("a")} name="Frame" onClose={onClose} />);
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "s", metaKey: true });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "k", ctrlKey: true });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "F5" });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "s" });
+    window.removeEventListener("keydown", heard);
+
+    expect(heard.mock.results.map(({ value }) => value as string)).toEqual(["s", "k", "F5"]);
+  });
+
   it("should leave Enter to an input method that is composing what is typed", () => {
     const input = field();
 

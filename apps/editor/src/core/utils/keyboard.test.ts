@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { isFieldEnter, isKeyboardWorked, isPointerWorked, isPressable, pressesItself, revealFocused, watchKeyboard } from "./keyboard.ts";
+import { isFieldEnter, isKeyboardWorked, isPointerWorked, isPressable, isShortcutPress, pressesItself, revealFocused, watchKeyboard } from "./keyboard.ts";
 
 
 
@@ -171,5 +171,12 @@ describe("working from the keyboard", () => {
     const press = { key: "Enter", ctrlKey: false, metaKey: false };
 
     expect([press, { ...press, ctrlKey: true }, { ...press, metaKey: true }, { ...press, key: "a" }].map(isFieldEnter)).toEqual([true, false, false, false]);
+  });
+
+  it("should tell what can be a shortcut while a field is typed in from what is typed", () => {
+    const press = { key: "s", ctrlKey: false, metaKey: false };
+
+    expect([{ ...press, ctrlKey: true }, { ...press, metaKey: true }, { ...press, key: "F5" }, { ...press, key: "F12" }].map(isShortcutPress)).toEqual([true, true, true, true]);
+    expect([press, { ...press, key: "F" }, { ...press, key: "Enter" }, { ...press, key: "ArrowDown" }].map(isShortcutPress)).toEqual([false, false, false, false]);
   });
 });

@@ -23,7 +23,7 @@ import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { RECOVERED_SUFFIX } from "../consts/project.const.ts";
-import { PENDING_STORAGE_KEY, PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
+import { EMPTY_STORAGE_KEY, PENDING_STORAGE_KEY, PROJECT_STORAGE_KEY } from "../consts/storage.const.ts";
 import { HOLD_WAIT } from "../consts/window.const.ts";
 import { openCustoms } from "../custom/custom.helper.ts";
 import { renameDocument } from "../document/document.helper.ts";
@@ -346,6 +346,20 @@ function openUnread(id: string, asides: ReadonlyMap<string, IProjectRecord>, fai
 
 /**
  * @description
+ * Check if the window is to open with an empty project, which holds for this once
+ *
+ * @returns True if it is, false otherwise
+ */
+function takeEmpty(): boolean {
+  const isEmpty = readStorage(EMPTY_STORAGE_KEY, value => value === true, EStorageArea.WINDOW);
+
+  removeStorage(EMPTY_STORAGE_KEY, EStorageArea.WINDOW);
+
+  return isEmpty;
+}
+
+/**
+ * @description
  * Open the editor's session, before the editor shows: list the projects the browser keeps, give each that was open its tab again,
  * and show the one that was on. The others are read as they are gone to.
  * A window that is reloaded has its own projects back, and a new one opens with those that were open in the one that was used last.
@@ -355,6 +369,7 @@ function openUnread(id: string, asides: ReadonlyMap<string, IProjectRecord>, fai
  * The one that was on is shown as it is kept when another window has it, and is not edited here until it is taken over. Any other that another window has
  * is open there and not here, unless this window had left it to that one before.
  * When the project that was on cannot be read, it is left where it is and said so, and a new one is shown beside the others.
+ * So is one where the project that was on had stopped the editor and the user asked for that.
  * In a browser that keeps nothing the editor opens all the same, with what was put aside when there is any,
  * and says that nothing is kept.
  *
@@ -365,12 +380,13 @@ export async function restoreSession(): Promise<void> {
 
   const { list, leave } = useProjectStore.getState();
   const { arrange, shelve } = useTabsStore.getState();
-  const id = readStorage(PROJECT_STORAGE_KEY, readId, EStorageArea.WINDOW) ?? readStorage(PROJECT_STORAGE_KEY, readId);
+  const isEmpty = takeEmpty();
+  const id = isEmpty ? createId() : readStorage(PROJECT_STORAGE_KEY, readId, EStorageArea.WINDOW) ?? readStorage(PROJECT_STORAGE_KEY, readId);
   const { closed, tabs: records } = readTabs();
   // A window of an editor that had no tabs yet had one project open.
-  const known: ReadonlyArray<ITabRecord> = id === null || records.some(record => record.id === id) ? records : [...records, { id, name: DEFAULT_DOCUMENT_NAME, isAway: false, isBehind: false, isNew: true, isPinned: false }];
+  const known: ReadonlyArray<ITabRecord> = isEmpty || id === null || records.some(record => record.id === id) ? records : [...records, { id, name: DEFAULT_DOCUMENT_NAME, isAway: false, isBehind: false, isNew: true, isPinned: false }];
   const held = new Map(await Promise.all(known.map(async record => [record.id, await holdProject(record.id, { wait: HOLD_WAIT })] as const)));
-  const isOurs = id === null || held.get(id) === true;
+  const isOurs = isEmpty || id === null || held.get(id) === true;
   const asides = await takeAsides();
   const [error, projects] = await listProjects();
   const listed = new Map(projects?.map(project => [project.id, project]));
