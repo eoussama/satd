@@ -162,6 +162,15 @@ describe("a card of the tour", () => {
     act(() => useDialogStore.getState().closeMenu());
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Next"));
 
+    // What is run from the command menu takes its place, with nothing over the editor for as long as nobody sees.
+    act(() => useDialogStore.getState().openMenu());
+    act(() => {
+      useDialogStore.getState().closeMenu(false);
+      useDialogStore.getState().openPreview();
+    });
+    act(() => useDialogStore.getState().closePreview());
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Next"));
+
     act(() => document.querySelector<HTMLElement>("[data-slot=canvas]")!.focus());
     act(() => useDialogStore.getState().openPreview());
     act(() => useDialogStore.getState().closePreview());

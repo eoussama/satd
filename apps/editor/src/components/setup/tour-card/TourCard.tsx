@@ -44,13 +44,14 @@ function TourCard(): TNullable<JSX.Element> {
   const [beforeKeys = "", afterKeys = ""] = step.keys?.split(TOUR_KEYS) ?? [];
 
   // The store tells that something comes over the editor while the card is still there, with what has the focus in it.
+  // Where one thing makes room for the next, as the command menu does for what is run from it, the card did not come back in between.
   useEffect(() => useDialogStore.subscribe((state, last) => {
     if (state.tour === null) {
       // It was started over.
       isFocusedRef.current = true;
     }
-    else if (isCovered(state) && !isCovered(last)) {
-      isFocusedRef.current = cardRef.current?.contains(document.activeElement) === true;
+    else if (isCovered(state) && !isCovered(last) && cardRef.current !== null) {
+      isFocusedRef.current = cardRef.current.contains(document.activeElement);
     }
   }), []);
 
