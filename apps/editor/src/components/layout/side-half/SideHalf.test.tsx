@@ -37,6 +37,26 @@ describe("a half of the side panel", () => {
     expect(screen.queryByText("Its content")).toBeNull();
   });
 
+  it("should be opened scrolled to where it was, and at its top where only the other one was scrolled", () => {
+    render(
+      <>
+        <SideHalf half={EHalf.PROPERTIES} header={null}><p>Fields</p></SideHalf>
+        <SideHalf half={EHalf.LAYERS} header={null}><p>Rows</p></SideHalf>
+      </>,
+    );
+
+    screen.getByText("Fields").parentElement!.scrollTop = 120;
+    act(() => useSettingsStore.getState().setHalves({ collapsed: EHalf.PROPERTIES }));
+    act(() => useSettingsStore.getState().setHalves({ collapsed: null }));
+
+    expect(screen.getByText("Fields").parentElement!.scrollTop).toBe(120);
+
+    act(() => useSettingsStore.getState().setHalves({ collapsed: EHalf.LAYERS }));
+    act(() => useSettingsStore.getState().setHalves({ collapsed: null }));
+
+    expect(screen.getByText("Rows").parentElement!.scrollTop).toBe(0);
+  });
+
   it("should stay as it is while the other half is collapsed", () => {
     render(<SideHalf half={EHalf.LAYERS} header={null}><p>Its content</p></SideHalf>);
 

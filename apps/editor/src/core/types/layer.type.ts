@@ -30,6 +30,25 @@ export interface ILayerScopeRow {
 
 /**
  * @description
+ * Where the list of layers was left
+ */
+export interface ILayerListPlace {
+
+  /**
+   * @description
+   * How far down it was scrolled, in CSS pixels
+   */
+  readonly top: number;
+
+  /**
+   * @description
+   * The key of the row that was brought into view last, or null when there was none
+   */
+  readonly row: TNullable<string>;
+}
+
+/**
+ * @description
  * Where a row of the list of layers stands among the others, as in any tree
  */
 export interface ILayerPlace {
