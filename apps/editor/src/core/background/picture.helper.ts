@@ -92,6 +92,12 @@ const unkept = new WeakMap<IBackdropPicture, IPictureRecord>();
 
 /**
  * @description
+ * Those of them that were said not to be kept, which is said once however often it is tried again
+ */
+const told = new WeakSet<IBackdropPicture>();
+
+/**
+ * @description
  * What is being read for each project, by its id, with what the browser keeps it under: only what was asked for last is waited for
  */
 const coming = new Map<string, { readonly from: string }>();
@@ -134,6 +140,8 @@ export async function hasOwnPicture(id: string): Promise<boolean> {
 /**
  * @description
  * Have the browser keep the picture a new project began with as that of the project, as the project is kept for the first time. Any other has nothing to keep.
+ * Where the browser does not take it that is said, and it is tried again each time the project is kept, for as long as the project is open.
+ * One that is still on its way is copied from that of the new projects, which can be another by the time it is there.
  *
  * @param id - The id of the project
  * @returns A promise that settles once it is kept, or was said not to be
@@ -143,8 +151,15 @@ export async function settlePicture(id: string): Promise<void> {
   const record = findUnkept(id);
 
   if (picture !== null && record !== null) {
-    await keepPicture(id, record);
-    unkept.delete(picture);
+    if (await keepPicture(id, record, !told.has(picture))) {
+      unkept.delete(picture);
+    }
+    else {
+      told.add(picture);
+    }
+  }
+  else if (coming.get(id)?.from === NEW_PICTURE_ID) {
+    await copyPicture(NEW_PICTURE_ID, id);
   }
 }
 
@@ -505,14 +520,17 @@ export async function dropPicture(file: File): Promise<boolean> {
  *
  * @param id - The id of the project
  * @param record - The picture
- * @returns A promise that settles once the picture is kept, or was said not to be
+ * @param isSaid - Whether it is said, which it is unless given
+ * @returns A promise that settles with whether the browser keeps the picture
  */
-export async function keepPicture(id: string, record: IPictureRecord): Promise<void> {
+export async function keepPicture(id: string, record: IPictureRecord, isSaid: boolean = true): Promise<boolean> {
   const [failure] = await writePicture(id, record);
 
-  if (failure !== null) {
+  if (failure !== null && isSaid) {
     notify(`This browser could not keep the picture of the project. ${failure.message}`, { tone: EToastTone.ERROR });
   }
+
+  return failure === null;
 }
 
 /**

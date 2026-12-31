@@ -388,10 +388,11 @@ export async function keepProjects(): Promise<void> {
 
 /**
  * @description
- * Try again to keep the projects the browser could not keep, once it may
+ * Try again to keep the projects the browser could not keep, once it may, and the pictures of those it kept without
  */
 export function retryKeeping(): void {
   listLoaded().filter(id => findWork(id)?.project.status === ESaveStatus.FAILED).forEach(id => void keepProject(id));
+  listLoaded().filter(isProjectKept).forEach(id => void inTurn(async () => settlePicture(id)));
 }
 
 /**

@@ -17,7 +17,9 @@ import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_BACKGROUND, NEW_PICTURE_ID, PICTURE_MAX_BYTES } from "../consts/background.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
-import { hasUnkeptChanges, keepProject } from "../project/autosave.helper.ts";
+import { EStorageFailure } from "../enums/storage-failure.enum.ts";
+import { StorageError } from "../errors/storage.error.ts";
+import { hasUnkeptChanges, keepProject, retryKeeping } from "../project/autosave.helper.ts";
 import { duplicateProject } from "../project/manage.helper.ts";
 import { startProject } from "../project/session.helper.ts";
 import { setNewProjects } from "../setup/choice.helper.ts";
@@ -47,6 +49,12 @@ vi.mock("../file/file.helper.ts", async original => ({
   ...await original<typeof import("../file/file.helper.ts")>(),
   pickFile: async () => picked,
 }));
+
+vi.mock("../storage/pictures.helper.ts", async (original) => {
+  const real = await original<typeof import("../storage/pictures.helper.ts")>();
+
+  return { ...real, writePicture: vi.fn(real.writePicture) };
+});
 
 /**
  * @description
@@ -253,6 +261,25 @@ describe("the picture of the user's own for new projects", () => {
       touch();
       await keepProject("two");
       await vi.waitFor(async () => expect(await readKept("two")).toBe("server.png"));
+    });
+
+    it("should be tried again where the browser had no room for it, each time the project is kept and once there is room, and be told of once", async () => {
+      fake.full = true;
+      touch();
+      await keepProject("one");
+      fake.full = false;
+
+      // The project fits by now, and its picture does not.
+      vi.mocked(writePicture).mockResolvedValueOnce([new StorageError(EStorageFailure.FULL), null]);
+      await keepProject("one");
+
+      expect(asked.filter(toast => toast.description.startsWith("This browser could not keep the picture of the project."))).toHaveLength(1);
+      expect(await readKept("one")).toBeUndefined();
+      expect(await hasOwnPicture("one")).toBe(true);
+
+      retryKeeping();
+      await vi.waitFor(async () => expect(await readKept("one")).toBe("server.png"));
+      expect(readShown()).toBe("server.png");
     });
 
     it("should be there to go back to from another picture, and from none", async () => {
