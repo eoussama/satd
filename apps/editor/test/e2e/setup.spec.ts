@@ -394,11 +394,8 @@ test.describe("the setup", () => {
       await next.addInitScript("if (sessionStorage.length === 0) localStorage.clear()");
       await openEditor(next);
       await setTextDraws(next, [createTextDraw({ id: "a", name: "Sign" })]);
-
-      const arrival = next.waitForResponse(/\/assets\/SetupView-/).catch(() => null);
-
-      await arrival;
-      await expect.poll(async () => isAsking(next)).toBe(false);
+      // The window asks until its file is there, and then no more.
+      await expect.poll(async () => isAsking(next), { timeout: 20_000 }).toBe(false);
       await expect(next.getByRole("dialog")).toHaveCount(0);
     });
   });
