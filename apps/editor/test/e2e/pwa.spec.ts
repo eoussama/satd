@@ -12,6 +12,7 @@ import { addTextDraw } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { closeSettings, onTab, openRecent, openSettings, pickFromMenu, readTabs, recordShortcut, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { serveSite } from "./helpers/site.helper.ts";
+import { visitBefore } from "./helpers/visit.helper.ts";
 
 
 
@@ -41,12 +42,13 @@ let site: ISite;
 
 /**
  * @description
- * Open the editor at the address of the site, and wait for it to show
+ * Open the editor at the address of the site, where it was before, and wait for it to show
  *
  * @param page - The page to open it on
  * @returns A promise that settles once the editor shows
  */
 async function open(page: Page): Promise<void> {
+  await visitBefore(page);
   await page.goto(site.url);
   await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
 }
