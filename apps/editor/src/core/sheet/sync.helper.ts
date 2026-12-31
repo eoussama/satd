@@ -8,7 +8,7 @@ import type { IReadSheet, ISheetDraft, ISheetReading, ISheetSaid, ISheetTyping, 
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { isDefined, wait } from "@eoussama/core";
-import { applySheetChanges, findLineEnd, findLineStart, isSameSheetNames, parseSheet, printSheet, renameSheetColors } from "@satd/dsl";
+import { applySheetChanges, findLineEnd, findLineStart, isSameSheetNames, parseSheet, printSheet, printSheetPalette, renameSheetColors } from "@satd/dsl";
 import { ESeverity, isSamePalette } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -1212,12 +1212,18 @@ function isOfTextDraws(source: string): boolean {
  * @returns What was read, or null when it makes no TextDraw and has no palette, or is a text of another kind
  */
 export function readCopied(source: string): TNullable<IReadSheet> {
+  const isScreen = isOfTextDraws(source);
+
+  if (!isScreen && parseSheet(source).outline.palettes.length === 0) {
+    return null;
+  }
+
   const reading = readSheet(source);
   const { groups, palettes, textdraws } = toDocument(reading, "")[0];
   const isPartial = reading.faults.some(fault => fault.severity === ESeverity.ERROR);
 
   if (textdraws.length > 0) {
-    return isOfTextDraws(source) ? { name: reading.name, groups, palettes, textdraws, isPartial } : null;
+    return isScreen ? { name: reading.name, groups, palettes, textdraws, isPartial } : null;
   }
 
   // Of a palette with something wrong in it there has to be a color left. One that has none is an empty one.

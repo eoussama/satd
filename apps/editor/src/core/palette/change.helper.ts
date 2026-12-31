@@ -97,10 +97,12 @@ export function takePaletteStep(step: IPaletteStep): boolean {
   hearPalettes();
 
   const { palettes: shared } = usePaletteStore.getState();
+  // Those that are new come behind the others, in their order.
+  const places = [...shared.map(({ id }) => id), ...Array.from(palettes.keys()).filter(id => find(shared, id) === null)];
   const changes = Array.from(palettes, ([id, after]): IPaletteChange => {
-    const index = shared.findIndex(palette => palette.id === id);
+    const index = places.indexOf(id);
 
-    return { before: shared[index] ?? null, after, index: index === -1 ? shared.length : index };
+    return { before: shared[index] ?? null, after, index };
   }).filter(({ after, before }) => !isSamePalette(before, after));
   const { state } = useDocumentStore.getState().history.present;
   const called = label ?? describePaletteStep(changes);
