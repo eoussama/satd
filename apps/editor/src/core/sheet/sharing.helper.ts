@@ -1,4 +1,4 @@
-import type { IDocument, IPalette } from "@satd/model";
+import type { IDocument } from "@satd/model";
 
 import type { IPaletteChange } from "../types/palette.type.ts";
 
@@ -18,14 +18,10 @@ import { notePaletteStep } from "../palette/step.helper.ts";
  *
  * It goes by what is so of a palette anyway: one the project has as the browser has it is the browser's, and any other is the project's own.
  * One whose block is deleted is gone from the project, and never from the browser.
- */
-
-/**
- * @description
- * The palettes that were typed in and that the browser is yet to hear of, each as the browser had it as that began, by their ids.
+ *
+ * What waits is in the store of the palettes, each as the browser had it as the typing began: whoever tells how the two stand to each other is to know of it.
  * One whose block is gone waits as well: it may be on its way to another place.
  */
-const pending = new Map<string, IPalette>();
 
 /**
  * @description
@@ -35,26 +31,28 @@ const pending = new Map<string, IPalette>();
  * @param after - The document the step made
  */
 export function noteTyped(before: IDocument, after: IDocument): void {
-  const { palettes } = usePaletteStore.getState();
+  const { palettes, typed, wait } = usePaletteStore.getState();
+  const waiting = new Map(typed);
 
   const changes = before.palettes.flatMap((palette): Array<IPaletteChange> => {
     const now = after.palettes.find(({ id }) => id === palette.id);
     const index = palettes.findIndex(({ id }) => id === palette.id);
     const shared = palettes[index];
     // Where the two are the same it begins here, whatever waited: an undo or a redo in between took the browser along.
-    const base = shared !== undefined && isSamePalette(shared, palette) ? shared : pending.get(palette.id);
+    const base = shared !== undefined && isSamePalette(shared, palette) ? shared : waiting.get(palette.id);
 
     if (now === undefined || base === undefined || isSamePalette(palette, now)) {
       return [];
     }
 
-    pending.set(palette.id, base);
+    waiting.set(palette.id, base);
 
     return [{ before: palette, after: now, index }];
   });
 
   if (changes.length > 0) {
     notePaletteStep(after, changes);
+    wait(waiting);
   }
 }
 
@@ -66,7 +64,9 @@ export function noteTyped(before: IDocument, after: IDocument): void {
  * @param within - The ids of the palettes the caret is still in, none unless given
  */
 export function shareTyped(document: IDocument, within: ReadonlyArray<string> = []): void {
-  const changes = Array.from(pending).flatMap(([id, before]): Array<IPaletteChange> => {
+  const { typed, wait } = usePaletteStore.getState();
+
+  const changes = Array.from(typed).flatMap(([id, before]): Array<IPaletteChange> => {
     const after = document.palettes.find(palette => palette.id === id);
 
     // One whose block is gone stays in the browser as it was.
@@ -85,8 +85,8 @@ export function shareTyped(document: IDocument, within: ReadonlyArray<string> = 
     return;
   }
 
-  changes.forEach(({ before }) => pending.delete(before?.id ?? ""));
   part.shareChanges(changes.filter(({ after, before }) => !isSamePalette(before, after)));
+  wait(new Map([...typed].filter(([id]) => changes.every(({ before }) => before?.id !== id))));
 }
 
 /**
@@ -94,5 +94,5 @@ export function shareTyped(document: IDocument, within: ReadonlyArray<string> = 
  * Forget what the browser was to hear of, as another project is gone to
  */
 export function forgetTyped(): void {
-  pending.clear();
+  usePaletteStore.getState().wait(new Map());
 }

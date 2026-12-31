@@ -47,8 +47,9 @@ function PaletteNotice(): TNullable<JSX.Element> {
   const isAway = useProjectStore(state => state.away !== null);
   const palettes = useSettledDocument(state => state.history.present.state.palettes);
   const shared = usePaletteStore(state => state.palettes);
+  const typed = usePaletteStore(state => state.typed);
   const [dismissed, setDismissed] = useState<ReadonlyArray<IDismissed>>([]);
-  const others = listPalettes({ palettes }, shared)
+  const others = listPalettes({ palettes }, shared, typed)
     .filter(({ standing }) => standing === EPaletteStanding.OTHER)
     .map(({ palette: { id, name } }) => ({ id, name, palette: JSON.stringify(shared.find(palette => palette.id === id)) }))
     .filter(({ palette }) => !dismissed.some(known => known.project === project && known.palette === palette));

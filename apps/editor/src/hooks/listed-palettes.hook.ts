@@ -21,16 +21,17 @@ export function useListedPalettes(): ReadonlyArray<IListedPalette> {
   const own = useDocumentStore(state => state.history.present.state.palettes);
   const settled = useSettledDocument(state => state.history.present.state.palettes);
   const shared = usePaletteStore(state => state.palettes);
+  const typed = usePaletteStore(state => state.typed);
 
   return useMemo(() => {
-    const listed = listPalettes({ palettes: own }, shared);
+    const listed = listPalettes({ palettes: own }, shared, typed);
 
     if (own === settled) {
       return listed;
     }
 
-    const known = new Map(listPalettes({ palettes: settled }, shared).map(({ palette, standing }) => [palette.id, standing]));
+    const known = new Map(listPalettes({ palettes: settled }, shared, typed).map(({ palette, standing }) => [palette.id, standing]));
 
     return listed.map(entry => ({ ...entry, standing: known.get(entry.palette.id) ?? entry.standing }));
-  }, [own, settled, shared]);
+  }, [own, settled, shared, typed]);
 }

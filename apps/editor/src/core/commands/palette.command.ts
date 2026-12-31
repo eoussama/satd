@@ -46,7 +46,11 @@ export const PALETTE_COMMANDS: ReadonlyArray<ICommand> = [
     shortcuts: [],
     whileTyping: false,
     repeats: false,
-    isAvailable: () => listPalettes(useDocumentStore.getState().history.present.state, usePaletteStore.getState().palettes).some(({ standing }) => standing === EPaletteStanding.OTHER),
+    isAvailable: () => {
+      const { palettes, typed } = usePaletteStore.getState();
+
+      return listPalettes(useDocumentStore.getState().history.present.state, palettes, typed).some(({ standing }) => standing === EPaletteStanding.OTHER);
+    },
     run: () => takePalettes(),
   },
 ];

@@ -10,9 +10,11 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { follow, GILDED, keepPalettes, makePalette, regild, SHOP } from "../../test/palettes.ts";
 import { PALETTES_PART } from "../consts/part.const.ts";
-import { SHEET_PAUSE } from "../consts/sheet.const.ts";
+import { SHEET_PAUSE, SHEET_SETTLE } from "../consts/sheet.const.ts";
+import { EPaletteStanding } from "../enums/palette-standing.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { changePalette } from "../palette/change.helper.ts";
+import { listPalettes } from "../palette/list.helper.ts";
 import { watchPalettes } from "../palette/watch.helper.ts";
 import { findChange } from "./diff.helper.ts";
 import { leaveSheet, pickFromSheet, settleSheet, shareLeft, typeSheet, watchSheet } from "./sync.helper.ts";
@@ -484,6 +486,45 @@ describe("the palettes of the text", () => {
       goTo("// Mine");
 
       expect(shared()).toEqual([{ id: "shop", name: "Bank", colors: [{ id: "gold", name: "amber", color: 0x112233FF }, SHOP.colors[1]] }]);
+    });
+
+    it("should be as the project has it for whoever tells the two apart, for as long as something is typed that it is yet to hear of", () => {
+      const standing = (): string | undefined => {
+        const { palettes, typed } = usePaletteStore.getState();
+
+        return listPalettes(present(), palettes, typed)[0]?.standing;
+      };
+
+      type("#F2C14EFF", "#112233");
+      expect(shared()).toEqual([SHOP]);
+      expect(standing()).toBe(EPaletteStanding.SHARED);
+      goTo("// Mine");
+      expect(standing()).toBe(EPaletteStanding.SHARED);
+
+      // Another window gives it a color of its own while something is typed here.
+      type("#112233", "#445566");
+      expect(standing()).toBe(EPaletteStanding.SHARED);
+      usePaletteStore.getState().put("shop", regild(5));
+      expect(standing()).toBe(EPaletteStanding.OTHER);
+      goTo("// Mine");
+      expect(shared()).toEqual([regild(5)]);
+      expect(standing()).toBe(EPaletteStanding.OTHER);
+
+      // What the project has otherwise anyway is so as something is typed in it, too.
+      type("#445566", "#778899");
+      expect(standing()).toBe(EPaletteStanding.OTHER);
+    });
+
+    it("should hear of what is taken only once the caret has left the block, as in a long text", () => {
+      typeSheet(shown().replace("#F2C14EFF", "#112233").replace("\nb {", "\nb"), { start: shown().indexOf("#F2C14EFF"), end: shown().length, text: shown().slice(shown().indexOf("#F2C14EFF")).replace("#F2C14EFF", "#112233").replace("\nb {", "\nb") }, { key: null, joins: false, from: 0, to: 0 });
+
+      // Something is missing in it, and nothing of it is taken before the typing has rested.
+      expect(present().palettes).toEqual([SHOP]);
+      pickFromSheet(0, 0);
+      vi.advanceTimersByTime(SHEET_SETTLE);
+
+      expect(present().palettes).toEqual([regild(0x112233FF)]);
+      expect(shared()).toEqual([regild(0x112233FF)]);
     });
 
     it("should not hear of what is typed in a palette the project has otherwise, nor lose what another tab did meanwhile", () => {
