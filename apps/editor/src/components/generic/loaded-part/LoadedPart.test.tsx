@@ -172,6 +172,27 @@ describe("a part of the editor in its place", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Copy" }));
   });
 
+  it("should hand the focus on as it arrives in what opened beside a field without it, which closes with one press of Escape too", async () => {
+    let arrive: (part: { default: typeof Part }) => void = () => {};
+
+    render(
+      <Popover>
+        <PopoverTrigger>Pick</PopoverTrigger>
+        <PopoverContent initialFocus={findFirstFocus}>
+          <LoadedPart part={createPart(async () => new Promise<{ default: typeof Part }>(resolve => void (arrive = resolve)))} what="The part" props={{ name: "Copy" }} />
+        </PopoverContent>
+      </Popover>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Pick" }));
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByText("Loading")));
+    await act(async () => arrive({ default: Part }));
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Copy" }));
+
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("should leave the focus alone anywhere else", async () => {
     render(<LoadedPart part={createPart(async () => ({ default: Part }))} what="The part" props={{ name: "Copy" }} />);
     await act(async () => {});
