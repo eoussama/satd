@@ -109,7 +109,8 @@ export async function duplicateProject(): Promise<void> {
 
 /**
  * @description
- * Bring a project back as one of its own, under its name followed by "(recovered)", since what it was is another project by now
+ * Bring a project back as one of its own, under its name followed by "(recovered)", since what it was is another project by now.
+ * A prefab comes back as a prefab, which is found elsewhere.
  *
  * @param record - The record of the project
  * @param project - The project in it
@@ -117,7 +118,9 @@ export async function duplicateProject(): Promise<void> {
  * @returns A promise that settles once the project is among those of the browser, and that is said, or was said not to be
  */
 async function bringBeside(record: IProjectRecord, project: IProject, picture: TNullable<IPictureRecord>): Promise<void> {
-  const id = createId();
+  const [id, itself, place] = project.editor.prefab === undefined
+    ? [createId(), "a project of its own", "under Open recent in the File menu"]
+    : [createPrefabId(), "a prefab of its own", "among your prefabs"];
   const name = `${project.document.name}${RECOVERED_SUFFIX}`;
   const [error, summary] = await writeProject(id, { ...project, document: renameDocument(project.document, name) }, Date.now());
 
@@ -129,7 +132,7 @@ async function bringBeside(record: IProjectRecord, project: IProject, picture: T
 
   useProjectStore.getState().keep(summary, null);
   await (picture === null ? copyPicture(record.id, id) : keepPicture(id, picture));
-  notify(`${record.name} was opened again or changed meanwhile, and stays as it is now. What you brought back is a project of its own, ${name}. It is under Open recent in the File menu.`, { tone: EToastTone.ERROR });
+  notify(`${record.name} was opened again or changed meanwhile, and stays as it is now. What you brought back is ${itself}, ${name}. It is ${place}.`, { tone: EToastTone.ERROR });
 }
 
 /**

@@ -14,6 +14,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { createCustom } from "../../test/custom.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
+import { makePrefab } from "../../test/prefabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
@@ -26,6 +27,7 @@ import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { toPrefabProject } from "../prefab/library.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
@@ -36,7 +38,7 @@ import { releaseProject } from "../window/hold.helper.ts";
 import { hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { duplicateProject, removeProject, switchProject } from "./manage.helper.ts";
 import { createProject } from "./project.helper.ts";
-import { restoreSession, startProject } from "./session.helper.ts";
+import { restoreSession, showProject, startProject } from "./session.helper.ts";
 import { keepTie, toFileTie } from "./tie.helper.ts";
 
 
@@ -418,6 +420,21 @@ describe("what is done with the projects", () => {
       expect(recovered?.count).toBe(2);
       expect((await readPicture(recovered?.id ?? ""))[1]).toEqual(PICTURE);
       expect(shown()).toBe("Menu");
+    });
+
+    it("should say of a prefab that is brought back beside one that came from its file meanwhile where prefabs are, which no list of projects has", async () => {
+      const button = toPrefabProject(makePrefab());
+
+      await seedBoth();
+      showProject("three", button);
+      await keepProject();
+      await removeProject();
+      await writeProject("three", button, Date.now());
+
+      toasts[0]?.actionProps?.onClick();
+      await vi.waitFor(() => expect(toasts[1]?.description).toBe("Button was opened again or changed meanwhile, and stays as it is now. What you brought back is a prefab of its own, Button (recovered). It is among your prefabs."));
+
+      expect(useProjectStore.getState().projects.find(project => project.name === "Button (recovered)")?.isPrefab).toBe(true);
     });
 
     it("should bring the project back beside one another window has by now", async () => {
