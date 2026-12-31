@@ -446,6 +446,7 @@ What the rules and the groups in it say:
 - A part is a part of the nearest copy around it. Outside every copy a `part` says nothing, and so does one that a rule or a group above it in the same copy has.
 - A group that says it is a copy and has no part in it is a plain group of the document.
 - When a rule is changed on the canvas, what was changed is added to its `own` in the same step.
+- A version only says which of two is the later one. The same prefab can be in another version in another browser, or after it was changed and changed back, so the editor says that a prefab was changed since only where the copy would change with it.
 
 ## Ids
 

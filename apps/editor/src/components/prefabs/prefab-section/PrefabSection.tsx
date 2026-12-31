@@ -2,11 +2,11 @@ import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
 import { listGroupTextDraws } from "@satd/model";
-import { isAhead, isBehind, readParts } from "@satd/prefab";
+import { readParts } from "@satd/prefab";
 import { useId, useRef } from "react";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
-import { explainKept, putBackOn } from "../../../core/prefab/copies.helper.ts";
+import { explainKept, isEarly, isLate, putBackOn } from "../../../core/prefab/copies.helper.ts";
 import { describeChanges } from "../../../core/prefab/describe.helper.ts";
 import { useMeantCopies } from "../../../hooks/meant-copies.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
@@ -37,8 +37,8 @@ function PrefabSection(): TNullable<JSX.Element> {
 
   const names = [...new Set(copies.map(({ prefab }) => prefab.document.name))];
   const isWhole = copies.every(({ parts }) => parts === null);
-  const isLate = copies.some(({ copy, prefab }) => isBehind(copy, prefab));
-  const isEarly = copies.some(({ copy, prefab }) => isAhead(copy, prefab));
+  const hasLate = copies.some(isLate);
+  const hasEarly = copies.some(isEarly);
   const changes = others.length === 0 ? describeChanges(document, first) : [];
   const isGrown = listGroupTextDraws(document, [first.id]).length > (readParts(document).get(first.id)?.textdraws.size ?? 0);
   const count = copies.length === 1 ? "" : `${copies.length} copies of `;
@@ -50,14 +50,14 @@ function PrefabSection(): TNullable<JSX.Element> {
         <span className="truncate" title={names.join(", ")}>{`${count}${isWhole ? count === "" ? "Copy of " : "" : count === "" ? "In a copy of " : ""}${names.length === 1 ? names.join("") : `${names.length} prefabs`}`}</span>
       </h3>
 
-      {isLate && (
+      {hasLate && (
         <div className="flex items-center gap-2 text-xs">
           <p className="min-w-0 flex-1 text-pretty text-muted-foreground">The prefab was changed since.</p>
           <div className="flex shrink-0"><CommandTextButton command={ECommand.UPDATE_COPY} hint="Have it follow the prefab as that is now, but for what was changed on it" /></div>
         </div>
       )}
 
-      {isEarly && <p className="text-xs text-pretty text-muted-foreground">{copies.length === 1 ? "The prefab in this browser is older than this copy." : "The prefab in this browser is older than some of them."}</p>}
+      {hasEarly && <p className="text-xs text-pretty text-muted-foreground">{copies.length === 1 ? "The prefab in this browser is older than this copy." : "The prefab in this browser is older than some of them."}</p>}
 
       <div className="flex gap-1.5">
         <CommandTextButton command={ECommand.EDIT_PREFAB} hint="Open the prefab on a tab of its own. Its copies follow what you change." />
@@ -87,7 +87,7 @@ function PrefabSection(): TNullable<JSX.Element> {
               <div className="flex"><CommandTextButton command={ECommand.PUT_BACK} hint="Have all of it be as the prefab has it again" /></div>
             </>
           )
-        : <p className="text-xs text-muted-foreground">{!isWhole || isLate || isEarly ? "Nothing was changed on it." : isGrown ? "It is as the original, with something put into it." : "It is as the original, in its own place."}</p>}
+        : <p className="text-xs text-muted-foreground">{!isWhole || hasLate || hasEarly ? "Nothing was changed on it." : isGrown ? "It is as the original, with something put into it." : "It is as the original, in its own place."}</p>}
     </section>
   );
 }

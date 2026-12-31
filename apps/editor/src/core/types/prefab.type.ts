@@ -51,6 +51,12 @@ export interface IMeantCopy {
 
   /**
    * @description
+   * Whether the prefab has something it has not, or the other way around, beside what is its own. Which version it is of does not tell.
+   */
+  readonly isUnlike: boolean;
+
+  /**
+   * @description
    * The parts of the prefab that are meant, by the ids they have there, or null when all of the copy is
    */
   readonly parts: TNullable<ReadonlySet<string>>;
