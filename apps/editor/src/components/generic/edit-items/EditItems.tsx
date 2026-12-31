@@ -178,7 +178,7 @@ function EditItems(props: IEditItemsProps): JSX.Element {
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <ArrangeIcon command={ECommand.FLIP_HORIZONTALLY} />
-          Flip
+          Mirror
         </DropdownMenuSubTrigger>
 
         <DropdownMenuSubContent>
