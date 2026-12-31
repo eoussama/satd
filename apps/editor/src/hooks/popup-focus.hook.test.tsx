@@ -146,6 +146,20 @@ describe("the focus of what opens over the editor", () => {
     expect(focused()).toBe("Layers");
   });
 
+  it("should be on the canvas once it closes where what had it before is gone", async () => {
+    const { rerender } = render(<Page open={false} />);
+    const menu = document.body.appendChild(document.createElement("button"));
+
+    screen.getByRole("application").dataset.slot = "canvas";
+    menu.focus();
+    rerender(<Page open />);
+    await act(async () => {});
+    menu.remove();
+    rerender(<Page open={false} />);
+    await act(async () => {});
+    expect(focused()).toBe("Canvas");
+  });
+
   it("should not be taken from what was opened while it faded, though it is told what gives it back", async () => {
     vi.unstubAllGlobals();
 

@@ -6,6 +6,7 @@ import type { TPopupFocus, TPopupWay } from "../core/types/focus.type.ts";
 import { useLayoutEffect, useRef } from "react";
 import { findAskedFocus, isFocusFree, watchClosing } from "../core/dialog/focus.helper.ts";
 import { isReachable, listStops } from "../core/focus/stops.helper.ts";
+import { findCanvas } from "../core/utils/focus.ts";
 
 
 
@@ -68,7 +69,8 @@ export function usePopupFocus(first: TPopupFocus | undefined, last: TPopupFocus 
   const giveBack = (popup: Element, before: TNullable<HTMLElement>): void => {
     // It is asked for in any case, since what tells it can go by how it was closed and is to know that this is over.
     const asked = findAskedFocus(lastRef.current, "");
-    const target = asked === true ? before : asked;
+    // What had it can be gone, as the command menu a dialog was opened from is: the canvas has the keys then.
+    const target = asked === true ? before !== null && !isReachable(before) ? findCanvas() : before : asked;
 
     if (target === false || !isFocusFree(popup)) {
       return;
