@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { TPieceKind } from "@satd/model";
 import type { THandle } from "@satd/snap";
 import type { IPoint, IRect } from "@satd/viewport";
 
@@ -254,6 +255,12 @@ export interface IPicked {
    * The id of a prefab
    */
   readonly prefab: TNullable<string>;
+
+  /**
+   * @description
+   * What it is that comes ready-made, which is put there in place of a prefab for as long as no other one is picked
+   */
+  readonly piece: TNullable<TPieceKind>;
 }
 
 /**
@@ -264,7 +271,7 @@ export interface ICarried {
 
   /**
    * @description
-   * What it becomes there: a TextDraw of a kind, or a copy of a prefab
+   * What it becomes there: a TextDraw of a kind, something ready-made, or a copy of a prefab
    */
   readonly kind: TToolKind;
 
