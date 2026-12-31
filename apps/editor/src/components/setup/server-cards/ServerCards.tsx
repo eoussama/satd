@@ -4,8 +4,8 @@ import type { JSX } from "react";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { EPawnTarget } from "@satd/pawn";
-import { TARGET_CHOICES } from "../../../core/consts/pawn-options.const.ts";
 import { SETUP_TILE } from "../../../core/consts/setup.const.ts";
+import { TARGET_CHOICES } from "../../../core/consts/target.const.ts";
 import { setNewProjects } from "../../../core/setup/choice.helper.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 
