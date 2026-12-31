@@ -72,6 +72,16 @@ export const DISTANCES_PART = createPart(async () => {
 
 /**
  * @description
+ * What the color picker reads the screen with, and the magnifier that shows it
+ */
+export const SAMPLE_PART = createPart(async () => {
+  const [component, lens] = await Promise.all([import("../../components/tools/color-lens/ColorLens.tsx"), import("../sample/lens.helper.ts")]);
+
+  return { ...component, ...lens };
+});
+
+/**
+ * @description
  * What the preview shows, which has the game's screen as a player sees it
  */
 export const PLAY_PART = createPart(async () => import("../../components/play/play-view/PlayView.tsx"));
@@ -190,6 +200,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   GUIDE_PART,
   GAME_VIEW_PART,
   DISTANCES_PART,
+  SAMPLE_PART,
   MODELS_PART,
   SPRITES_PART,
   PREFABS_PART,
