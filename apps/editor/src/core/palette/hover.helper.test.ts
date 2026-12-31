@@ -3,6 +3,7 @@ import { createDocument, withNamedColor } from "@satd/model";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { follow, GILDED, keepPalettes, makePalette, openPainted, regild, SHOP } from "../../test/palettes.ts";
 import { PALETTES_PART } from "../consts/part.const.ts";
@@ -14,7 +15,7 @@ import { snapshotProject } from "../project/snapshot.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 import { changePalette } from "./change.helper.ts";
 import { followPalettes } from "./follow.helper.ts";
-import { changeHover, endHover, followHover, settleHover, settleKeptHover, showHover, toHoverFollowing } from "./hover.helper.ts";
+import { changeHover, endHover, followHover, settleHover, settleKeptHover, settleOpenHover, showHover, toHoverFollowing } from "./hover.helper.ts";
 import { describeUse } from "./use.helper.ts";
 import { watchPalettes } from "./watch.helper.ts";
 
@@ -106,6 +107,38 @@ describe("the hover color and the palettes", () => {
     followHover(follow("ink"));
     changePalette("shop", () => null);
     expect(read()).toEqual([0x10141FFF, null, []]);
+  });
+
+  it("should follow again what an undo brings back, unless it is another color by then", () => {
+    followHover(follow("gold", 0x80));
+    changePalette("shop", () => null);
+    expect(read()).toEqual([0xF2C14E80, null, []]);
+
+    useDocumentStore.getState().undo();
+    expect(read()).toEqual([0xF2C14E80, follow("gold", 0x80), ["Los Santos"]]);
+
+    useDocumentStore.getState().redo();
+    expect(read()[1]).toBeNull();
+    changeHover(LIME);
+    changeHover(0xF2C14E80);
+    useDocumentStore.getState().undo();
+    expect(read()).toEqual([0xF2C14E80, null, ["Los Santos"]]);
+  });
+
+  it("should follow again in a project that was not on as its color went and came back, and in no other that has the same number", () => {
+    const [other, { id }] = ["other", useProjectStore.getState()];
+
+    followHover(follow("gold"));
+    expect(settleOpenHover(other, { hoverColor: GOLD, hoverNamed: follow("gold") }, [])).toEqual({ hoverColor: GOLD, hoverNamed: null });
+
+    followHover(null);
+    paint(LIME);
+    paint(GOLD);
+    expect(read()).toEqual([GOLD, null, []]);
+
+    useProjectStore.setState({ id: other });
+    expect(read()).toEqual([GOLD, follow("gold"), ["Los Santos"]]);
+    useProjectStore.setState({ id });
   });
 
   it("should count as a use of its palette, which stays as the last TextDraw lets go of it", () => {
