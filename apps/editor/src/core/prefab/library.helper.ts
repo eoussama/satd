@@ -30,9 +30,9 @@ import { readPrefabs } from "./own.helper.ts";
  * @returns The prefab, or null when the project is none
  */
 export function toPrefab(id: string, project: IProject): TNullable<IKnownPrefab> {
-  const { document, editor: { background, customs, hidden, hoverColor, locked, prefab, screen } } = project;
+  const { document, editor: { background, customs, hidden, hoverColor, hoverNamed = null, locked, prefab, screen } } = project;
 
-  return prefab === undefined ? null : { id, document, customs, screen, background, hoverColor, hidden, locked, ...prefab };
+  return prefab === undefined ? null : { id, document, customs, screen, background, hoverColor, hoverNamed, hidden, locked, ...prefab };
 }
 
 /**
@@ -43,9 +43,9 @@ export function toPrefab(id: string, project: IProject): TNullable<IKnownPrefab>
  * @returns The project, which says no camera, no text and nothing of how it is exported
  */
 export function toPrefabProject(prefab: IKnownPrefab): IProject {
-  const { background, customs, document, hidden, hoverColor, locked, origin, screen, shaped, version } = prefab;
+  const { background, customs, document, hidden, hoverColor, hoverNamed, locked, origin, screen, shaped, version } = prefab;
 
-  return createProject(document, { hidden, locked, screen, background, hoverColor, customs, prefab: { version, shaped, origin } });
+  return createProject(document, { hidden, locked, screen, background, hoverColor, hoverNamed, customs, prefab: { version, shaped, origin } });
 }
 
 /**

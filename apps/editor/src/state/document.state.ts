@@ -17,6 +17,7 @@ import { dropSpentPalettes, settlePalettes } from "../core/palette/settle.helper
 import { carryPaletteStep } from "../core/palette/step.helper.ts";
 import { settleCopies } from "../core/prefab/own.helper.ts";
 import { withMembers } from "../core/utils/set.ts";
+import { useViewStore } from "./view.state.ts";
 
 
 
@@ -42,7 +43,7 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
   const make = (before: IDocument, updater: TDocumentUpdater): IDocument => {
     const made = updater(before);
 
-    return dropSpentPalettes(before, settleCopies(before, settlePalettes(before, keepNumbers(before, made))), made);
+    return dropSpentPalettes(before, settleCopies(before, settlePalettes(before, keepNumbers(before, made))), made, useViewStore.getState().hoverNamed);
   };
 
   /**
