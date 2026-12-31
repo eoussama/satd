@@ -1,5 +1,7 @@
 import type { IMenuItem, TMenuControl } from "../types/menu.type.ts";
 
+import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
 import { usePlayStore } from "../../state/play.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -73,7 +75,7 @@ export const PLAY_CONTROLS: ReadonlyArray<TMenuControl> = [
  * @returns The item, which says the line
  */
 export function toSelectItem(): IMenuItem {
-  const line = writeSelectCall(useViewStore.getState().hoverColor);
+  const line = writeSelectCall(useViewStore.getState(), useDocumentStore.getState().history.present.state, useExportStore.getState().settings);
 
   return {
     id: "view:copy-select",

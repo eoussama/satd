@@ -1074,4 +1074,30 @@ test.describe("the hover color of a project", () => {
     expect(await readHover(page)).toBe("00ff00ff");
     expect(await page.evaluate("window.__SATD__.document.getState().history.present.state.palettes.length")).toBe(0);
   });
+
+  test("goes by its name in the line the preview copies where the code has it by that, and by its value everywhere else", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openEditor(page);
+    await setTextDraws(page, [{ name: "COLOR_GOLD", text: "Buy", selectable: true, textSize: { x: 200, y: 60 } }]);
+    await followGold(page);
+    await command(page, "hover color ink", /^Hover color: ink/);
+    await command(page, "palette colors names", /^Palette colors: Names/);
+    await page.keyboard.press("ControlOrMeta+Enter");
+
+    const preview = page.getByRole("dialog", { name: "Preview" });
+
+    // Nothing in the code follows ink, so the code has no line for it.
+    await expect(preview.getByText("SelectTextDraw(playerid, 0x10141FFF);")).toBeVisible();
+    await preview.getByRole("textbox", { name: "Hover color" }).fill("$gold 128");
+    await page.keyboard.press("Enter");
+    await expect(preview.getByRole("textbox", { name: "Hover color" })).toHaveValue("gold 50%");
+    await expect(preview.getByText("SelectTextDraw(playerid, (COLOR_GOLD_2 & 0xFFFFFF00) | 0x80);")).toBeVisible();
+    await preview.getByRole("button", { name: "Copy the line that starts the selection" }).click();
+    await expect.poll(async () => page.evaluate("navigator.clipboard.readText()")).toBe("SelectTextDraw(playerid, (COLOR_GOLD_2 & 0xFFFFFF00) | 0x80);");
+    await page.keyboard.press("Escape");
+
+    // It is the very name the code has.
+    await openPawn(page);
+    await expect.poll(async () => readPawn(page)).toContain("#define COLOR_GOLD_2 0xF2C14EFF");
+  });
 });

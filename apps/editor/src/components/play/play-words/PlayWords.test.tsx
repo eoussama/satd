@@ -4,9 +4,12 @@ import { createTextDraw } from "@satd/model";
 import { act, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { EPaletteColors } from "../../../core/enums/palette-colors.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useExportStore } from "../../../state/export.state.ts";
 import { usePlayStore } from "../../../state/play.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
+import { follow, GILDED, openPainted, SHOP } from "../../../test/palettes.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import PlayWords from "./PlayWords.tsx";
 
@@ -44,6 +47,20 @@ describe("the words of the preview", () => {
     act(() => useViewStore.getState().setHoverColor(0xFF000080));
 
     expect(said()).toContain("SelectTextDraw(playerid, 0xFF000080);");
+  });
+
+  it("should say the hover color by the name the code has for it, and go along as that is another", () => {
+    act(() => {
+      usePlayStore.getState().takeZones([ZONE]);
+      openPainted([{ id: "Buy", ...GILDED }]);
+      useViewStore.getState().setHoverColor(0xF2C14EFF, follow("gold"));
+    });
+
+    expect(said()).toContain("SelectTextDraw(playerid, 0xF2C14EFF);");
+    act(() => useExportStore.getState().setPawn({ paletteColors: EPaletteColors.NAMES }));
+    expect(said()).toContain("SelectTextDraw(playerid, COLOR_GOLD);");
+    act(() => useDocumentStore.getState().change("Rename gold", document => ({ ...document, palettes: [{ ...SHOP, colors: SHOP.colors.map(color => color.id === "gold" ? { ...color, name: "amber" } : color) }] })));
+    expect(said()).toContain("SelectTextDraw(playerid, COLOR_AMBER);");
   });
 
   it("should have the callback of the last click beside it, and come in anew for each", () => {

@@ -16,7 +16,7 @@ import { COLOR_ARGUMENTS, findKeptArguments, isPainted } from "./options.helper.
  * @param color - The id of the color
  * @returns The key, which no other color has
  */
-function toDefineKey(palette: string, color: string): string {
+export function toDefineKey(palette: string, color: string): string {
   return JSON.stringify([palette, color]);
 }
 

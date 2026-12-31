@@ -2,7 +2,9 @@ import type { JSX } from "react";
 
 import { CLICK_FIELD } from "../../../core/consts/fields.const.ts";
 import { writeSelectCall } from "../../../core/play/select.helper.ts";
+import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { useExportStore } from "../../../state/export.state.ts";
 import { usePlayStore } from "../../../state/play.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import CodeLine from "../code-line/CodeLine.tsx";
@@ -20,11 +22,14 @@ import CodeLine from "../code-line/CodeLine.tsx";
  */
 function PlayWords(): JSX.Element {
   const hoverColor = useViewStore(state => state.hoverColor);
+  const hoverNamed = useViewStore(state => state.hoverNamed);
+  const document = useSettledDocument(({ history }) => history.present.state);
+  const settings = useExportStore(state => state.settings);
   const zones = usePlayStore(state => state.zones);
   const isSelecting = usePlayStore(state => state.isSelecting);
   const click = usePlayStore(state => state.click);
   const isHidden = useDocumentStore(({ hidden, history }) => hidden.size > 0 && history.present.state.textdraws.some(({ id, selectable }) => selectable && hidden.has(id)));
-  const start = <CodeLine code={writeSelectCall(hoverColor)} label="Copy the line that starts the selection" said="Copied the line that starts the selection" />;
+  const start = <CodeLine code={writeSelectCall({ hoverColor, hoverNamed }, document, settings)} label="Copy the line that starts the selection" said="Copied the line that starts the selection" />;
 
   /**
    * @description
