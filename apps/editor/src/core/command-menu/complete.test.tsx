@@ -116,7 +116,10 @@ describe("everything the editor does and sets, in the command menu", () => {
     const { version: _version, shortcuts: _shortcuts, panels, halves: _halves, ...rest } = DEFAULT_SETTINGS;
     const widths = Object.keys(panels).map(panel => `setting:panels.${panel}.width`);
 
-    expect(findMissing([...listPaths(rest).map(path => `setting:${path}`), ...widths, "setting:halves.share"]), "add these to core/command-menu/setting.helper.ts").toEqual([]);
+    // A version of the editor without the pictures of San Andreas has nothing to choose for behind a new project.
+    const paths = listPaths(rest).filter(path => path !== "editor.scene" || SCENES.length > 0);
+
+    expect(findMissing([...paths.map(path => `setting:${path}`), ...widths, "setting:halves.share"]), "add these to core/command-menu/setting.helper.ts").toEqual([]);
     expect(findMissing([...Object.values(EPanel), ...Object.values(EHalf)].map(panel => `command:view.toggle-${panel}`))).toEqual([]);
   });
 

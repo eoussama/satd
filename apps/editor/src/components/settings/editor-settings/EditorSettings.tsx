@@ -1,7 +1,10 @@
 import type { ISize } from "@satd/viewport";
 import type { JSX } from "react";
 
+import { listSceneOptions } from "../../../core/background/scene.helper.ts";
 import { SCOPE_OPTIONS } from "../../../core/consts/options.const.ts";
+import { TARGET_CHOICES } from "../../../core/consts/pawn-options.const.ts";
+import { NO_SCENE, SCENES } from "../../../core/consts/scene.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../../../core/consts/screen.const.ts";
 import { CONFIRMATION_TITLES, THEME_OPTIONS } from "../../../core/consts/setting-options.const.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
@@ -29,8 +32,8 @@ const SIDES: ReadonlyArray<readonly [side: keyof ISize, unit: string, title: str
  * The editor section of the settings: what the editor looks like, what new things start with, what the panels show, and what it asks before doing.
  *
  * - Appearance: the theme, with a button for each: Auto, which goes by the system, Dark and Light. The one it has is pressed.
- * - New projects: the target screen a new project is laid out at. A project keeps its own from then on,
- *   which the bar over the stage changes, so this changes nothing of the project that is open.
+ * - New projects: the target screen a new project is laid out at, the server its code is written for, and what lies behind its TextDraws.
+ *   A project keeps its own from then on, which are changed where it shows, so this changes nothing of the project that is open.
  * - New TextDraws: whether one is made for the server or for each player.
  * - Properties: whether the panel shows what the game ignores for what is selected, or leaves it out.
  * - Confirmations: each thing the editor can ask before doing, on or off.
@@ -54,6 +57,20 @@ function EditorSettings(): JSX.Element {
 
     if (picked !== undefined) {
       setEditor({ theme: picked.value });
+    }
+  };
+
+  /**
+   * @description
+   * Start new projects for the server whose button was clicked. A click on the one they are for already changes nothing.
+   *
+   * @param pressed - The server whose button is pressed now, or nothing when none is
+   */
+  const pickServer = (pressed: string | undefined): void => {
+    const picked = TARGET_CHOICES.find(({ value }) => value === pressed);
+
+    if (picked !== undefined) {
+      setEditor({ server: picked.value });
     }
   };
 
@@ -83,6 +100,20 @@ function EditorSettings(): JSX.Element {
             />
           ))}
         </SettingRow>
+
+        <SettingRow label="Server" hint="What the code of a new project is written for. A project keeps its own from then on.">
+          <ToggleGroup value={[editor.server]} onValueChange={([pressed]) => pickServer(pressed)}>
+            {TARGET_CHOICES.map(({ value, label }) => <ToggleGroupItem key={value} value={value} className="min-w-16">{label}</ToggleGroupItem>)}
+          </ToggleGroup>
+        </SettingRow>
+
+        {SCENES.length > 0 && (
+          <SettingRow label="Background" hint="What lies behind the TextDraws of a new project.">
+            <div className="flex w-32">
+              <SelectProperty title="Background" value={editor.scene ?? NO_SCENE} options={listSceneOptions()} onChange={scene => setEditor({ scene: scene === NO_SCENE ? null : scene })} />
+            </div>
+          </SettingRow>
+        )}
       </SettingGroup>
 
       <SettingGroup title="New TextDraws">

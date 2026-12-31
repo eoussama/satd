@@ -7,7 +7,6 @@ import type { IProjectRecord, IProjectSummary } from "../types/storage.type.ts";
 import type { ITab, ITabRecord } from "../types/tab.type.ts";
 import type { IFileTie } from "../types/tie.type.ts";
 
-import { createDocument } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
@@ -49,7 +48,8 @@ import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
 import { isSameProject } from "./content.helper.ts";
 import { announceFailure } from "./failure.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
-import { createProject, parseProject } from "./project.helper.ts";
+import { createNewProject } from "./new.helper.ts";
+import { parseProject } from "./project.helper.ts";
 import { toProjectFile } from "./tie.helper.ts";
 
 
@@ -148,14 +148,14 @@ function findNewName(id: string, isInstead: boolean): string {
 
 /**
  * @description
- * Show a new project: an empty document, laid out at the screen the settings start a project with.
+ * Show a new project: an empty document, laid out at the screen the settings start a project with, for the server and over the background they say.
  * The browser keeps nothing of it until it is changed.
  *
  * @param id - The id of the project, one of its own unless given
  * @param index - How many tabs are to stand before its own when it comes in place of the one that is on, which goes then. It stands after all of them unless given.
  */
 export function startProject(id: string = createId(), index?: number): void {
-  showProject(id, createProject(createDocument({ name: findNewName(id, index !== undefined) })), null, index);
+  showProject(id, createNewProject(findNewName(id, index !== undefined)), null, index);
 }
 
 /**
@@ -344,7 +344,7 @@ function openUnread(id: string, asides: ReadonlyMap<string, IProjectRecord>, fai
     const [, project] = parseProject(asides.get(shown)?.project ?? "");
 
     if (project !== null || shown === id) {
-      showProject(shown, project ?? createProject(createDocument({ name: DEFAULT_DOCUMENT_NAME })));
+      showProject(shown, project ?? createNewProject(DEFAULT_DOCUMENT_NAME));
       useProjectStore.getState().report(ESaveStatus.FAILED, failure);
     }
   }

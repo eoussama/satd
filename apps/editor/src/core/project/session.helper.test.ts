@@ -5,6 +5,7 @@ import type { IProjectRecord } from "../types/storage.type.ts";
 
 import { canUndo } from "@satd/history";
 import { createDocument, createTextDraw } from "@satd/model";
+import { EPawnTarget } from "@satd/pawn";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCustomStore } from "../../state/custom.state.ts";
@@ -42,6 +43,7 @@ import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { listStorage } from "../storage/storage.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { keepTabs } from "../tabs/record.helper.ts";
+import { isUntouched } from "../tabs/show.helper.ts";
 import { findWork } from "../tabs/work.helper.ts";
 import { closeChannel } from "../window/channel.helper.ts";
 import { releaseProject } from "../window/hold.helper.ts";
@@ -270,6 +272,37 @@ describe("the session of the editor", () => {
       expect(useProjectStore.getState().id).toMatch(/^[0-9a-f]{32}$/);
       expect(useViewStore.getState().screen).toEqual(DEFAULT_EDITOR_SETTINGS.screen);
     });
+
+    it("should start a new project for the server and over the picture the settings say, untouched, so that it gives its tab away", () => {
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, scene: "desert" });
+      startProject();
+
+      expect(useExportStore.getState().settings.pawn).toEqual({ ...DEFAULT_PAWN_SETTINGS, target: EPawnTarget.SAMP });
+      expect(useViewStore.getState().background).toEqual({ ...DEFAULT_BACKGROUND, kind: EBackground.PICTURE, scene: "desert" });
+      expect(isUntouched()).toBe(true);
+      expect(hasUnkeptChanges()).toBe(false);
+
+      showProject("one", SPEEDOMETER);
+
+      expect(readTabNames()).toEqual(["Speedometer"]);
+    });
+
+    it("should show a project that says nothing of its export or its background for open.mp and over black, whatever new ones are", () => {
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, scene: "desert" });
+      showProject("one", SPEEDOMETER);
+
+      expect(SPEEDOMETER.editor).toMatchObject({ background: null, export: null });
+      expect(useExportStore.getState().settings).toEqual(DEFAULT_EXPORT_SETTINGS);
+      expect(useViewStore.getState().background).toEqual(DEFAULT_BACKGROUND);
+    });
+
+    it("should leave the project that is open its server and its background as the settings of new ones change", () => {
+      startProject();
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, scene: "desert" });
+
+      expect(useExportStore.getState().settings.pawn.target).toBe(EPawnTarget.OPEN_MP);
+      expect(useViewStore.getState().background).toEqual(DEFAULT_BACKGROUND);
+    });
   });
 
   describe("opening the session", () => {
@@ -329,6 +362,16 @@ describe("the session of the editor", () => {
 
       expect(shown()).toBe("Untitled");
       expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.FAILED, failure: EStorageFailure.UNAVAILABLE });
+    });
+
+    it("should have the empty project of a browser that keeps nothing be as the settings start one", async () => {
+      fake.refused = new DOMException("The operation is insecure.", "SecurityError");
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, scene: "desert" });
+
+      await restoreSession();
+
+      expect(useExportStore.getState().settings.pawn.target).toBe(EPawnTarget.SAMP);
+      expect(useViewStore.getState().background).toMatchObject({ kind: EBackground.PICTURE, scene: "desert" });
     });
 
     it("should not write the empty project it opened with over the one that was open, once a browser that did not answer does", async () => {
