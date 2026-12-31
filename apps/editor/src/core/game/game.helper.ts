@@ -8,8 +8,10 @@ import { useGameStore } from "../../state/game.state.ts";
 import { FORGET_QUESTION, NOTHING_FOUND, NOTHING_USABLE } from "../consts/game-message.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
+import { EDialog } from "../enums/dialog.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
+import { ESetupPage } from "../enums/setup-page.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { describeFileError } from "../file/problem.helper.ts";
@@ -34,8 +36,20 @@ const MAIN_ARCHIVE_PLACE = "models/gta3.img";
 
 /**
  * @description
- * Say that a reading gave nothing and why: in the game store, which the settings show, and in a toast as well
- * unless the settings are open on the game, where the reason is already in front of the user
+ * Check if the setup shows its page for the game's files, which says by itself what comes of them
+ *
+ * @returns True if it does, false otherwise
+ */
+function isSetUp(): boolean {
+  const { dialog, setupPage } = useDialogStore.getState();
+
+  return dialog === EDialog.SETUP && setupPage === ESetupPage.GAME;
+}
+
+/**
+ * @description
+ * Say that a reading gave nothing and why: in the game store, which the settings and the setup show, and in a toast as well
+ * unless one of them is open on the game, where the reason is already in front of the user
  *
  * @param message - Why, in words to show a user
  */
@@ -44,7 +58,7 @@ function fail(message: string): void {
 
   useGameStore.getState().fail(message);
 
-  if (!settings || section !== ESettingsSection.GAME) {
+  if (!isSetUp() && (!settings || section !== ESettingsSection.GAME)) {
     notify(message, { tone: EToastTone.ERROR });
   }
 }
@@ -73,13 +87,17 @@ function describeChanges(read: IGameRead): string {
 
 /**
  * @description
- * Say what a reading gave, in a toast
+ * Say what a reading gave, in a toast. The setup says itself that the files were read, and whether the browser keeps them, while it shows its page for them.
  *
  * @param read - What the reading gave
  * @param reading - What the files were read for
  */
 function report(read: IGameRead, reading: TGameReading): void {
   const unkept = read.report?.unkept ?? null;
+
+  if (reading === EGameReading.REPLACE && isSetUp()) {
+    return;
+  }
 
   if (unkept !== null) {
     notify(`Your game's files were read, but this browser could not keep them. ${unkept} They are in use until this window is closed, and have to be given again after that.`, { tone: EToastTone.ERROR });

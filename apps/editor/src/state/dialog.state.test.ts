@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { EAnswer } from "../core/enums/answer.enum.ts";
 import { EDialog } from "../core/enums/dialog.enum.ts";
 import { ESettingsSection } from "../core/enums/settings-section.enum.ts";
+import { ESetupPage } from "../core/enums/setup-page.enum.ts";
 import { useDialogStore } from "./dialog.state.ts";
 
 
@@ -34,6 +35,23 @@ describe("the dialog store", () => {
       useDialogStore.getState().openSettings();
 
       expect(useDialogStore.getState()).toMatchObject({ settings: true, section: ESettingsSection.CANVAS });
+    });
+  });
+
+  describe("the setup", () => {
+    it("should begin with its first page each time it is opened", () => {
+      useDialogStore.getState().openDialog(EDialog.SETUP);
+
+      expect(useDialogStore.getState().setupPage).toBe(ESetupPage.CHOICES);
+
+      useDialogStore.getState().turnSetup(ESetupPage.GAME);
+
+      expect(useDialogStore.getState()).toMatchObject({ dialog: EDialog.SETUP, setupPage: ESetupPage.GAME });
+
+      useDialogStore.getState().closeDialog();
+      useDialogStore.getState().openDialog(EDialog.SETUP);
+
+      expect(useDialogStore.getState().setupPage).toBe(ESetupPage.CHOICES);
     });
   });
 

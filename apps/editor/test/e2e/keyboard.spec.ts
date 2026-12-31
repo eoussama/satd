@@ -653,7 +653,7 @@ test.describe("the first use without a mouse", () => {
     const stops = await walk(page);
     const backgrounds = SCENES.length === 0 ? [] : ["button Black"];
 
-    expect(stops.map(stop => stop.name)).toEqual(["button open.mp", "button Auto", ...backgrounds, "switch HUD", "switch Chat", "switch Kill list", "button Skip", "button Done"]);
+    expect(stops.map(stop => stop.name)).toEqual(["button open.mp", "button Auto", ...backgrounds, "switch HUD", "switch Chat", "switch Kill list", "button Skip", "button Next"]);
     expect(stops.filter(stop => !stop.isFramed || !stop.isInView)).toEqual([]);
 
     await press(page, "ArrowRight", "Enter");
@@ -673,6 +673,12 @@ test.describe("the first use without a mouse", () => {
 
     await press(page, "Tab", "Space");
     await expect(dialog.getByRole("switch", { name: "HUD" })).toBeChecked();
+
+    // The other page, and what is on it.
+    await dialog.getByRole("button", { name: "Next" }).focus();
+    await press(page, "Enter");
+    await expect(dialog.getByRole("button", { name: /^(?:Pick|Choose) folder$/ })).toBeFocused();
+    expect((await walk(page)).map(stop => stop.name)).toEqual(["button Back", "button Later", expect.stringMatching(/^button (?:Pick|Choose) folder$/)]);
     await press(page, "Escape");
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
