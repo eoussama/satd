@@ -5,6 +5,7 @@ import type { IMenuMarkProps } from "../../../core/types/props/menu-mark.props.t
 
 import { toCssColor } from "../../../core/color/color.helper.ts";
 import { EMenuMark } from "../../../core/enums/menu-mark.enum.ts";
+import { cn } from "../../../core/utils/cn.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import GroupIcon from "../../generic/group-icon/GroupIcon.tsx";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
@@ -29,7 +30,7 @@ function MenuMark(props: IMenuMarkProps): TNullable<JSX.Element> {
   switch (mark.kind) {
     case EMenuMark.COLOR:
       return (
-        <span className="size-4 shrink-0 overflow-hidden rounded-sm border border-input bg-checker">
+        <span className={cn("size-4 shrink-0 overflow-hidden rounded-sm border border-input bg-checker", mark.isNamed === true && "rounded-full")}>
           <span className="block size-full" style={{ backgroundColor: mark.color === null ? undefined : toCssColor(mark.color) }} />
         </span>
       );

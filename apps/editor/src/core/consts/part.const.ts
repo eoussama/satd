@@ -221,7 +221,7 @@ export const COLORS_PART = createPart(async () => {
 
 /**
  * @description
- * The palettes among the properties, while nothing is selected. What changes them is there first.
+ * The palettes among the properties, while nothing is selected, with what is done to them there. What changes them is there first.
  */
 export const PALETTE_SECTION_PART = createPart(async () => {
   const [error] = await PALETTES_PART.load();
@@ -230,16 +230,22 @@ export const PALETTE_SECTION_PART = createPart(async () => {
     throw error;
   }
 
-  return import("../../components/palettes/palette-section/PaletteSection.tsx");
+  const [component, section] = await Promise.all([import("../../components/palettes/palette-section/PaletteSection.tsx"), import("../palette/section.helper.ts")]);
+
+  return { ...component, ...section };
 });
 
 /**
  * @description
  * What the command menu holds, with everything it lists, which is made ready to be searched as it arrives.
- * It finds the models by the names of the catalog, which is there first.
+ * It finds the models by the names of the catalog and changes the colors of palettes, so both are there first.
  */
 export const MENU_PART = createPart(async () => {
-  await CATALOG_PART.load();
+  const [[error]] = await Promise.all([PALETTES_PART.load(), CATALOG_PART.load()]);
+
+  if (error !== null) {
+    throw error;
+  }
 
   const [panel, { prepareMenu }] = await Promise.all([import("../../components/command-menu/menu-panel/MenuPanel.tsx"), import("../command-menu/prepare.helper.ts")]);
 

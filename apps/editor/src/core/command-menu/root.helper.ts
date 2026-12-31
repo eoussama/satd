@@ -19,6 +19,7 @@ import { useGuideStore } from "../../state/guide.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useMenuStore } from "../../state/menu.state.ts";
 import { useModelStore } from "../../state/model.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { usePlayStore } from "../../state/play.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
@@ -49,6 +50,7 @@ import { GUIDE_CONTROLS, listGuideItems } from "./guide.helper.ts";
 import { listHelpItems } from "./help.helper.ts";
 import { listModelItems, listSpriteItems, remember } from "./library.helper.ts";
 import { scoreNames, toSearch } from "./match.helper.ts";
+import { listPaletteItems } from "./palette.helper.ts";
 import { PLAY_CONTROLS, toSelectItem } from "./play.helper.ts";
 import { listChangeItems, listPrefabItems, PREFAB_IMPORT_ITEM } from "./prefab.helper.ts";
 import { listOpenItems, listProjectActions, listProjectItems, listSettingsActions, toProjectNameControl } from "./project.helper.ts";
@@ -119,6 +121,7 @@ const STORES = [
   useIssuesStore,
   useMenuStore,
   useModelStore,
+  usePaletteStore,
   usePictureStore,
   usePlayStore,
   usePrefabStore,
@@ -271,6 +274,12 @@ interface IMenuList extends Pick<IMenuPage, "id" | "placeholder" | "title">, Pic
    * What to say while it has nothing
    */
   readonly empty?: string;
+
+  /**
+   * @description
+   * Whether it is only offered while it has something: a list of what many have no use for
+   */
+  readonly isRare?: boolean;
 }
 
 /**
@@ -296,6 +305,7 @@ const LISTS: ReadonlyArray<IMenuList> = [
   { id: "list:issues", group: EMenuGroup.ISSUES, title: "Issues", words: "problems, errors, warnings, go to", placeholder: "Search the issues", read: whole(listIssueItems), count: () => useIssuesStore.getState().issues.length, empty: "No issues. The game takes the document as it is." },
   { id: "list:projects", group: EMenuGroup.PROJECTS, title: "Projects", words: "open recent, open project, switch, tabs", placeholder: "Search the projects", read: whole(listProjectItems), count: () => listProjectItems().length, empty: "No other project" },
   { id: "list:prefabs", group: EMenuGroup.PREFABS, title: "Prefabs", words: "components, symbols, assets, library, add a prefab", placeholder: "Search the prefabs", read: whole(() => omitRare(listPrefabItems())), count: () => usePrefabStore.getState().prefabs.length, empty: "No prefab yet. Select what belongs together, and make a prefab of it." },
+  { id: "list:palettes", group: EMenuGroup.PALETTES, title: "Colors of the palettes", words: "swatches, styles, variables, named colors, theme", placeholder: "Search by name", read: () => sectionByPlace(listPaletteItems()), count: () => listPaletteItems().length, isRare: true },
   { id: "list:models", group: EMenuGroup.MODELS, title: "Models", words: "vehicles, cars, skins, weapons, objects, add a model preview", placeholder: "Search by name or number", read: whole(listModelItems), count: () => listModelItems().length },
   { id: "list:sprites", group: EMenuGroup.SPRITES, title: "Sprites", words: "textures, images, icons, add a sprite", placeholder: "Search libraries and textures", read: whole(listSpriteItems), count: () => listSpriteItems().length },
   { id: "list:view", group: EMenuGroup.VIEW, title: "View", words: "screen, zoom, background, panels", placeholder: "Search the options of the view", read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.VIEW), ...listGuideItems(), toPictureItem(), toSelectItem(), ...TAB_ITEMS])) },
@@ -346,6 +356,16 @@ function toListItem(list: IMenuList): IMenuItem {
 
 /**
  * @description
+ * Make the rows of the lists there are to look through
+ *
+ * @returns The items
+ */
+function listListItems(): ReadonlyArray<IMenuItem> {
+  return LISTS.filter(({ count, isRare }) => isRare !== true || count?.() !== 0).map(list => toListItem(list));
+}
+
+/**
+ * @description
  * List everything the editor does and sets, each once. It is a few hundred rows, and is read again when any of the stores changes.
  */
 export const listOwnItems: () => ReadonlyArray<IMenuItem> = remember(readStores, () => [
@@ -363,16 +383,16 @@ export const listOwnItems: () => ReadonlyArray<IMenuItem> = remember(readStores,
   ...listStorageItems(),
   ...listCustomItems(),
   ...listHelpItems(),
-  ...LISTS.map(toListItem),
+  ...listListItems(),
   ...listControls().flatMap(toChoiceItems),
   ...listShortcutItems(),
 ]);
 
 /**
  * @description
- * What a document, a browser or a game has any number of: the TextDraws, the guides, the issues, the projects, the models and the textures
+ * What a document, a browser or a game has any number of: the TextDraws, the guides, the issues, the projects, the colors of the palettes, the models and the textures
  */
-const LIBRARIES: ReadonlyArray<() => ReadonlyArray<IMenuItem>> = [listTextDrawItems, listGroupItems, listGuideItems, listIssueItems, listProjectItems, listPrefabItems, listChangeItems, listModelItems, listSpriteItems];
+const LIBRARIES: ReadonlyArray<() => ReadonlyArray<IMenuItem>> = [listTextDrawItems, listGroupItems, listGuideItems, listIssueItems, listProjectItems, listPrefabItems, listChangeItems, listPaletteItems, listModelItems, listSpriteItems];
 
 /**
  * @description
@@ -547,7 +567,7 @@ function listFound(text: string): IMenuListing {
     const nearest = findNearest(omitRare(listOwnItems()), search);
 
     return {
-      sections: [nearest.length === 0 ? { title: MENU_GROUP_TITLES[EMenuGroup.LISTS], rows: LISTS.map(toListItem) } : { title: null, rows: nearest }],
+      sections: [nearest.length === 0 ? { title: MENU_GROUP_TITLES[EMenuGroup.LISTS], rows: listListItems() } : { title: null, rows: nearest }],
       note: describeNothing(text, nearest.length > 0),
       isNear: true,
     };
@@ -606,7 +626,7 @@ function readSuggested(): readonly [title: string, ids: ReadonlyArray<string>] {
  */
 function listOffered(): IMenuListing {
   const known = new Map(listOwnItems().map(item => [item.id, item]));
-  const find = (id: string): IMenuItem | undefined => known.get(id) ?? [listModelItems, listSpriteItems].map(read => read().find(item => item.id === id)).find(isDefined);
+  const find = (id: string): IMenuItem | undefined => known.get(id) ?? [listPaletteItems, listModelItems, listSpriteItems].map(read => read().find(item => item.id === id)).find(isDefined);
   const isDoable = (item: IMenuItem | undefined): item is IMenuItem => item !== undefined && (item.problem ?? null) === null;
   const used = useMenuStore.getState().used.map(find).filter(isDoable).slice(0, MENU_RECENT_SHOWN);
   // What was used last is on top, and is not listed twice.
@@ -620,7 +640,7 @@ function listOffered(): IMenuListing {
       { title: "Open projects", rows: listOpenItems().slice(0, MENU_OPEN_SHOWN) },
       { title: MENU_GROUP_TITLES[EMenuGroup.RECENT], rows: used },
       { title, rows: suggested },
-      { title: MENU_GROUP_TITLES[EMenuGroup.LISTS], rows: LISTS.map(toListItem).filter(item => isLeft(item.id)) },
+      { title: MENU_GROUP_TITLES[EMenuGroup.LISTS], rows: listListItems().filter(item => isLeft(item.id)) },
     ].filter(section => section.rows.length > 0),
   };
 }
