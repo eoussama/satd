@@ -215,8 +215,23 @@ function findBound(keymap: TKeymap, shortcut: IShortcut): TNullable<ICommand> {
 
 /**
  * @description
- * Check if a key press is the shortcut of a command, for something that keeps the keys to itself and does what the command does.
- * A key that is typed in a field is none.
+ * Find the command a key press is the shortcut of, for something that has a part in what the shortcuts do or keeps the keys to itself.
+ * A key a field needs for itself is of none there, so a letter is always typed.
+ *
+ * @param event - The key press
+ * @param keymap - The keymap in force
+ * @param platform - The kind of platform the key is pressed on
+ * @returns The command, or null when it is the shortcut of none
+ */
+export function findPressed(event: KeyboardEvent, keymap: TKeymap, platform: TPlatform): TNullable<ICommand> {
+  const shortcut = event.isComposing ? null : readShortcut(toKeyPress(event, platform), platform);
+
+  return shortcut === null || (isFieldKey(shortcut) && isField(event.target)) ? null : findBound(keymap, shortcut);
+}
+
+/**
+ * @description
+ * Check if a key press is the shortcut of a command, for something that keeps the keys to itself and does what the command does
  *
  * @param event - The key press
  * @param command - The id of the command
@@ -225,9 +240,7 @@ function findBound(keymap: TKeymap, shortcut: IShortcut): TNullable<ICommand> {
  * @returns True if the command would run with it, false otherwise
  */
 export function isPressOf(event: KeyboardEvent, command: TCommand, keymap: TKeymap, platform: TPlatform): boolean {
-  const shortcut = event.isComposing || isField(event.target) ? null : readShortcut(toKeyPress(event, platform), platform);
-
-  return shortcut !== null && resolveCommand(keymap, shortcut) === command;
+  return findPressed(event, keymap, platform)?.id === command;
 }
 
 /**

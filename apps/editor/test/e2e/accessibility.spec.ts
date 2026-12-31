@@ -357,6 +357,37 @@ test.describe("every screen, for everybody", () => {
     await expectAccessible(page, "the palette of vehicle colors");
   });
 
+  test("holds for the numbers of a grid, with one a server does not hold, and for the magnifier of the color picker, in both looks and in a contrast theme", async ({ page }) => {
+    await setTextDraws(page, KINDS);
+
+    for (const colors of [{ colorScheme: "dark" }, { colorScheme: "light" }, { colorScheme: "dark", forcedColors: "active" }] as const) {
+      const look = Object.values(colors).join(", ");
+
+      await page.emulateMedia({ forcedColors: "none", ...colors });
+      await layer(page, "Logo").click();
+      await page.keyboard.press("ControlOrMeta+Shift+d");
+
+      const grid = page.getByRole("dialog", { name: "Repeat in a grid" });
+
+      await expect(grid.getByRole("spinbutton", { name: "Columns" })).toBeFocused();
+      await expectAccessible(page, `the numbers of a grid, ${look}`);
+      expect(await findSmall(page)).toEqual([]);
+      await page.keyboard.type("2000");
+      await page.keyboard.press("Enter");
+      await expect(grid.getByRole("status")).toContainText("A server holds 2048.");
+      await expectAccessible(page, `a grid that is too much, ${look}`);
+      await page.keyboard.press("Escape");
+      await expect(grid).toHaveCount(0);
+
+      await page.getByRole("application", { name: "Canvas" }).focus();
+      await page.keyboard.press("i");
+      await page.keyboard.press("ArrowRight");
+      await expect(page.locator("[data-slot=color-lens]")).toBeVisible();
+      await expectAccessible(page, `the magnifier, ${look}`);
+      await page.keyboard.press("Escape");
+    }
+  });
+
   test("holds for the text and the Pawn code beside the canvas", async ({ page }) => {
     await setTextDraws(page, KINDS);
     await openText(page);
