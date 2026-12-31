@@ -11,6 +11,7 @@ import { useDocumentStore } from "../../../state/document.state.ts";
 import { usePropertiesStore } from "../../../state/properties.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { nest } from "../../../test/groups.ts";
+import { follow, keepPalettes, SHOP } from "../../../test/palettes.ts";
 import { editPiece, putPiece, readSaid, readTextDraw } from "../../../test/pieces.ts";
 import SelectionProperties from "../../properties/selection-properties/SelectionProperties.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -109,6 +110,34 @@ describe("the properties of what is ready-made", () => {
     expect([step(), readSaid().values.direction]).toEqual(["Change direction", "across"]);
     fireEvent.click(screen.getByRole("button", { name: "Across" }));
     expect(readSaid().values.direction).toBe("across");
+  });
+
+  it("should show a color that follows one of a palette by its name, take one by it, and be the number for several that do not all follow it", () => {
+    keepPalettes(SHOP);
+    editPiece(EPieceKind.BUTTON);
+    render(<Selected />);
+
+    const type = (value: string): void => {
+      const color = screen.getByRole("textbox", { name: "Color" });
+
+      fireEvent.change(color, { target: { value } });
+      fireEvent.keyDown(color, { key: "Enter" });
+    };
+
+    type("gold");
+    expect([step(), readSaid().named, screen.getByRole<HTMLInputElement>("textbox", { name: "Color" }).value]).toEqual(["Change color", { color: follow("gold") }, "gold"]);
+    expect(screen.getByRole("button", { name: "Pick the color" }).className).toContain("rounded-full");
+    type("gold 50%");
+    expect(readSaid().named).toEqual({ color: follow("gold", 0x80) });
+
+    act(() => {
+      useDocumentStore.getState().change("Add", document => putPiece(document, EPieceKind.BUTTON, { color: 0xF2C14E80 }), null, [], ["button", "button 2"]);
+    });
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Color" }).value).toBe("0xF2C14E80");
+    type("ink");
+    expect([readSaid("button").named, readSaid("button 2").named]).toEqual([{ color: follow("ink") }, { color: follow("ink") }]);
+    type("#FF0000");
+    expect([readSaid("button").named, readSaid("button 2").named, screen.getByRole("button", { name: "Pick the color" }).className.includes("rounded-full")]).toEqual([undefined, undefined, false]);
   });
 
   it("should tell what the dots of a ring cost, and have its own text under what it says", () => {

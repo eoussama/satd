@@ -10,6 +10,7 @@ import { EColorField } from "../../src/enums/color-field.enum.ts";
 import { withAlpha } from "../../src/helpers/color.helper.ts";
 import { parseDocument, serializeDocument } from "../../src/helpers/document.helper.ts";
 import { bringPalettes, dropLooseColors, dropUnusedPalettes, findFreeColorName, findPaletteColor, followAgain, getNamedColor, isColorName, isSameNamed, isSamePalette, listNamed, readUsedPalettes, settleColors, settleNamed, tidyColorName, toColorName, toNamedColor, withNamedColor, withPalette, withPaletteColor } from "../../src/helpers/palette.helper.ts";
+import { withNamedSetting } from "../../src/helpers/piece.helper.ts";
 import { createBelow } from "../fixtures/grouped.fixture.ts";
 import { edit, follow, paint, SHOP, toPalette } from "../fixtures/palette.fixture.ts";
 import { toButton, toButtonDocument } from "../fixtures/piece.fixture.ts";
@@ -386,6 +387,13 @@ describe("a color what is ready-made is set to", () => {
     expect(dropUnusedPalettes(set).palettes).toEqual([]);
     expect(listNamed(button)).toHaveLength(1);
     expect(dropLooseColors({ ...button, palettes: [regild(1)] }).groups[0]?.piece?.named).toBeUndefined();
+  });
+
+  it("should be the number of another color once it follows that, though nothing gave it one", () => {
+    const [group] = button.groups;
+    const set = settleColors(button, { ...button, groups: [{ ...group!, piece: withNamedSetting(group!.piece!, "color", follow("ink")) }] });
+
+    expect(set.groups[0]?.piece).toEqual(toButton({ values: { ...values, color: 0x10141FFF }, named: { color: follow("ink") } }));
   });
 
   it("should not be taken for one of a TextDraw that goes by the same id", () => {

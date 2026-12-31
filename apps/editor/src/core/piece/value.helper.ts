@@ -31,38 +31,54 @@ export function getMainColorKey(kind: TPieceKind): TPieceSetting {
 
 /**
  * @description
- * Set things of a document that are ready-made to another value. Only what they are set to is changed: the store lays them out anew by that.
+ * Tells what something ready-made is to say of itself, by what it says now. One that is not to change is given back as it is.
+ */
+export type TPieceEdit = (piece: IPiece) => IPiece;
+
+/**
+ * @description
+ * Change what things of a document say of themselves that are ready-made. The store lays them out anew by that.
  *
  * @param document - The document
- * @param ids - The ids of their groups. What of it is not ready-made, or has no such setting, is left as it is.
- * @param toKey - Tells which setting of each is meant
- * @param toValue - Tells what each is set to, by what it is set to now
+ * @param ids - The ids of their groups. What of it is not ready-made is left as it is.
+ * @param edit - Tells what each is to say
  * @returns The document, which is the same one when nothing changes
  */
-export function setPieces(document: IDocument, ids: Iterable<string>, toKey: (piece: IPiece) => TPieceSetting, toValue: (value: TPieceValue) => TPieceValue): IDocument {
+export function editPieces(document: IDocument, ids: Iterable<string>, edit: TPieceEdit): IDocument {
   const meant = new Set(ids);
   let changed = false;
 
   const groups = document.groups.map((group) => {
-    if (!isPiece(group) || !meant.has(group.id)) {
-      return group;
-    }
+    const piece = isPiece(group) && meant.has(group.id) ? edit(group.piece) : group.piece;
 
-    const { piece } = group;
-    const key = toKey(piece);
-    const before = piece.values[key];
-    const after = before === undefined ? undefined : toValue(before);
-
-    if (after === undefined || Object.is(after, before)) {
+    if (piece === undefined || piece === group.piece) {
       return group;
     }
 
     changed = true;
 
-    return { ...group, piece: { ...piece, values: withPieceValue(piece, key, after) } };
+    return { ...group, piece };
   });
 
   return changed ? { ...document, groups } : document;
+}
+
+/**
+ * @description
+ * Make the change that sets something ready-made to another value
+ *
+ * @param toKey - Tells which setting of it is meant. One it does not have is left.
+ * @param toValue - Tells what it is set to, by what it is set to now
+ * @returns The change
+ */
+export function toValueEdit(toKey: (piece: IPiece) => TPieceSetting, toValue: (value: TPieceValue) => TPieceValue): TPieceEdit {
+  return (piece) => {
+    const key = toKey(piece);
+    const before = piece.values[key];
+    const after = before === undefined ? undefined : toValue(before);
+
+    return after === undefined || Object.is(after, before) ? piece : { ...piece, values: withPieceValue(piece, key, after) };
+  };
 }
 
 /**
@@ -76,7 +92,7 @@ export function setPieces(document: IDocument, ids: Iterable<string>, toKey: (pi
 export function changePieces(field: Pick<IPieceField, "action" | "setting">, toValue: (value: TPieceValue) => TPieceValue, mergeKey: TNullable<string> = null): void {
   const { change, selectedGroups } = useDocumentStore.getState();
 
-  change(field.action, document => setPieces(document, selectedGroups, () => field.setting.key, toValue), mergeKey);
+  change(field.action, document => editPieces(document, selectedGroups, toValueEdit(() => field.setting.key, toValue)), mergeKey);
 }
 
 /**
@@ -89,7 +105,7 @@ export function changePieces(field: Pick<IPieceField, "action" | "setting">, toV
 export function updatePieces(field: Pick<IPieceField, "setting">, toValue: (value: TPieceValue) => TPieceValue): void {
   const { selectedGroups, updateGesture } = useDocumentStore.getState();
 
-  updateGesture(document => setPieces(document, selectedGroups, () => field.setting.key, toValue));
+  updateGesture(document => editPieces(document, selectedGroups, toValueEdit(() => field.setting.key, toValue)));
 }
 
 /**

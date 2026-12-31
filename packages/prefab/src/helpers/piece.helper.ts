@@ -1,12 +1,12 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IGroup, IGroupMember, INamedColor, IPiece, IPieceShape, ITextDraw, IVector2, TMember, TNamedColors, TOwnField, TPieceSetting, TPieceValue, TScope } from "@satd/model";
+import type { IDocument, IGroup, IGroupMember, IPiece, IPieceShape, ITextDraw, IVector2, TMember, TOwnField, TPieceSetting, TScope } from "@satd/model";
 import type { TPieceLetters } from "@satd/piece";
 
 import type { IFollowing, IStretch, TCopyChanged } from "../types/index.ts";
 import type { TPair } from "./compare.helper.ts";
 import type { TPrefabContent } from "./make.helper.ts";
 
-import { EMemberKind, EOwnField, isSameNamed, isTextFont, readHolders, toGroupMember, toMembers, withMembers } from "@satd/model";
+import { EMemberKind, EOwnField, isSameNamed, isTextFont, readHolders, toGroupMember, toMembers, withMembers, withNamedSetting } from "@satd/model";
 import { countParts, fitPiece, layPiece, readPartSettings, withPieceValue } from "@satd/piece";
 import { ECopyChange } from "../enums/index.ts";
 import { createArrangement, findChanged } from "./compare.helper.ts";
@@ -196,14 +196,10 @@ function takeSettings(piece: IPiece, changed: ReadonlyMap<string, ReadonlyArray<
     }
 
     const [, field, { color, named, text }] = first;
-    const { named: links = {}, ...rest } = next;
     const isColor = field === EOwnField.COLOR;
-    const kept: Record<string, INamedColor | undefined> = { ...links, [key]: isColor ? named?.color : undefined };
-    const known = Object.entries(kept).filter(([, link]) => link !== undefined);
-    const value: TPieceValue = isColor ? color : text;
 
     taken.add(key);
-    next = { ...rest, values: withPieceValue(next, key, value), ...known.length === 0 ? null : { named: Object.fromEntries(known) as TNamedColors<string> } };
+    next = withNamedSetting({ ...next, values: withPieceValue(next, key, isColor ? color : text) }, key, isColor ? named?.color : undefined);
   }
 
   const byHand = Array.from(changed, ([part, fields]) => [part, fields.filter((field) => {
