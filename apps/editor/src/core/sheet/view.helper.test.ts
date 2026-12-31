@@ -144,6 +144,36 @@ describe("the field of the text of the document", () => {
     expect(useDocumentStore.getState().history.present.state.textdraws.map(({ id, name }) => [id, name])).toEqual([["back", "back"], ["title", "titlesx"]]);
   });
 
+  it("should leave the caret where it types something of a copy of a prefab over, which is written over it as its own, all of it one step", () => {
+    const copy = { prefab: "p", name: "Card", version: 1, place: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, without: [], isArranged: false };
+
+    useDocumentStore.getState().change("Make a prefab", document => ({
+      ...document,
+      groups: [{ id: "card", name: "card", group: null, copy }],
+      textdraws: document.textdraws.map(textdraw => ({ ...textdraw, group: "card", part: textdraw.id })),
+    }));
+    vi.runAllTimers();
+
+    const { past } = useDocumentStore.getState().history;
+
+    Object.defineProperty(view(), "hasFocus", { value: true });
+    type("text: \"Bank", "s");
+
+    expect(shown()).toContain("own: \"text\";");
+    expect(view().state.selection.main.head).toBe(shown().indexOf("Banks") + "Banks".length);
+
+    type("Banks", "y");
+
+    expect(useDocumentStore.getState().history.present.state.textdraws[1]).toMatchObject({ text: "Banksy", own: ["text"] });
+    expect(useDocumentStore.getState().history.past).toHaveLength(past.length + 1);
+
+    // An undo goes to where the text changes, as it does anywhere else.
+    useDocumentStore.getState().undo();
+
+    expect(shown()).toContain("text: \"Bank\";");
+    expect(shown()).not.toContain("own:");
+  });
+
   it("should show what is done on the canvas where it changed, and nothing of it as typed", () => {
     const { past } = useDocumentStore.getState().history;
 

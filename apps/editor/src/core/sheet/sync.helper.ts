@@ -205,7 +205,8 @@ let burst: IBurst = { count: 0, key: null, time: Number.NEGATIVE_INFINITY, start
 
 /**
  * @description
- * The document the text says as it was typed last, for as long as the one that is edited keeps other ids. Those are written beside what was typed. It is null otherwise.
+ * The document the text says as it was typed last, for as long as the one that is edited has more than was typed: other ids, or that something of a copy is its own.
+ * That is written beside what was typed. It is null otherwise.
  */
 let typedAs: TNullable<IDocument> = null;
 
@@ -382,6 +383,20 @@ function tellWaiting(): void {
 
 /**
  * @description
+ * Have the step that is being typed stand where it does in the text once something was written beside it, so that what is typed next goes on right there
+ *
+ * @param before - The text as it was typed
+ * @param after - The text with what was written into it
+ */
+function moveBurst(before: string, after: string): void {
+  const changes = findChanges(before, after);
+  const move = (place: number): number => changes.filter(({ end }) => end <= place).reduce((sum, { end, start, text }) => sum + text.length - (end - start), place);
+
+  burst = { ...burst, start: move(burst.start), end: move(burst.end) };
+}
+
+/**
+ * @description
  * Write into the text for as long as there is time what the document has and the text does not say
  *
  * @param budget - How long it may take, in milliseconds
@@ -452,10 +467,16 @@ function write(budget: number): boolean {
   const { reading, typed: own } = step.value;
   const origin = useDocumentStore.getState().history.past.at(-1)?.state ?? null;
   const note = describeWritten(step.value, own !== null) ?? (origin !== null && origin === told ? useSheetStore.getState().note : null);
+  const isBesideTyped = said.document === typedAs;
 
   job = null;
   told = note === null ? null : origin;
-  take({ reading, document }, own, note, said.document === typedAs);
+
+  if (isBesideTyped) {
+    moveBurst(said.reading.source, reading.source);
+  }
+
+  take({ reading, document }, own, note, isBesideTyped);
 
   return true;
 }
@@ -579,6 +600,23 @@ function keepIds(document: IDocument, ids: Iterable<readonly [before: string, af
 
 /**
  * @description
+ * Change the document to what was typed, once the text is taken as it stands. What the document has then and nobody typed is written beside that.
+ *
+ * @param document - The document
+ * @param selected - What is selected with it
+ */
+function changeAsTyped(document: IDocument, selected: ISelected): void {
+  typedAs = useSheetStore.getState().said?.document ?? null;
+  useDocumentStore.getState().change(SHEET_STEP, () => document, `sheet-${burst.count}`, selected.selection, selected.selectedGroups);
+
+  // The two are the same, and there is nothing to write.
+  if (readPresent() === typedAs) {
+    typedAs = null;
+  }
+}
+
+/**
+ * @description
  * Make the document what the text says, as a step of its history. The TextDraws of the rules the caret is in are selected with it, or the group
  * whose own line it is on, or else what is selected stays so, under the ids it has now. What is new starts shown and unlocked. What goes by another id
  * since its name was typed over keeps what the editor keeps beside it, and so does what comes back as it was when the text lost it.
@@ -587,7 +625,7 @@ function keepIds(document: IDocument, ids: Iterable<readonly [before: string, af
  * @param reading - What the text says
  */
 function apply(said: ISheetSaid, reading: ISheetReading): void {
-  const { change, selectedGroups, selection } = useDocumentStore.getState();
+  const { selectedGroups, selection } = useDocumentStore.getState();
   const [document, pairs] = toDocument(reading, said.document.name, said);
   const known = listIds(said.document);
   const renamed = new Map<string, string>();
@@ -627,9 +665,8 @@ function apply(said: ISheetSaid, reading: ISheetReading): void {
       const back = new Map([...renamed, ...groups].map(([before, after]) => [after, before]));
       const settle = (ids: ReadonlyArray<string>): Array<string> => ids.map(id => there.has(id) ? id : back.get(id) ?? id);
 
-      typedAs = document;
       take({ reading, document }, reading);
-      change(SHEET_STEP, () => next, `sheet-${burst.count}`, settle(picked?.selection ?? selection), settle(picked?.selectedGroups ?? selectedGroups));
+      changeAsTyped(next, { selection: settle(picked?.selection ?? selection), selectedGroups: settle(picked?.selectedGroups ?? selectedGroups) });
 
       return;
     }
@@ -638,12 +675,7 @@ function apply(said: ISheetSaid, reading: ISheetReading): void {
   // A text can say what no document has, as that two rules are the same part of a copy: it is written then what the document has.
   take({ reading, document: isSaid(reading, document) ? document : { ...document, textdraws: reading.textdraws } }, reading);
 
-  if (picked === null) {
-    change(SHEET_STEP, () => document, `sheet-${burst.count}`, selection.map(id => renamed.get(id) ?? id), selectedGroups.flatMap(id => groups.get(id) ?? []));
-  }
-  else {
-    change(SHEET_STEP, () => document, `sheet-${burst.count}`, picked.selection, picked.selectedGroups);
-  }
+  changeAsTyped(document, picked ?? { selection: selection.map(id => renamed.get(id) ?? id), selectedGroups: selectedGroups.flatMap(id => groups.get(id) ?? []) });
 }
 
 /**
