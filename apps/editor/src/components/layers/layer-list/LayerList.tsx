@@ -546,6 +546,9 @@ function LayerList(): JSX.Element {
       return;
     }
 
+    // It is in view where it is pressed, and one that shows in part would be gone from under the pointer, and a double click on the row after it.
+    revealedRef.current = key;
+
     const mode = { range: event.shiftKey, toggle: event.ctrlKey || event.metaKey };
     const plain = !mode.range && !mode.toggle;
     const deferred = plain && selected.has(key) && units.length > 1;
