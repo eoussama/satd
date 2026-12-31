@@ -264,6 +264,14 @@ export function createFakeIndexedDb(): IFakeIndexedDb {
     };
 
     Object.assign(transaction, {
+      abort: () => {
+        if (over) {
+          throw new DOMException("The transaction has finished.", "InvalidStateError");
+        }
+
+        over = true;
+        transaction.dispatchEvent(new Event("abort"));
+      },
       objectStore: () => ({
         get: (key: IDBValidKey) => ask(() => copy(staged.get(key))),
         getAll: () => ask(() => [...staged.values()].map(copy)),

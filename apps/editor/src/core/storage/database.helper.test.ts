@@ -342,4 +342,22 @@ describe("the database of the editor", () => {
       expect((await deleteRecords(PICTURES_STORE, ["a"]))[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
     });
   });
+
+  it("should give up on what is under way as the page is put away, and begin nothing more", async () => {
+    vi.resetModules();
+
+    // It stays so for as long as the page is there, which that of the other tests is as well.
+    const page = await import("./database.helper.ts");
+
+    await page.transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a", name: "Before" }));
+    fake.onWrite = page.stopDatabase;
+
+    const [error] = await page.transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a", name: "Under way" }));
+
+    fake.onWrite = null;
+
+    expect(error).not.toBeNull();
+    expect((await page.transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a", name: "After" })))[0]?.failure).toBe(EStorageFailure.UNAVAILABLE);
+    expect((await transact(PROJECTS_STORE, "readonly", store => store.get("a")))[1]).toEqual({ id: "a", name: "Before" });
+  });
 });
