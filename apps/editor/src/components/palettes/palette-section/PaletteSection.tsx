@@ -4,7 +4,7 @@ import type { JSX } from "react";
 
 import type { TGoalMaker } from "../../../core/types/sample.type.ts";
 
-import { useId, useLayoutEffect, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { findEntryAfter, findPaletteAfter, toEntryId } from "../../../core/palette/entry.helper.ts";
@@ -33,7 +33,7 @@ import PaletteRow from "../palette-row/PaletteRow.tsx";
  */
 function PaletteSection(): JSX.Element {
   const listed = useListedPalettes();
-  const { opened, page, renaming, show } = usePaletteListStore();
+  const { opened, page, rename, renaming, show } = usePaletteListStore();
   const headingId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const isTakingRef = useRef(false);
@@ -101,6 +101,20 @@ function PaletteSection(): JSX.Element {
   useLayoutEffect(() => {
     rowRef.current = trigger ?? rowRef.current;
   }, [trigger]);
+
+  // What an undo or another window took away is not gone on with once it is back.
+  const isPageGone = page !== null && color === undefined;
+  const isNameGone = renaming !== null && listed.every(({ palette: { id } }) => id !== renaming.id);
+
+  useEffect(() => {
+    if (isPageGone) {
+      show(null);
+    }
+
+    if (isNameGone) {
+      rename(null);
+    }
+  }, [isNameGone, isPageGone, rename, show]);
 
   useLayoutEffect(() => {
     if (nextRef.current !== null) {
