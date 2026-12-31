@@ -10,8 +10,10 @@ import { EPawnArgument } from "../../src/enums/argument.enum.ts";
 import { EPawnCall } from "../../src/enums/call.enum.ts";
 import { EPawnIssueCode } from "../../src/enums/issue-code.enum.ts";
 import { EPawnProperty } from "../../src/enums/property.enum.ts";
+import { EPawnTarget } from "../../src/enums/target.enum.ts";
 import { getArgumentValue } from "../../src/helpers/argument.helper.ts";
 import { cellToFloat, floatToCell } from "../../src/helpers/cell.helper.ts";
+import { toColorNames } from "../../src/helpers/define.helper.ts";
 import { exportPawn } from "../../src/helpers/export.helper.ts";
 import { importPawn } from "../../src/helpers/import.helper.ts";
 
@@ -91,7 +93,9 @@ describe("importPawn", () => {
           calls: [],
           explicit: [],
           verbatim: {},
+          named: {},
         }],
+        defines: [],
         unattributed: [],
         issues: [],
       });
@@ -1090,6 +1094,7 @@ describe("importPawn", () => {
 
       expect(importPawn(source)).toEqual({
         textdraws: [],
+        defines: [],
         unattributed: [],
         issues: [{
           code: EPawnIssueCode.ESCAPE_CHARACTER_CHANGED,
@@ -1107,7 +1112,7 @@ describe("importPawn", () => {
     });
 
     it("should find no TextDraw in code that creates none", () => {
-      const empty: IPawnImport = { textdraws: [], unattributed: [], issues: [] };
+      const empty: IPawnImport = { textdraws: [], defines: [], unattributed: [], issues: [] };
 
       expect(importPawn("")).toEqual(empty);
       expect(importPawn("main() { print(\"Hello\"); }")).toEqual(empty);
@@ -1137,6 +1142,58 @@ describe("importPawn", () => {
 
         expect(() => importPawn(source), source).not.toThrow();
       }
+    });
+  });
+
+  describe("the colors by their names", () => {
+    const CODE = [
+      "#define COLOR_GOLD 0xF2C14EFF",
+      "#define COLOR_UNUSED 0x12345678",
+      "const PANEL = 0x10141FFF;",
+      "#define HUD_SIZE 20",
+      "gBack = TextDrawCreate(HUD_SIZE, 10.0, \"_\");",
+      "TextDrawBoxColor(gBack, (PANEL & 0xFFFFFF00) | 0xE0);",
+      "TextDrawColor(gBack, 0xF2C14EFF);",
+      "gTitle = TextDrawCreate(10.0, 10.0, \"Shop\");",
+      "TextDrawColor(gTitle, COLOR_GOLD);",
+      "TextDrawBackgroundColor(gTitle, COLOR_MISSING);",
+    ].join("\n");
+
+    it("should be told with what they come to, those that are used alone, and nothing said of them", () => {
+      const { defines, issues, textdraws } = importPawn(CODE);
+
+      expect(defines).toEqual([{ key: "COLOR_GOLD", name: "COLOR_GOLD", value: 0xF2C14EFF, heading: "" }, { key: "PANEL", name: "PANEL", value: 0x10141FFF, heading: "" }]);
+      expect(textdraws.map(({ named }) => named)).toEqual([{ [EPawnArgument.BOX_COLOR]: { define: "PANEL", alpha: 0xE0 } }, { [EPawnArgument.COLOR]: { define: "COLOR_GOLD" } }]);
+      expect(textdraws.map(({ textdraw: { boxColor, color } }) => [color, boxColor])).toEqual([[0xF2C14EFF, 0x10141FE0], [0xF2C14EFF, 0x80808080]]);
+      // One the code does not define is what it was: computed.
+      expect(textdraws[1]?.verbatim).toEqual({ [EPawnArgument.BACKGROUND_COLOR]: "COLOR_MISSING" });
+      expect(issues.map(({ code }) => code)).toEqual([EPawnIssueCode.COMPUTED_ARGUMENT]);
+    });
+
+    it("should be none where the code gives a name two meanings, nor where a later call gives a number", () => {
+      const read = (before: string, after: string = ""): unknown => importPawn(`${before}\ntd = TextDrawCreate(1.0, 2.0, "A");\nTextDrawColor(td, X);${after}`).textdraws[0]?.named;
+
+      expect(read("#define X 1")).toEqual({ [EPawnArgument.COLOR]: { define: "X" } });
+      expect(read("#if A\n#define X 1\n#else\n#define X 2\n#endif")).toEqual({});
+      expect(read("#define X 1", "TextDrawColor(td, 5);")).toEqual({});
+      expect(read("#define X 1\n#define Y 2", "TextDrawColor(td, Y);")).toEqual({ [EPawnArgument.COLOR]: { define: "Y" } });
+    });
+
+    it("should be written again as they were read", () => {
+      const { defines, textdraws } = importPawn(CODE.replace("TextDrawBackgroundColor(gTitle, COLOR_MISSING);", ""));
+      const names = toColorNames(defines.map(({ name }) => name));
+      const { code, issues } = exportPawn(textdraws.map(({ textdraw }) => textdraw), {
+        target: EPawnTarget.SAMP,
+        comments: false,
+        defines: defines.map((define, index) => ({ ...define, name: names[index] ?? "" })),
+        named: Object.fromEntries(textdraws.map(({ named, textdraw }) => [textdraw.id, named])),
+      });
+
+      expect(issues).toEqual([]);
+      expect(code).toContain("#define COLOR_GOLD 0xF2C14EFF\n#define PANEL 0x10141FFF\n");
+      expect(code).toContain("TextDrawColor(gTitle, COLOR_GOLD);");
+      expect(importPawn(code).defines).toEqual(defines);
+      expect(importPawn(code).textdraws.map(({ named }) => named)).toEqual(textdraws.map(({ named }) => named));
     });
   });
 });
