@@ -167,7 +167,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
    * @returns The frame the canvases should show now
    */
   const read = (): IFrame => {
-    const { drag, tool } = useToolStore.getState();
+    const { distances, drag, tool } = useToolStore.getState();
     const { camera, screen, options, webgl, background } = useViewStore.getState();
     const { history, hidden, locked, selectedGroups, selection } = useDocumentStore.getState();
     const { game: known, revision } = useGameStore.getState();
@@ -187,6 +187,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
       hoveredGroup: useHoverStore.getState().group,
       locked,
       hasHandles: tool === null || isDrawTool(tool),
+      distances,
       drag,
       camera,
       screen,

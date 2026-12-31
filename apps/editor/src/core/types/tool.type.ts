@@ -73,6 +73,31 @@ export interface IDragView {
 
 /**
  * @description
+ * What shows how far what is selected is from what is pointed at, while Alt is held
+ */
+export interface IDistances {
+
+  /**
+   * @description
+   * The rectangle around all that is selected and shows, in world units
+   */
+  readonly from: IRect;
+
+  /**
+   * @description
+   * The rectangle of what is pointed at, or of the game's screen where that is nothing, or what is selected itself
+   */
+  readonly to: IRect;
+
+  /**
+   * @description
+   * Whether it is measured to the game's screen, which has a frame of its own
+   */
+  readonly isToScreen: boolean;
+}
+
+/**
+ * @description
  * The keys that change what a drag on the canvas does while they are held
  */
 export interface IDragKeys {

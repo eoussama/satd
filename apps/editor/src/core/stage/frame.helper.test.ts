@@ -32,6 +32,7 @@ const FRAME: IFrame = {
   hoveredGroup: null,
   locked: new Set<string>(),
   hasHandles: true,
+  distances: null,
   drag: null,
   camera: { x: -40, y: -60, zoom: 0.5 },
   screen: DEFAULT_SCREEN,
@@ -88,6 +89,13 @@ describe("what of the stage needs redrawing", () => {
     expect(findStale({ ...FRAME, drag }, { ...FRAME, drag: { ...drag } })).toEqual(OVERLAY);
     expect(findStale({ ...FRAME, drag }, FRAME)).toEqual(OVERLAY);
     expect(findStale({ ...FRAME, drag }, { ...FRAME, drag })).toEqual(NOTHING);
+  });
+
+  it("should be the overlay alone when distances come up or go", () => {
+    const distances = { from: { x: 0, y: 0, width: 1, height: 1 }, to: { x: 5, y: 0, width: 1, height: 1 }, isToScreen: false };
+
+    expect(findStale(FRAME, { ...FRAME, distances })).toEqual(OVERLAY);
+    expect(findStale({ ...FRAME, distances }, FRAME)).toEqual(OVERLAY);
   });
 
   it("should be the overlay alone when the one selected TextDraw is locked or a tool is taken up, which takes its handles away", () => {
