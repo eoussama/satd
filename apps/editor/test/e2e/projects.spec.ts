@@ -60,6 +60,20 @@ test.describe("the projects", () => {
     await expect(page.getByRole("status")).toHaveText("2 TextDraws");
   });
 
+  test("open again at once after the page was left for another one a moment after a change, which is there", async ({ page }) => {
+    await addTextDraw(page);
+    await waitUntilSaved(page);
+    // Safari puts the page away in the middle of what it does. What it was writing kept the database from the page that is opened next.
+    await addTextDraw(page, "Box");
+    await page.goto("about:blank");
+    await openEditor(page);
+
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+    await waitUntilSaved(page);
+    await page.reload();
+    await expect(page.getByRole("status")).toHaveText("2 TextDraws");
+  });
+
   test("say nothing of saving while the canvas is only looked around, and keep where it was left once the camera rests", async ({ page }) => {
     await addTextDraw(page);
     await waitUntilSaved(page);
