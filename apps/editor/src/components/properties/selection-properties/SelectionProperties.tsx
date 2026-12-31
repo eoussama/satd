@@ -41,7 +41,8 @@ import TextSection from "../text-section/TextSection.tsx";
  * A property the game does not read for what is selected is left out, or comes last and is marked as ignored, with why, when the settings
  * have it shown. It can then still be edited.
  *
- * A text becomes a box once nothing is left to read of it while its box is on, and a box a text as something is typed in it.
+ * A text becomes a box once nothing is left to read of it while its box is on, and a box a text once something of it can be read:
+ * it says something, and its letters have a width.
  * The order stays as it was then, for as long as the same is selected: the field that is typed in would be pulled away otherwise.
  *
  * @param props - The selection properties props
