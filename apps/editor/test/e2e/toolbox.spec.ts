@@ -250,6 +250,37 @@ test.describe("the toolbox", () => {
     await expect(picker(page)).toBeVisible();
   });
 
+  test("opens its pickers under the bar with the tabs, so that one can be gone to, and whole on the screen where a window is too low for that", async ({ page }) => {
+    await page.getByRole("button", { name: "New project" }).click();
+
+    const [first, second] = [page.getByRole("tab").first(), page.getByRole("tab").nth(1)];
+
+    await expect(second).toHaveAttribute("aria-selected", "true");
+
+    for (const height of [900, 600, 400]) {
+      await page.setViewportSize({ width: 1024, height });
+      await tool(page, "Sprite").click();
+      await expect(picker(page)).toBeInViewport({ ratio: 1 });
+
+      const { y } = (await picker(page).boundingBox())!;
+      const tab = (await first.boundingBox())!;
+
+      expect(y).toBeGreaterThanOrEqual(tab.y + tab.height);
+      await page.keyboard.press("Escape");
+      await expect(picker(page)).toHaveCount(0);
+    }
+
+    await tool(page, "Model").click();
+    await expect(picker(page)).toBeVisible();
+    await first.click();
+    await expect(first).toHaveAttribute("aria-selected", "true");
+    await expect(picker(page)).toHaveCount(0);
+
+    await page.setViewportSize({ width: 1024, height: 280 });
+    await tool(page, "Sprite").click();
+    await expect(picker(page)).toBeInViewport({ ratio: 1 });
+  });
+
   test("has the models of its picker in reach in a window zoomed to four times its size, with nothing of it over anything else", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 256 });
     await tool(page, "Model").click();
