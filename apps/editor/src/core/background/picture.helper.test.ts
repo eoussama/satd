@@ -448,6 +448,39 @@ describe("the picture a project is laid over", () => {
       expect(usePictureStore.getState().picture?.name).toBe("Desert base");
     });
 
+    it("should be the one the project was started again with last, whichever arrives first, and none over black", async () => {
+      const arrivals: Array<() => void> = [];
+
+      answer = async () => new Promise((resolve) => {
+        arrivals.push(() => resolve({ ok: true, blob: async () => new Blob([RECORD.bytes]) }));
+      });
+
+      const over = (scene: string | null): Promise<void> => {
+        useViewStore.getState().setBackground(scene === null ? DEFAULT_BACKGROUND : { ...DEFAULT_BACKGROUND, kind: EBackground.PICTURE, scene });
+
+        return loadPicture(useProjectStore.getState().id);
+      };
+      const loads = [over("desert"), over("base")];
+
+      arrivals[1]?.();
+      await loads[1];
+
+      expect(usePictureStore.getState().picture?.name).toBe("Desert base");
+
+      arrivals[0]?.();
+      await loads[0];
+
+      expect(usePictureStore.getState().picture?.name).toBe("Desert base");
+
+      const last = over("desert");
+
+      void over(null);
+      arrivals[2]?.();
+      await last;
+
+      expect(usePictureStore.getState().picture).toBeNull();
+    });
+
     it("should be black for a name this version has no picture of, which the project keeps", async () => {
       useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0xFF, scene: "liberty-city" });
       await loadPicture("one");
