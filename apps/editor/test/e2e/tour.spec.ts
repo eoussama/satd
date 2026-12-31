@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 import { readSelection, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { activeRow, command } from "./helpers/menu.helper.ts";
 import { closeSettings, openEditor, openSettings, shortcut } from "./helpers/project.helper.ts";
-import { goToStep, NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
+import { goToStep, NEVER_VISITED, setupDialog, visitFirst } from "./helpers/visit.helper.ts";
 
 
 
@@ -264,6 +264,20 @@ test.describe("the tour", () => {
     await expect(step).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(step.getByRole("button", { name: "Next" })).toBeFocused();
+
+    // So is whoever runs something from there that lies over the editor.
+    await command(page, "preferences", /^Settings/);
+    await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(step.getByRole("button", { name: "Next" })).toBeFocused();
+
+    // The setup is no visit in between: the tour is over with it.
+    await command(page, "wizard", /^Set up SATD again/);
+    await expect(setupDialog(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(setupDialog(page)).toHaveCount(0);
+    await expect(step).toHaveCount(0);
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
   });
 
   for (const [width, height] of [[390, 844], [844, 390], [320, 256]] as const) {
