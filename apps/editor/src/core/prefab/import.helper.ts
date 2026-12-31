@@ -6,6 +6,7 @@ import type { ITabWork } from "../types/tab.type.ts";
 import { canHold, countTaken, dropCopies } from "@satd/prefab";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
+import { useDocumentStore } from "../../state/document.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -83,17 +84,22 @@ async function replaceOpen(given: IKnownPrefab, work: ITabWork): Promise<boolean
   }
 
   const screen = given.screen ?? work.view.screen;
+  const hoverColor = given.hoverColor ?? work.view.hoverColor;
+  const [hidden, locked] = [new Set(given.hidden), new Set(given.locked)];
 
   if (id === useProjectStore.getState().id) {
     given.customs.forEach(custom => useCustomStore.getState().put(custom));
     void settleCustoms();
+    useDocumentStore.setState({ hidden, locked });
     useViewStore.getState().setScreen(screen);
+    useViewStore.getState().setHoverColor(hoverColor);
   }
   else {
     changeWork(id, own => ({
       ...own,
+      document: { ...own.document, hidden, locked },
       customs: { ...own.customs, customs: given.customs.reduce(withCustom, own.customs.customs) },
-      view: isSameSize(screen, own.view.screen) ? own.view : { ...own.view, screen, isFitted: true },
+      view: isSameSize(screen, own.view.screen) ? { ...own.view, hoverColor } : { ...own.view, hoverColor, screen, isFitted: true },
     }));
   }
 
@@ -174,8 +180,18 @@ async function replace(known: IKnownPrefab, given: IKnownPrefab): Promise<boolea
     const { document: next, editor } = toPrefabProject({ ...given, ...countTaken(known, given, Date.now()) });
     const [, kept] = await readProject(id);
     const own = kept?.project.editor ?? editor;
-    // What came does not say what was hidden in the one that is here or where it was looked at from, nor at times its screen and what lies behind it. That stays as it was.
-    const project = createProject(next, { ...own, sheet: null, customs: editor.customs, screen: editor.screen ?? own.screen, background: editor.background ?? own.background, prefab: editor.prefab ?? null });
+    // What came does not say where it was looked at from or how it is exported, nor at times its screen, what lies behind it and its hover color. That stays as it was.
+    const project = createProject(next, {
+      ...own,
+      sheet: null,
+      hidden: editor.hidden,
+      locked: editor.locked,
+      customs: editor.customs,
+      screen: editor.screen ?? own.screen,
+      background: editor.background ?? own.background,
+      hoverColor: editor.hoverColor ?? own.hoverColor,
+      prefab: editor.prefab ?? null,
+    });
     const [error, summary] = await writeProject(id, project, Date.now());
 
     if (error === null) {
@@ -210,14 +226,16 @@ async function readKnown(id: string): Promise<TNullable<IKnownPrefab>> {
 /**
  * @description
  * Check if a prefab that came from elsewhere is just as the one this browser has, whichever of the two is the later version.
- * One that does not say its screen, or what lies behind it, is taken to have those the other has.
+ * One that does not say its screen, what lies behind it or its hover color is taken to have those the other has.
  *
  * @param known - The prefab as this browser has it
  * @param given - The prefab as it came
  * @returns True if it is, false otherwise
  */
 function isSamePrefab(known: IKnownPrefab, given: IKnownPrefab): boolean {
-  return isSameProject(toPrefabProject(known), toPrefabProject({ ...given, screen: given.screen ?? known.screen, background: given.background ?? known.background }));
+  const { background, hoverColor, screen } = known;
+
+  return isSameProject(toPrefabProject(known), toPrefabProject({ ...given, screen: given.screen ?? screen, background: given.background ?? background, hoverColor: given.hoverColor ?? hoverColor }));
 }
 
 /**
