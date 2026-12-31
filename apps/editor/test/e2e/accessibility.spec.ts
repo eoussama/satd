@@ -55,20 +55,22 @@ async function readOverflow(dialog: Locator): Promise<{ readonly sideways: numbe
 /**
  * @description
  * Find what is pressed with the pointer and is less than 24 pixels wide or tall to it: a press 11 pixels from its middle, any of the four ways, is on something else.
- * What is cut by the edge of what scrolls is left out.
+ * What is cut by the edge of what scrolls is left out, and so is what lies under the handle of the line between the halves of the side panel there.
  *
  * @param page - The page the editor is on
  * @returns What each is called
  */
 async function findSmall(page: Page): Promise<Array<string>> {
   return page.evaluate<Array<string>>(`[...document.querySelectorAll("button, a[href], [role=tab], [role=switch], [data-row-action]")].flatMap((element) => {
+    const handle = document.querySelector("[role=separator][aria-label='Resize properties and layers']")?.getBoundingClientRect();
     const { x, y, width, height } = element.getBoundingClientRect();
     const [middle, center] = [x + width / 2, y + height / 2];
     const isHit = (dx, dy) => element.contains(document.elementFromPoint(middle + dx, center + dy));
     const isCut = [...document.querySelectorAll("[data-area-start], .overflow-y-auto")].some((area) => {
       const { top, bottom } = area.getBoundingClientRect();
+      const end = handle !== undefined && handle.top < bottom && handle.bottom > bottom ? handle.top : bottom;
 
-      return area.contains(element) && (center - 12 < top || center + 12 > bottom);
+      return area.contains(element) && (center - 12 < top || center + 12 > end);
     });
 
     return !isHit(0, 0) || isCut || [[-11, 0], [11, 0], [0, -11], [0, 11]].every(([dx, dy]) => isHit(dx, dy)) ? [] : [element.getAttribute("aria-label") ?? element.textContent];
