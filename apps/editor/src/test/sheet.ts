@@ -1,8 +1,8 @@
 import type { ISheetChange } from "@satd/dsl";
-import type { IDocument, ITextDraw } from "@satd/model";
+import type { IDocument, INamedColor, IPalette, ITextDraw } from "@satd/model";
 
 import { applySheetChanges } from "@satd/dsl";
-import { createDocument, createTextDraw, groupMembers, moveMembers, renameGroup, ungroupMembers } from "@satd/model";
+import { createDocument, createTextDraw, groupMembers, moveMembers, renameGroup, settleColors, ungroupMembers } from "@satd/model";
 
 
 
@@ -115,6 +115,21 @@ car {
 
 /**
  * @description
+ * The same sheet with two palettes, each of which has an ink, colors that follow one by its name, by a name of its own, with an alpha and out of a group,
+ * a color that cannot be read, and a name that does not say of which palette it is
+ */
+export const PAINTED_SHEET = [
+  ["$gold: #F2C14E;   // the titles", "@palette \"Los Santos\" {\n  $amber: #F2C14E; // warm\n  $ink: 0x10141FE0;\n\n  // Not sure of this one.\n  $half: #12;\n}\n\n@palette Shop { $ink: red; $mint: #5FD3A1; }\n\n$gold: $amber;   // the titles"],
+  ["  position: 577 24;\n  color: $gold;", "  position: 577 24;\n  color: $amber;"],
+  ["box-color: 0x000000B4;", "box-color: $Los_Santos.ink 180;"],
+  ["position: 8 4;      // inside the box\n    color: $gold;", "position: 8 4;      // inside the box\n    color: $gold 200;"],
+  ["letter-size: 0.25 1;\n", "letter-size: 0.25 1;\n    color: $Shop.ink;\n"],
+  ["color: #EF4;", "color: $mint;"],
+  ["outline: $nothing", "color: $ink"],
+].reduce((source, [before = "", after = ""]) => source.replace(before, () => after), WRITTEN_SHEET);
+
+/**
+ * @description
  * What is typed into a sheet by a test: letters, pieces of lines, whole lines, and what opens and closes things
  */
 const TYPED: ReadonlyArray<string> = [
@@ -150,6 +165,12 @@ const TYPED: ReadonlyArray<string> = [
 
 /**
  * @description
+ * What is typed into a sheet that has palettes besides
+ */
+const PAINTED: ReadonlyArray<string> = ["$amber", "$ink", "$Shop.ink", "$Shop.", " 128", ": $amber;", "\n  $new: #ABC;\n", "\n  $gold: red;\n", "\n@palette Bank {\n  $ink: blue;\n}\n", "@palette ", "color: $mint 5;"];
+
+/**
+ * @description
  * What something in a sheet starts or ends with: a change right there changes what the text means, where most others change a letter of a word
  */
 const EDGE = /[{};:\n"$#@]/g;
@@ -166,8 +187,9 @@ export function drawChange(draw: IDraw, source: string): ISheetChange {
   const edges = draw.below(3) === 0 ? [] : [...source.matchAll(EDGE)].map(({ index }) => index + draw.below(2));
   const start = edges.length === 0 ? draw.below(source.length + 1) : draw.pick(edges);
   const length = draw.pick([0, 0, 0, 1, 1, 2, 8, 40]);
+  const typed = source.includes("@palette") && draw.below(3) === 0 ? PAINTED : TYPED;
 
-  return { start, end: Math.min(source.length, start + length), text: length > 0 && draw.below(2) === 0 ? "" : draw.pick(TYPED) };
+  return { start, end: Math.min(source.length, start + length), text: length > 0 && draw.below(2) === 0 ? "" : draw.pick(typed) };
 }
 
 /**
@@ -180,6 +202,59 @@ export function drawChange(draw: IDraw, source: string): ISheetChange {
  */
 export function applyChange(source: string, change: ISheetChange): string {
   return applySheetChanges(source, [change]);
+}
+
+/**
+ * @description
+ * Draw something that is done to the palettes of a document, or to what follows them: a color of another name or value, one that is new or gone,
+ * a palette that comes, goes or is called otherwise, and a TextDraw that is given a color of one
+ *
+ * @param draw - The source of numbers
+ * @param document - The document
+ * @param fresh - A name and an id nothing of the document has
+ * @returns The document after it, whose colors are what the palettes say
+ */
+export function drawPalettes(draw: IDraw, document: IDocument, fresh: string): IDocument {
+  const { palettes, textdraws } = document;
+  const palette = palettes[draw.below(palettes.length)];
+  const color = palette?.colors[draw.below(palette.colors.length)];
+  const made: IPalette = { id: fresh, name: draw.pick(["Shop", "Bank", fresh]), colors: [{ id: "gold", name: "gold", color: 0xF2C14EFF }, { id: "ink", name: "ink", color: 0xFF }] };
+  const paint = (next: ReadonlyArray<IPalette>): IDocument => settleColors(document, { ...document, palettes: next });
+  const repaint = (change: (known: IPalette) => IPalette): IDocument => paint(palettes.map(known => known === palette ? change(known) : known));
+
+  if (palette === undefined || color === undefined) {
+    return paint([...palettes, made]);
+  }
+
+  switch (draw.below(8)) {
+    case 0:
+      return paint([...palettes, made]);
+
+    case 1:
+      return paint(palettes.filter(known => known !== palette));
+
+    case 2:
+      return repaint(known => ({ ...known, name: draw.pick(["Shop", "Bank", "Los Santos"]) }));
+
+    case 3:
+      return repaint(known => ({ ...known, colors: known.colors.map(other => other === color ? { ...other, name: fresh } : other) }));
+
+    case 4:
+      return repaint(known => ({ ...known, colors: known.colors.map(other => other === color ? { ...other, color: 0x123456FF } : other) }));
+
+    case 5:
+      return repaint(known => ({ ...known, colors: known.colors.filter(other => other !== color) }));
+
+    case 6:
+      return repaint(known => ({ ...known, colors: [...known.colors, { id: fresh, name: fresh, color: 0xABCDEFFF }] }));
+
+    default: {
+      const named: INamedColor = { palette: palette.id, color: color.id, ...draw.below(2) === 0 ? { alpha: 77 } : null };
+      const index = draw.below(textdraws.length);
+
+      return settleColors(document, { ...document, textdraws: textdraws.map((textdraw, place) => place === index ? { ...textdraw, named: { ...textdraw.named, [draw.pick(["color", "boxColor"])]: named } } : textdraw) });
+    }
+  }
 }
 
 /**

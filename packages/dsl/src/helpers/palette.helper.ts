@@ -1,7 +1,9 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument, INamedColor, IPalette, ITextDraw, TNamedColors } from "@satd/model";
 
-import type { ISheetOutline, TSheetNamer } from "../types/index.ts";
+import type { ISheetColor, ISheetDefinition, ISheetOutline, ISheetPalette, TSheetNamer } from "../types/index.ts";
+
+import { isColorName } from "@satd/model";
 
 import { toDerivedId } from "./id.helper.ts";
 import { formatSheetNumber } from "./number.helper.ts";
@@ -62,6 +64,29 @@ export function listPaletteWords(names: ReadonlyArray<string>): Array<string> {
 
     return free;
   });
+}
+
+/**
+ * @description
+ * List the colors a palette of a text defines, those that cannot be read as well
+ *
+ * @param palette - The palette as it stands in the text
+ * @returns Each once, in the order of the definitions that count
+ */
+export function listSheetColors(palette: ISheetPalette): Array<ISheetColor> {
+  const found = new Map<string, Array<ISheetDefinition>>();
+
+  for (const definition of palette.definitions.filter(({ name }) => isColorName(name.slice(1)))) {
+    const key = definition.name.toLowerCase();
+
+    found.set(key, [...found.get(key) ?? [], definition]);
+  }
+
+  return [...found.values()].flatMap((definitions) => {
+    const main = definitions.findLast(({ holds }) => holds !== null) ?? definitions.at(-1);
+
+    return main === undefined ? [] : [{ name: main.name.slice(1), color: main.holds === null ? null : Number(main.value?.value), main, definitions }];
+  }).sort((first, second) => first.main.start - second.main.start);
 }
 
 /**

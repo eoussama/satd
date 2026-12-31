@@ -1,7 +1,7 @@
 import { applySheetChanges, ESheetProblemCode } from "@satd/dsl";
 import { describe, expect, it } from "vitest";
 
-import { applyChange, createDraw, drawChange, WRITTEN_SHEET } from "../../test/sheet.ts";
+import { applyChange, createDraw, drawChange, PAINTED_SHEET, WRITTEN_SHEET } from "../../test/sheet.ts";
 import { followSheet, readSheet, rereadSheet } from "./reading.helper.ts";
 
 
@@ -75,7 +75,7 @@ describe("reading the text of a document", () => {
 
       for (let seed = 1; seed <= 100; seed++) {
         const draw = createDraw(seed);
-        let reading = readSheet(WRITTEN_SHEET);
+        let reading = readSheet(seed % 2 === 0 ? PAINTED_SHEET : WRITTEN_SHEET);
 
         for (let step = 0; step < 4; step++) {
           const change = drawChange(draw, reading.source);

@@ -3,7 +3,8 @@ import type { IPalette } from "@satd/model";
 import { createDocument, createTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { createSheetNamer, formatSheetNamed, listPaletteWords, nameSheetPalettes, toPaletteWord } from "../../src/helpers/palette.helper.ts";
+import { createSheetNamer, formatSheetNamed, listPaletteWords, listSheetColors, nameSheetPalettes, toPaletteWord } from "../../src/helpers/palette.helper.ts";
+import { parseSheet } from "../../src/helpers/sheet.helper.ts";
 
 
 
@@ -101,5 +102,24 @@ describe("nameSheetPalettes", () => {
     const document = createDocument({ name: "", textdraws: [createTextDraw({ id: "a", name: "a" })] });
 
     expect(nameSheetPalettes(document)).toBe(document);
+  });
+});
+
+describe("listSheetColors", () => {
+  /**
+   * @description
+   * List the colors of the first palette of a text
+   *
+   * @param source - What stands between its braces
+   * @returns Each with its color, and with how many definitions it has
+   */
+  const list = (source: string): Array<readonly [name: string, color: unknown, count: number]> => parseSheet(`@palette Shop { ${source} }`).outline.palettes.flatMap(listSheetColors).map(({ color, definitions, name }) => [name, color, definitions.length]);
+
+  it("should give each color once, in the order of the text, as the last definition that can be read has it", () => {
+    expect(list("$gold: red; $ink: #000; $Gold: blue; $gold: #12;")).toEqual([["ink", 0xFF, 1], ["Gold", 0x0000FFFF, 3]]);
+  });
+
+  it("should give one that cannot be read with no color, and no name a color cannot have", () => {
+    expect(list("$gold: #12; $ink:; $a_name_that_is_much_too_long_for_a_color: red;")).toEqual([["gold", null, 1], ["ink", null, 1]]);
   });
 });
