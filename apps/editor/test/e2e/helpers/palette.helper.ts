@@ -8,18 +8,32 @@ import type { Page } from "@playwright/test";
 
 /**
  * @description
- * Have the browser keep a palette with a gold and an ink, and every TextDraw of the document follow the gold with the color of its text
+ * Have the browser keep a palette with a gold and an ink, unless it has one already
+ *
+ * @param page - The page the editor is on
+ * @returns A promise that settles once it does
+ */
+export async function keepShop(page: Page): Promise<void> {
+  await page.evaluate(`(() => {
+    const { palette } = window.__SATD__;
+
+    if (palette.getState().palettes.length === 0) {
+      palette.getState().put("shop", { id: "shop", name: "Los Santos", colors: [{ id: "gold", name: "gold", color: 0xF2C14EFF }, { id: "ink", name: "ink", color: 0x10141FFF }] });
+    }
+  })()`);
+}
+
+/**
+ * @description
+ * Have the browser keep that palette, and every TextDraw of the document follow the gold with the color of its text
  *
  * @param page - The page the editor is on
  * @returns A promise that settles once they do
  */
 export async function followGold(page: Page): Promise<void> {
+  await keepShop(page);
   await page.evaluate(`(() => {
-    const { document, palette } = window.__SATD__;
-
-    if (palette.getState().palettes.length === 0) {
-      palette.getState().put("shop", { id: "shop", name: "Los Santos", colors: [{ id: "gold", name: "gold", color: 0xF2C14EFF }, { id: "ink", name: "ink", color: 0x10141FFF }] });
-    }
+    const { document } = window.__SATD__;
 
     document.getState().change("Change color", design => ({ ...design, textdraws: design.textdraws.map(textdraw => ({ ...textdraw, named: { color: { palette: "shop", color: "gold" } } })) }));
   })()`);
