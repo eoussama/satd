@@ -28,4 +28,10 @@ export interface IPaletteSwatchesProps {
    * @param color - The color
    */
   onPick: (color: IPaletteColor) => void;
+
+  /**
+   * @description
+   * Called to put the color there is into the palette. There is no way to unless it is given, as where the palette has that very color.
+   */
+  onAdd?: (() => void) | undefined;
 }
