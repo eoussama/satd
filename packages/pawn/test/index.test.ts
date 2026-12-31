@@ -153,6 +153,7 @@ describe("the pawn package", () => {
       "isSamePlace",
       "listNames",
       "mayBeSamePlace",
+      "nameDefines",
       "parseCellLiteral",
       "parseCharacter",
       "parseFloatLiteral",
@@ -168,6 +169,7 @@ describe("the pawn package", () => {
       "toCell",
       "toCp1252Byte",
       "toCp1252Character",
+      "toDefineName",
       "toFreePawnName",
       "toPawnLine",
       "toPawnName",
@@ -177,6 +179,7 @@ describe("the pawn package", () => {
       "withPawnNames",
       "withPlayer",
       "writeComment",
+      "writeDefined",
     ]);
   });
 
