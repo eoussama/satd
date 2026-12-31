@@ -6,12 +6,23 @@ import { EFont } from "@satd/model";
 import { openText, readText } from "./helpers/code.helper.ts";
 import { addTextDraw, canvasToWindow, layer, property, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { changeGold, followGold, keepShop, readColors, readPalettes } from "./helpers/palette.helper.ts";
-import { openEditor, openRecent, pickFromMenu, renameDocument, tab, waitUntilSaved } from "./helpers/project.helper.ts";
+import { openEditor, openRecent, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
 
 
 
 const [GOLD, RED] = ["f2c14eff gold", "ff0000ff gold"];
+
+/**
+ * @description
+ * Find the section of the palettes, which shows while nothing is selected
+ *
+ * @param page - The page the editor is on
+ * @returns The section
+ */
+function section(page: Page): Locator {
+  return page.getByRole("region", { name: "Palettes" });
+}
 
 /**
  * @description
@@ -433,4 +444,152 @@ test("the picker of a color says no more of palettes than one quiet line while t
   await page.reload();
   await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
   expect(await readPalettes(page)).toEqual(["Palette 1: paper e1e1e1ff"]);
+});
+
+test.describe("the section of the palettes", () => {
+  test.beforeEach(async ({ page }) => {
+    await openEditor(page);
+  });
+
+  test("is one line with none, and makes one of the colors of the project, which looks the very same after it", async ({ page }) => {
+    await setTextDraws(page, [
+      { name: "back", text: "_", useBox: true, boxColor: 0x10141FE0, position: { x: 100, y: 100 }, letterSize: { x: 0, y: 20 }, textSize: { x: 540, y: 0 } },
+      { name: "title", text: "Weapon shop", color: 0xF2C14EFF, position: { x: 120, y: 120 } },
+      { name: "price", text: "$1,200", color: 0xF2C14EFF, position: { x: 120, y: 160 } },
+      { name: "note", text: "Body armor", position: { x: 120, y: 200 } },
+    ]);
+    await renameDocument(page, "Weapon shop");
+    await expect(section(page).getByRole("button")).toHaveCount(1);
+
+    const before = await page.getByRole("main").screenshot();
+
+    await section(page).getByRole("button", { name: "New palette" }).click();
+    await page.getByRole("menuitem", { name: "From this project's colors" }).click();
+
+    const name = section(page).getByRole("textbox", { name: "Name of the palette" });
+
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue("Weapon shop");
+    await page.keyboard.type("Shop");
+    await page.keyboard.press("Enter");
+    await expect(section(page).getByRole("button", { name: "Shop, 2 colors" })).toBeFocused();
+    expect(await readPalettes(page)).toEqual(["Shop: yellow f2c14eff, black 10141fe0"]);
+    expect((await readTextDraws(page)).map(({ named }) => Object.entries(named ?? {}).map(([field, link]) => `${field} ${link?.color}`).join())).toEqual(["boxColor black", "color yellow", "color yellow", ""]);
+
+    await page.mouse.move(0, 0);
+    expect(before.equals(await page.getByRole("main").screenshot())).toBe(true);
+
+    await page.getByRole("button", { name: "Undo" }).hover();
+    await expect(page.locator("[data-slot=tooltip-content]")).toContainText("Undo Make a palette");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(section(page).getByRole("button")).toHaveCount(1);
+    expect((await readTextDraws(page)).every(({ named }) => named === undefined)).toBe(true);
+  });
+
+  test("lists them closed, and a color of one opens its page beside the panel, level with its row", async ({ page }) => {
+    await addTextDraw(page);
+    await followGold(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("Escape");
+    await section(page).getByRole("button", { name: "Los Santos, 2 colors" }).click();
+
+    const row = section(page).getByRole("button", { name: /^gold/ });
+
+    await row.click();
+
+    const dialog = page.getByRole("dialog", { name: "gold" });
+
+    await expect(dialog.getByRole("textbox", { name: "Value" })).toBeFocused();
+    await expect.poll(async () => {
+      const [box, panel, line] = [(await dialog.boundingBox())!, (await page.locator("[data-panel=side]").boundingBox())!, (await row.boundingBox())!];
+
+      return [panel.x - box.x - box.width, box.y - line.y].map(Math.round);
+    }).toEqual([8, 0]);
+
+    await page.keyboard.type("5FD3A1");
+    await page.keyboard.press("Enter");
+    expect(await readColors(page)).toEqual(["5fd3a1ff gold"]);
+    await expect(row).toContainText("0x5FD3A1FF");
+    await expect(page.locator("[data-slot=announcer]")).toContainText("gold changed, 1 follows it");
+
+    // A click on the row closes it, and one on another goes over to that.
+    await row.click();
+    await expect(dialog).toHaveCount(0);
+    await row.click();
+    await section(page).getByRole("button", { name: /^ink/ }).click();
+    await expect(page.getByRole("dialog", { name: "ink" })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(section(page).getByRole("button", { name: /^ink/ })).toBeFocused();
+  });
+
+  test("is worked with the keys alone: a palette opens, is renamed and gone, and a color is added, named and gone", async ({ page }) => {
+    await keepShop(page);
+
+    const palette = section(page).getByRole("button", { name: /^Los Santos, / });
+
+    await section(page).getByRole("button", { name: "New palette" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(palette).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(palette).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("F2");
+    await page.keyboard.type("Shop");
+    await page.keyboard.press("Enter");
+    await expect(section(page).getByRole("button", { name: "Shop, 2 colors" })).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    await expect(section(page).getByRole("button", { name: "Add a color to Shop" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("textbox", { name: "Name of the color" })).toBeFocused();
+    await page.keyboard.type("paper");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    await expect(section(page).getByRole("button", { name: /^paper/ })).toBeFocused();
+    expect(await readPalettes(page)).toEqual(["Shop: gold f2c14eff, ink 10141fff, paper ffffffff"]);
+    expect(await readSteps(page)).toBe(2);
+
+    await page.keyboard.press("ArrowUp");
+    await expect(section(page).getByRole("button", { name: /^ink/ })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Delete ink" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(section(page).getByRole("button", { name: /^paper/ })).toBeFocused();
+
+    await page.keyboard.press("Shift+Tab");
+    await expect(section(page).getByRole("button", { name: "More of Shop" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await expect(toast(page)).toContainText("Deleted Shop. Where it was used the colors stay.");
+    await expect(section(page).getByRole("button", { name: "New palette" })).toBeFocused();
+    expect(await readPalettes(page)).toEqual([]);
+
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await readPalettes(page)).toEqual(["Shop: gold f2c14eff, paper ffffffff"]);
+  });
+
+  test("has everything that follows a color go along as it is dragged there, and what is in the panel once it is over", async ({ page }) => {
+    await addTextDraw(page);
+    await followGold(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("Escape");
+    await section(page).getByRole("button", { name: "Los Santos, 2 colors" }).click();
+    await section(page).getByRole("button", { name: /^gold/ }).click();
+
+    const steps = await readSteps(page);
+    const alpha = (await page.getByRole("slider", { name: "Alpha" }).boundingBox())!;
+
+    await page.mouse.move(alpha.x + alpha.width - 1, alpha.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(alpha.x - 10, alpha.y + 8, { steps: 6 });
+    expect(await readColors(page)).toEqual(["f2c14e00 gold"]);
+    await expect(section(page).getByRole("button", { name: /^gold/ })).toContainText("0xF2C14E00");
+    await expect(page.getByRole("textbox", { name: "Value" })).toHaveValue("0xF2C14E00");
+    await page.mouse.up();
+    expect(await readSteps(page)).toBe(steps + 1);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Undo" }).click();
+    expect(await readColors(page)).toEqual([GOLD]);
+  });
 });

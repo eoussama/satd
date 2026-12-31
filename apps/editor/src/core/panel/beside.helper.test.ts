@@ -25,7 +25,7 @@ function makeOpener(panel: number, left: number): HTMLElement {
 
 describe("what opens beside a panel", () => {
   it("should stand 8 pixels from it, wherever in the panel it is opened", () => {
-    expect([1188, 1270, 1340].map(left => left - getBesideOffset(makeOpener(1176, left), 250))).toEqual([1168, 1168, 1168]);
+    expect([1177, 1188, 1270, 1340].map(left => left - getBesideOffset(makeOpener(1176, left), 250))).toEqual([1168, 1168, 1168, 1168]);
   });
 
   it("should come nearer to what opens it where the window has no room beside the panel, and never lie over that", () => {
