@@ -372,6 +372,7 @@ export function readSettings(value: unknown): ISettings {
       [EPanel.SHEET]: readPanel(panels[EPanel.SHEET], EPanel.SHEET),
       [EPanel.SIDE]: side,
     },
+    displaced: side.collapsed && readBoolean(value.displaced, DEFAULT_SETTINGS.displaced),
     halves,
     view: readViewOptions(value.view, DEFAULT_SETTINGS.view),
     canvas: readCanvas(value.canvas, DEFAULT_SETTINGS.canvas),
@@ -478,14 +479,26 @@ export function resizePanel(settings: ISettings, panel: TPanel, width: number): 
 
 /**
  * @description
- * Collapse a panel that is open, or open one that is collapsed, at the width it had
+ * Collapse a panel that is open, or open one that is collapsed, at the width it had. A side panel that is toggled is as the user wants it from then on.
  *
  * @param settings - The settings to change
  * @param panel - The panel to toggle
  * @returns The settings with the panel the other way
  */
 export function togglePanel(settings: ISettings, panel: TPanel): ISettings {
-  return withPanel(settings, panel, { collapsed: !settings.panels[panel].collapsed });
+  return { ...withPanel(settings, panel, { collapsed: !settings.panels[panel].collapsed }), displaced: settings.displaced && panel !== EPanel.SIDE };
+}
+
+/**
+ * @description
+ * Close the side panel for want of room beside the text, or open it again once there is room
+ *
+ * @param settings - The settings to change
+ * @param displaced - Whether it is to give way
+ * @returns The settings with the side panel closed for that, or open
+ */
+export function displaceSide(settings: ISettings, displaced: boolean): ISettings {
+  return { ...withPanel(settings, EPanel.SIDE, { collapsed: displaced }), displaced };
 }
 
 /**

@@ -44,6 +44,14 @@ export interface ISettingsState {
 
   /**
    * @description
+   * Close the side panel for want of room beside the text, or open it again once there is room
+   *
+   * @param displaced - Whether it is to give way
+   */
+  displaceSide: (displaced: boolean) => void;
+
+  /**
+   * @description
    * Change how the halves of the side panel share it
    *
    * @param change - What of it changes

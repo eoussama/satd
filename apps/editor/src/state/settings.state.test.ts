@@ -44,6 +44,7 @@ describe("the settings store", () => {
           sheet: { width: 700, collapsed: false },
           side: { width: 400, collapsed: false },
         },
+        displaced: false,
         halves: { share: 0.62, collapsed: EHalf.LAYERS },
         view: { grid: true, rulers: false, guides: true, snapping: true, outline: false, gridSize: 8 },
         editor: { ...DEFAULT_SETTINGS.editor, screen: { width: 2560, height: 1080 } },
