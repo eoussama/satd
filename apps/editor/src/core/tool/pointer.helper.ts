@@ -179,6 +179,17 @@ function readKeys(event: Pick<MouseEvent, "shiftKey" | "altKey" | "ctrlKey" | "m
 
 /**
  * @description
+ * Tell which key is pressed or let go of. On Linux Alt says that it is Meta while Shift is held.
+ *
+ * @param event - The key going down or up
+ * @returns The key, as a browser names it
+ */
+function getKeyName(event: KeyboardEvent): string {
+  return event.key === "Meta" && event.code.startsWith("Alt") ? "Alt" : event.key;
+}
+
+/**
+ * @description
  * Read the keys that change what a drag does as one of them is pressed or let go of. That one is told by which of the two it is:
  * Firefox on Linux often says of a key that goes down that it is not held yet, and of one that is let go of that it still is.
  *
@@ -186,11 +197,11 @@ function readKeys(event: Pick<MouseEvent, "shiftKey" | "altKey" | "ctrlKey" | "m
  * @returns The keys that are held from then on
  */
 function readKeysAfter(event: KeyboardEvent): IDragKeys {
-  const { ctrlKey, key, metaKey, type } = event;
+  const { ctrlKey, metaKey, type } = event;
   const isDown = type === "keydown";
   const keys = readKeys(event);
 
-  switch (key) {
+  switch (getKeyName(event)) {
     case "Shift":
       return { ...keys, shift: isDown };
 
@@ -868,7 +879,7 @@ export function attachPointer(container: HTMLElement): () => void {
       const { isMeasuring, setMeasuring, tool } = useToolStore.getState();
 
       setKeys(readKeysAfter(event));
-      setMeasuring(keys.alt && press === null && (isMeasuring || (event.key === "Alt" && !takesKeys(document.activeElement))));
+      setMeasuring(keys.alt && press === null && (isMeasuring || (getKeyName(event) === "Alt" && !takesKeys(document.activeElement))));
 
       // The cursor says that a click zooms out then, though the pointer is at rest.
       if (keys.alt && tool === EStageTool.ZOOM && useCursorStore.getState().position !== null) {
