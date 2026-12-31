@@ -246,7 +246,8 @@ function followMember(member: IGroupMember, copy: ICopy, parts: ICopyParts, foll
       groups.set(id, group);
     }
 
-    return group === null || inside.length === 0 ? [] : [toGroupMember(group, inside)];
+    // One of the copy in which none of its parts are left can still hold what was put into it. It goes with that, or where there is nothing.
+    return group === null || (inside.length === 0 && !parts.groups.has(id)) ? [] : [toGroupMember(group, inside)];
   });
 
   /**
