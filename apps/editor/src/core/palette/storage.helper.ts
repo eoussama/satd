@@ -22,7 +22,7 @@ export function parsePalettes(value: unknown): TNullable<ReadonlyArray<IPalette>
 
   const palettes = value.palettes.map(readPalette).filter(palette => palette !== null);
 
-  return palettes;
+  return palettes.filter(({ id }, index) => palettes.findIndex(other => other.id === id) === index);
 }
 
 /**
