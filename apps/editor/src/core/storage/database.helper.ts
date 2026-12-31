@@ -22,6 +22,18 @@ let opened: TNullable<IDBDatabase> = null;
 
 /**
  * @description
+ * The transactions that are under way
+ */
+const running = new Set<IDBTransaction>();
+
+/**
+ * @description
+ * Whether the page was put away, with nothing more to be asked of the database
+ */
+let isStopped = false;
+
+/**
+ * @description
  * What is told that the browser closed the database by itself, or null while nothing listens
  */
 let onTaken: TNullable<() => void> = null;
@@ -181,6 +193,18 @@ export function closeDatabase(): void {
 
 /**
  * @description
+ * Give up on what is under way, and begin nothing more, as the browser puts the page away for the back button. Safari stops such a page in the middle
+ * of what it does, and what it was writing would keep the database from every other page until the browser forgets this one: the editor would load for as long.
+ * A page that is gone back to is opened anew.
+ */
+export function stopDatabase(): void {
+  isStopped = true;
+  // One that is being kept by now ends by itself, and no longer lets go.
+  running.forEach(transaction => tryCatchSync(() => transaction.abort()));
+}
+
+/**
+ * @description
  * Open the database the editor keeps things in, or hand back the one that is open already
  *
  * @returns A promise that settles with the database, or with the error that says the browser keeps nothing
@@ -216,8 +240,8 @@ export async function openDatabase(): Promise<TResult<StorageError, IDBDatabase>
 export async function transact<T>(name: string, mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>, isAgain: boolean = false): Promise<TResult<StorageError, T>> {
   const [unavailable, database] = await openDatabase();
 
-  if (unavailable !== null) {
-    return [unavailable, null];
+  if (unavailable !== null || isStopped) {
+    return [unavailable ?? new StorageError(EStorageFailure.UNAVAILABLE), null];
   }
 
   const [refused, transaction] = tryCatchSync<Error, IDBTransaction>(() => database.transaction(name, mode));
@@ -235,11 +259,15 @@ export async function transact<T>(name: string, mode: IDBTransactionMode, work: 
     return transact(name, mode, work, true);
   }
 
+  running.add(transaction);
+
   const [error, result] = await tryCatch<Error, T>(async () => {
     const [answer] = await Promise.all([settle(work(transaction.objectStore(name))), finish(transaction)]);
 
     return answer;
   });
+
+  running.delete(transaction);
 
   return error === null ? [null, result] : [toStorageError(error), null];
 }

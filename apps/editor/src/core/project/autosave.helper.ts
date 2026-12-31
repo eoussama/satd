@@ -21,6 +21,7 @@ import { EAway } from "../enums/away.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { settleKeptText } from "../sheet/engine.helper.ts";
+import { stopDatabase } from "../storage/database.helper.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { keepTabs } from "../tabs/record.helper.ts";
@@ -409,15 +410,24 @@ export function leaveField(): void {
  * The editor moves it to the database when it next opens, unless another window kept the project later than this one knew:
  * it is put aside with when this window last knew the browser to keep it.
  * A project too large for that place is only not put aside.
+ *
+ * @returns True if nothing is left that is only in this window, false otherwise
  */
-function putAside(): void {
+function putAside(): boolean {
+  let isAll = true;
+
   for (const id of listLoaded().filter(hasUnkeptChanges)) {
     const project = snapshotProject(id === readOn() ? null : findWork(id));
 
     if (writeStorage(`${PENDING_STORAGE_PREFIX}${id}`, { record: toProjectRecord(id, project, Date.now()), since: readKeptTime(id) })) {
       aside.add(id);
     }
+    else {
+      isAll = false;
+    }
   }
+
+  return isAll;
 }
 
 /**
@@ -516,6 +526,7 @@ export function isLeavingUnsafe(): boolean {
  * Where it is looked at from is written once the camera has rested for as long, and what a drag on the canvas does once it ends.
  * It is written at once when the window is hidden or left, which is the last a page hears before it may be gone,
  * and put aside where the browser keeps it at once, in case the window is gone before the database has answered.
+ * A page that is put away for the back button has only that: it is stopped before the database could answer.
  * So are the others that are open, and one that is left for another goes on being kept from its tab.
  * And the browser is asked to hold the window when closing it would lose something.
  *
@@ -540,12 +551,22 @@ export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
   /**
    * @description
    * Put the project aside and keep it at once when the page is left, with what was still being typed
+   *
+   * @param event - The page being left, which tells whether it may be put away for the back button
    */
-  const onLeave = (): void => {
+  const onLeave = (event: PageTransitionEvent): void => {
     leaveField();
-    putAside();
+
+    const isAside = putAside();
+
     keepTabs();
-    void keepProjects();
+
+    if (event.persisted && isAside) {
+      stopDatabase();
+    }
+    else {
+      void keepProjects();
+    }
   };
 
   /**

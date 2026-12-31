@@ -23,7 +23,7 @@ import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import * as engine from "../sheet/engine.helper.ts";
-import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
+import * as database from "../storage/database.helper.ts";
 import { parseAsideProject, toProjectRecord } from "../storage/projects.helper.ts";
 import { listStorage } from "../storage/storage.helper.ts";
 import { readTabs } from "../tabs/record.helper.ts";
@@ -88,7 +88,7 @@ describe("keeping the project in the browser", () => {
   afterEach(async () => {
     stop();
     await keepProject();
-    closeDatabase();
+    database.closeDatabase();
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
@@ -537,6 +537,35 @@ describe("keeping the project in the browser", () => {
       expect(kept()?.count).toBe(1);
     });
 
+    it("should leave the database alone as the page is put away for the back button, once all of it is aside", async () => {
+      const stop = vi.spyOn(database, "stopDatabase").mockImplementation(() => {});
+      const leave = (): boolean => window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+
+      add("b");
+      leave();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(stop).toHaveBeenCalledOnce();
+      expect(parseAsideProject(JSON.parse(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`) ?? "null"))?.record.count).toBe(2);
+      expect(kept()?.count).toBe(1);
+
+      // What is too large to put aside can only go there.
+      const { localStorage: storage } = window;
+
+      vi.stubGlobal("localStorage", {
+        setItem: () => {
+          throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+        },
+      });
+      leave();
+      await keepProject();
+      vi.stubGlobal("localStorage", storage);
+
+      expect(stop).toHaveBeenCalledOnce();
+      expect(kept()?.count).toBe(2);
+      stop.mockRestore();
+    });
+
     it("should put what is still being typed in a field aside as typed, as the page is left", () => {
       const input = document.createElement("input");
 
@@ -659,7 +688,7 @@ describe("keeping the project in the browser", () => {
     const keepElsewhere = async (): Promise<IProjectRecord> => {
       const record = toProjectRecord("one", createProject(createDocument({ name: "Elsewhere", textdraws: [createTextDraw({ id: "x", name: "X" })] })), Date.now() + 1000);
 
-      await openDatabase();
+      await database.openDatabase();
       fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.set("one", record);
 
       return record;
