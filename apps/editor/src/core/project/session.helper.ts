@@ -41,7 +41,7 @@ import { handBack } from "../tabs/keeper.helper.ts";
 import { readTabs } from "../tabs/record.helper.ts";
 import { isGivingWay, readName, showOnTab } from "../tabs/show.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
-import { createId } from "../utils/id.ts";
+import { createId, createPrefabId } from "../utils/id.ts";
 import { joinWindows } from "../window/company.helper.ts";
 import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
 import { isSameProject } from "./content.helper.ts";
@@ -232,7 +232,7 @@ export async function showKept(id: string, name: string, tie: TNullable<IFileTie
  * @description
  * Take what was put aside of a project that the database keeps a later version of, which another window kept:
  * the changes would be lost with it. When the database has them already nothing is, as when the window was gone
- * before it heard that they were kept. Otherwise they become a project of their own, and that is said.
+ * before it heard that they were kept. Otherwise they become a project of their own, or a prefab where they are of one, and that is said.
  *
  * @param record - The record that was put aside
  * @returns A promise that settles with whether nothing of it is lost
@@ -249,11 +249,12 @@ async function recover(record: IProjectRecord): Promise<boolean> {
     return true;
   }
 
+  const [id, kind] = project.editor.prefab === undefined ? [createId(), "project"] : [createPrefabId(), "prefab"];
   const name = `${project.document.name}${RECOVERED_SUFFIX}`;
-  const [error] = await writeProject(createId(), { ...project, document: renameDocument(project.document, name) }, record.updatedAt);
+  const [error] = await writeProject(id, { ...project, document: renameDocument(project.document, name) }, record.updatedAt);
 
   if (error === null) {
-    notify(`The last changes to ${record.name} in a window that was closed were not in the project, which another window had gone on with. They are kept as a project of their own, ${name}.`, { tone: EToastTone.ERROR });
+    notify(`The last changes to ${record.name} in a window that was closed were not in the ${kind}, which another window had gone on with. They are kept as a ${kind} of their own, ${name}.`, { tone: EToastTone.ERROR });
   }
 
   return error === null;

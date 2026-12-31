@@ -217,9 +217,7 @@ async function readKnown(id: string): Promise<TNullable<IKnownPrefab>> {
  * @returns True if it is, false otherwise
  */
 function isSamePrefab(known: IKnownPrefab, given: IKnownPrefab): boolean {
-  const alike = { version: 0, shaped: 0 };
-
-  return isSameProject(toPrefabProject({ ...known, ...alike }), toPrefabProject({ ...given, ...alike, screen: given.screen ?? known.screen, background: given.background ?? known.background }));
+  return isSameProject(toPrefabProject(known), toPrefabProject({ ...given, screen: given.screen ?? known.screen, background: given.background ?? known.background }));
 }
 
 /**
