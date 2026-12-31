@@ -165,7 +165,7 @@ export function changePalette(id: string, make: TPaletteMaker, options: Omit<IPa
  * @param palette - The palette
  * @returns The palette under that name
  */
-function giveFreeName(palette: IPalette): IPalette {
+export function giveFreeName(palette: IPalette): IPalette {
   const taken = new Set(usePaletteStore.getState().palettes.filter(({ id }) => id !== palette.id).map(({ name }) => name));
 
   return taken.has(palette.name) ? { ...palette, name: findFreeGroupName(taken, palette.name) } : palette;
