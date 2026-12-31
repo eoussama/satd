@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { findFirstFocus } from "./focus.helper.ts";
+import { findAskedFocus, findFirstFocus, isFocusFree, watchClosing } from "./focus.helper.ts";
 
 
 
@@ -30,5 +30,49 @@ describe("what a dialog gives the focus to first", () => {
     document.body.innerHTML = "<div data-slot=\"dialog-content\" data-open><button data-first-focus disabled>Copy</button></div>";
 
     expect(findFirstFocus()).toBe(true);
+  });
+});
+
+describe("what a dialog is asked to give the focus to", () => {
+  it("should be what it is told, by itself, by a ref or once it is time, and what it finds where nothing is said", () => {
+    const button = document.createElement("button");
+
+    expect([findAskedFocus(undefined, ""), findAskedFocus(true, ""), findAskedFocus(false, "")]).toEqual([true, true, false]);
+    expect([findAskedFocus({ current: button }, ""), findAskedFocus({ current: null }, "")]).toEqual([button, true]);
+    expect([findAskedFocus(way => way === "touch" ? button : null, "touch"), findAskedFocus(() => null, ""), findAskedFocus(() => {}, "")]).toEqual([button, true, false]);
+  });
+});
+
+describe("a dialog that closes", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("should have the focus to give on until something else took it", () => {
+    document.body.innerHTML = "<div role=\"dialog\"><button>Copy</button></div><button>Other</button>";
+
+    const [dialog, other] = Array.from(document.body.children) as [HTMLElement, HTMLElement];
+
+    expect(isFocusFree(dialog)).toBe(true);
+    dialog.querySelector("button")?.focus();
+    expect(isFocusFree(dialog)).toBe(true);
+    other.focus();
+    expect(isFocusFree(dialog)).toBe(false);
+  });
+
+  it("should be heard of once it says that it closes, and once only", async () => {
+    const dialog = document.createElement("div");
+    const onClose = vi.fn();
+
+    document.body.append(dialog);
+    watchClosing(dialog, onClose);
+    dialog.toggleAttribute("data-starting-style", true);
+    await vi.waitFor(() => expect(onClose).not.toHaveBeenCalled());
+    dialog.toggleAttribute("data-closed", true);
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    dialog.toggleAttribute("data-closed", false);
+    dialog.toggleAttribute("data-closed", true);
+    await Promise.resolve();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

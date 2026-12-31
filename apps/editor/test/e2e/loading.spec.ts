@@ -122,6 +122,32 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await expect(dialog.getByText("Loading")).toHaveCount(0);
   });
 
+  test("have the keys from the very moment they open, before the browser tells of the next one, and give them back as they close", async ({ page }) => {
+    // What each holds is still on its way as it opens.
+    await page.route(/\/assets\/(?:PawnImport|CodeField|MenuPanel|SettingsSection|PawnExport|PlayView)-[^/]+\.js$/, async () => {});
+    await openEditor(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+
+    // All of it is done in one go: neither a frame nor another key comes in between.
+    const pressAt = async (key: string, isHeld: boolean = false): Promise<string> => page.evaluate(`(async () => {
+      document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "${key}", code: "${key}", ctrlKey: ${isHeld}, bubbles: true, cancelable: true }));
+
+      for (let turn = 0; turn < 50; turn++) {
+        await null;
+      }
+
+      const dialog = document.activeElement.closest("[role=dialog]");
+
+      return dialog === null ? document.activeElement.getAttribute("aria-label") : "in " + document.getElementById(dialog.getAttribute("aria-labelledby"))?.textContent;
+    })()`);
+
+    for (const [key, title] of [["k", "Command menu"], ["i", "Import from Pawn"], [",", "Settings"], ["e", "Export to Pawn"], ["Enter", "Preview"]] as const) {
+      expect(await pressAt(key, true)).toBe(`in ${title}`);
+      expect(await pressAt("Escape")).toBe("Canvas");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+  });
+
   test("have the picker of a color open at once on a slow line, and give its keys to the area of it as that arrives", async ({ page }) => {
     const arrive = await holdFile(page, "ColorPicker");
 
