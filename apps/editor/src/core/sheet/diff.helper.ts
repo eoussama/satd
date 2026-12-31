@@ -169,9 +169,21 @@ function findLines(old: ReadonlyArray<string>, now: ReadonlyArray<string>): Arra
 
   const whole = { from: 0, to: old.length, nowFrom: 0, nowTo: now.length };
 
+  // A line that something is put into with line breaks of its own is that line still, on both sides of what is put in.
+  const isSplit = ({ from, nowFrom, nowTo, to }: IStretch): boolean => {
+    const change = findChange(old.slice(from, to).join("\n"), now.slice(nowFrom, nowTo).join("\n"));
+
+    return change !== null && (change.start === change.end || change.text === "");
+  };
+
   return (findStretches(old, now) ?? [whole]).flatMap((stretch) => {
     const { from, nowFrom, nowTo, to } = stretch;
-    const found = to === from || nowTo === nowFrom ? null : findStretches(old.slice(from, to).map(readSubject), now.slice(nowFrom, nowTo).map(readSubject));
+
+    if (to === from || nowTo === nowFrom || isSplit(stretch)) {
+      return [stretch];
+    }
+
+    const found = findStretches(old.slice(from, to).map(readSubject), now.slice(nowFrom, nowTo).map(readSubject));
     const parts: Array<IStretch> = [];
     let [line, nowLine] = [from, nowFrom];
 
