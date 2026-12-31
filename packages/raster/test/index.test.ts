@@ -2,10 +2,12 @@ import type { ITextDraw, TTextDrawInit } from "@satd/model";
 
 import type {
   ICardState,
+  IFoundColor,
   IFrameState,
   IPainting,
   IPicture,
   IPixelSpan,
+  IReadCommand,
   ISheet,
   ISkip,
   ISpritePicture,
@@ -75,6 +77,7 @@ describe("the raster", () => {
       "ERasterErrorCode",
       "ESkipReason",
       "ETextureAddress",
+      "LEAST_COVER",
       "MAX_SURFACE_SIZE",
       "PICTURED_BUTTONS",
       "PICTURE_SHIFT",
@@ -87,10 +90,12 @@ describe("the raster", () => {
       "compositeSurface",
       "createSurface",
       "filterTexels",
+      "findColorAt",
       "getNearestTexel",
       "getPixelSpan",
       "getTexelPosition",
       "paintDisplayList",
+      "readCommand",
       "roundChannel",
       "tintChannel",
       "toPlainPixels",
@@ -101,10 +106,12 @@ describe("the raster", () => {
 
   it("should export its types", () => {
     expectType<ICardState>();
+    expectType<IFoundColor>();
     expectType<IFrameState>();
     expectType<IPainting>();
     expectType<IPicture>();
     expectType<IPixelSpan>();
+    expectType<IReadCommand>();
     expectType<ISheet>();
     expectType<ISkip>();
     expectType<ISpritePicture>();
