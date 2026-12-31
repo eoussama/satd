@@ -184,6 +184,19 @@ export function startTraces(before: IDocument, after: IDocument): void {
 
 /**
  * @description
+ * Tell what is hidden or locked in a project that is not on, once something came into copies in it: that is shown and free, but in a copy that is so as a whole
+ *
+ * @param before - The document as it was
+ * @param after - The document with what comes in
+ * @param marked - The ids of what is hidden, or of what is locked
+ * @returns The ids of what is then
+ */
+function markAlong(before: IDocument, after: IDocument, marked: ReadonlySet<string>): ReadonlySet<string> {
+  return withMembers(withMembers(marked, listNew(before, after), false), listAlong(before, after, marked), true);
+}
+
+/**
+ * @description
  * Bring copies in the project that is on to their prefabs, as one step. Updates that follow one another with nothing done in between are one step together.
  *
  * @param prefabs - The prefabs
@@ -220,8 +233,6 @@ function updateAside(work: ITabWork, prefab: IKnownPrefab, before: IKnownPrefab)
     return work;
   }
 
-  const added = listNew(state, next);
-
   carryGuides(state, next);
 
   return {
@@ -230,8 +241,8 @@ function updateAside(work: ITabWork, prefab: IKnownPrefab, before: IKnownPrefab)
       ...work.document,
       ...repairSelection(work.document, next),
       history: record(history, next, { label: toLabel([prefab]), mergeKey: `update-${prefab.id}` }),
-      hidden: withMembers(withMembers(hidden, added, false), listAlong(state, next, hidden), true),
-      locked: withMembers(withMembers(locked, added, false), listAlong(state, next, locked), true),
+      hidden: markAlong(state, next, hidden),
+      locked: markAlong(state, next, locked),
     },
   };
 }
@@ -285,8 +296,14 @@ async function updateHolders(prefab: IKnownPrefab, before: IKnownPrefab): Promis
       const next = updateCopies(document, prefab, followIn(document, createScaler(useGameStore.getState().data, screen)), createGoing(document, prefab, before, screen));
 
       if (next !== document) {
+        const keepMarks = (marked: ReadonlyArray<string>): Array<string> => {
+          const along = markAlong(document, next, new Set(marked));
+
+          return next.textdraws.filter(textdraw => along.has(textdraw.id)).map(textdraw => textdraw.id);
+        };
+        const mark = countVersion(kept.project.editor.prefab, document, next, Date.now());
         // The text it was written as is of the document before. It is written again from this one.
-        const [, summary] = await writeProject(id, { ...kept.project, document: next, editor: { ...editor, sheet: null, prefab: countVersion(kept.project.editor.prefab, document, next, Date.now()) } }, Date.now(), kept.summary.updatedAt);
+        const [, summary] = await writeProject(id, { ...kept.project, document: next, editor: { ...editor, hidden: keepMarks(editor.hidden), locked: keepMarks(editor.locked), sheet: null, prefab: mark } }, Date.now(), kept.summary.updatedAt);
 
         if (summary !== null) {
           useProjectStore.getState().keep(summary, null);
