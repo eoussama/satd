@@ -553,6 +553,30 @@ export const ECommand = {
 
   /**
    * @description
+   * Make a palette with no color in it
+   */
+  NEW_PALETTE: "document.new-palette",
+
+  /**
+   * @description
+   * Make a palette of the colors the project has
+   */
+  COLLECT_PALETTE: "document.collect-palette",
+
+  /**
+   * @description
+   * Bring the project to the palettes of the browser that have other colors
+   */
+  TAKE_PALETTES: "document.take-palettes",
+
+  /**
+   * @description
+   * Go to the palettes in the side panel
+   */
+  PALETTES: "view.palettes",
+
+  /**
+   * @description
    * Close or open the side panel, which has the properties over the layers
    */
   TOGGLE_SIDE: "view.toggle-side",

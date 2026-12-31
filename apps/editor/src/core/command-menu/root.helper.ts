@@ -19,6 +19,7 @@ import { useGuideStore } from "../../state/guide.state.ts";
 import { useIssuesStore } from "../../state/issues.state.ts";
 import { useMenuStore } from "../../state/menu.state.ts";
 import { useModelStore } from "../../state/model.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { usePlayStore } from "../../state/play.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
@@ -49,6 +50,7 @@ import { GUIDE_CONTROLS, listGuideItems } from "./guide.helper.ts";
 import { listHelpItems } from "./help.helper.ts";
 import { listModelItems, listSpriteItems, remember } from "./library.helper.ts";
 import { scoreNames, toSearch } from "./match.helper.ts";
+import { listPaletteItems } from "./palette.helper.ts";
 import { PLAY_CONTROLS, toSelectItem } from "./play.helper.ts";
 import { listChangeItems, listPrefabItems, PREFAB_IMPORT_ITEM } from "./prefab.helper.ts";
 import { listOpenItems, listProjectActions, listProjectItems, listSettingsActions, toProjectNameControl } from "./project.helper.ts";
@@ -119,6 +121,7 @@ const STORES = [
   useIssuesStore,
   useMenuStore,
   useModelStore,
+  usePaletteStore,
   usePictureStore,
   usePlayStore,
   usePrefabStore,
@@ -370,9 +373,9 @@ export const listOwnItems: () => ReadonlyArray<IMenuItem> = remember(readStores,
 
 /**
  * @description
- * What a document, a browser or a game has any number of: the TextDraws, the guides, the issues, the projects, the models and the textures
+ * What a document, a browser or a game has any number of: the TextDraws, the guides, the issues, the projects, the colors of the palettes, the models and the textures
  */
-const LIBRARIES: ReadonlyArray<() => ReadonlyArray<IMenuItem>> = [listTextDrawItems, listGroupItems, listGuideItems, listIssueItems, listProjectItems, listPrefabItems, listChangeItems, listModelItems, listSpriteItems];
+const LIBRARIES: ReadonlyArray<() => ReadonlyArray<IMenuItem>> = [listTextDrawItems, listGroupItems, listGuideItems, listIssueItems, listProjectItems, listPrefabItems, listChangeItems, listPaletteItems, listModelItems, listSpriteItems];
 
 /**
  * @description

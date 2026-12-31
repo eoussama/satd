@@ -30,6 +30,7 @@ import { getModelName } from "../model/name.helper.ts";
 import { formatModel } from "../model/number.helper.ts";
 import { isView, toViewEdit } from "../model/turn.helper.ts";
 import { getVehicleColor } from "../model/vehicle-color.helper.ts";
+import { getSharedNamed, toFollowEdit } from "../palette/field.helper.ts";
 import { toSetEdit } from "../properties/edit.helper.ts";
 import { getSharedIgnoredReason } from "../properties/ignored.helper.ts";
 import { getSharedTextSizeMeaning } from "../properties/meaning.helper.ts";
@@ -177,6 +178,11 @@ function toColor(property: TProperty, field: IColorField, words: string): IMenuC
     read: () => readShared(field),
     write: color => changeField(field, toSetEdit(field, color)),
     show: color => updateFieldGesture(field, toSetEdit(field, color)),
+    following: {
+      read: () => getSharedNamed(readSelected(), field),
+      write: named => changeField(field, toFollowEdit(field, named)),
+      show: named => updateFieldGesture(field, toFollowEdit(field, named)),
+    },
     trial: toDocumentTrial(field.action),
   };
 }
