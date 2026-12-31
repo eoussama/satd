@@ -69,7 +69,7 @@ function TourCard(): TNullable<JSX.Element> {
 
   return (
     <>
-      <div aria-hidden="true" data-slot="tour-frame" className="pointer-events-none fixed z-50 rounded-lg border-2 border-primary" style={{ left: x, top: y, width, height }} />
+      <div aria-hidden="true" data-slot="tour-frame" className="pointer-events-none fixed z-50 rounded-lg border-2 border-primary forced-color-adjust-none forced-colors:border-ring" style={{ left: x, top: y, width, height }} />
 
       <Popover
         open
