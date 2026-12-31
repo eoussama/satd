@@ -165,6 +165,7 @@ describe("the sheet language", () => {
       "insertSheetPalette",
       "insertSheetRule",
       "isBlank",
+      "isColorSetting",
       "isFreeRest",
       "isPlaceTextSize",
       "isSameSheetCopy",
@@ -202,6 +203,7 @@ describe("the sheet language", () => {
       "tokenizeSheet",
       "writeSheetCopies",
       "writeSheetPalettes",
+      "writeSheetSettings",
     ]);
   });
 

@@ -12,6 +12,7 @@ import { putPiece, readSaid, readTextDraw } from "../../test/pieces.ts";
 import { PIECE_FIELDS } from "../consts/piece-fields.const.ts";
 import { SHEET_PAUSE } from "../consts/sheet.const.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { addPiece } from "../piece/place.helper.ts";
 import { changePieces } from "../piece/value.helper.ts";
 import { changeSelection } from "../properties/edit.helper.ts";
 import { findChange } from "./diff.helper.ts";
@@ -98,6 +99,14 @@ describe("what is ready-made in the text", () => {
     expect(text()).toContain("// Mine\n");
   });
 
+  it("should be written where another one is put on the canvas, with every comment where it was", () => {
+    addPiece(EPieceKind.BAR);
+
+    expect(text()).toContain("// Mine\n");
+    expect(text()).toContain("@group \"Progress bar\" {\n  piece: bar 1;\n");
+    expect(text()).toContain("  bar_fill {\n    part: \"bar_fill\";\n");
+  });
+
   it("should be laid out anew by what is typed over, once the caret has left the line", () => {
     type("\"corner\" 6", "\"corner\" 1", false);
     type("\"corner\" 1", "\"corner\" 12", false);
@@ -158,7 +167,7 @@ describe("what is ready-made in the text", () => {
     expect(text()).toContain("// Mine\n");
   });
 
-  it("should keep what its colors follow for as long as they are those colors", () => {
+  it("should keep what its colors follow as anything else of it is typed over", () => {
     const named = { color: { palette: "shop", color: "blue" } };
     const { state } = useDocumentStore.getState().history.present;
     const palettes = [{ id: "shop", name: "Shop", version: 1, colors: [{ id: "blue", name: "blue", color: 0x2F7DEBFF }] }];
@@ -167,7 +176,7 @@ describe("what is ready-made in the text", () => {
     type("\"corner\" 6", "\"corner\" 7");
     expect([readSaid().values.corner, readSaid().named]).toEqual([7, named]);
 
-    type("\"color\" #2F7DEBFF", "\"color\" #112233FF");
+    type("\"color\" $blue", "\"color\" #112233FF");
     expect([readSaid().values.color, readSaid().named, readTextDraw("button_fill").named]).toEqual([0x112233FF, undefined, undefined]);
   });
 

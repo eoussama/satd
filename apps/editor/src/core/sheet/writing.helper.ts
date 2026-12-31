@@ -1,16 +1,17 @@
 import type { TNullable } from "@eoussama/core";
-import type { ISheetChange, ISheetOutline, ISheetRange, ISheetRule, ISheetSlot, TSheetPlanned, TSheetProperty, TSheetSetFields } from "@satd/dsl";
-import type { IDocument, IPalette, ITextDraw, TMember } from "@satd/model";
+import type { ISheetChange, ISheetDeclaration, ISheetOutline, ISheetRange, ISheetRule, ISheetSlot, TSheetPlanned, TSheetProperty, TSheetSetFields } from "@satd/dsl";
+import type { IDocument, IGroup, IPalette, ITextDraw, TMember } from "@satd/model";
 
-import type { ISheetDetachment, ISheetFragment, ISheetPart, ISheetPatch, ISheetReading, ISheetWritten } from "../types/sheet.type.ts";
+import type { ISheetDetachment, ISheetFragment, ISheetLine, ISheetPart, ISheetPatch, ISheetReading, ISheetWritten } from "../types/sheet.type.ts";
 import type { ISheetLink } from "./palettes.helper.ts";
 
-import { isNil } from "@eoussama/core";
+import { isDefined, isNil } from "@eoussama/core";
 import {
   applySheetChanges,
   arrangeSheet,
   composeSheetChanges,
   editSheet,
+  ESheetAtWord,
   ESheetEditKind,
   ESheetEffectKind,
   ESheetProblemCode,
@@ -25,6 +26,7 @@ import {
   insertSheetDeclarations,
   insertSheetRule,
   isBlank,
+  isSameSheetCopy,
   isSameSheetNames,
   parseSheet,
   printSheet,
@@ -37,7 +39,7 @@ import {
 } from "@satd/dsl";
 import { EMemberKind, toMembers } from "@satd/model";
 import { isSaid, noteWritten, toDocument } from "./document.helper.ts";
-import { createFragment } from "./fragment.helper.ts";
+import { createFragment, toNaming } from "./fragment.helper.ts";
 import { isSameNesting, pairGroups } from "./groups.helper.ts";
 import { readIndentUnit } from "./indent.helper.ts";
 import { createLink, isSaidPalettes, matchPalettes } from "./palettes.helper.ts";
@@ -769,6 +771,51 @@ function* writeRules(reading: ISheetReading, change: IChange): Generator<void, T
 
 /**
  * @description
+ * Read the values of the line that says what something ready-made is set to, for each to be replaced where it stands
+ *
+ * @param reading - What the text says
+ * @param line - The line
+ * @returns The line with its values
+ */
+function readSettings(reading: ISheetReading, line: ISheetLine): ISheetDeclaration {
+  const { source } = createFragment(reading, null, `${ESheetAtWord.GROUP} {\n${reading.source.slice(line.start, line.end)}\n}`);
+  const { end = 0, name = line, start = 0, values = [] } = parseSheet(source).outline.groups[0]?.declarations[0] ?? {};
+  const shift = <T extends ISheetRange>(range: T): T => ({ ...range, start: range.start - start + line.start, end: range.end - start + line.start });
+
+  return { property: line.property, start: line.start, end: line.start + end - start, name: shift(name), values: values.map(shift) };
+}
+
+/**
+ * @description
+ * Work out what to replace in a text for its groups to say what those of a document do of the prefabs they are copies of, and of what they are that is ready-made
+ *
+ * @param reading - What the text says
+ * @param document - The document
+ * @returns What to replace, in the order of the text
+ */
+function writeCopies(reading: ISheetReading, document: Pick<IDocument, "groups" | "palettes">): ReadonlyArray<ISheetChange> {
+  if (document.groups.length === 0) {
+    return [];
+  }
+
+  const link = createLink(reading.palettes, matchPalettes(reading.palettes, document.palettes));
+  const groups = document.groups.map(({ piece, ...group }): IGroup => piece === undefined ? group : { ...group, piece: link.toText(piece) });
+  const wanted = new Map(groups.map(group => [group.id, group]));
+
+  // What a group is set to is read again only where it is to be another: that is one line, and all of the text can be long.
+  const clusters = toOutline(reading).groups.map((cluster, index) => {
+    const group = wanted.get(cluster.id ?? "");
+
+    return group?.piece === undefined || isSameSheetCopy(cluster, group)
+      ? cluster
+      : { ...cluster, declarations: reading.groups[index]?.declarations.map((line, place) => line.property === ESheetProperty.PIECE_SETTINGS ? readSettings(reading, line) : cluster.declarations[place]).filter(isDefined) ?? [] };
+  });
+
+  return writeSheetCopies(reading.source, { ...toNaming(reading), groups: clusters }, { groups }, readIndentUnit(reading.source));
+}
+
+/**
+ * @description
  * Write what groups say of the prefabs they are copies of, and then what TextDraws changed into the rules. It comes first, since a rule in a copy says which part
  * of the prefab it is, which means nothing in a group that is none.
  *
@@ -777,7 +824,7 @@ function* writeRules(reading: ISheetReading, change: IChange): Generator<void, T
  * @returns The text after that and what was replaced, once the last step is taken, or null when it cannot be written in place
  */
 function* writeWithCopies(reading: ISheetReading, change: IChange): Generator<void, TNullable<Pick<ISheetWritten, "changes" | "detached" | "reading">>> {
-  const changes = change.after.groups.length === 0 ? [] : writeSheetCopies(reading.source, toOutline(reading), change.after, readIndentUnit(reading.source));
+  const changes = writeCopies(reading, change.after);
 
   if (changes.length === 0) {
     return yield* writeRules(reading, change);
@@ -881,7 +928,7 @@ function writePalettes(reading: ISheetReading, before: IDocument, after: IDocume
   const outline = isSameSheetNames(known, palettes) ? { ...toOutline(reading), palettes: reading.palettes } : parseSheet(source).outline;
   const wanted = new Map(pairs.map((place, index) => [place, after.textdraws[index]]));
   const textdraws = before.textdraws.map((textdraw, place) => wanted.get(place) ?? textdraw);
-  const changes = writeSheetPalettes(source, outline, known, { palettes, textdraws }, readIndentUnit(source));
+  const changes = writeSheetPalettes(source, outline, known, { palettes, textdraws, groups: after.groups }, readIndentUnit(source));
   const next = followSheet(reading, applySheetChanges(source, changes), changes);
 
   return isSaidPalettes(next.palettes, palettes)
