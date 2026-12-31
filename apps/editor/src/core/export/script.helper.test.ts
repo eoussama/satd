@@ -223,10 +223,10 @@ describe("a script", () => {
 
     it("should tell of a name that a TextDraw has that is not written, and of one the includes have", () => {
       const other = createTextDraw({ id: "other", name: "COLOR_GOLD" });
-      const palette = { ...SHOP, colors: SHOP.colors.map(color => ({ ...color, name: "MAX_PLAYERS" })) };
+      const palette = { ...SHOP, colors: SHOP.colors.map(color => ({ ...color, name: "CAMERA_CUT" })) };
 
       expect(writeScript([gold], names, [gold, other], [], [SHOP]).issues.map(({ message, textdrawId }) => [textdrawId, message])).toEqual([[null, "gold of Los Santos is written as COLOR_GOLD_2, since the code has the name COLOR_GOLD already."]]);
-      expect(writeScript([gold], names, [gold], [], [palette]).issues.map(({ message }) => message)).toEqual(["MAX_PLAYERS of Los Santos is written as MAX_PLAYERS_2, since the code has the name MAX_PLAYERS already."]);
+      expect(writeScript([gold], names, [gold], [], [palette]).issues.map(({ message }) => message)).toEqual(["CAMERA_CUT of Los Santos is written as CAMERA_CUT_2, since the code has the name CAMERA_CUT already."]);
     });
 
     it("should be named otherwise than what the script the project is from has, and be none of what the code takes from it", () => {
