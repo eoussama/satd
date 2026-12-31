@@ -170,10 +170,16 @@ async function bringBack(kept: IProjectRecord): Promise<void> {
  * @returns A promise that settles with whether it is gone
  */
 async function takeOut(id: string): Promise<boolean> {
-  const [, kept] = await readProject(id);
+  const [unread, kept] = await readProject(id);
   const [, raw] = await readProjectRecord(id);
 
-  if (kept === null || raw === null || !await askToDelete(kept.project)) {
+  if (kept === null || raw === null) {
+    notify(`The prefab could not be deleted. ${unread?.message ?? "It is not in this browser anymore."}`, { tone: EToastTone.ERROR });
+
+    return false;
+  }
+
+  if (!await askToDelete(kept.project)) {
     return false;
   }
 
