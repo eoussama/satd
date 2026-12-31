@@ -12,6 +12,7 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -412,6 +413,26 @@ describe("the clipboard", () => {
       useDocumentStore.getState().undo();
 
       expect(useDocumentStore.getState().history.present).toBe(history.present);
+    });
+
+    it("should put palettes that are written as text among those of the browser, as one step, and leave the TextDraws as they are", async () => {
+      const before = textdraws();
+      const paste = async (text: string): Promise<string | undefined> => {
+        const { length } = toasts.toasts;
+
+        pasteText(text, null);
+        await vi.waitFor(() => expect(toasts.toasts.length).toBeGreaterThan(length));
+
+        return toasts.toasts.at(-1)?.description;
+      };
+
+      expect(await paste("@palette \"Los Santos\" {\n  $gold: #F2C14EFF;\n}\n")).toBe("Added Los Santos to the palettes of this browser.");
+      expect(usePaletteStore.getState().palettes).toEqual([{ id: expect.any(String), name: "Los Santos", colors: [{ id: "gold", name: "gold", color: 0xF2C14EFF }] }]);
+      expect(textdraws()).toBe(before);
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Add Los Santos");
+      expect(await paste("@palette \"Los Santos\" {\n  $gold: #F2C14EFF;\n}\n")).toBe("This browser has Los Santos already.");
+      expect(await paste("@palette \"Los Santos\" { $gold: red; }\n@palette \"\" { $ink: black; }")).toBe("Added 2 palettes to this browser.");
+      expect(usePaletteStore.getState().palettes.map(({ name }) => name)).toEqual(["Los Santos", "Los Santos 2", "Palette 1"]);
     });
 
     it("should add the TextDraws of the text of a document where they were written, as one step, also from the answer of a chat", async () => {
