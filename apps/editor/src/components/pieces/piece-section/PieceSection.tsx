@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import type { IPiecesProps } from "../../../core/types/props/pieces.props.type.ts";
 
 import { EPieceSetting, isSpriteFont, listGroupTextDraws, MAX_TEXTURES } from "@satd/model";
-import { Fragment } from "react";
+import { Fragment, useRef } from "react";
 import { PIECE_TITLES } from "../../../core/consts/piece.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESpriteIssue } from "../../../core/enums/sprite-issue.enum.ts";
@@ -43,6 +43,7 @@ const NOTE_CLASS = "text-[0.6875rem] leading-4 text-pretty text-muted-foreground
  */
 function PieceSection(props: IPiecesProps): JSX.Element {
   const { pieces } = props;
+  const restRef = useRef<HTMLDivElement>(null);
   const document = useSettledDocument(state => state.history.present.state);
   const locked = useSettledDocument(state => state.locked);
   const screen = useViewStore(state => state.screen);
@@ -55,6 +56,15 @@ function PieceSection(props: IPiecesProps): JSX.Element {
   const unfit = listUnfit(pieces, screen);
   const solid = useIssuesStore(state => state.issues.find(({ code, textdrawId }) => code === ESpriteIssue.SOLID && inside.has(textdrawId ?? ""))?.message);
   const shapes = new Set(unfit.map(({ piece }) => getScreenShape(piece.screen)));
+
+  /**
+   * @description
+   * Make what is selected for the target screen. The button goes with that, and the focus would go with it.
+   */
+  const fit = (): void => {
+    restRef.current?.focus();
+    fitSelected();
+  };
 
   return (
     <PropertySection
@@ -83,7 +93,7 @@ function PieceSection(props: IPiecesProps): JSX.Element {
 
           <div className="flex">
             <Tooltip>
-              <TooltipTrigger render={<Button variant="outline" size="sm" className="flex-1" onClick={fitSelected} />}>Fit to this screen</TooltipTrigger>
+              <TooltipTrigger render={<Button variant="outline" size="sm" className="flex-1" onClick={fit} />}>Fit to this screen</TooltipTrigger>
               <TooltipContent>Have its corners round and its lines even on this screen</TooltipContent>
             </Tooltip>
           </div>
@@ -92,7 +102,7 @@ function PieceSection(props: IPiecesProps): JSX.Element {
 
       {first !== undefined && others.length === 0 && <ByHand meant={{ group: first, part: null }} />}
 
-      <div className="flex flex-wrap gap-1.5">
+      <div ref={restRef} tabIndex={-1} className="flex flex-wrap gap-1.5 rounded-md focus-frame">
         {others.length > 0 && <CommandTextButton command={ECommand.GROUP} hint="Hold them together as one" />}
         <CommandTextButton command={ECommand.UNGROUP} hint="Take it apart into plain TextDraws, and leave each where it is" />
         <CommandTextButton command={ECommand.MAKE_PREFAB} hint="Save it to be put again and again, on any screen of any project" />
