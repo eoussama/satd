@@ -33,7 +33,7 @@ const STEPS: Readonly<Record<TSetupPage, () => JSX.Element>> = {
 
 /**
  * @description
- * Make what a button does that goes on: nothing at the second click of a double click, which lands on the button that comes in its place, and is none of its own.
+ * Make what a button does that goes on or back: nothing at the second click of a double click, which lands on the button that comes in its place, and is none of its own.
  *
  * @param act - What it does
  * @returns What to do at a click
@@ -130,7 +130,7 @@ function SetupView(): JSX.Element {
       <div className="flex shrink-0 items-center gap-2 border-t px-5 py-3">
         {!isLast && <Button key="skip" variant="ghost" className="-ms-2.75" onClick={() => endSetup(false)}>Skip</Button>}
         <span className="flex-1" />
-        {at > 0 && <Button key="back" variant="ghost" onClick={() => go(-1)}>Back</Button>}
+        {at > 0 && <Button key="back" variant="ghost" onClick={onSingle(() => go(-1))}>Back</Button>}
 
         {isLast
           ? <Button key="end" ref={endRef} data-first-focus={isReading || isTaken || undefined} variant={isTaken ? "default" : "outline"} onClick={onSingle(() => endSetup(true))}>{isTaken ? "Done" : "Later"}</Button>

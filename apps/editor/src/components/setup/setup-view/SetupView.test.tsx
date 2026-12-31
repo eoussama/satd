@@ -140,6 +140,12 @@ describe("what the setup shows", () => {
 
     expect(useDialogStore.getState()).toMatchObject({ dialog: EDialog.SETUP, setupPage: ESetupPage.ASSETS });
 
+    fireEvent.click(screen.getByRole("button", { name: "Back" }), { detail: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Back" }), { detail: 2 });
+
+    expect(useDialogStore.getState().setupPage).toBe(ESetupPage.GAME);
+
+    goToAssets();
     fireEvent.click(screen.getByRole("button", { name: "Later" }), { detail: 1 });
 
     expect(useDialogStore.getState().dialog).toBeNull();
