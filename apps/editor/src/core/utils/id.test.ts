@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createId } from "./id.ts";
+import { createId, createPaletteId } from "./id.ts";
 
 
 
@@ -13,5 +13,10 @@ describe("an id", () => {
     const ids = new Set(Array.from({ length: 200 }, () => createId()));
 
     expect(ids.size).toBe(200);
+  });
+
+  it("should be a short one for a palette, which is said wherever a color of it is followed", () => {
+    expect(createPaletteId()).toMatch(/^[0-9a-f]{12}$/);
+    expect(createPaletteId()).not.toBe(createPaletteId());
   });
 });
