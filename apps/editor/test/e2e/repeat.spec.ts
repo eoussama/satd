@@ -123,6 +123,22 @@ test.describe("repeating in a grid", () => {
     await expect(number(page, "Gap, down")).toHaveValue("-5.5");
   });
 
+  test("has each number selected once it is set or stepped, so that the next one typed takes its place", async ({ page }) => {
+    await select(page, ["over"]);
+    await askGrid(page, 0, 2);
+    await expect(number(page, "Columns")).toHaveValue("1");
+    await number(page, "Columns").focus();
+    await page.keyboard.type("0");
+    await page.keyboard.press("Enter");
+    await expect(number(page, "Columns")).toHaveValue("1");
+    await page.keyboard.type("3");
+    await page.keyboard.press("ArrowUp");
+    await expect(number(page, "Columns")).toHaveValue("4");
+    await page.keyboard.type("2");
+    await page.keyboard.press("Enter");
+    await expect(popover(page).getByRole("status")).toHaveText("4 in all, 4 TextDraws");
+  });
+
   test("gives it up with Escape and with Cancel, once what is typed is given up, and leaves no step", async ({ page }) => {
     await select(page, ["over"]);
 
