@@ -64,7 +64,7 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
     }
   };
 
-  usePickerStart(inputRef, ahead, prefabs.length > 0, pickFirst);
+  usePickerStart(inputRef, ahead?.keys, prefabs.length > 0);
 
   /**
    * @description

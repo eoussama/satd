@@ -3,9 +3,10 @@ import type { JSX } from "react";
 import type { ITypedAhead } from "../../../core/types/ahead.type.ts";
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MODEL_SEARCH } from "../../../core/consts/picker.const.ts";
 import { useTypedAhead } from "../../../hooks/typed-ahead.hook.ts";
+import { pressAhead } from "../../../test/keys.ts";
 import SearchDraft from "./SearchDraft.tsx";
 
 
@@ -33,23 +34,37 @@ function Draft(props: { readonly onAhead: (ahead: ITypedAhead) => void }): JSX.E
   );
 }
 
-describe("the search of a picker that is on its way", () => {
-  it("should have the focus, and hold what is typed", () => {
-    const onAhead = vi.fn();
+const onAhead = vi.fn<(ahead: ITypedAhead) => void>();
 
+/**
+ * @description
+ * Read what the field told last
+ *
+ * @returns The text, and the keys that are held after it
+ */
+function told(): ReadonlyArray<string | undefined> {
+  const last = onAhead.mock.lastCall?.[0];
+
+  return [last?.text, ...last?.keys.map(({ key }) => key) ?? []];
+}
+
+describe("the search of a picker that is on its way", () => {
+  beforeEach(() => {
+    onAhead.mockClear();
+  });
+
+  it("should have the focus, and hold what is typed", () => {
     render(<Draft onAhead={onAhead} />);
 
     const field = screen.getByRole("searchbox", { name: "Search models" });
 
     expect(document.activeElement).toBe(field);
     fireEvent.change(field, { target: { value: "sultan" } });
-    expect(onAhead).toHaveBeenLastCalledWith({ text: "sultan", rows: 0, isEntered: false });
+    expect(onAhead).toHaveBeenLastCalledWith({ text: "sultan", keys: [] });
     expect((field as HTMLInputElement).value).toBe("sultan");
   });
 
-  it("should keep Enter for what is found, but not on nothing, and take no more letters after it", () => {
-    const onAhead = vi.fn();
-
+  it("should hold Enter for what is found, but not on nothing, and what comes after it for what has the keys then, of which no letter is typed", () => {
     render(<Draft onAhead={onAhead} />);
 
     const field = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search models" });
@@ -58,35 +73,30 @@ describe("the search of a picker that is on its way", () => {
     expect(onAhead).not.toHaveBeenCalled();
     fireEvent.change(field, { target: { value: "560" } });
     fireEvent.keyDown(field, { key: "Enter" });
-    expect(onAhead).toHaveBeenLastCalledWith({ text: "560", rows: 0, isEntered: true });
+    expect(told()).toEqual(["560", "Enter"]);
     expect(field.readOnly).toBe(true);
+    expect(fireEvent.keyDown(field, { key: "b" })).toBe(false);
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(told()).toEqual(["560", "Enter", "b", "Enter"]);
   });
 
-  it("should count the arrows that go through what is found, never above the field, and start over with another letter", () => {
-    const onAhead = vi.fn();
-
+  it("should hold the keys that go through what is found from the first arrow down on, and start over with another letter", () => {
     render(<Draft onAhead={onAhead} />);
 
     const field = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search models" });
 
-    for (const key of ["ArrowUp", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp"]) {
+    for (const key of ["ArrowUp", "ArrowDown", "ArrowDown", "ArrowRight", "ArrowUp"]) {
       fireEvent.keyDown(field, { key });
     }
 
-    expect(onAhead).toHaveBeenLastCalledWith({ text: "", rows: 2, isEntered: false });
+    expect(told()).toEqual(["", "ArrowDown", "ArrowDown", "ArrowRight", "ArrowUp"]);
     fireEvent.change(field, { target: { value: "s" } });
-    expect(onAhead).toHaveBeenLastCalledWith({ text: "s", rows: 0, isEntered: false });
-    fireEvent.keyDown(field, { key: "ArrowDown" });
-    fireEvent.keyDown(field, { key: "Enter" });
-    fireEvent.keyDown(field, { key: "ArrowDown" });
-    expect(onAhead).toHaveBeenLastCalledWith({ text: "s", rows: 1, isEntered: true });
+    expect(told()).toEqual(["s"]);
   });
 
   it("should forget the keys once the picker could not be loaded, those before it and those after, and keep what was typed", () => {
-    const onAhead = vi.fn();
-
-    render(<SearchDraft {...MODEL_SEARCH} ahead={{ text: "sultan", rows: 0, isEntered: true }} isFailed onChange={onAhead} />);
-    expect(onAhead.mock.calls).toEqual([[{ text: "sultan", rows: 0, isEntered: false }]]);
+    render(<SearchDraft {...MODEL_SEARCH} ahead={{ text: "sultan", keys: pressAhead("Enter", "Enter") }} isFailed onChange={onAhead} />);
+    expect(onAhead.mock.calls).toEqual([[{ text: "sultan", keys: [] }]]);
   });
 
   it("should be cleared by one Escape, and leave the next to what it is in", () => {

@@ -142,6 +142,22 @@ function insert(field: TField, text: string): void {
 
 /**
  * @description
+ * Type a key in what has the focus, as a browser does with one that nothing else takes: a character comes in where the caret is,
+ * and Backspace takes out the one before it. Any other key types nothing.
+ *
+ * @param target - What has the focus, or null when nothing has it
+ * @param key - The key, as a browser names it
+ */
+export function typeKey(target: TNullable<Element>, key: string): void {
+  const field = findField(target);
+
+  if (field !== null && (key === "Backspace" || Array.from(key).length === 1)) {
+    insert(field, key === "Backspace" ? "" : key);
+  }
+}
+
+/**
+ * @description
  * Find what came into a field
  *
  * @param before - What the field held before

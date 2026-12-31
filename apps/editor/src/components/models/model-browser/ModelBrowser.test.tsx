@@ -1,6 +1,6 @@
 import type { TShared } from "../../../core/properties/mixed.helper.ts";
 
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
@@ -10,6 +10,7 @@ import { useCustomStore } from "../../../state/custom.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { useModelStore } from "../../../state/model.state.ts";
 import { createCustom } from "../../../test/custom.ts";
+import { pressAhead } from "../../../test/keys.ts";
 import { TEST_REPORT } from "../../../test/report.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ModelBrowser from "./ModelBrowser.tsx";
@@ -95,24 +96,26 @@ describe("the models to pick from", () => {
     expect(shelves().at(-1)).toBe("Map objects1");
   });
 
-  it("should go on with what was typed before it was loaded, and pick what that finds first once Enter came as well", () => {
-    const { unmount } = render(<TooltipProvider><ModelBrowser value={411} ahead={{ text: "squalo", rows: 0, isEntered: false }} onPick={onPick} /></TooltipProvider>);
+  it("should go on with what was typed before it was loaded, and pick what that finds first once Enter came as well", async () => {
+    const { unmount } = render(<TooltipProvider><ModelBrowser value={411} ahead={{ text: "squalo", keys: [] }} onPick={onPick} /></TooltipProvider>);
 
     expect(tiles()).toEqual(["Squalo 446"]);
     expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("squalo");
     expect(onPick).not.toHaveBeenCalled();
     unmount();
 
-    render(<TooltipProvider><ModelBrowser value={411} ahead={{ text: "squalo", rows: 0, isEntered: true }} onPick={onPick} /></TooltipProvider>);
+    render(<TooltipProvider><ModelBrowser value={411} ahead={{ text: "squalo", keys: pressAhead("Enter") }} onPick={onPick} /></TooltipProvider>);
+    await act(async () => {});
     expect(onPick.mock.calls).toEqual([[446]]);
   });
 
   it("should be gone through with the arrows that were pressed before it was loaded, and pick what they lead to", async () => {
-    render(<TooltipProvider><ModelBrowser value={411} ahead={{ text: "rc ", rows: 2, isEntered: true }} onPick={onPick} /></TooltipProvider>);
+    render(<TooltipProvider><ModelBrowser value={411} ahead={{ text: "rc ", keys: pressAhead("ArrowDown", "ArrowDown", "Enter") }} onPick={onPick} /></TooltipProvider>);
 
     const [, second] = tiles();
 
-    await waitFor(() => expect(onPick).toHaveBeenCalledOnce());
+    await act(async () => {});
+    expect(onPick).toHaveBeenCalledOnce();
     expect(second).toMatch(new RegExp(` ${onPick.mock.calls[0]?.[0]}$`));
   });
 
@@ -140,12 +143,12 @@ describe("the models to pick from", () => {
     expect(onPick.mock.calls).toEqual([[446], [41]]);
   });
 
-  it("should have Enter and the down arrow wait for what they came right after to be looked for, and drop them for what is typed after that", () => {
+  it("should have Enter and the arrows wait for what they came right after to be looked for, and drop them for what is typed after that", async () => {
     browse();
     search("s");
 
     // The letters show at once, and what they find in a render after that.
-    act(() => {
+    await act(async () => {
       search("squalo");
       fireEvent.keyDown(screen.getByRole("searchbox"), { key: "ArrowDown" });
 
@@ -155,7 +158,9 @@ describe("the models to pick from", () => {
 
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Squalo 446" }));
 
-    act(() => {
+    screen.getByRole("searchbox").focus();
+
+    await act(async () => {
       search("sultan");
       fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
 
@@ -164,13 +169,24 @@ describe("the models to pick from", () => {
 
     expect(onPick.mock.calls).toEqual([[560]]);
 
-    act(() => {
+    await act(async () => {
       search("squalo");
       fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
       search("sultan");
     });
 
     expect(onPick).toHaveBeenCalledOnce();
+
+    // However many they are, none of them is lost.
+    await act(async () => {
+      search("rc ");
+
+      for (const key of ["ArrowDown", "ArrowDown", "Enter"]) {
+        fireEvent.keyDown(screen.getByRole("searchbox"), { key });
+      }
+    });
+
+    expect(tiles()[1]).toMatch(new RegExp(` ${onPick.mock.calls[1]?.[0]}$`));
   });
 
   it("should leave to an input method the Enter that ends what it composes, which Safari tells of once that is over", () => {

@@ -54,7 +54,7 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
     }
   };
 
-  usePickerStart(inputRef, ahead, true, pickFirst);
+  usePickerStart(inputRef, ahead?.keys, true);
 
   /**
    * @description

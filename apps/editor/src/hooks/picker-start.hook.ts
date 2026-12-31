@@ -1,49 +1,49 @@
 import type { TNullable } from "@eoussama/core";
-import type { RefObject } from "react";
+import type { KeyboardEvent, RefObject } from "react";
 
-import type { ITypedAhead } from "../core/types/ahead.type.ts";
+import type { IAheadKey } from "../core/types/ahead.type.ts";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
+import { holdKey, isPickerKey, playKeys } from "../core/ahead/ahead.helper.ts";
 
 
-
-/**
- * @description
- * How many frames a key that came before the picker waits for there to be something to go to, which is about a second
- */
-const PATIENCE = 60;
 
 /**
  * @description
- * Wait for the next frame, by which what a key did shows
- *
- * @returns A promise that settles with it
+ * What a picker does with the keys that came before there was something for them to do
  */
-async function nextFrame(): Promise<void> {
-  return new Promise(resolve => void requestAnimationFrame(() => resolve()));
-}
+export interface IPickerStart {
 
-/**
- * @description
- * Press the arrow down on what has the focus
- */
-function pressDown(): void {
-  document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", code: "ArrowDown", bubbles: true, cancelable: true }));
+  /**
+   * @description
+   * Hold a key that is pressed in the search until all that was typed was looked for: while others wait, or where there is nothing yet for it to go to or to pick
+   *
+   * @param event - The key press
+   * @param isEarly - Whether there is nothing yet for it, though no other key waits
+   * @returns True if it is held, false for one that is to do now what it does
+   */
+  readonly hold: (event: KeyboardEvent<HTMLInputElement>, isEarly: boolean) => boolean;
+
+  /**
+   * @description
+   * Forget the keys that wait, for when something else is typed meanwhile
+   */
+  readonly forget: () => void;
 }
 
 /**
  * @description
  * Have a picker go on from what was typed and pressed before it was loaded. The caret is behind what its search opens with, where browsers put it
- * each when they like. An arrow down and Enter that came by then do what they would have done, one after the other, as soon as everything was looked through.
+ * each when they like. The keys that came by then are pressed on it as soon as everything was looked through, one after the other and in the order they came:
+ * those that are pressed before that wait behind them, and once they are pressed nothing comes in between.
  *
  * @param ref - The search of the picker
- * @param ahead - What was typed before the picker was there, or undefined when nothing could be
+ * @param keys - What was pressed before the picker was there, or undefined when nothing could be
  * @param isReady - Whether what was typed has been looked for everywhere
- * @param pickFirst - Picks what was found first
- * @returns Forgets the keys that came before, for when something else is typed meanwhile
+ * @returns What holds the keys that come before that, and forgets them
  */
-export function usePickerStart(ref: RefObject<TNullable<HTMLInputElement>>, ahead: ITypedAhead | undefined, isReady: boolean, pickFirst: () => void): () => void {
-  const waitingRef = useRef(ahead);
+export function usePickerStart(ref: RefObject<TNullable<HTMLInputElement>>, keys: ReadonlyArray<IAheadKey> | undefined, isReady: boolean): IPickerStart {
+  const waitingRef = useRef(keys ?? []);
 
   useLayoutEffect(() => {
     const field = ref.current;
@@ -51,43 +51,37 @@ export function usePickerStart(ref: RefObject<TNullable<HTMLInputElement>>, ahea
     field?.setSelectionRange(field.value.length, field.value.length);
   }, [ref]);
 
-  useEffect(() => {
-    const waiting = waitingRef.current;
-    const field = ref.current;
+  // They are pressed once everything is on the page and has the focus it is given, and still before the browser tells of the next key.
+  useLayoutEffect(() => {
+    if (isReady && waitingRef.current.length > 0) {
+      queueMicrotask(() => {
+        const waiting = waitingRef.current;
 
-    if (waiting === undefined || field === null || !isReady) {
-      return;
+        waitingRef.current = [];
+
+        if (ref.current !== null && document.activeElement === ref.current) {
+          void playKeys(waiting);
+        }
+      });
     }
-
-    waitingRef.current = undefined;
-
-    if (waiting.rows === 0) {
-      if (waiting.isEntered) {
-        pickFirst();
-      }
-
-      return;
-    }
-
-    void (async () => {
-      // What is found can still be on its way to the page.
-      for (let frame = 0; frame < PATIENCE && document.activeElement === field; frame++) {
-        pressDown();
-        await nextFrame();
-      }
-
-      for (let row = 1; row < waiting.rows && document.activeElement !== field; row++) {
-        pressDown();
-        await nextFrame();
-      }
-
-      if (waiting.isEntered && field.isConnected && document.activeElement !== field && document.activeElement instanceof HTMLElement) {
-        document.activeElement.click();
-      }
-    })();
   });
 
-  return () => {
-    waitingRef.current = undefined;
+  return {
+    hold: (event, isEarly) => {
+      const { current: waiting } = waitingRef;
+      const held = isEarly || waiting.length > 0 ? holdKey(event, waiting, isPickerKey(event.key, event.currentTarget.value, waiting)) : null;
+
+      if (held === null) {
+        return false;
+      }
+
+      event.preventDefault();
+      waitingRef.current = held;
+
+      return true;
+    },
+    forget: () => {
+      waitingRef.current = [];
+    },
   };
 }

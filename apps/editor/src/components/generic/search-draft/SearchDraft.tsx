@@ -4,7 +4,7 @@ import type { ISearchDraftProps } from "../../../core/types/props/search-draft.p
 
 import { Search } from "lucide-react";
 import { useEffect, useEffectEvent } from "react";
-import { isFieldEnter } from "../../../core/utils/keyboard.ts";
+import { holdKey, isPicked, isPickerKey, NOTHING_AHEAD } from "../../../core/ahead/ahead.helper.ts";
 import { Input } from "../../ui/input.tsx";
 
 
@@ -12,18 +12,19 @@ import { Input } from "../../ui/input.tsx";
 /**
  * @description
  * The field that stands where a picker is searched while the picker is on its way, so that nothing that is typed meanwhile is lost or runs a shortcut.
- * It looks as that one does, stands where it will, and has the focus. Escape clears what was typed before it closes anything,
- * and the arrow down and Enter are kept: they go to what is found and pick it once the picker is there. What is pressed after Enter is meant for nothing here.
- * Once the picker could not be loaded they are forgotten: whoever pressed them was told that it is not there. What was typed stays.
+ * It looks as that one does, stands where it will, and has the focus. Escape clears what was typed before it closes anything.
+ * The arrow down and the keys that go on from there, and Enter, are held: they go to what is found and pick it once the picker is there.
+ * What is pressed after Enter is held as well, for what has the keys once something was picked, as the canvas on which the next Enter puts it.
+ * Once the picker could not be loaded all of them are forgotten: whoever pressed them was told that it is not there. What was typed stays.
  *
  * @param props - The search draft props
  * @returns The rendered field
  */
 function SearchDraft(props: ISearchDraftProps): JSX.Element {
   const { label, placeholder, ahead, isFailed = false, onChange } = props;
-  const { text, rows, isEntered } = ahead;
-  const forget = useEffectEvent(() => onChange({ text, rows: 0, isEntered: false }));
-  const isForgotten = isFailed && (rows > 0 || isEntered);
+  const { text, keys } = ahead;
+  const forget = useEffectEvent(() => onChange({ text, keys: [] }));
+  const isForgotten = isFailed && keys.length > 0;
 
   useEffect(() => {
     if (isForgotten) {
@@ -33,7 +34,7 @@ function SearchDraft(props: ISearchDraftProps): JSX.Element {
 
   /**
    * @description
-   * Clear what was typed on Escape, and keep the arrows that go through what is found, and Enter
+   * Clear what was typed on Escape, and hold what is for the picker
    *
    * @param event - The key press
    */
@@ -45,18 +46,16 @@ function SearchDraft(props: ISearchDraftProps): JSX.Element {
     if (event.key === "Escape" && text !== "") {
       event.preventDefault();
       event.stopPropagation();
-      onChange({ text: "", rows: 0, isEntered: false });
-    }
-    else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
+      onChange(NOTHING_AHEAD);
 
-      if (!isEntered) {
-        onChange({ text, rows: Math.max(0, rows + (event.key === "ArrowDown" ? 1 : -1)), isEntered });
-      }
+      return;
     }
-    else if (isFieldEnter(event) && (rows > 0 || text.trim() !== "")) {
+
+    const held = holdKey(event, keys, isPickerKey(event.key, text, keys));
+
+    if (held !== null) {
       event.preventDefault();
-      onChange({ text, rows, isEntered: true });
+      onChange({ text, keys: held });
     }
   };
 
@@ -72,10 +71,10 @@ function SearchDraft(props: ISearchDraftProps): JSX.Element {
         placeholder={placeholder}
         spellCheck={false}
         autoComplete="off"
-        readOnly={isEntered}
+        readOnly={isPicked(keys)}
         value={text}
         className="px-7 [&::-webkit-search-cancel-button]:hidden"
-        onChange={event => onChange({ text: event.target.value, rows: 0, isEntered: false })}
+        onChange={event => onChange({ text: event.target.value, keys: [] })}
         onKeyDown={onKeyDown}
       />
     </div>

@@ -65,8 +65,8 @@ function readNumber(query: string): TNullable<number> {
  * - Everything the user's game has beside what people have names for is on a shelf of its own once the game was asked for it.
  * - The custom models of the project have a shelf of their own, and a button leads to where they are added.
  * - While the archives of the game are out of reach it is said why a model has no picture, with the way to bring them back.
- * - It goes on with what was typed before it was loaded, and with Enter if that came as well.
- * - Enter and the down arrow wait for what was typed to be looked for, however soon after it they come.
+ * - It goes on with what was typed before it was loaded, and with the arrow keys and Enter that came as well.
+ * - Those keys wait for what was typed to be looked for, however soon after it they come and however many they are.
  * - Beside the toolbox, in a window too low for the shelves and the models under one another, it scrolls.
  *
  * Escape clears what was typed before it closes anything.
@@ -87,8 +87,6 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
   // A search goes through some seventeen thousand models. The letters show first, and what they find a moment later.
   const query = useDeferredValue(typed.trim());
   const isFound = typed.trim() === query;
-  // What a key that came before that is to do with what is found then.
-  const waitingRef = useRef<TNullable<"go" | "pick">>(null);
   const found = useMemo(() => searchShelves(shelves, query), [shelves, query]);
   const wanted = query === "" ? chosen : narrowed;
   const active = found.find(shelf => shelf.id === wanted) ?? found[0];
@@ -108,25 +106,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
     }
   };
 
-  /**
-   * @description
-   * Give the focus to the model the keys are at
-   */
-  const goToModels = (): void => {
-    inputRef.current?.closest("[data-slot=model-browser]")?.querySelector<HTMLElement>("[data-slot=model-tile][tabindex='0']")?.focus();
-  };
-
-  usePickerStart(inputRef, ahead, true, pickFirst);
-
-  // What is found shows with the same render that says so.
-  useEffect(() => {
-    const waiting = isFound ? waitingRef.current : null;
-
-    if (waiting !== null) {
-      waitingRef.current = null;
-      (waiting === "pick" ? pickFirst : goToModels)();
-    }
-  });
+  const { hold, forget } = usePickerStart(inputRef, ahead?.keys, isFound);
 
   /**
    * @description
@@ -135,7 +115,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
    * @param text - What the field holds
    */
   const search = (text: string): void => {
-    waitingRef.current = null;
+    forget();
     setTyped(text);
 
     if (text.trim() === "") {
@@ -151,7 +131,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
    * @param event - The key press
    */
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229 || hold(event, !isFound)) {
       return;
     }
 
@@ -160,18 +140,13 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
       event.stopPropagation();
       search("");
     }
-    else if (event.key === "ArrowDown" || (isFieldEnter(event) && typed.trim() !== "")) {
+    else if (isFieldEnter(event) && typed.trim() !== "") {
       event.preventDefault();
-
-      if (!isFound) {
-        waitingRef.current = event.key === "ArrowDown" ? "go" : "pick";
-      }
-      else if (event.key === "ArrowDown") {
-        goToModels();
-      }
-      else {
-        pickFirst();
-      }
+      pickFirst();
+    }
+    else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      event.currentTarget.closest("[data-slot=model-browser]")?.querySelector<HTMLElement>("[data-slot=model-tile][tabindex='0']")?.focus();
     }
   };
 
