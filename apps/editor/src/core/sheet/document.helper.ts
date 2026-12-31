@@ -33,8 +33,6 @@ export function noteWritten(said: ITextDraw, textdraw: ITextDraw): void {
   writtenFrom.set(said, textdraw);
 }
 
-
-
 /**
  * @description
  * Tell what a rule goes by: the id it writes, or its name
