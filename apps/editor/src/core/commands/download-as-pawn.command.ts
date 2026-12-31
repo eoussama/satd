@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { takeTyped } from "../command-menu/field.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { downloadScript, hasScript } from "../export/file.helper.ts";
@@ -19,5 +20,8 @@ export const downloadAsPawnCommand: ICommand = {
   whileTyping: true,
   repeats: false,
   isAvailable: hasScript,
-  run: () => void downloadScript(),
+  run: () => {
+    takeTyped();
+    void downloadScript();
+  },
 };

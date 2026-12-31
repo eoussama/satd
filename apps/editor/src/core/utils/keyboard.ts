@@ -220,6 +220,21 @@ export function isFieldEnter(event: { readonly key: string; readonly ctrlKey: bo
 
 /**
  * @description
+ * Check if a key can be that of a shortcut while a field is typed in: one with Control or Command, or a function key. A field that keeps the others
+ * from what it stands in lets these go on, so that the editor hears of them: the browser has a use of its own for most.
+ *
+ * @param event - The key press
+ * @param event.key - The key, as a browser names it
+ * @param event.ctrlKey - Whether Control is held
+ * @param event.metaKey - Whether Command is held
+ * @returns True if it can, false for one that is the field's alone
+ */
+export function isShortcutPress(event: { readonly key: string; readonly ctrlKey: boolean; readonly metaKey: boolean }): boolean {
+  return event.ctrlKey || event.metaKey || /^F\d{1,2}$/.test(event.key);
+}
+
+/**
+ * @description
  * Check if something is a control that Enter or the space bar presses, or lies in one
  *
  * @param target - What the key is pressed on

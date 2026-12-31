@@ -8,6 +8,7 @@ import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { fillPlace, toPlace } from "../focus/keep.helper.ts";
 import { isReachable } from "../focus/stops.helper.ts";
+import { settleTyping } from "../sheet/engine.helper.ts";
 import { isKeyboardWorked, workKeyboard } from "../utils/keyboard.ts";
 
 
@@ -126,6 +127,26 @@ export function releaseField(): void {
   if (field !== null && field.isConnected && document.activeElement !== field) {
     field.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: document.activeElement }));
   }
+}
+
+/**
+ * @description
+ * Take what is being typed as typed, before what is done now goes by the document, as saving it does. The field that is typed in is told that it was left
+ * and keeps the focus, with the caret where it is, and so is one that waits under the menu. The text of the document has what was typed in it as well.
+ */
+export function takeTyped(): void {
+  const field = held ?? document.activeElement;
+
+  if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && field.closest(MENU) === null) {
+    const waiting = held;
+
+    // The one that is held is kept from hearing that it was left.
+    held = null;
+    field.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    held = waiting;
+  }
+
+  settleTyping();
 }
 
 /**

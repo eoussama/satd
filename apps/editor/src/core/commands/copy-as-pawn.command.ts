@@ -1,5 +1,6 @@
 import type { ICommand } from "../types/command.type.ts";
 
+import { takeTyped } from "../command-menu/field.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { copyScript, hasScript } from "../export/file.helper.ts";
@@ -19,5 +20,8 @@ export const copyAsPawnCommand: ICommand = {
   whileTyping: true,
   repeats: false,
   isAvailable: hasScript,
-  run: () => void copyScript(),
+  run: () => {
+    takeTyped();
+    void copyScript();
+  },
 };
