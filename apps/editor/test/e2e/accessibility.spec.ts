@@ -261,6 +261,7 @@ test.describe("every screen, for everybody", () => {
 
       await preview.getByRole("switch", { name: "Click areas" }).click();
       await preview.getByRole("button", { name: "Pick the hover color" }).click();
+      await expect(page.getByRole("dialog", { name: "Hover color" }).getByRole("slider", { name: "Hue" })).toBeVisible();
       await expectAccessible(page, `the preview with its rectangles and the picker, ${colorScheme}`);
       await page.keyboard.press("Escape");
       await preview.getByRole("switch", { name: "Click areas" }).click();
