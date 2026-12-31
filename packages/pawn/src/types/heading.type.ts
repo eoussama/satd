@@ -6,7 +6,7 @@ export interface IPawnHeading {
 
   /**
    * @description
-   * The comment, as a whole line
+   * The comments, each a whole line
    */
-  readonly line: string;
+  readonly lines: ReadonlyArray<string>;
 }

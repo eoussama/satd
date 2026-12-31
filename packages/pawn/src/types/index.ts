@@ -7,6 +7,7 @@ export * from "./invocation.type.ts";
 export * from "./issue.type.ts";
 export * from "./native.type.ts";
 export * from "./placement.type.ts";
+export * from "./ring.type.ts";
 export * from "./string.type.ts";
 export * from "./token.type.ts";
 export * from "./use.type.ts";

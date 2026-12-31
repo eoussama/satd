@@ -49,8 +49,8 @@ describe("createHeadings", () => {
   it("should give the names of the groups around, the outermost first, without those of groups nobody named", () => {
     const toHeadings = createHeadings({ accents: EAccentStyle.ESCAPED, comments: true, groups });
 
-    expect(toHeadings("c")).toEqual([{ line: "// Window" }, { line: "// Buttons" }]);
-    expect(toHeadings("b")).toEqual([{ line: "// Window" }]);
+    expect(toHeadings("c")).toEqual([{ lines: ["// Window"] }, { lines: ["// Buttons"] }]);
+    expect(toHeadings("b")).toEqual([{ lines: ["// Window"] }]);
     expect(toHeadings("b")[0]).toBe(toHeadings("c")[0]);
   });
 
