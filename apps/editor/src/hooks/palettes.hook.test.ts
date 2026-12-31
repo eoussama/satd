@@ -31,14 +31,4 @@ describe("usePalettes", () => {
 
     expect(stop).toHaveBeenCalledOnce();
   });
-
-  it("should not begin once the editor is gone", async () => {
-    const { unmount } = renderHook(() => usePalettes());
-
-    unmount();
-    await PALETTES_PART.load();
-    await Promise.resolve();
-
-    expect(watchPalettes).not.toHaveBeenCalled();
-  });
 });

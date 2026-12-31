@@ -1,8 +1,18 @@
-import { useEffect } from "react";
+import { ISSUES_PART } from "../core/consts/part.const.ts";
+import { useStartedPart } from "./started-part.hook.ts";
 
-import { watchIssues } from "../core/issues/validation.helper.ts";
 
 
+/**
+ * @description
+ * Start to look for issues with the document
+ *
+ * @param part - What does it
+ * @returns Stops it
+ */
+function start(part: NonNullable<ReturnType<typeof ISSUES_PART.get>>): () => void {
+  return part.watchIssues();
+}
 
 /**
  * @description
@@ -11,5 +21,5 @@ import { watchIssues } from "../core/issues/validation.helper.ts";
  * an issue reads the issues store.
  */
 export function useIssues(): void {
-  useEffect(() => watchIssues(), []);
+  useStartedPart(ISSUES_PART, start);
 }
