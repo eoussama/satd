@@ -48,6 +48,12 @@ describe("what is remembered of the code for a copy", () => {
     expect(toCopiedRead({ ...LOGO, id: "logo2" }, { ...READ, home: HOME })).toEqual({ ...READ, home: { ...HOME, isCopy: true } });
   });
 
+  it("should have the colors of a palette its arguments go by", () => {
+    const colors = { COLOR_GOLD: { palette: "shop", color: "gold" } };
+
+    expect(toCopiedRead({ ...LOGO, id: "logo2" }, { ...READ, colors })).toEqual({ ...READ, colors });
+  });
+
   it("should not have what the copy was moved away from, though it is moved back to that value later", () => {
     const read = toCopiedRead({ ...LOGO, id: "logo2", position: { x: 8, y: 32 } }, READ);
 

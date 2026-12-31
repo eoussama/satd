@@ -1,8 +1,10 @@
 import type { INamedColor, IPalette, ITextDraw } from "@satd/model";
 
+import type { IReadTextDraw } from "../types/export.type.ts";
 import type { IFoundColor, IReading } from "../types/reading.type.ts";
 
 import { EColorField, MAX_PALETTE_COLORS } from "@satd/model";
+import { listNames } from "@satd/pawn";
 import { findFreeGroupName } from "../group/name.helper.ts";
 import { createPaletteId } from "../utils/id.ts";
 
@@ -31,6 +33,12 @@ export interface IImportedColors {
    * The palette they follow, none where the script has no name for a color
    */
   readonly palettes: ReadonlyArray<IPalette>;
+
+  /**
+   * @description
+   * The color of it each name of the script is that some TextDraw is given its color by
+   */
+  readonly links: ReadonlyMap<string, INamedColor>;
 }
 
 /**
@@ -61,7 +69,7 @@ export function toImportedColors(reading: IReading, file: string, known: Readonl
   const textdraws = reading.textdraws.map(({ textdraw }) => textdraw);
 
   if (colors.length === 0) {
-    return { textdraws, palettes: [] };
+    return { textdraws, palettes: [], links: new Map() };
   }
 
   const name = file.trim() === "" ? NAMELESS : file.trim();
@@ -71,19 +79,39 @@ export function toImportedColors(reading: IReading, file: string, known: Readonl
     name: taken.has(name) ? findFreeGroupName(taken, name) : name,
     colors: colors.map(color => ({ id: color.name, name: color.name, color: color.color })),
   };
-  const ids = new Map(colors.map(({ define }, index) => [define, palette.colors[index]?.id ?? ""]));
+  const links = new Map(colors.map(({ define }, index): readonly [string, INamedColor] => [define, { palette: palette.id, color: palette.colors[index]?.id ?? "" }]));
 
   return {
     palettes: [palette],
+    links,
     textdraws: reading.textdraws.map(({ named, textdraw }) => {
       const followed = Object.values(EColorField).flatMap((field): Array<readonly [string, INamedColor]> => {
         const { alpha, define = "" } = named[field] ?? {};
-        const color = ids.get(define);
+        const link = links.get(define);
 
-        return color === undefined ? [] : [[field, { palette: palette.id, color, ...alpha === undefined ? null : { alpha } }]];
+        return link === undefined ? [] : [[field, { ...link, ...alpha === undefined ? null : { alpha } }]];
       });
 
       return followed.length === 0 ? textdraw : { ...textdraw, named: Object.fromEntries(followed) };
     }),
   };
+}
+
+/**
+ * @description
+ * Remember of the code a TextDraw was read from which colors of a palette the arguments go by that are written back as they were, as the gold of Fade(COLOR_GOLD, 3) is.
+ * Such a color goes out under that very name then, where it would give way to a name the script has for something else.
+ *
+ * @param read - What is remembered of the code
+ * @param links - The color each name of the script is
+ * @returns The same with those colors, which is the very one it was where the arguments go by none
+ */
+export function withReadColors(read: IReadTextDraw, links: ReadonlyMap<string, INamedColor>): IReadTextDraw {
+  const colors = Object.values(read.arguments).flatMap(({ source }) => listNames(source)).flatMap((name) => {
+    const link = links.get(name);
+
+    return link === undefined ? [] : [[name, link] as const];
+  });
+
+  return colors.length === 0 ? read : { ...read, colors: Object.fromEntries(colors) };
 }
