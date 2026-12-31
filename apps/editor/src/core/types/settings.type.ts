@@ -14,6 +14,7 @@ import type { TSheetTab } from "../enums/sheet-tab.enum.ts";
 import type { TSnapTarget } from "../enums/snap-target.enum.ts";
 import type { TTheme } from "../enums/theme.enum.ts";
 import type { TWheelAction } from "../enums/wheel-action.enum.ts";
+import type { IBackground } from "./background.type.ts";
 import type { IViewOptions } from "./view.type.ts";
 
 
@@ -146,10 +147,9 @@ export interface IEditorSettings {
 
   /**
    * @description
-   * The name of the picture of San Andreas that lies behind the TextDraws of a new project, or null for black.
-   * A project keeps its own from then on.
+   * What lies behind the TextDraws of a new project. A project keeps its own from then on.
    */
-  readonly scene: TNullable<string>;
+  readonly background: IBackground;
 
   /**
    * @description

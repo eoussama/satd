@@ -10,6 +10,7 @@ import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { ETheme } from "../enums/theme.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
+import { DEFAULT_BACKGROUND } from "./background.const.ts";
 import { DEFAULT_PAWN_SETTINGS } from "./export.const.ts";
 import { HALF_DEFAULT_SHARE, PANEL_DEFAULT_WIDTH, SHEET_PANEL_WIDTHS } from "./panel.const.ts";
 import { DEFAULT_SCREEN } from "./screen.const.ts";
@@ -93,7 +94,7 @@ export const DEFAULT_EDITOR_SETTINGS: IEditorSettings = {
   theme: ETheme.AUTO,
   screen: DEFAULT_SCREEN,
   server: DEFAULT_PAWN_SETTINGS.target,
-  scene: null,
+  background: DEFAULT_BACKGROUND,
   scope: EScope.GLOBAL,
   showIgnored: false,
   sheetTab: ESheetTab.TEXT,

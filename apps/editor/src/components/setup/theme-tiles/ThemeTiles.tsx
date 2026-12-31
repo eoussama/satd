@@ -7,7 +7,6 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { THEME_OPTIONS } from "../../../core/consts/setting-options.const.ts";
 import { SETUP_TILE } from "../../../core/consts/setup.const.ts";
 import { ETheme } from "../../../core/enums/theme.enum.ts";
-import { cn } from "../../../core/utils/cn.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import autoPicture from "./auto.svg";
 import darkPicture from "./dark.svg";
@@ -52,7 +51,7 @@ function ThemeTiles(): JSX.Element {
   return (
     <ToggleGroup className="grid grid-cols-3 gap-2" value={[theme]} onValueChange={([pressed]) => pick(pressed)}>
       {THEME_OPTIONS.map(({ value, label }) => (
-        <Toggle key={value} value={value} className={cn(SETUP_TILE, "text-xs text-muted-foreground data-pressed:text-foreground")}>
+        <Toggle key={value} value={value} className={SETUP_TILE}>
           <img src={PICTURES[value]} alt="" width={112} height={60} draggable={false} className="block h-15 w-full object-cover" />
           <span className="border-t py-1 text-center">{label}</span>
         </Toggle>

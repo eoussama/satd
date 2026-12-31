@@ -7,6 +7,7 @@ import { expect, test } from "@playwright/test";
 import { SCENES } from "../../src/core/consts/scene.const.ts";
 import { openPawn } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, readTextDraws } from "./helpers/document.helper.ts";
+import { buildPng } from "./helpers/game.helper.ts";
 import { closeSettings, onTab, openEditor, openRecent, openSettings, pickFromMenu, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera, readScreen } from "./helpers/stores.helper.ts";
 import { visitBefore } from "./helpers/visit.helper.ts";
@@ -302,6 +303,62 @@ test.describe("the projects", () => {
     await tab(page, "Untitled").click();
     await expect(background).toHaveText("Black");
     await expect(server).toHaveText("open.mp");
+  });
+
+  test("start over a picture of the user's own, each with a copy that is its own from when it is kept", async ({ page }) => {
+    const panel = page.getByRole("complementary", { name: "Properties" });
+    const dialog = await openSettings(page, "Editor");
+    const row = dialog.getByRole("group", { name: "Background" });
+    const readKept = async (): Promise<Array<string>> => page.evaluate(`new Promise((resolve) => {
+      const opening = indexedDB.open("satd");
+
+      opening.onsuccess = () => {
+        const asking = opening.result.transaction("pictures").objectStore("pictures").getAll();
+
+        asking.onsuccess = () => {
+          opening.result.close();
+          resolve(asking.result.map(picture => picture.name).sort());
+        };
+      };
+    })`);
+
+    await row.getByRole("combobox", { name: "Background" }).click();
+    await page.getByRole("option", { name: "Your own picture" }).click();
+    await expect(row).toHaveAccessibleDescription(/Black shows until you pick a picture\. One of your own stays in the browser it was chosen in: no file carries it\.$/);
+
+    // Until there is one, new projects are over black, and nothing is said.
+    await closeSettings(page);
+    await pickFromMenu(page, /^New project/);
+    await expect(panel.getByRole("combobox", { name: "Background" })).toHaveText("Black");
+    await expect(page.locator("[data-slot=toast]")).toHaveCount(0);
+
+    await openSettings(page, "Editor");
+
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), row.getByRole("button", { name: "Choose" }).click()]);
+
+    await chooser.setFiles({ name: "street.png", mimeType: "image/png", buffer: buildPng(4, 4, () => [255, 255, 255, 255]) });
+    await expect(row.getByRole("button", { name: "Replace" })).toBeVisible();
+    await expect(row).toContainText("street.png");
+    await closeSettings(page);
+    await pickFromMenu(page, /^New project/);
+    await expect(panel.locator("[data-slot=background-picture]")).toHaveText("street.png");
+    expect(await readKept()).toEqual(["street.png"]);
+
+    await addTextDraw(page);
+    await waitUntilSaved(page);
+    await expect.poll(readKept).toEqual(["street.png", "street.png"]);
+
+    // What becomes of the one for new projects is nothing to it.
+    await openSettings(page, "Editor");
+    await dialog.getByRole("button", { name: "Reset settings" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: /^Reset/ }).click();
+    await expect(toast(page, "Settings reset")).toBeVisible();
+    await expect(row.getByRole("combobox", { name: "Background" })).toHaveText("Black");
+    await expect.poll(readKept).toEqual(["street.png"]);
+    await closeSettings(page);
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await expect(panel.locator("[data-slot=background-picture]")).toHaveText("street.png");
   });
 
   test("start with the target screen and the scope the settings give new things", async ({ page }) => {

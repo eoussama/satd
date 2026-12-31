@@ -17,8 +17,8 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { loadPicture } from "../background/picture.helper.ts";
-import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { givePicture, loadPicture } from "../background/picture.helper.ts";
+import { DEFAULT_BACKGROUND, NEW_PICTURE_ID } from "../consts/background.const.ts";
 import { DEFAULT_DOCUMENT_NAME } from "../consts/document.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { RECOVERED_SUFFIX } from "../consts/project.const.ts";
@@ -41,6 +41,7 @@ import { handBack } from "../tabs/keeper.helper.ts";
 import { readTabs } from "../tabs/record.helper.ts";
 import { isGivingWay, readName, showOnTab } from "../tabs/show.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
+import { changeAtOnce } from "../utils/at-once.ts";
 import { createId, createPrefabId } from "../utils/id.ts";
 import { tellWindows } from "../window/channel.helper.ts";
 import { joinWindows } from "../window/company.helper.ts";
@@ -80,8 +81,9 @@ function readId(value: unknown): TNullable<string> {
  * @param project - The project
  * @param tie - What ties it to a file, or null when it has none
  * @param index - How many tabs are to stand before its own when it has none yet, all of them unless given
+ * @param picture - What the browser keeps a picture of the user's own under that it is laid over, which is its id unless given
  */
-export function showProject(id: string, project: IProject, tie: TNullable<IFileTie> = null, index?: number): void {
+export function showProject(id: string, project: IProject, tie: TNullable<IFileTie> = null, index?: number, picture: string = id): void {
   const { document, editor } = project;
 
   showOnTab(id, () => {
@@ -113,8 +115,20 @@ export function showProject(id: string, project: IProject, tie: TNullable<IFileT
   void holdProject(id);
 
   if (editor.background?.kind === EBackground.PICTURE) {
-    void loadPicture(id);
+    void loadPicture(id, picture);
   }
+}
+
+/**
+ * @description
+ * Show a new project under a name: one made of what the settings start a project with, a picture of the user's own among it
+ *
+ * @param id - The id of the project
+ * @param name - What the project is called
+ * @param index - How many tabs are to stand before its own when it has none yet, all of them unless given
+ */
+export function showNewProject(id: string, name: string, index?: number): void {
+  showProject(id, createNewProject(name), null, index, NEW_PICTURE_ID);
 }
 
 /**
@@ -155,7 +169,29 @@ function findNewName(id: string, isInstead: boolean): string {
  * @param index - How many tabs are to stand before its own when it comes in place of the one that is on, which goes then. It stands after all of them unless given.
  */
 export function startProject(id: string = createId(), index?: number): void {
-  showProject(id, createNewProject(findNewName(id, index !== undefined)), null, index);
+  showNewProject(id, findNewName(id, index !== undefined), index);
+}
+
+/**
+ * @description
+ * Have the new project that is on begin with what the settings say now: the server its code is for, and what lies behind its TextDraws.
+ * Nothing else of it is touched, where it is looked at from included, and it is as new as it was. It is for one nobody touched.
+ *
+ * @param isOver - Whether what lies behind it was chosen, and not the server alone
+ */
+export function renewProject(isOver: boolean): void {
+  const { id, settle } = useProjectStore.getState();
+  const { editor } = createNewProject(readName());
+
+  changeAtOnce(() => {
+    useViewStore.getState().setBackground(editor.background ?? DEFAULT_BACKGROUND);
+    useExportStore.getState().open(editor.export);
+    settle(readProjectMark(), null);
+  });
+
+  if (isOver) {
+    void loadPicture(id, NEW_PICTURE_ID);
+  }
 }
 
 /**
@@ -303,6 +339,11 @@ async function takeAsides(): Promise<ReadonlyMap<string, IProjectRecord>> {
       removeStorage(key);
     }
 
+    // One that was new, and left before the browser had the picture it began with.
+    if (error === null && since === 0) {
+      await givePicture(record.id, parseProject(record.project)[1]?.editor.background ?? null);
+    }
+
     if (!wasHeld) {
       releaseProject(record.id);
     }
@@ -343,8 +384,14 @@ function openUnread(id: string, asides: ReadonlyMap<string, IProjectRecord>, fai
   for (const shown of [...others, id]) {
     const [, project] = parseProject(asides.get(shown)?.project ?? "");
 
+    if (project !== null) {
+      showProject(shown, project);
+    }
+    else if (shown === id) {
+      showNewProject(shown, DEFAULT_DOCUMENT_NAME);
+    }
+
     if (project !== null || shown === id) {
-      showProject(shown, project ?? createNewProject(DEFAULT_DOCUMENT_NAME));
       useProjectStore.getState().report(ESaveStatus.FAILED, failure);
     }
   }

@@ -1,7 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
 import type { IScene } from "../../src/core/types/scene.type.ts";
-import type { IEditorSettings, IHudSettings } from "../../src/core/types/settings.type.ts";
 
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -34,12 +33,37 @@ async function withoutDirectoryPicker(page: Page): Promise<void> {
 
 /**
  * @description
+ * What a test reads of the settings
+ */
+interface IReadSettings {
+
+  /**
+   * @description
+   * How the canvas behaves
+   */
+  readonly canvas: { readonly wheel: string };
+
+  /**
+   * @description
+   * What new things start with
+   */
+  readonly editor: { readonly background: { readonly kind: string; readonly scene?: string }; readonly server: string };
+
+  /**
+   * @description
+   * What the game shows
+   */
+  readonly hud: { readonly client: string; readonly parts: Readonly<Record<string, boolean>> };
+}
+
+/**
+ * @description
  * Read what the settings say of new things, and of what the game shows
  *
  * @param page - The page the editor is on
  * @returns The settings of the editor, and those of the HUD
  */
-async function readSettings(page: Page): Promise<{ readonly editor: IEditorSettings; readonly hud: IHudSettings }> {
+async function readSettings(page: Page): Promise<IReadSettings> {
   return page.evaluate("window.__SATD__.settings.getState().settings");
 }
 
@@ -89,7 +113,7 @@ test.describe("the setup", () => {
       expect(await page.evaluate("window.__first__")).toBe("Set up SATD");
       await expect(dialog).toHaveAccessibleDescription("It is filled in already, and you can change all of it later.");
       await expect(dialog.getByRole("button", { name: "Next" })).toBeFocused();
-      await expect(dialog.getByRole("button", { pressed: true })).toHaveText(["open.mp", "Auto", ...SCENES.length > 0 ? [""] : []]);
+      await expect(dialog.getByRole("button", { pressed: true })).toHaveText(["open.mp", "Auto", ""]);
       await expect(dialog.getByRole("switch", { checked: true })).toHaveCount(0);
 
       // The notice of the stage says the same as it is about to, and waits.
@@ -157,7 +181,7 @@ test.describe("the setup", () => {
 
       const { editor, hud } = await readSettings(page);
 
-      expect(editor).toMatchObject({ server: "samp", theme: "light", scene: SCENES[0]?.name ?? null });
+      expect(editor).toMatchObject({ server: "samp", theme: "light", background: { scene: SCENES[0]?.name } });
       expect(hud.parts).toEqual({ map: true, health: true, money: true, weapon: true, clock: true, stars: true, chat: true, kills: false });
 
       await dialog.getByRole("button", { name: "Skip" }).click();
@@ -227,7 +251,7 @@ test.describe("the setup", () => {
 
       if (SCENES.length > 0) {
         await dialog.getByRole("button", { name: SCENES[0]!.title, exact: true }).click();
-        await expect.poll(async () => (await readSettings(page)).editor.scene).toBe(SCENES[0]!.name);
+        await expect.poll(async () => (await readSettings(page)).editor.background.scene).toBe(SCENES[0]!.name);
       }
 
       expect(await page.evaluate("window.__SATD__.view.getState().background.kind")).toBe("black");
@@ -470,7 +494,7 @@ test.describe("the setup", () => {
       await dialog.getByRole("button", { name: SCENES[0]!.title, exact: true }).click();
     }
 
-    expect((await readSettings(page)).editor).toMatchObject({ server: "samp", scene: SCENES[0]?.name ?? null });
+    expect((await readSettings(page)).editor).toMatchObject({ server: "samp", background: { scene: SCENES[0]?.name } });
     expect(await page.evaluate("window.__SATD__.view.getState().background.kind")).toBe("black");
     expect(await page.evaluate("JSON.stringify(window.__SATD__.document.getState().history)")).toBe(before);
 
@@ -501,7 +525,7 @@ test.describe("the setup", () => {
 
     const dialog = setupDialog(page);
 
-    await expect(dialog.getByRole("button", { pressed: true })).toHaveText(["SA-MP", "Light", ...SCENES.length > 0 ? [""] : []]);
+    await expect(dialog.getByRole("button", { pressed: true })).toHaveText(["SA-MP", "Light", ""]);
     await expect(dialog.getByRole("button", { name: "Next" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(dialog.getByText("SATD draws with your game now")).toBeVisible();
