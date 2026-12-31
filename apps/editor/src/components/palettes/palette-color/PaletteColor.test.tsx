@@ -139,7 +139,7 @@ describe("the page of a color of a palette", () => {
     expect(useDocumentStore.getState().history.gesture).toBeNull();
   });
 
-  it("should give it another name, and say what is wrong with one it cannot have as that is typed", () => {
+  it("should give it another name, and say what is wrong with one it cannot have as that is typed", async () => {
     render(<Page id="gold" />);
     act(() => field("Name of the color").focus());
     fireEvent.change(field("Name of the color"), { target: { value: "Ink" } });
@@ -150,7 +150,9 @@ describe("the page of a color of a palette", () => {
     expect(steps()).toEqual([null, 0]);
 
     type("Name of the color", "light gold");
+    await act(async () => Promise.resolve());
     expect(field("Name of the color").value).toBe("light_gold");
+    expect([field("Name of the color").selectionStart, field("Name of the color").selectionEnd]).toEqual([0, 10]);
     expect(steps()).toEqual(["Rename gold", 1]);
     expect(read()).toEqual([[0xF2C14EFF, "gold"], [0xF2C14EFF, "gold"], [0xE1E1E1FF, null]]);
   });

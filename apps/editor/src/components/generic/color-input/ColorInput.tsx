@@ -11,7 +11,7 @@ import { readColor } from "../../../core/color/color.helper.ts";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
-import { leaveField } from "../../../core/utils/focus.ts";
+import { leaveField, selectSettled } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { Input } from "../../ui/input.tsx";
 import FieldProblem from "../field-problem/FieldProblem.tsx";
@@ -147,7 +147,7 @@ function ColorInput(props: IColorInputProps): JSX.Element {
       event.preventDefault();
 
       if (commit()) {
-        event.currentTarget.select();
+        selectSettled(event.currentTarget);
       }
       else {
         setInvalid(true);
