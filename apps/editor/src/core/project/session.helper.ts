@@ -174,7 +174,7 @@ export function startProject(id: string = createId(), index?: number): void {
 
 /**
  * @description
- * Have the new project that is on begin with what the settings say now: the server its code is for, and what lies behind its TextDraws.
+ * Have the new project that is on begin with what the settings say now: the server its code is for, and what lies behind its TextDraws where that was chosen.
  * Nothing else of it is touched, where it is looked at from included, and it is as new as it was. It is for one nobody touched.
  *
  * @param isOver - Whether what lies behind it was chosen, and not the server alone
@@ -184,7 +184,10 @@ export function renewProject(isOver: boolean): void {
   const { editor } = createNewProject(readName());
 
   changeAtOnce(() => {
-    useViewStore.getState().setBackground(editor.background ?? DEFAULT_BACKGROUND);
+    if (isOver) {
+      useViewStore.getState().setBackground(editor.background ?? DEFAULT_BACKGROUND);
+    }
+
     useExportStore.getState().open(editor.export);
     settle(readProjectMark(), null);
   });
