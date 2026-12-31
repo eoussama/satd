@@ -28,6 +28,7 @@ import PlayDialog from "../../play/play-dialog/PlayDialog.tsx";
 import AwayNotice from "../../project/away-notice/AwayNotice.tsx";
 import DropOverlay from "../../project/drop-overlay/DropOverlay.tsx";
 import SettingsDialog from "../../settings/settings-dialog/SettingsDialog.tsx";
+import SetupDialog from "../../setup/setup-dialog/SetupDialog.tsx";
 import ToolGhost from "../../tools/tool-ghost/ToolGhost.tsx";
 import { ToastProvider } from "../../ui/toast.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -53,7 +54,7 @@ import TopBar from "../top-bar/TopBar.tsx";
  * It is also where the panels are kept from leaving the stage no room, and where the editor is run as an app,
  * which the browser keeps to open with no network.
  * Over the frame stand what the editor shows over itself: the preview of the screen as a player sees it, the settings dialog, the custom models of the project,
- * the dialogs work goes out and comes in through, the command menu, the question it asks before doing something, the toasts that say what just happened,
+ * the dialogs work goes out and comes in through, the one that asks on the first use how the editor is to start, the command menu, the question it asks before doing something, the toasts that say what just happened,
  * what says a file can be dropped while one is dragged, and what goes with the pointer while it carries a tool. Out of sight stands what a screen reader is told of what changes on the canvas.
  *
  * @returns The rendered editor
@@ -106,6 +107,7 @@ function App(): JSX.Element {
         <ImportDialog />
         <PawnDialog />
         <PictureDialog />
+        <SetupDialog />
         <CommandMenu />
         <QuestionDialog />
         <Toaster />

@@ -15,6 +15,7 @@ import { pullGuide } from "./helpers/guide.helper.ts";
 import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { editOriginal, makePrefab, prefabNotice, prefabPicker, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
 
@@ -644,6 +645,37 @@ test.describe("every screen, for everybody", () => {
 
       expect(over.y).toBeGreaterThanOrEqual(under.y + under.height);
       expect(over.y + over.height).toBeLessThanOrEqual(height);
+    });
+  }
+});
+
+test.describe("the first use, for everybody", () => {
+  test.use({ storageState: NEVER_VISITED });
+
+  test("holds for what is asked, in both looks, with everything that is pressed at least 24 pixels wide and tall", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const dialog = await visitFirst(page);
+
+    await expectAccessible(page, "the setup");
+    expect(await findSmall(page)).toEqual([]);
+    await dialog.getByRole("button", { name: "Light" }).click();
+    await dialog.getByRole("switch", { name: "HUD" }).click();
+    await expectAccessible(page, "the setup in the light look");
+  });
+
+  for (const [width, height] of [[390, 844], [844, 390], [320, 256]] as const) {
+    test(`fits in a window of ${width} by ${height}, with every way out of it in view`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width, height });
+
+      const dialog = await visitFirst(page);
+
+      expect(await readOverflow(dialog)).toEqual({ sideways: 0, isInWindow: true });
+      await expect(dialog.getByRole("button", { name: "Skip" })).toBeInViewport({ ratio: 1 });
+      await expect(dialog.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
+      expect((await walk(page)).filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
+      await expectAccessible(page, `the setup in a window of ${width} by ${height}`);
     });
   }
 });
