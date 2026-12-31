@@ -9,6 +9,7 @@ import { redoLabel, undoLabel } from "@satd/history";
 import { listGroupTextDraws } from "@satd/model";
 import { KINDS } from "../consts/kind.const.ts";
 import { SCOPE_TITLES } from "../consts/scope.const.ts";
+import { STAGE_TOOL_ENDS } from "../consts/tool.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { getGroupTitle } from "../group/name.helper.ts";
 import { getSelectedGroup, getSelectedUnits } from "../group/unit.helper.ts";
@@ -20,6 +21,8 @@ import { sayGroup } from "../prefab/say.helper.ts";
 import { formatNumber } from "../properties/number.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { describeDrawTool } from "../tool/draw-hint.helper.ts";
+import { isDrawTool } from "../tool/kind.helper.ts";
+import { describeStageTool } from "../tool/stage-hint.helper.ts";
 import { describeSize } from "../view/size.helper.ts";
 
 
@@ -223,7 +226,7 @@ function describeMarks(before: ReadonlySet<string>, after: ReadonlySet<string>, 
 
 /**
  * @description
- * Tell which tool was taken up to draw, with what draws with it, or that it was put down
+ * Tell which tool was taken up, by what is done with it, or that it was put down
  *
  * @param before - The moment before
  * @param after - The moment after
@@ -237,7 +240,13 @@ function describeTool(before: IMoment, after: IMoment): TNullable<string> {
   }
 
   if (tool === null) {
-    return "Drawing is off";
+    return before.tool === null || isDrawTool(before.tool) ? "Drawing is off" : STAGE_TOOL_ENDS[before.tool];
+  }
+
+  if (!isDrawTool(tool)) {
+    const { click, more } = describeStageTool(tool);
+
+    return `${click}. ${more}`;
   }
 
   const { drag, click, key } = describeDrawTool(tool);
@@ -324,7 +333,7 @@ function describePicked(after: IMoment, selected: ReadonlyArray<ITextDraw>): str
 /**
  * @description
  * Say what changed from one moment to another, in a few words: what was selected, what became of it, and what is wrong with it,
- * and what the pointer draws now.
+ * and what the pointer does now.
  * What has the focus and says a part of it by itself is not repeated, unless it was done from the command menu, which had the focus then.
  * What was done there is told by what came of it, and in the words of the menu where that has none of its own, or where nothing here changed.
  *
@@ -356,7 +365,7 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
   const guides = describeGuides(before, after);
   const isTold = isChanged && (travel !== null || done !== null || !elsewhere.edits);
   // What is drawn has its text or color opened at once, which has the focus then and says nothing of what was drawn.
-  const isDrawn = isChanged && before.tool !== null && after.tool === null;
+  const isDrawn = isChanged && isDrawTool(before.tool) && after.tool === null;
   const members = isTold || isDrawn ? describeMembers(before.history.present.state.textdraws, textdraws) : null;
   const groups = isTold && members === null ? describeGroups(before.history.present.state, after.history.present.state) : null;
   const selected = getSelectedTextDraws(after);

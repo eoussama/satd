@@ -2,10 +2,9 @@ import type { TNullable } from "@eoussama/core";
 import type { THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
-import type { TToolKind } from "../core/enums/tool-kind.enum.ts";
 import type { IDocumentState } from "../core/types/state/document-state.type.ts";
 import type { IToolState } from "../core/types/state/tool-state.type.ts";
-import type { ICarried, IDragView, IPicked, TPickedKind } from "../core/types/tool.type.ts";
+import type { ICarried, IDragView, IPicked, TPickedKind, TTool } from "../core/types/tool.type.ts";
 
 import { create } from "zustand";
 
@@ -14,13 +13,13 @@ import { create } from "zustand";
 /**
  * @description
  * State management store for the pointer on the canvas: what a press would do where it is, and the drag that goes on.
- * It starts with the pointer over nothing, no drag, and no tool taken up that draws.
+ * It starts with the pointer over nothing, no drag, and no tool taken up.
  */
 export const useToolStore = create<IToolState>((set, get) => ({
 
   /**
    * @description
-   * What the next drag or click on the canvas draws or puts there, or null while a press selects, moves and resizes
+   * The tool that is taken up, or null while a press selects, moves and resizes
    */
   tool: null,
 
@@ -92,11 +91,11 @@ export const useToolStore = create<IToolState>((set, get) => ({
 
   /**
    * @description
-   * Take up a tool that draws, or put it down. The picker of any other closes with that.
+   * Take up a tool, or put it down. The picker of any other closes with that.
    *
-   * @param tool - What it draws or puts on the canvas, or null to put down the one that is taken up
+   * @param tool - The tool, or null to put down the one that is taken up
    */
-  take(tool: TNullable<TToolKind>): void {
+  take(tool: TNullable<TTool>): void {
     const { picker, tool: before } = get();
 
     if (tool !== before) {

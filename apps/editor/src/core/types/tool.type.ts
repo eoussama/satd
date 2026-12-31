@@ -3,10 +3,17 @@ import type { THandle } from "@satd/snap";
 import type { IPoint, IRect } from "@satd/viewport";
 
 import type { TDragKind } from "../enums/drag-kind.enum.ts";
+import type { TStageTool } from "../enums/stage-tool.enum.ts";
 import type { EToolKind, TToolKind } from "../enums/tool-kind.enum.ts";
 import type { IGuides } from "./move.type.ts";
 
 
+
+/**
+ * @description
+ * What can be taken up from the toolbox in place of what selects: what draws or puts something on the canvas, and what does something else there
+ */
+export type TTool = TStageTool | TToolKind;
 
 /**
  * @description
@@ -118,6 +125,25 @@ export interface IDrawHint {
    * What the key does that picks what is drawn, or null for a kind nothing is picked for, and while no key does
    */
   readonly pick: TNullable<string>;
+}
+
+/**
+ * @description
+ * What the status bar and a screen reader say of a tool that draws nothing
+ */
+export interface IStageToolHint {
+
+  /**
+   * @description
+   * What a click does, in a few words
+   */
+  readonly click: string;
+
+  /**
+   * @description
+   * What else there is to do with it
+   */
+  readonly more: string;
 }
 
 /**

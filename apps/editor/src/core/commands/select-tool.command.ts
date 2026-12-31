@@ -9,7 +9,7 @@ import { ECommand } from "../enums/command.enum.ts";
 
 /**
  * @description
- * Have the pointer select, move and resize again: the hand tool is turned off, and a tool that is taken up to draw is put down.
+ * Have the pointer select, move and resize again: the hand tool is turned off, and a tool that is taken up is put down.
  * What is selected stays so.
  */
 export const selectToolCommand: ICommand = {
