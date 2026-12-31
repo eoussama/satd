@@ -13,9 +13,9 @@ describe("the shortcut of a command", () => {
 
     expect(container.querySelector("kbd")?.textContent).toMatch(/L$/);
 
-    act(() => useSettingsStore.getState().setShortcuts({ [ECommand.TOGGLE_LOCKED]: [{ mod: true, alt: true, shift: false, key: "k" }] }));
+    act(() => useSettingsStore.getState().setShortcuts({ [ECommand.TOGGLE_LOCKED]: [{ mod: true, alt: true, shift: false, key: "j" }] }));
 
-    expect(container.querySelector("kbd")?.textContent).toMatch(/K$/);
+    expect(container.querySelector("kbd")?.textContent).toMatch(/J$/);
   });
 
   it("should be nothing for a command with none", () => {
