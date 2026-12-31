@@ -52,6 +52,7 @@ const SHARED = [
   "wire-shade",
   "clear-light",
   "clear-dark",
+  "ground",
   "primary-foreground",
   "select",
   "casing",

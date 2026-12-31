@@ -58,6 +58,9 @@
   --clear-light: #303c5c;
   --clear-dark: #0e131f;
 
+  /* What the pictures of prefabs lie on, in both looks: one plain color, on which dark panels stand out as well as white letters do */
+  --ground: #5a6a7e;
+
   /* What surrounds the game's screen on the canvas */
   --surround: #0b0f18;
 
@@ -264,6 +267,7 @@
   --color-veil-deep: var(--veil-deep);
   --color-wire: var(--wire);
   --color-clear: var(--clear-dark);
+  --color-ground: var(--ground);
   --color-tint: var(--tint);
   --color-knob: var(--knob);
   --color-background: var(--background);

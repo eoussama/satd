@@ -4,19 +4,16 @@ import type { IPrefabTileProps } from "../../../core/types/props/prefab-tile.pro
 
 import { ClipboardCopy, Component, Ellipsis, FileDown, PencilLine, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
-import { PREFAB_PICTURE_SIZE } from "../../../core/consts/prefab.const.ts";
-import { getGroupPreview } from "../../../core/layers/preview.helper.ts";
 import { editPrefab } from "../../../core/prefab/copies.helper.ts";
 import { copyPrefab, savePrefab } from "../../../core/prefab/file.helper.ts";
 import { removePrefab } from "../../../core/prefab/manage.helper.ts";
 import { explainUnplaceable } from "../../../core/prefab/own.helper.ts";
-import { reveal } from "../../../core/utils/reveal.ts";
-import { usePrefabPicture } from "../../../hooks/prefab-picture.hook.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../../ui/dropdown-menu.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import PrefabName from "../prefab-name/PrefabName.tsx";
+import PutTile from "../put-tile/PutTile.tsx";
 
 
 
@@ -31,13 +28,11 @@ import PrefabName from "../prefab-name/PrefabName.tsx";
  */
 function PrefabTile(props: IPrefabTileProps): JSX.Element {
   const { prefab, selected, isStop, onPick, onHold, onLeave } = props;
-  const { id, document: { name, textdraws } } = prefab;
-  const canvasRef = usePrefabPicture(prefab);
+  const { document, id } = prefab;
+  const { name } = document;
   const menuRef = useRef<HTMLButtonElement>(null);
   const [isRenaming, setIsRenaming] = useState(false);
   const problem = useProjectStore(() => explainUnplaceable(id));
-  const placeable = problem === null;
-  const count = problem ?? getGroupPreview(textdraws.length);
 
   /**
    * @description
@@ -52,31 +47,11 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
   };
 
   return (
-    <div data-slot="prefab-item" className="group/item relative flex min-w-0 flex-col rounded-lg border border-transparent has-[[data-slot=prefab-tile][aria-pressed=true]]:border-primary has-[[data-slot=prefab-tile][aria-pressed=true]]:bg-accent">
-      <button
-        ref={selected ? reveal : undefined}
-        type="button"
-        data-slot="prefab-tile"
-        tabIndex={isStop ? 0 : -1}
-        aria-pressed={selected}
-        aria-label={`${name} ${count}`}
-        aria-disabled={!placeable || undefined}
-        title={name}
-        className="flex min-w-0 touch-pan-y flex-col gap-1 rounded-lg p-1.5 text-left transition-colors focus-frame hover:bg-muted aria-disabled:*:opacity-50 aria-disabled:hover:bg-transparent"
-        onPointerDown={event => placeable && onHold(event.nativeEvent)}
-        onClick={() => placeable && onPick()}
-      >
-        <span className="flex w-full items-center justify-center overflow-hidden rounded-sm bg-checker">
-          <canvas ref={canvasRef} aria-hidden style={{ ...PREFAB_PICTURE_SIZE, maxWidth: "100%" }} />
-        </span>
-
-        <span className="w-full truncate pr-6 text-xs">{name}</span>
-        {" "}
-        <span className="text-[0.6875rem] leading-3 text-muted-foreground">{count}</span>
-      </button>
+    <div data-slot="prefab-item" className="relative flex min-w-0">
+      <PutTile document={document} problem={problem} hasMenu selected={selected} isStop={isStop} onPick={onPick} onHold={onHold} />
 
       {isRenaming && (
-        <div className="absolute right-8 bottom-5 left-1">
+        <div className="absolute right-6.5 bottom-4 left-0.5">
           <PrefabName
             id={id}
             name={name}
@@ -93,7 +68,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
 
       <DropdownMenu>
         <Tooltip>
-          <TooltipTrigger render={<DropdownMenuTrigger ref={menuRef} render={<Button variant="ghost" size="icon-sm" aria-label={`More of ${name}`} className="absolute right-1 bottom-2.5 text-muted-foreground" />} />}>
+          <TooltipTrigger render={<DropdownMenuTrigger ref={menuRef} render={<Button variant="ghost" size="icon-sm" aria-label={`More of ${name}`} className="absolute right-0.5 bottom-1 text-muted-foreground" />} />}>
             <Ellipsis className="size-3.5" />
           </TooltipTrigger>
 

@@ -1,10 +1,18 @@
-import type { TNullable } from "@eoussama/core";
-
-import { useEffect } from "react";
-
 import { PALETTES_PART } from "../core/consts/part.const.ts";
+import { useStartedPart } from "./started-part.hook.ts";
 
 
+
+/**
+ * @description
+ * Start to keep the palettes and the projects one
+ *
+ * @param part - What does it
+ * @returns Stops it
+ */
+function start(part: NonNullable<ReturnType<typeof PALETTES_PART.get>>): () => void {
+  return part.watchPalettes();
+}
 
 /**
  * @description
@@ -12,17 +20,5 @@ import { PALETTES_PART } from "../core/consts/part.const.ts";
  * What does it is loaded ahead once the editor shows. It is used once, at the top of the editor.
  */
 export function usePalettes(): void {
-  useEffect(() => {
-    let isOver = false;
-    let stop: TNullable<() => void> = null;
-
-    void PALETTES_PART.arrival.then(({ watchPalettes }) => {
-      stop = isOver ? null : watchPalettes();
-    });
-
-    return () => {
-      isOver = true;
-      stop?.();
-    };
-  }, []);
+  useStartedPart(PALETTES_PART, start);
 }

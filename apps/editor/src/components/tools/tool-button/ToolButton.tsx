@@ -4,7 +4,7 @@ import type { IToolButtonProps } from "../../../core/types/props/tool-button.pro
 
 import { takeTool } from "../../../core/commands/create.helper.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
-import { readPickedPrefab } from "../../../core/prefab/pick.helper.ts";
+import { getPutName, readPut } from "../../../core/prefab/pick.helper.ts";
 import { carryTool } from "../../../core/tool/carry.helper.ts";
 import { hasPicker } from "../../../core/tool/picked.helper.ts";
 import { useCommand } from "../../../hooks/command.hook.ts";
@@ -55,15 +55,15 @@ function ToolButton(props: IToolButtonProps): JSX.Element {
 
   /**
    * @description
-   * Begin to carry what the tool draws or puts on the canvas, which is a prefab only where there is one
+   * Begin to carry what the tool draws or puts on the canvas, unless that is still to be picked
    *
    * @param event - The press
    */
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>): void => {
-    const prefab = kind === EToolKind.PREFAB ? readPickedPrefab() : null;
+    const put = kind === EToolKind.PREFAB ? readPut() : null;
 
-    if (kind !== null && (kind !== EToolKind.PREFAB || prefab !== null)) {
-      carryTool(event.nativeEvent, { kind, name: prefab?.document.name ?? title, picked: null });
+    if (kind !== null && (kind !== EToolKind.PREFAB || put !== null)) {
+      carryTool(event.nativeEvent, { kind, name: put === null ? title : getPutName(put), picked: null });
     }
   };
 
