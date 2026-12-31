@@ -1,3 +1,5 @@
+import type { ITextDraw } from "@satd/model";
+
 import { applySheetChanges, ESheetProblemCode } from "@satd/dsl";
 import { describe, expect, it } from "vitest";
 
@@ -94,6 +96,39 @@ describe("reading the text of a document", () => {
 
       // Most of what is typed is told by a part of the text, or the test would hold nothing.
       expect(known).toBeGreaterThan(270);
+    });
+
+    it("should tell another value of a color of a palette from the palettes alone, with all that goes by it", () => {
+      const texts = [
+        PAINTED_SHEET,
+        "// $gold: #000;\n$plain: #112233; $row: 24;\n@palette Shop { $gold: #F2C14E; $ink: $gold; $dusk: $plain }\n@name \"Shop\";\n$title: $Shop.gold;\n@palette Bank {\n  $gold: #FFD700; // Not that of the shop.\n}\n@group {\n  color: $Shop.gold;\n  a { box-color: $title 128; background-color: $ink; }\n  b { color: $Bank.gold 300; shadow: x; }\n}\nc { color: $title; box-color: $dusk; }",
+      ];
+
+      for (const text of texts) {
+        const reading = readSheet(text);
+
+        for (const { holds, name, value } of reading.palettes.flatMap(({ definitions }) => definitions)) {
+          for (const written of ["#F00", "#FF000080", "0x10203040", "white", "$gold", "$plain"]) {
+            const change = { start: value?.start ?? 0, end: value?.end ?? 0, text: written };
+            const source = applyChange(text, change);
+            const whole = readSheet(source);
+            const again = rereadSheet(reading, source, change);
+
+            // What goes by one that could not be read, or cannot be now, says itself what is wrong.
+            expect(again, `${name}: ${written}`).toEqual(holds === null || (written.startsWith("$") && again === null) ? null : whole);
+          }
+        }
+      }
+    });
+
+    it("should leave what does not go by a color whose value is another as it is", () => {
+      const reading = readSheet(PAINTED_SHEET);
+      const { value } = reading.palettes[0]!.definitions[0]!;
+      const change = { start: value!.start, end: value!.end, text: "#0A0B0C0D" };
+      const next = rereadSheet(reading, applyChange(PAINTED_SHEET, change), change);
+      const isFollowing = ({ named = {} }: ITextDraw): boolean => Object.values(named).some(({ color }) => color === reading.palettes[0]?.definitions[0]?.name.slice(1));
+
+      expect(next?.textdraws.map((textdraw, index) => textdraw === reading.textdraws[index])).toEqual(reading.textdraws.map(textdraw => !isFollowing(textdraw)));
     });
 
     it("should tell what is typed in a rule from the rule alone", () => {

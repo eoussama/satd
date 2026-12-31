@@ -507,7 +507,6 @@ function* rewriteRules(work: IWork): Generator<void, TNullable<ReadonlyArray<ISh
       continue;
     }
 
-    if (index === 0) { console.log("UNSETTLED", JSON.stringify(work.textdraws[0]), JSON.stringify((work as any).zz?.[0])); }
     const target = wanted(index, textdraw);
     const written = writeRule(reading, rule.group, reading.source.slice(rule.start, rule.end), target, unit, getIndent(reading.source, rule.start));
 
@@ -735,7 +734,6 @@ function* writeRules(reading: ISheetReading, change: IChange): Generator<void, T
     work.changes.push({ ...reading.title, text: formatSheetText(after.name) });
   }
 
-  (work as any).zz = before;
   const patches = yield* rewriteRules(work);
   const isWritten = patches !== null && (isInPlace || (yield* rearrangeRules(work)));
 
@@ -906,9 +904,7 @@ function writePalettes(reading: ISheetReading, before: IDocument, after: IDocume
 export function* writeSteps(reading: ISheetReading, before: IDocument, after: IDocument, typed: TNullable<ISheetReading>, touched: ReadonlySet<string> = new Set()): Generator<void, ISheetWritten> {
   const pairs = pairTextDraws(before.textdraws, after.textdraws);
   const known = followIds(typed, before.textdraws, after.textdraws, pairs);
-  const zt = performance.now();
   const painted = writePalettes(reading, before, after, pairs);
-  console.log("writePalettes", (performance.now() - zt).toFixed(0), painted?.changes.length);
   let written = null;
 
   if (painted !== null) {
