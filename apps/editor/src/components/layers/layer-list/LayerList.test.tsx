@@ -1047,6 +1047,26 @@ describe("the layer list", () => {
     expect(useDocumentStore.getState().selection).toEqual(["t59"]);
   });
 
+  it("should be scrolled to where it was left once the panel it is in is opened again, and to what was selected elsewhere meanwhile", () => {
+    leaveFor(createDocument({ name: "one", textdraws: Array.from({ length: 60 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}` })) }));
+    useDocumentStore.getState().select(["t0"]);
+
+    const open = (): (() => void) => render(<TooltipProvider><LayerList /></TooltipProvider>).unmount;
+    let close = open();
+
+    scroller().scrollTop = 900;
+    close();
+    close = open();
+
+    expect(scroller().scrollTop).toBe(900);
+
+    close();
+    useDocumentStore.getState().select(["t59"]);
+    open();
+
+    expect(scroller().scrollTop).toBeLessThan(100);
+  });
+
   describe("searching", () => {
     /**
      * @description

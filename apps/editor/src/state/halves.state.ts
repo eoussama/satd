@@ -27,6 +27,12 @@ export const useHalvesStore = create<IHalvesState>((set, get) => ({
 
   /**
    * @description
+   * How far down what the halves hold was scrolled as it was last taken away, in CSS pixels, by the name of what scrolls
+   */
+  tops: new Map(),
+
+  /**
+   * @description
    * Take note of how tall the side panel is
    *
    * @param height - Its height, in CSS pixels
@@ -46,6 +52,19 @@ export const useHalvesStore = create<IHalvesState>((set, get) => ({
   give(half: THalf): void {
     if (half !== get().yielding) {
       set({ yielding: half });
+    }
+  },
+
+  /**
+   * @description
+   * Take note of how far down something in a half is scrolled as it is taken away with the half
+   *
+   * @param name - The name of what scrolls
+   * @param top - How far down it is scrolled, in CSS pixels
+   */
+  leave(name: string, top: number): void {
+    if (top !== (get().tops.get(name) ?? 0)) {
+      set({ tops: new Map([...get().tops, [name, top]]) });
     }
   },
 }));

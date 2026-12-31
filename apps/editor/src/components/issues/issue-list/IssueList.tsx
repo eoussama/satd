@@ -8,6 +8,7 @@ import { EPreviewIssue } from "../../../core/enums/preview-issue.enum.ts";
 import { formatSeverity } from "../../../core/issues/issue.helper.ts";
 import { toModelNumber } from "../../../core/preview/command.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { useKeptTop } from "../../../hooks/kept-top.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useVirtualList } from "../../../hooks/virtual-list.hook.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
@@ -39,6 +40,7 @@ function IssueList(): JSX.Element {
   const models = useMemo(() => new Map(textdraws.map(({ id, preview }) => [id, toModelNumber(preview.model)])), [textdraws]);
   const selected = useMemo(() => new Set(selection), [selection]);
   const { ref, window, height } = useVirtualList<HTMLUListElement>(issues.length, ISSUE_ROW_HEIGHT, 4);
+  const listRef = useKeptTop("issues", ref);
 
   /**
    * @description
@@ -62,7 +64,7 @@ function IssueList(): JSX.Element {
   }
 
   return (
-    <ul ref={ref} aria-label="Issues" className="relative h-full overflow-x-hidden overflow-y-auto">
+    <ul ref={listRef} aria-label="Issues" className="relative h-full overflow-x-hidden overflow-y-auto">
       <li aria-hidden="true" role="presentation" style={{ height }} />
 
       {issues.slice(window.start, window.end).map((issue, offset) => {

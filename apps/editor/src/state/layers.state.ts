@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TLayersTab } from "../core/enums/layers-tab.enum.ts";
+import type { ILayerListPlace } from "../core/types/layer.type.ts";
 import type { ILayersState } from "../core/types/state/layers-state.type.ts";
 
 import { create } from "zustand";
@@ -63,6 +64,12 @@ export const useLayersStore = create<ILayersState>((set, get) => ({
    * The ids of the groups that were closed while something in them was found
    */
   shut: new Set<string>(),
+
+  /**
+   * @description
+   * Where the list of each project was left as it was last taken away, by the id of the project
+   */
+  places: new Map(),
 
   /**
    * @description
@@ -142,6 +149,17 @@ export const useLayersStore = create<ILayersState>((set, get) => ({
     if (shut !== get().shut) {
       set({ shut });
     }
+  },
+
+  /**
+   * @description
+   * Take note of where the list of a project is left
+   *
+   * @param project - The id of the project
+   * @param place - Where it is scrolled to
+   */
+  leave(project: string, place: ILayerListPlace): void {
+    set({ places: new Map([...get().places, [project, place]]) });
   },
 
   /**

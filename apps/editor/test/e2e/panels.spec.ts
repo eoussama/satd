@@ -520,6 +520,36 @@ test.describe("the halves of the side panel", () => {
     }
   });
 
+  test("are opened where they were scrolled to, whatever closed them", async ({ page }) => {
+    await setTextDraws(page, Array.from({ length: 60 }, (_, index) => ({ id: `t${index}`, name: `t${index}` })), ["t30"]);
+
+    const tops = async (): Promise<Array<number>> => page.evaluate(() => {
+      const [fields, list] = [document.querySelector("[data-area=properties] [data-area-start]"), document.querySelector("[data-area=layers] [role=tree]")?.parentElement];
+
+      return [fields?.scrollTop ?? -1, list?.scrollTop ?? -1];
+    });
+
+    await half(page, "Properties").getByText("In the game").hover();
+    await page.mouse.wheel(0, 90);
+    await layer(page, "t30").hover();
+    await page.mouse.wheel(0, 200);
+    await expect.poll(async () => Math.min(...await tops())).toBeGreaterThan(50);
+
+    const before = await tops();
+
+    for (const name of ["properties", "layers"] as const) {
+      await toggle(page, name).click();
+      await toggle(page, name).click();
+      expect(await tops()).toEqual(before);
+    }
+
+    const button = page.getByRole("button", { name: "Toggle side panel" });
+
+    await button.click();
+    await button.click();
+    expect(await tops()).toEqual(before);
+  });
+
   test("still say what is selected and how many layers and issues there are, collapsed", async ({ page }) => {
     await setTextDraws(page, [{ name: "Title", text: "Score" }, { name: "Long", text: "a".repeat(1100) }]);
     await layer(page, "Title").click();
