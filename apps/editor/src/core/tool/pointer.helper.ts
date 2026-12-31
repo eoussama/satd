@@ -179,6 +179,37 @@ function readKeys(event: Pick<MouseEvent, "shiftKey" | "altKey" | "ctrlKey" | "m
 
 /**
  * @description
+ * Read the keys that change what a drag does as one of them is pressed or let go of. That one is told by which of the two it is:
+ * Firefox on Linux often says of a key that goes down that it is not held yet, and of one that is let go of that it still is.
+ *
+ * @param event - One of the keys going down or up
+ * @returns The keys that are held from then on
+ */
+function readKeysAfter(event: KeyboardEvent): IDragKeys {
+  const { ctrlKey, key, metaKey, type } = event;
+  const isDown = type === "keydown";
+  const keys = readKeys(event);
+
+  switch (key) {
+    case "Shift":
+      return { ...keys, shift: isDown };
+
+    case "Alt":
+      return { ...keys, alt: isDown };
+
+    case "Control":
+      return { ...keys, mod: isDown || metaKey };
+
+    case "Meta":
+      return { ...keys, mod: isDown || ctrlKey };
+
+    default:
+      return keys;
+  }
+}
+
+/**
+ * @description
  * Tell the cursor a tool that is taken up has while nothing is dragged with it
  *
  * @param tool - The tool, or null for none
@@ -836,11 +867,11 @@ export function attachPointer(container: HTMLElement): () => void {
     if (DRAG_KEYS.includes(event.key)) {
       const { isMeasuring, setMeasuring, tool } = useToolStore.getState();
 
-      setKeys(readKeys(event));
-      setMeasuring(event.altKey && press === null && (isMeasuring || (event.key === "Alt" && !takesKeys(document.activeElement))));
+      setKeys(readKeysAfter(event));
+      setMeasuring(keys.alt && press === null && (isMeasuring || (event.key === "Alt" && !takesKeys(document.activeElement))));
 
       // The cursor says that a click zooms out then, though the pointer is at rest.
-      if (event.altKey && tool === EStageTool.ZOOM && useCursorStore.getState().position !== null) {
+      if (keys.alt && tool === EStageTool.ZOOM && useCursorStore.getState().position !== null) {
         noteAltUsed();
       }
 
