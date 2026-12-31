@@ -1,5 +1,5 @@
-import type { IGroup, IPalette, ITextDraw } from "@satd/model";
-import type { IPawnNamed, TPawnArgument, TPawnExportInit } from "@satd/pawn";
+import type { IGroup, IPalette, IPaletteColor, ITextDraw } from "@satd/model";
+import type { IPawnDefine, IPawnNamed, TPawnArgument, TPawnExportInit } from "@satd/pawn";
 
 import type { IExportSettings } from "../types/export.type.ts";
 
@@ -57,11 +57,28 @@ export function toExportOptions(settings: IExportSettings, textdraws: ReadonlyAr
     return read === undefined ? [] : [[textdraw, read] as const];
   });
 
+  const origins = new Map(isNamed ? known.flatMap(([, { colors = {} }]) => Object.entries(colors).map(([name, { color, palette }]) => [toDefineKey(palette, color), name] as const)) : []);
+
+  /**
+   * @description
+   * Tell the package of a color of a palette
+   *
+   * @param palette - The palette
+   * @param color - The color
+   * @returns Its name and its value, with the name a script has for it that some of the TextDraws are from
+   */
+  const toDefine = (palette: IPalette, color: IPaletteColor): IPawnDefine => {
+    const key = toDefineKey(palette.id, color.id);
+    const origin = origins.get(key);
+
+    return { key, name: color.name, value: color.color, heading: palette.name, ...origin === undefined ? null : { origin } };
+  };
+
   return {
     ...options,
     explicit: Object.fromEntries(keepsSetters ? known.map(([textdraw, read]) => [textdraw.id, read.setters]) : []),
     verbatim: Object.fromEntries(keepsArguments ? known.map(([textdraw, read]) => [textdraw.id, findKeptArguments(textdraw, read)]) : []),
-    defines: isNamed ? palettes.flatMap(({ colors, id, name: heading }) => colors.map(({ color, id: key, name }) => ({ key: toDefineKey(id, key), name, value: color, heading }))) : [],
+    defines: isNamed ? palettes.flatMap(palette => palette.colors.map(color => toDefine(palette, color))) : [],
     named: isNamed ? listFollowed(textdraws) : {},
     homes: Object.fromEntries(known.flatMap(([{ id }, { home }]) => home === undefined ? [] : [[id, home]])),
     design,
