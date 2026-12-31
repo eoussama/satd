@@ -4,7 +4,7 @@ import { Hand, MousePointer2 } from "lucide-react";
 import { DRAW_TOOLS } from "../../../core/consts/tool.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
-import { revealFocused } from "../../../core/utils/reveal.ts";
+import { revealFocused } from "../../../core/utils/keyboard.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";

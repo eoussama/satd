@@ -21,18 +21,6 @@ export function reveal(element: TNullable<Element>): void {
 
 /**
  * @description
- * Scroll what has just taken the focus into view whole, both ways. A browser leaves what shows in part where it is,
- * which in a bar that scrolls sideways can be the first letter of a button.
- *
- * @param event - The focus something took
- * @param event.target - What took it
- */
-export function revealFocused(event: { readonly target: Element }): void {
-  event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
-}
-
-/**
- * @description
  * Scroll what the keys have just gone to, with the frame around it, into view in the list or the panel it scrolls with, and no further than that takes.
  * Chrome does so by itself. Firefox leaves what shows in part where it is, so that the last button at the edge of a list had half a frame.
  * What is taller than what it scrolls in, as a field of code can be, is left where it is.

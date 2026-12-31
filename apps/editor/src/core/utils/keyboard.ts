@@ -178,6 +178,21 @@ export function isPointerWorked(): boolean {
 
 /**
  * @description
+ * Scroll what has just taken the focus into view whole, both ways, unless a press of the pointer gave it the focus: what is pressed would be gone
+ * from under the pointer by the time the button comes up, and the click with it. A browser leaves what shows in part where it is,
+ * which in a bar that scrolls sideways can be the first letter of a button.
+ *
+ * @param event - The focus something took
+ * @param event.target - What took it
+ */
+export function revealFocused(event: { readonly target: Element }): void {
+  if (!isPointerWorked()) {
+    event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+}
+
+/**
+ * @description
  * Check if a key is one of the four arrows
  *
  * @param event - The key press

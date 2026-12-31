@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { isFieldEnter, isKeyboardWorked, isPointerWorked, isPressable, pressesItself, watchKeyboard } from "./keyboard.ts";
+import { isFieldEnter, isKeyboardWorked, isPointerWorked, isPressable, pressesItself, revealFocused, watchKeyboard } from "./keyboard.ts";
 
 
 
@@ -81,6 +81,25 @@ describe("working from the keyboard", () => {
     button.focus();
 
     expect(list.scrollTop).toBe(18);
+  });
+
+  it("should scroll to all of what takes the focus in a bar, unless a press of the pointer gave it the focus", () => {
+    const scrollIntoView = vi.fn();
+    const target = Object.assign(document.createElement("button"), { scrollIntoView });
+
+    revealFocused({ target });
+
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: "nearest", inline: "nearest" });
+
+    window.dispatchEvent(new PointerEvent("pointerdown"));
+    revealFocused({ target });
+
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" }));
+    revealFocused({ target });
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
   });
 
   it("should begin with an arrow that goes through a list whose rows have no focus of their own", () => {
