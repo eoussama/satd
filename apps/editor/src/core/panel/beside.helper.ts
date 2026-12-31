@@ -16,7 +16,7 @@ import { BESIDE_OFFSETS } from "../consts/panel.const.ts";
 export function getBesideOffset(opener: TNullable<Element>, width: number): number {
   const { near, panel } = BESIDE_OFFSETS;
   const left = opener?.getBoundingClientRect().left ?? 0;
-  const edge = opener?.closest("[data-panel]")?.getBoundingClientRect().left ?? left;
+  const edge = opener?.closest("[data-panel]")?.getBoundingClientRect().left ?? left - near + panel;
 
-  return Math.max(near, Math.min(left - edge + panel, left - width - near));
+  return Math.min(left - edge + panel, Math.max(near, left - width - near));
 }

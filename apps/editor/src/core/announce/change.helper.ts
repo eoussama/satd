@@ -344,9 +344,10 @@ function describePicked(after: IMoment, selected: ReadonlyArray<ITextDraw>): str
  * @param layout - The layout of the document after
  * @param elsewhere - What the thing that has the focus says by itself
  * @param done - What was done from the command menu, in its words, or null when nothing was
+ * @param palettes - What became of the palettes, or null when nothing did, which it is unless given
  * @returns What to tell, which is empty when there is nothing to
  */
-export function describeChange(before: IMoment, after: IMoment, layout: IScreenLayout, elsewhere: ISaidElsewhere, done: TNullable<string>): string {
+export function describeChange(before: IMoment, after: IMoment, layout: IScreenLayout, elsewhere: ISaidElsewhere, done: TNullable<string>, palettes: TNullable<string> = null): string {
   const { name, textdraws } = after.history.present.state;
   const isChanged = after.history.present.state !== before.history.present.state;
   const travel = isChanged ? describeTravel(before, after) : null;
@@ -386,11 +387,13 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
     travel,
     members,
     groups,
+    // What an undo did to them is said with it.
+    travel === null ? palettes : null,
     elsewhere.edits && travel === null && done === null ? null : guides,
     // What was drawn says by itself that the tool did what it was taken up for, and so does a color that was taken.
     members === null && !isTaken ? describeTool(before, after) : null,
     isPicked ? picked : null,
-    isTold && members === null && groups === null && guides === null ? describeEdits(before, after, layout, travel === null ? done ?? describeStep(after) : null) : null,
+    isTold && members === null && groups === null && guides === null && (palettes === null || travel !== null) ? describeEdits(before, after, layout, travel === null ? done ?? describeStep(after) : null) : null,
     describeMarks(before.hidden, after.hidden, textdraws, ["hidden", "shown"]),
     describeMarks(before.locked, after.locked, textdraws, ["locked", "unlocked"]),
   ].filter(part => part !== null);

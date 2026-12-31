@@ -5,6 +5,7 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 import { EScope, MAX_TEXTURES } from "@satd/model";
 import { useRef, useState } from "react";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
+import { PALETTE_SECTION_PART } from "../../../core/consts/part.const.ts";
 import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../../../core/consts/screen.const.ts";
 import { GRID_SIZE_MAX, GRID_SIZE_MIN } from "../../../core/consts/view.const.ts";
@@ -19,6 +20,7 @@ import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import NumberField from "../../generic/number-field/NumberField.tsx";
 import { Button } from "../../ui/button.tsx";
 import { Input } from "../../ui/input.tsx";
@@ -36,6 +38,7 @@ import PropertySection from "../property-section/PropertySection.tsx";
  *
  * - Screen: the resolution the game's screen is laid out at, in pixels, and its shape. The view fits the screen again when it changes.
  *   And what the screen shows behind the TextDraws: black, a color, a checkerboard, or a picture of the user's own.
+ * - Palettes: the colors that go by a name, and what is done with them.
  * - What the game shows: the parts of the HUD of the game and of SA-MP that show over the screen.
  * - Canvas: the grid and how far apart its lines are, the rulers, the guides, and snapping.
  * - Document: its name, which is typed in place, and how many TextDraws of each scope it has, of how many a server holds.
@@ -161,6 +164,8 @@ function DocumentProperties(): JSX.Element {
 
         <BackgroundProperty />
       </PropertySection>
+
+      <LoadedPart part={PALETTE_SECTION_PART} what="The palettes" props={{}} standIn={<PropertySection title="Palettes">{null}</PropertySection>} />
 
       <HudProperties />
 
