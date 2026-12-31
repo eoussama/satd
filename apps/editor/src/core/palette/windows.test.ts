@@ -268,8 +268,10 @@ function follow(project: IModelProject, effects: ReadonlyArray<IEffect>, shared:
   }
 
   const before = project.steps[project.at - 1]!.state;
+  // One that went and is back stands behind the others.
+  const write = ({ colors: written, palettes: all }: Pick<IState, "colors" | "palettes">): string => JSON.stringify([all.toSorted((first, second) => first.id < second.id ? -1 : 1), written]);
 
-  if (JSON.stringify([before.palettes, before.colors]) === JSON.stringify([next.palettes, next.colors])) {
+  if (write(before) === write(next)) {
     project.steps = project.steps.slice(0, project.at);
     project.at--;
     project.run = null;

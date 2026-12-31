@@ -156,7 +156,8 @@ function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
 
 /**
  * @description
- * Check if a document is as another one was before the palettes became others and others again
+ * Check if a document is as another one was before the palettes became others and others again. Which of them stands before which is not asked:
+ * one that went and is back stands behind the others.
  *
  * @param document - The document
  * @param before - The other one
@@ -167,7 +168,7 @@ function isBack(document: IDocument, before: IDocument): boolean {
     && document.groups === before.groups
     && getGuides(document) === getGuides(before)
     && document.palettes.length === before.palettes.length
-    && document.palettes.every((palette, index) => isSamePalette(palette, before.palettes[index]))
+    && document.palettes.every(palette => isSamePalette(palette, before.palettes.find(({ id }) => id === palette.id)))
     && document.textdraws.length === before.textdraws.length
     && document.textdraws.every((textdraw, index) => isSameTextDraw(textdraw, before.textdraws[index] ?? textdraw));
 }

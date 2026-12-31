@@ -254,6 +254,26 @@ describe("a palette of the browser", () => {
     }
   });
 
+  it("should leave no step behind in another tab as its deletion is undone, though that has another palette behind it", async () => {
+    const bank = makePalette("bank", { navy: 5 });
+
+    keepPalettes(bank);
+    await goToTab("two");
+    useDocumentStore.getState().change("Change color", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "b" ? { ...textdraw, named: { color: { palette: "bank", color: "navy" } } } : textdraw) }));
+
+    const { state } = useDocumentStore.getState().history.present;
+
+    await goToTab("one");
+    changePalette("shop", () => null);
+
+    expect(palettesOf("two")).toEqual([bank]);
+
+    undo();
+
+    expect(findWork("two")!.document.history.present.state).toBe(state);
+    expect(findWork("two")!.document.history.past).toHaveLength(1);
+  });
+
   it("should be followed again after its deletion was undone, though something else was done in the other tab meanwhile", async () => {
     keepPalettes(makePalette("bank", {}));
     changePalette("shop", () => null);
