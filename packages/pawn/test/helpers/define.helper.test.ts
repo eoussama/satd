@@ -3,7 +3,9 @@ import type { IPawnDefine } from "../../src/types/define.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { EPawnIssueCode } from "../../src/enums/issue-code.enum.ts";
-import { nameDefines, toDefineName, writeDefined } from "../../src/helpers/define.helper.ts";
+import { readConstants } from "../../src/helpers/constant.helper.ts";
+import { nameDefines, readDefined, toColorNames, toDefineName, writeDefined } from "../../src/helpers/define.helper.ts";
+import { tokenize } from "../../src/helpers/token.helper.ts";
 
 
 
@@ -105,5 +107,67 @@ describe("writeDefined", () => {
     expect(writeDefined("COLOR_GOLD", { define: "a", alpha: 0xE0 })).toBe("(COLOR_GOLD & 0xFFFFFF00) | 0xE0");
     expect(writeDefined("COLOR_GOLD", { define: "a", alpha: 0 })).toBe("(COLOR_GOLD & 0xFFFFFF00) | 0x00");
     expect(writeDefined("COLOR_GOLD", { define: "a", alpha: 5 })).toBe("(COLOR_GOLD & 0xFFFFFF00) | 0x05");
+  });
+});
+
+describe("readDefined", () => {
+  const CODE = "#define COLOR_GOLD 0xF2C14EFF\n#define MASKED COLOR_GOLD & 0xFFFFFF00\n#define HALF 128\n#define SCALE 1.5\nconst INK = 0x10141FFF;\n#define TWICE 1\n#define TWICE 2\n";
+
+  /**
+   * @description
+   * Read by which name an argument is given a color
+   *
+   * @param argument - The argument, in code that defines a few names
+   * @returns The name and the alpha, or null
+   */
+  function read(argument: string): unknown {
+    const constants = readConstants(tokenize(CODE).tokens, CODE);
+
+    return readDefined(tokenize(argument).tokens, argument, constants);
+  }
+
+  it("should be the name alone, whether it is a #define or a const, in parentheses or not", () => {
+    expect(["COLOR_GOLD", "INK", "(COLOR_GOLD)", "( ( INK ) )"].map(read)).toEqual([{ define: "COLOR_GOLD" }, { define: "INK" }, { define: "COLOR_GOLD" }, { define: "INK" }]);
+  });
+
+  it("should be the name with the alpha that is put into it, however that is written", () => {
+    for (const argument of ["(COLOR_GOLD & 0xFFFFFF00) | 0x80", "(COLOR_GOLD&0xffffff00)|128", "COLOR_GOLD & 0xFFFFFF00 | 0x80", "0x80 | (0xFFFFFF00 & COLOR_GOLD)", "((COLOR_GOLD & ~0xFF) | HALF)", "((COLOR_GOLD) & -256) | (0x80)"]) {
+      expect([argument, read(argument)]).toEqual([argument, { define: "COLOR_GOLD", alpha: 0x80 }]);
+    }
+
+    expect(read("(COLOR_GOLD & 0xFFFFFF00) | 0")).toEqual({ define: "COLOR_GOLD", alpha: 0 });
+  });
+
+  it("should be none for anything else", () => {
+    for (const argument of ["0xF2C14EFF", "UNKNOWN", "TWICE", "SCALE", "COLOR_GOLD + 1", "COLOR_GOLD & 0xFFFFFF00", "(COLOR_GOLD & 0xFFFF0000) | 0x80", "(COLOR_GOLD & 0xFFFFFF00) | 0x180", "(COLOR_GOLD & 0xFFFFFF00) | alpha", "(COLOR_GOLD & 0xFFFFFF00) | 1 | 2", "(UNKNOWN & 0xFFFFFF00) | 0x80", "GetColor(COLOR_GOLD)", "Colors[INK]", "-INK", "_:INK", ""]) {
+      expect([argument, read(argument)]).toEqual([argument, null]);
+    }
+  });
+
+  it("should read back what writeDefined writes", () => {
+    for (const named of [{ define: "COLOR_GOLD" }, { define: "INK", alpha: 0 }, { define: "INK", alpha: 7 }, { define: "COLOR_GOLD", alpha: 255 }]) {
+      expect(read(writeDefined(named.define, named))).toEqual(named);
+    }
+  });
+});
+
+describe("toColorNames", () => {
+  it("should take COLOR_ off, and leave any other name as it is", () => {
+    expect(toColorNames(["COLOR_GOLD", "COLOR_DARK_BLUE", "C_INK", "gRed", "COLOUR_GREY", "PANEL"])).toEqual(["gold", "dark_blue", "C_INK", "gRed", "COLOUR_GREY", "PANEL"]);
+  });
+
+  it("should leave it on where the name would not go out as it came in, or another is called the same", () => {
+    expect(toColorNames(["COLOR_1", "COLOR_LightBlue", "COLOR_COLOR_X", "COLOR_"])).toEqual(["COLOR_1", "COLOR_LightBlue", "COLOR_COLOR_X", "COLOR_"]);
+    expect(toColorNames(["COLOR_GOLD", "GOLD", "COLOR_INK"])).toEqual(["COLOR_GOLD", "GOLD", "ink"]);
+  });
+
+  it("should have all of them be names a color can have, no two the same", () => {
+    expect(toColorNames(["@gold", "Red", "RED", "COLOR_OF_THE_VERY_LARGE_PANEL_BEHIND_ALL", "COLOR_OF_THE_VERY_LARGE_PANEL_BEHIND_IT"])).toEqual(["_gold", "Red", "RED_2", "COLOR_OF_THE_VERY_LARGE_PANEL_B", "COLOR_OF_THE_VERY_LARGE_PANEL_2"]);
+  });
+
+  it("should give names in capitals that go out as they came in", () => {
+    const names = ["COLOR_GOLD", "GOLD", "COLOR_1", "C_INK", "COLOUR_GREY", "COLOR_COLOR_X", "COLOR_NEW", "COLOR__X", "X1"];
+
+    expect(toColorNames(names).map(color => toDefineName(color))).toEqual(names);
   });
 });

@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
-import type { ITextDraw, TSeverity } from "@satd/model";
+import type { ITextDraw, TColor, TColorField, TSeverity } from "@satd/model";
+import type { IPawnNamed } from "@satd/pawn";
 
 import type { ILineRange } from "./code.type.ts";
 import type { IReadTextDraw } from "./export.type.ts";
@@ -42,6 +43,37 @@ export interface IFoundTextDraw {
    * What is to be remembered of the code for the TextDraw
    */
   readonly read: IReadTextDraw;
+
+  /**
+   * @description
+   * The colors of it the code gives by a name, each with the name and the alpha it has in place of the color's
+   */
+  readonly named: Readonly<Partial<Record<TColorField, IPawnNamed>>>;
+}
+
+/**
+ * @description
+ * A color some code has a name for and gives a TextDraw
+ */
+export interface IFoundColor {
+
+  /**
+   * @description
+   * What the code calls it, such as COLOR_GOLD
+   */
+  readonly define: string;
+
+  /**
+   * @description
+   * What it is called in a palette, such as gold
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * The color
+   */
+  readonly color: TColor;
 }
 
 /**
@@ -74,6 +106,12 @@ export interface IReading {
    * The TextDraws the code creates, in the order it creates them
    */
   readonly textdraws: ReadonlyArray<IFoundTextDraw>;
+
+  /**
+   * @description
+   * The colors the code has a name for, those the TextDraws are given alone, in the order it defines them
+   */
+  readonly colors: ReadonlyArray<IFoundColor>;
 
   /**
    * @description

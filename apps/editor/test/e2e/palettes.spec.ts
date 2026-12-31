@@ -231,4 +231,33 @@ test.describe("palettes", () => {
     await page.keyboard.press("Enter");
     await expect.poll(async () => readPawn(page)).not.toContain("COLOR_GOLD");
   });
+
+  test("come in with a script that has names for its colors, in the step of the import, and go out under those names again", async ({ page }) => {
+    await pickFromMenu(page, "New project");
+    await pickFromMenu(page, /^Import from Pawn/);
+    await codeField(page).fill("#define COLOR_GOLD 0x00FF00FF\n#define C_INK 0x10141FFF\nnew Text:gTitle;\ngTitle = TextDrawCreate(320.0, 136.0, \"Weapon shop\");\nTextDrawColor(gTitle, COLOR_GOLD);\nTextDrawBackgroundColor(gTitle, (C_INK & 0xFFFFFF00) | 0x80);\n");
+
+    const colors = page.getByRole("region", { name: "Named colors" });
+
+    await expect(colors.getByRole("listitem")).toHaveText(["gold0x00FF00FF", "C_INK0x10141FFF"]);
+    await expect(colors.getByRole("switch", { name: "As a palette" })).toBeChecked();
+    await page.getByRole("button", { name: "Add to the document" }).click();
+    await expect.poll(async () => readColors(page)).toEqual(["00ff00ff gold"]);
+
+    await openText(page);
+    await expect.poll(async () => readText(page)).toContain("@palette Script {\n  $gold: #00FF00FF;\n  $C_INK: #10141FFF;\n}\n");
+    expect(await readText(page)).toContain("  background-color: $C_INK 128;");
+
+    await openPawn(page);
+    await page.getByRole("button", { name: "Options of the code" }).click();
+    await page.getByRole("group", { name: "Palette colors" }).getByRole("button", { name: "Names" }).click();
+    await expect.poll(async () => readPawn(page)).toContain("// Script\n#define COLOR_GOLD 0x00FF00FF\n#define C_INK 0x10141FFF\n\nnew Text:gTitle;\n");
+    await page.keyboard.press("Escape");
+
+    // The palettes of the browser are what they were, and one undo takes it all back.
+    expect(await page.evaluate("window.__SATD__.palette.getState().palettes.length")).toBe(1);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(async () => page.evaluate("window.__SATD__.document.getState().history.present.state.palettes.length")).toBe(0);
+  });
 });
