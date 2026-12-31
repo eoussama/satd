@@ -62,6 +62,16 @@ export const GAME_VIEW_PART = createPart(async () => import("../stage/game-paint
 
 /**
  * @description
+ * What measures how far what is selected is from what is pointed at while Alt is held, and draws it
+ */
+export const DISTANCES_PART = createPart(async () => {
+  const [tracker, painter] = await Promise.all([import("../stage/distance.helper.ts"), import("../stage/distance-painter.helper.ts")]);
+
+  return { ...tracker, ...painter };
+});
+
+/**
+ * @description
  * What the preview shows, which has the game's screen as a player sees it
  */
 export const PLAY_PART = createPart(async () => import("../../components/play/play-view/PlayView.tsx"));
@@ -198,6 +208,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   ENGINE_PART,
   GUIDE_PART,
   GAME_VIEW_PART,
+  DISTANCES_PART,
   MODELS_PART,
   SPRITES_PART,
   PREFABS_PART,

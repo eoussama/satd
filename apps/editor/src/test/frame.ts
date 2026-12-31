@@ -33,6 +33,7 @@ export function frame(change: Partial<IFrame> = {}): IFrame {
     hoveredGroup: null,
     locked: new Set<string>(),
     hasHandles: true,
+    distances: null,
     drag: null,
     camera: { x: -50, y: -30, zoom: 2 },
     screen: { width: 640, height: 448 },
