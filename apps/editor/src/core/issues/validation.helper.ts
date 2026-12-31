@@ -66,7 +66,7 @@ export function watchIssues(delay: number = VALIDATION_DELAY): () => void {
       ...findLayoutIssues(readScreenLayout(), document.textdraws.map(textdraw => textdraw.id)),
       ...findPreviewIssues(document.textdraws, usePreviewStore.getState().notes, findLostCustoms(useCustomStore.getState().statuses)),
       ...findTextIssues(document.textdraws),
-      ...findSpriteNotes(readScreenLayout().list, document.textdraws),
+      ...findSpriteNotes(readScreenLayout().list, document),
       ...findScriptNotes(document.textdraws, settings),
     ].map(issue => ({ ...issue, message: showHidden(issue.message) })));
   };

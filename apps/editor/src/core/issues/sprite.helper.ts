@@ -1,13 +1,16 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDisplayList, ISpriteName } from "@satd/layout";
-import type { ITextDraw } from "@satd/model";
+import type { IDocument } from "@satd/model";
 
 import type { IEditorIssue } from "../types/issue.type.ts";
 
 import { countCommands, ECommandKind, getRuns } from "@satd/layout";
+import { readHolders } from "@satd/model";
+import { isPiece } from "@satd/prefab";
 import { toSpriteKey } from "@satd/raster";
 import { ESpriteIssue } from "../enums/sprite-issue.enum.ts";
 import { TEXTURES } from "../game/textures.helper.ts";
+import { getGroupTitle } from "../group/name.helper.ts";
 
 
 
@@ -74,19 +77,43 @@ function findSolid(list: IDisplayList): Array<readonly [id: string, box: string]
 /**
  * @description
  * Say of each sprite the game draws solid though its color is see-through that it does, and why. Nothing is wrong with it: it is what the game does,
- * and what the game view shows, where the outline view cannot.
+ * and what the game view shows, where the outline view cannot. Of what is ready-made it is said once for all of its rectangles, on the first of them.
  *
- * @param list - What the game paints for the document on the target screen
- * @param textdraws - The TextDraws of the document
- * @returns A note for each, in the order the game draws them
+ * @param list - What the game draws
+ * @param document - The document
+ * @returns The notes, in the order the game draws the sprites in
  */
-export function findSpriteNotes(list: IDisplayList, textdraws: ReadonlyArray<ITextDraw>): Array<IEditorIssue> {
-  const names = new Map(textdraws.map(textdraw => [textdraw.id, textdraw.name]));
+export function findSpriteNotes(list: IDisplayList, document: Pick<IDocument, "groups" | "textdraws">): Array<IEditorIssue> {
+  const solid = findSolid(list);
 
-  return findSolid(list).map(([id, box]) => ({
-    code: ESpriteIssue.SOLID,
-    severity: null,
-    textdrawId: id,
-    message: `The game draws it solid, though its color is see-through: its texture has no alpha, and the box of ${names.get(box) ?? "another TextDraw"} is drawn before it. With no box before it, it is see-through.`,
-  }));
+  if (solid.length === 0) {
+    return [];
+  }
+
+  const textdraws = new Map(document.textdraws.map(textdraw => [textdraw.id, textdraw]));
+  const pieces = new Map(document.groups.filter(isPiece).map(group => [group.id, group]));
+  const holders = pieces.size === 0 ? new Map<string, string>() : readHolders(document.groups);
+  const told = new Set<string>();
+
+  return solid.flatMap(([id, box]) => {
+    const { group = null, part } = textdraws.get(id) ?? {};
+    const piece = part === undefined || group === null ? undefined : pieces.get(holders.get(group) ?? "");
+    const key = `${piece?.id ?? ""} ${box}`;
+    const name = textdraws.get(box)?.name ?? "another TextDraw";
+
+    if (piece !== undefined && told.has(key)) {
+      return [];
+    }
+
+    told.add(key);
+
+    return [{
+      code: ESpriteIssue.SOLID,
+      severity: null,
+      textdrawId: id,
+      message: piece === undefined
+        ? `The game draws it solid, though its color is see-through: its texture has no alpha, and the box of ${name} is drawn before it. With no box before it, it is see-through.`
+        : `The game draws the rectangles of ${getGroupTitle(piece)} solid, though their color is see-through: their texture has no alpha, and the box of ${name} is drawn before them. With no box before them, they are see-through.`,
+    }];
+  });
 }
