@@ -1,8 +1,10 @@
 import type { TCommand } from "../enums/command.enum.ts";
+import type { TStageTool } from "../enums/stage-tool.enum.ts";
 import type { TToolKind } from "../enums/tool-kind.enum.ts";
 import type { TPickedKind } from "../types/tool.type.ts";
 
 import { ECommand } from "../enums/command.enum.ts";
+import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { EToolKind } from "../enums/tool-kind.enum.ts";
 
 
@@ -18,6 +20,14 @@ export const DRAW_TOOLS: ReadonlyArray<{ readonly kind: TToolKind; readonly comm
   { kind: EToolKind.PREVIEW, command: ECommand.NEW_PREVIEW, title: "Model" },
   { kind: EToolKind.PREFAB, command: ECommand.NEW_PREFAB, title: "Prefab" },
 ];
+
+/**
+ * @description
+ * What a screen reader is told as a tool that draws nothing is put down, tool by tool
+ */
+export const STAGE_TOOL_ENDS: Readonly<Record<TStageTool, string>> = {
+  [EStageTool.ZOOM]: "Zooming is off",
+};
 
 /**
  * @description

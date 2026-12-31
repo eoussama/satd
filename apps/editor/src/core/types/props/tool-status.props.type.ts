@@ -1,4 +1,4 @@
-import type { TToolKind } from "../../enums/tool-kind.enum.ts";
+import type { TTool } from "../tool.type.ts";
 
 
 
@@ -10,7 +10,7 @@ export interface IToolStatusProps {
 
   /**
    * @description
-   * What the tool draws or puts on the canvas
+   * The tool that is taken up
    */
-  kind: TToolKind;
+  tool: TTool;
 }

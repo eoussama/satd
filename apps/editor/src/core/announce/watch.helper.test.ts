@@ -10,9 +10,11 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { addSprite } from "../../test/pointer.ts";
 import { addNewTextDraw } from "../commands/create.helper.ts";
 import { ANNOUNCE_REST } from "../consts/announce.const.ts";
 import { giveName } from "../document/rename.helper.ts";
+import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { giveGroupName, groupSelection, selectInside, ungroupSelection } from "../group/change.helper.ts";
 import { selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
@@ -88,6 +90,17 @@ describe("what a screen reader is told of what changes", () => {
     hear();
     addNewTextDraw(ETextDrawKind.SPRITE);
     expect(hear()).toBe("TextDraw1 added, sprite");
+  });
+
+  it("should be what a tool that draws nothing does, that it is put down, and nothing of a change beside it as of one it made", () => {
+    useToolStore.getState().take(EStageTool.ZOOM);
+    expect(hear()).toBe("Click to zoom in there. Alt and click to zoom out, drag to fill the view with a frame");
+
+    document.body.innerHTML = "<input>";
+    document.querySelector("input")?.focus();
+    addSprite("New", 0, 0);
+    useToolStore.getState().take(null);
+    expect(hear()).toBe("Zooming is off");
   });
 
   it("should be what was drawn too where its color opens at once and has the focus by then", () => {
