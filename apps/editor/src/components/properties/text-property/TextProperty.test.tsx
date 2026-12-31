@@ -94,6 +94,16 @@ describe("the text property", () => {
     expect(document.activeElement).toBe(next);
   });
 
+  it("should come into view as it takes the caret, wherever the panel is scrolled to", () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+    const input = field(["a"]);
+
+    act(() => usePropertiesStore.getState().ask(EAsk.TEXT));
+
+    expect(scroll.mock.contexts).toEqual([input]);
+    scroll.mockRestore();
+  });
+
   it("should take the caret for the name of a sprite where there are no textures to pick from", () => {
     const input = field(["s"]);
 
