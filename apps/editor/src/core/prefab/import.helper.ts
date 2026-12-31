@@ -14,12 +14,14 @@ import { putBackground } from "../background/picture.helper.ts";
 import { PREFAB_FILE } from "../consts/file.const.ts";
 import { settleCustoms } from "../custom/custom.helper.ts";
 import { withCustom } from "../custom/entry.helper.ts";
+import { renameDocument } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { EToolKind } from "../enums/tool-kind.enum.ts";
 import { askForFiles, readHandedFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
+import { findFreeGroupName } from "../group/name.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
 import { keepProject } from "../project/autosave.helper.ts";
 import { isSameProject } from "../project/content.helper.ts";
@@ -232,7 +234,7 @@ function isSamePrefab(known: IKnownPrefab, given: IKnownPrefab): boolean {
 function createQuestion(known: IKnownPrefab, given: IKnownPrefab, from: string): IVersionQuestion {
   return {
     title: `Which ${known.document.name} do you want to keep?`,
-    message: `This browser has the prefab already, and the one from ${from} is not the same. ${describeDifference(known.document, given.document)}`,
+    message: `This browser has the prefab already, and the one from ${from} is not the same. ${describeDifference(known.document, given.document, from)}`,
     versions: [
       {
         title: "In this browser",
@@ -341,12 +343,16 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
       replaced.push(prefab);
     }
     else if (answer === EAnswer.ALTERNATIVE) {
+      const { name } = prefab.document;
+      const names = new Set([...readPrefabs().values(), ...taken].map(({ document }) => document.name));
+
       ids.set(prefab.id, createPrefabId());
-      taken.push(prefab);
+      // The two are told apart by their names, as any two are that are made here.
+      taken.push({ ...prefab, document: names.has(name) ? renameDocument(prefab.document, findFreeGroupName(names, name)) : prefab.document });
     }
   }
 
-  const kept: Array<IKnownPrefab> = [];
+  const [kept, changed]: [Array<IKnownPrefab>, Array<IKnownPrefab>] = [[], []];
 
   for (const one of taken) {
     const prefab = endWithin(renumber(one, ids));
@@ -360,24 +366,31 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
     const known = await readKnown(prefab.id);
 
     if (known !== null && await replace(known, endWithin(renumber(prefab, new Map([...ids].filter(([id]) => id !== prefab.id)))))) {
-      kept.push(prefab);
+      changed.push(prefab);
     }
   }
 
-  const [first] = [...kept, ...same];
+  const [first] = [...kept, ...changed, ...same];
 
   if (first !== undefined) {
     useToolStore.getState().pick({ prefab: first.id });
   }
 
+  const action = { label: "Show", run: () => useToolStore.getState().openPicker(EToolKind.PREFAB) };
+
   if (kept.length > 0) {
-    notify(`${joinNames(kept.map(({ document }) => document.name))} ${kept.length === 1 ? "is" : "are"} among your prefabs.`, { action: { label: "Show", run: () => useToolStore.getState().openPicker(EToolKind.PREFAB) } });
+    notify(`${joinNames(kept.map(({ document }) => document.name))} ${kept.length === 1 ? "is" : "are"} among your prefabs.`, { action });
   }
-  else if (same.length > 0 && asked.length === 0) {
+
+  if (changed.length > 0) {
+    notify(`${joinNames(changed.map(({ document }) => document.name))} ${changed.length === 1 ? "is" : "are"} now as ${from} has ${changed.length === 1 ? "it" : "them"}.`, { action });
+  }
+
+  if (kept.length + changed.length === 0 && same.length > 0 && asked.length === 0) {
     notify(`${joinNames(same.map(({ document }) => document.name))} ${same.length === 1 ? "is" : "are"} among your prefabs already, just as ${from} has ${same.length === 1 ? "it" : "them"}.`);
   }
 
-  return [...kept, ...same].map(({ id }) => id);
+  return [...kept, ...changed, ...same].map(({ id }) => id);
 }
 
 /**
