@@ -1,5 +1,6 @@
 import type { JSX, MouseEvent } from "react";
 
+import { findLastFocus } from "../../../core/command-menu/field.helper.ts";
 import { SETUP_PART } from "../../../core/consts/part.const.ts";
 import { isCovered } from "../../../core/dialog/dialog.helper.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
@@ -30,7 +31,8 @@ function keepFocus(event: MouseEvent): void {
 function findNext(): HTMLElement | false | null {
   const state = useDialogStore.getState();
 
-  return isCovered(state) || state.tour !== null ? false : findCanvas();
+  // What had it before is asked for all the same, or the dialog after this one would take it for its own.
+  return findLastFocus() === false || isCovered(state) || state.tour !== null ? false : findCanvas();
 }
 
 /**

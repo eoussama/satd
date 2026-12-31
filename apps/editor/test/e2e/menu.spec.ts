@@ -229,6 +229,35 @@ test.describe("the command menu", () => {
       await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
     });
 
+    test("gives the focus back to what had it, once the dialog that was opened from it closes, however that is done", async ({ page }) => {
+      const canvas = page.locator("[data-slot=canvas]");
+      const dialogs = [["settings", /^Settings/, "Settings"], ["export to pawn", /^Export to Pawn/, "Export to Pawn"], ["custom models", /^Manage custom models/, "Custom models"], ["import from pawn", /^Import from Pawn/, "Import from Pawn"]] as const;
+
+      for (const [text, row, name] of dialogs) {
+        // Nothing but the menu has noted what had it in a window that was just opened.
+        await page.reload();
+        await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+        await canvas.focus();
+        await command(page, text, row);
+        await expect(page.getByRole("dialog", { name })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await expect(canvas).toBeFocused();
+      }
+
+      // One from the other, with a question over the first, and with the button at the corner.
+      const layers = page.getByRole("button", { name: "Toggle layers panel" });
+
+      await layers.focus();
+      await command(page, "settings", /^Settings/);
+      await page.getByRole("button", { name: "Reset settings" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+      await expect(page.getByRole("button", { name: "Reset settings" })).toBeFocused();
+      await command(page, "export to pawn", /^Export to Pawn/);
+      await page.getByRole("dialog", { name: "Export to Pawn" }).getByRole("button", { name: "Close" }).click();
+      await expect(layers).toBeFocused();
+    });
+
     test("closes a menu that is open, and gives the focus back to its button", async ({ page }) => {
       await page.getByRole("button", { name: "Edit", exact: true }).click();
       await expect(page.getByRole("menu")).toBeVisible();

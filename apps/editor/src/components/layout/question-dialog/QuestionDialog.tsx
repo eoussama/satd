@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 
 import { useRef, useState } from "react";
+import { findLastFocus } from "../../../core/command-menu/field.helper.ts";
 import { EAnswer } from "../../../core/enums/answer.enum.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import {
@@ -43,7 +44,7 @@ function QuestionDialog(): JSX.Element {
 
     return (
       <AlertDialog open={question !== null} onOpenChange={open => !open && answer(EAnswer.CANCEL)}>
-        <AlertDialogContent className="sm:max-w-[32rem]" initialFocus={cancelRef}>
+        <AlertDialogContent className="sm:max-w-[32rem]" initialFocus={cancelRef} finalFocus={findLastFocus}>
           <AlertDialogHeader>
             <AlertDialogTitle>{shown.title}</AlertDialogTitle>
             <AlertDialogDescription>{shown.message}</AlertDialogDescription>
@@ -65,7 +66,7 @@ function QuestionDialog(): JSX.Element {
 
   return (
     <AlertDialog open={question !== null} onOpenChange={open => !open && answer(EAnswer.CANCEL)}>
-      <AlertDialogContent>
+      <AlertDialogContent finalFocus={findLastFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{shown?.title}</AlertDialogTitle>
           <AlertDialogDescription>{shown?.message}</AlertDialogDescription>
