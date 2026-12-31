@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IFontData } from "@satd/fonts";
-import type { ICopy, TColor } from "@satd/model";
+import type { ICopy, INamedColor, TColor } from "@satd/model";
 import type { IPrefab, TCopyChanged } from "@satd/prefab";
 import type { ISize } from "@satd/viewport";
 
@@ -39,6 +39,12 @@ export interface IKnownPrefab extends IPrefab {
    * The color what a player points at takes on the original, or null for one that does not say, which then has the one a new project has
    */
   readonly hoverColor: TNullable<TColor>;
+
+  /**
+   * @description
+   * Which color of a palette of the original that color follows, or null where it follows none
+   */
+  readonly hoverNamed: TNullable<INamedColor>;
 
   /**
    * @description

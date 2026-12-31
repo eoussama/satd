@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, TColor } from "@satd/model";
+import type { IDocument, INamedColor, TColor } from "@satd/model";
 import type { IPrefabMark } from "@satd/prefab";
 import type { ICamera, ISize } from "@satd/viewport";
 
@@ -59,6 +59,12 @@ export interface IEditorData {
    * which then has the one a new project has
    */
   readonly hoverColor: TNullable<TColor>;
+
+  /**
+   * @description
+   * Which color of a palette of the document that color follows, left out where it follows none
+   */
+  readonly hoverNamed?: INamedColor;
 
   /**
    * @description
@@ -135,6 +141,12 @@ export interface IEditorInit {
    * The color what a player points at takes while they select TextDraws
    */
   readonly hoverColor?: TNullable<TColor>;
+
+  /**
+   * @description
+   * Which color of a palette of the document that color follows
+   */
+  readonly hoverNamed?: TNullable<INamedColor>;
 
   /**
    * @description
@@ -235,6 +247,12 @@ export interface IProjectMark {
    * The color what a player pointed at took
    */
   readonly hoverColor: TColor;
+
+  /**
+   * @description
+   * Which color of a palette that followed, or null where it followed none
+   */
+  readonly hoverNamed: TNullable<INamedColor>;
 
   /**
    * @description

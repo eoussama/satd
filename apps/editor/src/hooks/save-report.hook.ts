@@ -29,8 +29,9 @@ export function useSaveReport(): ISaveReport {
   const screen = useViewStore(state => state.screen);
   const background = useViewStore(state => state.background);
   const hoverColor = useViewStore(state => state.hoverColor);
+  const hoverNamed = useViewStore(state => state.hoverNamed);
   const exported = useExportStore(state => state.settings);
-  const behind = file !== null && !isSameContent({ ...file.mark, document, hidden, locked, screen, background, hoverColor, export: exported }, file.mark);
+  const behind = file !== null && !isSameContent({ ...file.mark, document, hidden, locked, screen, background, hoverColor, hoverNamed, export: exported }, file.mark);
 
   return describeSaving(status, failure, file?.name ?? null, behind);
 }
