@@ -1,8 +1,18 @@
-import { useEffect } from "react";
+import { ANNOUNCE_PART } from "../core/consts/part.const.ts";
+import { useStartedPart } from "./started-part.hook.ts";
 
-import { watchChanges } from "../core/announce/watch.helper.ts";
 
 
+/**
+ * @description
+ * Start to tell of what changes
+ *
+ * @param part - What does it
+ * @returns Stops it
+ */
+function start(part: NonNullable<ReturnType<typeof ANNOUNCE_PART.get>>): () => void {
+  return part.watchChanges();
+}
 
 /**
  * @description
@@ -10,5 +20,5 @@ import { watchChanges } from "../core/announce/watch.helper.ts";
  * It is used once, at the top of the editor.
  */
 export function useAnnouncements(): void {
-  useEffect(() => watchChanges(), []);
+  useStartedPart(ANNOUNCE_PART, start);
 }

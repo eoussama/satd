@@ -7,7 +7,7 @@ import { useGameStore } from "../../state/game.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { START_WAIT } from "../consts/loading.const.ts";
-import { CATALOG_PART, ENGINE_PART, GAME_VIEW_PART, HUD_PART, PALETTE_SECTION_PART, SCRIPT_PART, TEXT_PART } from "../consts/part.const.ts";
+import { CATALOG_PART, ENGINE_PART, GAME_VIEW_PART, HUD_PART, ISSUES_PART, PALETTE_SECTION_PART, SCRIPT_PART, TEXT_PART } from "../consts/part.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { restoreGame } from "../game/game.helper.ts";
 import { isAnyHudShown } from "../hud/parts.helper.ts";
@@ -19,7 +19,7 @@ import { isSetupDue, offerSetup } from "../setup/setup.helper.ts";
 
 /**
  * @description
- * List the parts of the editor that show as soon as it does, as the user left it: the game view once there is a game to draw with,
+ * List the parts of the editor that show as soon as it does, as the user left it: what finds the issues, whose number shows, the game view once there is a game to draw with,
  * what paints the HUD while any of it shows, the palettes where there are any, the names of the models of a document that has a preview, and the field of the panel of the text when that is open
  *
  * @returns The parts
@@ -29,6 +29,7 @@ function listShown(): ReadonlyArray<IPart<object>> {
   const { state: document } = useDocumentStore.getState().history.present;
 
   return [
+    ISSUES_PART,
     ...useGameStore.getState().game === null ? [] : [GAME_VIEW_PART],
     ...isAnyHudShown(settings.hud) ? [HUD_PART] : [],
     ...document.textdraws.some(textdraw => isPreviewFont(textdraw.font)) ? [CATALOG_PART] : [],

@@ -67,6 +67,7 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
     setLaid({ what, isBox: areBoxes });
   }
 
+  const showsIgnored = useSettingsStore(({ settings }) => settings.editor.showIgnored);
   const isBox = laid.what === what ? laid.isBox : areBoxes;
   const text = <TextSection key="text" textdraws={textdraws} hasFont={hasTexts} isBox={isBox} />;
   const box = <BoxSection key="box" textdraws={textdraws} />;

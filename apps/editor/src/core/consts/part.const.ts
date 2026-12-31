@@ -268,10 +268,24 @@ export const TOUR_PART = createPart(async () => import("../../components/setup/t
 
 /**
  * @description
+ * What looks for issues with the document. What it finds shows from the start, so it is there before the editor shows, or a moment after.
+ */
+export const ISSUES_PART = createPart(async () => import("../issues/validation.helper.ts"));
+
+/**
+ * @description
+ * What tells a screen reader what changes. It is loaded ahead first of all that does not show, and tells of what changes from then on.
+ */
+export const ANNOUNCE_PART = createPart(async () => import("../announce/watch.helper.ts"));
+
+/**
+ * @description
  * Every part of the editor that is loaded once it is asked for, in the order they are loaded ahead once the editor shows:
  * what is likely to be opened first comes first
  */
 export const PARTS: ReadonlyArray<IPart<object>> = [
+  ISSUES_PART,
+  ANNOUNCE_PART,
   CATALOG_PART,
   PALETTES_PART,
   PALETTE_SECTION_PART,
