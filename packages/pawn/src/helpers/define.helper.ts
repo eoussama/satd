@@ -112,13 +112,16 @@ export function toDefineName(name: string, heading?: string): string {
  * @description
  * Name the #define lines of the colors that are written. Where colors that belong to two things would be called the same, each has the name of what it belongs to
  * in its own. A name the code has for something else gives way: the color gets the first number that makes it one of its own, which is told.
+ * One a color was read by from a script is no other thing where only that script goes by it.
  *
  * @param defines - The colors that are written
  * @param taken - The names the code around them has
+ * @param script - The names in what is written as the script has it that the TextDraws were read from. None are unless given.
  * @returns The name of each, and what is to be told
  */
-export function nameDefines(defines: ReadonlyArray<IPawnDefine>, taken: Iterable<string>): IPawnDefined {
+export function nameDefines(defines: ReadonlyArray<IPawnDefine>, taken: Iterable<string>, script: Iterable<string> = []): IPawnDefined {
   const known = new Set([...RESERVED_WORDS, ...taken]);
+  const foreign = new Set(script);
   const headings = new Map<string, Set<string>>();
   const names = new Map<string, string>();
   const issues: Array<IPawnIssue> = [];
@@ -129,12 +132,12 @@ export function nameDefines(defines: ReadonlyArray<IPawnDefine>, taken: Iterable
     headings.set(wished, (headings.get(wished) ?? new Set()).add(heading));
   }
 
-  for (const { heading, key, name } of defines) {
+  for (const { heading, key, name, origin } of defines) {
     const isShared = (headings.get(toDefineName(name))?.size ?? 0) > 1;
     const wished = toDefineName(name, isShared ? heading : undefined);
     let free = wished;
 
-    for (let count = 2; known.has(free); count++) {
+    for (let count = 2; known.has(free) || (foreign.has(free) && free !== origin); count++) {
       free = `${wished}_${count}`;
     }
 

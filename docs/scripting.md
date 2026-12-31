@@ -565,7 +565,7 @@ So the exporter writes these names:
 - `COLOR_` and the name in capitals, `COLOR_GOLD` for gold. A name in small letters would break every script that has a variable called so.
 - A name that is in capitals already is one a script made, and is written as it is: `C_GOLD`. One that starts with `color_` gets no second one: `COLOR_1` for `color_1`.
 - Two colors of one name, from two palettes, both have the name of theirs in it: `COLOR_SHOP_GOLD` and `COLOR_BANK_GOLD`. No such name is cut.
-- A name that anything else in the code has gets a number, `COLOR_GOLD_2`, and the exporter says so. Anything else is a TextDraw of the design, whether it is written or not, an array, a function, what the script the design was read from calls its own, what the includes have and what the language has.
+- A name that anything else in the code has gets a number, `COLOR_GOLD_2`, and the exporter says so. Anything else is a TextDraw of the design, whether it is written or not, an array, a function, what the script the design was read from calls its own, what the includes have and what the language has. A color that was read from that script under the very name is no such thing: beside `Fade(COLOR_GOLD, random(3))`, which is written back as it was, its gold is `COLOR_GOLD` again.
 
 Only the colors the code uses have a line. An alpha of its own is put in where the color is passed, so that the script can still change the color in one place. The setter of such a color is written also where the color is the default of the engine, since it would not follow the line otherwise.
 

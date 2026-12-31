@@ -90,6 +90,18 @@ describe("nameDefines", () => {
     ]);
   });
 
+  it("should have a color of a script go by the name it has there, though what is written as the script has it goes by it as well", () => {
+    const [gold, ink] = make("Script.gold", "Script.ink").map(define => ({ ...define, origin: define.name === "gold" ? "COLOR_GOLD" : "INK" }));
+    const read = (defines: ReadonlyArray<IPawnDefine>, taken: ReadonlyArray<string> = []): Array<string> => [...nameDefines(defines, taken, ["Fade", "COLOR_GOLD", "COLOR_INK"]).names.values()];
+
+    expect(read([gold!, ink!])).toEqual(["COLOR_GOLD", "COLOR_INK_2"]);
+    expect(read([gold!], ["COLOR_GOLD"])).toEqual(["COLOR_GOLD_2"]);
+    // One that is of no script, or is called otherwise by now, is another color than the one the script goes by.
+    expect(read(make("Shop.gold"))).toEqual(["COLOR_GOLD_2"]);
+    expect(read([{ ...gold!, name: "amber" }])).toEqual(["COLOR_AMBER"]);
+    expect(read([...make("Shop.color_gold"), { ...gold!, key: "1", heading: "Shop" }])).toEqual(["COLOR_GOLD_2", "COLOR_GOLD"]);
+  });
+
   it("should number those that come to the same with what they belong to as well", () => {
     expect(name(make("Shop.gold", "Shop.color_gold"))).toEqual(["COLOR_GOLD", "COLOR_GOLD_2"]);
     expect(name(make("Shop!.gold", "Shop?.gold"))).toEqual(["COLOR_SHOP_GOLD", "COLOR_SHOP_GOLD_2"]);
