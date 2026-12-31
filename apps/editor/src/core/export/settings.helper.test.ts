@@ -91,6 +91,18 @@ describe("how a project is exported", () => {
     });
   });
 
+  describe("the colors of palettes imported code goes by", () => {
+    const read = (value: unknown): unknown => readExportSettings({ read: { a: { colors: value } } })?.read.a;
+
+    it("should come back by the names the code has for them, and be missing where there are none", () => {
+      const colors = { COLOR_GOLD: { palette: "shop", color: "gold" } };
+
+      expect(read(JSON.parse(JSON.stringify(colors)))).toEqual({ setters: [], arguments: {}, colors });
+      expect(read({ ...colors, COLOR_INK: 4, COLOR_RED: { palette: "shop" } })).toEqual({ setters: [], arguments: {}, colors });
+      expect([undefined, null, 4, {}, { COLOR_INK: "ink" }].map(read)).toEqual(Array.from({ length: 5 }, () => ({ setters: [], arguments: {} })));
+    });
+  });
+
   describe("compared", () => {
     it("should be the same with the same options, whatever holds them", () => {
       expect(isSameExportSettings(DEFAULT_EXPORT_SETTINGS, DEFAULT_EXPORT_SETTINGS, DOCUMENT)).toBe(true);
