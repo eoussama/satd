@@ -26,6 +26,13 @@ export interface IPaletteState {
 
   /**
    * @description
+   * The palettes that are typed in in the text of the project that is on and that the browser is yet to hear of, by their ids, each as the browser had it as that began.
+   * The project has others for that moment, and is as in the browser all the same. The map is never changed in place.
+   */
+  readonly typed: ReadonlyMap<string, IPalette>;
+
+  /**
+   * @description
    * Have the browser keep a palette, in place of the one it has under that id. It is put among those that are there at this very moment,
    * whatever another window did to the others meanwhile.
    *
@@ -42,6 +49,14 @@ export interface IPaletteState {
    * @param palette - The palette, which there is one of under its id
    */
   readonly show: (palette: IPalette) => void;
+
+  /**
+   * @description
+   * Take which palettes are typed in and are yet to come to the browser
+   *
+   * @param typed - Each as the browser had it as that began, by its id
+   */
+  readonly wait: (typed: ReadonlyMap<string, IPalette>) => void;
 
   /**
    * @description

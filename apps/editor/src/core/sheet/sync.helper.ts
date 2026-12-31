@@ -231,6 +231,13 @@ let typing: TNullable<ISheetTyping> = null;
 
 /**
  * @description
+ * Where the caret went while something typed was yet to be taken, or null where it did not go anywhere since. What was typed in a palette it left
+ * comes to the browser once it is taken.
+ */
+let wentTo: TNullable<number> = null;
+
+/**
+ * @description
  * The step of the history that is being typed
  */
 let burst: IBurst = { count: 0, key: null, time: Number.NEGATIVE_INFINITY, start: 0, end: 0 };
@@ -896,6 +903,21 @@ function apply(said: ISheetSaid, typed: ISheetReading): void {
 
 /**
  * @description
+ * Take what was typed a while ago, and tell the browser of the palettes the caret has left meanwhile
+ *
+ * @param said - What the text said before, and its document
+ * @param typed - What the text says
+ */
+function applyLate(said: ISheetSaid, typed: ISheetReading): void {
+  apply(said, typed);
+
+  if (wentTo !== null) {
+    shareLeft(wentTo);
+  }
+}
+
+/**
+ * @description
  * Take what was typed once the typing has rested. A long text is read then, and may turn out to be half typed.
  */
 function onRest(): void {
@@ -917,7 +939,7 @@ function onRest(): void {
     resting = setTimeout(onRest, SHEET_SETTLE - SHEET_REST);
   }
   else {
-    apply(said, reading);
+    applyLate(said, reading);
   }
 }
 
@@ -935,7 +957,7 @@ function applySoon(): void {
       showing = null;
 
       if (isWaiting && !isHalfTyped(said.reading, draft.reading)) {
-        apply(said, draft.reading);
+        applyLate(said, draft.reading);
       }
     }, 0);
   });
@@ -977,6 +999,7 @@ export function typeSheet(source: string, change: ISheetChange, how: ISheetTypin
 
   countStep(change, how);
   typing = how;
+  wentTo = null;
   resting = giveUp(resting);
 
   if (source === said.reading.source) {
@@ -1019,12 +1042,14 @@ export function typeSheet(source: string, change: ISheetChange, how: ISheetTypin
 /**
  * @description
  * Tell the browser what was typed in the palettes a caret is not in, or not anymore. A color that is picked for the line of one is typed there
- * without the caret, wherever that is.
+ * without the caret, wherever that is. What is yet to be taken is told once it is.
  *
  * @param place - Where the caret is
  */
 export function shareLeft(place: number): void {
   const { draft, said } = useSheetStore.getState();
+
+  wentTo = draft === null ? null : place;
 
   if (draft !== null || said === null) {
     return;
@@ -1366,6 +1391,7 @@ export function watchSheet(): () => void {
       stopShowing();
       job = null;
       typing = null;
+      wentTo = null;
       told = null;
       misses = 0;
       burst = { ...burst, key: null, time: Number.NEGATIVE_INFINITY };

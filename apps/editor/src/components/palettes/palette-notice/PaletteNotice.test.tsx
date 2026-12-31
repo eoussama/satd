@@ -43,6 +43,24 @@ describe("what is said of a project whose palettes have other colors in this bro
     expect(screen.queryByRole("note")).toBeNull();
   });
 
+  it("should be nothing while one is typed in and the browser is yet to hear of it, and there once it became another one here or there", () => {
+    act(() => {
+      usePaletteStore.getState().wait(new Map([["shop", SHOP]]));
+      useDocumentStore.getState().change("Edit as text", document => ({ ...document, palettes: [LIME, POLICE] }));
+    });
+    expect(colors()[0]).toBe(0x00FF00FF);
+    expect(screen.queryByRole("note")).toBeNull();
+
+    act(() => keepPalettes(regild(0x0000FFFF)));
+    expect(screen.getByRole("note").textContent).toContain("other colors for Los Santos.");
+
+    act(() => {
+      keepPalettes(SHOP);
+      usePaletteStore.getState().wait(new Map());
+    });
+    expect(screen.getByRole("note").textContent).toContain("other colors for Los Santos.");
+  });
+
   it("should have one button that brings the project to them as one step, and change nothing before", () => {
     act(() => keepPalettes(LIME));
     expect(screen.getByRole("note").textContent).toContain("This browser has other colors for Los Santos.");

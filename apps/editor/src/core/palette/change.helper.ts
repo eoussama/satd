@@ -291,8 +291,8 @@ export function shareChanges(changes: ReadonlyArray<IPaletteChange>): void {
 export function takeSharedPalettes(ids?: ReadonlyArray<string>): boolean {
   hearPalettes();
 
-  const { palettes } = usePaletteStore.getState();
-  const others = listPalettes(readPresent(), palettes)
+  const { palettes, typed } = usePaletteStore.getState();
+  const others = listPalettes(readPresent(), palettes, typed)
     .filter(({ palette: { id }, standing }) => standing === EPaletteStanding.OTHER && (ids === undefined || ids.includes(id)))
     .flatMap(({ palette: { id } }) => find(palettes, id) ?? []);
 
