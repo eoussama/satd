@@ -239,6 +239,12 @@ test.describe("the toolbox", () => {
   test("leaves a tool that shows only in part in a low window under the pointer that presses it, where it moved away and Firefox lost the click", async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 256 });
 
+    // The window is made as low as it takes for half of the tool to show.
+    const { height, y: top } = (await tool(page, "Model").boundingBox())!;
+    const box = (await page.getByRole("toolbar", { name: "Tools" }).boundingBox())!;
+
+    await page.setViewportSize({ width: 640, height: Math.round(256 + top + height / 2 - box.y - box.height) });
+
     const { x, y, width } = (await tool(page, "Model").boundingBox())!;
 
     await expect(tool(page, "Model")).not.toBeInViewport({ ratio: 1 });

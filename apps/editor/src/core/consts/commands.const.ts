@@ -5,6 +5,7 @@ import { bringForwardCommand } from "../commands/bring-forward.command.ts";
 import { bringToFrontCommand } from "../commands/bring-to-front.command.ts";
 import { closeProjectCommand } from "../commands/close-project.command.ts";
 import { CLOSE_TABS_COMMANDS } from "../commands/close-tabs.command.ts";
+import { colorToolCommand } from "../commands/color-tool.command.ts";
 import { commandMenuCommand } from "../commands/command-menu.command.ts";
 import { copyAsPawnCommand } from "../commands/copy-as-pawn.command.ts";
 import { copyAsTextCommand } from "../commands/copy-as-text.command.ts";
@@ -50,6 +51,7 @@ import { redoCommand } from "../commands/redo.command.ts";
 import { removeGuidesCommand } from "../commands/remove-guides.command.ts";
 import { renameCommand } from "../commands/rename.command.ts";
 import { reopenProjectCommand } from "../commands/reopen-project.command.ts";
+import { repeatInGridCommand } from "../commands/repeat-in-grid.command.ts";
 import { RESIZE_COMMANDS } from "../commands/resize.command.ts";
 import { saveAsTextCommand } from "../commands/save-as-text.command.ts";
 import { saveFileAsCommand } from "../commands/save-file-as.command.ts";
@@ -88,6 +90,7 @@ import { zoomFitCommand } from "../commands/zoom-fit.command.ts";
 import { zoomInCommand } from "../commands/zoom-in.command.ts";
 import { zoomOutCommand } from "../commands/zoom-out.command.ts";
 import { zoomSelectionCommand } from "../commands/zoom-selection.command.ts";
+import { zoomToolCommand } from "../commands/zoom-tool.command.ts";
 
 
 
@@ -133,6 +136,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   copyCommand,
   pasteCommand,
   duplicateCommand,
+  repeatInGridCommand,
   deleteCommand,
   editContentCommand,
   renameCommand,
@@ -186,4 +190,6 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   pinTabCommand,
   selectToolCommand,
   handToolCommand,
+  zoomToolCommand,
+  colorToolCommand,
 ];

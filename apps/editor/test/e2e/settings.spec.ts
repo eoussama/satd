@@ -246,7 +246,7 @@ test.describe("the settings", () => {
     const rows = dialog.getByRole("listitem");
 
     await dialog.getByRole("textbox", { name: "Search commands" }).fill("zoom");
-    await expect(rows).toHaveText([/^Zoom in/, /^Zoom out/, /^Zoom to 100%/, /^Zoom to fit/, /^Zoom to selection/]);
+    await expect(rows).toHaveText([/^Zoom in/, /^Zoom out/, /^Zoom to 100%/, /^Zoom to fit/, /^Zoom to selection/, /^Zoom tool/]);
 
     await dialog.getByRole("button", { name: "Clear the search" }).click();
     await dialog.getByRole("button", { name: "Search by pressing a shortcut" }).click();

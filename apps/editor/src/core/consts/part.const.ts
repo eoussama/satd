@@ -62,6 +62,42 @@ export const GAME_VIEW_PART = createPart(async () => import("../stage/game-paint
 
 /**
  * @description
+ * What measures how far what is selected is from what is pointed at while Alt is held, and draws it
+ */
+export const DISTANCES_PART = createPart(async () => {
+  const [tracker, painter] = await Promise.all([import("../stage/distance.helper.ts"), import("../stage/distance-painter.helper.ts")]);
+
+  return { ...tracker, ...painter };
+});
+
+/**
+ * @description
+ * What a color is picked with beside its field: the area, the sliders and the colors of the game
+ */
+export const COLORS_PART = createPart(async () => import("../../components/generic/color-picker/ColorPicker.tsx"));
+
+/**
+ * @description
+ * What the color picker reads the screen with, and the magnifier that shows it
+ */
+export const SAMPLE_PART = createPart(async () => {
+  const [component, lens] = await Promise.all([import("../../components/tools/color-lens/ColorLens.tsx"), import("../sample/lens.helper.ts")]);
+
+  return { ...component, ...lens };
+});
+
+/**
+ * @description
+ * What repeats what is selected in a grid, and the popover its numbers are asked for in
+ */
+export const REPEAT_PART = createPart(async () => {
+  const [component, session] = await Promise.all([import("../../components/tools/repeat-popover/RepeatPopover.tsx"), import("../repeat/session.helper.ts")]);
+
+  return { ...component, ...session };
+});
+
+/**
+ * @description
  * What the preview shows, which has the game's screen as a player sees it
  */
 export const PLAY_PART = createPart(async () => import("../../components/play/play-view/PlayView.tsx"));
@@ -198,6 +234,10 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   ENGINE_PART,
   GUIDE_PART,
   GAME_VIEW_PART,
+  COLORS_PART,
+  DISTANCES_PART,
+  SAMPLE_PART,
+  REPEAT_PART,
   MODELS_PART,
   SPRITES_PART,
   PREFABS_PART,

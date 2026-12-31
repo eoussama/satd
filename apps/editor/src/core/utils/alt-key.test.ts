@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { watchAltKey } from "./alt-key.ts";
+import { noteAltUsed, watchAltKey } from "./alt-key.ts";
 
 
 
@@ -48,6 +48,13 @@ describe("letting go of the Alt key", () => {
     point("pointerup", false);
     point("pointermove");
 
+    expect(letGo()).toBe(false);
+  });
+
+  it("should be kept from it once Alt had a use with the pointer at rest, that time and not the next", () => {
+    noteAltUsed();
+
+    expect(letGo()).toBe(true);
     expect(letGo()).toBe(false);
   });
 

@@ -4,8 +4,23 @@ import { findCanvas } from "./focus.ts";
 
 /**
  * @description
+ * Whether Alt was held for something since it went down
+ */
+let isUsed = false;
+
+/**
+ * @description
+ * Take note that Alt is held for something that needs no move of the pointer, as showing distances to what is under one at rest
+ */
+export function noteAltUsed(): void {
+  isUsed = true;
+}
+
+/**
+ * @description
  * Keep the menus of the browser from opening as the Alt key is let go of, when it was held for something the pointer did:
- * a drag that Alt changes, a turn of the wheel, or a move over the canvas, where the cursor says that a drag would copy.
+ * a drag that Alt changes, a turn of the wheel, or a move over the canvas, where the cursor says that a drag would copy,
+ * and when noteAltUsed was told that it had a use while the pointer was at rest.
  * Firefox opens its menu bar then, on Windows and on Linux, unless the pointer was pressed after the key:
  * the editor moves down in the window, and the keys that come next go to that bar.
  * It goes by the release of the key alone, not by the press. Alt pressed and let go of by itself opens the menus as ever.
@@ -14,7 +29,9 @@ import { findCanvas } from "./focus.ts";
  */
 export function watchAltKey(): () => void {
   let isPressed = false;
-  let isUsed = false;
+
+  // What it was held for before anybody watched it is over.
+  isUsed = false;
 
   /**
    * @description

@@ -7,6 +7,7 @@ import type { IStageTheme } from "../types/theme.type.ts";
 
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@satd/model";
 import { deviceToWorld, snapCamera, worldToDevicePixel, worldToDevicePixelRect } from "@satd/viewport";
+import { DISTANCES_PART } from "../consts/part.const.ts";
 import { GRID_MAJOR_ALPHA, GRID_MINOR_ALPHA, RULER_TICK_ALPHA, RULER_TICK_LENGTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { RULER_SIZE } from "../consts/view.const.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
@@ -200,7 +201,7 @@ function paintRulers(context: CanvasRenderingContext2D, frame: IFrame, camera: I
  * Paint the overlay of the stage, over the content and clear where it draws nothing:
  * the TextDraws the game view has no pixels for, in outline, the grid and the guides while they are shown,
  * the frames of the TextDraws that are selected or pointed at, with the handles of the one that can be resized,
- * what a drag shows, then the rulers with the marks of the cursor while they are shown, which cover what runs under them.
+ * how far one is from the other while Alt is held, what a drag shows, then the rulers with the marks of the cursor while they are shown, which cover what runs under them.
  * In the game view a TextDraw is outlined here when something of it could not be painted for want of its texture:
  * a model preview, which has no picture yet, and a sprite or a text whose texture the game's files do not have,
  * or that has not arrived yet. It is drawn as the outline view draws it, so that it is seen where it is.
@@ -229,6 +230,11 @@ export function paintOverlay(context: CanvasRenderingContext2D, frame: IFrame, t
 
   paintGuideLines(context, frame, camera, theme);
   paintFrames(context, frame, camera, theme);
+
+  if (frame.distances !== null) {
+    DISTANCES_PART.get()?.paintDistances(context, frame, camera, theme);
+  }
+
   paintDrag(context, frame, camera, theme);
   paintGuideNumber(context, frame, camera, theme);
 

@@ -25,7 +25,8 @@ import { isSameSize } from "../view/screen.helper.ts";
  *   the content changes the overlay too, which outlines the TextDraws the game view has no pixels for.
  * - Another selection, or the pointer over another TextDraw or group, changes the overlay only, which frames them.
  *   So do other TextDraws while any is framed, since a frame follows its TextDraw, and locking one of what is selected, which the handles are not on then.
- * - A drag changes the overlay only, by what it shows: its rectangle, what it caught on, its numbers.
+ * - The handles coming or going changes the overlay only, and only while something is selected that has them.
+ * - A drag changes the overlay only, by what it shows: its rectangle, what it caught on, its numbers. So do the distances that show while Alt is held.
  * - The grid or the rulers coming or going changes the overlay only, and so does another size of grid while the grid is shown,
  *   and other units for the rulers while the rulers are shown.
  * - A guide that comes, goes or moves changes the overlay only, and so does another one being selected or pointed at.
@@ -60,7 +61,7 @@ export function findStale(drawn: TNullable<IFrame>, next: IFrame): IStale {
   const backdrop = !isSameBackground(drawn.background, next.background) || drawn.picture !== next.picture || hud;
   const content = drawn.document.textdraws !== next.document.textdraws || drawn.hidden !== next.hidden || drawn.layout !== next.layout || drawn.revision !== next.revision || backdrop;
   const framed = next.selection.length > 0 || next.hovered !== null || next.hoveredGroup !== null;
-  const handles = drawn.locked !== next.locked && next.selection.length > 0;
+  const handles = (drawn.locked !== next.locked || drawn.hasHandles !== next.hasHandles) && next.selection.length > 0;
   const picked = drawn.selection !== next.selection || drawn.selectedGroups !== next.selectedGroups;
   const pointed = drawn.hovered !== next.hovered || drawn.hoveredGroup !== next.hoveredGroup;
   const frames = picked || pointed || handles || (content && framed);
@@ -70,5 +71,5 @@ export function findStale(drawn: TNullable<IFrame>, next: IFrame): IStale {
     || drawn.guiding.hovered !== next.guiding.hovered
     || drawn.guiding.moved !== next.guiding.moved;
 
-  return { content, client: hud, overlay: guides || grid || rulers || cursor || frames || outlines || drawn.drag !== next.drag };
+  return { content, client: hud, overlay: guides || grid || rulers || cursor || frames || outlines || drawn.drag !== next.drag || drawn.distances !== next.distances };
 }

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { EStageTool } from "../../../core/enums/stage-tool.enum.ts";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
@@ -32,10 +33,10 @@ function listOn(): Array<string | null> {
 }
 
 describe("the toolbox", () => {
-  it("should have what selects, the hand and a tool for each kind, each with the icon of its kind", () => {
+  it("should have what selects, the hand, what draws nothing and a tool for each kind, each with the icon of its kind", () => {
     mount();
 
-    expect([...document.querySelectorAll("[data-tool]")].map(button => button.getAttribute("aria-label"))).toEqual(["Select", "Hand", "Text", "Box", "Sprite", "Model", "Prefab"]);
+    expect([...document.querySelectorAll("[data-tool]")].map(button => button.getAttribute("aria-label"))).toEqual(["Select", "Hand", "Zoom", "Color picker", "Text", "Box", "Sprite", "Model", "Prefab"]);
     expect([...document.querySelectorAll("[data-tool] [data-kind]")].map(icon => icon.getAttribute("data-kind"))).toEqual(["text", "box", "sprite", "preview", "prefab"]);
   });
 
@@ -51,6 +52,13 @@ describe("the toolbox", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hand" }));
     expect([useToolStore.getState().tool, useViewStore.getState().hand]).toEqual([null, true]);
     expect(listOn()).toEqual(["Hand"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Zoom" }));
+    expect([useToolStore.getState().tool, useViewStore.getState().hand]).toEqual([EStageTool.ZOOM, false]);
+    expect(listOn()).toEqual(["Zoom"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Zoom" }));
+    expect(listOn()).toEqual(["Select"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Text" }));
     expect(useViewStore.getState().hand).toBe(false);
@@ -98,6 +106,9 @@ describe("the toolbox", () => {
     mount();
     fireEvent.focus(screen.getByRole("button", { name: "Hand" }));
     expect((await screen.findByText("Hand")).textContent).toBe("HandH");
+
+    fireEvent.focus(screen.getByRole("button", { name: "Zoom" }));
+    expect((await screen.findByText("Zoom")).textContent).toBe("ZoomZ");
 
     fireEvent.focus(screen.getByRole("button", { name: "Text" }));
     expect((await screen.findByText("Text, click or drag it onto the screen")).textContent).toBe("Text, click or drag it onto the screenT");

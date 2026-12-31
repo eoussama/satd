@@ -95,7 +95,7 @@ describe("the first level of the command menu", () => {
       ["pawn export", "command:file.export-pawn"],
       ["wallpaper", "view:background"],
       ["bckgrnd color", "view:background-color"],
-      ["color", "view:background-color"],
+      ["color", "command:tool.color"],
       ["preferences", "command:file.settings"],
       ["resolution", "view:screen"],
       ["aspect ratio", "view:screen"],

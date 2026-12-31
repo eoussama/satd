@@ -2,12 +2,18 @@ import type { TColor } from "@satd/model";
 
 import type { IColorFieldProps } from "../../../core/types/props/color-field.props.type.ts";
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { COLORS_PART } from "../../../core/consts/part.const.ts";
 import { EAsk } from "../../../core/enums/ask.enum.ts";
+import { ECommand } from "../../../core/enums/command.enum.ts";
+import { EStageTool } from "../../../core/enums/stage-tool.enum.ts";
 import { MIXED } from "../../../core/properties/mixed.helper.ts";
 import { usePropertiesStore } from "../../../state/properties.state.ts";
+import { useSampleStore } from "../../../state/sample.state.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
+import { useToolStore } from "../../../state/tool.state.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ColorField from "./ColorField.tsx";
 
@@ -48,6 +54,11 @@ function type(input: HTMLInputElement, text: string): void {
 }
 
 describe("the color field", () => {
+  // It is loaded ahead in the editor, a moment after that shows.
+  beforeAll(async () => {
+    await COLORS_PART.load();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -297,6 +308,66 @@ describe("the color field", () => {
       fireEvent.focus(screen.getByRole("button", { name: "Pick the box color" }));
 
       expect(await screen.findByText("Pick the box color")).toBeDefined();
+    });
+  });
+
+  describe("taking a color from the canvas", () => {
+    it("should close the picker, have the canvas take the keys and the tool take a color for the field, and give the keys back to the swatch", async () => {
+      const canvas = document.body.appendChild(Object.assign(document.createElement("div"), { tabIndex: 0 }));
+      const give = vi.fn();
+
+      canvas.dataset.slot = "canvas";
+      field({ toGoal: back => ({ hint: "Click to take a box color for shop_buy", give, back }) });
+
+      const swatch = screen.getByRole("button", { name: "Pick the color" });
+
+      fireEvent.click(swatch);
+      fireEvent.click(await screen.findByRole("button", { name: "Take a color from the canvas" }));
+
+      await waitFor(() => expect(document.querySelector("[data-slot='popover-content']")).toBeNull());
+      expect(useToolStore.getState().tool).toBe(EStageTool.COLOR);
+      expect(useSampleStore.getState().goal?.hint).toBe("Click to take a box color for shop_buy");
+      expect(useSampleStore.getState().goal?.back === swatch).toBe(true);
+      expect(document.activeElement === canvas).toBe(true);
+
+      act(() => useToolStore.getState().take(null));
+      expect(document.activeElement === swatch).toBe(true);
+      canvas.remove();
+    });
+
+    it("should be done with the shortcut of the color picker as the user has it, wherever in the picker the keys are, and not where there is no canvas", async () => {
+      const goal = { hint: "", give: () => {}, back: null };
+
+      field({ toGoal: () => goal });
+      act(() => useSettingsStore.getState().setShortcuts({ [ECommand.COLOR_TOOL]: [{ mod: false, alt: false, shift: false, key: "q" }] }));
+      fireEvent.click(screen.getByRole("button", { name: "Pick the color" }));
+      fireEvent.keyDown(await screen.findByRole("dialog"), { key: "i", code: "KeyI" });
+      expect(useToolStore.getState().tool).toBeNull();
+
+      fireEvent.keyDown(screen.getByRole("dialog"), { key: "q", code: "KeyQ" });
+      expect(useToolStore.getState().tool).toBe(EStageTool.COLOR);
+      expect(useSampleStore.getState().goal).toBe(goal);
+
+      // The keys are elsewhere still for a moment after the swatch was pressed.
+      act(() => useToolStore.getState().take(null));
+      fireEvent.click(screen.getByRole("button", { name: "Pick the color" }));
+      fireEvent.keyDown(document.body, { key: "q", code: "KeyQ" });
+      expect(useSampleStore.getState().goal).toBe(goal);
+      cleanup();
+
+      act(() => useToolStore.getState().take(null));
+      field();
+      fireEvent.click(screen.getByRole("button", { name: "Pick the color" }));
+      fireEvent.keyDown(await screen.findByRole("slider", { name: "Hue" }), { key: "q", code: "KeyQ" });
+      expect(useToolStore.getState().tool).toBeNull();
+    });
+
+    it("should not be offered where there is no canvas to take one from", async () => {
+      field();
+      fireEvent.click(screen.getByRole("button", { name: "Pick the color" }));
+
+      expect(await screen.findByRole("slider", { name: "Hue" })).toBeDefined();
+      expect(screen.queryByRole("button", { name: "Take a color from the canvas" })).toBeNull();
     });
   });
 });

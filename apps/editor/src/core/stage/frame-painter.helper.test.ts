@@ -89,6 +89,13 @@ describe("the frame painter", () => {
       expect(fills(calls, "select")).toHaveLength(4);
     });
 
+    it("should be out of the way while a tool is taken up that leaves what is selected alone, whose frame stays", () => {
+      const calls = paint({ selection: ["a"], hasHandles: false });
+
+      expect(fills(calls, "on-select")).toEqual([]);
+      expect(fills(calls, "select")).toHaveLength(4);
+    });
+
     it("should not be drawn on a side too short for one between its corners", () => {
       // At this zoom the sprite is 100 by 25 pixels.
       const calls = paint({ selection: ["a"], camera: { x: 0, y: 0, zoom: 0.5 }, document: createDocument({ name: "Untitled", textdraws: [{ ...DOCUMENT.textdraws[0]!, textSize: { x: 200, y: 50 } }] }) });
@@ -148,6 +155,29 @@ describe("the frame painter", () => {
     const calls = paint({ selection: ["text"], drag: { kind: EDragKind.MARQUEE, marquee: { rect: { x: 0, y: 0, width: 300, height: 200 }, ids: ["a", "b"], groups: [] }, guides: null, readout: "" } });
 
     expect(fills(calls, "select").map(call => call.args[0])).toEqual([120, 120, 120, 319, 500, 500, 500, 579]);
+  });
+
+  it("should leave the frames of what is selected as they are while the frame of a zoom is drawn, which selects nothing", () => {
+    for (const selection of [["text"], ["a", "b"]]) {
+      const drag = { kind: EDragKind.ZOOM, marquee: { rect: { x: 0, y: 0, width: 30, height: 20 }, ids: selection, groups: [] }, guides: null, readout: "381%" };
+
+      expect(paint({ selection, drag, hasHandles: false })).toEqual(paint({ selection, hasHandles: false }));
+    }
+  });
+
+  it("should frame what distances are measured from by all the game draws of it, with nothing to hold, and leave what is pointed at to them", () => {
+    const to = { x: 0, y: 0, width: 1, height: 1 };
+    const one = paint({ selection: ["text"], hovered: "a", distances: { from: { x: 100, y: 200, width: 20, height: 10 }, to, isToScreen: false } });
+
+    // The letters end before the room the lines of the text have does.
+    expect(fills(one, "select")).toHaveLength(4);
+    expect(Number(fills(one, "select")[0]?.args[2])).toBeLessThan(200);
+    expect(fills(one, "on-select")).toEqual([]);
+
+    const several = paint({ selection: ["a", "b"], distances: { from: { x: 10, y: 20, width: 230, height: 120 }, to, isToScreen: false } });
+
+    expect(fills(several, "select").filter(call => call.state.globalAlpha === GROUP_ALPHA)[0]?.args).toEqual([120, 100, 460, 1]);
+    expect(fills(several, "on-select")).toEqual([]);
   });
 
   it("should not frame what the pointer is over while a drag goes on", () => {

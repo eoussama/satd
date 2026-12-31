@@ -10,14 +10,18 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { addSprite } from "../../test/pointer.ts";
 import { addNewTextDraw } from "../commands/create.helper.ts";
 import { ANNOUNCE_REST } from "../consts/announce.const.ts";
 import { giveName } from "../document/rename.helper.ts";
+import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { giveGroupName, groupSelection, selectInside, ungroupSelection } from "../group/change.helper.ts";
 import { selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { addGuide, changeGuide, clearGuides, readSelectedGuide } from "../guide/change.helper.ts";
 import { shiftTextDraws } from "../move/move.helper.ts";
+import { askGrid, cancelGrid, keepGrid, openGrid } from "../repeat/session.helper.ts";
+import { giveColor } from "../sample/give.helper.ts";
 import { watchChanges } from "./watch.helper.ts";
 
 
@@ -88,6 +92,27 @@ describe("what a screen reader is told of what changes", () => {
     hear();
     addNewTextDraw(ETextDrawKind.SPRITE);
     expect(hear()).toBe("TextDraw1 added, sprite");
+  });
+
+  it("should be what a tool that draws nothing does, that it is put down, and nothing of a change beside it as of one it made", () => {
+    useToolStore.getState().take(EStageTool.ZOOM);
+    expect(hear()).toBe("Click to zoom in there. Alt and click to zoom out, drag to fill the view with a frame");
+
+    document.body.innerHTML = "<input>";
+    document.querySelector("input")?.focus();
+    addSprite("New", 0, 0);
+    useToolStore.getState().take(null);
+    expect(hear()).toBe("Zooming is off");
+  });
+
+  it("should be what a color that was taken changed, and not that the tool was put down with that", () => {
+    useDocumentStore.getState().select(["A"]);
+    useToolStore.getState().take(EStageTool.COLOR);
+    expect(hear()).toBe("Click to take a tint for A. The arrow keys go by a pixel, Enter takes it. A selected, sprite");
+
+    giveColor({ color: 0xF2C14EFF, isGiven: true });
+    useToolStore.getState().take(null);
+    expect(hear()).toBe("Done: change tint");
   });
 
   it("should be what was drawn too where its color opens at once and has the focus by then", () => {
@@ -194,6 +219,28 @@ describe("what a screen reader is told of what changes", () => {
 
     useDocumentStore.getState().change("Change color", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "A" ? { ...textdraw, color: 0xFF0000FF } : textdraw) }));
     expect(hear()).toBe("Done: change color");
+  });
+
+  it("should be how something was repeated in a grid once that is kept, and not each number that was asked for or how many came with it", () => {
+    useDocumentStore.getState().change("Add", document => ({ ...document, textdraws: [icon("slot", 0)] }), null, ["slot"]);
+    hear();
+
+    openGrid();
+    askGrid({ columns: 3 });
+    expect(hear()).toBeNull();
+
+    askGrid({ rows: 1 });
+    keepGrid();
+    expect(hear()).toBe("Repeated in 3 columns and 1 row, 3 in all");
+
+    useDocumentStore.getState().undo();
+    expect(hear()).toBe("Undid repeat in a grid. 2 TextDraws deleted, 1 left");
+
+    // What was done from the command menu is not told of when nothing came of it.
+    useAnnounceStore.getState().finish("Repeat in a grid");
+    openGrid();
+    cancelGrid();
+    expect(hear()).toBeNull();
   });
 
   it("should be what was added, deleted, renamed, and taken back or done again", () => {

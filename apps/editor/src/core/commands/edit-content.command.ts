@@ -13,6 +13,7 @@ import { EHalf } from "../enums/half.enum.ts";
 import { readSelectedGuide } from "../guide/change.helper.ts";
 import { showHalf } from "../panel/half.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
+import { isDrawTool } from "../tool/kind.helper.ts";
 import { addDrawn } from "./create.helper.ts";
 
 
@@ -47,11 +48,11 @@ export const editContentCommand: ICommand = {
   shortcuts: ["enter"],
   whileTyping: false,
   repeats: false,
-  isAvailable: () => readEdited() !== undefined || readSelectedGuide() !== null || useToolStore.getState().tool !== null,
+  isAvailable: () => readEdited() !== undefined || readSelectedGuide() !== null || isDrawTool(useToolStore.getState().tool),
   run: () => {
     const { tool } = useToolStore.getState();
 
-    if (tool !== null) {
+    if (isDrawTool(tool)) {
       addDrawn(tool);
     }
 

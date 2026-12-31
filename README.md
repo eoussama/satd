@@ -24,6 +24,10 @@ SATD, the San Andreas Textdraw Editor, is a browser editor for them. Lay a scree
 ## What it does
 
 - **A canvas** to pan and zoom without end, with the game's screen on it at any resolution. Texts, boxes, sprites and model previews are drawn on it or dragged onto it from the toolbox, moved, resized, aligned and spread, one or thousands at once, and catch on each other, on a grid, on the edges of the screen and on guides you drag out of the rulers.
+- **A zoom tool.** Z zooms in where you click, and out with Alt, or Option on a Mac. A frame you drag fills the view. Hold Z for as long as you need it, and the tool you had is back.
+- **A color picker.** I, and a click on anything on the screen, gives its color to what is selected: from a TextDraw the color it was given, alpha included, and not the shade that is left of it on the screen, and from the picture behind it or the HUD the one you see.
+- **Distances.** Hold Alt, or Option on a Mac, and point at something: how far it is from what is selected, on every side, or how far that is from the edges of the screen.
+- **Repeat in a grid.** Ctrl+Shift+D, or ⇧⌘D on a Mac, makes the slots of a shop or an inventory out of one: say how many columns and rows and how far apart, and see them on the canvas while you do.
 - **Groups.** Ctrl+G, or ⌘G on a Mac, holds TextDraws together, and groups in groups. A group is moved, resized, aligned, copied, locked and hidden as one, is gone into with a double click, takes what you draw and paste while you are in it, and folds up in the layers. The game knows of none: the code is the same, with the name of the group in a comment over it.
 - **Prefabs.** A group saved under a name, to put again and again on any screen of any project, from the toolbox or by its name. Change the original on its own tab, and its copies follow, but for what was changed on each: its texts, its colors, its place. A copy can be put back to the original, or made unique, and a prefab is shared as a file or as text.
 - **The game's own drawing.** Lines break, letters stand and colors blend by the rules of the game, which are [written down](docs/rendering.md) and checked against its code and against pictures of it.
@@ -60,7 +64,7 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 | [`@satd/prefab`](packages/prefab)     | Groups that are saved to be put again and again: how a copy of one follows it, and what of the copy stays its own                                                         |
 | [`@satd/fonts`](packages/fonts)       | The game's two font sheets as data: the glyph a byte draws in each font, how wide it is, and where it is on the sheet                                                     |
 | [`@satd/layout`](packages/layout)     | Where the game puts a TextDraw on a screen, and in what order it paints a screen of them: lines, glyphs, boxes, click areas and the display list, by the game's own rules |
-| [`@satd/raster`](packages/raster)     | What the game puts on the screen, pixel for pixel: a display list painted into an image by the rules of its Direct3D 9 pass                                               |
+| [`@satd/raster`](packages/raster)     | What the game puts on the screen, pixel for pixel: a display list painted into an image by the rules of its Direct3D 9 pass, and which color is on top at a pixel         |
 | [`@satd/hud`](packages/hud)           | What the game and SA-MP show over a screen besides the TextDraws: the bars, the map, the money, the chat and the rest, where each is and painted                          |
 | [`@satd/renderer`](packages/renderer) | What the editor draws with: a display list painted on the graphics card to the pixels the game shows, again where it changed, and shown on the canvas through a camera    |
 | [`@satd/pawn`](packages/pawn)         | From a TextDraw to the Pawn code that makes it, for SA-MP and open.mp, and back                                                                                           |
@@ -72,7 +76,7 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 | [`@satd/dsl`](packages/dsl)           | A screen of TextDraws as a text: read, printed, and changed where a person wrote it                                                                                       |
 | [`@satd/viewport`](packages/viewport) | The camera of the infinite canvas: what it shows of the world, and how it pans and zooms                                                                                  |
 | [`@satd/history`](packages/history)   | Undo and redo: a timeline of states, each kept as it was                                                                                                                  |
-| [`@satd/snap`](packages/snap)         | What a rectangle catches on as it is moved or resized, how a handle resizes one, and how several are aligned and spread, as pure geometry                                 |
+| [`@satd/snap`](packages/snap)         | What a rectangle catches on as it is moved or resized, how a handle resizes one, how several are aligned and spread, and how far one is from another, as pure geometry    |
 | [`@satd/keymap`](packages/keymap)     | Keyboard shortcuts the user can change: what one is, how a key press makes one, and which command it runs                                                                 |
 | [`@satd/editor`](apps/editor)         | The editor itself, where the packages come together                                                                                                                       |
 

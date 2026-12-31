@@ -1,8 +1,9 @@
 import type { TColor } from "@satd/model";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ColorPicker from "./ColorPicker.tsx";
 
 
@@ -231,6 +232,29 @@ describe("the color picker", () => {
 
       expect(onPick).toHaveBeenCalledExactlyOnceWith(0x80808080);
       expect(onStart).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the pipette", () => {
+    const onPipette = vi.fn<() => void>();
+
+    /**
+     * @description
+     * Render a picker with a pipette
+     */
+    function mount(): void {
+      onPipette.mockClear();
+      render(<TooltipProvider><ColorPicker color={0xFF0000FF} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} onPipette={onPipette} /></TooltipProvider>);
+    }
+
+    it("should be there where a color can be taken from the canvas alone", () => {
+      picker(0xFF0000FF);
+      expect(screen.queryByRole("button", { name: "Take a color from the canvas" })).toBeNull();
+      cleanup();
+
+      mount();
+      fireEvent.click(screen.getByRole("button", { name: "Take a color from the canvas" }));
+      expect(onPipette).toHaveBeenCalledTimes(1);
     });
   });
 });

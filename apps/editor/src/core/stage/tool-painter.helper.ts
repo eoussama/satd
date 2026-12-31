@@ -6,14 +6,11 @@ import type { IFrame } from "../types/frame.type.ts";
 import type { IGuides } from "../types/move.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
-import { PIXEL_CENTER } from "@satd/raster";
 import { EAxis, ESnapSource } from "@satd/snap";
 import { worldToDevicePixel, worldToDevicePixelRect } from "@satd/viewport";
 import { MARQUEE_ALPHA } from "../consts/stage.const.ts";
-import { EViewMode } from "../enums/view-mode.enum.ts";
-import { formatNumber } from "../properties/number.helper.ts";
 import { getHandled } from "../resize/handled.helper.ts";
-import { getUnitSize } from "../view/units.helper.ts";
+import { paintCased, paintDistance, paintGap, placeGap, toEdge } from "./gap-painter.helper.ts";
 import { paintCaughtGuides } from "./guide-painter.helper.ts";
 import { getShownRect } from "./handle.helper.ts";
 import { paintLabel } from "./label-painter.helper.ts";
@@ -26,18 +23,6 @@ import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
  * How far a label stands from what it is about, in CSS pixels
  */
 const LABEL_GAP = 8;
-
-/**
- * @description
- * How long the ends of a gap are, across the gap, in CSS pixels
- */
-const GAP_END = 7;
-
-/**
- * @description
- * How many decimals the width of a gap is told with
- */
-const GAP_DECIMALS = 2;
 
 /**
  * @description
@@ -81,16 +66,8 @@ function paintMarquee(context: CanvasRenderingContext2D, rect: IRect, line: numb
  * @param theme - The theme of the stage
  */
 function paintGuides(context: CanvasRenderingContext2D, guides: IGuides, frame: IFrame, camera: ICamera, theme: IStageTheme): void {
-  const { ratio, mode, screen } = frame;
+  const { ratio, mode } = frame;
   const line = getLineWidth(ratio);
-  const unit = getUnitSize(screen);
-  const toEdge = (place: number): number => mode === EViewMode.GAME ? Math.ceil(place - PIXEL_CENTER) : place;
-  const draw = (x: number, y: number, width: number, height: number): void => {
-    context.fillStyle = theme.casing;
-    context.fillRect(x - line, y - line, width + line * 2, height + line * 2);
-    context.fillStyle = theme.guide;
-    context.fillRect(x, y, width, height);
-  };
   const spans = new Map<string, [axis: TAxis, position: number, start: number, end: number]>();
 
   paintCaughtGuides(context, new Set(guides.lines.flatMap(({ id, source }) => source === ESnapSource.GUIDE && id !== null ? [id] : [])), frame, camera, theme);
@@ -104,33 +81,17 @@ function paintGuides(context: CanvasRenderingContext2D, guides: IGuides, frame: 
 
   for (const [axis, position, start, end] of spans.values()) {
     const isUpright = axis === EAxis.X;
-    const from = worldToDevicePixel(camera, ratio, isUpright ? { x: toEdge(position), y: start } : { x: start, y: toEdge(position) });
-    const to = worldToDevicePixel(camera, ratio, isUpright ? { x: toEdge(position), y: end } : { x: end, y: toEdge(position) });
+    const from = worldToDevicePixel(camera, ratio, isUpright ? { x: toEdge(position, mode), y: start } : { x: start, y: toEdge(position, mode) });
+    const to = worldToDevicePixel(camera, ratio, isUpright ? { x: toEdge(position, mode), y: end } : { x: end, y: toEdge(position, mode) });
 
-    draw(from.x, from.y, isUpright ? line : to.x - from.x, isUpright ? to.y - from.y : line);
+    paintCased(context, { x: from.x, y: from.y, width: isUpright ? line : to.x - from.x, height: isUpright ? to.y - from.y : line }, line, theme);
   }
 
-  const cap = toDevicePixels(GAP_END, ratio);
+  for (const gap of guides.gaps) {
+    const [from, to] = placeGap(gap, frame, camera);
 
-  for (const { axis, start, end, position } of guides.gaps) {
-    const isAcross = axis === EAxis.X;
-    const from = worldToDevicePixel(camera, ratio, isAcross ? { x: toEdge(start), y: position } : { x: position, y: toEdge(start) });
-    const to = worldToDevicePixel(camera, ratio, isAcross ? { x: toEdge(end), y: position } : { x: position, y: toEdge(end) });
-    const half = Math.floor(cap / 2);
-    const label = formatNumber(Number(((end - start) / unit[axis]).toFixed(GAP_DECIMALS)));
-
-    if (isAcross) {
-      draw(from.x, from.y, to.x - from.x, line);
-      draw(from.x, from.y - half, line, cap);
-      draw(to.x - line, from.y - half, line, cap);
-    }
-    else {
-      draw(from.x, from.y, line, to.y - from.y);
-      draw(from.x - half, from.y, cap, line);
-      draw(from.x - half, to.y - line, cap, line);
-    }
-
-    paintLabel(context, label, (from.x + to.x) / 2, (from.y + to.y) / 2 + cap, frame, [theme.guide, theme.onGuide], theme.font);
+    paintGap(context, gap, [from, to], ratio, theme);
+    paintDistance(context, gap, { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, frame, theme);
   }
 }
 

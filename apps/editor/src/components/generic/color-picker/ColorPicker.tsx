@@ -6,12 +6,16 @@ import type { IColorPickerProps } from "../../../core/types/props/color-picker.p
 import type { ITrackPoint } from "../../../core/types/track.type.ts";
 
 import { formatHexColor, withAlpha } from "@satd/model";
+import { Pipette } from "lucide-react";
 import { useState } from "react";
 import { fromHsv, toCssColor, toHsv } from "../../../core/color/color.helper.ts";
 import { SWATCHES } from "../../../core/consts/color.const.ts";
+import { ECommand } from "../../../core/enums/command.enum.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { useTrackDrag } from "../../../hooks/track-drag.hook.ts";
+import { Button } from "../../ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+import CommandKeys from "../command-keys/CommandKeys.tsx";
 
 
 
@@ -51,6 +55,8 @@ const KEY_STEPS: Readonly<Record<string, ITrackPoint>> = {
  *
  * A drag over the area or a slider is told as one gesture, so that one undo takes it back.
  * The arrow keys move a track by one step, ten with Shift, Home and End go to its ends, and each is told as a color picked in one go, as a click on a color is.
+ * Where there is a canvas to take a color from, a pipette beside the sliders does that.
+ *
  * What the user chose is kept for as long as the color is the one it makes: a color holds less than a track tells,
  * so a handle read back from the color would not stay under the pointer, and the hue would jump from one end of its
  * slider to the other, which are the same red. The hue and the saturation are kept through black and the grays too, which have neither.
@@ -59,7 +65,7 @@ const KEY_STEPS: Readonly<Record<string, ITrackPoint>> = {
  * @returns The rendered picker
  */
 function ColorPicker(props: IColorPickerProps): JSX.Element {
-  const { color, onStart, onChange, onEnd, onPick } = props;
+  const { color, onStart, onChange, onEnd, onPick, onPipette } = props;
   const [kept, setKept] = useState<TNullable<IHsvColor>>(null);
   const read = toHsv(color);
   const hsv: IHsvColor = kept !== null && fromHsv(kept) === color
@@ -146,36 +152,54 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
         <span className={THUMB_CLASS} style={{ left: `${hsv.saturation * 100}%`, top: `${(1 - hsv.value) * 100}%`, backgroundColor: solid }} />
       </div>
 
-      <div
-        role="slider"
-        tabIndex={0}
-        aria-label="Hue"
-        aria-valuemin={0}
-        aria-valuemax={360}
-        aria-valuenow={Math.round(hsv.hue)}
-        aria-valuetext={`${Math.round(hsv.hue)}°`}
-        className={cn("relative h-4 cursor-ew-resize touch-none rounded-full", FOCUS_CLASS)}
-        style={{ backgroundImage: "linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)" }}
-        onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, hue: Math.min(360, Math.max(0, hsv.hue + (x + y) * 360)) }))}
-        {...hue}
-      >
-        <span className={cn(THUMB_CLASS, "top-1/2")} style={{ left: `${hsv.hue / 360 * 100}%`, backgroundColor: pure }} />
-      </div>
+      <div className="flex items-center gap-2">
+        {onPipette !== undefined && (
+          <Tooltip>
+            <TooltipTrigger render={<Button variant="ghost" aria-label="Take a color from the canvas" data-command={ECommand.COLOR_TOOL} className="-ml-1 size-8 forced-color-adjust-auto px-0 text-foreground" onClick={onPipette} />}>
+              <Pipette />
+            </TooltipTrigger>
 
-      <div
-        role="slider"
-        tabIndex={0}
-        aria-label="Alpha"
-        aria-valuemin={0}
-        aria-valuemax={255}
-        aria-valuenow={hsv.alpha}
-        aria-valuetext={`${Math.round(hsv.alpha / 255 * 100)}%`}
-        className={cn("relative h-4 cursor-ew-resize touch-none rounded-full bg-checker", FOCUS_CLASS)}
-        onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, alpha: Math.min(255, Math.max(0, Math.round(hsv.alpha + (x + y) * 100))) }))}
-        {...alpha}
-      >
-        <span className="absolute inset-0 rounded-full" style={{ backgroundImage: `linear-gradient(to right, transparent, ${solid})` }} />
-        <span className={cn(THUMB_CLASS, "top-1/2")} style={{ left: `${hsv.alpha / 255 * 100}%`, backgroundColor: solid }} />
+            {/* Beside the popover, where it covers nothing of what is picked from. */}
+            <TooltipContent side="left">
+              Take a color from the canvas
+              <CommandKeys command={ECommand.COLOR_TOOL} />
+            </TooltipContent>
+          </Tooltip>
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div
+            role="slider"
+            tabIndex={0}
+            aria-label="Hue"
+            aria-valuemin={0}
+            aria-valuemax={360}
+            aria-valuenow={Math.round(hsv.hue)}
+            aria-valuetext={`${Math.round(hsv.hue)}°`}
+            className={cn("relative h-4 cursor-ew-resize touch-none rounded-full", FOCUS_CLASS)}
+            style={{ backgroundImage: "linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)" }}
+            onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, hue: Math.min(360, Math.max(0, hsv.hue + (x + y) * 360)) }))}
+            {...hue}
+          >
+            <span className={cn(THUMB_CLASS, "top-1/2")} style={{ left: `${hsv.hue / 360 * 100}%`, backgroundColor: pure }} />
+          </div>
+
+          <div
+            role="slider"
+            tabIndex={0}
+            aria-label="Alpha"
+            aria-valuemin={0}
+            aria-valuemax={255}
+            aria-valuenow={hsv.alpha}
+            aria-valuetext={`${Math.round(hsv.alpha / 255 * 100)}%`}
+            className={cn("relative h-4 cursor-ew-resize touch-none rounded-full bg-checker", FOCUS_CLASS)}
+            onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, alpha: Math.min(255, Math.max(0, Math.round(hsv.alpha + (x + y) * 100))) }))}
+            {...alpha}
+          >
+            <span className="absolute inset-0 rounded-full" style={{ backgroundImage: `linear-gradient(to right, transparent, ${solid})` }} />
+            <span className={cn(THUMB_CLASS, "top-1/2")} style={{ left: `${hsv.alpha / 255 * 100}%`, backgroundColor: solid }} />
+          </div>
+        </div>
       </div>
 
       <ul aria-label="Game colors" className="flex justify-between">

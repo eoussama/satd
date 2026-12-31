@@ -2,6 +2,7 @@ export * from "./axis-rect.type.ts";
 export * from "./candidate.type.ts";
 export * from "./grid.type.ts";
 export * from "./guide.type.ts";
+export * from "./measure.type.ts";
 export * from "./point.type.ts";
 export * from "./rect.type.ts";
 export * from "./resize.type.ts";

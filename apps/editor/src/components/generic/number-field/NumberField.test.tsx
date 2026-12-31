@@ -1,6 +1,9 @@
+import type { JSX } from "react";
+
 import type { INumberFieldProps } from "../../../core/types/props/number-field.props.type.ts";
 
 import { act, createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MIXED } from "../../../core/properties/mixed.helper.ts";
@@ -194,6 +197,40 @@ describe("the number field", () => {
       expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
       expect(onSet).toHaveBeenCalledExactlyOnceWith(101.25);
       expect(document.activeElement).toBe(input);
+    });
+
+    it("should have the whole number selected again once it was set, also where a limit took the place of what was typed, and once it was stepped", async () => {
+      const Owner = (): JSX.Element => {
+        const [value, setValue] = useState(320);
+
+        return (
+          <TooltipProvider>
+            <NumberField label="X" title="Position X" value={value} step={1} max={640} onSet={setValue} onStep={delta => setValue(last => last + delta)} onScrubStart={onScrubStart} onScrub={onScrub} onScrubEnd={onScrubEnd} />
+          </TooltipProvider>
+        );
+      };
+
+      render(<Owner />);
+
+      const input = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Position X" });
+      const read = async (): Promise<unknown> => {
+        await act(async () => Promise.resolve());
+
+        return [input.value, input.selectionStart, input.selectionEnd];
+      };
+
+      type(input, "9000");
+      input.setSelectionRange(4, 4);
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(await read()).toEqual(["640", 0, 3]);
+
+      input.setSelectionRange(3, 3);
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      expect(await read()).toEqual(["639", 0, 3]);
+
+      input.setSelectionRange(3, 3);
+      fireEvent.wheel(input, { deltaY: 100 });
+      expect(await read()).toEqual(["638", 0, 3]);
     });
 
     it("should set what was typed when the field is left", () => {

@@ -217,6 +217,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Repeat the selected TextDraws in columns and rows
+   */
+  REPEAT_IN_GRID: "edit.grid",
+
+  /**
+   * @description
    * Rename the selected TextDraw or group, in the list of layers
    */
   RENAME: "edit.rename",
@@ -868,6 +874,18 @@ export const ECommand = {
    * Turn the hand tool on or off, with which a drag pans the canvas
    */
   HAND_TOOL: "tool.hand",
+
+  /**
+   * @description
+   * Take up the tool that zooms where it is clicked and to what it frames, or put it down
+   */
+  ZOOM_TOOL: "tool.zoom",
+
+  /**
+   * @description
+   * Take up the tool that takes a color from the screen for what is selected, or put it down
+   */
+  COLOR_TOOL: "tool.color",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];

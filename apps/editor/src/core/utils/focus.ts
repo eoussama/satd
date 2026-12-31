@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import { useLayersStore } from "../../state/layers.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
+import { useRepeatStore } from "../../state/repeat.state.ts";
 
 
 
@@ -60,7 +61,7 @@ export function leaveField(field: HTMLInputElement | HTMLTextAreaElement): void 
  * @description
  * Tell a menu that closes whether to give the focus back to what had it before. It is not to when what was picked in it
  * opened a field to type in or a picker: the name of a TextDraw in the list of layers, the search over that list, or its text, its texture, its model
- * or its color in the properties. Giving the focus back would take it from there, which closes the one and leaves the other.
+ * or its color in the properties, or the numbers of a grid. Giving the focus back would take it from there, which closes the one and leaves the other.
  *
  * @returns True if the focus is to go back, false if it stays where it goes
  */
@@ -69,5 +70,5 @@ export function returnsFocus(): boolean {
   const isTyping = field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement;
   const { renaming, sought } = useLayersStore.getState();
 
-  return !isTyping && renaming === null && !sought && usePropertiesStore.getState().asked === null;
+  return !isTyping && renaming === null && !sought && usePropertiesStore.getState().asked === null && useRepeatStore.getState().repeated === null;
 }

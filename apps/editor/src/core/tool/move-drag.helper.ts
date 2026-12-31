@@ -80,7 +80,7 @@ export function createMoveDrag(start: IPoint, leadId: string): TNullable<IToolDr
    */
   const readCopies = (): IDuplication => {
     if (copied === null) {
-      copied = duplicateTextDraws(origin, shown.map(textdraw => textdraw.id), { x: 0, y: 0 }, selectedGroups);
+      copied = duplicateTextDraws(origin, shown.map(textdraw => textdraw.id), [{ x: 0, y: 0 }], selectedGroups);
       copied.copies.forEach(id => copyIds.add(id));
       copyTraces(copied.document.textdraws.filter(textdraw => copyIds.has(textdraw.id)), copied.sources);
     }

@@ -1,8 +1,10 @@
 import type { TCommand } from "../enums/command.enum.ts";
+import type { TStageTool } from "../enums/stage-tool.enum.ts";
 import type { TToolKind } from "../enums/tool-kind.enum.ts";
 import type { TPickedKind } from "../types/tool.type.ts";
 
 import { ECommand } from "../enums/command.enum.ts";
+import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { EToolKind } from "../enums/tool-kind.enum.ts";
 
 
@@ -21,6 +23,24 @@ export const DRAW_TOOLS: ReadonlyArray<{ readonly kind: TToolKind; readonly comm
 
 /**
  * @description
+ * The tools that draw nothing, in the order the toolbox has them, after what selects and the hand: the command that takes each up, and what it is called there
+ */
+export const STAGE_TOOLS: ReadonlyArray<{ readonly tool: TStageTool; readonly command: TCommand; readonly title: string }> = [
+  { tool: EStageTool.ZOOM, command: ECommand.ZOOM_TOOL, title: "Zoom" },
+  { tool: EStageTool.COLOR, command: ECommand.COLOR_TOOL, title: "Color picker" },
+];
+
+/**
+ * @description
+ * What a screen reader is told as a tool that draws nothing is put down, tool by tool
+ */
+export const STAGE_TOOL_ENDS: Readonly<Record<TStageTool, string>> = {
+  [EStageTool.ZOOM]: "Zooming is off",
+  [EStageTool.COLOR]: "Picking a color is off",
+};
+
+/**
+ * @description
  * The kinds whose tool has a picker beside the toolbox, each with what the picker is called
  */
 export const PICKER_TITLES: Readonly<Record<TPickedKind, string>> = {
@@ -31,9 +51,15 @@ export const PICKER_TITLES: Readonly<Record<TPickedKind, string>> = {
 
 /**
  * @description
- * The cursor of the stage while a tool is taken up that draws or puts something there, as CSS names it
+ * The cursor of the stage while a tool is taken up that draws or puts something there, or takes a color, as CSS names it
  */
 export const DRAW_CURSOR = "crosshair";
+
+/**
+ * @description
+ * The cursors of the stage while the tool that zooms is taken up, as CSS names them: for a click as it is, and for one with Alt held
+ */
+export const ZOOM_CURSORS = { in: "zoom-in", out: "zoom-out" } as const;
 
 /**
  * @description

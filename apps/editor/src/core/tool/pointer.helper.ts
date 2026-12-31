@@ -2,10 +2,11 @@ import type { TNullable } from "@eoussama/core";
 import type { IGuide, TAxis, THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
+import type { TStageTool } from "../enums/stage-tool.enum.ts";
 import type { TToolKind } from "../enums/tool-kind.enum.ts";
 import type { ISelected } from "../types/selected.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
-import type { IDragKeys, IToolDrag } from "../types/tool.type.ts";
+import type { IDragKeys, IToolDrag, TTool } from "../types/tool.type.ts";
 import type { IEdgePan } from "./edge-pan.helper.ts";
 import type { IPick, IPickedPlace } from "./pick.helper.ts";
 
@@ -16,14 +17,18 @@ import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
+import { useSampleStore } from "../../state/sample.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { runCommand } from "../commands/command.helper.ts";
+import { takesKeys } from "../commands/shortcut.helper.ts";
 import { GUIDE_REACH, GUIDE_TOUCH_REACH, RULER_TOUCH_SLACK } from "../consts/guide.const.ts";
+import { SAMPLE_PART } from "../consts/part.const.ts";
 import { DRAG_SLOP, HANDLE_REACH, HANDLE_TOUCH_REACH, SECOND_CLICK_TIME } from "../consts/stage.const.ts";
-import { DRAW_CURSOR } from "../consts/tool.const.ts";
+import { DRAW_CURSOR, ZOOM_CURSORS } from "../consts/tool.const.ts";
 import { isSameSelection } from "../document/selection.helper.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { EToolKind } from "../enums/tool-kind.enum.ts";
 import { findInside, toThings, withAdded } from "../group/reach.helper.ts";
 import { getSelectedUnits, readUnitText, selectUnits, toUnitText } from "../group/unit.helper.ts";
@@ -31,12 +36,15 @@ import { readGuideList } from "../guide/change.helper.ts";
 import { findGuide } from "../guide/guide.helper.ts";
 import { findRuler } from "../guide/place.helper.ts";
 import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helper.ts";
+import { noteAltUsed } from "../utils/alt-key.ts";
+import { findCanvas } from "../utils/focus.ts";
 import { isMainHeld, isMainPress } from "../utils/press.ts";
 import { isUnderRuler } from "../view/camera.helper.ts";
 import { readViewMode } from "../view/mode.helper.ts";
 import { createEdgePan } from "./edge-pan.helper.ts";
 import { createGuideDrag, GUIDE_CURSORS } from "./guide-drag.helper.ts";
 import { findGuideAt } from "./guide-pick.helper.ts";
+import { isDrawTool } from "./kind.helper.ts";
 import { createMarqueeDrag } from "./marquee-drag.helper.ts";
 import { createMoveDrag } from "./move-drag.helper.ts";
 import { isSamePlace, isSecondClick, pickOnClick, pickOnPress } from "./pick.helper.ts";
@@ -45,6 +53,7 @@ import { createResizeDrag } from "./resize-drag.helper.ts";
 import { createScaleDrag } from "./scale-drag.helper.ts";
 import { findStack } from "./stack.helper.ts";
 import { readHandled, readHeld } from "./subject.helper.ts";
+import { createZoomDrag, zoomAt } from "./zoom-drag.helper.ts";
 
 
 
@@ -101,6 +110,12 @@ interface IPress {
    * What it draws or puts on the canvas, or null when no tool was taken up that does
    */
   readonly draws: TNullable<TToolKind>;
+
+  /**
+   * @description
+   * The tool it is for that draws nothing, or null when none is taken up
+   */
+  readonly stageTool: TNullable<TStageTool>;
 
   /**
    * @description
@@ -164,6 +179,88 @@ function readKeys(event: Pick<MouseEvent, "shiftKey" | "altKey" | "ctrlKey" | "m
 
 /**
  * @description
+ * Tell which key is pressed or let go of. On Linux Alt says that it is Meta while Shift is held.
+ *
+ * @param event - The key going down or up
+ * @returns The key, as a browser names it
+ */
+function getKeyName(event: KeyboardEvent): string {
+  return event.key === "Meta" && event.code.startsWith("Alt") ? "Alt" : event.key;
+}
+
+/**
+ * @description
+ * Read the keys that change what a drag does as one of them is pressed or let go of. That one is told by which of the two it is:
+ * Firefox on Linux often says of a key that goes down that it is not held yet, and of one that is let go of that it still is.
+ *
+ * @param event - One of the keys going down or up
+ * @returns The keys that are held from then on
+ */
+function readKeysAfter(event: KeyboardEvent): IDragKeys {
+  const { ctrlKey, metaKey, type } = event;
+  const isDown = type === "keydown";
+  const keys = readKeys(event);
+
+  switch (getKeyName(event)) {
+    case "Shift":
+      return { ...keys, shift: isDown };
+
+    case "Alt":
+      return { ...keys, alt: isDown };
+
+    case "Control":
+      return { ...keys, mod: isDown || metaKey };
+
+    case "Meta":
+      return { ...keys, mod: isDown || ctrlKey };
+
+    default:
+      return keys;
+  }
+}
+
+/**
+ * @description
+ * Tell the cursor a tool that is taken up has while nothing is dragged with it
+ *
+ * @param tool - The tool, or null for none
+ * @param keys - The keys that are held
+ * @returns The cursor, as CSS names it
+ */
+function getToolCursor(tool: TNullable<TTool>, keys: IDragKeys): string {
+  if (tool !== EStageTool.ZOOM) {
+    return DRAW_CURSOR;
+  }
+
+  return keys.alt ? ZOOM_CURSORS.out : ZOOM_CURSORS.in;
+}
+
+/**
+ * @description
+ * Check if what is down is a finger or a pen, which covers what is under it or shows nothing of where it is
+ *
+ * @param event - What tells of it
+ * @returns True if it is, false for a mouse
+ */
+function isHandHeld(event: PointerEvent): boolean {
+  return event.pointerType === "touch" || event.pointerType === "pen";
+}
+
+/**
+ * @description
+ * Check if a key that is pressed is for the color picker: an arrow key or Enter, while the tool is taken up and the canvas has the keys
+ *
+ * @param event - The key going down
+ * @returns True if it is, false otherwise
+ */
+function isSampleKey(event: KeyboardEvent): boolean {
+  const { altKey, ctrlKey, isComposing, key, metaKey } = event;
+
+  return useToolStore.getState().tool === EStageTool.COLOR && (key.startsWith("Arrow") || key === "Enter") && !(altKey || ctrlKey || metaKey || isComposing) && document.activeElement === findCanvas();
+}
+
+/**
+ * @description
  * Check if a press with Control or Command held takes a TextDraw out of a group for itself
  *
  * @param stack - The ids of the TextDraws under the press, from the one on top down
@@ -201,10 +298,10 @@ function findHandle(place: IPoint, reach: number): TNullable<THandle> {
  */
 function findOver(place: IPoint, isTouch: boolean, adds: boolean): Pick<IPress, "guide" | "ruler"> {
   const { options } = useViewStore.getState();
-  const isDrawing = useToolStore.getState().tool !== null;
+  const hasTool = useToolStore.getState().tool !== null;
   const ruler = findRuler(place, options);
 
-  if (ruler !== null || isDrawing || findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) !== null) {
+  if (ruler !== null || hasTool || findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) !== null) {
     return { ruler, guide: null };
   }
 
@@ -240,6 +337,8 @@ export function finishDrawing(kind: TToolKind): void {
  *
  * - While a tool is taken up that draws, a drag draws a TextDraw over whatever is there, and a click puts one of the usual size there. A prefab is put there by either.
  *   The tool is put down with that, and a drag that is given up leaves it taken up.
+ * - While the tool that zooms is taken up, a click zooms in there, and out with Alt held, and a drag draws a frame the view is filled with. It stays taken up.
+ * - While the color picker is taken up, a click takes the color there, and so does a finger or a pen where it is lifted.
  * - A click selects the TextDraw on top, and a click on nothing selects nothing. With Shift, Control or Command it adds
  *   the TextDraw or takes it out. A second click right after it in the same place, with nothing in between, reaches the TextDraw below,
  *   and a double click changes what the TextDraw shows: it edits a text, and opens what picks a sprite, a model or the color of a box.
@@ -256,6 +355,7 @@ export function finishDrawing(kind: TToolKind): void {
  * - A drag that is held at the edge of the stage, or past it, pans the canvas that way.
  * - When the camera moves in the middle of a drag, by that or by the wheel, what is dragged stays under the pointer.
  * - Another button pressed in the middle of a press does nothing, and opens no menu over it.
+ * - While Alt is held and nothing is pressed, how far what is selected is from what is pointed at shows (core/stage/distance.helper.ts).
  * - The cursor says what a press would do where the pointer is.
  *
  * A press that pans the canvas never comes here: the navigation takes it first, and keeps it.
@@ -302,7 +402,7 @@ export function attachPointer(container: HTMLElement): () => void {
     }
 
     if (drag !== null || tool !== null) {
-      point(drag?.cursor(keys) ?? DRAW_CURSOR, null);
+      point(drag?.cursor(keys) ?? getToolCursor(tool, keys), null);
 
       return;
     }
@@ -346,6 +446,7 @@ export function attachPointer(container: HTMLElement): () => void {
     edge = null;
     drag = null;
     press = null;
+    useSampleStore.getState().touch(null);
 
     if (keeps) {
       ended?.end();
@@ -381,7 +482,19 @@ export function attachPointer(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Press what is under the pointer: a ruler, a handle, a guide, a TextDraw or nothing. A tool that draws presses on nothing of it, and what is selected
+   * Have the color picker point where a finger or a pen is that is down with it. Where a mouse is it knows from the store of the cursor.
+   *
+   * @param event - The finger or the pen going down or moving
+   */
+  const aimByHand = (event: PointerEvent): void => {
+    if (press?.stageTool === EStageTool.COLOR && isHandHeld(event)) {
+      useSampleStore.getState().touch(locate(event));
+    }
+  };
+
+  /**
+   * @description
+   * Press what is under the pointer: a ruler, a handle, a guide, a TextDraw or nothing. A tool that is taken up presses on nothing of it, and what is selected
    * stays so until something is drawn. So it does as a ruler is pressed, until a guide has come out of it.
    *
    * @param event - The pointer going down
@@ -424,9 +537,11 @@ export function attachPointer(container: HTMLElement): () => void {
     setKeys(readKeys(event));
     last = place;
 
-    const draws = ruler === null ? useToolStore.getState().tool : null;
-    const handle = draws === null && ruler === null ? findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) : null;
-    const isPick = draws === null && handle === null && ruler === null && guide === null;
+    const tool = ruler === null ? useToolStore.getState().tool : null;
+    const draws = isDrawTool(tool) ? tool : null;
+    const stageTool = isDrawTool(tool) ? null : tool;
+    const handle = tool === null && ruler === null ? findHandle(place, isTouch ? HANDLE_TOUCH_REACH : HANDLE_REACH) : null;
+    const isPick = tool === null && handle === null && ruler === null && guide === null;
     const { select: selectGuide, selected: previousGuide } = useGuideStore.getState();
     const stack = isPick ? findStack(place) : [];
     const things = toThings(stack, keys.mod);
@@ -443,6 +558,7 @@ export function attachPointer(container: HTMLElement): () => void {
       previousGuide,
       handle,
       draws,
+      stageTool,
       pick,
       stack,
       things,
@@ -452,8 +568,9 @@ export function attachPointer(container: HTMLElement): () => void {
     };
     clicked = null;
     container.setPointerCapture(event.pointerId);
+    aimByHand(event);
 
-    if (ruler === null) {
+    if (ruler === null && stageTool === null) {
       selectGuide(guide?.id ?? null);
     }
 
@@ -476,6 +593,10 @@ export function attachPointer(container: HTMLElement): () => void {
    */
   const begin = (from: IPress): TNullable<IToolDrag> => {
     const { hold } = useToolStore.getState();
+
+    if (from.stageTool !== null) {
+      return from.stageTool === EStageTool.ZOOM ? createZoomDrag(from.point) : null;
+    }
 
     hold(useDocumentStore.getState());
 
@@ -507,6 +628,7 @@ export function attachPointer(container: HTMLElement): () => void {
   const onPointerMove = (event: PointerEvent): void => {
     if (press === null) {
       setKeys(readKeys(event));
+      useToolStore.getState().setMeasuring(event.altKey && event.buttons === 0 && event.pointerType !== "touch");
       refresh();
 
       return;
@@ -518,6 +640,7 @@ export function attachPointer(container: HTMLElement): () => void {
 
     setKeys(readKeys(event));
     last = locate(event);
+    aimByHand(event);
 
     if (drag === null && Math.hypot(last.x - press.place.x, last.y - press.place.y) >= DRAG_SLOP) {
       picked = null;
@@ -546,8 +669,17 @@ export function attachPointer(container: HTMLElement): () => void {
       return;
     }
 
-    clicked = drag === null ? press : null;
+    // A finger and a pen take the color where they are lifted: a browser tells of no click once they slid.
+    const taken = isHandHeld(event) && press.stageTool === EStageTool.COLOR ? locate(event) : null;
+
+    clicked = drag === null && taken === null ? press : null;
     release(true);
+
+    if (taken !== null) {
+      SAMPLE_PART.get()?.takeColorAt(taken);
+    }
+
+    useToolStore.getState().setMeasuring(event.altKey && event.pointerType !== "touch");
   };
 
   /**
@@ -592,7 +724,7 @@ export function attachPointer(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Put a TextDraw where a tool that draws is clicked, select what a click picks, or change what the TextDraw shows that a double click is on. The browser counts the clicks, by the pace
+   * Put a TextDraw where a tool that draws is clicked, zoom where the one that zooms is, take the color where the color picker is, select what a click picks, or change what the TextDraw shows that a double click is on. The browser counts the clicks, by the pace
    * the user has set the system to. The first click of a double click may have reached a TextDraw below
    * the one that was selected, which is the one that was meant. A double click on a group goes into it, and another one right after that further in.
    *
@@ -604,6 +736,18 @@ export function attachPointer(container: HTMLElement): () => void {
     clicked = null;
 
     if (from === null || from.handle !== null || from.ruler !== null) {
+      return;
+    }
+
+    if (from.stageTool === EStageTool.ZOOM) {
+      zoomAt(from.place, keys.alt);
+
+      return;
+    }
+
+    if (from.stageTool !== null) {
+      SAMPLE_PART.get()?.takeColorAt(last);
+
       return;
     }
 
@@ -667,11 +811,13 @@ export function attachPointer(container: HTMLElement): () => void {
   /**
    * @description
    * Take note of a press that is not a click on the stage: in a panel, in a menu, or with another button.
-   * The next click on the stage is a first one again, whatever the press was for.
+   * The next click on the stage is a first one again, whatever the press was for. Wherever it is, nothing is measured from then on until the pointer moves with Alt held.
    *
    * @param event - The pointer going down, anywhere in the window
    */
   const onPressElsewhere = (event: PointerEvent): void => {
+    useToolStore.getState().setMeasuring(false);
+
     if (!isMainPress(event) || !(event.target instanceof Node) || !container.contains(event.target)) {
       picked = null;
       guided = null;
@@ -710,7 +856,8 @@ export function attachPointer(container: HTMLElement): () => void {
       return;
     }
 
-    if (drag === null && event instanceof PointerEvent && (event.pointerType === "touch" || event.pointerType === "pen")) {
+    // A finger that rests with the color picker looks at what the magnifier shows.
+    if (drag === null && press.stageTool !== EStageTool.COLOR && event instanceof PointerEvent && isHandHeld(event)) {
       release(false);
 
       return;
@@ -722,13 +869,23 @@ export function attachPointer(container: HTMLElement): () => void {
 
   /**
    * @description
-   * Take note of the keys that change what a drag does, as one is pressed or let go of
+   * Take note of the keys that change what a drag does, as one is pressed or let go of. With Alt distances come and go at once,
+   * but for where something is typed: on a Mac that key types an accent.
    *
    * @param event - The key going down or up
    */
   const onModifier = (event: KeyboardEvent): void => {
     if (DRAG_KEYS.includes(event.key)) {
-      setKeys(readKeys(event));
+      const { isMeasuring, setMeasuring, tool } = useToolStore.getState();
+
+      setKeys(readKeysAfter(event));
+      setMeasuring(keys.alt && press === null && (isMeasuring || (getKeyName(event) === "Alt" && !takesKeys(document.activeElement))));
+
+      // The cursor says that a click zooms out then, though the pointer is at rest.
+      if (keys.alt && tool === EStageTool.ZOOM && useCursorStore.getState().position !== null) {
+        noteAltUsed();
+      }
+
       follow();
     }
   };
@@ -736,6 +893,7 @@ export function attachPointer(container: HTMLElement): () => void {
   /**
    * @description
    * Give a drag up on Escape, and keep every other key from doing anything to the document while one goes on.
+   * The arrow keys and Enter are for the color picker while that is taken up.
    * The keys that change what the drag does count at once.
    *
    * @param event - The key going down
@@ -757,6 +915,15 @@ export function attachPointer(container: HTMLElement): () => void {
       }
     }
 
+    // They would move what is selected and edit it otherwise. They are kept from that also while what reads the screen is on its way.
+    if (press === null && isSampleKey(event)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      SAMPLE_PART.get()?.pressSampleKey(event);
+
+      return;
+    }
+
     // A key does something, or is typed. Shift and its like only say how the next click is meant.
     if (!DRAG_KEYS.includes(event.key)) {
       picked = null;
@@ -773,6 +940,7 @@ export function attachPointer(container: HTMLElement): () => void {
    */
   const onBlur = (): void => {
     setKeys(NO_KEYS);
+    useToolStore.getState().setMeasuring(false);
     picked = null;
     guided = null;
     follow();

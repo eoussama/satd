@@ -3,10 +3,17 @@ import type { THandle } from "@satd/snap";
 import type { IPoint, IRect } from "@satd/viewport";
 
 import type { TDragKind } from "../enums/drag-kind.enum.ts";
+import type { TStageTool } from "../enums/stage-tool.enum.ts";
 import type { EToolKind, TToolKind } from "../enums/tool-kind.enum.ts";
 import type { IGuides } from "./move.type.ts";
 
 
+
+/**
+ * @description
+ * What can be taken up from the toolbox in place of what selects: what draws or puts something on the canvas, and what does something else there
+ */
+export type TTool = TStageTool | TToolKind;
 
 /**
  * @description
@@ -22,7 +29,7 @@ export interface IMarquee {
 
   /**
    * @description
-   * The ids of the TextDraws that are selected once the drag ends as it is now
+   * The ids of the TextDraws that are selected once the drag ends as it is now, which are those that were where it selects nothing
    */
   readonly ids: ReadonlyArray<string>;
 
@@ -62,6 +69,31 @@ export interface IDragView {
    * The numbers it changes, in a few words, or an empty text while it has nothing to say
    */
   readonly readout: string;
+}
+
+/**
+ * @description
+ * What shows how far what is selected is from what is pointed at, while Alt is held
+ */
+export interface IDistances {
+
+  /**
+   * @description
+   * The rectangle around all that is selected and shows, in world units
+   */
+  readonly from: IRect;
+
+  /**
+   * @description
+   * The rectangle of what is pointed at, or of the game's screen where that is nothing, or what is selected itself
+   */
+  readonly to: IRect;
+
+  /**
+   * @description
+   * Whether it is measured to the game's screen, which has a frame of its own
+   */
+  readonly isToScreen: boolean;
 }
 
 /**
@@ -118,6 +150,25 @@ export interface IDrawHint {
    * What the key does that picks what is drawn, or null for a kind nothing is picked for, and while no key does
    */
   readonly pick: TNullable<string>;
+}
+
+/**
+ * @description
+ * What the status bar and a screen reader say of a tool that draws nothing
+ */
+export interface IStageToolHint {
+
+  /**
+   * @description
+   * What a click does, in a few words
+   */
+  readonly click: string;
+
+  /**
+   * @description
+   * What else there is to do with it
+   */
+  readonly more: string;
 }
 
 /**

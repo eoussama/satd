@@ -29,6 +29,8 @@ import PlayDialog from "../../play/play-dialog/PlayDialog.tsx";
 import AwayNotice from "../../project/away-notice/AwayNotice.tsx";
 import DropOverlay from "../../project/drop-overlay/DropOverlay.tsx";
 import SettingsDialog from "../../settings/settings-dialog/SettingsDialog.tsx";
+import ColorTool from "../../tools/color-tool/ColorTool.tsx";
+import RepeatTool from "../../tools/repeat-tool/RepeatTool.tsx";
 import ToolGhost from "../../tools/tool-ghost/ToolGhost.tsx";
 import { ToastProvider } from "../../ui/toast.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -55,7 +57,8 @@ import TopBar from "../top-bar/TopBar.tsx";
  * which the browser keeps to open with no network.
  * Over the frame stand what the editor shows over itself: the preview of the screen as a player sees it, the settings dialog, the custom models of the project,
  * the dialogs work goes out and comes in through, the command menu, the question it asks before doing something, the toasts that say what just happened,
- * what says a file can be dropped while one is dragged, and what goes with the pointer while it carries a tool. Out of sight stands what a screen reader is told of what changes on the canvas.
+ * what says a file can be dropped while one is dragged, what goes with the pointer while it carries a tool,
+ * and the magnifier of the color picker. Out of sight stands what a screen reader is told of what changes on the canvas.
  *
  * @returns The rendered editor
  */
@@ -114,6 +117,8 @@ function App(): JSX.Element {
         <Announcer />
         <DropOverlay dragging={dragging} />
         <ToolGhost />
+        <ColorTool />
+        <RepeatTool />
       </ToastProvider>
     </TooltipProvider>
   );
