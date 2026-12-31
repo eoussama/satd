@@ -18,7 +18,7 @@ export interface IRecipe {
    * @description
    * Makes its TextDraws, in the order they are drawn. Each has the part it is as its id and as its name.
    */
-  readonly lay: (shape: IPieceShape, letters?: TPieceLetters) => ReadonlyArray<ITextDraw>;
+  readonly lay: (shape: IPieceShape, letters?: Partial<TPieceLetters>) => ReadonlyArray<ITextDraw>;
 
   /**
    * @description

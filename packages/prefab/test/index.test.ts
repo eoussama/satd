@@ -1,4 +1,4 @@
-import type { IAxisStretch, ICopyParts, IFieldChange, IFollowing, IIdentity, IPrefab, IPrefabInit, IPrefabMark, IStretch, IWholeChange, IWithoutChange, TAstray, TCopyChange, TCopyChanged, TCopyGroup, TIsPart, TPlaceField, TPrefabContent, TScaler } from "../src/index.ts";
+import type { IAxisStretch, ICopyParts, IFieldChange, IFollowing, IIdentity, IPieceSettling, IPrefab, IPrefabInit, IPrefabMark, IStretch, IWholeChange, IWithoutChange, TAstray, TCopyChange, TCopyChanged, TCopyGroup, TIsPart, TPieceGroup, TPlaceField, TPrefabContent, TScaler } from "../src/index.ts";
 
 import { describe, expect, it } from "vitest";
 
@@ -26,6 +26,7 @@ describe("the package", () => {
       "countVersion",
       "createCopyContent",
       "createMark",
+      "createPieceContent",
       "createPrefab",
       "createUnlikeList",
       "dropCopies",
@@ -36,16 +37,23 @@ describe("the package", () => {
       "isAhead",
       "isBehind",
       "isCopy",
+      "isPiece",
+      "layPieces",
+      "listByHand",
       "listChanges",
       "listCopies",
       "makeUnique",
       "placeParts",
       "putBack",
+      "putPieceBack",
       "readParts",
       "scaleNumbers",
+      "settlePieces",
       "shiftCopies",
       "shiftPart",
       "stretchCopies",
+      "stretchPieces",
+      "stretchPlace",
       "tidyNumber",
       "toTextDrawPart",
       "trackCopies",
@@ -59,6 +67,7 @@ describe("the package", () => {
     expectType<IFieldChange>();
     expectType<IFollowing>();
     expectType<IIdentity>();
+    expectType<IPieceSettling>();
     expectType<IPrefab>();
     expectType<IPrefabInit>();
     expectType<IPrefabMark>();
@@ -70,6 +79,7 @@ describe("the package", () => {
     expectType<TCopyChanged>();
     expectType<TCopyGroup>();
     expectType<TIsPart>();
+    expectType<TPieceGroup>();
     expectType<TPlaceField>();
     expectType<TPrefabContent>();
     expectType<TScaler>();

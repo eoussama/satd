@@ -1,12 +1,14 @@
 import type { TNullable } from "@eoussama/core";
-import type { ICopy, IDocument, IGroup, IPalette, ITextDraw, TOwnField } from "@satd/model";
+import type { ICopy, IDocument, ITextDraw, TOwnField } from "@satd/model";
 
+import type { TPair } from "./compare.helper.ts";
 import type { TCopyGroup } from "./copy.helper.ts";
 
-import { EOwnField, moveTextDraw, readHolders } from "@satd/model";
+import { EOwnField, readHolders } from "@satd/model";
+import { createArrangement, findChanged } from "./compare.helper.ts";
 
 import { isCopy, listCopies } from "./copy.helper.ts";
-import { isReleased, isSameField, isSameValue } from "./field.helper.ts";
+import { isSameValue } from "./field.helper.ts";
 import { tidyNumber } from "./place.helper.ts";
 import { findCommonMove } from "./version.helper.ts";
 
@@ -23,12 +25,6 @@ import { findCommonMove } from "./version.helper.ts";
  * - A part that is gone was taken out, and parts in another order or in other groups were arranged.
  * - What itself says how the copy stands to its prefab, as following it does, putting something back and scaling the copy as a whole, is left as it says.
  */
-
-/**
- * @description
- * A TextDraw of a copy as it was and as it is
- */
-type TPair = readonly [before: ITextDraw, after: ITextDraw];
 
 /**
  * @description
@@ -75,71 +71,6 @@ interface ITracked {
    * The parts it has now
    */
   readonly parts: Set<string>;
-}
-
-/**
- * @description
- * The numbers of a TextDraw that say where it is and how large. Moving and scaling a copy as a whole changes them, and has none of them be its own.
- */
-const NUMBERS: ReadonlySet<TOwnField> = new Set<TOwnField>([EOwnField.POSITION, EOwnField.LETTER_SIZE, EOwnField.TEXT_SIZE]);
-
-/**
- * @description
- * Tell where a TextDraw stands in its copy, by the parts the groups around it are
- *
- * @param groups - The groups of the document, by their ids
- * @param textdraw - The TextDraw
- * @returns The groups up to that of the copy, as one text. A group that is no part goes by its id.
- */
-function describePlace(groups: ReadonlyMap<string, IGroup>, textdraw: ITextDraw): string {
-  const around: Array<readonly [isPart: boolean, id: string]> = [];
-
-  for (let group = groups.get(textdraw.group ?? ""); group !== undefined && !isCopy(group); group = groups.get(group.group ?? "")) {
-    around.push(group.part === undefined ? [false, group.id] : [true, group.part]);
-  }
-
-  return JSON.stringify(around);
-}
-
-/**
- * @description
- * Make what checks if the parts of a copy were put in another order or into other groups. It reads the documents once, however many copies there are.
- *
- * @param before - The document before
- * @param after - The document after
- * @returns Tells of the TextDraws of a copy that are in both, in the order of the document after, whether they were
- */
-function createArrangement(before: IDocument, after: IDocument): (pairs: ReadonlyArray<TPair>) => boolean {
-  const read = ({ groups }: IDocument): ReadonlyMap<string, IGroup> => new Map(groups.map(group => [group.id, group]));
-  const [old, now] = [read(before), read(after)];
-  const places = new Map(before.textdraws.map(({ id }, index) => [id, index]));
-
-  return pairs => pairs.some(([textdraw, moved], index) => {
-    const last = pairs[index - 1]?.[0];
-
-    return (last !== undefined && (places.get(last.id) ?? 0) > (places.get(textdraw.id) ?? 0)) || describePlace(old, textdraw) !== describePlace(now, moved);
-  });
-}
-
-/**
- * @description
- * Find the fields of a TextDraw of a copy that were changed on it
- *
- * @param pair - The TextDraw as it was and as it is
- * @param isWhole - Whether where it is and how large was changed with all of the copy
- * @param palettes - The palettes of the document after
- * @returns The fields
- */
-function findChanged(pair: TPair, isWhole: boolean, palettes: ReadonlyArray<IPalette>): Array<TOwnField> {
-  const [before, after] = pair;
-  // A place its lines wrap at goes along with it, and is none it was given.
-  const moved = before.position === after.position ? before : moveTextDraw(before, { x: after.position.x - before.position.x, y: after.position.y - before.position.y });
-
-  return Object.values(EOwnField).filter((field) => {
-    const isGiven = before.own?.includes(field) === true && after.own?.includes(field) !== true;
-
-    return !isGiven && !(isWhole && NUMBERS.has(field)) && !isSameField(field === EOwnField.TEXT_SIZE ? moved : before, after, field) && !isReleased(before, after, field, palettes);
-  });
 }
 
 /**

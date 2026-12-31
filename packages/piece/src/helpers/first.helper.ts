@@ -651,10 +651,10 @@ function countRing(radius: number, disc: number): number {
  *
  * @param ground - What it is laid out in
  * @param read - Reads its settings
- * @param given - How the letters of its text look, or undefined as they start
+ * @param given - How the letters of its text look, as far as that is not as they start
  * @returns Its TextDraws
  */
-function layRadial(ground: IGround, read: TRead, given: TPieceLetters | undefined): Array<ITextDraw> {
+function layRadial(ground: IGround, read: TRead, given: Partial<TPieceLetters>): Array<ITextDraw> {
   const { size, start } = ground;
   const middle = { x: start.x + size.x / 2, y: start.y + size.y / 2 };
   // Everything round is told by how high it is, and is as wide as that looks on the screen.
@@ -718,9 +718,10 @@ function layRadial(ground: IGround, read: TRead, given: TPieceLetters | undefine
   const says = read.text(EPieceSetting.TEXT_KIND);
   const isNumber = says === EPieceText.PERCENT;
   const height = Math.round(radius * RING_LETTERS.height * LINE) / LINE;
-  const letters = given ?? {
+  const letters = {
     font: isNumber ? EFont.MENU : EFont.SUBTITLES,
     letterSize: { x: Math.round(height * (isNumber ? RING_LETTERS.number : RING_LETTERS.words) * LINE) / LINE, y: height },
+    ...given,
   };
   const label = says === EPieceText.NONE
     ? []
@@ -809,20 +810,20 @@ function fitFirst(shape: Pick<IPieceShape, "kind" | "place" | "screen" | "size">
  * Lay something out by the recipe of its kind, version 1
  *
  * @param shape - What it is laid out from
- * @param letters - How the letters of its text look, or undefined as they start
+ * @param letters - How the letters of its text look, as far as that is not as they start
  * @returns Its TextDraws, in the order they are drawn
  */
-function layFirst(shape: IPieceShape, letters?: TPieceLetters): ReadonlyArray<ITextDraw> {
+function layFirst(shape: IPieceShape, letters: Partial<TPieceLetters> = {}): ReadonlyArray<ITextDraw> {
   const ground = toGround(shape);
   const read = toRead(shape.values, shape.named);
   const recipes: Readonly<Record<TPieceKind, () => ReadonlyArray<ITextDraw>>> = {
     [EPieceKind.PANEL]: () => layRounded("panel", ground, read.number(EPieceSetting.CORNER), read.color(EPieceSetting.COLOR)),
-    [EPieceKind.BUTTON]: () => layButton(ground, read, letters ?? LETTERS[EPieceKind.BUTTON]),
+    [EPieceKind.BUTTON]: () => layButton(ground, read, { ...LETTERS[EPieceKind.BUTTON], ...letters }),
     [EPieceKind.FRAME]: () => layFrame(ground, read),
     [EPieceKind.GRADIENT]: () => layGradient(ground, read),
     [EPieceKind.BAR]: () => layBar(ground, read),
     [EPieceKind.RADIAL]: () => layRadial(ground, read, letters),
-    [EPieceKind.WINDOW]: () => layWindow(ground, read, letters ?? LETTERS[EPieceKind.WINDOW]),
+    [EPieceKind.WINDOW]: () => layWindow(ground, read, { ...LETTERS[EPieceKind.WINDOW], ...letters }),
   };
 
   return recipes[shape.kind]();
