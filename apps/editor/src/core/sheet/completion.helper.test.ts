@@ -62,6 +62,19 @@ describe("the list of what the text can go on with", () => {
     expect(dispatch.mock.calls[0]?.[0]).toMatchObject({ userEvent: "input.complete", annotations: pickedCompletion.of(option!) });
   });
 
+  it("should write a color of a palette the text does not have with the palette, and put the caret behind the name", () => {
+    const found = list("@name \"Shop\";\n\na { color: $go|; }\n");
+    const option = found?.options.find(({ label }) => label === "$gold");
+
+    if (typeof option?.apply === "function") {
+      option.apply(view!, option, found!.from, found!.from + 3);
+    }
+
+    expect(option?.detail).toBe("Los Santos");
+    expect(view?.state.doc.toString()).toBe("@name \"Shop\";\n\n@palette \"Los Santos\" {\n  $gold: #F2C14EFF;\n  $ink: #10141FFF;\n}\n\na { color: $gold; }\n");
+    expect(view?.state.sliceDoc(0, view.state.selection.main.head)).toMatch(/color: \$gold$/);
+  });
+
   it("should write the number of a model that is picked by its name", () => {
     const found = list("a { font: 5; preview-model: inf|; }");
     const option = found?.options.find(({ label }) => label === "Infernus");

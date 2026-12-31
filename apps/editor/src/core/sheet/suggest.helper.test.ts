@@ -84,7 +84,7 @@ describe("what the text can go on with", () => {
     it("should be the colors of the palettes for a color, each as it is written there with its palette beside it, and then those of the browser", () => {
       const found = ask("$ink: 1;\n@palette Shop { $gold: red; $ink: #111; $bad: #12; }\n@palette Bank { $gold: blue; }\na { color: $| }");
 
-      expect(found?.options.slice(1, 6)).toEqual([
+      expect(found?.options.slice(0, 5)).toEqual([
         { label: "$Shop.gold", detail: "Shop", color: 0xFF0000FF },
         { label: "$Shop.ink", detail: "Shop", color: 0x111111FF },
         { label: "$Bank.gold", detail: "Bank", color: 0x0000FFFF },

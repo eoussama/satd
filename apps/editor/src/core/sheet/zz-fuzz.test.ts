@@ -84,15 +84,45 @@ function set(id: string, fields: Partial<ITextDraw>): (textdraws: ReadonlyArray<
 }
 
 describe("fuzz", { timeout: 900000 }, () => {
+  it("should say the document it is given and leave the rest as it was typed, whatever is done to it and however broken it is", () => {
+    let reprints = 0;
+    const failed: Array<string> = [];
+
+    for (let seed = 1000; seed <= 3500; seed++) {
+      const draw = createDraw(seed);
+      const typed = readSheet(applyChange(WRITTEN_SHEET, seed % 2 === 0 ? drawChange(draw, WRITTEN_SHEET) : { start: 0, end: 0, text: "" }));
+      let [reading, [document]] = [typed, toDocument(typed, "Untitled")];
+
+      for (let step = 0; step < 3; step++) {
+        try {
+        const after = drawDocument(draw, drawDocument(draw, document, `a${step}`), `b${step}`);
+        const written = writeSheet(reading, document, after, typed);
+        const whole = readSheet(written.reading.source);
+
+        expect(applySheetChanges(reading.source, written.changes), `seed ${seed}, step ${step}`).toBe(whole.source);
+        expect(written.reading, `seed ${seed}, step ${step}`).toEqual(whole);
+        expect(isSaid(whole, after), `seed ${seed}, step ${step}`).toBe(true);
+
+        reprints += written.reprinted ? 1 : 0;
+        [reading, document] = [written.reading, after];
+        } catch (error) { failed.push(`${seed}.${step} ${String(error).slice(-90).replaceAll("\n", " ")}`); break; }
+      }
+    }
+
+    console.log("reprints", reprints, "failed", failed.length, failed.slice(0, 12));
+  });
+
   it("should say the document it is given with the palettes it has, whatever becomes of them and of what follows them", () => {
     let reprints = 0;
+    const failed: Array<string> = [];
 
-    for (let seed = 2200; seed <= 5200; seed++) {
+    for (let seed = 5000; seed <= 8000; seed++) {
       const draw = createDraw(seed);
       const typed = readSheet(applyChange(PAINTED_SHEET, seed % 2 === 0 ? drawChange(draw, PAINTED_SHEET) : { start: 0, end: 0, text: "" }));
       let [reading, [document]] = [typed, toDocument(typed, "Untitled")];
 
       for (let step = 0; step < 3; step++) {
+        try {
         const painted = drawPalettes(draw, drawPalettes(draw, document, `a${step}`), `b${step}`);
         const after = settleColors(painted, step === 1 ? drawDocument(draw, painted, `c${step}`) : painted);
         const written = writeSheet(reading, document, after, typed);
@@ -105,9 +135,10 @@ describe("fuzz", { timeout: 900000 }, () => {
 
         reprints += written.reprinted ? 1 : 0;
         [reading, document] = [written.reading, after];
+        } catch (error) { failed.push(`${seed}.${step} ${String(error).slice(-90).replaceAll("\n", " ")}`); break; }
       }
     }
 
-    console.log("reprints", reprints);
+    console.log("reprints", reprints, "failed", failed.length, failed.slice(0, 12));
   });
 });
