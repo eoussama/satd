@@ -55,6 +55,12 @@ export interface IBinding {
    * or null when it does in every context that has no command of its own for it
    */
   readonly context: TNullable<string>;
+
+  /**
+   * @description
+   * Whether the user gave the command the shortcut, which it does not start with. Such a one comes before any that a command starts with.
+   */
+  readonly isGiven?: true;
 }
 
 /**
@@ -66,7 +72,7 @@ export type TKeymap = ReadonlyArray<IBinding>;
 
 /**
  * @description
- * A conflict: a shortcut that more than one command has in one context, where it can only run the first of them
+ * A conflict: a shortcut that more than one command has in one context, where it can only run one of them
  */
 export interface IConflict {
 
