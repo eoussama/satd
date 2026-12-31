@@ -155,11 +155,12 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
       <div className="flex items-center gap-2">
         {onPipette !== undefined && (
           <Tooltip>
-            <TooltipTrigger render={<Button variant="outline" aria-label="Take a color from the canvas" data-command={ECommand.COLOR_TOOL} className="size-8 px-0" onClick={onPipette} />}>
+            <TooltipTrigger render={<Button variant="ghost" aria-label="Take a color from the canvas" data-command={ECommand.COLOR_TOOL} className="-ml-1 size-8 forced-color-adjust-auto px-0 text-foreground" onClick={onPipette} />}>
               <Pipette />
             </TooltipTrigger>
 
-            <TooltipContent>
+            {/* Beside the popover, where it covers nothing of what is picked from. */}
+            <TooltipContent side="left">
               Take a color from the canvas
               <CommandKeys command={ECommand.COLOR_TOOL} />
             </TooltipContent>
