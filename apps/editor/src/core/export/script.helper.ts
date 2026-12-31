@@ -6,10 +6,12 @@ import type { IScript, IScriptIssue } from "../types/script.type.ts";
 
 import { createPawnIssue, EAccentStyle, encodeCp1252, EPawnIssueCode, EVariableShape, exportPawn } from "@satd/pawn";
 import { describeUnknown, listThings, showHidden } from "../character/describe.helper.ts";
+import { INCLUDE_NAMES } from "../consts/include-name.const.ts";
 import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 import { toSentTextDraw } from "../textdraw/sent.helper.ts";
 import { isIncludeName, withOwnNames, withOwnOptions } from "./include-name.helper.ts";
-import { hasHome, toExportOptions } from "./options.helper.ts";
+import { hasHome } from "./options.helper.ts";
+import { toExportOptions } from "./package.helper.ts";
 
 
 
@@ -91,9 +93,10 @@ export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExpo
   const isOfScript = variables === EVariableShape.SCRIPT && hasHome(design, settings);
   const named = variables === EVariableShape.ARRAY || isOfScript ? { textdraws: sent, issues: [] } : withOwnNames(sent);
   const own = withOwnOptions(settings.pawn, sent);
+  const hasNames = paletteColors === EPaletteColors.NAMES;
   // What a script has for a TextDraw goes by all of them, and so does what no color can be called.
-  const isWhole = isOfScript || paletteColors === EPaletteColors.NAMES;
-  const { code, issues, names, places } = exportPawn(named.textdraws, { ...toExportOptions(settings, textdraws, isWhole ? withOwnNames(design).textdraws : textdraws, groups, palettes), ...own.names });
+  const whole = isOfScript || hasNames ? withOwnNames(design).textdraws : textdraws;
+  const { code, issues, names, places } = exportPawn(named.textdraws, { ...toExportOptions(settings, textdraws, whole, groups, palettes), ...own.names, taken: hasNames ? [...INCLUDE_NAMES] : [] });
   const others = issues.filter(({ code: about }) => OTHER_CODES.has(about));
   const renamed = others.filter(({ textdrawId }) => isFromScript(textdrawId ?? "", settings)).length;
   const said = [...own.issues, ...named.issues, ...isOfScript ? tellNames(names) : [], ...toSaid(issues, textdraws)];

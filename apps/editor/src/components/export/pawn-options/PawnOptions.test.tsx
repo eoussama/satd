@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_PAWN_SETTINGS } from "../../../core/consts/export.const.ts";
+import { EPaletteColors } from "../../../core/enums/palette-colors.enum.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import PawnOptions from "./PawnOptions.tsx";
 
@@ -17,12 +18,13 @@ import PawnOptions from "./PawnOptions.tsx";
  * @param settings - What differs from how a project is written by default
  * @param imported - Whether something is remembered of imported code
  * @param grouped - Whether the document has a group
+ * @param painted - Whether a TextDraw follows a color of a palette
  * @returns What each change is told to
  */
-function mount(settings: Partial<IPawnSettings> = {}, imported: boolean = false, grouped: boolean = false): ReturnType<typeof vi.fn> {
+function mount(settings: Partial<IPawnSettings> = {}, imported: boolean = false, grouped: boolean = false, painted: boolean = false): ReturnType<typeof vi.fn> {
   const onChange = vi.fn();
 
-  render(<TooltipProvider><PawnOptions settings={{ ...DEFAULT_PAWN_SETTINGS, ...settings }} imported={imported} scripted={imported} grouped={grouped} onChange={onChange} /></TooltipProvider>);
+  render(<TooltipProvider><PawnOptions settings={{ ...DEFAULT_PAWN_SETTINGS, ...settings }} imported={imported} scripted={imported} grouped={grouped} painted={painted} onChange={onChange} /></TooltipProvider>);
 
   return onChange;
 }
@@ -109,6 +111,22 @@ describe("the options of the export to Pawn", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Comments" }));
 
     expect(onChange).toHaveBeenCalledWith({ comments: false });
+  });
+
+  it("should have how the colors of a palette are written under the colors, while one is used", () => {
+    const onChange = mount({}, false, false, true);
+
+    expect(names()).toEqual(["Setters", "Variables", "Functions", "Numbers", "Colors", "Palette colors"]);
+    expect(screen.getByRole("group", { name: "Palette colors" }).getAttribute("aria-describedby")).toBe(screen.getByText("0xF2C14EFF, written where it is used.").id);
+
+    fireEvent.click(screen.getByRole("button", { name: "Names" }));
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({ paletteColors: "names" });
+
+    cleanup();
+    mount({ paletteColors: EPaletteColors.NAMES }, false, false, true);
+
+    expect(screen.getByText("COLOR_GOLD, from a #define line above the code.")).toBeDefined();
   });
 
   it("should show the ones that are put away from the start when one of them was changed", () => {

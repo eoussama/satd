@@ -1,21 +1,12 @@
-import type { TAccentStyle, TColorStyle, TFloatStyle, TLineEnding, TPawnTarget, TSetterPolicy, TVariableShape } from "@satd/pawn";
+import type { TAccentStyle, TColorStyle, TFloatStyle, TLineEnding, TSetterPolicy, TVariableShape } from "@satd/pawn";
 
 import type { TPaletteColors } from "../enums/palette-colors.enum.ts";
 import type { IChoice } from "../types/choice.type.ts";
 
-import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnTarget, ESetterPolicy, EVariableShape } from "@satd/pawn";
+import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, ESetterPolicy, EVariableShape } from "@satd/pawn";
 import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 
 
-
-/**
- * @description
- * The servers code can be written for
- */
-export const TARGET_CHOICES: ReadonlyArray<IChoice<TPawnTarget>> = [
-  { value: EPawnTarget.OPEN_MP, label: "open.mp", hint: "Colour in the names, true and false, and fonts and alignments by name." },
-  { value: EPawnTarget.SAMP, label: "SA-MP", hint: "Color in the names, 1 and 0, and fonts and alignments by number." },
-];
 
 /**
  * @description
