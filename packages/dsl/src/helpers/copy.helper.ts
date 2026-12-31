@@ -13,14 +13,16 @@ import { insertSheetLead, removeSheetDeclaration } from "./block.helper.ts";
 import { formatSheetValue } from "./format.helper.ts";
 import { findLineEnd, getIndentUnit, getLineEnding, isBlank, skipLineEnding } from "./line.helper.ts";
 import { findNearestName } from "./name.helper.ts";
+import { formatSheetParts, parseSheetParts } from "./parts.helper.ts";
+import { formatSheetSettings, getSheetPieceFields, readSheetPiece } from "./piece.helper.ts";
 
 
 
 /*
- * How a copy of a prefab is written.
+ * How a copy of a prefab is written, and what is ready-made.
  *
  * A group that is one says so in its first lines, and each rule and each group in it which part of the prefab it is. What of a rule is its own stands
- * under that, by the names of the properties. See "Copies of a prefab" in docs/dsl.md.
+ * under that, by the names of the properties. See "Copies of a prefab" and "What comes ready-made" in docs/dsl.md.
  */
 
 /**
@@ -28,12 +30,6 @@ import { findNearestName } from "./name.helper.ts";
  * What parts the names in one text
  */
 const SEPARATOR = ", ";
-
-/**
- * @description
- * What stands for a part whose id is an empty text
- */
-const EMPTY = "\\0";
 
 /**
  * @description
@@ -50,6 +46,17 @@ const OWN_PROPERTIES: ReadonlyArray<readonly [field: TOwnField, property: TSheet
  * The properties a group says of itself as a copy or as a part of one, in the order they are written in
  */
 const GROUP_PROPERTIES = SHEET_PROPERTIES.filter(({ name, shared }) => !shared && name !== ESheetProperty.ID && name !== ESheetProperty.ORIGIN && name !== ESheetProperty.OWN);
+
+/**
+ * @description
+ * What a group says only where it is not what it is without: that it is a part, how large a copy is, what was taken out, and whether what is in it was put in another order
+ */
+const DEFAULT_FREE: ReadonlySet<TSheetProperty> = new Set<TSheetProperty>([
+  ESheetProperty.PART,
+  ESheetProperty.PREFAB_SCALE,
+  ESheetProperty.PREFAB_WITHOUT,
+  ESheetProperty.PREFAB_ARRANGED,
+]);
 
 /**
  * @description
@@ -89,37 +96,13 @@ export function findOwnName(name: string): TNullable<string> {
 
 /**
  * @description
- * Write the ids of some parts in one text. A comma and a backslash in an id have a backslash before them.
- *
- * @param parts - The ids
- * @returns The text
- */
-export function formatSheetParts(parts: ReadonlyArray<string>): string {
-  return parts.map(part => part === "" ? EMPTY : part.replace(/[\\,]/g, "\\$&")).join(SEPARATOR);
-}
-
-/**
- * @description
- * Read the ids of some parts
- *
- * @param text - The text
- * @returns The ids, each once
- */
-export function parseSheetParts(text: string): Array<string> {
-  const parts = Array.from(text.matchAll(/(?:\\.|[^\\,])+/gs), ([part]) => part.trim()).filter(part => part !== "");
-
-  return [...new Set(parts.map(part => part === EMPTY ? "" : part.replace(/\\(.)/gs, "$1")))];
-}
-
-/**
- * @description
  * Lay out what a group says of itself as a copy of a prefab, or as a part of one, the way a sheet writes it
  *
  * @param group - The group
  * @returns The values of each property it writes, in the order they are written in
  */
-function getGroupFields(group: Pick<IGroup, "copy" | "part">): ReadonlyMap<TSheetProperty, ReadonlyArray<TSheetScalar>> {
-  const { copy, part } = group;
+function getGroupFields(group: Pick<IGroup, "copy" | "part" | "piece">): ReadonlyMap<TSheetProperty, ReadonlyArray<TSheetScalar>> {
+  const { copy, part, piece } = group;
   const fields = new Map<TSheetProperty, ReadonlyArray<TSheetScalar>>([[ESheetProperty.PART, [part ?? false]]]);
 
   if (copy !== undefined) {
@@ -131,7 +114,11 @@ function getGroupFields(group: Pick<IGroup, "copy" | "part">): ReadonlyMap<TShee
     fields.set(ESheetProperty.PREFAB_ARRANGED, [copy.isArranged]);
   }
 
-  const isPlain = (name: TSheetProperty, values: ReadonlyArray<TSheetScalar>): boolean => name !== ESheetProperty.PREFAB && name !== ESheetProperty.PREFAB_VERSION && name !== ESheetProperty.PREFAB_PLACE
+  for (const [property, values] of piece === undefined ? [] : getSheetPieceFields(piece)) {
+    fields.set(property, values);
+  }
+
+  const isPlain = (name: TSheetProperty, values: ReadonlyArray<TSheetScalar>): boolean => DEFAULT_FREE.has(name)
     && values.every((value, index) => value === DEFAULT_SHEET_FIELDS[name][index]);
 
   return new Map(Array.from(fields).filter(([name, values]) => !isPlain(name, values)));
@@ -144,13 +131,13 @@ function getGroupFields(group: Pick<IGroup, "copy" | "part">): ReadonlyMap<TShee
  * @param group - The group
  * @returns Its declarations, none for a group that is neither
  */
-export function printSheetCopy(group: Pick<IGroup, "copy" | "part">): Array<string> {
+export function printSheetCopy(group: Pick<IGroup, "copy" | "part" | "piece">): Array<string> {
   const fields = getGroupFields(group);
 
   return GROUP_PROPERTIES.flatMap(({ kind, name }) => {
     const values = fields.get(name);
 
-    return values === undefined ? [] : [`${name}: ${values.map(value => formatSheetValue(kind, value)).join(" ")};`];
+    return values === undefined ? [] : [`${name}: ${name === ESheetProperty.PIECE_SETTINGS ? formatSheetSettings(values) : values.map(value => formatSheetValue(kind, value)).join(" ")};`];
   });
 }
 
@@ -161,7 +148,7 @@ export function printSheetCopy(group: Pick<IGroup, "copy" | "part">): Array<stri
  * @param read - Finds the value of a property the group writes
  * @returns What the group of the document says of that, nothing for a group that is neither, as one is that does not say of which prefab it is
  */
-export function readSheetCopy(read: (property: TSheetProperty, component?: number) => TNullable<TSheetScalar>): Pick<IGroup, "copy" | "part"> {
+export function readSheetCopy(read: (property: TSheetProperty, component?: number) => TNullable<TSheetScalar>): Pick<IGroup, "copy" | "part" | "piece"> {
   const [name, prefab, part] = [read(ESheetProperty.PREFAB, 0), read(ESheetProperty.PREFAB, 1), read(ESheetProperty.PART)];
   const number = (property: TSheetProperty, component: number = 0): number => Number(read(property, component) ?? DEFAULT_SHEET_FIELDS[property][component] ?? 0);
 
@@ -177,7 +164,10 @@ export function readSheetCopy(read: (property: TSheetProperty, component?: numbe
         isArranged: read(ESheetProperty.PREFAB_ARRANGED) === true,
       };
 
-  return { ...copy === null ? null : { copy }, ...isNil(part) ? null : { part: String(part) } };
+  // One group says one of the two. What is ready-made follows nothing.
+  const piece = copy === null ? readSheetPiece(read) : null;
+
+  return { ...copy === null ? null : { copy }, ...piece === null ? null : { piece }, ...isNil(part) ? null : { part: String(part) } };
 }
 
 /**
@@ -188,8 +178,8 @@ export function readSheetCopy(read: (property: TSheetProperty, component?: numbe
  * @param second - Another one
  * @returns True if they are written alike, false otherwise
  */
-export function isSameSheetCopy(first: Pick<IGroup, "copy" | "part">, second: Pick<IGroup, "copy" | "part">): boolean {
-  return (first.copy === second.copy && first.part === second.part) || printSheetCopy(first).join() === printSheetCopy(second).join();
+export function isSameSheetCopy(first: Pick<IGroup, "copy" | "part" | "piece">, second: Pick<IGroup, "copy" | "part" | "piece">): boolean {
+  return (first.copy === second.copy && first.part === second.part && first.piece === second.piece) || printSheetCopy(first).join() === printSheetCopy(second).join();
 }
 
 /**
@@ -202,7 +192,7 @@ export function isSameSheetCopy(first: Pick<IGroup, "copy" | "part">, second: Pi
  * @param unit - What the sheet indents by
  * @returns What to replace
  */
-function writeGroupCopy(source: string, group: ISheetGroup, wanted: Pick<IGroup, "copy" | "part">, unit: string): Array<ISheetChange> {
+function writeGroupCopy(source: string, group: ISheetGroup, wanted: Pick<IGroup, "copy" | "part" | "piece">, unit: string): Array<ISheetChange> {
   const lines = new Map(printSheetCopy(wanted).map(line => [line.slice(0, line.indexOf(":")), line]));
   const written = group.declarations.filter(({ property }) => GROUP_PROPERTIES.some(({ name }) => name === property));
   const ending = getLineEnding(source);
