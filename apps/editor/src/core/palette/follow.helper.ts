@@ -10,6 +10,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { useTabsStore } from "../../state/tabs.state.ts";
 import { carryGuides, getGuides } from "../guide/keep.helper.ts";
 import { toPrefab } from "../prefab/library.helper.ts";
 import { readPrefabs } from "../prefab/own.helper.ts";
@@ -17,7 +18,7 @@ import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { changeWork, findWork, listLoaded } from "../tabs/work.helper.ts";
 import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
 import { describePaletteStep } from "./describe.helper.ts";
-import { getLostColors, setLostColors } from "./lost.helper.ts";
+import { getLostColors, isLostNoted, setLostColors } from "./lost.helper.ts";
 import { dropSpentPalettes } from "./settle.helper.ts";
 
 
@@ -27,7 +28,8 @@ import { dropSpentPalettes } from "./settle.helper.ts";
  *
  * Once a palette is another, each project this window has open that has it just as it was goes along, as one step of it. One that has other colors was left so
  * by somebody, as by an undo, and is left alone. So is a project that is closed: it says that the browser has other colors, and takes them when it is told to.
- * Each window does this for the projects it has. A prefab nobody has open is of the browser, as the palettes are, and goes along at once: the window in which
+ * Each window does this for the projects it has. One on a tab that was not gone to since the window opened is open all the same: it goes along as it is read,
+ * with all that it missed, as if it had been there. A prefab nobody has open is of the browser, as the palettes are, and goes along at once: the window in which
  * the palette was changed sees to it, and no other.
  *
  * While something is dragged on the canvas all of it waits, for the drag to go on over the document it began at.
@@ -66,9 +68,16 @@ let waiting: ReadonlyArray<IFollowed> = [];
 
 /**
  * @description
- * What was lost in prefabs nobody has open, by their ids
+ * What was lost in each project that went along, by its id. It stands beside the document too, and is looked up here for one that is read again,
+ * as a prefab is that is opened or closed before the deletion of a color is undone.
  */
-const lostInPrefabs = new Map<string, ReadonlyArray<INamedPlace>>();
+const lostIn = new Map<string, ReadonlyArray<INamedPlace>>();
+
+/**
+ * @description
+ * What the projects have yet to follow whose tabs were not gone to since the window opened, by their ids, in the order it came
+ */
+const missed = new Map<string, ReadonlyArray<IFollowed>>();
 
 /**
  * @description
@@ -203,6 +212,24 @@ export function followInHistory(history: IHistory<IDocument>, changes: ReadonlyA
 
 /**
  * @description
+ * Note what was lost in a project once it went along, for when it is read again
+ *
+ * @param id - The id of the project
+ * @param document - Its document, or undefined where the window has none
+ */
+function noteLost(id: string, document: IDocument | undefined): void {
+  const places = document === undefined ? [] : getLostColors(document);
+
+  if (places.length === 0) {
+    lostIn.delete(id);
+  }
+  else {
+    lostIn.set(id, places);
+  }
+}
+
+/**
+ * @description
  * Bring a project this window has open to what became of the palettes, whether its tab is on or not. One that another window has is for that window.
  *
  * @param id - The id of the project
@@ -218,16 +245,17 @@ function followInProject(id: string, changes: ReadonlyArray<IPaletteChange>, lab
     const { history, take } = useDocumentStore.getState();
 
     take(followInHistory(history, changes, label));
+  }
+  else {
+    changeWork(id, (work) => {
+      const { history } = work.document;
+      const next = followInHistory(history, changes, label);
 
-    return;
+      return next === history ? work : { ...work, document: { ...work.document, history: next } };
+    });
   }
 
-  changeWork(id, (work) => {
-    const { history } = work.document;
-    const next = followInHistory(history, changes, label);
-
-    return next === history ? work : { ...work, document: { ...work.document, history: next } };
-  });
+  noteLost(id, findWork(id)?.document.history.present.state);
 }
 
 /**
@@ -258,7 +286,7 @@ async function followInPrefab(id: string, changes: ReadonlyArray<IPaletteChange>
   if (kept !== null) {
     const { document, editor } = kept.project;
 
-    setLostColors(document, lostInPrefabs.get(id) ?? []);
+    setLostColors(document, lostIn.get(id) ?? []);
 
     const next = followPalettes(document, changes);
 
@@ -269,7 +297,7 @@ async function followInPrefab(id: string, changes: ReadonlyArray<IPaletteChange>
       const known = toPrefab(id, project);
 
       if (summary !== null && known !== null) {
-        lostInPrefabs.set(id, getLostColors(next));
+        noteLost(id, next);
         // It is known at once, since the next change goes by what is in it.
         usePrefabStore.getState().put(known);
         useProjectStore.getState().keep(summary, null);
@@ -295,9 +323,35 @@ export function followWaiting(): void {
 
   waiting = [];
 
+  const ids = useTabsStore.getState().tabs.map(({ id }) => id);
+  const unread = ids.filter(id => findWork(id) === null);
+
+  // One whose tab was closed before it was gone to is left alone, as any other that is closed.
+  Array.from(missed.keys()).filter(id => !ids.includes(id)).forEach(id => missed.delete(id));
+
   for (const { but, changes, label } of followed) {
     listLoaded().filter(id => id !== but).forEach(id => followInProject(id, changes, label));
   }
+
+  unread.forEach(id => missed.set(id, [...missed.get(id) ?? [], ...followed]));
+}
+
+/**
+ * @description
+ * Have the project that is on follow what it missed while its tab was not read yet, and know again what was lost in it, right after it was gone to
+ */
+export function followMissed(): void {
+  const { id } = useProjectStore.getState();
+  const { state } = useDocumentStore.getState().history.present;
+  const followed = missed.get(id) ?? [];
+
+  missed.delete(id);
+
+  if (!isLostNoted(state)) {
+    setLostColors(state, lostIn.get(id) ?? []);
+  }
+
+  followed.forEach(({ changes, label }) => followInProject(id, changes, label));
 }
 
 /**
@@ -329,7 +383,7 @@ async function followInPrefabs(changes: ReadonlyArray<IPaletteChange>, label: st
   // One that is open now has followed as a project. One that is opened before its turn may have been read as it was.
   const open = new Set(listLoaded());
   const ids = new Set(changes.map(({ after, before }) => (after ?? before)?.id));
-  const isMeant = (document: IDocument, id: string): boolean => document.palettes.some(palette => ids.has(palette.id)) || lostInPrefabs.get(id)?.some(({ named }) => ids.has(named.palette)) === true;
+  const isMeant = (document: IDocument, id: string): boolean => document.palettes.some(palette => ids.has(palette.id)) || lostIn.get(id)?.some(({ named }) => ids.has(named.palette)) === true;
 
   const follow = async (): Promise<void> => {
     for (const { document, id } of readPrefabs().values()) {
