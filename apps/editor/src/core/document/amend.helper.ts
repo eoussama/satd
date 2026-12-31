@@ -20,7 +20,7 @@ export function amendDocument(document: IDocument): void {
   const { history, amend } = useDocumentStore.getState();
   const { file, kept } = useProjectStore.getState();
   const before = history.present.state;
-  const follow = <T extends TNullable<IProjectMark>>(mark: T): T => mark?.document === before ? { ...mark, document } : mark;
+  const follow = <T extends TNullable<IProjectMark>>(mark: T): T => mark !== null && isSameDocument(mark.document, before) ? { ...mark, document } : mark;
 
   // Those who keep the project compare the document with what was kept as they hear of it.
   useProjectStore.setState({ kept: follow(kept), file: file === null ? null : { ...file, mark: follow(file.mark), left: follow(file.left) } });
