@@ -205,6 +205,20 @@ describe("a storage that is cleared while the editor is open", () => {
     expect(toasts).toEqual([]);
   });
 
+  it("should list what a window kept that was closed before it could tell of it, and ask for the list no more than that takes", async () => {
+    fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.set("odd", { version: 99, id: "odd" });
+    await writeProject("four", createProject(createDocument({ name: "Clock" })), 700);
+    await lookAtStorage();
+
+    const { projects } = useProjectStore.getState();
+
+    expect(projects.map(({ id }) => id)).toEqual(["one", "four", "two", "three"]);
+
+    await lookAtStorage();
+    expect(useProjectStore.getState().projects).toBe(projects);
+    expect(toasts).toEqual([]);
+  });
+
   it("should not keep a project again that another window has", async () => {
     useProjectStore.getState().leave(EAway.TAKEN);
     fake.clear();
