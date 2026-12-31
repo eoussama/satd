@@ -54,10 +54,11 @@ export function serializeFile(project: IProject, id: TNullable<string>): string 
  * and an id that is none is taken as not being there, as in a file that was written by hand. So is what it says of a prefab in a version that is no time.
  *
  * @param value - What the file has
+ * @param none - What is said where that is no project, which speaks of one unless given
  * @returns The project with the id the file says it has, or an error that says why it is none
  */
-export function parseFileValue(value: unknown): TResult<Error, IFiledProject> {
-  const [error, project] = readProjectValue(value);
+export function parseFileValue(value: unknown, none?: string): TResult<Error, IFiledProject> {
+  const [error, project] = readProjectValue(value, none);
 
   if (error !== null) {
     return [error, null];

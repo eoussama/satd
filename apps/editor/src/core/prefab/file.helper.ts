@@ -30,6 +30,12 @@ import { readPrefabs } from "./own.helper.ts";
 
 /**
  * @description
+ * What is said of a text no prefab is read from
+ */
+const NO_PREFABS = "There are no SATD prefabs in it, or a part of them is missing.";
+
+/**
+ * @description
  * List a prefab and every other one that it holds, near or far, for it to be whole elsewhere
  *
  * @param id - The id of the prefab
@@ -82,7 +88,7 @@ export function parsePrefabs(text: string): TResult<Error, ReadonlyArray<IKnownP
   const [, value] = parseJson(text);
 
   if (!isObject(value) || !Array.isArray(value.prefabs)) {
-    return [new Error("There are no SATD prefabs in it, or a part of them is missing."), null];
+    return [new Error(NO_PREFABS), null];
   }
 
   if (typeof value.version === "number" && value.version > PREFAB_FILE_VERSION) {
@@ -92,7 +98,7 @@ export function parsePrefabs(text: string): TResult<Error, ReadonlyArray<IKnownP
   const prefabs = new Map<string, IKnownPrefab>();
 
   for (const entry of value.prefabs) {
-    const [error, filed] = parseFileValue(entry);
+    const [error, filed] = parseFileValue(entry, NO_PREFABS);
 
     if (error !== null) {
       return [error, null];
