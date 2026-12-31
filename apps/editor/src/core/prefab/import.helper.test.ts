@@ -340,7 +340,7 @@ describe("taking prefabs in from elsewhere", () => {
 
   it("should say what is wrong with a text, and that the storage is full", async () => {
     await importPrefabText("{}", "x.tdp");
-    expect(toasts.at(-1)?.description).toBe("No prefab was taken from x.tdp. There are no SATD prefabs in it.");
+    expect(toasts.at(-1)?.description).toBe("No prefab was taken from x.tdp. There are no SATD prefabs in it, or a part of them is missing.");
 
     fake.full = true;
     expect(await importPrefabs([BUTTON], "button.tdp")).toEqual([]);
