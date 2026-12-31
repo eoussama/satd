@@ -12,6 +12,7 @@ import { isPressOf, readTyped } from "../../../core/commands/shortcut.helper.ts"
 import { PICKER_START } from "../../../core/consts/color.const.ts";
 import { COLORS_PART } from "../../../core/consts/part.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { getBesideOffset } from "../../../core/panel/beside.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { takeColorTool } from "../../../core/sample/tool.helper.ts";
 import { getKeymap } from "../../../core/shortcuts/keymap.helper.ts";
@@ -58,6 +59,7 @@ interface IDraft {
  * as it does when something else is selected. While nothing is typed in it the field says so,
  * and undo and redo then act on the document from it.
  * Colors that differ show as Mixed, with a swatch that says so, and the picker then starts from white.
+ * The picker of a field in a panel opens beside that, level with its row, and covers nothing of it.
  *
  * What is offered to take a color from the canvas does it for this field alone, and the picker is closed meanwhile.
  *
@@ -241,7 +243,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
           <TooltipContent align="start">{`Pick the ${title.toLowerCase()}`}</TooltipContent>
         </Tooltip>
 
-        <PopoverContent aria-label={title} finalFocus={findKeys} side={side} align="start" sideOffset={12}>
+        <PopoverContent aria-label={title} finalFocus={findKeys} side={side} align="start" sideOffset={({ positioner }) => side === "left" ? getBesideOffset(triggerRef.current, positioner.width) : 12}>
           <LoadedPart
             part={COLORS_PART}
             what="The colors"

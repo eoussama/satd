@@ -73,6 +73,13 @@ export const TOOLBOX_WIDTH = 44;
 
 /**
  * @description
+ * How far what opens for something in a panel stands from that panel, and how near it comes to what it was opened with
+ * where the window has no room for that, in CSS pixels
+ */
+export const BESIDE_OFFSETS = { panel: 8, near: 12 } as const;
+
+/**
+ * @description
  * The least width a panel leaves the stage when it is resized or opened, in CSS pixels.
  * A window too narrow for it still shows every open panel, and the stage takes what is left.
  */

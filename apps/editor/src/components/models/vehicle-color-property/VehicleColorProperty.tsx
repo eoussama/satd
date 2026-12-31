@@ -7,7 +7,8 @@ import { useRef } from "react";
 import { toCssColor } from "../../../core/color/color.helper.ts";
 import { NO_COLOR_HINT } from "../../../core/consts/vehicle.const.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
-import { getPaletteOffset, getVehicleColor } from "../../../core/model/vehicle-color.helper.ts";
+import { getVehicleColor } from "../../../core/model/vehicle-color.helper.ts";
+import { getBesideOffset } from "../../../core/panel/beside.helper.ts";
 import { toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { changeField, getSharedField } from "../../../core/properties/readers.helper.ts";
@@ -59,7 +60,7 @@ function VehicleColorProperty(props: INumberPropertyProps): JSX.Element {
           <TooltipContent align="start">{label}</TooltipContent>
         </Tooltip>
 
-        <PopoverContent aria-label={field.title} initialFocus={findFirstFocus} side="left" align="start" sideOffset={({ positioner }) => getPaletteOffset(ref.current?.getBoundingClientRect().left ?? 0, positioner.width)}>
+        <PopoverContent aria-label={field.title} initialFocus={findFirstFocus} side="left" align="start" sideOffset={({ positioner }) => getBesideOffset(ref.current, positioner.width)}>
           <VehiclePalette title={field.title} value={value} onPick={number => changeField(field, toSetEdit(field, number))} />
         </PopoverContent>
       </Popover>
