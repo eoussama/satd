@@ -2,15 +2,16 @@ import type { IDocument } from "@satd/model";
 import type { IKnownPrefab } from "../types/prefab.type.ts";
 
 import { undoLabel } from "@satd/history";
-import { createDocument, dropLooseColors, withPaletteColor } from "@satd/model";
+import { createDocument, createTextDraw, dropLooseColors, withPaletteColor } from "@satd/model";
 import { createCopyContent } from "@satd/prefab";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
-import { follow, GILDED, keepPalettes, regild, SHOP } from "../../test/palettes.ts";
+import { follow, GILDED, keepPalettes, makePalette, regild, SHOP } from "../../test/palettes.ts";
 import { makePrefab, revisePrefab } from "../../test/prefabs.ts";
 import { leaveFor, openTabs } from "../../test/tabs.ts";
 import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
@@ -20,11 +21,13 @@ import { toPrefabProject, watchLibrary } from "../prefab/library.helper.ts";
 import { readPrefabs } from "../prefab/own.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { switchProject } from "../project/manage.helper.ts";
+import { createProject } from "../project/project.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
+import { closeTab } from "../tabs/closing.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { findWork } from "../tabs/work.helper.ts";
-import { changePalette } from "./change.helper.ts";
+import { addPalette, changePalette } from "./change.helper.ts";
 import { watchPalettes } from "./watch.helper.ts";
 
 
@@ -88,6 +91,81 @@ function putButton(): void {
   useDocumentStore.getState().change("Add Button", document => insertTextDraws(document, textdraws, groups, null, palettes)[0]);
 }
 
+describe("a project on a tab that was not gone to since the window opened", () => {
+  const BANK = makePalette("bank", { navy: 5 });
+
+  beforeEach(async () => {
+    vi.stubGlobal("indexedDB", createFakeIndexedDb().factory);
+    keepPalettes(SHOP, BANK);
+    await openTabs("one", "two", "three");
+    await writeProject("two", createProject(createDocument({ name: "two", palettes: [SHOP, BANK], textdraws: [createTextDraw({ id: "label", name: "label", ...GILDED }), createTextDraw({ id: "b", name: "b", color: 5, named: { color: { palette: "bank", color: "navy" } } })] })), 2000);
+    stops = [watchProject(0), watchPalettes()];
+  });
+
+  afterEach(async () => {
+    stops.forEach(stop => stop());
+    await keepProjects();
+    closeDatabase();
+    vi.unstubAllGlobals();
+  });
+
+  it("should follow all it missed as it is read, as if it had been there", async () => {
+    changePalette("shop", () => regild(1));
+    changePalette("shop", () => regild(RED));
+    await goToTab("two");
+
+    const { history } = useDocumentStore.getState();
+
+    expect(label(history.present.state)).toEqual([RED, "gold", undefined]);
+    expect(history.past).toHaveLength(1);
+    expect(undoLabel(history)).toBe("Change gold");
+
+    useDocumentStore.getState().undo();
+
+    // It came from another tab, and is taken back in this one alone.
+    expect(label(useDocumentStore.getState().history.present.state)).toEqual([GOLD, "gold", undefined]);
+    expect(usePaletteStore.getState().palettes[0]).toEqual(regild(RED));
+
+    // It missed nothing more, and is as it was left once it is gone to again.
+    await goToTab("one");
+    await goToTab("two");
+
+    expect(label(useDocumentStore.getState().history.present.state)).toEqual([GOLD, "gold", undefined]);
+  });
+
+  it("should have a color be what it was as that was deleted, and follow again once that alone is undone", async () => {
+    changePalette("shop", () => regild(RED));
+    changePalette("shop", palette => ({ ...palette, colors: palette.colors.filter(({ id }) => id !== "gold") }));
+    await goToTab("two");
+
+    expect(label(useDocumentStore.getState().history.present.state)).toEqual([RED, undefined, undefined]);
+
+    await goToTab("one");
+    useDocumentStore.getState().undo();
+
+    expect(label(findWork("two")?.document.history.present.state)).toEqual([RED, "gold", undefined]);
+  });
+
+  it("should have no step for what was undone before it is read, nor for what is of no palette it has", async () => {
+    changePalette("shop", () => null);
+    useDocumentStore.getState().undo();
+    changePalette("bank", palette => palette);
+    addPalette(makePalette("new", {}));
+    await goToTab("two");
+
+    expect(label(useDocumentStore.getState().history.present.state)).toEqual([GOLD, "gold", undefined]);
+    expect(useDocumentStore.getState().history.past).toHaveLength(0);
+  });
+
+  it("should be left alone where its tab was closed before that", async () => {
+    await closeTab("two");
+    changePalette("shop", () => regild(RED));
+    await switchProject("two");
+
+    expect(label(useDocumentStore.getState().history.present.state)).toEqual([GOLD, "gold", undefined]);
+  });
+});
+
 describe("a prefab that follows a palette", () => {
   beforeEach(async () => {
     locks = new FakeLocks();
@@ -139,6 +217,30 @@ describe("a prefab that follows a palette", () => {
     expect((await kept())?.palettes).toEqual([regild(7)]);
     expect(label(useDocumentStore.getState().history.present.state)).toEqual([7, "gold", undefined]);
     await vi.waitFor(() => expect(readPrefabs().get("p1")?.version).toBe(BUTTON.version));
+  });
+
+  it("should follow a color again whose deletion is undone, though it was opened or closed since", async () => {
+    const drop = (): boolean => changePalette("shop", palette => ({ ...palette, colors: palette.colors.filter(({ id }) => id !== "gold") }));
+
+    // Deleted while nobody had it open, and undone while it is.
+    drop();
+    await vi.waitFor(async () => expect(label(await kept())).toEqual([GOLD, undefined, undefined]));
+    await switchProject("p1");
+    await goToTab("one");
+    useDocumentStore.getState().undo();
+
+    expect(label(findWork("p1")?.document.history.present.state)).toEqual([GOLD, "gold", undefined]);
+
+    // And the other way around.
+    drop();
+
+    expect(label(findWork("p1")?.document.history.present.state)).toEqual([GOLD, undefined, undefined]);
+
+    await closeTab("p1");
+    useDocumentStore.getState().undo();
+    await vi.waitFor(async () => expect(label(await kept())).toEqual([GOLD, "gold", undefined]));
+
+    expect(label(useDocumentStore.getState().history.present.state)).toEqual([GOLD, "gold", undefined]);
   });
 
   it("should be left to the window that has it open", async () => {
