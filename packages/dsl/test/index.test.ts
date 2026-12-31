@@ -3,6 +3,7 @@ import type {
   ISheetAddEdit,
   ISheetArithmetic,
   ISheetChange,
+  ISheetColor,
   ISheetDeclaration,
   ISheetDeclarationStatement,
   ISheetDefinition,
@@ -157,6 +158,7 @@ describe("the sheet language", () => {
       "getSlotIndent",
       "insertSheetDeclarations",
       "insertSheetLead",
+      "insertSheetPalette",
       "insertSheetRule",
       "isBlank",
       "isFreeRest",
@@ -166,6 +168,7 @@ describe("the sheet language", () => {
       "isSheetColor",
       "isSheetWord",
       "listPaletteWords",
+      "listSheetColors",
       "listWords",
       "nameSheetPalettes",
       "orderSheetPalettes",
@@ -182,6 +185,7 @@ describe("the sheet language", () => {
       "relinkPalettes",
       "removeSheetDeclaration",
       "removeSheetRule",
+      "renameSheetColors",
       "skipLineEnding",
       "sortSheetProblems",
       "toDerivedId",
@@ -201,6 +205,7 @@ describe("the sheet language", () => {
     expectType<ISheetArithmetic>();
     expectType<ISheetAddEdit>();
     expectType<ISheetChange>();
+    expectType<ISheetColor>();
     expectType<ISheetDeclaration>();
     expectType<ISheetDeclarationStatement>();
     expectType<ISheetDefinition>();

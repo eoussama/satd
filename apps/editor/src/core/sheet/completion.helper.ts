@@ -5,6 +5,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ISheetKnowledge, ISheetReading, ISheetSuggestion } from "../types/sheet.type.ts";
 
 import { autocompletion, pickedCompletion } from "@codemirror/autocomplete";
+import { insertSheetPalette } from "@satd/dsl";
 import { toCssColor } from "../color/color.helper.ts";
 import { readingField } from "./field-state.helper.ts";
 import { suggest } from "./suggest.helper.ts";
@@ -20,7 +21,7 @@ import { suggest } from "./suggest.helper.ts";
  * @returns The entry
  */
 function toCompletion(suggestion: ISheetSuggestion, index: number): Completion & { readonly color?: number } {
-  const { back = 0, color, detail, info, insert = suggestion.label, label } = suggestion;
+  const { back = 0, color, detail, info, insert = suggestion.label, label, palette } = suggestion;
 
   return {
     label,
@@ -29,9 +30,13 @@ function toCompletion(suggestion: ISheetSuggestion, index: number): Completion &
     color,
     boost: Math.max(-99, 99 - index),
     apply: (view, completion, from, to) => {
+      // A color of a palette the text does not have yet brings the palette along.
+      const block = palette === undefined ? null : insertSheetPalette(view.state.doc.toString(), palette);
+      const moved = block !== null && block.start <= from ? block.text.length : 0;
+
       view.dispatch({
-        changes: { from, to, insert },
-        selection: { anchor: from + insert.length - back },
+        changes: [...block === null ? [] : [{ from: block.start, insert: block.text }], { from, to, insert }],
+        selection: { anchor: moved + from + insert.length - back },
         annotations: pickedCompletion.of(completion),
         scrollIntoView: true,
         userEvent: "input.complete",
@@ -55,7 +60,7 @@ export function createCompletionSource(readKnowledge: () => ISheetKnowledge, rea
 
     return found === null || found.options.length === 0
       ? null
-      : { from: found.from, options: found.options.map(toCompletion), validFor: /^[@$]?[\w:-]*$/ };
+      : { from: found.from, options: found.options.map(toCompletion), validFor: /^(?:\$[\w.]*|@?[\w:-]*)$/ };
   };
 }
 

@@ -219,7 +219,8 @@ describe("a prefab that follows a palette", () => {
     const sheet = (await readProject("p1"))[1]?.project.editor.sheet;
 
     expect(sheet).toMatch(/^\/\/ Mine\n/);
-    expect(sheet).toContain("color: #FF0000");
+    expect(sheet).toContain("$gold: #FF0000FF;");
+    expect(sheet).toContain("color: $gold;");
     expect(sheet).not.toContain("#F2C14E");
 
     // It is the text of the prefab as it is, of which nothing is to be said.

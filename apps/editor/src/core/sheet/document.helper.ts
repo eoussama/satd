@@ -1,13 +1,36 @@
 import type { TNullable } from "@eoussama/core";
 import type { TSheetProperty, TSheetScalar } from "@satd/dsl";
-import type { IDocument, ITextDraw } from "@satd/model";
+import type { IDocument, IPalette, ITextDraw } from "@satd/model";
 
 import type { ISheetPlace, ISheetReading, ISheetSaid } from "../types/sheet.type.ts";
 
-import { getSheetFields, printSheet, SHEET_PROPERTIES, toSheetTextDraw } from "@satd/dsl";
-import { createDocument, EColorField, withNamedColor } from "@satd/model";
+import { isDefined } from "@eoussama/core";
+import { COLOR_FIELDS, getSheetFields, SHEET_PROPERTIES, toSheetTextDraw } from "@satd/dsl";
+import { createDocument, getNamedColor, settleColors, withNamedColor } from "@satd/model";
 import { isSameGroups, toGroups } from "./groups.helper.ts";
+import { createLink, isSaidPalettes, matchPalettes, pairPalettes } from "./palettes.helper.ts";
 import { isSameTextDraw } from "./same.helper.ts";
+
+
+
+/**
+ * @description
+ * The TextDraw of the document that what a text says of one was written from, for as long as anybody has what it says.
+ * With thousands of them that follow a palette most are told to be the same by this alone.
+ */
+const writtenFrom = new WeakMap<ITextDraw, ITextDraw>();
+
+/**
+ * @description
+ * Note which TextDraw of the document something a text says is, once the two were held against each other. One whose colors are all free is the very same
+ * on both sides, and needs no note.
+ *
+ * @param said - The TextDraw as the text says it
+ * @param textdraw - The TextDraw of the document
+ */
+export function noteWritten(said: ITextDraw, textdraw: ITextDraw): void {
+  writtenFrom.set(said, textdraw);
+}
 
 
 
@@ -74,19 +97,7 @@ export function pairRules(before: ReadonlyArray<ISheetPlace>, after: ReadonlyArr
 
 /**
  * @description
- * Have the colors of a TextDraw go on following what they did for as long as the text says the number they have. The text says nothing of palettes.
- *
- * @param said - The TextDraw as its rule says it
- * @param before - The TextDraw as it was
- * @returns The TextDraw with that, which is the very one that was said where it followed nothing
- */
-function holdNamed(said: ITextDraw, before: ITextDraw): ITextDraw {
-  return Object.values(EColorField).reduce((next, field) => next[field] === before[field] ? withNamedColor(next, field, before.named?.[field]) : next, said);
-}
-
-/**
- * @description
- * Have a TextDraw keep the values it had where some that are written for it cannot be read
+ * Have a TextDraw keep the values it had where some that are written for it cannot be read. A color that cannot be goes on following what it did.
  *
  * @param said - The TextDraw as its rule says it
  * @param before - The TextDraw as it was
@@ -95,7 +106,7 @@ function holdNamed(said: ITextDraw, before: ITextDraw): ITextDraw {
  */
 function holdUnsaid(said: ITextDraw, before: ITextDraw, unsaid: ReadonlyArray<string>): ITextDraw {
   if (unsaid.length === 0) {
-    return isSameTextDraw(said, before) ? before : holdNamed(said, before);
+    return isSameTextDraw(said, before) ? before : said;
   }
 
   const [fields, kept] = [getSheetFields(said), getSheetFields(before)];
@@ -105,9 +116,10 @@ function holdUnsaid(said: ITextDraw, before: ITextDraw, unsaid: ReadonlyArray<st
     return [name, fields[name].map((value, index) => held.has(`${name} ${index}`) ? kept[name][index] ?? value : value)];
   });
 
-  const textdraw = { ...toSheetTextDraw(said.id, said.name, Object.fromEntries(values)), group: said.group };
+  const plain: ITextDraw = { ...toSheetTextDraw(said.id, said.name, Object.fromEntries(values)), group: said.group };
+  const textdraw = [...COLOR_FIELDS].reduce((next, [property, field]) => withNamedColor(next, field, (held.has(`${property} 0`) ? before : said).named?.[field]), plain);
 
-  return isSameTextDraw(textdraw, before) ? before : holdNamed(textdraw, before);
+  return isSameTextDraw(textdraw, before) ? before : textdraw;
 }
 
 /**
@@ -125,15 +137,28 @@ function isSameUnsaid(first: ISheetPlace, second: ISheetPlace): boolean {
 /**
  * @description
  * Make the document a text says. A value that cannot be read is what it was before, a TextDraw nothing changed is the very one it was,
- * and a text that does not name the document leaves the name it has. The palettes are those there were, with what followed them.
+ * and a text that does not name the document leaves the name it has. The palettes are those of the text, under the ids the document has them by.
+ * What followed a color the text defines no longer is free, and has the color it had, though its line may still say the name.
  *
  * @param reading - What the text says
  * @param name - What the document is called unless the text names it
  * @param before - What the text said before and the document it made then, or null when there was none
+ * @param known - The palettes the document has so far, which are those of the document before unless given
+ * @param lost - The palettes and colors the typing took off it. None unless given.
  * @returns The document, and for each of its TextDraws the place it had before, or -1 for one that is new
  */
-export function toDocument(reading: ISheetReading, name: string, before: TNullable<ISheetSaid> = null): readonly [document: IDocument, pairs: ReadonlyArray<number>] {
+export function toDocument(
+  reading: ISheetReading,
+  name: string,
+  before: TNullable<ISheetSaid> = null,
+  known: ReadonlyArray<IPalette> = before?.document.palettes ?? [],
+  lost: ReadonlyArray<IPalette> = [],
+): readonly [document: IDocument, pairs: ReadonlyArray<number>] {
   const pairs = before === null ? reading.rules.map(() => -1) : pairRules(before.reading.rules, reading.rules);
+  const paired = pairPalettes(reading.palettes, known, lost);
+  const own = paired.filter(isDefined);
+  const palettes = own.length === known.length && own.every((palette, index) => palette === known[index]) ? known : own;
+  const link = createLink(reading.palettes, paired);
 
   const textdraws = reading.textdraws.map((said, index) => {
     const place = pairs[index] ?? -1;
@@ -141,29 +166,56 @@ export function toDocument(reading: ISheetReading, name: string, before: TNullab
     const [textdraw, was, old] = [before?.document.textdraws[place], before?.reading.textdraws[place], before?.reading.rules[place]];
 
     if (textdraw === undefined || rule === undefined || old === undefined) {
-      return said;
+      return link.toDocument(said);
     }
 
-    return was === said && isSameUnsaid(rule, old) ? textdraw : holdUnsaid(said, textdraw, rule.unsaid);
+    // Other palettes than those of the document before have other ids, though the text says the same names.
+    return was === said && isSameUnsaid(rule, old) && (said.named === undefined || known === before?.document.palettes) ? textdraw : holdUnsaid(link.toDocument(said), textdraw, rule.unsaid);
   });
 
-  return [createDocument({ name: reading.name ?? name, textdraws, groups: toGroups(reading), palettes: before?.document.palettes }), pairs];
+  const document = createDocument({ name: reading.name ?? name, textdraws, groups: toGroups(reading) });
+  const next = { ...document, palettes };
+
+  return [before === null ? next : settleColors(before.document, next), pairs];
 }
 
 /**
  * @description
- * Print a document as a text that says each color as the number it is, and nothing of palettes
+ * Put the palettes a text has into a document that has none, as one that was kept by an editor that knew nothing of palettes does while its text still says them.
+ * The TextDraws have to be those of the text, in its order. A color follows what its rule says as long as it is the number that comes to:
+ * what was changed there meanwhile is free.
  *
  * @param document - The document
- * @returns The text
+ * @param reading - What the text says
+ * @returns The document with the palettes, or null when it has some, the text has none, or the two do not go together
  */
-export function printDocument(document: IDocument): string {
-  return printSheet({ ...document, palettes: [] });
+export function adoptPalettes(document: IDocument, reading: ISheetReading): TNullable<IDocument> {
+  const isFor = reading.textdraws.length === document.textdraws.length && reading.textdraws.every(({ id }, index) => id === document.textdraws[index]?.id);
+
+  if (document.palettes.length > 0 || reading.palettes.length === 0 || !isFor) {
+    return null;
+  }
+
+  const paired = pairPalettes(reading.palettes, []);
+  const palettes = paired.filter(isDefined);
+  const link = createLink(reading.palettes, paired);
+
+  const textdraws = document.textdraws.map((textdraw, index) => {
+    const { named } = link.toDocument(reading.textdraws[index] ?? textdraw);
+
+    return [...COLOR_FIELDS.values()].reduce((next, field) => {
+      const followed = named?.[field];
+
+      return followed !== undefined && getNamedColor(palettes, followed) === textdraw[field] ? withNamedColor(next, field, followed) : next;
+    }, textdraw);
+  });
+
+  return { ...document, palettes, textdraws };
 }
 
 /**
  * @description
- * Check if a text says a document: it names it so, or not at all, and has a rule for each of its TextDraws, in their order and in their groups,
+ * Check if a text says a document: it names it so, or not at all, has its palettes, and has a rule for each of its TextDraws, in their order and in their groups,
  * that says every value of it, or writes one that cannot be read, and none that it is a part of a prefab where it is a part of nothing
  *
  * @param reading - What the text says
@@ -171,13 +223,16 @@ export function printDocument(document: IDocument): string {
  * @returns True if the text is one of the document, false otherwise
  */
 export function isSaid(reading: ISheetReading, document: IDocument): boolean {
+  const link = createLink(reading.palettes, matchPalettes(reading.palettes, document.palettes));
+
   return (reading.name === null || reading.name === document.name)
     && reading.textdraws.length === document.textdraws.length
+    && isSaidPalettes(reading.palettes, document.palettes)
     && isSameGroups(toGroups(reading), document.groups)
     && !reading.rules.some(rule => rule.isLoose === true)
     && reading.textdraws.every((said, index) => {
       const textdraw = document.textdraws[index];
 
-      return textdraw !== undefined && (said === textdraw || holdUnsaid(said, textdraw, reading.rules[index]?.unsaid ?? []) === textdraw);
+      return textdraw !== undefined && (said === textdraw || writtenFrom.get(said) === textdraw || holdUnsaid(link.toDocument(said), textdraw, reading.rules[index]?.unsaid ?? []) === textdraw);
     });
 }

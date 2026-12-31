@@ -54,6 +54,14 @@ export function settleTyping(): void {
 
 /**
  * @description
+ * End the typing in the text, as the project is about to be left: take what the document does not say yet, and tell the browser what was typed in its palettes
+ */
+export function endTyping(): void {
+  ENGINE_PART.get()?.leaveSheet();
+}
+
+/**
+ * @description
  * Read the text to keep with the project: the one the document is written as, with what was done on the canvas in it.
  * What is half typed is left to be typed on, and is no part of it.
  *

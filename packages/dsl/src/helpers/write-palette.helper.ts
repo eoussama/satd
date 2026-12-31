@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument, IPalette, IPaletteColor } from "@satd/model";
 
-import type { ISheetChange, ISheetDefinition, ISheetOutline, ISheetPalette, ISheetRange, ISheetSlot, ISheetToken, ISheetValue } from "../types/index.ts";
+import type { ISheetChange, ISheetColor, ISheetDefinition, ISheetOutline, ISheetPalette, ISheetRange, ISheetSlot, ISheetToken, ISheetValue } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { isColorName } from "@satd/model";
@@ -14,7 +14,8 @@ import { findColorName, formatSheetColor } from "./color.helper.ts";
 import { findLineEnd, findLineStart, getIndent, getIndentUnit, getLineEnding, isBlank, isFreeRest, skipLineEnding } from "./line.helper.ts";
 import { formatSheetName } from "./name.helper.ts";
 import { findSheetValue } from "./outline.helper.ts";
-import { createSheetNamer, listPaletteWords } from "./palette.helper.ts";
+import { createSheetNamer, listPaletteWords, listSheetColors } from "./palette.helper.ts";
+import { printSheetPalette } from "./print.helper.ts";
 import { parseSheet } from "./sheet.helper.ts";
 import { tokenizeSheet } from "./token.helper.ts";
 
@@ -36,19 +37,7 @@ import { tokenizeSheet } from "./token.helper.ts";
  * @description
  * A color a text defines in one of its palettes, and is to define in it or not
  */
-interface IWrittenColor {
-
-  /**
-   * @description
-   * Every definition of it
-   */
-  readonly definitions: ReadonlyArray<ISheetDefinition>;
-
-  /**
-   * @description
-   * The one that counts
-   */
-  readonly main: ISheetDefinition;
+interface IWrittenColor extends Pick<ISheetColor, "definitions" | "main"> {
 
   /**
    * @description
@@ -118,16 +107,6 @@ function toKey(palette: string, color: string): string {
   return JSON.stringify([palette, color]);
 }
 
-/**
- * @description
- * Take the name of a definition without its dollar sign, as no other color of its palette is called, in capitals or not
- *
- * @param definition - The definition
- * @returns The name in lower case
- */
-function toPlainName(definition: ISheetDefinition): string {
-  return definition.name.slice(1).toLowerCase();
-}
 
 /**
  * @description
@@ -306,20 +285,11 @@ function writeDefinition(writing: IWriting, palette: string, color: IPaletteColo
  * @returns The colors, by their names in lower case
  */
 function listWritten(block: ISheetPalette, known: IPalette): ReadonlyMap<string, IWrittenColor> {
-  const written = new Map<string, IWrittenColor>();
+  return new Map(listSheetColors(block).map(({ definitions, main, name }) => {
+    const key = name.toLowerCase();
 
-  for (const definition of block.definitions.filter(({ name }) => isColorName(name.slice(1)))) {
-    const name = toPlainName(definition);
-    const definitions = [...written.get(name)?.definitions ?? [], definition];
-
-    written.set(name, {
-      definitions,
-      main: definitions.findLast(({ holds }) => holds !== null) ?? definition,
-      before: known.colors.find(color => color.name.toLowerCase() === name) ?? null,
-    });
-  }
-
-  return written;
+    return [key, { definitions, main, before: known.colors.find(color => color.name.toLowerCase() === key) ?? null }];
+  }));
 }
 
 /**
@@ -484,12 +454,15 @@ function findMoved(source: string, outline: ISheetOutline, added: ReadonlyArray<
  * Work out what to replace where the name of a color is written, for it to go on meaning that color, or to be the value that had where it is gone
  *
  * @param writing - The text
- * @param now - The palettes the text has, in its order, with every name it defines in them
+ * @param writing.moved - The named values that move into a palette
+ * @param writing.outline - What stands where in it
+ * @param writing.source - The text itself
+ * @param now - The palettes by whose names it is written, in its order, with every name it defines in them
  * @param next - Those it has then
+ * @param isAligned - Whether the first are those of the outline, one by one, which they are unless given
  * @returns What to replace
  */
-function rewriteUses(writing: IWriting, now: ReadonlyArray<IPalette>, next: ReadonlyArray<IPalette>): Array<ISheetChange> {
-  const { moved, outline, source } = writing;
+function rewriteUses({ moved, outline, source }: Pick<IWriting, "moved" | "outline" | "source">, now: ReadonlyArray<IPalette>, next: ReadonlyArray<IPalette>, isAligned: boolean = true): Array<ISheetChange> {
   const [before, after] = [listMeanings(now), listMeanings(next)];
   const own = new Set(outline.definitions.map(({ name }) => name));
   const into = new Map([...moved].map(([key, { name }]) => [name, key]));
@@ -497,7 +470,7 @@ function rewriteUses(writing: IWriting, now: ReadonlyArray<IPalette>, next: Read
   const namer = createSheetNamer(next, taken);
   const values = new Map(now.flatMap(({ colors, id }) => colors.map(({ color, id: own }) => [toKey(id, own), color] as const)));
   const names = new Map(next.flatMap(({ colors, id }) => colors.map(color => [toKey(id, color.id), namer({ palette: id, color: color.id })] as const)));
-  const ids = new Map(outline.palettes.flatMap(({ id }, index) => id === null ? [] : [[id, now[index]] as const]));
+  const ids = new Map(isAligned ? outline.palettes.flatMap(({ id }, index) => id === null ? [] : [[id, now[index]] as const]) : []);
 
   /**
    * @description
@@ -589,6 +562,38 @@ function insertPalette(source: string, before: TNullable<number>, block: string)
 
 /**
  * @description
+ * Work out what to replace in a text whose palettes were given other names by hand, for what is written with the ones they had to go on meaning the same colors.
+ * A color that is gone is left to be missing where it is used: it may be on its way to another place.
+ *
+ * @param source - The text, with the names they have now
+ * @param outline - The outline of the text
+ * @param before - The palettes as they were called, in the order the text had them in
+ * @param after - The palettes as they are called, in the order of the text, under the same ids
+ * @returns What to replace, in the order of the text
+ */
+export function renameSheetColors(source: string, outline: ISheetOutline, before: ReadonlyArray<IPalette>, after: ReadonlyArray<IPalette>): Array<ISheetChange> {
+  const there = new Set(after.flatMap(({ colors, id }) => colors.map(color => toKey(id, color.id))));
+  const kept = before.map(palette => ({ ...palette, colors: palette.colors.filter(color => there.has(toKey(palette.id, color.id))) }));
+
+  return sortChanges(source, rewriteUses({ source, outline, moved: new Map() }, kept, after, false));
+}
+
+/**
+ * @description
+ * Work out where to write a palette that a text is to have besides its own: behind the last of those, or under the name of the document, or above everything else
+ *
+ * @param source - The text
+ * @param palette - The palette
+ * @returns What to put into the text
+ */
+export function insertSheetPalette(source: string, palette: Pick<IPalette, "colors" | "name">): ISheetChange {
+  const { palettes } = parseSheet(source).outline;
+
+  return insertPalette(source, palettes.length === 0 ? null : palettes.length - 1, printSheetPalette(palette).join(getLineEnding(source)));
+}
+
+/**
+ * @description
  * Work out what to replace in a sheet for it to have the palettes of a document, and to go on saying what it said by the names of their colors.
  * What is written with a name that would mean something else then is written otherwise: with the name the color has now, with the word of its palette in front,
  * or, where the color is gone, as the value it had. The rules are not brought to the TextDraws beyond that.
@@ -619,7 +624,7 @@ export function writeSheetPalettes(source: string, outline: ISheetOutline, known
   const changes = blocks.flatMap(({ block, next, palette }) => next === null ? [] : rewritePalette(writing, block, palette, next));
 
   if (isSame) {
-    return applyOrder(source, changes);
+    return sortChanges(source, changes);
   }
 
   /**
@@ -655,7 +660,7 @@ export function writeSheetPalettes(source: string, outline: ISheetOutline, known
   changes.push(...rewriteUses(writing, now, next).filter(({ end, start }) => !changes.some(change => change.start < end && change.end > start)));
 
   const goners = removeAll(source, comments, blocks.filter(({ next: wantedOne }) => wantedOne === null).map(({ block }) => block), [...writing.moved.values()]);
-  let all = applyOrder(source, [...changes.filter(({ end, start }) => !goners.some(gone => gone.start <= start && gone.end >= end && gone.end > gone.start)), ...goners]);
+  let all = sortChanges(source, [...changes.filter(({ end, start }) => !goners.some(gone => gone.start <= start && gone.end >= end && gone.end > gone.start)), ...goners]);
 
   const there = new Set(staying.map(({ id }) => id));
 
@@ -679,6 +684,6 @@ export function writeSheetPalettes(source: string, outline: ISheetOutline, known
  * @param changes - The changes, none over another
  * @returns The changes, of which no two touch
  */
-function applyOrder(source: string, changes: ReadonlyArray<ISheetChange>): Array<ISheetChange> {
+function sortChanges(source: string, changes: ReadonlyArray<ISheetChange>): Array<ISheetChange> {
   return composeSheetChanges(source, changes, []);
 }

@@ -1,17 +1,31 @@
 import type { ITextDraw } from "@satd/model";
 
+import { EColorField, isSameNamed } from "@satd/model";
+
 
 
 /**
  * @description
- * Check if two TextDraws have the same value in every field, their ids, their names and what they are of a prefab included
+ * Check if two TextDraws have the same value in every field, their ids, their names, what their colors follow and what they are of a prefab included
  *
  * @param first - A TextDraw
  * @param second - Another TextDraw
  * @returns True if nothing tells one from the other, false otherwise
  */
 export function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
-  return first === second || (first.id === second.id && first.name === second.name && first.group === second.group && isSamePart(first, second) && isAlike(first, second));
+  return first === second || (first.id === second.id && first.name === second.name && first.group === second.group && isSamePart(first, second) && isAlike(first, second) && isFollowingAlike(first, second));
+}
+
+/**
+ * @description
+ * Check if the colors of two TextDraws follow the same ones, whatever numbers they have
+ *
+ * @param first - A TextDraw
+ * @param second - Another TextDraw
+ * @returns True if each follows what the other does, or both are free, false otherwise
+ */
+export function isFollowingAlike(first: ITextDraw, second: ITextDraw): boolean {
+  return first.named === second.named || Object.values(EColorField).every(field => isSameNamed(first.named?.[field], second.named?.[field]));
 }
 
 /**

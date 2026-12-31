@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { applySheetChanges } from "../../src/helpers/change.helper.ts";
 import { editSheet } from "../../src/helpers/edit.helper.ts";
 import { parseSheet } from "../../src/helpers/sheet.helper.ts";
-import { isSameSheetNames, orderSheetPalettes, writeSheetPalettes } from "../../src/helpers/write-palette.helper.ts";
+import { insertSheetPalette, isSameSheetNames, orderSheetPalettes, renameSheetColors, writeSheetPalettes } from "../../src/helpers/write-palette.helper.ts";
 
 
 
@@ -335,5 +335,56 @@ describe("the edits beside a change of the palettes", () => {
     expect(refuse({ id: "p", name: "a", colors: [{ id: "1", name: "x", color: -1 }] })).toBe("invalid-value");
     expect(refuse(...Array.from({ length: 65 }, (_, index) => toPalette(`p${index}`, "a")))).toBe("invalid-value");
     expect(refuse(toPalette("p", "a", "x"))).toBeUndefined();
+  });
+});
+
+describe("renameSheetColors", () => {
+  /**
+   * @description
+   * Rename in a text what is written with the names of its palettes, after some of those were given others by hand
+   *
+   * @param source - The text, with the names it has now
+   * @param before - The palettes as the text had them, under the ids their names give
+   * @param after - The same under the names they have now
+   * @returns The text after that
+   */
+  const rename = (source: string, before: ReadonlyArray<IPalette>, after: ReadonlyArray<IPalette>): string => applySheetChanges(source, renameSheetColors(source, parseSheet(source).outline, before, after));
+
+  it("should have what was written with a name go on under the one it was given, with the alpha and the comments behind it", () => {
+    const before = [toPalette("p", "Shop", "gold", "ink")];
+    const after = [{ ...before[0]!, colors: before[0]!.colors.map(color => color.name === "gold" ? { ...color, name: "amber" } : color) }];
+
+    expect(rename("@palette Shop { $amber: #000000FF; $ink: #000000FF; }\na { color: $gold  5 ; /* its own */ box-color: $Shop.gold; background-color: $ink; }\n$own: $gold; // too\n", before, after)).toBe("@palette Shop { $amber: #000000FF; $ink: #000000FF; }\na { color: $amber  5 ; /* its own */ box-color: $amber; background-color: $ink; }\n$own: $amber; // too\n");
+  });
+
+  it("should put the word of a palette in front of a name that another has by now", () => {
+    const before = [toPalette("p", "Shop", "gold"), toPalette("q", "Bank", "red")];
+    const after = [before[0]!, { ...before[1]!, colors: [{ ...before[1]!.colors[0]!, name: "gold" }] }];
+
+    expect(rename("@palette Shop { $gold: #000000FF; }\n@palette Bank { $gold: #000000FF; }\na { color: $gold; }\nb { color: $red; }\n", before, after)).toBe("@palette Shop { $gold: #000000FF; }\n@palette Bank { $gold: #000000FF; }\na { color: $Shop.gold; }\nb { color: $Bank.gold; }\n");
+  });
+
+  it("should leave the name of a color that is gone where it is, and a text nothing changes for as it is", () => {
+    const before = [toPalette("p", "Shop", "gold", "ink")];
+    const source = "@palette Shop { $ink: #000000FF; }\na { color: $gold; box-color: $ink; }\n";
+
+    expect(rename(source, before, [{ ...before[0]!, colors: before[0]!.colors.slice(1) }])).toBe(source);
+    expect(rename(source, before, before)).toBe(source);
+  });
+});
+
+describe("insertSheetPalette", () => {
+  const insert = (source: string): string => applySheetChanges(source, [insertSheetPalette(source, toPalette("p", "Shop", "gold"))]);
+  const block = "@palette Shop {\n  $gold: #112233FF;\n}\n";
+
+  it("should put it behind the last palette, under the name of the document, or above everything else", () => {
+    expect(insert("")).toBe(block);
+    expect(insert("a { }\n")).toBe(`${block}\na { }\n`);
+    expect(insert("@name \"Bank\";\n\na { }\n")).toBe(`@name "Bank";\n\n${block}\na { }\n`);
+    expect(insert("@palette x { $a: red; }\n\na { }\n")).toBe(`@palette x { $a: red; }\n\n${block}\na { }\n`);
+  });
+
+  it("should end its lines as the text does", () => {
+    expect(insert("@name \"Bank\";\r\n\r\na { }\r\n")).toBe(`@name "Bank";\n\n${block}\na { }\n`.replaceAll("\n", "\r\n"));
   });
 });
