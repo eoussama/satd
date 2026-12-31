@@ -1,20 +1,36 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import type { IScene } from "../../src/core/types/scene.type.ts";
 import type { IEditorSettings, IHudSettings } from "../../src/core/types/settings.type.ts";
+
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 
 import { expect, test } from "@playwright/test";
 import { createDocument, createTextDraw } from "@satd/model";
 
 import { SCENES } from "../../src/core/consts/scene.const.ts";
+import { buildGameFiles } from "../../src/test/game.ts";
 import { openPawn } from "./helpers/code.helper.ts";
 import { addTextDraw, setTextDraws } from "./helpers/document.helper.ts";
+import { dropFolder, giveDirectoryPicker, removeFolder, viewStatus, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { paste } from "./helpers/keyboard.helper.ts";
 import { menuRow, openMenu } from "./helpers/menu.helper.ts";
-import { onTab, openEditor, readTabs } from "./helpers/project.helper.ts";
+import { onTab, openEditor, readTabs, toast } from "./helpers/project.helper.ts";
 import { NEVER_VISITED, setupDialog, visitFirst } from "./helpers/visit.helper.ts";
 
 
+
+/**
+ * @description
+ * Have the browser be one without a directory picker, as Firefox and Safari are
+ *
+ * @param page - The page the editor is to open on
+ * @returns A promise that settles once every page opened from now on is without it
+ */
+async function withoutDirectoryPicker(page: Page): Promise<void> {
+  await page.addInitScript("Object.defineProperty(window, 'showDirectoryPicker', { value: undefined, configurable: true })");
+}
 
 /**
  * @description
@@ -72,13 +88,13 @@ test.describe("the setup", () => {
 
       expect(await page.evaluate("window.__first__")).toBe("Set up SATD");
       await expect(dialog).toHaveAccessibleDescription("It is filled in already, and you can change all of it later.");
-      await expect(dialog.getByRole("button", { name: "Done" })).toBeFocused();
+      await expect(dialog.getByRole("button", { name: "Next" })).toBeFocused();
       await expect(dialog.getByRole("button", { pressed: true })).toHaveText(["open.mp", "Auto", ...SCENES.length > 0 ? [""] : []]);
       await expect(dialog.getByRole("switch", { checked: true })).toHaveCount(0);
 
       // The notice of the stage says the same as it is about to, and waits.
       await expect(page.getByRole("note", { name: "Outline view" })).toHaveCount(0);
-      await page.keyboard.press("Enter");
+      await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
       await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
       await expect(page.getByRole("note", { name: "Outline view" })).toBeVisible();
@@ -95,7 +111,7 @@ test.describe("the setup", () => {
       await dialog.getByRole("button", { name: "SA-MP" }).click();
       await page.reload();
       await expect(dialog.getByRole("button", { name: "SA-MP" })).toHaveAttribute("aria-pressed", "true");
-      await expect(dialog.getByRole("button", { name: "Done" })).toBeFocused();
+      await expect(dialog.getByRole("button", { name: "Next" })).toBeFocused();
 
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
@@ -178,7 +194,7 @@ test.describe("the setup", () => {
       await openMenu(page);
       await page.keyboard.press("Escape");
       await expect(dialog).toBeVisible();
-      await expect(dialog.getByRole("button", { name: "Done" })).toBeFocused();
+      await expect(dialog.getByRole("button", { name: "Next" })).toBeFocused();
       expect(await isAsking(page)).toBe(true);
 
       await openMenu(page);
@@ -256,6 +272,173 @@ test.describe("the setup", () => {
       await arrival;
       await expect.poll(async () => isAsking(next)).toBe(false);
       await expect(next.getByRole("dialog")).toHaveCount(0);
+    });
+  });
+
+  test.describe("the game's files", () => {
+    test.use({ storageState: NEVER_VISITED });
+
+    let folder: string;
+
+    test.beforeAll(async () => {
+      folder = await writeGameFolder();
+    });
+
+    test.afterAll(async () => removeFolder(folder));
+
+    /**
+     * @description
+     * Read what the toasts say
+     *
+     * @param page - The page the editor is on
+     * @returns The toasts
+     */
+    const toasts = (page: Page): Locator => page.locator("[data-slot=toast]");
+
+    test("are asked for on the second page, are read there, and are what the editor draws with from then on", async ({ page }) => {
+      await withoutDirectoryPicker(page);
+
+      const dialog = await visitFirst(page);
+      const height = (await dialog.boundingBox())!.height;
+
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("dialog", { name: "Your game's files" })).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeFocused();
+      await expect(dialog.getByText("The browser may ask to confirm an upload.", { exact: false })).toBeVisible();
+      await expect(page.locator("[data-slot=announcer]")).toContainText("Your game's files, step 2 of 2");
+      // What is told lies outside the dialog, and is heard all the same.
+      expect(await page.locator("[data-slot=announcer]").evaluate(element => element.closest("[inert], [aria-hidden=true]") === null)).toBe(true);
+      expect((await dialog.boundingBox())!.height).toBe(height);
+
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
+
+      await chooser.setFiles(folder);
+      await expect(dialog.getByText("SATD draws with your game now")).toBeVisible();
+      await expect(dialog.locator("[data-slot=game-summary]")).toHaveText(/^Read from GTA San Andreas just now\. 5 files, .+, kept in this browser\.$/);
+      await expect(dialog.getByRole("button", { name: "Done" })).toBeFocused();
+      await expect(viewStatus(page)).toHaveText(/^Game/);
+      await expect(toasts(page)).toHaveCount(0);
+
+      await page.keyboard.press("Enter");
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+    });
+
+    test("are picked with the picker of the browser where it has one, which says what that refuses", async ({ page }) => {
+      const dialog = await visitFirst(page);
+
+      await giveDirectoryPicker(page, buildGameFiles());
+      await dialog.getByRole("button", { name: "Next" }).click();
+      await expect(dialog.getByText("Chrome and Edge do not let you pick a folder under Program Files. Drop it here instead.")).toBeVisible();
+      await dialog.getByRole("button", { name: "Pick folder" }).click();
+      await expect(dialog.getByText("SATD draws with your game now")).toBeVisible();
+      await dialog.getByRole("button", { name: "Done" }).click();
+      await expect(dialog).toHaveCount(0);
+    });
+
+    test("can be left for later, and are not asked for by the notice of the stage again", async ({ page }) => {
+      const dialog = await visitFirst(page);
+
+      await dialog.getByRole("button", { name: "Next" }).click();
+      await dialog.getByRole("button", { name: "Back" }).click();
+      await expect(dialog.getByRole("group", { name: "Server" })).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Next" })).toBeFocused();
+      await dialog.getByRole("button", { name: "Next" }).click();
+      await dialog.getByRole("button", { name: "Later" }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByRole("note", { name: "Outline view" })).toHaveCount(0);
+      await expect(viewStatus(page)).toHaveText("Outline · no game files");
+
+      await page.reload();
+      await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+      await expect(page.getByRole("note", { name: "Outline view" })).toHaveCount(0);
+    });
+
+    test("are not passed over by a double click on what leads to them", async ({ page }) => {
+      const dialog = await visitFirst(page);
+
+      await dialog.getByRole("button", { name: "Next" }).dblclick();
+      await page.mouse.move(5, 5);
+      await expect(page.getByRole("dialog", { name: "Your game's files" })).toBeVisible();
+      await dialog.getByRole("button", { name: "Later" }).click();
+      await expect(dialog).toHaveCount(0);
+    });
+
+    test("say what was wrong with a folder of other things, with one inside the right one and with an empty one, and take the right one in its place", async ({ page }) => {
+      const files = buildGameFiles();
+      const other = await writeFolder(new Map([["photo.txt", Uint8Array.from([1])]]), "Holiday");
+      const deep = await writeFolder(new Map([...files].flatMap(([path, bytes]) => path.startsWith("models/") ? [[path.slice("models/".length), bytes] as const] : [])), "models");
+
+      await withoutDirectoryPicker(page);
+
+      const dialog = await visitFirst(page);
+      const input = dialog.getByLabel("Game folder", { exact: true });
+
+      await dialog.getByRole("button", { name: "Next" }).click();
+      await input.setInputFiles(other);
+      await expect(dialog.getByRole("alert")).toHaveText(/^Nothing the editor reads was found there\. Give it the folder that holds gta_sa\.exe/);
+      await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeFocused();
+
+      // An empty folder comes by a drop alone: the browser hands an input nothing of it.
+      const empty = await writeFolder(new Map([[".nothing/x", new Uint8Array(0)]]), "Empty");
+
+      await rm(join(empty, ".nothing"), { recursive: true });
+      await input.setInputFiles(deep);
+      await expect(dialog.getByRole("alert")).toHaveText(/^The fonts were not all/);
+      await dropFolder(page, empty);
+      await expect(dialog.getByRole("alert")).toHaveText(/^Nothing the editor reads was found there\./);
+      await expect(dialog.getByRole("button", { name: "Choose another folder" })).toBeFocused();
+
+      await input.setInputFiles(deep);
+      await expect(dialog.getByRole("alert")).toHaveText("The fonts were not all in that folder. Give it the one that holds gta_sa.exe.");
+      await expect(dialog.getByRole("button", { name: "Choose another folder" })).toBeFocused();
+      await expect(dialog.getByRole("button", { name: "Later" })).toBeVisible();
+
+      await input.setInputFiles(folder);
+      await expect(dialog.getByText("SATD draws with your game now")).toBeVisible();
+      await expect(dialog.getByRole("alert")).toHaveCount(0);
+      // Nothing is left of the one that was not right.
+      await expect(dialog.locator("[data-slot=game-summary]")).toHaveText(/^Read from GTA San Andreas just now\. 5 files/);
+      await expect(toasts(page)).toHaveCount(0);
+      await Promise.all([other, deep, empty].map(removeFolder));
+    });
+
+    test("are read wherever the folder is dropped, on either page, and the second shows it", async ({ page }) => {
+      const dialog = await visitFirst(page);
+
+      await dropFolder(page, folder, { x: 20, y: 20 });
+      await expect(page.getByRole("dialog", { name: "Your game's files" })).toBeVisible();
+      await expect(dialog.getByText("SATD draws with your game now")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Done" })).toBeFocused();
+      await expect(toasts(page)).toHaveCount(0);
+
+      await dialog.getByRole("button", { name: "Back" }).click();
+      await expect(dialog.getByRole("group", { name: "Theme" })).toBeVisible();
+    });
+
+    test("go on being read once they are left for later, and a toast says how that ended", async ({ page }) => {
+      await withoutDirectoryPicker(page);
+
+      const dialog = await visitFirst(page);
+
+      await dialog.getByRole("button", { name: "Next" }).click();
+      // A reading that takes its time, as that of a whole game does.
+      await page.evaluate("window.__SATD__.game.getState().begin(); window.__SATD__.game.getState().advance({ done: 14, total: 38, path: 'models/txd/ld_card.txd' })");
+      await expect(dialog.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "Reading models/txd/ld_card.txd");
+      await expect(dialog.getByText("14 of 38")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "Later" })).toBeFocused();
+
+      await page.evaluate("window.__SATD__.game.setState({ reading: null })");
+
+      const input = dialog.getByLabel("Game folder", { exact: true });
+
+      await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeFocused();
+      // The setup is left in the very moment the reading begins.
+      await page.evaluate("window.__SATD__.game.subscribe(({ reading }, before) => reading !== null && before.reading === null && setTimeout(() => window.__SATD__.dialog.getState().closeDialog()))");
+      await input.setInputFiles(folder);
+      await expect(toast(page, "Your game's files were read. The editor draws with them now.")).toBeVisible();
+      await expect(dialog).toHaveCount(0);
+      await expect(viewStatus(page)).toHaveText(/^Game/);
     });
   });
 

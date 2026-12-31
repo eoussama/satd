@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TAnswer } from "../../enums/answer.enum.ts";
 import type { TDialog } from "../../enums/dialog.enum.ts";
 import type { TSettingsSection } from "../../enums/settings-section.enum.ts";
+import type { TSetupPage } from "../../enums/setup-page.enum.ts";
 import type { TQuestion } from "../question.type.ts";
 
 
@@ -49,6 +50,12 @@ export interface IDialogState {
    * Which of the dialogs that export and import is open, or null while none is
    */
   dialog: TNullable<TDialog>;
+
+  /**
+   * @description
+   * The page the setup shows, which begins with the first each time it is opened
+   */
+  setupPage: TSetupPage;
 
   /**
    * @description
@@ -129,6 +136,14 @@ export interface IDialogState {
    * Close the dialog that exports or imports
    */
   closeDialog: () => void;
+
+  /**
+   * @description
+   * Turn to a page of the setup
+   *
+   * @param page - The page to show
+   */
+  turnSetup: (page: TSetupPage) => void;
 
   /**
    * @description
