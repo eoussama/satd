@@ -541,7 +541,7 @@ export async function givePicture(id: string, background: TNullable<IBackground>
  * @returns A promise that settles with the picture that was taken out, or with null when the project had none
  */
 export async function takePicture(id: string): Promise<TNullable<IPictureRecord>> {
-  const [, record] = await readPicture(id);
+  const record = await readOwnPicture(id);
 
   if (record !== null) {
     await deletePicture(id);
