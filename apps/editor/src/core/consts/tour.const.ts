@@ -11,7 +11,7 @@ export const TOUR_KEYS = "{keys}";
 /**
  * @description
  * The steps of the tour, in their order: what makes something, what changes it, what goes with it, what comes of it, and what finds everything.
- * Each points at the parts of the editor that have its target in `data-tour`, which TourCard.test.tsx holds the editor to.
+ * Each points at the parts of the editor that have its target in `data-tour`, which Tour.test.tsx holds the editor to.
  */
 export const TOUR_STEPS: readonly [ITourStep, ...ReadonlyArray<ITourStep>] = [
   {
