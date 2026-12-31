@@ -2,14 +2,22 @@ import type { TNullable } from "@eoussama/core";
 import type { IGroup } from "@satd/model";
 
 import type { TAccentStyle } from "../enums/index.ts";
-import type { IPawnExportOptions, IPawnHeading } from "../types/index.ts";
+import type { IPawnExportOptions, IPawnHeading, IPawnPart } from "../types/index.ts";
+import type { TWrittenAs } from "./piece.helper.ts";
 
-import { listGroupsAround } from "@satd/model";
+import { listGroupsAround, readHolders } from "@satd/model";
 import { MAX_COMMENT_LENGTH } from "../consts/index.ts";
 import { EAccentStyle } from "../enums/index.ts";
 import { toCp1252Byte } from "./encoding.helper.ts";
+import { describePiece } from "./piece.helper.ts";
 
 
+
+/**
+ * @description
+ * What of the options of an export says how what stands over a group is written
+ */
+type THeadingOptions = Pick<IPawnExportOptions, "accents" | "comments" | "groups"> & TWrittenAs;
 
 /**
  * @description
@@ -37,19 +45,40 @@ export function writeComment(text: string, accents: TAccentStyle): TNullable<str
 
 /**
  * @description
+ * Write what stands over the TextDraws of a group: its name, and of what is ready-made what a script has to know of it
+ *
+ * @param group - The group
+ * @param parts - What of the group is written, as the code has it
+ * @param options - How comments, numbers and colors are written
+ * @returns The lines, none for a group without a name that says nothing more
+ */
+function writeHeading(group: IGroup, parts: ReadonlyArray<IPawnPart>, options: THeadingOptions): ReadonlyArray<string> {
+  const { accents } = options;
+  const line = writeComment(group.name, accents);
+  const [lead, lines] = (group.piece === undefined ? null : describePiece(group.piece, parts, options)) ?? [null, []];
+  const first = lead === null ? line : line === null ? `// ${lead}` : `${line}, ${lead}`;
+
+  return [...first === null ? [] : [first], ...lines.map(said => `// ${said}`)];
+}
+
+/**
+ * @description
  * Make what tells which comments stand over a TextDraw: the names of the groups it is in. What a group has is the very same
  * for each TextDraw in it, by which the first of them is told from the others.
  *
- * @param options - How the TextDraws are written, with their groups
- * @returns What gives the comments for the group a TextDraw is in, that of the outermost group first. A group nobody named has none.
+ * @param options - Whether there are comments, the groups, and how accented letters, numbers and colors are written
+ * @param parts - The TextDraws that are written, as the code has them
+ * @returns What gives the comments over a TextDraw by its group, from the group farthest out to the one it is right in
  */
-export function createHeadings(options: Pick<IPawnExportOptions, "accents" | "comments" | "groups">): (group: TNullable<string>) => ReadonlyArray<IPawnHeading> {
-  const { accents, comments, groups } = options;
+export function createHeadings(options: THeadingOptions, parts: ReadonlyArray<IPawnPart> = []): (group: TNullable<string>) => ReadonlyArray<IPawnHeading> {
+  const { comments, groups } = options;
   const known = new Map<string, ReadonlyArray<IPawnHeading>>();
-  const headings = new Map((comments ? groups : []).flatMap(({ id, name }: IGroup) => {
-    const line = writeComment(name, accents);
+  const holders = groups.some(({ piece }) => piece !== undefined) ? readHolders(groups) : new Map<string, string>();
 
-    return line === null ? [] : [[id, { line }] as const];
+  const headings = new Map((comments ? groups : []).flatMap((group) => {
+    const lines = writeHeading(group, group.piece === undefined ? [] : parts.filter(({ textdraw }) => textdraw.part !== undefined && holders.get(textdraw.group ?? "") === group.id), options);
+
+    return lines.length === 0 ? [] : [[group.id, { lines }] as const];
   }));
 
   return (group) => {

@@ -11,6 +11,7 @@ export * from "./home.helper.ts";
 export * from "./import.helper.ts";
 export * from "./issue.helper.ts";
 export * from "./name.helper.ts";
+export * from "./piece.helper.ts";
 export * from "./placement.helper.ts";
 export * from "./string.helper.ts";
 export * from "./syntax.helper.ts";
