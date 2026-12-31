@@ -30,6 +30,7 @@ function ColorProperty(props: IColorPropertyProps): JSX.Element {
       asks={asks}
       value={getSharedField(textdraws, field)}
       following={toFieldFollowing(textdraws, field)}
+      isStep
       toGoal={back => toFieldGoal(field, back)}
       onSet={color => changeField(field, toSetEdit(field, color))}
       onDragStart={() => useDocumentStore.getState().beginGesture(action)}

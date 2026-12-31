@@ -388,6 +388,43 @@ test.describe("the color of a palette", () => {
     await expect.poll(async () => readColors(page)).toEqual(Array.from({ length: 3 }).fill(GOLD));
   });
 
+  test("goes back with an undo from where it was dragged, which leaves the picker open, and so does what was made there", async ({ page }) => {
+    await layer(page, "title").click();
+    await swatch(page).click();
+    await picker(page).getByRole("button", { name: /^gold/ }).click();
+    await picker(page).getByRole("button", { name: "Change gold wherever it is used" }).click();
+
+    const hue = (await page.getByRole("slider", { name: "Hue" }).boundingBox())!;
+
+    await page.mouse.move(hue.x + hue.width / 3, hue.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(hue.x + hue.width / 2, hue.y + 8, { steps: 4 });
+    await page.mouse.up();
+    expect((await readTextDraw(page, "title")).color).not.toBe(0xF2C14EFF);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(picker(page).getByRole("textbox", { name: "Value" })).toHaveValue("0xF2C14EFF");
+    expect((await readTextDraw(page, "title")).color).toBe(0xF2C14EFF);
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect(picker(page).getByRole("textbox", { name: "Value" })).not.toHaveValue("0xF2C14EFF");
+
+    // What is typed in a field is undone in there, as in any other field.
+    await picker(page).getByRole("textbox", { name: "Value" }).click();
+    await page.keyboard.type("5");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(picker(page).getByRole("textbox", { name: "Value" })).not.toHaveValue("5");
+    expect((await readTextDraw(page, "title")).color).not.toBe(0xF2C14EFF);
+
+    await picker(page).getByRole("button", { name: "Back" }).click();
+    await picker(page).getByRole("button", { name: /^Red of/ }).click();
+    await picker(page).getByRole("button", { name: "Add this color to Los Santos" }).click();
+    await expect(picker(page).getByRole("textbox", { name: "Name of the color" })).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(picker(page).getByText("Not from a palette")).toBeVisible();
+    expect(await readPalettes(page)).toEqual([expect.stringMatching(/^Los Santos: gold \w+, ink 10141fff$/)]);
+    await page.keyboard.press("Escape");
+    await expect(swatch(page)).toBeFocused();
+  });
+
   test("is taken out of its palette at once, and leaves its color where it was used", async ({ page }) => {
     await followGold(page);
     await layer(page, "title").click();
