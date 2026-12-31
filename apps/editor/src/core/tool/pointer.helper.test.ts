@@ -1122,6 +1122,68 @@ describe("the pointer on the canvas", () => {
     });
   });
 
+  describe("Alt held with something selected", () => {
+    const measured = (): unknown => useToolStore.getState().distances?.to ?? null;
+    const b = { x: 300, y: 210, width: 100, height: 100 };
+
+    beforeEach(() => {
+      useDocumentStore.getState().select(["a"]);
+    });
+
+    it("should measure to what the pointer is over, whether the key or the pointer comes first, until the key is let go of", () => {
+      stage.pointer("pointermove", 320, 230);
+      expect(measured()).toBeNull();
+
+      key("keydown", "Alt");
+      expect(measured()).toEqual(b);
+      expect(stage.container.style.cursor).toBe("copy");
+
+      key("keyup", "Alt");
+      expect(measured()).toBeNull();
+
+      stage.pointer("pointermove", 600, 50);
+      stage.pointer("pointermove", 320, 230, { altKey: true });
+      expect(measured()).toEqual(b);
+    });
+
+    it("should measure nothing from the press on, have a drag make its copy, and measure again once it is let go of", () => {
+      stage.pointer("pointermove", 150, 150, { altKey: true });
+      expect(measured()).toEqual({ x: 0, y: 0, width: 640, height: 448 });
+
+      stage.pointer("pointerdown", 150, 150, { altKey: true });
+      expect(measured()).toBeNull();
+
+      stage.pointer("pointermove", 150, 300, { altKey: true, buttons: 1 });
+      expect(measured()).toBeNull();
+
+      stage.pointer("pointerup", 150, 300, { altKey: true });
+      expect(textdraws()).toHaveLength(4);
+      expect(measured()).toEqual({ x: 0, y: 0, width: 640, height: 448 });
+    });
+
+    it("should measure nothing where a key is typed in a field, until the pointer moves over the canvas with it", () => {
+      const field = document.body.appendChild(document.createElement("input"));
+
+      stage.pointer("pointermove", 320, 230);
+      field.focus();
+      key("keydown", "Alt");
+      expect(measured()).toBeNull();
+
+      stage.pointer("pointermove", 321, 230, { altKey: true });
+      expect(measured()).toEqual(b);
+      field.remove();
+    });
+
+    it("should measure nothing once another window has the keyboard, nor for a finger", () => {
+      stage.pointer("pointermove", 320, 230, { altKey: true });
+      window.dispatchEvent(new Event("blur"));
+      expect(measured()).toBeNull();
+
+      stage.pointer("pointermove", 321, 230, { altKey: true, pointerType: "touch" });
+      expect(measured()).toBeNull();
+    });
+  });
+
   describe("the tool that zooms", () => {
     beforeEach(() => {
       layGuides([EAxis.X, 320]);

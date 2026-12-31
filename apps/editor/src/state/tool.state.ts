@@ -4,9 +4,10 @@ import type { IPoint } from "@satd/viewport";
 
 import type { IDocumentState } from "../core/types/state/document-state.type.ts";
 import type { IToolState } from "../core/types/state/tool-state.type.ts";
-import type { ICarried, IDragView, IPicked, TPickedKind, TTool } from "../core/types/tool.type.ts";
+import type { ICarried, IDistances, IDragView, IPicked, TPickedKind, TTool } from "../core/types/tool.type.ts";
 
 import { create } from "zustand";
+import { isSameRect } from "../core/view/rect.helper.ts";
 
 
 
@@ -76,6 +77,18 @@ export const useToolStore = create<IToolState>((set, get) => ({
    * Whether a press takes the TextDraw itself, whatever group it is in
    */
   isDeep: false,
+
+  /**
+   * @description
+   * Whether Alt is held over the canvas with nothing pressed
+   */
+  isMeasuring: false,
+
+  /**
+   * @description
+   * What shows how far what is selected is from what is pointed at, or null while nothing is measured
+   */
+  distances: null,
 
   /**
    * @description
@@ -191,6 +204,34 @@ export const useToolStore = create<IToolState>((set, get) => ({
   setDeep(isDeep: boolean): void {
     if (isDeep !== get().isDeep) {
       set({ isDeep });
+    }
+  },
+
+  /**
+   * @description
+   * Take whether Alt is held over the canvas with nothing pressed
+   *
+   * @param isMeasuring - Whether it is
+   */
+  setMeasuring(isMeasuring: boolean): void {
+    if (isMeasuring !== get().isMeasuring) {
+      set({ isMeasuring });
+    }
+  },
+
+  /**
+   * @description
+   * Take what shows how far what is selected is from what is pointed at
+   *
+   * @param distances - What shows it, or null while nothing is measured
+   */
+  measure(distances: TNullable<IDistances>): void {
+    const { distances: before } = get();
+    const isSame = distances === before || (distances !== null && before !== null
+      && distances.isToScreen === before.isToScreen && isSameRect(distances.from, before.from) && isSameRect(distances.to, before.to));
+
+    if (!isSame) {
+      set({ distances });
     }
   },
 
