@@ -183,6 +183,8 @@ describe("the section of the palettes", () => {
     fireEvent.keyDown(document.activeElement!, { key: "F2" });
     fireEvent.change(field(), { target: { value: " " } });
     fireEvent.keyDown(field(), { key: "Enter" });
+    fireEvent.doubleClick(button(/^Police/).querySelector("[data-slot=palette-fold]")!);
+    expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.doubleClick(button(/^Police/));
     fireEvent.change(field(), { target: { value: "Army" } });
     fireEvent.keyDown(field(), { key: "Escape" });
