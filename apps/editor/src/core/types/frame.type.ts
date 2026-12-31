@@ -9,7 +9,7 @@ import type { IBackdropPicture, IBackground } from "./background.type.ts";
 import type { IHudImage } from "./hud.type.ts";
 import type { IScreenLayout } from "./layout.type.ts";
 import type { IGuideState } from "./state/guide-state.type.ts";
-import type { IDragView } from "./tool.type.ts";
+import type { IDistances, IDragView } from "./tool.type.ts";
 import type { IViewOptions } from "./view.type.ts";
 
 
@@ -168,6 +168,12 @@ export interface IFrame extends IContentFrame {
    * Whether what is selected has its handles, which it has not while a tool is taken up that leaves it alone
    */
   readonly hasHandles: boolean;
+
+  /**
+   * @description
+   * What shows how far what is selected is from what is pointed at, or null while nothing is measured
+   */
+  readonly distances: TNullable<IDistances>;
 
   /**
    * @description
