@@ -13,6 +13,7 @@ import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { groupRow, setNest } from "./helpers/group.helper.ts";
 import { pullGuide } from "./helpers/guide.helper.ts";
 import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
+import { followGold } from "./helpers/palette.helper.ts";
 import { editOriginal, makePrefab, prefabNotice, prefabPicker, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 import { goToStep, NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
@@ -356,6 +357,50 @@ test.describe("every screen, for everybody", () => {
     await panel.getByRole("button", { name: "Pick vehicle color 1" }).click();
     await expect(page.getByRole("listbox", { name: "Vehicle color 1" })).toBeVisible();
     await expectAccessible(page, "the palette of vehicle colors");
+  });
+
+  test("holds for the palettes: their section with and without any, its menus, the page of a color with a name that is wrong, and the picker that has them, in both looks and in a contrast theme", async ({ page }) => {
+    test.slow();
+    await setTextDraws(page, KINDS);
+
+    const section = page.getByRole("region", { name: "Palettes" });
+
+    await expectAccessible(page, "the section of the palettes with none");
+    await followGold(page);
+
+    for (const colors of [{ colorScheme: "dark" }, { colorScheme: "light" }, { colorScheme: "dark", forcedColors: "active" }] as const) {
+      const look = Object.values(colors).join(", ");
+
+      await page.emulateMedia({ forcedColors: "none", ...colors });
+      await expectAccessible(page, `the section of the palettes, ${look}`);
+      await section.getByRole("button", { name: /^Los Santos, / }).click();
+      await section.getByRole("button", { name: "More of Los Santos" }).click();
+      await expect(page.getByRole("menuitem", { name: "Rename" })).toBeVisible();
+      await expectAccessible(page, `the menu of a palette, ${look}`);
+      await page.keyboard.press("Escape");
+      await section.getByRole("button", { name: "New palette" }).click();
+      await expect(page.getByRole("menuitem", { name: "Empty palette" })).toBeVisible();
+      await expectAccessible(page, `the ways to make a palette, ${look}`);
+      await page.keyboard.press("Escape");
+      await section.getByRole("button", { name: /^gold/ }).click();
+      await page.getByRole("textbox", { name: "Name of the color" }).fill("ink");
+      await expect(page.getByRole("alert")).toBeVisible();
+      await expectAccessible(page, `the page of a color with a name that is taken, ${look}`);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await section.getByRole("button", { name: /^Los Santos, / }).click();
+
+      await layer(page, "Title").click();
+      await page.getByRole("button", { name: "Pick the color", exact: true }).click();
+      await expect(page.getByRole("toolbar", { name: "Los Santos" })).toBeVisible();
+      await expectAccessible(page, `the picker of a color that follows one of a palette, ${look}`);
+      await page.getByRole("button", { name: "Let go of gold, and keep the color" }).click();
+      await expectAccessible(page, `the picker of a color that is free, with palettes, ${look}`);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await page.evaluate("window.__SATD__.document.getState().undo(); window.__SATD__.document.getState().select([])");
+    }
   });
 
   test("holds for the numbers of a grid, with one a server does not hold, and for the magnifier of the color picker, in both looks and in a contrast theme", async ({ page }) => {
