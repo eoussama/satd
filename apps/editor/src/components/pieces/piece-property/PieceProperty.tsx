@@ -21,7 +21,7 @@ import PieceText from "../piece-text/PieceText.tsx";
  * @returns The rendered field
  */
 function PieceProperty(props: IPiecePropertyProps): JSX.Element {
-  const { pieces, field } = props;
+  const { pieces, field, disabled } = props;
 
   switch (field.setting.kind) {
     case EPieceValue.COLOR:
@@ -35,7 +35,7 @@ function PieceProperty(props: IPiecePropertyProps): JSX.Element {
 
     case EPieceValue.CHOICE:
       return field.setting.key === EPieceSetting.DOTS
-        ? <PieceDots pieces={pieces} field={field as IPieceField<IPieceChoiceSetting>} />
+        ? <PieceDots pieces={pieces} field={field as IPieceField<IPieceChoiceSetting>} disabled={disabled} />
         : <PieceChoice pieces={pieces} field={field as IPieceField<IPieceChoiceSetting>} />;
   }
 }

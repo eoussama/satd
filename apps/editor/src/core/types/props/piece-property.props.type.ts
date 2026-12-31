@@ -16,4 +16,10 @@ export interface IPiecePropertyProps<T extends TPieceSettingInfo = TPieceSetting
    * The setting
    */
   field: IPieceField<T>;
+
+  /**
+   * @description
+   * Whether it cannot be set. The fields around it turn off what is a control of the browser's own, and nothing else, so what is none has to be told.
+   */
+  disabled?: boolean;
 }

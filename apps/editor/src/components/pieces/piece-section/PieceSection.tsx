@@ -65,7 +65,7 @@ function PieceSection(props: IPiecesProps): JSX.Element {
         {fields.map(field => (
           <Fragment key={field.setting.key}>
             <PropertyRow label={field.setting.key === EPieceSetting.TEXT && fields.some(({ setting }) => setting.key === EPieceSetting.TEXT_KIND) ? "" : field.title}>
-              <PieceProperty pieces={pieces} field={field} />
+              <PieceProperty pieces={pieces} field={field} disabled={isLocked} />
             </PropertyRow>
 
             {field.setting.key === EPieceSetting.DOTS && <p className={`-mt-0.5 ${NOTE_CLASS}`}>{`Takes ${sprites} of the game's ${MAX_TEXTURES} sprites.`}</p>}

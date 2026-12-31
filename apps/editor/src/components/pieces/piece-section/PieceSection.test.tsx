@@ -199,6 +199,15 @@ describe("the properties of what is ready-made", () => {
     expect(screen.getByText("It is locked. Unlock it to change what it is set to.")).toBeDefined();
   });
 
+  it("should have the dots of a ring turned by no key while it is locked", () => {
+    editPiece(EPieceKind.RADIAL);
+    useDocumentStore.setState({ locked: new Set(useDocumentStore.getState().selection) });
+    render(<Selected />);
+    fireEvent.keyDown(screen.getByRole("slider", { name: "Dots" }), { key: "End" });
+
+    expect(readSaid().values.dots).toBe(24);
+  });
+
   it("should take the caret for its text when that is asked for", () => {
     editPiece(EPieceKind.WINDOW);
     render(<Selected />);

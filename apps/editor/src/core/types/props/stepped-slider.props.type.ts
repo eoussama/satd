@@ -28,6 +28,12 @@ export interface ISteppedSliderProps {
 
   /**
    * @description
+   * Whether it only shows where it is: no key and no press moves it, and Tab goes past it. It can be moved unless it is given.
+   */
+  disabled?: boolean;
+
+  /**
+   * @description
    * Called with the stop a key goes to
    *
    * @param stop - The stop

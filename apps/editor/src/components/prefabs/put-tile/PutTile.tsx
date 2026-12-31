@@ -36,7 +36,7 @@ function PutTile(props: IPutTileProps): JSX.Element {
       aria-label={`${name} ${count}`}
       aria-disabled={!placeable || undefined}
       title={name}
-      className="flex w-full min-w-0 touch-pan-y flex-col gap-1 rounded-lg border border-transparent p-1 text-left text-[0.6875rem] transition-colors focus-frame hover:bg-muted aria-disabled:*:opacity-50 aria-disabled:hover:bg-transparent aria-pressed:border-primary aria-pressed:bg-accent"
+      className="flex w-full min-w-0 touch-pan-y flex-col gap-1 rounded-lg border border-transparent p-1 text-start text-[0.6875rem] transition-colors focus-frame hover:bg-muted aria-disabled:*:opacity-50 aria-disabled:hover:bg-transparent aria-pressed:border-primary aria-pressed:bg-accent"
       onPointerDown={event => placeable && onHold(event.nativeEvent)}
       onClick={() => placeable && onPick()}
     >
@@ -44,7 +44,7 @@ function PutTile(props: IPutTileProps): JSX.Element {
         <canvas ref={canvasRef} aria-hidden className="shrink-0" style={PREFAB_PICTURE_SIZE} />
       </span>
 
-      <span className={cn("leading-3.5", hasMenu ? "w-full truncate pr-6" : "-mr-1 wrap-break-word")}>{name}</span>
+      <span className={cn("leading-3.5", hasMenu ? "w-full truncate pe-6" : "-me-1 wrap-break-word")}>{name}</span>
       {" "}
       <span className="leading-3 text-muted-foreground">{count}</span>
     </button>
