@@ -130,6 +130,34 @@ test.describe("the file of a project", () => {
     await expect(page.getByRole("menuitem", { name: "No other project" })).toBeVisible();
   });
 
+  test("has what is still being typed in a field, from its shortcut and from the command menu, which leaves the field to be typed on in", async ({ page }, testInfo) => {
+    const path = testInfo.outputPath("typed.satd.json");
+    const name = page.getByRole("textbox", { name: "Name", exact: true });
+    const across = page.getByRole("spinbutton", { name: "Position X" });
+
+    await addTextDraw(page);
+    await name.fill("Spee");
+    await saveTo(page, path);
+
+    expect(await readFile(path, "utf8")).toContain("\"Spee\"");
+    await expect(name).toBeFocused();
+
+    await page.keyboard.type("do");
+    await expect(name).toHaveValue("Speedo");
+    await across.fill("12");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("save file");
+
+    const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
+
+    await download.saveAs(path);
+
+    const saved = JSON.parse(await readFile(path, "utf8")) as { document: { textdraws: Array<{ name: string; position: { x: number } }> } };
+
+    expect(saved.document.textdraws).toMatchObject([{ name: "Speedo", position: { x: 12 } }]);
+    await expect(across).toBeFocused();
+  });
+
   test("is said to be behind once the project changes, and no longer once it is saved again", async ({ page }, testInfo) => {
     await addTextDraw(page);
     await saveTo(page, testInfo.outputPath("first.satd.json"));
