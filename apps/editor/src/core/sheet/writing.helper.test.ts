@@ -3,10 +3,10 @@ import type { IDocument, ITextDraw } from "@satd/model";
 import type { ISheetReading, ISheetWritten } from "../types/sheet.type.ts";
 
 import { applySheetChanges, ESheetProperty, printSheet } from "@satd/dsl";
-import { createDocument, createTextDraw, EAlignment } from "@satd/model";
+import { createDocument, createTextDraw, EAlignment, settleColors } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { applyChange, createDraw, drawChange, drawDocument, WRITTEN_SHEET } from "../../test/sheet.ts";
+import { applyChange, createDraw, drawChange, drawDocument, drawPalettes, PAINTED_SHEET, WRITTEN_SHEET } from "../../test/sheet.ts";
 import { isSaid, toDocument } from "./document.helper.ts";
 import { readSheet } from "./reading.helper.ts";
 import { writeSteps } from "./writing.helper.ts";
@@ -272,6 +272,33 @@ describe("writing a change of the canvas into the text", () => {
         expect(applySheetChanges(reading.source, written.changes), `seed ${seed}, step ${step}`).toBe(whole.source);
         expect(written.reading, `seed ${seed}, step ${step}`).toEqual(whole);
         expect(isSaid(whole, after), `seed ${seed}, step ${step}`).toBe(true);
+
+        reprints += written.reprinted ? 1 : 0;
+        [reading, document] = [written.reading, after];
+      }
+    }
+
+    expect(reprints).toBeLessThan(2);
+  });
+
+  it("should say the document it is given with the palettes it has, whatever becomes of them and of what follows them", () => {
+    let reprints = 0;
+
+    for (let seed = 1; seed <= 80; seed++) {
+      const draw = createDraw(seed);
+      const typed = readSheet(applyChange(PAINTED_SHEET, seed % 2 === 0 ? drawChange(draw, PAINTED_SHEET) : { start: 0, end: 0, text: "" }));
+      let [reading, [document]] = [typed, toDocument(typed, "Untitled")];
+
+      for (let step = 0; step < 3; step++) {
+        const painted = drawPalettes(draw, drawPalettes(draw, document, `a${step}`), `b${step}`);
+        const after = settleColors(painted, step === 1 ? drawDocument(draw, painted, `c${step}`) : painted);
+        const written = writeSheet(reading, document, after, typed);
+        const whole = readSheet(written.reading.source);
+        const context = `seed ${seed}, step ${step}, ${reading.source}\n--- gives\n${whole.source}`;
+
+        expect(applySheetChanges(reading.source, written.changes), context).toBe(whole.source);
+        expect(written.reading, context).toEqual(whole);
+        expect(isSaid(whole, after), context).toBe(true);
 
         reprints += written.reprinted ? 1 : 0;
         [reading, document] = [written.reading, after];

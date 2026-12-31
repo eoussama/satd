@@ -6,6 +6,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { SHOP } from "../../test/palettes.ts";
 import { createCompletionSource } from "./completion.helper.ts";
 import { readingField, setReading } from "./field-state.helper.ts";
 import { readSheet } from "./reading.helper.ts";
@@ -23,7 +24,7 @@ let view: TNullable<EditorView> = null;
  */
 function list(text: string): TNullable<CompletionResult> {
   const [caret, source] = [text.indexOf("|"), text.replace("|", "")];
-  const ask = createCompletionSource(() => ({ models: [{ id: 411, name: "Infernus" }], sprites: ["ld_beat:chit"] }), () => null);
+  const ask = createCompletionSource(() => ({ models: [{ id: 411, name: "Infernus" }], sprites: ["ld_beat:chit"], palettes: [SHOP] }), () => null);
 
   view = new EditorView({ state: EditorState.create({ doc: source, selection: { anchor: caret }, extensions: [readingField] }) });
   view.dispatch({ effects: setReading.of(readSheet(source)) });
@@ -59,6 +60,19 @@ describe("the list of what the text can go on with", () => {
     expect(view?.state.doc.toString()).toBe("a {\n  alignment: ;\n}\n");
     expect(view?.state.selection.main.head).toBe(17);
     expect(dispatch.mock.calls[0]?.[0]).toMatchObject({ userEvent: "input.complete", annotations: pickedCompletion.of(option!) });
+  });
+
+  it("should write a color of a palette the text does not have with the palette, and put the caret behind the name", () => {
+    const found = list("@name \"Shop\";\n\na { color: $go|; }\n");
+    const option = found?.options.find(({ label }) => label === "$gold");
+
+    if (typeof option?.apply === "function") {
+      option.apply(view!, option, found!.from, found!.from + 3);
+    }
+
+    expect(option?.detail).toBe("Los Santos");
+    expect(view?.state.doc.toString()).toBe("@name \"Shop\";\n\n@palette \"Los Santos\" {\n  $gold: #F2C14EFF;\n  $ink: #10141FFF;\n}\n\na { color: $gold; }\n");
+    expect(view?.state.sliceDoc(0, view.state.selection.main.head)).toMatch(/color: \$gold$/);
   });
 
   it("should write the number of a model that is picked by its name", () => {
