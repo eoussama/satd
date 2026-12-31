@@ -31,6 +31,13 @@ export interface IPawnDefine {
    * What the color belongs to, such as Los Santos. The comment over its #define line says it, and so does the name where colors of two of them are called the same.
    */
   readonly heading: string;
+
+  /**
+   * @description
+   * The name the script the TextDraws were read from defines the color by, left out for one that is of no script.
+   * What is written as that script has it can go by the name as well, and means this very color with it.
+   */
+  readonly origin?: string;
 }
 
 /**

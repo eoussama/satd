@@ -569,7 +569,9 @@ const PLAIN_VALUE = /^[\w#$. ]+$/;
  * @param reading - What the text says
  * @returns The names, written down
  */
-function writeKinds({ palettes, variables }: Pick<ISheetReading, "palettes" | "variables">): string {
+function writeKinds(reading: Pick<ISheetReading, "palettes" | "variables">): string {
+  const { palettes, variables } = reading;
+
   return JSON.stringify([
     palettes.map(({ definitions, id }) => [id, definitions.map(({ holds, name }) => [name, holds])]),
     Array.from(variables, ([name, held]) => [name, held?.kind]),

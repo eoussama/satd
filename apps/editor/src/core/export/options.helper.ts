@@ -72,6 +72,7 @@ export function toCopiedRead(copy: ITextDraw, read: IReadTextDraw): IReadTextDra
     setters: read.setters,
     arguments: Object.fromEntries(Object.entries(read.arguments).filter(([argument]) => Object.hasOwn(kept, argument))),
     ...read.home === undefined ? {} : { home: { ...read.home, isCopy: true } },
+    ...read.colors === undefined ? {} : { colors: read.colors },
   };
 }
 
