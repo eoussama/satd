@@ -173,6 +173,19 @@ describe("a palette that is changed", () => {
     expect(repaint(source, withColors(colors => colors.map(color => color.id === "y" ? { ...color, color: 5 } : color))).source).toBe(source.replace("$y: $x", "$y: #00000005"));
     expect(repaint(source, withColors(([, y]) => [y!])).source).toBe("$base: red;\n@palette a {\n  $y: #FF0000FF;\n}\n");
   });
+
+  it("should have a color that is taken from another go on by the name that has, and stay what it is where that is another color", () => {
+    const source = "// Mine\n@palette a {\n  $x: red;\n  $y: $x; // the same\n}\n\n$own: $x;\n@palette b { $z: $own; }\nc { color: $y; box-color: $own 5; background-color: $z; }\n";
+    const change = (fields: Partial<IPaletteColor>): string => repaint(source, withColors(([x, ...others]) => [{ ...x!, ...fields }, ...others])).source;
+
+    expect(change({ name: "amber" })).toBe(source.replaceAll("$x", "$amber"));
+    expect(change({ color: 5 })).toBe(source.replace("red", "#00000005").replace("$y: $x", "$y: #FF0000FF").replace("$z: $own", "$z: #FF0000FF"));
+    expect(change({ name: "amber", color: 5 })).toBe(source.replace("$x: red", "$amber: #00000005").replace("$y: $x", "$y: #FF0000FF").replace("$own: $x", "$own: $amber").replace("$z: $own", "$z: #FF0000FF"));
+  });
+
+  it("should give a color its value where the one it is taken from comes to stand under it", () => {
+    expect(repaint("@palette a {\n  $x: red;\n  $y: $x;\n}\n", withColors(colors => colors.toReversed())).source).toBe("@palette a {\n  $y: #FF0000FF;\n  $x: red;\n}\n");
+  });
 });
 
 describe("palettes that come and go", () => {

@@ -323,6 +323,7 @@ A palette is a named value the document remembers. A color of it is defined once
 - No two colors of a palette are called the same, in capitals or not. A second one is reported as a warning, and the later definition counts.
 - A color of a palette takes a second value where it is used, the alpha of its own, as the game counts it: a whole number from 0 to 255, or anything that comes to one. `$ink 224` is `#10141FE0`, and follows ink all the same. No other color takes one. When that alpha cannot be read, neither is the color.
 - A name is known in the whole sheet, as that of any named value, and to a definition once it stands above it.
+- A color of a palette can take its value from a name that stands above it, as `$title: $gold;` does. It is a color of its own all the same: typed over in the text, gold takes it along, and an editor that changes gold leaves it what it was.
 - `$gold: #F2C14E;` outside every palette is what it always was: a name in the text alone, which the document knows nothing of. It is meant before a color of a palette that is called so as well.
 - A definition outside every palette that names a color of one, as `$title: $gold;`, is that color. What uses `$title` follows gold.
 - What a group shares follows too: `@group panel { color: $gold; }`.
@@ -849,7 +850,7 @@ The palettes are given as they are to be, those there are under the ids the text
 1. A value or a name that changed is replaced where it stands. A color that is new is a line behind the one before it, and one that is gone goes with its line and the comment behind it. Colors in another order trade lines.
 2. A palette that is new is written behind the one before it, or else under `@name`, or above everything where the document has no name there. One that is gone goes with its block.
 3. A named value of the text moves into a palette, as it is written and with the comment behind it, when a color that is new there has its name and its value and everything that is written with it follows that color. Otherwise it stays, and the color is written with the word of its palette. So a line of the user's own never begins to follow something by itself.
-4. What is written with a name that would mean something else then, or nothing, is written otherwise: `$gold` as `$amber` once it is called so, as `$Shop.gold` once another has a gold too, and as `#F2C14EFF` once it is gone. That goes for what a group shares as well.
+4. What is written with a name that would mean something else then, or nothing, is written otherwise: `$gold` as `$amber` once it is called so, as `$Shop.gold` once another has a gold too, and as `#F2C14EFF` once it is gone. That goes for what a group shares as well. A color of a palette that takes its value from such a name goes by the new one, and is written as its value where the name comes to another color or stands under it.
 5. Then the rules are looked at, as for any edit. One that says already what it is to say is left as it is.
 
 The palettes that stay keep their places in the text, whatever order they are given in. In the [sheet with a palette](#palettes) above, gold is called amber, and given another value:
