@@ -5,7 +5,20 @@ import type { ITextDraw } from "@satd/model";
 import type { ISheetHeld, ISheetPlace, ISheetReading, ISheetTip } from "../types/sheet.type.ts";
 
 import { isNil } from "@eoussama/core";
-import { ESheetAtWord, ESheetProperty, ESheetTokenKind, ESheetValueKind, findLineEnd, findLineStart, findSheetProperty, formatSheetColor, formatSheetNumber, formatSheetText, tokenizeSheet } from "@satd/dsl";
+import {
+  ESheetAtWord,
+  ESheetProperty,
+  ESheetTokenKind,
+  ESheetValueKind,
+  findLineEnd,
+  findLineStart,
+  findSheetProperty,
+  formatSheetColor,
+  formatSheetNumber,
+  formatSheetText,
+  listSheetColors,
+  tokenizeSheet,
+} from "@satd/dsl";
 import { SHEET_HINTS, SHEET_WORD_HINTS } from "../consts/sheet-hint.const.ts";
 import { getTextSizeMeaning } from "../properties/meaning.helper.ts";
 import { findFrom } from "./reading.helper.ts";
@@ -76,7 +89,25 @@ export function formatHeld(held: TNullable<ISheetHeld>): string {
 
 /**
  * @description
- * Say what a word of the text means: a property, a named value, or a word that starts with an at sign
+ * Say what a color of a palette is, where its name is written: in the palette itself, or where something follows it
+ *
+ * @param reading - What the text says
+ * @param word - The name, dollar sign included
+ * @param offset - Where it stands
+ * @returns What there is to say, or null for a name no palette has, or more than one
+ */
+function describeColor(reading: ISheetReading, word: string, offset: number): TNullable<Pick<ISheetTip, "text" | "title">> {
+  const within = reading.palettes.filter(({ end, start }) => start <= offset && offset < end);
+  const found = (within.length > 0 ? within : reading.palettes).flatMap(block => listSheetColors(block)
+    .filter(({ name }) => word === `$${name}` || word === `$${block.word}.${name}`)
+    .map(({ color }) => ({ title: `${word}: ${color === null ? "nothing" : formatSheetColor(color)}`, text: `A color of ${block.name ?? "a palette"}. What is given it by this name changes with it.` })));
+
+  return found.length === 1 ? found[0] ?? null : null;
+}
+
+/**
+ * @description
+ * Say what a word of the text means: a property, a named value, a color of a palette, or a word that starts with an at sign
  *
  * @param reading - What the text says
  * @param offset - A place in the word
@@ -106,7 +137,18 @@ export function findTip(reading: ISheetReading, offset: number): TNullable<IShee
     return { ...range, title: `${word} ${SHEET_WORD_HINTS[known].takes}`, text: SHEET_WORD_HINTS[known].means };
   }
 
-  return token.kind === ESheetTokenKind.VARIABLE && reading.variables.has(word)
+  if (token.kind !== ESheetTokenKind.VARIABLE) {
+    return null;
+  }
+
+  const isInPalette = reading.palettes.some(({ end, start }) => start <= offset && offset < end);
+  const color = reading.variables.has(word) && !isInPalette ? null : describeColor(reading, word, offset);
+
+  if (color !== null) {
+    return { ...range, ...color };
+  }
+
+  return reading.variables.has(word)
     ? { ...range, title: `${word}: ${formatHeld(reading.variables.get(word) ?? null)}`, text: "A named value. Changing it where it is defined changes it wherever it is used." }
     : null;
 }

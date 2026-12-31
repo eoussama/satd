@@ -216,6 +216,28 @@ const TAKE_LABEL = "Use this browser's colors";
 
 /**
  * @description
+ * Have the browser take what became of its palettes in the project that is on, which has them so already by steps of its own, as what is typed in its text does.
+ * One that another window changed meanwhile stays as it is there, and the project has other colors for it then.
+ *
+ * @param changes - What became of each palette
+ */
+export function shareChanges(changes: ReadonlyArray<IPaletteChange>): void {
+  hearPalettes();
+
+  const { palettes } = usePaletteStore.getState();
+  const known = changes.flatMap(({ after, before }) => {
+    const index = palettes.findIndex(({ id }) => id === (after ?? before)?.id);
+
+    return index !== -1 && isSamePalette(palettes[index], before) ? [{ after, before, index }] : [];
+  });
+
+  if (known.length > 0) {
+    spreadPalettes(known, describePaletteStep(known));
+  }
+}
+
+/**
+ * @description
  * Bring the project that is on to the palettes of the browser that have other colors, as one step of it alone.
  * A color the browser's no longer has stays as it was where it is used, and is free.
  *

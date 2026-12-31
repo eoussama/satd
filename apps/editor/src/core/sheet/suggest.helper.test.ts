@@ -2,12 +2,13 @@ import type { ISheetSuggestion } from "../types/sheet.type.ts";
 
 import { describe, expect, it } from "vitest";
 
+import { makePalette } from "../../test/palettes.ts";
 import { readSheet } from "./reading.helper.ts";
 import { suggest } from "./suggest.helper.ts";
 
 
 
-const KNOWLEDGE = { sprites: ["LD_BEAT:chit", "hud:fist"], models: [{ id: 411, name: "Infernus" }] };
+const KNOWLEDGE = { sprites: ["LD_BEAT:chit", "hud:fist"], models: [{ id: 411, name: "Infernus" }], palettes: [makePalette("p1", { gold: 5, mint: 0x5FD3A1FF }, "Los Santos")] };
 
 /**
  * @description
@@ -57,8 +58,9 @@ describe("what the text can go on with", () => {
       expect(ask("@group { origin: 1 1;\n  @|\n}")?.labels).not.toContain("origin");
     });
 
-    it("should be a group and the name of the document", () => {
-      expect(ask("@|")?.labels).toEqual(["@group", "@name"]);
+    it("should be a group, the name of the document and a palette", () => {
+      expect(ask("@|")?.labels).toEqual(["@group", "@name", "@palette"]);
+      expect(ask("@pal|")?.options.at(-1)).toMatchObject({ insert: "@palette \"\" {\n}", back: 5 });
     });
   });
 
@@ -73,9 +75,33 @@ describe("what the text can go on with", () => {
     it("should be the named values that hold what it takes, and then the names of colors", () => {
       const found = ask("$gold: #F2C14E; $row: 18; $side: left; $bad: ;\na { color: | }");
 
-      expect(found?.options.slice(0, 2)).toEqual([{ label: "$gold", detail: "#F2C14EFF", color: 0xF2C14EFF }, { label: "aliceblue", color: 0xF0F8FFFF }]);
+      expect(found?.options[0]).toEqual({ label: "$gold", detail: "#F2C14EFF", color: 0xF2C14EFF });
+      expect(found?.options[3]).toEqual({ label: "aliceblue", color: 0xF0F8FFFF });
       expect(ask("$gold: gold; $row: 18;\na { shadow: $| }")).toMatchObject({ labels: ["$row"], typed: "$" });
       expect(ask("$side: left;\na { alignment: | }")?.labels).toContain("$side");
+    });
+
+    it("should be the colors of the palettes for a color, each as it is written there with its palette beside it, and then those of the browser", () => {
+      const found = ask("$ink: 1;\n@palette Shop { $gold: red; $ink: #111; $bad: #12; }\n@palette Bank { $gold: blue; }\na { color: $| }");
+
+      expect(found?.options.slice(0, 5)).toEqual([
+        { label: "$Shop.gold", detail: "Shop", color: 0xFF0000FF },
+        { label: "$Shop.ink", detail: "Shop", color: 0x111111FF },
+        { label: "$Bank.gold", detail: "Bank", color: 0x0000FFFF },
+        { label: "$Los_Santos.gold", detail: "Los Santos", color: 5, palette: KNOWLEDGE.palettes[0] },
+        { label: "$mint", detail: "Los Santos", color: 0x5FD3A1FF, palette: KNOWLEDGE.palettes[0] },
+      ]);
+      expect(ask("@palette Shop { $gold: red; }\na { color: $Shop.g| }")).toMatchObject({ typed: "$Shop.g" });
+      expect(ask("@palette Shop { $gold: red; }\na { shadow: $| }")?.labels).toEqual([]);
+      expect(ask("@palette Shop { $gold: red; }\n$t: $|")?.labels).toContain("$gold");
+    });
+
+    it("should be colors in a palette, and nothing where a color is named", () => {
+      expect(ask("$base: red;\n@palette Shop {\n  $gold: g|\n}")?.labels).toContain("gold");
+      expect(ask("$base: red;\n@palette Shop {\n  $gold: $|\n}")?.labels).toContain("$base");
+      expect(ask("@palette Shop {\n  $g|\n}")).toBeNull();
+      expect(ask("@palette Shop {\n  |\n}", true)).toBeNull();
+      expect(ask("@palette Shop {\n}\n|", true)?.labels).toContain("@group");
     });
 
     it("should be the models by their names, which are written as their numbers", () => {
@@ -108,7 +134,7 @@ describe("what the text can go on with", () => {
     expect(ask("a { // col|\n}", true)).toBeNull();
     expect(ask("a {\n  |\n}")).toBeNull();
     expect(ask("a {\n  |\n}", true)?.labels).toContain("position");
-    expect(ask("|", true)?.labels).toEqual(["@group", "@name"]);
+    expect(ask("|", true)?.labels).toEqual(["@group", "@name", "@palette"]);
     expect(ask("a { colour: | }", true)).toBeNull();
     expect(ask("a { color red| }", true)).toBeNull();
   });
