@@ -8,6 +8,7 @@ import { useGameStore } from "../../state/game.state.ts";
 import { FORGET_QUESTION, NOTHING_FOUND, NOTHING_USABLE } from "../consts/game-message.const.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
+import { EDialog } from "../enums/dialog.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
@@ -34,17 +35,17 @@ const MAIN_ARCHIVE_PLACE = "models/gta3.img";
 
 /**
  * @description
- * Say that a reading gave nothing and why: in the game store, which the settings show, and in a toast as well
- * unless the settings are open on the game, where the reason is already in front of the user
+ * Say that a reading gave nothing and why: in the game store, which the settings and the setup show, and in a toast as well
+ * unless one of them is open on the game, where the reason is already in front of the user
  *
  * @param message - Why, in words to show a user
  */
 function fail(message: string): void {
-  const { settings, section } = useDialogStore.getState();
+  const { dialog, settings, section } = useDialogStore.getState();
 
   useGameStore.getState().fail(message);
 
-  if (!settings || section !== ESettingsSection.GAME) {
+  if (dialog !== EDialog.SETUP && (!settings || section !== ESettingsSection.GAME)) {
     notify(message, { tone: EToastTone.ERROR });
   }
 }
@@ -73,13 +74,17 @@ function describeChanges(read: IGameRead): string {
 
 /**
  * @description
- * Say what a reading gave, in a toast
+ * Say what a reading gave, in a toast. The setup, while it is open, says itself that the files were read and whether the browser keeps them.
  *
  * @param read - What the reading gave
  * @param reading - What the files were read for
  */
 function report(read: IGameRead, reading: TGameReading): void {
   const unkept = read.report?.unkept ?? null;
+
+  if (reading === EGameReading.REPLACE && useDialogStore.getState().dialog === EDialog.SETUP) {
+    return;
+  }
 
   if (unkept !== null) {
     notify(`Your game's files were read, but this browser could not keep them. ${unkept} They are in use until this window is closed, and have to be given again after that.`, { tone: EToastTone.ERROR });
