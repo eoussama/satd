@@ -296,6 +296,21 @@ test.describe("the side panel", () => {
     await expect(side(page)).toHaveCount(0);
   });
 
+  test("comes back as the code is closed in a window with no room for both, also once the page was loaded again meanwhile", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 700 });
+    await expect(side(page)).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect(page.locator("[data-panel=sheet]")).toBeVisible();
+    await expect(side(page)).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.locator("[data-panel=sheet]")).toBeVisible();
+    await expect(side(page)).toHaveCount(0);
+    await page.getByRole("button", { name: "Code", exact: true }).click();
+    await expect(page.locator("[data-panel=sheet]")).toHaveCount(0);
+    await expect(side(page)).toBeVisible();
+  });
+
   test("opens as somebody left the layers and the properties while each was a panel of its own", async ({ page }) => {
     const open = async (layers: boolean, properties: boolean): Promise<void> => {
       await page.evaluate(settings => localStorage.setItem("satd.settings", settings), JSON.stringify({

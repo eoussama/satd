@@ -8,7 +8,7 @@ import type { IViewOptions } from "../core/types/view.type.ts";
 import { create } from "zustand";
 import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
 import { isOnlyShown, putShownBack } from "../core/project/shown.helper.ts";
-import { changeCanvas, changeEditor, changeHalves, changeHud, changeShortcuts, keepViewOptions, readSettings, resizePanel, togglePanel, toSettingsRecord } from "../core/settings/settings.helper.ts";
+import { changeCanvas, changeEditor, changeHalves, changeHud, changeShortcuts, displaceSide, keepViewOptions, readSettings, resizePanel, togglePanel, toSettingsRecord } from "../core/settings/settings.helper.ts";
 import { readStorage, writeStorage } from "../core/storage/storage.helper.ts";
 
 
@@ -75,6 +75,16 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      */
     togglePanel(panel: TPanel): void {
       apply(settings => togglePanel(settings, panel));
+    },
+
+    /**
+     * @description
+     * Close the side panel for want of room beside the text, or open it again once there is room
+     *
+     * @param displaced - Whether it is to give way
+     */
+    displaceSide(displaced: boolean): void {
+      apply(settings => displaceSide(settings, displaced));
     },
 
     /**

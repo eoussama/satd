@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { readSettings, toSettingsRecord } from "../settings/settings.helper.ts";
 import { watchRoom } from "./room.helper.ts";
 
 
@@ -117,5 +118,29 @@ describe("the room there is for the text", () => {
     stop = watchRoom();
 
     expect(open()).toEqual(["sheet"]);
+  });
+
+  it("should bring the side panel back as well once the page was loaded again, where it did not since nothing told it from one the user closed", () => {
+    resize(800);
+    toggle(EPanel.SHEET);
+    stop();
+    useSettingsStore.setState({ settings: readSettings(toSettingsRecord(useSettingsStore.getState().settings)) });
+    stop = watchRoom();
+
+    expect(open()).toEqual(["sheet"]);
+
+    toggle(EPanel.SHEET);
+
+    expect(open()).toEqual(["side"]);
+  });
+
+  it("should bring it back as the editor opens in a window with the room", () => {
+    resize(800);
+    toggle(EPanel.SHEET);
+    stop();
+    vi.stubGlobal("innerWidth", 1440);
+    stop = watchRoom();
+
+    expect(open()).toEqual(["sheet", "side"]);
   });
 });

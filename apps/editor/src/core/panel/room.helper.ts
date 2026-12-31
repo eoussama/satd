@@ -1,5 +1,3 @@
-import type { TPanel } from "../enums/panel.enum.ts";
-
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { hasRoomForBoth } from "./panel.helper.ts";
@@ -10,25 +8,13 @@ import { hasRoomForBoth } from "./panel.helper.ts";
  * @description
  * Keep room for the stage beside the text and the side panel, for as long as the editor shows. In a window that has none for both,
  * the text takes the place of the side panel, which comes back once the text closes, or the window has the room again.
+ * The settings say that it gave way, so it comes back as well where the page was loaded again meanwhile.
  * A side panel that is opened beside the text there takes the place of the text, for it was asked for last.
  *
  * @returns Stops keeping it
  */
 export function watchRoom(): () => void {
-  let isDisplaced = false;
   let isArranging = false;
-
-  /**
-   * @description
-   * Toggle a panel, without taking that for what the user asks for
-   *
-   * @param panel - The panel
-   */
-  const toggle = (panel: TPanel): void => {
-    isArranging = true;
-    useSettingsStore.getState().togglePanel(panel);
-    isArranging = false;
-  };
 
   /**
    * @description
@@ -37,21 +23,26 @@ export function watchRoom(): () => void {
    * @param isAsked - Whether the side panel was just opened, which is what the room is then for
    */
   const arrange = (isAsked: boolean): void => {
-    const { settings } = useSettingsStore.getState();
+    const { displaceSide, settings, togglePanel } = useSettingsStore.getState();
     const { [EPanel.SHEET]: sheet, [EPanel.SIDE]: side } = settings.panels;
     const isRoomy = sheet.collapsed || hasRoomForBoth(settings, window.innerWidth);
 
-    if (!side.collapsed) {
-      isDisplaced = !isRoomy && !isAsked;
+    // What gives way and comes back here is not what the user asks for.
+    isArranging = true;
 
-      if (!isRoomy) {
-        toggle(isAsked ? EPanel.SHEET : EPanel.SIDE);
+    if (!side.collapsed && !isRoomy) {
+      if (isAsked) {
+        togglePanel(EPanel.SHEET);
+      }
+      else {
+        displaceSide(true);
       }
     }
-    else if (isDisplaced && isRoomy) {
-      isDisplaced = false;
-      toggle(EPanel.SIDE);
+    else if (settings.displaced && isRoomy) {
+      displaceSide(false);
     }
+
+    isArranging = false;
   };
 
   const onResize = (): void => arrange(false);
