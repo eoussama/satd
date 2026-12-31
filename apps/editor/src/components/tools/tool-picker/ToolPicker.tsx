@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
-import type { IKnownPrefab } from "../../../core/types/prefab.type.ts";
+import type { TPut } from "../../../core/types/prefab.type.ts";
 import type { IPicked, TPickedKind } from "../../../core/types/tool.type.ts";
 
 import { X } from "lucide-react";
@@ -12,13 +12,12 @@ import { MODELS_PART, PREFABS_PART, SPRITES_PART } from "../../../core/consts/pa
 import { MODEL_SEARCH, PREFAB_SEARCH, SPRITE_SEARCH } from "../../../core/consts/picker.const.ts";
 import { PICKER_TITLES } from "../../../core/consts/tool.const.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
-import { readPickedPrefab } from "../../../core/prefab/pick.helper.ts";
+import { getPutName, readPut } from "../../../core/prefab/pick.helper.ts";
 import { carryTool } from "../../../core/tool/carry.helper.ts";
 import { readPicked } from "../../../core/tool/picked.helper.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { useTypedAhead } from "../../../hooks/typed-ahead.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
-import { usePrefabStore } from "../../../state/prefab.state.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
 import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
@@ -91,7 +90,18 @@ function pick(picked: Partial<IPicked>): void {
 
 /**
  * @description
- * What picks what a sprite or a model preview shows before it is drawn, or which prefab is put on the canvas, right beside the toolbox:
+ * Tell what the tool for prefabs keeps of what was picked for it
+ *
+ * @param put - What was picked: something ready-made, or a prefab
+ * @returns What it keeps of it
+ */
+function toPicked(put: TPut): Partial<IPicked> {
+  return typeof put === "string" ? { piece: put } : { prefab: put.id };
+}
+
+/**
+ * @description
+ * What picks what a sprite or a model preview shows before it is drawn, or which prefab is put on the canvas, one that comes ready-made or one of the user's own, right beside the toolbox:
  * the sprites, the models or the prefabs there are, to search and to pick from.
  * What is picked is what the tool draws from then on, and closed without picking anything it goes on with what was picked last.
  * A picture can be dragged straight out of it onto the canvas as well. While something is carried it is out of the way, by the style sheet.
@@ -105,7 +115,6 @@ function ToolPicker(): JSX.Element {
   const { kind, last, turn } = opening;
   const [ahead, setAhead] = useTypedAhead(turn);
   const picked = readPicked();
-  const hasPrefabs = usePrefabStore(state => state.prefabs.length > 0);
 
   // The kind stays as it closes, since it is still there for a moment then.
   if (picker !== last) {
@@ -201,23 +210,23 @@ function ToolPicker(): JSX.Element {
                 key={kind}
                 part={PREFABS_PART}
                 what="The prefabs"
-                standIn={hasPrefabs ? isFailed => <SearchDraft {...PREFAB_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} /> : undefined}
+                standIn={isFailed => <SearchDraft {...PREFAB_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
                 leavesRoom
                 props={{
                   ahead,
-                  value: readPickedPrefab()?.id ?? null,
-                  onPick: (prefab: IKnownPrefab) => {
+                  value: readPut(),
+                  onPick: (put: TPut) => {
+                    pick(toPicked(put));
                     takeTool(kind);
-                    pick({ prefab: prefab.id });
                   },
-                  onHold: (prefab: IKnownPrefab, press: PointerEvent) => carryTool(press, { kind, name: prefab.document.name, picked: { prefab: prefab.id } }),
+                  onHold: (put: TPut, press: PointerEvent) => carryTool(press, { kind, name: getPutName(put), picked: toPicked(put) }),
                   onLeave: () => useToolStore.getState().openPicker(null),
                 }}
               />
             )
           : null}
 
-        {(kind !== EToolKind.PREFAB || hasPrefabs) && <p className="shrink-0 border-t px-3 py-1.5 text-xs text-pretty text-muted-foreground">Pick one and click the screen, or drag it there.</p>}
+        <p className="shrink-0 border-t px-3 py-1.5 text-xs text-pretty text-muted-foreground">Pick one and click the screen, or drag it there.</p>
       </PopoverContent>
     </Popover>
   );

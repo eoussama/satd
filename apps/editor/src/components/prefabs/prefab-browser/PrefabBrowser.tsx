@@ -1,11 +1,15 @@
 import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 
+import type { TPut } from "../../../core/types/prefab.type.ts";
 import type { IPrefabBrowserProps } from "../../../core/types/props/prefab-browser.props.type.ts";
+import type { IPutTileProps } from "../../../core/types/props/put-tile.props.type.ts";
 
-import { Component, FileUp, Search, TriangleAlert, X } from "lucide-react";
+import { FileUp, Search, TriangleAlert, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { PREFAB_SEARCH } from "../../../core/consts/picker.const.ts";
+import { PIECE_KINDS, PIECE_TITLES } from "../../../core/consts/piece.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { readUsualPieces } from "../../../core/piece/usual.helper.ts";
 import { importPrefabFiles } from "../../../core/prefab/import.helper.ts";
 import { listPrefabs } from "../../../core/prefab/pick.helper.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
@@ -13,10 +17,13 @@ import { useCommand } from "../../../hooks/command.hook.ts";
 import { usePickerStart } from "../../../hooks/picker-start.hook.ts";
 import { usePrefabStore } from "../../../state/prefab.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
+import { useViewStore } from "../../../state/view.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { Input } from "../../ui/input.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+import PrefabPart from "../prefab-part/PrefabPart.tsx";
 import PrefabTile from "../prefab-tile/PrefabTile.tsx";
+import PutTile from "../put-tile/PutTile.tsx";
 
 
 
@@ -24,15 +31,49 @@ import PrefabTile from "../prefab-tile/PrefabTile.tsx";
  * @description
  * How many tiles are in a row
  */
-const COLUMNS = 2;
+const COLUMNS = 3;
 
 /**
  * @description
- * The prefabs of this browser, to pick the one from that is put on the canvas: a field to search their names with, a tile for each with a small picture,
- * and the way to take in those of others from a file. While there is none it says how one is made, and makes one of what is selected.
+ * Tell what stands for something the tool for prefabs puts on the canvas among all of it
+ *
+ * @param put - What it puts there
+ * @returns The key
+ */
+function toKey(put: TPut): string {
+  return typeof put === "string" ? `piece ${put}` : `prefab ${put.id}`;
+}
+
+/**
+ * @description
+ * Put what was found in the rows it shows in, for the arrow keys to go from one to the next. What is ready-made and the user's own begin a row each.
+ *
+ * @param parts - What was found of each
+ * @returns The place among all that was found of each tile, row by row
+ */
+function toRows(parts: ReadonlyArray<ReadonlyArray<unknown>>): ReadonlyArray<ReadonlyArray<number>> {
+  const rows: Array<Array<number>> = [];
+  let place = 0;
+
+  for (const { length } of parts) {
+    for (let start = 0; start < length; start += COLUMNS) {
+      rows.push(Array.from({ length: Math.min(COLUMNS, length - start) }, (_, column) => place + start + column));
+    }
+
+    place += length;
+  }
+
+  return rows;
+}
+
+/**
+ * @description
+ * What there is to put on the canvas with the tool for prefabs, to pick one from: what comes ready-made, and the prefabs of this browser, each with a small picture,
+ * one search for the names of both, and the way to take in prefabs of others from a file. While there is no prefab it says how one is made,
+ * and makes one of what is selected.
  *
  * What is picked is what the tool puts on the canvas, and a tile can be dragged there. Enter picks the first that was found.
- * One the browser has and cannot read is said so, and stays where it is. It goes on with what was typed before it was loaded.
+ * A prefab the browser has and cannot read is said so, and stays where it is. It goes on with what was typed before it was loaded.
  *
  * @param props - The prefab browser props
  * @returns The rendered browser
@@ -43,13 +84,17 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
   const prefabs = usePrefabStore(state => state.prefabs);
   const unread = usePrefabStore(state => state.unread);
   const projects = useProjectStore(state => state.projects);
+  const usual = useViewStore(state => readUsualPieces(state.screen));
   const make = useCommand(ECommand.MAKE_PREFAB);
   const [typed, setTyped] = useState(ahead?.text ?? "");
-  const [stop, setStop] = useState(value);
+  const picked = value === null ? null : toKey(value);
+  const [stop, setStop] = useState(picked);
   const query = typed.trim().toLowerCase();
   const listed = useMemo(() => listPrefabs(prefabs), [prefabs]);
-  const found = listed.filter(({ document }) => document.name.toLowerCase().includes(query));
-  const current = Math.max(0, found.findIndex(({ id }) => id === stop));
+  const ready = PIECE_KINDS.filter(kind => PIECE_TITLES[kind].toLowerCase().includes(query));
+  const own = listed.filter(({ document }) => document.name.toLowerCase().includes(query));
+  const found: ReadonlyArray<TPut> = [...ready, ...own];
+  const current = Math.max(0, found.findIndex(put => toKey(put) === stop));
   const lost = projects.filter(({ id }) => unread.has(id));
 
   /**
@@ -64,12 +109,12 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
     }
   };
 
-  usePickerStart(inputRef, ahead, prefabs.length > 0, pickFirst);
+  usePickerStart(inputRef, ahead, found.length > 0, pickFirst);
 
   /**
    * @description
    * Clear what was typed on Escape and keep the key from closing what the field is in, pick what was found first on Enter,
-   * and go to the prefabs with the down arrow
+   * and go to the tiles with the down arrow
    *
    * @param event - The key press
    */
@@ -89,105 +134,137 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
     }
     else if (event.key === "ArrowDown") {
       event.preventDefault();
-      event.currentTarget.closest("[data-slot=prefab-browser]")?.querySelector<HTMLElement>("[data-slot=prefab-tile][tabindex='0']")?.focus();
+      event.currentTarget.closest("[data-slot=prefab-browser]")?.querySelector<HTMLElement>("[data-slot=put-tile][tabindex='0']")?.focus();
     }
   };
 
   /**
    * @description
-   * Go from tile to tile with the arrow keys, and to the first and the last with Home and End
+   * Go from tile to tile with the arrow keys, up and down to the one there or to the last of a shorter row, and to the first and the last of all with Home and End
    *
    * @param event - The key press
    */
-  const onGridKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    const steps: Readonly<Record<string, number>> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS, Home: -found.length, End: found.length };
-    const step = steps[event.key];
-
-    if (step === undefined || !(event.target instanceof HTMLElement) || event.target.dataset.slot !== "prefab-tile") {
+  const onTilesKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (!(event.target instanceof HTMLElement) || event.target.dataset.slot !== "put-tile") {
       return;
     }
 
-    const next = Math.min(found.length - 1, Math.max(0, current + step));
+    const rows = toRows([ready, own]);
+    const row = rows.findIndex(places => places.includes(current));
+    const column = rows[row]?.indexOf(current) ?? 0;
+
+    /**
+     * @description
+     * Find the tile above or below
+     *
+     * @param to - The row it is in
+     * @returns Its place, or the one that is left where there is no such row
+     */
+    const inRow = (to: number): number => rows[to]?.[Math.min(column, (rows[to]?.length ?? 1) - 1)] ?? current;
+    const places: Readonly<Record<string, number>> = { ArrowLeft: current - 1, ArrowRight: current + 1, ArrowUp: inRow(row - 1), ArrowDown: inRow(row + 1), Home: 0, End: found.length - 1 };
+    const next = places[event.key];
+
+    if (next === undefined) {
+      return;
+    }
 
     event.preventDefault();
-    setStop(found[next]?.id ?? null);
-    event.currentTarget.querySelectorAll<HTMLElement>("[data-slot=prefab-tile]")[next]?.focus();
+
+    const to = found[Math.min(found.length - 1, Math.max(0, next))];
+
+    if (to !== undefined) {
+      setStop(toKey(to));
+      event.currentTarget.querySelectorAll<HTMLElement>("[data-slot=put-tile]")[found.indexOf(to)]?.focus();
+    }
   };
+
+  /**
+   * @description
+   * Read the props that every tile has
+   *
+   * @param put - What the tile is of
+   * @returns The props
+   */
+  const toTile = (put: TPut): Pick<IPutTileProps, "isStop" | "onHold" | "onPick" | "selected"> => ({
+    selected: toKey(put) === picked,
+    isStop: found[current] === put,
+    onPick: () => onPick(put),
+    onHold: press => onHold(put, press),
+  });
 
   return (
     <div data-slot="prefab-browser" className="flex min-h-0 flex-1 flex-col">
-      {listed.length === 0
-        ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-xs text-pretty text-muted-foreground">
-              <Component aria-hidden className="size-6 text-kind-prefab" />
+      <div className="relative flex shrink-0 items-center border-b p-2">
+        <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
+
+        <Input
+          ref={inputRef}
+          autoFocus
+          type="search"
+          aria-label={PREFAB_SEARCH.label}
+          placeholder={PREFAB_SEARCH.placeholder}
+          spellCheck={false}
+          autoComplete="off"
+          value={typed}
+          className="px-7 [&::-webkit-search-cancel-button]:hidden"
+          onChange={(event: ChangeEvent<HTMLInputElement>) => setTyped(event.target.value)}
+          onKeyDown={onFieldKeyDown}
+        />
+
+        {typed !== "" && (
+          <Tooltip>
+            <TooltipTrigger
+              render={(
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Clear the search"
+                  className="absolute right-2.5"
+                  onClick={() => {
+                    setTyped("");
+                    inputRef.current?.focus();
+                  }}
+                />
+              )}
+            >
+              <X className="size-3.5" />
+            </TooltipTrigger>
+
+            <TooltipContent>Clear the search</TooltipContent>
+          </Tooltip>
+        )}
+      </div>
+
+      <div className="flex min-h-0 flex-1 scroll-p-2 flex-col gap-2 overflow-y-auto p-2" onKeyDown={onTilesKeyDown}>
+        {ready.length > 0 && (
+          <PrefabPart title="Ready-made">
+            <div className="grid grid-cols-3 content-start gap-1">
+              {ready.map(kind => <PutTile key={kind} document={usual.get(kind)!} {...toTile(kind)} />)}
+            </div>
+          </PrefabPart>
+        )}
+
+        {own.length > 0 && (
+          <PrefabPart title="Your own">
+            <div className="grid grid-cols-3 content-start gap-1">
+              {own.map(prefab => <PrefabTile key={prefab.id} prefab={prefab} {...toTile(prefab)} onLeave={onLeave} />)}
+            </div>
+          </PrefabPart>
+        )}
+
+        {listed.length === 0 && query === "" && (
+          <PrefabPart title="Your own">
+            <div className="flex flex-col items-start gap-2 px-1.25 pb-1 text-xs text-pretty text-muted-foreground">
               <p>A prefab is a group you save once and put again and again, on any screen of any project. Change the original, and its copies follow.</p>
 
-              <Button data-first-focus variant="outline" size="sm" disabled={!make.available} onClick={make.run}>Make a prefab of what is selected</Button>
+              <Button variant="outline" size="sm" disabled={!make.available} onClick={make.run}>Make a prefab of what is selected</Button>
               {!make.available && <p>Select something on the canvas first.</p>}
             </div>
-          )
-        : (
-            <>
-              <div className="relative flex shrink-0 items-center border-b p-2">
-                <Search aria-hidden className="pointer-events-none absolute left-4 size-3.5 text-muted-foreground" />
+          </PrefabPart>
+        )}
 
-                <Input
-                  ref={inputRef}
-                  autoFocus
-                  type="search"
-                  aria-label={PREFAB_SEARCH.label}
-                  placeholder={PREFAB_SEARCH.placeholder}
-                  spellCheck={false}
-                  autoComplete="off"
-                  value={typed}
-                  className="px-7 [&::-webkit-search-cancel-button]:hidden"
-                  onChange={(event: ChangeEvent<HTMLInputElement>) => setTyped(event.target.value)}
-                  onKeyDown={onFieldKeyDown}
-                />
-
-                {typed !== "" && (
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={(
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label="Clear the search"
-                          className="absolute right-2.5"
-                          onClick={() => {
-                            setTyped("");
-                            inputRef.current?.focus();
-                          }}
-                        />
-                      )}
-                    >
-                      <X className="size-3.5" />
-                    </TooltipTrigger>
-
-                    <TooltipContent>Clear the search</TooltipContent>
-                  </Tooltip>
-                )}
-              </div>
-
-              <div className="min-h-0 flex-1 scroll-p-2 overflow-y-auto p-2">
-                <div role="group" aria-label="Prefabs" className="grid grid-cols-2 content-start gap-1" onKeyDown={onGridKeyDown}>
-                  {found.map((prefab, index) => (
-                    <PrefabTile
-                      key={prefab.id}
-                      prefab={prefab}
-                      selected={prefab.id === value}
-                      isStop={index === current}
-                      onPick={() => onPick(prefab)}
-                      onHold={press => onHold(prefab, press)}
-                      onLeave={onLeave}
-                    />
-                  ))}
-                </div>
-
-                {found.length === 0 && <p className="p-2 text-xs text-muted-foreground">No prefab matches.</p>}
-              </div>
-            </>
-          )}
+        {found.length === 0 && <p className="p-1.25 text-xs text-muted-foreground">No prefab matches.</p>}
+      </div>
 
       {lost.map(({ id, name }) => (
         <p key={id} className="flex shrink-0 items-start gap-2 border-t px-3 py-1.5 text-xs text-pretty">
@@ -197,7 +274,7 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
       ))}
 
       <div className="flex shrink-0 items-center justify-between gap-3 border-t px-3 py-1.5 text-xs text-muted-foreground">
-        <span aria-live="polite">{`${found.length} ${found.length === 1 ? "prefab" : "prefabs"}`}</span>
+        <span aria-live="polite">{query === "" ? listed.length === 0 ? `${ready.length} ready-made` : `${ready.length} ready-made, ${listed.length} of your own` : `${found.length} found`}</span>
 
         <Button variant="outline" size="sm" onClick={() => void importPrefabFiles()}>
           <FileUp className="size-3.5" />

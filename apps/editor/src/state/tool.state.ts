@@ -28,7 +28,7 @@ export const useToolStore = create<IToolState>((set, get) => ({
    * @description
    * What was picked last for the tools that draw a sprite and a model preview and put a prefab
    */
-  picked: { sprite: null, preview: null, prefab: null },
+  picked: { sprite: null, preview: null, prefab: null, piece: null },
 
   /**
    * @description
@@ -118,12 +118,12 @@ export const useToolStore = create<IToolState>((set, get) => ({
 
   /**
    * @description
-   * Take what was picked for a tool, which it draws from then on
+   * Take what was picked for a tool, which it draws from then on. One tool puts both prefabs and what is ready-made, whichever was picked last.
    *
    * @param picked - What was picked
    */
   pick(picked: Partial<IPicked>): void {
-    set({ picked: { ...get().picked, ...picked } });
+    set({ picked: { ...get().picked, ...picked.prefab === undefined ? {} : { piece: null }, ...picked } });
   },
 
   /**

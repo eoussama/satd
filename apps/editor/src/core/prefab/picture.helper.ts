@@ -1,7 +1,7 @@
+import type { IDocument } from "@satd/model";
 import type { ISize } from "@satd/viewport";
 
 import type { IContentFrame } from "../types/frame.type.ts";
-import type { IKnownPrefab } from "../types/prefab.type.ts";
 
 import { useGameStore } from "../../state/game.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -23,18 +23,17 @@ const MARGIN = 6;
 
 /**
  * @description
- * Draw the picture of a prefab in outline, the way the canvas shows it while nothing is known of the user's game: as large as fits, in the middle
+ * Draw the picture of a prefab, or of something ready-made, in outline, the way the canvas shows it while nothing is known of the user's game: as large as fits, in the middle
  *
  * @param canvas - The canvas to draw on, which is given its size
- * @param prefab - The prefab
+ * @param document - What is in it
  * @param size - How large the picture is, in CSS pixels
  * @param ratio - How many pixels of the screen a CSS pixel takes
  */
-function paintOutline(canvas: HTMLCanvasElement, prefab: IKnownPrefab, size: ISize, ratio: number): void {
+function paintOutline(canvas: HTMLCanvasElement, document: IDocument, size: ISize, ratio: number): void {
   const context = canvas.getContext("2d");
   const { data } = useGameStore.getState();
   const { screen } = useViewStore.getState();
-  const { document } = prefab;
   const hidden = new Set<string>();
   const layout = createLayouter().layout(document.textdraws, hidden, data, screen);
   const bounds = getJointBounds(document.textdraws, layout, document.groups);
@@ -63,30 +62,30 @@ function paintOutline(canvas: HTMLCanvasElement, prefab: IKnownPrefab, size: ISi
   };
   const theme = readStageTheme();
 
-  // The names of what is in it would hide it at this size.
-  createOutlinePainter({ ...theme, name: "transparent", outerOutline: theme.outline, outerText: theme.text }).paint(context, frame);
+  // The names of what is in it would hide it at this size. Its lines are as light as its texts are, since what the picture lies on is far lighter than a screen.
+  createOutlinePainter({ ...theme, name: "transparent", outline: theme.text, outerOutline: theme.text, outerText: theme.text }).paint(context, frame);
 }
 
 /**
  * @description
- * Draw a small picture of a prefab: as the game draws it where the user's game is known, and in outline otherwise, or where it could not be painted
+ * Draw a small picture of a prefab, or of something ready-made: as the game draws it where the user's game is known, and in outline otherwise, or where it could not be painted
  *
  * @param canvas - The canvas to draw on, which is given its size
- * @param prefab - The prefab
+ * @param document - What is in it
  * @param size - How large the picture is, in CSS pixels
  * @param signal - Told when the picture is no longer wanted
  * @returns A promise that settles once the picture is drawn, or is no longer wanted
  */
-export async function paintPrefab(canvas: HTMLCanvasElement, prefab: IKnownPrefab, size: ISize, signal: AbortSignal): Promise<void> {
+export async function paintPicture(canvas: HTMLCanvasElement, document: IDocument, size: ISize, signal: AbortSignal): Promise<void> {
   const ratio = Math.max(1, devicePixelRatio);
 
-  paintOutline(canvas, prefab, size, ratio);
+  paintOutline(canvas, document, size, ratio);
 
   if (useGameStore.getState().game === null) {
     return;
   }
 
-  const image = await takeShot({ scale: null, background: false, hud: false, around: prefab.document.textdraws.map(({ id }) => id), document: prefab.document }, signal).then(async shot => createImageBitmap(shot.file)).catch(() => null);
+  const image = await takeShot({ scale: null, background: false, hud: false, around: document.textdraws.map(({ id }) => id), document }, signal).then(async shot => createImageBitmap(shot.file)).catch(() => null);
   const context = canvas.getContext("2d");
 
   if (signal.aborted || image === null || context === null) {
