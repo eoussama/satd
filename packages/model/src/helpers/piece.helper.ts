@@ -1,10 +1,11 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TPieceKind, TPieceSetting } from "../enums/index.ts";
-import type { TPieceSettingInfo, TPieceValue, TPieceValues } from "../types/index.ts";
+import type { INamedColor, IPieceShape, TPieceSettingInfo, TPieceValue, TPieceValues } from "../types/index.ts";
 
 import { PIECE_SETTINGS } from "../consts/index.ts";
 import { EPieceValue } from "../enums/index.ts";
+import { isSameNamed } from "./palette.helper.ts";
 
 
 
@@ -54,4 +55,28 @@ export function isPieceValue(setting: TPieceSettingInfo, value: unknown): value 
  */
 export function createPieceValues(kind: TPieceKind, values: TPieceValues = {}): TPieceValues {
   return Object.fromEntries(PIECE_SETTINGS[kind].map(({ initial, key }) => [key, values[key] ?? initial]));
+}
+
+/**
+ * @description
+ * Have a color something ready-made is set to follow one of a palette, or nothing. The number stays as it is until the document it is in is settled, which brings it to that.
+ *
+ * @param piece - What it is laid out from
+ * @param key - Which of its settings is the color. One it does not have changes nothing.
+ * @param named - What it is to follow, or undefined for nothing
+ * @returns The same with that, which is the very one it was where it follows that already
+ */
+export function withNamedSetting<T extends Pick<IPieceShape, "kind" | "named">>(piece: T, key: TPieceSetting, named: INamedColor | undefined): T {
+  if (isSameNamed(piece.named?.[key], named) || findPieceSetting(piece.kind, key) === null) {
+    return piece;
+  }
+
+  const { named: known = {}, ...free } = piece;
+  const links = PIECE_SETTINGS[piece.kind].flatMap(({ key: other }) => {
+    const link = other === key ? named : known[other];
+
+    return link === undefined ? [] : [[other, link] as const];
+  });
+
+  return { ...free, ...links.length === 0 ? null : { named: Object.fromEntries(links) } } as T;
 }

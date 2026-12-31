@@ -142,6 +142,7 @@ describe("the model", () => {
       "withAlpha",
       "withMembers",
       "withNamedColor",
+      "withNamedSetting",
       "withPalette",
       "withPaletteColor",
     ]);
