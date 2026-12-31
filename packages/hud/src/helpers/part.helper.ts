@@ -6,9 +6,9 @@ import type { IBarLayout, IHudInit } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 import { ECommandKind } from "@satd/layout";
-import { ARROW_SPRITE, MIN_ARMOUR, NORTH_SPRITE, RING_COLOR, RING_SPRITE } from "../consts/index.ts";
+import { ARROW_SPRITE, MIN_ARMOR, NORTH_SPRITE, RING_COLOR, RING_SPRITE } from "../consts/index.ts";
 import { EHudPart } from "../enums/index.ts";
-import { layoutArmour, layoutHealth } from "./bar.helper.ts";
+import { layoutArmor, layoutHealth } from "./bar.helper.ts";
 import { layoutMap } from "./map.helper.ts";
 import { createSprite } from "./sprite.helper.ts";
 import { createClock, createMoney, createStars, layoutHudText } from "./text.helper.ts";
@@ -54,7 +54,7 @@ export function listHudPart(part: THudPart, init: IHudInit, data: IFontData): Ar
     }
 
     case EHudPart.HEALTH:
-      return [...paintBar(layoutHealth(screen, player.health)), ...(player.armour > MIN_ARMOUR ? paintBar(layoutArmour(screen, player.armour)) : [])];
+      return [...paintBar(layoutHealth(screen, player.health)), ...(player.armor > MIN_ARMOR ? paintBar(layoutArmor(screen, player.armor)) : [])];
 
     case EHudPart.MONEY:
       return layoutHudText(createMoney(screen, player.money), data, screen);

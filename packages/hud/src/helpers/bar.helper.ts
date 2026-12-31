@@ -5,7 +5,7 @@ import type { IBarLayout } from "../types/index.ts";
 
 import { getPixelsPerUnit } from "@satd/layout";
 import { toChannels, toColor } from "@satd/model";
-import { ARMOUR_BAR, ARMOUR_COLOR, BAR_EDGE, BAR_EDGE_COLOR, BAR_HEIGHT, HEALTH_BAR, HEALTH_COLOR, HEALTH_LEFT, HUD_TOPS, MAX_HEALTH } from "../consts/index.ts";
+import { ARMOR_BAR, ARMOR_COLOR, BAR_EDGE, BAR_EDGE_COLOR, BAR_HEIGHT, HEALTH_BAR, HEALTH_COLOR, HEALTH_LEFT, HUD_TOPS, MAX_HEALTH } from "../consts/index.ts";
 import { fromRight, toPixelsAcross, toPixelsDown, toRaisedTop } from "./place.helper.ts";
 
 
@@ -75,21 +75,21 @@ export function layoutHealth(screen: IScreen, health: number): IBarLayout {
 
 /**
  * @description
- * Find where the game draws the bar of the armour, which shows for a player who has more than 1 of it.
+ * Find where the game draws the bar of the armor, which shows for a player who has more than 1 of it.
  * See "The right side" in docs/rendering/hud.md.
  *
  * @param screen - The screen
- * @param armour - How much armour the player has
+ * @param armor - How much armor the player has
  * @returns The bar
  */
-export function layoutArmour(screen: IScreen, armour: number): IBarLayout {
-  const left = Math.trunc(fromRight(ARMOUR_BAR.left, screen));
-  const top = Math.trunc(toRaisedTop(HUD_TOPS.armour, screen));
+export function layoutArmor(screen: IScreen, armor: number): IBarLayout {
+  const left = Math.trunc(fromRight(ARMOR_BAR.left, screen));
+  const top = Math.trunc(toRaisedTop(HUD_TOPS.armor, screen));
 
   return fillBar({
     left,
     top,
-    right: left + Math.trunc(toPixelsAcross(ARMOUR_BAR.length, screen)),
+    right: left + Math.trunc(toPixelsAcross(ARMOR_BAR.length, screen)),
     bottom: top + Math.trunc(toPixelsDown(BAR_HEIGHT, screen)),
-  }, armour, ARMOUR_COLOR, screen);
+  }, armor, ARMOR_COLOR, screen);
 }

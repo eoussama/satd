@@ -54,10 +54,10 @@ For a player whose health is 100 at the most, as it is in SA-MP. With a higher l
 | Part           | Left                                             | Top              | Width                           | Height          |
 | -------------- | ------------------------------------------------ | ---------------- | ------------------------------- | --------------- |
 | Health         | `trunc(W - 141 * sx) + 109 * sx - w`             | `trunc(67 * sy)` | `w = trunc(100 * sx * 109 / 176)` | `trunc(9 * sy)` |
-| Armour         | `trunc(W - 94 * sx)`                             | `trunc(45 * sy)` | `trunc(62 * sx)`                | `trunc(9 * sy)` |
+| Armor          | `trunc(W - 94 * sx)`                             | `trunc(45 * sy)` | `trunc(62 * sx)`                | `trunc(9 * sy)` |
 | The weapon     | `trunc(W - 32 * sx - 0.17343046 * W)`            | `trunc(20 * sy)` | `47 * sx`                       | `58 * sy`       |
 
-A bar is drawn in this order: what is left, in its color; the rest, with each channel halved; then four black edges inside it, `2 * sy` high and `2 * sx` wide, which are not cut to whole pixels. The health is `0xB4191DFF` and the armour `0xE1E1E1FF`. The bar of the armour shows with more than 1 of it.
+A bar is drawn in this order: what is left, in its color; the rest, with each channel halved; then four black edges inside it, `2 * sy` high and `2 * sx` wide, which are not cut to whole pixels. The health is `0xB4191DFF` and the armor `0xE1E1E1FF`. The bar of the armor shows with more than 1 of it.
 
 ### The texts
 
