@@ -22,6 +22,8 @@ import { filterUnits, getSelectedUnits, toPicked } from "../group/unit.helper.ts
  *   but for its place in the order: what is in a group stands together, so the group goes elsewhere whole.
  * - A copy of a prefab follows the original with what is locked in it too: a lock keeps a hand from it, and not the prefab.
  *   What was changed on a locked one is put back by its own row in the properties, and stays where all of the copy is put back.
+ * - What is ready-made is laid out around a part of it that is locked, which stays as it is, by hand from then on. With all of it locked what it is set to is off,
+ *   and its numbers in the properties change it whole.
  * - Which TextDraws are held together is nothing of what they are. Whatever is selected is grouped, and any group is taken apart.
  *
  * A hidden TextDraw that is selected was picked in the list of layers too, and is not kept from anything:
