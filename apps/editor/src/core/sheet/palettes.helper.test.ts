@@ -59,6 +59,15 @@ describe("the palettes a text says", () => {
     ]);
   });
 
+  it("should be others under other names in a text that was not typed over the one there was, but for a color that is the very same", () => {
+    const isTypedOver = false;
+    const [bank] = pairPalettes(read("@palette Bank { $gold: #F2C14E; $ink: #10141F; }"), [SHOP], { isTypedOver });
+    const [shop] = pairPalettes(read("@palette \"Los Santos\" { $amber: #F2C14E; $blue: #00F; }"), [SHOP], { isTypedOver });
+
+    expect(bank?.id).not.toBe("shop");
+    expect(shop).toEqual({ id: "shop", name: "Los Santos", colors: [{ id: "gold", name: "amber", color: 0xF2C14EFF }, { id: "blue", name: "blue", color: 0x0000FFFF }] });
+  });
+
   it("should find a color in capitals or not", () => {
     expect(pairPalettes(read("@palette \"Los Santos\" { $ink: #10141F; $Gold: #F2C14E; }"), [SHOP])[0]?.colors.map(({ id, name }) => [id, name])).toEqual([["ink", "ink"], ["gold", "Gold"]]);
   });
@@ -74,11 +83,11 @@ describe("the palettes a text says", () => {
   });
 
   it("should be what the typing took off a moment ago, with what is new about it", () => {
-    const [palette] = pairPalettes(read(WRITTEN.replace("$ink", "$mint")), [], [SHOP]);
+    const [palette] = pairPalettes(read(WRITTEN.replace("$ink", "$mint")), [], { lost: [SHOP] });
 
     expect(palette?.id).toBe("shop");
     expect(palette?.colors.map(({ id }) => id)).toEqual(["gold", "ink"]);
-    expect(pairPalettes(read(WRITTEN), [{ ...SHOP, colors: [] }], [SHOP])[0]?.colors).toEqual(SHOP.colors);
+    expect(pairPalettes(read(WRITTEN), [{ ...SHOP, colors: [] }], { lost: [SHOP] })[0]?.colors).toEqual(SHOP.colors);
   });
 
   it("should be the browser's where that has the very same one, and new ones with ids of their own otherwise", () => {

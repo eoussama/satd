@@ -3,6 +3,7 @@ import type { TSheetProperty, TSheetScalar } from "@satd/dsl";
 import type { IDocument, IPalette, ITextDraw } from "@satd/model";
 
 import type { ISheetPlace, ISheetReading, ISheetSaid } from "../types/sheet.type.ts";
+import type { IPairing } from "./palettes.helper.ts";
 
 import { isDefined } from "@eoussama/core";
 import { COLOR_FIELDS, getSheetFields, SHEET_PROPERTIES, toSheetTextDraw } from "@satd/dsl";
@@ -144,7 +145,7 @@ function isSameUnsaid(first: ISheetPlace, second: ISheetPlace): boolean {
  * @param name - What the document is called unless the text names it
  * @param before - What the text said before and the document it made then, or null when there was none
  * @param known - The palettes the document has so far, which are those of the document before unless given
- * @param lost - The palettes and colors the typing took off it. None unless given.
+ * @param pairing - What is known of how the text came to say its palettes
  * @returns The document, and for each of its TextDraws the place it had before, or -1 for one that is new
  */
 export function toDocument(
@@ -152,10 +153,10 @@ export function toDocument(
   name: string,
   before: TNullable<ISheetSaid> = null,
   known: ReadonlyArray<IPalette> = before?.document.palettes ?? [],
-  lost: ReadonlyArray<IPalette> = [],
+  pairing: IPairing = {},
 ): readonly [document: IDocument, pairs: ReadonlyArray<number>] {
   const pairs = before === null ? reading.rules.map(() => -1) : pairRules(before.reading.rules, reading.rules);
-  const paired = pairPalettes(reading.palettes, known, lost);
+  const paired = pairPalettes(reading.palettes, known, pairing);
   const own = paired.filter(isDefined);
   const palettes = own.length === known.length && own.every((palette, index) => palette === known[index]) ? known : own;
   const link = createLink(reading.palettes, paired);

@@ -33,14 +33,35 @@ export type TPairedPalettes = ReadonlyArray<TNullable<IPalette>>;
 
 /**
  * @description
+ * What is known of how the palettes of a text came to be what they are
+ */
+export interface IPairing {
+
+  /**
+   * @description
+   * The palettes and colors the typing took off the document, each palette with all it had. None unless given.
+   */
+  readonly lost?: ReadonlyArray<IPalette>;
+
+  /**
+   * @description
+   * Whether a name that stands where another one stood was typed over that, which it was unless given. In a text that was pasted over another it is
+   * the name of something else, and what had the other name is gone.
+   */
+  readonly isTypedOver?: boolean;
+}
+
+/**
+ * @description
  * Find what each of some things was before they changed: the one that is called the same, and where one is left over on each side at the same place,
  * right behind the same one, that one under another name
  *
  * @param before - What each was called, in their order
  * @param after - What each is called now
+ * @param isRenamed - Tells whether one that is left over can be the one at its place under another name, which it can unless given
  * @returns For each its place before, or -1 for one that is new
  */
-export function pairNames(before: ReadonlyArray<string>, after: ReadonlyArray<string>): Array<number> {
+export function pairNames(before: ReadonlyArray<string>, after: ReadonlyArray<string>, isRenamed: (place: number, index: number) => boolean = () => true): Array<number> {
   const taken = new Set<number>();
 
   const pairs = after.map((name) => {
@@ -57,7 +78,7 @@ export function pairNames(before: ReadonlyArray<string>, after: ReadonlyArray<st
     const place = index === 0 ? 0 : (pairs[index - 1] ?? -1) + 1;
 
     // Behind one that is new itself stands nothing that was there.
-    if (pair === -1 && (index === 0 || place > 0) && place < before.length && !taken.has(place)) {
+    if (pair === -1 && (index === 0 || place > 0) && place < before.length && !taken.has(place) && isRenamed(place, index)) {
       pairs[index] = place;
       taken.add(place);
     }
@@ -73,11 +94,13 @@ export function pairNames(before: ReadonlyArray<string>, after: ReadonlyArray<st
  * @param block - The palette as it stands in the text
  * @param known - The palette it was, or undefined for one that is new
  * @param lost - The palette with the colors the typing took off it, or undefined where it took none
+ * @param isTypedOver - Whether a name where another one stood was typed over that. Otherwise it is only another name where the color is the very same.
  * @returns The colors, without one that cannot be read and was not there
  */
-function toColors(block: ISheetPalette, known: IPalette | undefined, lost: IPalette | undefined): Array<IPaletteColor> {
+function toColors(block: ISheetPalette, known: IPalette | undefined, lost: IPalette | undefined, isTypedOver: boolean): Array<IPaletteColor> {
   const said = listSheetColors(block);
-  const pairs = pairNames(known?.colors.map(({ name }) => name.toLowerCase()) ?? [], said.map(({ name }) => name.toLowerCase()));
+  const isRenamed = (place: number, index: number): boolean => isTypedOver || known?.colors[place]?.color === said[index]?.color;
+  const pairs = pairNames(known?.colors.map(({ name }) => name.toLowerCase()) ?? [], said.map(({ name }) => name.toLowerCase()), isRenamed);
   // The id of a color that is gone with this very change is none for another one either.
   const taken = new Set(known?.colors.map(({ id }) => id));
 
@@ -104,11 +127,12 @@ function toColors(block: ISheetPalette, known: IPalette | undefined, lost: IPale
  *
  * @param written - The palettes of the text
  * @param known - The palettes the document has so far
- * @param lost - The palettes and colors the typing took off it, each palette with all it had. None unless given.
+ * @param pairing - What is known of how the text came to say them
  * @returns For each palette of the text the one it is, which is the very one it was where nothing of it is another
  */
-export function pairPalettes(written: TWrittenPalettes, known: ReadonlyArray<IPalette>, lost: ReadonlyArray<IPalette> = []): TPairedPalettes {
-  const pairs = pairNames(known.map(({ name }) => name), written.map(({ name }) => name ?? ""));
+export function pairPalettes(written: TWrittenPalettes, known: ReadonlyArray<IPalette>, pairing: IPairing = {}): TPairedPalettes {
+  const { isTypedOver = true, lost = [] } = pairing;
+  const pairs = pairNames(known.map(({ name }) => name), written.map(({ name }) => name ?? ""), () => isTypedOver);
   const taken = new Set(pairs.flatMap(place => known[place]?.id ?? []));
   const { palettes: shared } = usePaletteStore.getState();
 
@@ -122,14 +146,14 @@ export function pairPalettes(written: TWrittenPalettes, known: ReadonlyArray<IPa
     }
 
     if (old !== undefined) {
-      const palette: IPalette = { id: old.id, name, colors: toColors(block, old, lost.find(({ id }) => id === old.id)) };
+      const palette: IPalette = { id: old.id, name, colors: toColors(block, old, lost.find(({ id }) => id === old.id), isTypedOver) };
 
       taken.add(old.id);
 
       return isSamePalette(palette, old) ? old : palette;
     }
 
-    const palette: IPalette = { id: createPaletteId(), name, colors: toColors(block, undefined, undefined) };
+    const palette: IPalette = { id: createPaletteId(), name, colors: toColors(block, undefined, undefined, isTypedOver) };
     const same = shared.find(other => !taken.has(other.id) && known.every(({ id }) => id !== other.id)
       && other.name === name
       && other.colors.length === palette.colors.length
