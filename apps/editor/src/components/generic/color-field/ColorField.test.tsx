@@ -1,10 +1,12 @@
 import type { TNullable } from "@eoussama/core";
 import type { INamedColor, TColor } from "@satd/model";
+import type { JSX } from "react";
 
 import type { IColorFollowing } from "../../../core/types/palette.type.ts";
 import type { IColorFieldProps } from "../../../core/types/props/color-field.props.type.ts";
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { COLORS_PART } from "../../../core/consts/part.const.ts";
@@ -135,6 +137,25 @@ describe("the color field", () => {
       expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
       expect(onSet).toHaveBeenCalledExactlyOnceWith(0xFF000080);
       expect(document.activeElement).toBe(input);
+    });
+
+    it("should have all of it selected again once it was set, also where it is written in another way than it was typed, so that what is typed next takes its place", async () => {
+      const Owner = (): JSX.Element => {
+        const [value, setValue] = useState(0xE1E1E1FF);
+
+        return <TooltipProvider><ColorField title="Color" value={value} onSet={setValue} onDragStart={onDragStart} onDrag={onDrag} onDragEnd={onDragEnd} /></TooltipProvider>;
+      };
+
+      render(<Owner />);
+
+      const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Color" });
+
+      type(input, "#36682C");
+      input.setSelectionRange(7, 7);
+      fireEvent.keyDown(input, { key: "Enter" });
+      await act(async () => Promise.resolve());
+
+      expect([input.value, input.selectionStart, input.selectionEnd]).toEqual(["0x36682CFF", 0, 10]);
     });
 
     it("should take a color typed without its alpha as solid", () => {
