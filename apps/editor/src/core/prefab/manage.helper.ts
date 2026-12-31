@@ -205,15 +205,21 @@ async function takeOut(id: string): Promise<boolean> {
 /**
  * @description
  * Delete a prefab. Its copies stay where they are and follow nothing: each is a plain group, until the prefab is brought back or comes from a file again.
+ * One that another window has is left to that, which would keep it again.
  *
  * @param id - The id of the prefab
  * @returns A promise that settles once it is deleted, or was not
  */
 export async function removePrefab(id: string): Promise<void> {
-  if (findWork(id) === null) {
+  const work = findWork(id);
+
+  if (work === null) {
     await withHeld(id, async () => takeOut(id));
   }
-  else {
+  else if (work.project.away === null) {
     await removeProject(id);
+  }
+  else {
+    leaveToOther(id);
   }
 }
