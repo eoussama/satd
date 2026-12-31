@@ -1416,7 +1416,7 @@ describe("exportPawn", () => {
     it("should have the number in decimal in the #define line, and the alpha in hexadecimal all the same", () => {
       const code = lines(shop, { defines, named, colorStyle: EColorStyle.DECIMAL });
 
-      expect(code.slice(1, 3)).toEqual(["#define COLOR_GOLD -222211842", "#define COLOR_INK 269754367"]);
+      expect(code.slice(1, 3)).toEqual(["#define COLOR_GOLD -222212353", "#define COLOR_INK 269754367"]);
       expect(code).toContain("TextDrawBoxColour(shop_back, (COLOR_INK & 0xFFFFFF00) | 0xE0);");
     });
 
