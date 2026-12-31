@@ -10,6 +10,12 @@ export interface IPawnRing {
 
   /**
    * @description
+   * The id of its group
+   */
+  readonly group: string;
+
+  /**
+   * @description
    * What the TextDraws of its steps have in common in their names, which is what the array is called after
    */
   readonly name: string;

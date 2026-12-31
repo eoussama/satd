@@ -6,3 +6,4 @@ export * from "./float.const.ts";
 export * from "./import.const.ts";
 export * from "./name.const.ts";
 export * from "./native.const.ts";
+export * from "./ring.const.ts";

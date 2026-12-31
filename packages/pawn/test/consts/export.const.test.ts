@@ -31,6 +31,7 @@ describe("the default export options", () => {
       verbatim: {},
       defines: [],
       named: {},
+      pieces: {},
       taken: [],
       homes: {},
       design: [],

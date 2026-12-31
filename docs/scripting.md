@@ -405,6 +405,23 @@ iPLEOMAX's export numbers its global TextDraws and its player TextDraws apart, e
 
 An exporter should offer all four shapes, with the names under the user's control. An array index is a plain number in almost all real code; enum members as indexes are rare enough to be an option, not the default.
 
+### What is ready-made
+
+A bar and a ring that come ready-made with the editor are what a script goes on with once it has them, as health or fuel does. So the exporter keeps them for that, and says over them, in comments, what the script has to know. The colors are said by their names where [they have some](#colors-by-their-names).
+
+```pawn
+// Health, 60% full. bar_fill is 118.667 wide when it is full
+bar_back = TextDrawCreate(200.0, 140.0, "LD_SPAC:white");
+
+// Fuel, 60% full: 14 of its 24 steps are lit
+// radial_step[i] is COLOR_GOLD while i is below 14, and COLOR_INK from there on
+radial_step[23] = TextDrawCreate(217.085, 141.9072, "LD_BEAT:chit");
+```
+
+- A bar that goes up has a fill that is `high when it is full, and grows from the bottom`. Of a fill that was given a place or a size by hand nothing is said.
+- The steps of a ring are in an array of their own, `new Text:radial_step[24];`, or `new PlayerText:radial_step[MAX_PLAYERS][24];` for each player, whatever the others are kept in. The first is at the top, and they go on clockwise. Where they are not all made for the same players they are variables like any others.
+- Beside the variables of a script they are added as [any TextDraw is](#the-variables-a-script-has-already).
+
 ### The variables a script has already
 
 Code that goes back into the script it was read from has to name the TextDraws as that script does, since everything else in the script goes by those names: what shows and hides them, what changes their text, and the loops over an array. So the exporter writes a TextDraw that was read under its own handle again, whatever the handle looks like, and declares the variable as the script does.
@@ -567,7 +584,7 @@ So the exporter writes these names:
 - Two colors of one name, from two palettes, both have the name of theirs in it: `COLOR_SHOP_GOLD` and `COLOR_BANK_GOLD`. No such name is cut.
 - A name that anything else in the code has gets a number, `COLOR_GOLD_2`, and the exporter says so. Anything else is a TextDraw of the design, whether it is written or not, an array, a function, what the script the design was read from calls its own, what the includes have and what the language has. A color that was read from that script under the very name is no such thing: beside `Fade(COLOR_GOLD, random(3))`, which is written back as it was, its gold is `COLOR_GOLD` again.
 
-Only the colors the code uses have a line. An alpha of its own is put in where the color is passed, so that the script can still change the color in one place. The setter of such a color is written also where the color is the default of the engine, since it would not follow the line otherwise.
+Only the colors the code uses have a line, and the two that are [said over a ring](#what-is-ready-made). An alpha of its own is put in where the color is passed, so that the script can still change the color in one place. The setter of such a color is written also where the color is the default of the engine, since it would not follow the line otherwise.
 
 Read back, a color that is given by a name is told with that name, and so is one that is given with an alpha put into it, `(COLOR_INK & 0xFFFFFF00) | 0xE0`, in whichever order and with whatever spaces. The name is a `#define`, a `const` or a member of an enum of the code that is read. One the code does not define is computed, as any other is, and so is one it gives two meanings. `COLOR_GOLD` becomes gold, since that goes out as `COLOR_GOLD` again, and every other name stays as it is.
 

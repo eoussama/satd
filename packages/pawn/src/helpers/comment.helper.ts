@@ -54,8 +54,9 @@ export function writeComment(text: string, accents: TAccentStyle): TNullable<str
  */
 function writeHeading(group: IGroup, parts: ReadonlyArray<IPawnPart>, options: THeadingOptions): ReadonlyArray<string> {
   const { accents } = options;
-  const line = writeComment(group.name, accents);
-  const [lead, lines] = (group.piece === undefined ? null : describePiece(group.piece, parts, options)) ?? [null, []];
+  const { id, name, piece } = group;
+  const line = writeComment(name, accents);
+  const [lead, lines] = (piece === undefined ? null : describePiece({ id, piece }, parts, options)) ?? [null, []];
   const first = lead === null ? line : line === null ? `// ${lead}` : `${line}, ${lead}`;
 
   return [...first === null ? [] : [first], ...lines.map(said => `// ${said}`)];
