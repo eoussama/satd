@@ -415,6 +415,18 @@ describe("a palette of the browser", () => {
     expect(read("two")).toEqual([GOLD, "gold", null]);
   });
 
+  it("should be taken back everywhere though the document of the step was put in order since, as by its text", () => {
+    changePalette("shop", gild(RED));
+
+    const { amend, history } = useDocumentStore.getState();
+
+    amend({ ...history.present.state });
+    undo();
+
+    expect(readKeptPalettes()).toEqual([SHOP]);
+    expect(read("two")).toEqual([GOLD, "gold", null]);
+  });
+
   it("should be no step where nothing of it is other, or where there is none of the id", () => {
     expect(changePalette("shop", palette => ({ ...palette }))).toBe(false);
     expect(changePalette("gone", gild(1))).toBe(false);

@@ -22,6 +22,7 @@ import { insertTextDraws } from "../document/document.helper.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { listNewer } from "../prefab/follow.helper.ts";
 import { toPrefabProject, watchLibrary } from "../prefab/library.helper.ts";
+import { changePrefab } from "../prefab/manage.helper.ts";
 import { readPrefabs } from "../prefab/own.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { switchProject } from "../project/manage.helper.ts";
@@ -308,5 +309,51 @@ describe("a prefab that follows a palette", () => {
       expect(state.palettes).toEqual([SHOP]);
       expect(dropLooseColors(state)).toBe(state);
     }
+  });
+
+  it("should bring what its copies follow from now on in the colors of the browser, though it was kept with others", async () => {
+    leaveFor(createDocument({ name: "bare" }));
+
+    const { groups, textdraws } = createCopyContent(PLAIN);
+
+    useDocumentStore.getState().change("Add Button", document => insertTextDraws(document, textdraws, groups)[0]);
+    await goToTab("two");
+    // As one that came from somebody whose gold is another.
+    await keep({ ...revisePrefab(PLAIN, "label", {}), document: { ...BUTTON.document, palettes: [regild(9)], textdraws: BUTTON.document.textdraws.map(textdraw => textdraw.id === "label" ? { ...textdraw, color: 9 } : textdraw) } });
+    await vi.waitFor(() => expect(label(findWork("bare")?.document.history.present.state)).toEqual([GOLD, "gold", undefined]));
+
+    expect(findWork("bare")?.document.history.present.state.palettes).toEqual([SHOP]);
+  });
+
+  it("should take its palette along as its copies follow it to a number, from the tabs that are not on and from a prefab that holds one and is open nowhere", async () => {
+    const card = { ...makePrefab("p2", "Card"), document: { ...useDocumentStore.getState().history.present.state, name: "Card" } };
+
+    await keep(card);
+    await goToTab("two");
+    await keep({ ...revisePrefab(PLAIN, "label", {}), document: { ...PLAIN.document, textdraws: PLAIN.document.textdraws.map(textdraw => textdraw.id === "label" ? { ...textdraw, color: 5 } : textdraw) } });
+
+    await vi.waitFor(async () => {
+      for (const document of [findWork("one")?.document.history.present.state, (await readProject("p2"))[1]?.project.document]) {
+        expect(label(document)).toEqual([5, undefined, undefined]);
+        expect(document?.palettes).toEqual([]);
+      }
+    });
+  });
+
+  it("should have its colors and its palettes brought together whatever changes it from outside, open on a tab that is not on or not at all", async () => {
+    const paint = (color: number) => (document: IDocument): IDocument => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "label" ? { ...textdraw, color } : textdraw) });
+
+    await changePrefab("p1", "Change color", paint(0xF2C14E80));
+
+    expect((await kept())?.textdraws.find(({ id }) => id === "label")?.named).toEqual({ color: follow("gold", 0x80) });
+
+    await switchProject("p1");
+    await goToTab("one");
+    await changePrefab("p1", "Change color", paint(5));
+
+    const document = findWork("p1")?.document.history.present.state;
+
+    expect(label(document)).toEqual([5, undefined, undefined]);
+    expect(document?.palettes).toEqual([]);
   });
 });
