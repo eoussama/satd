@@ -2,10 +2,10 @@ import type { IDocument, ITextDraw } from "@satd/model";
 
 import type { IPrefab } from "../src/index.ts";
 
-import { createTextDraw, EOwnField, groupMembers, lowerMembers, moveTextDraw, raiseMembers, settleGroups, ungroupMembers } from "@satd/model";
+import { createTextDraw, DEFAULT_TEXTDRAW, EOwnField, groupMembers, lowerMembers, moveTextDraw, raiseMembers, settleGroups, ungroupMembers } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { countVersion, createPrefab, listChanges, placeParts, putBack, readParts, scaleNumbers, trackCopies, updateCopies } from "../src/index.ts";
+import { countVersion, createPrefab, listChanges, listUnlike, placeParts, putBack, readParts, scaleNumbers, trackCopies, updateCopies } from "../src/index.ts";
 import { draw, hold, nameIn, put, tell } from "./fixtures/prefab.fixture.ts";
 
 
@@ -42,7 +42,7 @@ function disturb(document: IDocument, below: (limit: number) => number, name: st
   const change = (edit: (textdraw: ITextDraw) => ITextDraw): IDocument => ({ ...document, textdraws: textdraws.map(textdraw => textdraw === target ? edit(textdraw) : textdraw) });
   const picked = { groups: [], textdraws: [target?.id ?? ""] };
 
-  switch (below(9)) {
+  switch (below(11)) {
     case 0: return change(textdraw => ({ ...textdraw, color: below(100) }));
 
     case 1: return change(textdraw => ({ ...textdraw, text: `${below(100)}` }));
@@ -57,7 +57,12 @@ function disturb(document: IDocument, below: (limit: number) => number, name: st
 
     case 6: return below(2) === 0 ? raiseMembers(document, picked) : lowerMembers(document, picked);
 
-    case 7: return groupMembers(document, { groups: [], textdraws: [target?.id ?? "", textdraws[below(textdraws.length)]?.id ?? ""] }, { id: name, name });
+    // Only one of the two numbers is typed over: where it is, or where its lines wrap.
+    case 7: return change(textdraw => ({ ...textdraw, position: { ...textdraw.position, x: textdraw.position.x + below(20) - 10 } }));
+
+    case 8: return change(textdraw => textdraw.textSize.x === DEFAULT_TEXTDRAW.textSize.x ? textdraw : { ...textdraw, textSize: { ...textdraw.textSize, x: textdraw.textSize.x + below(20) - 10 } });
+
+    case 9: return groupMembers(document, { groups: [], textdraws: [target?.id ?? "", textdraws[below(textdraws.length)]?.id ?? ""] }, { id: name, name });
 
     default: return ungroupMembers(document, groups.filter(({ copy }) => copy === undefined).slice(-1).map(({ id }) => id));
   }
@@ -83,7 +88,30 @@ function expectFollowed(document: IDocument, prefab: IPrefab): void {
       const read = (from: ITextDraw) => fields.map(field => field === EOwnField.POSITION ? [from.position.x.toFixed(2), from.position.y.toFixed(2)] : { ...from.preview, ...from }[field]);
 
       expect(read(part)).toEqual(read(textdraw));
+
+      // Its lines are as wide as in the prefab wherever it was put, but where that is its own.
+      if (part.own?.includes(EOwnField.TEXT_SIZE) !== true) {
+        const width = ({ position, textSize }: ITextDraw): number => textdraw.textSize.x === DEFAULT_TEXTDRAW.textSize.x ? textSize.x : textSize.x - position.x;
+
+        expect(width(part)).toBeCloseTo(width(textdraw), 2);
+        expect(part.textSize.y).toBeCloseTo(textdraw.textSize.y, 2);
+      }
     }
+  }
+}
+
+/**
+ * @description
+ * Check that no copy is said to be other than its prefab where the two are of other versions and nothing else, whichever is the later one
+ *
+ * @param document - The document, in which every copy follows the prefab
+ * @param prefab - The prefab
+ */
+function expectAlike(document: IDocument, prefab: IPrefab): void {
+  const { document: { textdraws }, version } = prefab;
+
+  for (const other of textdraws.length === 0 ? [] : [version - 1, version + 1]) {
+    expect([...listUnlike(document, { ...prefab, version: other, shaped: other })]).toEqual([]);
   }
 }
 
@@ -91,7 +119,7 @@ describe("a copy and its prefab, each changed by chance", () => {
   it("should be alike in everything that is not the copy's own, and lose nothing of what is", () => {
     for (let seed = 0; seed < 120; seed++) {
       const below = createBelow(seed);
-      let prefab = createPrefab(draw(hold("card", { id: "back", name: "back" }, hold("row", { id: "name", name: "name", position: { x: 20, y: 9 } }, { id: "price", name: "price", position: { x: 90.5, y: 9 } }), { id: "buy", name: "buy", position: { x: 50, y: 40 } })), "card", { id: "p", name: "Card", now: 1 });
+      let prefab = createPrefab(draw(hold("card", { id: "back", name: "back" }, hold("row", { id: "name", name: "name", position: { x: 20, y: 9 }, textSize: { x: 80, y: 10 } }, { id: "price", name: "price", position: { x: 90.5, y: 9 }, textSize: { x: 140, y: 10 } }), { id: "buy", name: "buy", position: { x: 50, y: 40 } })), "card", { id: "p", name: "Card", now: 1 });
       let screen = put(put(draw({ id: "a", name: "a" }), prefab), prefab, { x: 200.3, y: 50 });
 
       for (let round = 0; round < 6; round++) {
@@ -111,6 +139,7 @@ describe("a copy and its prefab, each changed by chance", () => {
         expect(trackCopies(screen, followed), `${seed}`).toBe(followed);
         expect(updateCopies(followed, prefab, nameIn(followed))).toBe(followed);
         expectFollowed(followed, prefab);
+        expectAlike(followed, prefab);
         screen = followed;
       }
 
