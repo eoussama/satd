@@ -145,7 +145,8 @@ export function hashContent(project: IProject): string {
 /**
  * @description
  * Check if two projects hold the same, apart from where they are looked at from.
- * One that says no target screen is taken to have the one the other says.
+ * One that says no target screen is taken to have the one the other says. Two that are a prefab in different versions hold the same all the same:
+ * a version is when it was changed, and not what is in it.
  *
  * @param first - A project
  * @param second - Another
@@ -153,6 +154,7 @@ export function hashContent(project: IProject): string {
  */
 export function isSameProject(first: IProject, second: IProject): boolean {
   const screen = first.editor.screen ?? second.editor.screen ?? useSettingsStore.getState().settings.editor.screen;
+  const [one, other] = [first, second].map(({ editor, ...project }) => writeContent({ ...project, editor: editor.prefab === undefined ? editor : { ...editor, prefab: { ...editor.prefab, version: 0, shaped: 0 } } }, screen));
 
-  return writeContent(first, screen) === writeContent(second, screen);
+  return one === other;
 }
