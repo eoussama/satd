@@ -471,6 +471,21 @@ describe("the palettes of the text", () => {
       expect(undoLabel(useDocumentStore.getState().history)).toBe("Change Los Santos");
     });
 
+    it("should leave a color that is taken from another what it was, with every comment where it stands", () => {
+      type("  $ink: #10141FFF;\n", "  $ink: #10141FFF;\n  $sun: $gold; // as warm\n");
+      goTo("// Mine");
+
+      const before = text();
+
+      changePalette("shop", palette => ({ ...palette, colors: palette.colors.map(color => color.id === "gold" ? { ...color, name: "amber" } : color) }));
+
+      expect(text()).toBe(before.replaceAll("$gold", "$amber"));
+
+      changePalette("shop", palette => ({ ...palette, colors: palette.colors.map(color => color.id === "gold" ? { ...color, color: 0x112233FF } : color) }));
+
+      expect(text()).toBe(before.replaceAll("$gold", "$amber").replace("#F2C14EFF", "#112233FF").replace("$sun: $amber", "$sun: #F2C14EFF"));
+    });
+
     it("should have a palette that comes in with a color written under the name, and go with the last thing that follows it", () => {
       const bank = makePalette("bank", { gold: 0xFF, vault: 0x5FD3A1FF }, "Bank");
       const before = text();

@@ -911,6 +911,7 @@ function readDefinitions(state: IState, statements: ReadonlyArray<TSheetStatemen
     if (isDefined(palette)) {
       palettes.push(readPalette(state, palette));
     }
+
     if (statement.kind !== ESheetStatementKind.NAME && statement.kind !== ESheetStatementKind.DEFINITION) {
       continue;
     }
