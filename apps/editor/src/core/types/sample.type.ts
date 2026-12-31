@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { TColor } from "@satd/model";
+import type { INamedColor, TColor } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
 import type { TSampleKind } from "../enums/sample-kind.enum.ts";
@@ -24,6 +24,13 @@ export interface ITakenColor {
    * and whatever it is given to keeps the alpha it has.
    */
   readonly isGiven: boolean;
+
+  /**
+   * @description
+   * Which color of a palette it follows there, for whatever it is given to to follow it too. It is left out for one that follows none:
+   * a color that only happens to be the same is not one of a palette.
+   */
+  readonly named?: INamedColor | undefined;
 }
 
 /**
