@@ -18,7 +18,7 @@ export const HUD_GROUPS: ReadonlyArray<IHudGroup> = [
     name: "The game",
     offers: [
       { part: EHudPart.MAP, title: "Map", label: "Map", words: "radar, minimap", command: ECommand.TOGGLE_HUD_MAP },
-      { part: EHudPart.HEALTH, title: "Health and armour", label: "Health", words: "health bar, armor", command: ECommand.TOGGLE_HUD_HEALTH },
+      { part: EHudPart.HEALTH, title: "Health and armor", label: "Health", words: "health bar", command: ECommand.TOGGLE_HUD_HEALTH },
       { part: EHudPart.MONEY, title: "Money", label: "Money", words: "cash, dollars", command: ECommand.TOGGLE_HUD_MONEY },
       { part: EHudPart.WEAPON, title: "Weapon", label: "Weapon", words: "gun, ammunition, ammo, fist", command: ECommand.TOGGLE_HUD_WEAPON },
       { part: EHudPart.CLOCK, title: "Clock", label: "Clock", words: "time", command: ECommand.TOGGLE_HUD_CLOCK },

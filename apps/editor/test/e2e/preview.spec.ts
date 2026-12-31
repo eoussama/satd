@@ -270,7 +270,7 @@ test.describe("the preview", () => {
       createTextDraw({ id: "Talk", name: "Talk", text: "TALK", position: { x: 45, y: 60 }, textSize: { x: 200, y: 60 }, letterSize: { x: 0.5, y: 2 }, shadow: 0, selectable: true }),
       createTextDraw({ id: "Heal", name: "Heal", text: "LD_TEST:white", font: EFont.SPRITE, position: { x: 540, y: 60 }, textSize: { x: 80, y: 30 }, color: 0, selectable: true }),
     ]);
-    await page.getByRole("switch", { name: "Health and armour" }).click();
+    await page.getByRole("switch", { name: "Health and armor" }).click();
     await page.getByRole("switch", { name: "Chat" }).click();
 
     const preview = await openPreview(page);
@@ -302,7 +302,7 @@ test.describe("the preview", () => {
     await expect.poll(readRed).toBeGreaterThan(150);
     await page.keyboard.press("Escape");
     await expect(preview).toHaveCount(0);
-    await expect(page.getByRole("switch", { name: "Health and armour" })).toBeChecked();
+    await expect(page.getByRole("switch", { name: "Health and armor" })).toBeChecked();
     await expect(page.getByRole("switch", { name: "Map", exact: true })).not.toBeChecked();
     await expect(page.getByRole("switch", { name: "Chat" })).not.toBeChecked();
   });
