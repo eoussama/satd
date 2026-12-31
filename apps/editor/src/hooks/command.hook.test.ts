@@ -92,10 +92,10 @@ describe("useCommand", () => {
 
     expect(result.current.detail).toBe("Add text");
 
-    act(() => useDocumentStore.getState().change("Rename document", document => ({ ...document, name: "Speedometer" })));
+    act(() => useDocumentStore.getState().change("Rename project", document => ({ ...document, name: "Speedometer" })));
 
     expect(result.current.available).toBe(true);
-    expect(result.current.detail).toBe("Rename document");
+    expect(result.current.detail).toBe("Rename project");
   });
 
   it("should tell what the command would act on, and nothing for a command that says none", () => {

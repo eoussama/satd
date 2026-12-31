@@ -265,7 +265,7 @@ export async function readTabs(page: Page): Promise<Array<string>> {
 export async function renameDocument(page: Page, name: string): Promise<void> {
   await page.getByRole("button", { name: "File", exact: true }).click();
   await page.getByRole("menuitem", { name: "Rename project" }).click();
-  await page.getByRole("textbox", { name: "Document name" }).fill(name);
+  await page.getByRole("textbox", { name: "Project name" }).fill(name);
   await page.keyboard.press("Enter");
   await expect(onTab(page)).toHaveText(name);
 }

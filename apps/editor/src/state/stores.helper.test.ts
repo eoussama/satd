@@ -18,7 +18,7 @@ describe("the stores", () => {
     const listener = vi.fn();
     const unsubscribe = subscribeToStores(listener);
 
-    useDocumentStore.getState().change("Rename document", document => ({ ...document, name: "Speedometer" }));
+    useDocumentStore.getState().change("Rename project", document => ({ ...document, name: "Speedometer" }));
     unsubscribe();
 
     expect(listener).toHaveBeenCalledTimes(1);
@@ -79,7 +79,7 @@ describe("the stores", () => {
     const unsubscribe = subscribeToStores(listener);
 
     useToolStore.getState().hold(useDocumentStore.getState());
-    useDocumentStore.getState().change("Rename document", document => ({ ...document, name: "Speedometer" }));
+    useDocumentStore.getState().change("Rename project", document => ({ ...document, name: "Speedometer" }));
 
     expect(listener).not.toHaveBeenCalled();
 
@@ -94,7 +94,7 @@ describe("the stores", () => {
     const listener = vi.fn();
 
     subscribeToStores(listener)();
-    useDocumentStore.getState().change("Rename document", document => ({ ...document, name: "Speedometer" }));
+    useDocumentStore.getState().change("Rename project", document => ({ ...document, name: "Speedometer" }));
     useSettingsStore.getState().togglePanel(EPanel.SIDE);
     useViewStore.getState().panBy({ x: 10, y: 0 });
 
@@ -104,7 +104,7 @@ describe("the stores", () => {
   it("should tell what follows a drag of every move of it, of how it leaves the document, and of nothing else", () => {
     const names: Array<string> = [];
     const unsubscribe = followDrag(state => names.push(state.history.present.state.name));
-    const rename = (name: string): void => useDocumentStore.getState().change("Rename document", document => ({ ...document, name }));
+    const rename = (name: string): void => useDocumentStore.getState().change("Rename project", document => ({ ...document, name }));
 
     rename("Before");
     useToolStore.getState().hold(useDocumentStore.getState());

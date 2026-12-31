@@ -3,14 +3,16 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 import type { IDocumentNameProps } from "../../../core/types/props/document-name.props.type.ts";
 
 import { useRef, useState } from "react";
+import { toProjectWord } from "../../../core/project/rename.helper.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
 import { Input } from "../../ui/input.tsx";
 
 
 
 /**
  * @description
- * The field the document is renamed in, where its name stands on its tab, which it fills.
+ * The field the project, or the prefab, is renamed in, where its name stands on its tab, which it fills.
  * It opens with the whole name selected, so that typing replaces it. Enter and leaving the field keep what was typed,
  * and Escape gives up on it.
  *
@@ -20,6 +22,7 @@ import { Input } from "../../ui/input.tsx";
 function DocumentName(props: IDocumentNameProps): JSX.Element {
   const { name, onCommit, onCancel } = props;
   const [value, setValue] = useState(name);
+  const word = useProjectStore(toProjectWord);
   const doneRef = useRef(false);
 
   /**
@@ -86,7 +89,7 @@ function DocumentName(props: IDocumentNameProps): JSX.Element {
   return (
     <Input
       autoFocus
-      aria-label="Document name"
+      aria-label={word === "prefab" ? "Prefab name" : "Project name"}
       spellCheck={false}
       autoComplete="off"
       data-free-name=""

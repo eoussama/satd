@@ -35,7 +35,7 @@ describe("useSelectedUnits", () => {
 
     const before = result.current;
 
-    act(() => useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer")));
+    act(() => useDocumentStore.getState().change("Rename project", document => renameDocument(document, "Speedometer")));
 
     expect(result.current).toBe(before);
   });

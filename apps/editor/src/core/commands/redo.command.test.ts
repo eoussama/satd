@@ -8,22 +8,22 @@ import { redoCommand } from "./redo.command.ts";
 
 describe("the redo command", () => {
   it("should not be available when nothing was undone", () => {
-    useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer"));
+    useDocumentStore.getState().change("Rename project", document => renameDocument(document, "Speedometer"));
 
     expect(redoCommand.isAvailable()).toBe(false);
     expect(redoCommand.detail?.()).toBeNull();
   });
 
   it("should be available once a step is undone, and tell the step it would bring back", () => {
-    useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer"));
+    useDocumentStore.getState().change("Rename project", document => renameDocument(document, "Speedometer"));
     useDocumentStore.getState().undo();
 
     expect(redoCommand.isAvailable()).toBe(true);
-    expect(redoCommand.detail?.()).toBe("Rename document");
+    expect(redoCommand.detail?.()).toBe("Rename project");
   });
 
   it("should bring back the step that was undone last", () => {
-    useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer"));
+    useDocumentStore.getState().change("Rename project", document => renameDocument(document, "Speedometer"));
     useDocumentStore.getState().undo();
 
     redoCommand.run();

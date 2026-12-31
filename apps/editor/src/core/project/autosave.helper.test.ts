@@ -157,7 +157,7 @@ describe("keeping the project in the browser", () => {
     });
 
     it("should be told apart by the name it has as the window is left, for its tab to have it again after a reload", () => {
-      useDocumentStore.getState().change("Rename document", document => ({ ...document, name: "Speedometer" }));
+      useDocumentStore.getState().change("Rename project", document => ({ ...document, name: "Speedometer" }));
       window.dispatchEvent(new Event("pagehide"));
 
       expect(readTabs().tabs.at(-1)?.name).toBe("Speedometer");
