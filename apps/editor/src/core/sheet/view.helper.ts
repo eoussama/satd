@@ -329,6 +329,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
    * @description
    * Take the keys, once there is a text, if the field was asked to: with the caret where it was, or at the end of the text.
    * What was typed for the field before it was there is typed there then, and the caret is where it was in that.
+   * Where the keys went elsewhere meanwhile they stay there.
    */
   const takeKeys = (): void => {
     if (useSheetStore.getState().asked === null || useSheetStore.getState().said === null) {
@@ -348,7 +349,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
     // What was done on the canvas just before is written first. Written once the field has the focus, it would take the caret with it.
     settleSheet(false);
 
-    const { answer, asked, behind } = useSheetStore.getState();
+    const { answer, asked, behind, isLeft } = useSheetStore.getState();
 
     // The keys were taken as that was written.
     if (asked === null) {
@@ -365,7 +366,9 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
       view.dispatch({ selection: EditorSelection.cursor(view.state.selection.main.head - behind) });
     }
 
-    view.focus();
+    if (!isLeft) {
+      view.focus();
+    }
   };
 
   /**
