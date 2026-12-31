@@ -112,7 +112,8 @@ function writeDefinitions(reading: ISheetReading, used: string, isFollowing: boo
   const { palettes, variables } = reading;
   const names = [...new Set(used.match(VARIABLE))];
   const isKnown = names.every(name => variables.has(name));
-  const isPainted = palettes.length > 0 && (isFollowing || !isKnown || names.some(name => variables.get(name)?.named !== undefined));
+  // One that holds nothing can be meant to be a color of a palette, which is told otherwise than in a text that has none.
+  const isPainted = palettes.length > 0 && (isFollowing || !isKnown || names.some(name => isNil(variables.get(name)) || variables.get(name)?.named !== undefined));
 
   if (!isPainted) {
     return [...variables].filter(([name]) => !isKnown || names.includes(name)).map(([name, held]) => writeDefinition(name, held));
