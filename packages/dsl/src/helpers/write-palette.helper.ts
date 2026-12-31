@@ -587,7 +587,7 @@ export function renameSheetColors(source: string, outline: ISheetOutline, before
 export function insertSheetPalette(source: string, palette: Pick<IPalette, "colors" | "name">): ISheetChange {
   const { palettes } = parseSheet(source).outline;
 
-  return insertPalette(source, palettes.length === 0 ? null : palettes.length - 1, printSheetPalette(palette).join(getLineEnding(source)));
+  return insertPalette(source, palettes.length === 0 ? null : palettes.length - 1, printSheetPalette(palette, getIndentUnit(source)).join(getLineEnding(source)));
 }
 
 /**
