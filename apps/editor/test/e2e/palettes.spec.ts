@@ -522,6 +522,19 @@ test.describe("the section of the palettes", () => {
     await expect(dialog).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(section(page).getByRole("button", { name: /^ink/ })).toBeFocused();
+
+    // What is selected on the canvas takes the place of the list, and of the page with it, which is not to open by itself once nothing is selected again.
+    await row.click();
+    await expect(dialog).toBeVisible();
+
+    const { position } = (await readTextDraws(page))[0]!;
+    const { x, y } = await canvasToWindow(page, { x: position.x + 4, y: position.y + 6 });
+
+    await page.mouse.click(x, y);
+    await expect(section(page)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(row).toBeVisible();
+    await expect(dialog).toHaveCount(0);
   });
 
   test("is worked with the keys alone: a palette opens, is renamed and gone, and a color is added, named and gone", async ({ page }) => {
