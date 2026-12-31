@@ -79,7 +79,7 @@ function MenuRow(props: IMenuRowProps): JSX.Element {
           <>
             {shown !== null && shown !== undefined && shown !== "" && <span className="truncate tabular-nums">{shown}</span>}
             {swatch !== undefined && (
-              <span className="size-4 shrink-0 overflow-hidden rounded-sm border border-input bg-checker">
+              <span className={cn("size-4 shrink-0 overflow-hidden rounded-sm border border-input bg-checker", item.isNamed === true && "rounded-full")}>
                 <span className="block size-full" style={{ backgroundColor: toCssColor(swatch) }} />
               </span>
             )}
