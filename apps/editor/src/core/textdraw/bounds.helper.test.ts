@@ -86,6 +86,30 @@ describe("the bounds of a TextDraw", () => {
       expect(bounds.height).toBeCloseTo(32 * UNIT.y, 3);
     });
 
+    it("should end where the white disc of the game does, and not where its picture does, whatever its name is written in", () => {
+      for (const text of ["LD_BEAT:chit", "ld_beat:CHIT"]) {
+        const disc = createTextDraw({ id: "a", name: "A", font: EFont.SPRITE, text, position: { x: 100, y: 50 }, textSize: { x: 60, y: 30 } });
+
+        for (const bounds of [getTextDrawBounds(disc, layOut([disc])), getLayoutBounds(disc, null, SCREEN)]) {
+          expect(bounds.x).toBeCloseTo(110 * UNIT.x, 3);
+          expect(bounds.y).toBeCloseTo(55 * UNIT.y, 3);
+          expect(bounds.width).toBeCloseTo(40 * UNIT.x, 3);
+          expect(bounds.height).toBeCloseTo(20 * UNIT.y, 3);
+        }
+      }
+    });
+
+    it("should leave nothing out of a picture that is no disc, nor of a text that says the name of one", () => {
+      const init = { id: "a", name: "A", position: { x: 100, y: 50 }, textSize: { x: 60, y: 30 } };
+      const other = createTextDraw({ ...init, font: EFont.SPRITE, text: "LD_BEAT:up" });
+      const text = createTextDraw({ ...init, text: "LD_BEAT:chit", textSize: { x: 600, y: 0 }, shadow: 0 });
+      const model = createTextDraw({ ...init, font: EFont.PREVIEW, text: "LD_BEAT:chit" });
+
+      expect(getTextDrawBounds(other, layOut([other])).width).toBeCloseTo(60 * UNIT.x, 3);
+      expect(getTextDrawBounds(model, layOut([model])).width).toBeCloseTo(60 * UNIT.x, 3);
+      expect(getTextDrawBounds(text, layOut([text])).x).toBeCloseTo(100 * UNIT.x, 3);
+    });
+
     it("should keep its rectangle when the client creates nothing for it", () => {
       const sprite = createTextDraw({ id: "a", name: "A", font: EFont.SPRITE, text: `hud:${"x".repeat(900)}`, position: { x: 10, y: 10 }, textSize: { x: 20, y: 20 } });
       const layout = layOut([sprite]);
