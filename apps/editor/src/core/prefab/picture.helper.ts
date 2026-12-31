@@ -3,7 +3,6 @@ import type { ISize } from "@satd/viewport";
 import type { IContentFrame } from "../types/frame.type.ts";
 import type { IKnownPrefab } from "../types/prefab.type.ts";
 
-import { getBounds } from "@satd/snap";
 import { useGameStore } from "../../state/game.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
@@ -12,7 +11,7 @@ import { createLayouter } from "../layout/layouter.helper.ts";
 import { takeShot } from "../shot/shot.helper.ts";
 import { createOutlinePainter } from "../stage/outline-painter.helper.ts";
 import { readStageTheme } from "../stage/theme.helper.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { getJointBounds } from "../textdraw/joint.helper.ts";
 
 
 
@@ -38,7 +37,7 @@ function paintOutline(canvas: HTMLCanvasElement, prefab: IKnownPrefab, size: ISi
   const { document } = prefab;
   const hidden = new Set<string>();
   const layout = createLayouter().layout(document.textdraws, hidden, data, screen);
-  const bounds = getBounds(document.textdraws.map(textdraw => getTextDrawBounds(textdraw, layout)));
+  const bounds = getJointBounds(document.textdraws, layout, document.groups);
 
   canvas.width = Math.round(size.width * ratio);
   canvas.height = Math.round(size.height * ratio);

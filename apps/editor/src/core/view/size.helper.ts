@@ -1,12 +1,13 @@
 import type { TNullable } from "@eoussama/core";
-import type { ITextDraw } from "@satd/model";
+import type { IDocument, ITextDraw } from "@satd/model";
 
 import type { IScreenLayout } from "../types/layout.type.ts";
+import type { IDocumentState } from "../types/state/document-state.type.ts";
 
-import { getBounds } from "@satd/snap";
+import { standsForPiece } from "../piece/read.helper.ts";
 import { formatSize } from "../properties/number.helper.ts";
 import { getFrameRect, getResizeFrame } from "../resize/frame.helper.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { getJointBounds } from "../textdraw/joint.helper.ts";
 import { worldToCanvasRect } from "./units.helper.ts";
 
 
@@ -35,7 +36,7 @@ interface ISizeWords {
  * The size that was told last, with what it was told of. The status bar and the words for a screen reader ask for the same one,
  * and that of thousands of TextDraws takes a while to work out.
  */
-let told: TNullable<{ readonly textdraws: ReadonlyArray<ITextDraw>; readonly layout: IScreenLayout; readonly size: TNullable<ISizeWords> }> = null;
+let told: TNullable<{ readonly textdraws: ReadonlyArray<ITextDraw>; readonly layout: IScreenLayout; readonly document: TNullable<IDocument>; readonly size: TNullable<ISizeWords> }> = null;
 
 /**
  * @description
@@ -43,12 +44,15 @@ let told: TNullable<{ readonly textdraws: ReadonlyArray<ITextDraw>; readonly lay
  *
  * @param textdraws - The TextDraws
  * @param layout - The layout of the document on the target screen
+ * @param document - The document, or null where they are told of by themselves
+ * @param selectedGroups - The ids of the groups that are selected as one
  * @returns The size, or null when there are none
  */
-function measureSize(textdraws: ReadonlyArray<ITextDraw>, layout: IScreenLayout): TNullable<ISizeWords> {
+function measureSize(textdraws: ReadonlyArray<ITextDraw>, layout: IScreenLayout, document: TNullable<IDocument>, selectedGroups: ReadonlyArray<string>): TNullable<ISizeWords> {
   const [first] = textdraws;
-  const frame = textdraws.length === 1 && first !== undefined ? getResizeFrame(first, layout) : null;
-  const bounds = frame === null ? getBounds(textdraws.map(textdraw => getTextDrawBounds(textdraw, layout))) : getFrameRect(frame);
+  const isOne = textdraws.length === 1 && first !== undefined && (document === null || !standsForPiece(document, selectedGroups, first));
+  const frame = isOne ? getResizeFrame(first, layout) : null;
+  const bounds = frame === null ? getJointBounds(textdraws, layout, document?.groups ?? []) : getFrameRect(frame);
 
   if (bounds === null) {
     return null;
@@ -66,11 +70,14 @@ function measureSize(textdraws: ReadonlyArray<ITextDraw>, layout: IScreenLayout)
  *
  * @param textdraws - The selected TextDraws
  * @param layout - The layout of the document on the target screen
+ * @param state - The state of the document they are selected in, or null for TextDraws that are told of by themselves, as they are unless it is given
  * @returns The size, or null when nothing is selected
  */
-export function describeSize(textdraws: ReadonlyArray<ITextDraw>, layout: IScreenLayout): TNullable<ISizeWords> {
-  if (told?.textdraws !== textdraws || told.layout !== layout) {
-    told = { textdraws, layout, size: measureSize(textdraws, layout) };
+export function describeSize(textdraws: ReadonlyArray<ITextDraw>, layout: IScreenLayout, state: TNullable<Pick<IDocumentState, "history" | "selectedGroups">> = null): TNullable<ISizeWords> {
+  const document = state?.history.present.state ?? null;
+
+  if (told?.textdraws !== textdraws || told.layout !== layout || told.document !== document) {
+    told = { textdraws, layout, document, size: measureSize(textdraws, layout, document, state?.selectedGroups ?? []) };
   }
 
   return told.size;
