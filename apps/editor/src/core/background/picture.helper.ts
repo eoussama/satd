@@ -128,6 +128,30 @@ async function readOwnPicture(id: string): Promise<TNullable<IPictureRecord>> {
 
 /**
  * @description
+ * Tell a picture of the user's own from others without all of it: by what its file is called, and how large it is
+ *
+ * @param record - The picture
+ * @returns What tells it from others
+ */
+function toMark(record: IPictureRecord): string {
+  return `${record.bytes.length} ${record.name}`;
+}
+
+/**
+ * @description
+ * Tell which picture a new project began with, where the browser does not keep it for the project yet
+ *
+ * @param id - The id of the project
+ * @returns What tells the picture from others, for givePicture, or null where there is none
+ */
+export function readUnkeptMark(id: string): TNullable<string> {
+  const record = findUnkept(id);
+
+  return record === null ? null : toMark(record);
+}
+
+/**
+ * @description
  * Tell whether a project has a picture of the user's own to be laid over, also while it shows something else
  *
  * @param id - The id of the project
@@ -551,16 +575,18 @@ export async function copyPicture(from: string, to: string): Promise<void> {
 
 /**
  * @description
- * Have a project that is kept for the first time have the picture new projects begin with, where it is laid over one of the user's own and has none.
- * Whoever picks one for a project has it kept in that moment, so it began with that.
+ * Give a project the picture it began with, where its window was left before the browser had it: the one new projects still begin with.
+ * Where they begin with another by now the project has none. It is not laid over a picture it was never laid over.
  *
  * @param id - The id of the project
- * @param background - What lies behind the TextDraws of the project, or null when it does not say
+ * @param mark - What tells the picture from others, as readUnkeptMark told it
  * @returns A promise that settles once the picture is kept, or there was none to give
  */
-export async function givePicture(id: string, background: TNullable<IBackground>): Promise<void> {
-  if (background?.kind === EBackground.PICTURE && background.scene === undefined && !await hasPicture(id)) {
-    await copyPicture(NEW_PICTURE_ID, id);
+export async function givePicture(id: string, mark: string): Promise<void> {
+  const [, record] = await readPicture(NEW_PICTURE_ID);
+
+  if (record !== null && toMark(record) === mark && !await hasPicture(id)) {
+    await keepPicture(id, record);
   }
 }
 

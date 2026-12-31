@@ -323,7 +323,7 @@ async function takeAsides(): Promise<ReadonlyMap<string, IProjectRecord>> {
       continue;
     }
 
-    const { record, since } = aside;
+    const { picture, record, since } = aside;
     const wasHeld = isHeld(record.id);
 
     if (!await holdProject(record.id)) {
@@ -338,13 +338,12 @@ async function takeAsides(): Promise<ReadonlyMap<string, IProjectRecord>> {
       tellWindows({ kind: EWindowMessage.KEPT, summary });
     }
 
-    if (error === null || (error.failure === EStorageFailure.ELSEWHERE && await recover(record))) {
-      removeStorage(key);
+    if (error === null && picture !== undefined) {
+      await givePicture(record.id, picture);
     }
 
-    // One that was new, and left before the browser had the picture it began with.
-    if (error === null && since === 0) {
-      await givePicture(record.id, parseProject(record.project)[1]?.editor.background ?? null);
+    if (error === null || (error.failure === EStorageFailure.ELSEWHERE && await recover(record))) {
+      removeStorage(key);
     }
 
     if (!wasHeld) {

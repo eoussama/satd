@@ -1,7 +1,6 @@
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
 import type { IAskedToast } from "../../test/toasts.ts";
 import type { IKnownPrefab } from "../types/prefab.type.ts";
-import type { IProject } from "../types/project.type.ts";
 import type { IProjectRecord } from "../types/storage.type.ts";
 
 import { canUndo } from "@satd/history";
@@ -443,18 +442,21 @@ describe("the session of the editor", () => {
     });
 
     it("should give one that was new, and left before the browser had the picture it began with, that picture, and no other one any", async () => {
-      const over = (scene?: string): IProject => createProject(LEFT.document, { background: { kind: EBackground.PICTURE, color: 0xFF, ...scene === undefined ? null : { scene } } });
-      const put = (id: string, project: IProject, since: number): void => localStorage.setItem(`${PENDING_STORAGE_PREFIX}${id}`, JSON.stringify({ record: toProjectRecord(id, project, 5000), since }));
+      const over = createProject(LEFT.document, { background: { kind: EBackground.PICTURE, color: 0xFF } });
+      const put = (id: string, picture?: string): void => localStorage.setItem(`${PENDING_STORAGE_PREFIX}${id}`, JSON.stringify({ record: toProjectRecord(id, over, 5000), since: 0, picture }));
+      const mark = `${PICTURE.bytes.length} ${PICTURE.name}`;
 
       await writePicture(NEW_PICTURE_ID, PICTURE);
       await writePicture("own", { ...PICTURE, name: "own.png" });
-      put("new", over(), 0);
-      put("own", over(), 0);
-      put("desert", over("desert"), 0);
-      put("black", LEFT, 0);
+      put("new", mark);
+      put("own", mark);
+      // New projects begin with another one by now, and this one came from a file that says it has a picture.
+      put("other", "7 other.png");
+      put("opened");
       await restoreSession();
 
-      expect(await Promise.all(["new", "own", "desert", "black"].map(async id => (await readPicture(id))[1]?.name))).toEqual([PICTURE.name, "own.png", undefined, undefined]);
+      expect(await Promise.all(["new", "own", "other", "opened"].map(async id => (await readPicture(id))[1]?.name))).toEqual([PICTURE.name, "own.png", undefined, undefined]);
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}new`)).toBeNull();
     });
 
     it("should not move what was put aside over a version the database keeps later, and keep it as a project of its own", async () => {
