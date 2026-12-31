@@ -23,7 +23,7 @@ function PaletteEntry(props: IPaletteEntryProps): JSX.Element {
 
   return (
     <PopoverTrigger
-      id={toEntryId(palette.id, color.id)}
+      id={toEntryId(palette, color.id)}
       tabIndex={isStop ? 0 : -1}
       data-slot="palette-entry"
       data-color={color.id}

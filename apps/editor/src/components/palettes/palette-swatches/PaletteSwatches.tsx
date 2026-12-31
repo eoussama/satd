@@ -4,7 +4,7 @@ import type { IPaletteSwatchesProps } from "../../../core/types/props/palette-sw
 
 import { formatHexColor } from "@satd/model";
 import { Plus } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { memo, useId, useRef, useState } from "react";
 import { toCssColor } from "../../../core/color/color.helper.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
 import { Button } from "../../ui/button.tsx";
@@ -28,12 +28,12 @@ const COLUMNS = 9;
  * @returns The rendered colors
  */
 function PaletteSwatches(props: IPaletteSwatchesProps): JSX.Element {
-  const { palette: { colors, id, name }, named, onAdd, onPick } = props;
+  const { palette, followed, canAdd, onAdd, onPick } = props;
+  const { colors, name } = palette;
   const [gone, setGone] = useState<string>();
   const listRef = useRef<HTMLDivElement>(null);
   const headingId = useId();
   const add = `Add this color to ${name}`;
-  const followed = named?.palette === id ? named.color : undefined;
   const stop = [gone, followed].find(known => colors.some(color => color.id === known)) ?? colors[0]?.id;
 
   /**
@@ -59,9 +59,9 @@ function PaletteSwatches(props: IPaletteSwatchesProps): JSX.Element {
       <div className="flex h-5 items-center justify-between gap-1">
         <span id={headingId} title={name} className="min-w-0 truncate text-[0.6875rem] leading-4 text-muted-foreground">{name}</span>
 
-        {onAdd !== undefined && (
+        {canAdd && (
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={add} className="-me-1" onClick={onAdd} />}>
+            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={add} className="-me-1" onClick={() => onAdd(palette)} />}>
               <Plus />
             </TooltipTrigger>
 
@@ -87,7 +87,7 @@ function PaletteSwatches(props: IPaletteSwatchesProps): JSX.Element {
                       aria-pressed={color.id === followed}
                       className="relative size-6 overflow-hidden rounded-full border border-input bg-checker hover:border-muted-foreground focus-frame aria-pressed:border-foreground"
                       onFocus={() => setGone(color.id)}
-                      onClick={() => onPick(color)}
+                      onClick={() => onPick(palette, color)}
                     />
                   )}
                 >
@@ -104,4 +104,4 @@ function PaletteSwatches(props: IPaletteSwatchesProps): JSX.Element {
   );
 }
 
-export default PaletteSwatches;
+export default memo(PaletteSwatches);
