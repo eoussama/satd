@@ -140,6 +140,39 @@ describe("the models to pick from", () => {
     expect(onPick.mock.calls).toEqual([[446], [41]]);
   });
 
+  it("should have Enter and the down arrow wait for what they came right after to be looked for, and drop them for what is typed after that", () => {
+    browse();
+    search("s");
+
+    // The letters show at once, and what they find in a render after that.
+    act(() => {
+      search("squalo");
+      fireEvent.keyDown(screen.getByRole("searchbox"), { key: "ArrowDown" });
+
+      expect(tiles()).not.toEqual(["Squalo 446"]);
+      expect(document.activeElement).toBe(screen.getByRole("searchbox"));
+    });
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Squalo 446" }));
+
+    act(() => {
+      search("sultan");
+      fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
+
+      expect(onPick).not.toHaveBeenCalled();
+    });
+
+    expect(onPick.mock.calls).toEqual([[560]]);
+
+    act(() => {
+      search("squalo");
+      fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
+      search("sultan");
+    });
+
+    expect(onPick).toHaveBeenCalledOnce();
+  });
+
   it("should leave to an input method the Enter that ends what it composes, which Safari tells of once that is over", () => {
     browse();
     search("squalo");
