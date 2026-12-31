@@ -736,8 +736,12 @@ test.describe("the section of the palettes", () => {
   });
 
   test("lists them closed, and a color of one opens its page beside the panel, level with its row", async ({ page }) => {
+    const announcer = page.locator("[data-slot=announcer]");
+
     await addTextDraw(page);
     await followGold(page);
+    // What follows at once is told with it, and what is told of the color is to be of its change alone.
+    await expect(announcer).toContainText("Los Santos added");
     await page.getByRole("application", { name: "Canvas" }).focus();
     await page.keyboard.press("Escape");
     await section(page).getByRole("button", { name: "Los Santos, 2 colors" }).click();
@@ -759,7 +763,7 @@ test.describe("the section of the palettes", () => {
     await page.keyboard.press("Enter");
     expect(await readColors(page)).toEqual(["5fd3a1ff gold"]);
     await expect(row).toContainText("0x5FD3A1FF");
-    await expect(page.locator("[data-slot=announcer]")).toContainText("gold changed, 1 follows it");
+    await expect(announcer).toContainText("gold changed, 1 follows it");
 
     // A click on the row closes it, and one on another goes over to that.
     await row.click();
