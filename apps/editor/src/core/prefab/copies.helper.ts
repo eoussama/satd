@@ -13,7 +13,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getSelectedUnits } from "../group/unit.helper.ts";
 import { switchProject } from "../project/manage.helper.ts";
-import { findPrefab, listNew, readUnlike, startTraces, updateHere } from "./follow.helper.ts";
+import { findPrefab, readUnlike, startTraces, updateHere } from "./follow.helper.ts";
 import { followIn } from "./naming.helper.ts";
 import { isPlaceable } from "./own.helper.ts";
 import { createScaler } from "./scale.helper.ts";
