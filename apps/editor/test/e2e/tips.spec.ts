@@ -234,6 +234,8 @@ test.describe("every button that shows an icon alone", () => {
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
 
+    // What stays is gone through before the toast comes, which goes by itself.
+    await tips.look("the editor");
     await pickFromMenu(page, "Duplicate project");
     await expect(toast(page, /^Duplicated/)).toBeVisible();
     await tips.look("a toast");
