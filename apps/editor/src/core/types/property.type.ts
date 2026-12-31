@@ -1,4 +1,4 @@
-import type { ITextDraw, TColor } from "@satd/model";
+import type { ITextDraw, TColor, TColorField as TColorKey } from "@satd/model";
 
 import type { TProperty } from "../enums/property.enum.ts";
 import type { INumberLimits } from "./number.type.ts";
@@ -82,7 +82,14 @@ export interface INumberField extends IField<number>, INumberLimits {
  * @description
  * A color of a TextDraw as a field edits it
  */
-export type TColorField = IField<TColor>;
+export interface IColorField extends IField<TColor> {
+
+  /**
+   * @description
+   * Which of its colors it is, by the name under which it says that it follows a color of a palette
+   */
+  readonly key: TColorKey;
+}
 
 /**
  * @description

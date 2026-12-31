@@ -1,7 +1,7 @@
 import type { TColor } from "@satd/model";
 
 import type { TTextDrawEdit } from "../properties/edit.helper.ts";
-import type { TColorField } from "../types/property.type.ts";
+import type { IColorField } from "../types/property.type.ts";
 import type { IColorGoal, ITakenColor } from "../types/sample.type.ts";
 
 import { formatHexColor, toChannels, withAlpha } from "@satd/model";
@@ -47,7 +47,7 @@ export function toGivenColor(taken: ITakenColor, before: TColor): TColor {
  * @param taken - The color
  * @returns The change
  */
-export function toTakenEdit(toField: (textdraw: Parameters<TTextDrawEdit>[0]) => TColorField, taken: ITakenColor): TTextDrawEdit {
+export function toTakenEdit(toField: (textdraw: Parameters<TTextDrawEdit>[0]) => IColorField, taken: ITakenColor): TTextDrawEdit {
   return (textdraw) => {
     const field = toField(textdraw);
 
@@ -123,7 +123,7 @@ export function describeColorGoal(): string {
  * @param back - What has the keys again after that
  * @returns What the color is taken for
  */
-export function toFieldGoal(field: TColorField, back: IColorGoal["back"]): IColorGoal {
+export function toFieldGoal(field: IColorField, back: IColorGoal["back"]): IColorGoal {
   const readers = listReaders(field, getSelectedTextDraws(useDocumentStore.getState()));
 
   return {

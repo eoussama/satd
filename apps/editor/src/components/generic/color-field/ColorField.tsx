@@ -1,11 +1,11 @@
 import type { TNullable } from "@eoussama/core";
-import type { TColor } from "@satd/model";
+import type { INamedColor, TColor } from "@satd/model";
 import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 
 import type { TShared } from "../../../core/properties/mixed.helper.ts";
 import type { IColorFieldProps } from "../../../core/types/props/color-field.props.type.ts";
 
-import { formatHexColor } from "@satd/model";
+import { formatHexColor, isSameNamed } from "@satd/model";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { readColor, toCssColor } from "../../../core/color/color.helper.ts";
 import { isPressOf, readTyped } from "../../../core/commands/shortcut.helper.ts";
@@ -13,6 +13,7 @@ import { PICKER_START } from "../../../core/consts/color.const.ts";
 import { COLORS_PART } from "../../../core/consts/part.const.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { readNamed, writeNamed } from "../../../core/palette/name.helper.ts";
 import { getBesideOffset } from "../../../core/panel/beside.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { takeColorTool } from "../../../core/sample/tool.helper.ts";
@@ -22,6 +23,7 @@ import { findCanvas, leaveField } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { getPlatform } from "../../../core/utils/platform.ts";
 import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
+import { useListedPalettes } from "../../../hooks/listed-palettes.hook.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { Input } from "../../ui/input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover.tsx";
@@ -49,7 +51,25 @@ interface IDraft {
    * it was typed for that color, and what the field edits may no longer be what it edited then.
    */
   readonly over: TShared<TColor>;
+
+  /**
+   * @description
+   * What the color followed then, or null where it was free. Letting go of a palette leaves the color the very same.
+   */
+  readonly named: TNullable<INamedColor>;
 }
+
+/**
+ * @description
+ * What is said of something typed that is no color
+ */
+const NO_COLOR = "That is not a color. Write one as 0xRRGGBBAA or #RRGGBB.";
+
+/**
+ * @description
+ * What is said of it where it could have been the name of one as well
+ */
+const NO_NAME = "That is no color and no name in a palette. Write one as 0xRRGGBBAA or #RRGGBB.";
 
 /**
  * @description
@@ -60,6 +80,10 @@ interface IDraft {
  * as it does when something else is selected. While nothing is typed in it the field says so,
  * and undo and redo then act on the document from it.
  * Colors that differ show as Mixed, with a swatch that says so, and the picker then starts from white.
+ *
+ * A color that can follow one of a palette shows the name of that in place of its number, and a round swatch. Such a name can be typed too,
+ * as gold, $gold, Los_Santos.gold or gold 50%, and what reads as a color is one before it is a name.
+ *
  * The picker of a field in a panel opens beside that, level with its row, and covers nothing of it.
  *
  * What is offered to take a color from the canvas does it for this field alone, and the picker is closed meanwhile.
@@ -68,7 +92,7 @@ interface IDraft {
  * @returns The rendered field
  */
 function ColorField(props: IColorFieldProps): JSX.Element {
-  const { title, value, asks = null, side = "left", toGoal, onSet, onDragStart, onDrag, onDragEnd } = props;
+  const { title, value, following, asks = null, side = "left", toGoal, onSet, onDragStart, onDrag, onDragEnd } = props;
   const [draft, setDraft] = useState<TNullable<IDraft>>(null);
   const [invalid, setInvalid] = useState(false);
   const { open, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
@@ -76,9 +100,14 @@ function ColorField(props: IColorFieldProps): JSX.Element {
   const isTakingRef = useRef(false);
   const canTake = toGoal !== undefined;
   const problemId = useId();
+  const listed = useListedPalettes();
+  const palettes = following === undefined ? [] : listed.map(({ palette }) => palette);
   const mixed = isMixed(value);
-  const shown = mixed ? "" : formatHexColor(value);
-  const typed = draft !== null && draft.over === value ? draft.text : null;
+  const named = mixed ? null : following?.named ?? null;
+  const name = named === null ? null : writeNamed(listed.filter(({ isUsed }) => isUsed).map(({ palette }) => palette), named);
+  const shown = mixed ? "" : name ?? formatHexColor(value);
+  const isTypedOver = (typing: IDraft): boolean => typing.over === value && isSameNamed(typing.named ?? undefined, named ?? undefined);
+  const typed = draft !== null && isTypedOver(draft) ? draft.text : null;
   const isProblem = invalid && typed !== null;
 
   /**
@@ -88,7 +117,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
    * @param text - What the field holds while it is typed in, or null once it is not
    */
   const edit = (text: TNullable<string>): void => {
-    const next: TNullable<IDraft> = text === null ? null : { text, over: value };
+    const next: TNullable<IDraft> = text === null ? null : { text, over: value, named };
 
     draftRef.current = next;
     setDraft(next);
@@ -97,27 +126,35 @@ function ColorField(props: IColorFieldProps): JSX.Element {
 
   /**
    * @description
-   * Set the color that was typed, if it is one
+   * Set the color that was typed, if it is one, or have the color follow the one of a palette that was typed by its name.
+   * What the field says already is left as it is: a name with how opaque it is says that in whole percents alone.
    *
    * @returns True if nothing was typed or what was typed is a color, false otherwise
    */
   const commit = (): boolean => {
     const current = draftRef.current;
 
-    if (current === null || current.over !== value) {
+    if (current === null || !isTypedOver(current) || current.text === shown) {
       edit(null);
 
       return true;
     }
 
     const [error, color] = readColor(current.text);
+    const meant = error === null ? null : readNamed(current.text, palettes, named);
 
-    if (error !== null) {
+    if (error !== null && meant === null) {
       return false;
     }
 
     edit(null);
-    onSet(color);
+
+    if (color === null) {
+      following?.follow(meant);
+    }
+    else {
+      onSet(color);
+    }
 
     return true;
   };
@@ -230,7 +267,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
               <PopoverTrigger
                 ref={triggerRef}
                 aria-label={`Pick the ${title.toLowerCase()}`}
-                className="relative size-6 shrink-0 overflow-hidden rounded-md border border-input bg-checker transition-colors hover:border-muted-foreground focus-frame data-popup-open:border-ring"
+                className={cn("relative size-6 shrink-0 overflow-hidden rounded-md border border-input bg-checker transition-colors hover:border-muted-foreground focus-frame data-popup-open:border-ring", name !== null && "rounded-full")}
               />
             )}
           >
@@ -260,23 +297,26 @@ function ColorField(props: IColorFieldProps): JSX.Element {
         </PopoverContent>
       </Popover>
 
-      <Input
-        aria-label={title}
-        aria-invalid={isProblem || undefined}
-        aria-describedby={isProblem ? problemId : undefined}
-        spellCheck={false}
-        autoComplete="off"
-        data-settled={typed === null ? "" : undefined}
-        value={typed ?? shown}
-        placeholder={mixed ? "Mixed" : undefined}
-        className="h-6 px-2 text-xs tabular-nums"
-        onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
-        onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
-        onKeyDown={onKeyDown}
-        onBlur={onBlur}
-      />
+      {/* A long name is cut in the field, and whole over it. A screen reader has it from the field. */}
+      <span title={name ?? undefined} className="flex min-w-0 flex-1">
+        <Input
+          aria-label={title}
+          aria-invalid={isProblem || undefined}
+          aria-describedby={isProblem ? problemId : undefined}
+          spellCheck={false}
+          autoComplete="off"
+          data-settled={typed === null ? "" : undefined}
+          value={typed ?? shown}
+          placeholder={mixed ? "Mixed" : undefined}
+          className="h-6 px-2 text-xs text-ellipsis tabular-nums"
+          onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}
+          onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
+          onKeyDown={onKeyDown}
+          onBlur={onBlur}
+        />
+      </span>
 
-      {isProblem && <FieldProblem id={problemId} message="That is not a color. Write one as 0xRRGGBBAA or #RRGGBB." />}
+      {isProblem && <FieldProblem id={problemId} message={palettes.length === 0 ? NO_COLOR : NO_NAME} />}
     </div>
   );
 }

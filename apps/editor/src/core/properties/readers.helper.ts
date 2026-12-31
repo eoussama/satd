@@ -61,7 +61,7 @@ export function getSharedField<T>(textdraws: ReadonlyArray<ITextDraw>, field: Pi
  * @param edit - The change to make to each
  * @returns The change, which leaves the others as they are
  */
-function toReadersEdit(field: TReadField, edit: TTextDrawEdit): TTextDrawEdit {
+export function toReadersEdit(field: TReadField, edit: TTextDrawEdit): TTextDrawEdit {
   const readers = new Set(listReaders(field, getSelectedTextDraws(useDocumentStore.getState())).map(textdraw => textdraw.id));
 
   return textdraw => readers.has(textdraw.id) ? edit(textdraw) : textdraw;

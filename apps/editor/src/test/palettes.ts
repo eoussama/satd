@@ -1,5 +1,7 @@
 import type { INamedColor, IPalette, ITextDraw } from "@satd/model";
 
+import { createDocument, createTextDraw } from "@satd/model";
+import { useDocumentStore } from "../state/document.state.ts";
 import { usePaletteStore } from "../state/palette.state.ts";
 
 
@@ -60,4 +62,16 @@ export const GILDED: Pick<ITextDraw, "color" | "named"> = { color: 0xF2C14EFF, n
  */
 export function keepPalettes(...palettes: ReadonlyArray<IPalette>): void {
   palettes.forEach(palette => usePaletteStore.getState().put(palette.id, palette));
+}
+
+/**
+ * @description
+ * Open a document with palettes, which the browser keeps too
+ *
+ * @param textdraws - What each TextDraw has that a new one does not. Its id is its name.
+ * @param palettes - The palettes, that of the tests unless given
+ */
+export function openPainted(textdraws: ReadonlyArray<Partial<ITextDraw> & Pick<ITextDraw, "id">>, palettes: ReadonlyArray<IPalette> = [SHOP]): void {
+  keepPalettes(...palettes);
+  useDocumentStore.getState().open(createDocument({ name: "Weapon shop", textdraws: textdraws.map(textdraw => createTextDraw({ name: textdraw.id, ...textdraw })), palettes }));
 }
