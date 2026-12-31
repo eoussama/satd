@@ -2,12 +2,13 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
+import { openPawn, openText, readPawn } from "./helpers/code.helper.ts";
 import { canvasToWindow, property, readSteps, tool } from "./helpers/document.helper.ts";
 import { readNest, readUnits, setNest } from "./helpers/group.helper.ts";
 import { menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { pick, readFrame, readPieces } from "./helpers/piece.helper.ts";
 import { editOriginal, makePrefab, prefabPicker } from "./helpers/prefab.helper.ts";
-import { openEditor } from "./helpers/project.helper.ts";
+import { openEditor, waitUntilSaved } from "./helpers/project.helper.ts";
 import { clickCanvas, dragCanvas, showUnits } from "./helpers/tool.helper.ts";
 
 
@@ -226,5 +227,84 @@ test.describe("what comes ready-made", () => {
     await page.getByRole("button", { name: "Fit to this screen" }).click();
     await expect(page.getByText("Made for")).toBeHidden();
     expect(await readPieces(page)).toMatchObject([{ screen: { width: 1920, height: 1080 } }]);
+  });
+
+  test("is laid out anew by what is typed over in the text, which has its TextDraws written out as well", async ({ page }) => {
+    await pick(page, "progress");
+    await dragCanvas(page, { x: 200, y: 300 }, { x: 320, y: 312 });
+
+    const wide = async (): Promise<number> => page.evaluate("Math.round(window.__SATD__.document.getState().history.present.state.textdraws.find(({ part }) => part === 'bar_fill').textSize.x)");
+    const full = await wide();
+    const field = await openText(page);
+
+    await expect(field).toContainText("piece: bar 1;");
+    await expect(field).toContainText("bar_fill {");
+    await field.locator(".cm-line", { hasText: "piece-settings:" }).getByText("60", { exact: true }).dblclick();
+    await page.keyboard.type("30");
+    await expect.poll(async () => (await readPieces(page))[0]?.values.full).toBe(30);
+    expect(Math.abs(await wide() * 2 - full)).toBeLessThanOrEqual(1);
+    await expect(property(page, "Full")).toHaveValue("30");
+
+    // What is wrong in it is said there, and leaves what is on the canvas alone.
+    await page.keyboard.type("0");
+    await expect(field.locator(".cm-lintRange-error")).toHaveCount(1);
+    expect((await readPieces(page))[0]?.values.full).toBe(30);
+    await page.keyboard.press("Backspace");
+    await expect(field.locator(".cm-lintRange-error")).toHaveCount(0);
+  });
+
+  test("goes back whole where a drag is given up in the middle, by undo as by a window that loses the keys", async ({ page }) => {
+    await pick(page, "rounded button");
+    await dragCanvas(page, { x: 100, y: 300 }, { x: 200, y: 330 });
+    await page.keyboard.press("Escape");
+
+    const before = await readSteps(page);
+    const at = await canvasToWindow(page, { x: 150, y: 315 });
+
+    for (const giveUp of [async () => page.keyboard.press("Escape"), async () => page.evaluate("window.dispatchEvent(new Event('blur'))")]) {
+      await page.mouse.move(at.x, at.y);
+      await page.mouse.down();
+      await page.mouse.move(at.x + 60, at.y + 30, { steps: 4 });
+      await giveUp();
+      await page.mouse.up();
+
+      const [piece] = await readPieces(page);
+      const fill: number = await page.evaluate("window.__SATD__.document.getState().history.present.state.textdraws.find(({ part }) => part === 'button_sides').position.x");
+
+      // Wherever it is then, its frame and its parts are in the same place, and all of it was one step at most.
+      expect(Math.abs(fill - (piece?.place.x ?? 0))).toBeLessThan(0.01);
+      expect(await readSteps(page)).toBeLessThanOrEqual(before + 1);
+      await page.evaluate("window.__SATD__.document.getState().undo()");
+      await page.evaluate("window.__SATD__.document.getState().redo()");
+    }
+  });
+
+  test("is kept with the project, and is what it was once the editor is opened again", async ({ page }) => {
+    await pick(page, "radial");
+    await clickCanvas(page, { x: 100, y: 330 });
+    await property(page, "Full").fill("25");
+    await page.keyboard.press("Enter");
+
+    const before = await readPieces(page);
+
+    await waitUntilSaved(page);
+    await page.reload();
+    await expect(tool(page, "Prefab")).toBeVisible();
+    await expect.poll(async () => readPieces(page)).toEqual(before);
+  });
+
+  test("tells a script how wide a bar is when it is full, and has the steps of a ring in one array", async ({ page }) => {
+    await pick(page, "progress");
+    await dragCanvas(page, { x: 200, y: 300 }, { x: 320, y: 312 });
+    await pick(page, "radial");
+    await clickCanvas(page, { x: 100, y: 330 });
+    await openPawn(page);
+    await expect.poll(async () => readPawn(page)).toContain("new Text:radial_step[24];");
+
+    const code = await readPawn(page);
+
+    expect(code).toMatch(/\/\/ Progress bar, 60% full\. bar_fill is [\d.]+ wide when it is full\n/);
+    expect(code).toContain("// Radial progress, 60% full: 14 of its 24 steps are lit\n");
+    expect(code).toMatch(/\/\/ radial_step\[i\] is \S+ while i is below 14, and \S+ from there on\n/);
   });
 });
