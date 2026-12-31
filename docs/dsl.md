@@ -957,7 +957,7 @@ The smaller pieces these are made of are exported too: the helpers that write a 
 
 `writeSheetCopies` has the groups of a text say which prefab each is a copy of, as those of a document do. Which part a rule is, and what of it is its own, are fields of a TextDraw, and `editSheet` sets them as it sets any other.
 
-`writeSheetPalettes` brings the palettes of a text, and what goes by their names, to those of a document.
+`writeSheetPalettes` brings the palettes of a text, and what goes by their names, to those of a document. Where a name was typed over by hand, `renameSheetColors` has what was written with the old one follow it. `insertSheetPalette` puts one more palette into a text, and `listSheetColors` lists the colors of one that stands in it.
 
 `arrangeSheet` puts the rules and the groups of a text where a plan of them says, all at once, and touches nothing else. It is what `editSheet` uses, and what an editor that writes many changes at a time can use by itself.
 
