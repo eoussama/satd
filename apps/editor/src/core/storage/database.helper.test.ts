@@ -243,6 +243,44 @@ describe("the database of the editor", () => {
       expect(close).toHaveBeenCalledOnce();
     });
 
+    describe("asked just as the browser clears it, which Firefox never answers", () => {
+      const mute = { objectStore: () => ({ put: () => new EventTarget() }), addEventListener: () => {}, abort: () => {} } as unknown as IDBTransaction;
+
+      it("should be asked again once it is told of as closed", async () => {
+        const [, first] = await openDatabase();
+        const begin = vi.spyOn(first!, "transaction").mockReturnValue(mute);
+        const asked = transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a" }));
+
+        await vi.waitFor(() => expect(begin).toHaveBeenCalledOnce());
+        fake.clear();
+
+        expect(await asked).toEqual([null, "a"]);
+        expect(await transact(PROJECTS_STORE, "readonly", store => store.getAll())).toEqual([null, [{ id: "a" }]]);
+      });
+
+      it("should be asked again once it lets nothing begin where nobody was told that it is closed, which is told then", async () => {
+        const [, first] = await openDatabase();
+        const taken = vi.fn();
+        const stop = watchDatabase(taken);
+
+        vi.useFakeTimers();
+        vi.spyOn(first!, "transaction").mockReturnValueOnce(mute).mockReturnValueOnce(mute).mockImplementation(() => {
+          throw new DOMException("The connection is closed.", "InvalidStateError");
+        });
+
+        const asked = transact(PROJECTS_STORE, "readwrite", store => store.put({ id: "a" }));
+
+        await vi.advanceTimersByTimeAsync(600);
+        expect(taken).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(600);
+        expect(await asked).toEqual([null, "a"]);
+        expect(taken).toHaveBeenCalledOnce();
+        expect(vi.getTimerCount()).toBe(0);
+        stop();
+      });
+    });
+
     it("should say that the storage failed when the database that was opened anew lets nothing begin either", async () => {
       const { open } = fake.factory;
 
