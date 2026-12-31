@@ -25,7 +25,7 @@ import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
-import { DATABASE_NAME, PENDING_STORAGE_KEY, PENDING_STORAGE_PREFIX, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { DATABASE_NAME, EMPTY_STORAGE_KEY, PENDING_STORAGE_KEY, PENDING_STORAGE_PREFIX, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAway } from "../enums/away.enum.ts";
@@ -514,6 +514,24 @@ describe("the session of the editor", () => {
 
       expect(shown()).toBe("Untitled");
       expect(toasts).toEqual([]);
+    });
+
+    it("should be there beside an empty project the window was to open with, as where the one that was on stops the editor, for that once", async () => {
+      await openTabs("one", "two");
+      await goToTab("one");
+      sessionStorage.setItem(EMPTY_STORAGE_KEY, "true");
+      await restoreSession();
+
+      expect(readTabNames()).toEqual(["one", "two", "Untitled"]);
+      expect(shown()).toBe("Untitled");
+      expect(findWork("one")).toBeNull();
+      expect(useProjectStore.getState().away).toBeNull();
+      expect(toasts).toEqual([]);
+
+      await goToTab("two");
+      await restoreSession();
+
+      expect(readOnTab()).toBe("two");
     });
 
     it("should be called what their projects are called by now", async () => {
