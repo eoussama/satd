@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { ICopy, IVector2 } from "@satd/model";
+import type { ICopy, INamedColor, IVector2 } from "@satd/model";
 
 import type { TSheetProperty, TSheetValueKind } from "../enums/index.ts";
 import type { ISheetRange } from "./range.type.ts";
@@ -23,9 +23,15 @@ export interface ISheetValue extends ISheetRange {
    * @description
    * What it set: the number, the color, the text or the switch that was read from it, a place as it is written,
    * before the offset of a group is added. It is null for a value that set nothing: one that could not be read,
-   * one too many, or one of a declaration that sets nothing.
+   * one too many, or one of a declaration that sets nothing. A color that has an alpha of its own is the color with that.
    */
   readonly value: TNullable<TSheetScalar>;
+
+  /**
+   * @description
+   * The color of a palette it is, for a color that follows one. It is left out for any other value.
+   */
+  readonly named?: INamedColor;
 }
 
 /**
@@ -49,6 +55,7 @@ export interface ISheetDeclaration extends ISheetRange {
   /**
    * @description
    * Its values in the order they are written. The first is for the first number of its property, and so on.
+   * Behind a color of a palette stands the alpha of its own, if it has one.
    */
   readonly values: ReadonlyArray<ISheetValue>;
 }
@@ -211,6 +218,55 @@ export interface ISheetDefinition extends ISheetRange {
 
 /**
  * @description
+ * A palette, and where it stands
+ */
+export interface ISheetPalette extends ISheetRange {
+
+  /**
+   * @description
+   * The id of the palette of the document it is, or null for one too many, which the document does not have
+   */
+  readonly id: TNullable<string>;
+
+  /**
+   * @description
+   * The name it is given, or null when it is given none that can be read
+   */
+  readonly name: TNullable<string>;
+
+  /**
+   * @description
+   * What stands for it in front of the name of one of its colors, as in $Shop.gold
+   */
+  readonly word: string;
+
+  /**
+   * @description
+   * Where its at-word and its name stand
+   */
+  readonly head: ISheetRange;
+
+  /**
+   * @description
+   * Where its opening brace stands
+   */
+  readonly open: number;
+
+  /**
+   * @description
+   * Whether it has a closing brace of its own, which is then its last character
+   */
+  readonly closed: boolean;
+
+  /**
+   * @description
+   * What it defines, in the order it is written. Of two of one name the later is its color, unless that could not be read.
+   */
+  readonly definitions: ReadonlyArray<ISheetDefinition>;
+}
+
+/**
+ * @description
  * The statement that names the document, and where it stands
  */
 export interface ISheetTitle extends ISheetRange {
@@ -243,9 +299,15 @@ export interface ISheetOutline {
 
   /**
    * @description
-   * The definitions of named values, in the order they are written
+   * The definitions of named values that stand in no palette, in the order they are written
    */
   readonly definitions: ReadonlyArray<ISheetDefinition>;
+
+  /**
+   * @description
+   * The palettes, in the order they are written, which is that of the palettes of the document
+   */
+  readonly palettes: ReadonlyArray<ISheetPalette>;
 
   /**
    * @description
