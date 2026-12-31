@@ -72,12 +72,6 @@ export const DISTANCES_PART = createPart(async () => {
 
 /**
  * @description
- * What a color is picked with beside its field: the area, the sliders and the colors of the game
- */
-export const COLORS_PART = createPart(async () => import("../../components/generic/color-picker/ColorPicker.tsx"));
-
-/**
- * @description
  * What the color picker reads the screen with, and the magnifier that shows it
  */
 export const SAMPLE_PART = createPart(async () => {
@@ -202,6 +196,21 @@ export const PALETTES_PART = createPart(async () => {
   const [change, { watchPalettes }] = await Promise.all([import("../palette/change.helper.ts"), import("../palette/watch.helper.ts")]);
 
   return { ...change, watchPalettes };
+});
+
+/**
+ * @description
+ * What a color is picked with beside its field: the area, the sliders, the colors of the palettes and those of the game.
+ * It changes palettes, so what does that is there first.
+ */
+export const COLORS_PART = createPart(async () => {
+  const [error] = await PALETTES_PART.load();
+
+  if (error !== null) {
+    throw error;
+  }
+
+  return import("../../components/generic/color-picker/ColorPicker.tsx");
 });
 
 /**

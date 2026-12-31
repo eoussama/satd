@@ -61,3 +61,14 @@ export async function changeGold(page: Page, color: number): Promise<void> {
 export async function readColors(page: Page): Promise<Array<string>> {
   return page.evaluate<Array<string>>("window.__SATD__.document.getState().history.present.state.textdraws.map(({ color, named }) => [color.toString(16).padStart(8, '0'), named?.color?.color].filter(Boolean).join(' '))");
 }
+
+/**
+ * @description
+ * Read the palettes the browser keeps
+ *
+ * @param page - The page the editor is on
+ * @returns Each as a text, such as "Los Santos: gold f2c14eff, ink 10141fff"
+ */
+export async function readPalettes(page: Page): Promise<Array<string>> {
+  return page.evaluate<Array<string>>(`(JSON.parse(localStorage.getItem("satd.palettes"))?.palettes ?? []).map(({ colors, name }) => name + ": " + colors.map(color => color.name + " " + color.color.toString(16).padStart(8, "0")).join(", "))`);
+}

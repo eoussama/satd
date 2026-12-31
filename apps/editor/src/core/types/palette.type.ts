@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IDocument, INamedColor, IPalette } from "@satd/model";
 
+import type { PALETTES_PART } from "../consts/part.const.ts";
 import type { TPaletteStanding } from "../enums/palette-standing.enum.ts";
 
 
@@ -152,3 +153,34 @@ export interface IColorFollowing {
    */
   readonly followNew: (named: INamedColor, make: (update?: IPaletteStep["update"]) => void) => void;
 }
+
+/**
+ * @description
+ * A color of a palette that was only just made, for the name that is typed over the one it was given to be of the same step
+ */
+export interface IFreshColor {
+
+  /**
+   * @description
+   * The id of the palette
+   */
+  readonly palette: string;
+
+  /**
+   * @description
+   * The id of the color in it
+   */
+  readonly color: string;
+
+  /**
+   * @description
+   * What tells the step that made it
+   */
+  readonly mergeKey: string;
+}
+
+/**
+ * @description
+ * What changes palettes, which is loaded once the editor shows
+ */
+export type TPalettesPart = NonNullable<ReturnType<(typeof PALETTES_PART)["get"]>>;

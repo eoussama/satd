@@ -3,9 +3,11 @@ import type { JSX, KeyboardEvent } from "react";
 import type { IPaletteSwatchesProps } from "../../../core/types/props/palette-swatches.props.type.ts";
 
 import { formatHexColor } from "@satd/model";
+import { Plus } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { toCssColor } from "../../../core/color/color.helper.ts";
 import { reveal } from "../../../core/utils/reveal.ts";
+import { Button } from "../../ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 
@@ -20,15 +22,17 @@ const COLUMNS = 9;
  * @description
  * The colors of a palette under its name, each a round swatch to pick at a click. The one that is followed is marked, and is scrolled to as it opens.
  * A color that only happens to be the same is not. The Tab key stops once at them, and the arrow keys go through them.
+ * Beside the name is the way to put the color there is into the palette.
  *
  * @param props - The palette swatches props
  * @returns The rendered colors
  */
 function PaletteSwatches(props: IPaletteSwatchesProps): JSX.Element {
-  const { palette: { colors, id, name }, named, onPick } = props;
+  const { palette: { colors, id, name }, named, onAdd, onPick } = props;
   const [gone, setGone] = useState<string>();
   const listRef = useRef<HTMLDivElement>(null);
   const headingId = useId();
+  const add = `Add this color to ${name}`;
   const followed = named?.palette === id ? named.color : undefined;
   const stop = [gone, followed].find(known => colors.some(color => color.id === known)) ?? colors[0]?.id;
 
@@ -54,6 +58,16 @@ function PaletteSwatches(props: IPaletteSwatchesProps): JSX.Element {
     <div data-slot="palette-swatches" className="flex flex-col gap-1">
       <div className="flex h-5 items-center justify-between gap-1">
         <span id={headingId} title={name} className="min-w-0 truncate text-[0.6875rem] leading-4 text-muted-foreground">{name}</span>
+
+        {onAdd !== undefined && (
+          <Tooltip>
+            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={add} className="-mr-1" onClick={onAdd} />}>
+              <Plus />
+            </TooltipTrigger>
+
+            <TooltipContent align="end">{add}</TooltipContent>
+          </Tooltip>
+        )}
       </div>
 
       {colors.length > 0 && (

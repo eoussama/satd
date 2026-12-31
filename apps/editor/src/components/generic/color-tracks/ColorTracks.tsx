@@ -7,11 +7,15 @@ import type { ITrackPoint } from "../../../core/types/track.type.ts";
 
 import { withAlpha } from "@satd/model";
 import { Pipette } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { fromHsv, toCssColor, toHsv } from "../../../core/color/color.helper.ts";
+import { isPressOf } from "../../../core/commands/shortcut.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
+import { getKeymap } from "../../../core/shortcuts/keymap.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
+import { getPlatform } from "../../../core/utils/platform.ts";
 import { useTrackDrag } from "../../../hooks/track-drag.hook.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import CommandKeys from "../command-keys/CommandKeys.tsx";
@@ -53,7 +57,7 @@ const KEY_STEPS: Readonly<Record<string, ITrackPoint>> = {
  *
  * A drag over the area or a slider is told as one gesture, so that one undo takes it back.
  * The arrow keys move a track by one step, ten with Shift, Home and End go to its ends, and each is told as a color picked in one go, as a click on a color is.
- * Where there is a canvas to take a color from, a pipette beside the sliders does that.
+ * Where there is a canvas to take a color from, a pipette beside the sliders does that, and so does its shortcut.
  *
  * What the user chose is kept for as long as the color is the one it makes: a color holds less than a track tells,
  * so a handle read back from the color would not stay under the pointer, and the hue would jump from one end of its
@@ -73,6 +77,7 @@ function ColorTracks(props: IColorTracksProps): JSX.Element {
         hue: read.saturation === 0 ? kept?.hue ?? 0 : read.hue,
         saturation: read.value === 0 ? kept?.saturation ?? 0 : read.saturation,
       };
+  const canTake = onPipette !== undefined;
   const pure = toCssColor(fromHsv({ hue: hsv.hue, saturation: 1, value: 1, alpha: 255 }));
   const solid = toCssColor(withAlpha(color, 255));
 
@@ -121,6 +126,34 @@ function ColorTracks(props: IColorTracksProps): JSX.Element {
     onMove: point => apply({ ...hsv, alpha: Math.round(point.x * 255) }, onChange),
     onEnd,
   });
+
+  /**
+   * @description
+   * Take a color from the canvas with the shortcut that does so everywhere else as well, while there is a pipette
+   *
+   * @param event - The key press
+   */
+  const onShortcut = useEffectEvent((event: globalThis.KeyboardEvent): void => {
+    if (isPressOf(event, ECommand.COLOR_TOOL, getKeymap(useSettingsStore.getState().settings.shortcuts), getPlatform())) {
+      event.preventDefault();
+      event.stopPropagation();
+      onPipette?.();
+    }
+  });
+
+  // The key is heard before anything else hears it. What the tracks are in keeps the keys to itself while they are in there, and for a moment after
+  // it was opened they are not yet: the canvas would take the tool up for what is selected, with the tracks still over it.
+  useEffect(() => {
+    if (!canTake) {
+      return;
+    }
+
+    const onKeyDown = (event: globalThis.KeyboardEvent): void => onShortcut(event);
+
+    document.addEventListener("keydown", onKeyDown, true);
+
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [canTake]);
 
   /**
    * @description

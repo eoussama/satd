@@ -5,7 +5,7 @@ import { EFont } from "@satd/model";
 
 import { openText, readText } from "./helpers/code.helper.ts";
 import { addTextDraw, canvasToWindow, layer, property, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
-import { changeGold, followGold, keepShop, readColors } from "./helpers/palette.helper.ts";
+import { changeGold, followGold, keepShop, readColors, readPalettes } from "./helpers/palette.helper.ts";
 import { openEditor, openRecent, pickFromMenu, renameDocument, tab, waitUntilSaved } from "./helpers/project.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
 
@@ -283,4 +283,153 @@ test.describe("the color of a palette", () => {
     await page.mouse.click(x, y);
     await expect(property(page, "Color")).toHaveValue("ink 88%");
   });
+
+  test("is made out of the color there is, which follows it, under a name that is typed over the one it has, all as one step", async ({ page }) => {
+    await layer(page, "title").click();
+    await property(page, "Color").fill("#5FD3A1");
+    await page.keyboard.press("Enter");
+
+    const steps = await readSteps(page);
+
+    await swatch(page).click();
+    await picker(page).getByRole("button", { name: "Add this color to Los Santos" }).click();
+
+    const name = picker(page).getByRole("textbox", { name: "Name of the color" });
+
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue("green");
+    await page.keyboard.type("ink");
+    await expect(page.getByRole("alert")).toHaveText("The name ink is taken in Los Santos.");
+    await page.keyboard.press("Enter");
+    await expect(name).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("mint");
+    await page.keyboard.press("Enter");
+
+    await expect(name).toHaveCount(0);
+    await expect(property(page, "Color")).toHaveValue("mint");
+    await expect(picker(page).getByRole("slider", { name: "Saturation and brightness" })).toBeFocused();
+    await expect(picker(page).getByRole("button", { name: /^Add this color/ })).toHaveCount(0);
+    expect(await readSteps(page)).toBe(steps + 1);
+    expect(await readPalettes(page)).toEqual(["Los Santos: gold f2c14eff, ink 10141fff, mint 5fd3a1ff"]);
+
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(property(page, "Color")).toHaveValue("0x5FD3A1FF");
+    expect(await readPalettes(page)).toEqual(["Los Santos: gold f2c14eff, ink 10141fff"]);
+  });
+
+  test("keeps the name it was made with where what is typed over that is given up on, which closes nothing", async ({ page }) => {
+    await layer(page, "title").click();
+    await swatch(page).click();
+    await picker(page).getByRole("button", { name: "Add this color to Los Santos" }).click();
+    await page.keyboard.type("paper");
+    await page.keyboard.press("Escape");
+    await expect(picker(page)).toBeVisible();
+    await expect(property(page, "Color")).toHaveValue("white");
+    await page.keyboard.press("Escape");
+    await expect(picker(page)).toHaveCount(0);
+  });
+
+  test("is changed wherever it is used with one drag, which goes along on the canvas and is one step in every tab", async ({ page }) => {
+    await followGold(page);
+    await waitUntilSaved(page);
+    await pickFromMenu(page, "New project");
+    await addTextDraw(page);
+    await followGold(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("ControlOrMeta+a");
+
+    const steps = await readSteps(page);
+
+    await swatch(page).click();
+    await picker(page).getByRole("button", { name: "Change gold wherever it is used" }).click();
+    await expect(picker(page).getByRole("textbox", { name: "Value" })).toBeFocused();
+    await expect(picker(page).getByText("Used once here, 3 in other tabs")).toBeVisible();
+
+    const hue = (await picker(page).getByRole("slider", { name: "Hue" }).boundingBox())!;
+
+    await page.mouse.move(hue.x + 60, hue.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(hue.x + hue.width / 2, hue.y + 8, { steps: 6 });
+    expect(await readColors(page)).toEqual(["4ef2f2ff gold"]);
+    // Nothing of it is kept before it ends.
+    expect(await readPalettes(page)).toEqual(["Los Santos: gold f2c14eff, ink 10141fff"]);
+    await page.mouse.up();
+    expect(await readPalettes(page)).toEqual(["Los Santos: gold 4ef2f2ff, ink 10141fff"]);
+    expect(await readSteps(page)).toBe(steps + 1);
+    await expect(property(page, "Color")).toHaveValue("gold");
+
+    await picker(page).getByRole("button", { name: "Back" }).click();
+    await expect(picker(page).getByRole("button", { name: "Change gold wherever it is used" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(picker(page)).toHaveCount(0);
+
+    await page.getByRole("tab").first().click();
+    await expect.poll(async () => readColors(page)).toEqual(Array.from({ length: 3 }).fill("4ef2f2ff gold"));
+    await page.getByRole("tab").nth(1).click();
+    await page.getByRole("button", { name: "Undo" }).click();
+    expect(await readColors(page)).toEqual([GOLD]);
+    await page.getByRole("tab").first().click();
+    await expect.poll(async () => readColors(page)).toEqual(Array.from({ length: 3 }).fill(GOLD));
+  });
+
+  test("is taken out of its palette at once, and leaves its color where it was used", async ({ page }) => {
+    await followGold(page);
+    await layer(page, "title").click();
+    await swatch(page).click();
+    await picker(page).getByRole("button", { name: "Change gold wherever it is used" }).click();
+    await picker(page).getByRole("button", { name: "Delete gold" }).click();
+
+    await expect(picker(page).getByText("Not from a palette")).toBeVisible();
+    await expect(picker(page).getByRole("slider", { name: "Saturation and brightness" })).toBeFocused();
+    expect(await readColors(page)).toEqual(["f2c14eff", "f2c14eff", "f2c14eff"]);
+    expect(await readPalettes(page)).toEqual(["Los Santos: ink 10141fff"]);
+  });
+
+  test("is changed to a color that is taken from the canvas, from the page it is changed on", async ({ page }) => {
+    await followGold(page);
+    await layer(page, "title").click();
+    await swatch(page).click();
+    await picker(page).getByRole("button", { name: "Change gold wherever it is used" }).click();
+
+    // A letter that is typed in a field is that letter, and the key of the color picker anywhere else.
+    await picker(page).getByRole("textbox", { name: "Name of the color" }).fill("");
+    await page.keyboard.type("i");
+    await expect(picker(page).getByRole("textbox", { name: "Name of the color" })).toHaveValue("i");
+    await page.keyboard.press("Escape");
+    await picker(page).getByRole("slider", { name: "Hue" }).focus();
+    await page.keyboard.press("i");
+    await expect(picker(page)).toHaveCount(0);
+    await expect(page.locator("[data-slot=tool-status]")).toContainText("Click to take a color for gold of Los Santos.");
+
+    const { x, y } = await canvasToWindow(page, { x: 200, y: 280 });
+
+    await page.mouse.click(x, y);
+    expect(await readPalettes(page)).toEqual(["Los Santos: gold 10141fe0, ink 10141fff"]);
+    await expect(swatch(page)).toBeFocused();
+    await expect(picker(page)).toHaveCount(0);
+  });
+});
+
+test("the picker of a color says no more of palettes than one quiet line while there are none, which makes the first with that color in it", async ({ page }) => {
+  await openEditor(page);
+  await addTextDraw(page);
+  await swatch(page).click();
+  await expect(picker(page).getByText(/palette/i)).toHaveCount(1);
+  await picker(page).getByRole("button", { name: "Add to a palette" }).click();
+  await expect(picker(page).getByRole("textbox", { name: "Name of the color" })).toBeFocused();
+  await page.keyboard.type("paper");
+  await page.keyboard.press("Enter");
+  await expect(picker(page).getByText("Palette 1").first()).toBeVisible();
+  await expect(picker(page).getByRole("button", { name: "Add to a palette" })).toHaveCount(0);
+  await expect(property(page, "Color")).toHaveValue("paper");
+  expect(await readPalettes(page)).toEqual(["Palette 1: paper e1e1e1ff"]);
+
+  // It is there again for the next project, and once the editor is opened anew.
+  await waitUntilSaved(page);
+  await page.reload();
+  await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+  expect(await readPalettes(page)).toEqual(["Palette 1: paper e1e1e1ff"]);
 });

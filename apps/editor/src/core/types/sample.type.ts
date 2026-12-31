@@ -96,3 +96,12 @@ export interface IColorGoal {
    */
   readonly back: TNullable<HTMLElement>;
 }
+
+/**
+ * @description
+ * Tells what a color is for that is taken from the canvas, once it is known what has the keys again after that
+ *
+ * @param back - What has them, which is what the picker of the color opens from
+ * @returns What it is for
+ */
+export type TGoalMaker = (back: IColorGoal["back"]) => IColorGoal;

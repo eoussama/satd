@@ -1,10 +1,9 @@
-import type { TNullable } from "@eoussama/core";
 import type { TColor } from "@satd/model";
 
 import type { TAsk } from "../../enums/ask.enum.ts";
 import type { TShared } from "../../properties/mixed.helper.ts";
 import type { IColorFollowing } from "../palette.type.ts";
-import type { IColorGoal } from "../sample.type.ts";
+import type { TGoalMaker } from "../sample.type.ts";
 
 
 
@@ -47,11 +46,8 @@ export interface IColorFieldProps {
   /**
    * @description
    * Tells what a color is for that is taken from the canvas, which the picker offers with a pipette then. It does not where there is no canvas.
-   *
-   * @param back - What has the keys again after that: the swatch the picker opens from
-   * @returns What it is for
    */
-  toGoal?: (back: TNullable<HTMLElement>) => IColorGoal;
+  toGoal?: TGoalMaker | undefined;
 
   /**
    * @description
