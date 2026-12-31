@@ -5,7 +5,7 @@ import { defineProject } from "vitest/config";
 export default defineProject({
   test: {
     name: "model",
-    // The ones that try thousands of things by chance, or large files, take a second, and several more on a busy machine.
+    // Some tests go through hundreds of documents made by chance. They take a second or two, and several more on a busy machine.
     testTimeout: 20_000,
     include: ["test/**/*.test.ts"],
   },
