@@ -21,7 +21,7 @@ import { readScreenLayout } from "../layout/screen.helper.ts";
 import { whenIdle } from "../utils/idle.ts";
 import { getViewMode } from "../view/mode.helper.ts";
 import { findPointed, listAreas } from "./area.helper.ts";
-import { readHandles, writeClickCall } from "./call.helper.ts";
+import { readCalled, writeClickCall } from "./call.helper.ts";
 import { openGraphics } from "./graphics.helper.ts";
 import { createPlayPainter } from "./painter.helper.ts";
 import { listZones } from "./zone.helper.ts";
@@ -226,7 +226,7 @@ export function openStage(room: HTMLElement, board: HTMLElement, host: HTMLEleme
     const clicked = textdraws.find(textdraw => textdraw.id === pointed.at(-1));
 
     if (clicked !== undefined) {
-      const call = writeClickCall(clicked, textdraws, useExportStore.getState().settings);
+      const call = writeClickCall(clicked, useDocumentStore.getState().history.present.state, useExportStore.getState().settings);
 
       tell(clicked.id, call);
       useAnnounceStore.getState().say(`The script is told ${call}`);
@@ -462,7 +462,7 @@ export function openStage(room: HTMLElement, board: HTMLElement, host: HTMLEleme
   resize();
 
   // The first click does not wait for the code to be written for its names, which takes a while for a screen full of TextDraws.
-  const rest = whenIdle(() => void readHandles(textdraws, useExportStore.getState().settings));
+  const rest = whenIdle(() => void readCalled(useDocumentStore.getState().history.present.state, useExportStore.getState().settings));
 
   // Not every browser measures in device pixels, which also tells of another display, and one that does not refuses to be asked.
   try {

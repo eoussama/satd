@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useExportStore } from "../../state/export.state.ts";
 import { usePlayStore } from "../../state/play.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { follow, keepPalettes, SHOP } from "../../test/palettes.ts";
+import { follow, GILDED, keepPalettes, openPainted, SHOP } from "../../test/palettes.ts";
+import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 import { showOnly } from "../project/shown.helper.ts";
 import { listOwnItems } from "./root.helper.ts";
 
@@ -77,5 +79,10 @@ describe("the preview in the command menu", () => {
     row("view:copy-select").run?.();
 
     expect(writeText).toHaveBeenCalledWith("SelectTextDraw(playerid, 0x00FF0080);");
+
+    openPainted([{ id: "Title", ...GILDED }]);
+    useViewStore.getState().setHoverColor(0xF2C14EFF, follow("gold"));
+    useExportStore.getState().setPawn({ paletteColors: EPaletteColors.NAMES });
+    expect(row("view:copy-select").value).toBe("SelectTextDraw(playerid, COLOR_GOLD);");
   });
 });
