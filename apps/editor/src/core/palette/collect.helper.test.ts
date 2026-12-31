@@ -1,13 +1,15 @@
-import type { IDocument } from "@satd/model";
+import type { IDocument, INamedColor } from "@satd/model";
 
 import { parseSheet } from "@satd/dsl";
-import { createDocument, createTextDraw, EFont, listNamed, settleColors } from "@satd/model";
+import { createDocument, createTextDraw, EFont, EPieceKind, listNamed, settleColors } from "@satd/model";
 import { describe, expect, it } from "vitest";
 import GUIDE from "../../../../../docs/ai.md?raw";
 
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { follow, GILDED, SHOP } from "../../test/palettes.ts";
+import { putPiece } from "../../test/pieces.ts";
 import { collectColors, collectPalette, followColors, hasColors } from "./collect.helper.ts";
+import { settleAside } from "./settle.helper.ts";
 
 
 
@@ -81,6 +83,26 @@ describe("a palette of the colors a project has", () => {
       { boxColor: { palette: palette.id, color: "yellow", alpha: 0x80 } },
       { color: follow("gold") },
     ]);
+  });
+
+  it("should have what something ready-made is set to once, where that is not what it starts as, and have it follow with all of its parts", () => {
+    const document = [[EPieceKind.GRADIENT, { from: 0xFF0000FF }], [EPieceKind.BUTTON, { "color": 0xFF000080, "text-color": 0x00FF00FF }], [EPieceKind.RADIAL, { "text-kind": "none", "text-color": 0x0000FFFF }]] as const;
+    const made = document.reduce((next, [kind, values]) => putPiece(next, kind, values), make({ color: 0x00FF00FF }));
+
+    expect(collectColors(made)).toEqual([0x00FF00FF, 0xFF0000FF]);
+    expect(hasColors(putPiece(make({}), EPieceKind.WINDOW))).toBe(false);
+    expect(hasColors(putPiece(make({}), EPieceKind.WINDOW, { color: 0xFF0000FF }))).toBe(true);
+
+    const palette = collectPalette(made, "Own");
+    const wanted = { ...followColors(made, palette), palettes: [palette] };
+    const followed = settleAside(made, wanted);
+    const link = (color: string, alpha?: number): INamedColor => ({ palette: palette.id, color, ...alpha === undefined ? null : { alpha } });
+
+    expect(followed.groups.map(({ piece }) => piece?.named)).toEqual([{ from: link("red") }, { "text-color": link("green"), "color": link("red", 0x80) }, undefined]);
+    expect(readNumbers(followed)).toEqual(readNumbers(made));
+    expect(followed.textdraws.filter(({ own }) => own !== undefined)).toEqual([]);
+    expect(followed.textdraws.find(({ id }) => id === "button_fill")?.named).toEqual({ color: link("red", 0x80) });
+    expect(followColors(followed, palette)).toBe(followed);
   });
 
   it("should have the 24 that are used most, each under a name of its own", () => {

@@ -1,9 +1,11 @@
-import { createDocument, createTextDraw } from "@satd/model";
+import { createDocument, createTextDraw, EPieceKind, PIECE_SETTINGS, withNamedColor } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
-import { follow, GILDED, openPainted, SHOP } from "../../test/palettes.ts";
+import { follow, GILDED, keepPalettes, openPainted, SHOP } from "../../test/palettes.ts";
+import { editPiece } from "../../test/pieces.ts";
 import { leaveFor } from "../../test/tabs.ts";
+import { followPieces } from "../piece/color.helper.ts";
 import { describeUse } from "./use.helper.ts";
 
 
@@ -25,6 +27,22 @@ describe("how often a color of a palette is used", () => {
     ]);
 
     expect(["gold", "ink", "mint"].map(use)).toEqual(["Used 2 times here", "Used once here", "Not used here"]);
+  });
+
+  it("should be one for each color something ready-made is set to, whatever number of parts has it, and one more for a part it was given by hand", () => {
+    openPainted([]);
+    keepPalettes(SHOP);
+    editPiece(EPieceKind.BUTTON);
+    followPieces({ action: "Paint", setting: PIECE_SETTINGS.button[2]! }, follow("gold"));
+    followPieces({ action: "Paint", setting: PIECE_SETTINGS.button[1]! }, follow("ink"));
+    expect(["gold", "ink"].map(use)).toEqual(["Used once here", "Used once here"]);
+
+    useDocumentStore.getState().change("Paint", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "button_fill" ? withNamedColor(textdraw, "color", follow("ink")) : textdraw) }));
+    expect(["gold", "ink"].map(use)).toEqual(["Used once here", "Used 2 times here"]);
+
+    editPiece(EPieceKind.GRADIENT);
+    followPieces({ action: "Paint", setting: PIECE_SETTINGS.gradient[0]! }, follow("gold"));
+    expect(use("gold")).toBe("Used once here");
   });
 
   it("should tell of the other projects that are open where any of them uses it", () => {
