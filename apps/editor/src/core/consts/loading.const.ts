@@ -29,3 +29,9 @@ export const START_WAIT = 1500;
  * How long the browser is given at most to get what it could not, before the editor is reloaded for it, in milliseconds
  */
 export const REFRESH_WAIT = 3000;
+
+/**
+ * @description
+ * How long the browser is given at most to keep the projects once the editor failed, before the page is loaded again, in milliseconds
+ */
+export const FAILURE_WAIT = 3000;
