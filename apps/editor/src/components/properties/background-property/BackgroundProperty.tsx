@@ -28,7 +28,7 @@ import SelectProperty from "../select-property/SelectProperty.tsx";
  * - A picture of San Andreas is picked by a small picture of it, comes with the editor, and is kept in the project by its name.
  * - A picture of the user's own is chosen from their files and stretched over the screen, as the game stretches its frame.
  *   It stays in this browser, beside the project: the project file does not carry it, and it goes nowhere else.
- *   That is said where there is none, as in a project that comes from another browser.
+ *   That is said where there is none, as before the first one is picked, and in a project that comes from another browser.
  *
  * It is the project's and not the document's: it is saved with the project, is never exported, and is no step of the history.
  *
@@ -99,7 +99,7 @@ function BackgroundProperty(): JSX.Element {
 
       {background.kind === EBackground.PICTURE && scene === null && picture === null && (
         <p data-slot="picture-missing" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">
-          This browser has no picture for the project, and shows black. A project file does not carry its picture.
+          Black shows until you pick a picture. One of your own stays in the browser it was chosen in: no project file carries it.
         </p>
       )}
     </>

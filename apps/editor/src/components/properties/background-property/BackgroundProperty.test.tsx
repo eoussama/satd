@@ -93,7 +93,7 @@ describe("the background of the project in the properties", () => {
     mount();
 
     expect(screen.getByText("None")).toBeDefined();
-    expect(screen.getByText(/^This browser has no picture for the project, and shows black\./)).toBeDefined();
+    expect(screen.getByText(/^Black shows until you pick a picture\./)).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "Choose" }));
 
