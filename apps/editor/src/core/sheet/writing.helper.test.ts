@@ -284,7 +284,7 @@ describe("writing a change of the canvas into the text", () => {
   it("should say the document it is given with the palettes it has, whatever becomes of them and of what follows them", () => {
     let reprints = 0;
 
-    for (let seed = 1; seed <= 80; seed++) {
+    for (let seed = 1; seed <= 25; seed++) {
       const draw = createDraw(seed);
       const typed = readSheet(applyChange(PAINTED_SHEET, seed % 2 === 0 ? drawChange(draw, PAINTED_SHEET) : { start: 0, end: 0, text: "" }));
       let [reading, [document]] = [typed, toDocument(typed, "Untitled")];

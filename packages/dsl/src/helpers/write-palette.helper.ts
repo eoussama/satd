@@ -575,7 +575,7 @@ export function renameSheetColors(source: string, outline: ISheetOutline, before
   const there = new Set(after.flatMap(({ colors, id }) => colors.map(color => toKey(id, color.id))));
   const kept = before.map(palette => ({ ...palette, colors: palette.colors.filter(color => there.has(toKey(palette.id, color.id))) }));
 
-  return applyOrder(source, rewriteUses({ source, outline, moved: new Map() }, kept, after, false));
+  return sortChanges(source, rewriteUses({ source, outline, moved: new Map() }, kept, after, false));
 }
 
 /**
@@ -624,7 +624,7 @@ export function writeSheetPalettes(source: string, outline: ISheetOutline, known
   const changes = blocks.flatMap(({ block, next, palette }) => next === null ? [] : rewritePalette(writing, block, palette, next));
 
   if (isSame) {
-    return applyOrder(source, changes);
+    return sortChanges(source, changes);
   }
 
   /**
@@ -660,7 +660,7 @@ export function writeSheetPalettes(source: string, outline: ISheetOutline, known
   changes.push(...rewriteUses(writing, now, next).filter(({ end, start }) => !changes.some(change => change.start < end && change.end > start)));
 
   const goners = removeAll(source, comments, blocks.filter(({ next: wantedOne }) => wantedOne === null).map(({ block }) => block), [...writing.moved.values()]);
-  let all = applyOrder(source, [...changes.filter(({ end, start }) => !goners.some(gone => gone.start <= start && gone.end >= end && gone.end > gone.start)), ...goners]);
+  let all = sortChanges(source, [...changes.filter(({ end, start }) => !goners.some(gone => gone.start <= start && gone.end >= end && gone.end > gone.start)), ...goners]);
 
   const there = new Set(staying.map(({ id }) => id));
 
@@ -684,6 +684,6 @@ export function writeSheetPalettes(source: string, outline: ISheetOutline, known
  * @param changes - The changes, none over another
  * @returns The changes, of which no two touch
  */
-function applyOrder(source: string, changes: ReadonlyArray<ISheetChange>): Array<ISheetChange> {
+function sortChanges(source: string, changes: ReadonlyArray<ISheetChange>): Array<ISheetChange> {
   return composeSheetChanges(source, changes, []);
 }
