@@ -63,9 +63,24 @@ async function decodePicture(record: IPictureRecord): Promise<TResult<Error, IBa
 
 /**
  * @description
- * How many times a picture was picked or chosen, which tells the last one that was from those before
+ * What was picked or chosen last for each project, by its id, which tells it from what was before
  */
-let turn = 0;
+const turns = new Map<string, object>();
+
+/**
+ * @description
+ * Take note that a picture was picked or chosen for a project. One that was before it, and is still on its way, gives way to it, and those of other projects do not.
+ *
+ * @param id - The id of the project
+ * @returns Tells whether nothing was picked or chosen for the project since
+ */
+function takeTurn(id: string): () => boolean {
+  const mine = {};
+
+  turns.set(id, mine);
+
+  return () => turns.get(id) === mine;
+}
 
 /**
  * @description
@@ -276,13 +291,13 @@ function readBackground(id: string): TNullable<IBackground> {
  */
 async function layOver(scene: TNullable<string>, picture: () => Promise<TNullable<IBackdropPicture>>): Promise<boolean> {
   const { id } = useProjectStore.getState();
-  const mine = ++turn;
+  const isLast = takeTurn(id);
   const asked = readBackground(id);
   const found = await picture();
   const now = readBackground(id);
 
   // Another picture was picked meanwhile, or no picture at all, and nobody waits for this one anymore.
-  if (mine !== turn || (now !== asked && now?.kind !== EBackground.PICTURE)) {
+  if (!isLast() || (now !== asked && now?.kind !== EBackground.PICTURE)) {
     return true;
   }
 
@@ -388,13 +403,11 @@ export async function readPictureFile(file: File): Promise<TNullable<readonly [r
  */
 async function layPicture(file: File): Promise<boolean> {
   const { id } = useProjectStore.getState();
-
-  // One of San Andreas that is still on its way gives way to this one.
-  turn++;
-
+  const isLast = takeTurn(id);
   const read = await readPictureFile(file);
 
-  if (read === null) {
+  // A large one is read for longer than one that was chosen after it.
+  if (read === null || !isLast()) {
     return false;
   }
 
