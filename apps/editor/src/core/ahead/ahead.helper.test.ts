@@ -28,14 +28,14 @@ describe("the keys that come before what they are for is there", () => {
     expect(holdKey(press("ArrowUp", { shiftKey: true, repeat: true }), pressAhead("ArrowDown"), true)?.at(-1)).toEqual({ key: "ArrowUp", code: "ArrowUp", shiftKey: true, repeat: true });
   });
 
-  it("should all be held once one of them picked something, but for Escape, a shortcut and what is held with others", () => {
+  it("should all be held once one of them picked something, but for Escape, a shortcut, a function key and what is held with others", () => {
     const keys = pressAhead("ArrowDown", "Enter");
 
     expect(isPicked(keys)).toBe(true);
     expect(isPicked(pressAhead("ArrowDown"))).toBe(false);
     expect(holdKey(press("b"), keys, false)).toHaveLength(3);
 
-    for (const [key, more] of [["Escape"], ["Shift"], ["k", { ctrlKey: true }], ["k", { metaKey: true }], ["k", { altKey: true }]] as const) {
+    for (const [key, more] of [["Escape"], ["Shift"], ["F5"], ["k", { ctrlKey: true }], ["k", { metaKey: true }], ["k", { altKey: true }]] as const) {
       expect(holdKey(press(key, more), keys, true)).toBeNull();
     }
   });
