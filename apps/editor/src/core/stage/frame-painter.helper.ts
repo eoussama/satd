@@ -1,13 +1,16 @@
+import type { TNullable } from "@eoussama/core";
 import type { THandle } from "@satd/snap";
 import type { ICamera, IRect } from "@satd/viewport";
 
 import type { IFrame } from "../types/frame.type.ts";
 import type { ISelected } from "../types/selected.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
+import type { IMarquee } from "../types/tool.type.ts";
 
 import { getBounds } from "@satd/snap";
 import { worldToDevicePixelRect } from "@satd/viewport";
 import { GROUP_ALPHA, HANDLE_SIZE } from "../consts/stage.const.ts";
+import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { findHeld } from "../group/unit.helper.ts";
 import { getFrameRect, getResizeFrame } from "../resize/frame.helper.ts";
 import { getHandled } from "../resize/handled.helper.ts";
@@ -79,13 +82,24 @@ function paintHandles(context: CanvasRenderingContext2D, rect: IRect, handles: R
 
 /**
  * @description
+ * Find the rectangle that is drawn to select something. The one that is drawn to zoom selects nothing, and leaves the frames of what is selected as they are.
+ *
+ * @param frame - The frame being drawn
+ * @returns The rectangle with what it would select, or null while none is drawn
+ */
+function getMarquee(frame: IFrame): TNullable<IMarquee> {
+  return frame.drag?.kind === EDragKind.MARQUEE ? frame.drag.marquee : null;
+}
+
+/**
+ * @description
  * Tell what is framed as selected: what is, or what a marquee would select while one is drawn
  *
  * @param frame - The frame being drawn
  * @returns The TextDraws, and the groups that have one frame
  */
 function getFramed(frame: IFrame): ISelected {
-  const marquee = frame.drag?.marquee ?? null;
+  const marquee = getMarquee(frame);
 
   return marquee === null ? { selection: frame.selection, selectedGroups: frame.selectedGroups } : { selection: marquee.ids, selectedGroups: marquee.groups };
 }
@@ -112,7 +126,7 @@ function isSameRect(first: IRect, second: IRect): boolean {
  *   getTextDrawBounds, where the layout of the frame puts it, and is sharp at any zoom. In the game view it lies around the pixels
  *   the game fills for that rectangle, so that nothing of what is framed sticks out of the frame however far the view is zoomed in.
  * - The one TextDraw that is selected alone is framed by what its handles resize, and has the handles that change something of it.
- *   It has none while it is locked, and while a drag goes on they are out of the way.
+ *   It has none while it is locked, and while a drag goes on they are out of the way, as they are while a tool is taken up that draws nothing.
  * - A group that is selected as one has one frame, around all that shows of it, and so has one that is pointed at as one. What is in it has none of its own.
  * - Several that are selected have a quieter frame around them all, which is what catches on things as they are moved,
  *   and the handles that scale them together. What is locked or hidden is not in it: it is not moved with the others.
@@ -141,8 +155,9 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
   const held = findHeld(document, selectedGroups);
   const pointed = findHeld(document, hoveredGroup === null ? [] : [hoveredGroup]);
   const line = getLineWidth(ratio);
-  const handled = drag?.marquee == null ? getHandled(document.textdraws, frame, layout) : null;
-  const sole = drag?.marquee != null ? null : selection.length === 1 ? selection[0] : handled?.textdraws.length === 1 ? handled.textdraws[0]?.id : null;
+  const isSelecting = getMarquee(frame) !== null;
+  const handled = isSelecting ? null : getHandled(document.textdraws, frame, layout);
+  const sole = isSelecting ? null : selection.length === 1 ? selection[0] : handled?.textdraws.length === 1 ? handled.textdraws[0]?.id : null;
   const locate = (rect: IRect): IRect => worldToDevicePixelRect(camera, ratio, getShownRect(rect, mode));
 
   const frames: Array<readonly [rect: IRect, thick: number]> = [];
@@ -227,7 +242,7 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
     context.globalAlpha = 1;
   }
 
-  if (drag === null) {
+  if (drag === null && frame.hasHandles) {
     paintHandles(context, around, handled.handles, ratio, theme);
   }
 }

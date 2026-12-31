@@ -88,6 +88,7 @@ import { zoomFitCommand } from "../commands/zoom-fit.command.ts";
 import { zoomInCommand } from "../commands/zoom-in.command.ts";
 import { zoomOutCommand } from "../commands/zoom-out.command.ts";
 import { zoomSelectionCommand } from "../commands/zoom-selection.command.ts";
+import { zoomToolCommand } from "../commands/zoom-tool.command.ts";
 
 
 
@@ -186,4 +187,5 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   pinTabCommand,
   selectToolCommand,
   handToolCommand,
+  zoomToolCommand,
 ];

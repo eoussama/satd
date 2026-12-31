@@ -84,7 +84,7 @@ test.describe("every button that shows an icon alone", () => {
     const tips = await checkTips(page);
 
     await tips.look("the editor");
-    expect(tips.list()).toEqual(expect.arrayContaining(["Undo", "Settings", "Hand", "Sprite", "New project", "Zoom menu", "lock", "hide", "hide-scope", "issues", "the cross of a tab", "Dismiss"]));
+    expect(tips.list()).toEqual(expect.arrayContaining(["Undo", "Settings", "Hand", "Zoom", "Sprite", "New project", "Zoom menu", "lock", "hide", "hide-scope", "issues", "the cross of a tab", "Dismiss"]));
 
     for (const name of ["Sprite", "Model"] as const) {
       await tool(page, name).click();

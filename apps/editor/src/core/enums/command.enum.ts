@@ -868,6 +868,12 @@ export const ECommand = {
    * Turn the hand tool on or off, with which a drag pans the canvas
    */
   HAND_TOOL: "tool.hand",
+
+  /**
+   * @description
+   * Take up the tool that zooms where it is clicked and to what it frames, or put it down
+   */
+  ZOOM_TOOL: "tool.zoom",
 } as const;
 
 export type TCommand = (typeof ECommand)[keyof typeof ECommand];

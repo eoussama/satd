@@ -5,6 +5,7 @@ import type { ITestStage } from "../../test/pointer.ts";
 import { undoLabel } from "@satd/history";
 import { createTextDraw, EFont, EScope, groupMembers } from "@satd/model";
 import { EAxis } from "@satd/snap";
+import { screenToWorld } from "@satd/viewport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -27,6 +28,7 @@ import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 import { getSelectedUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
+import { readGuideList } from "../guide/change.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 
 
@@ -1120,7 +1122,7 @@ describe("the pointer on the canvas", () => {
     });
   });
 
-  describe("a tool that draws nothing", () => {
+  describe("the tool that zooms", () => {
     beforeEach(() => {
       layGuides([EAxis.X, 320]);
       useDocumentStore.getState().select(["a"]);
@@ -1134,11 +1136,99 @@ describe("the pointer on the canvas", () => {
       stage.drag([150, 150], [400, 300]);
       stage.drag([200, 200], [260, 260]);
       stage.drag([320, 50], [400, 50]);
+      stage.pointer("pointermove", 150, 150);
 
       expect(useDocumentStore.getState().history).toBe(history);
       expect(selected()).toEqual(["a"]);
       expect(useToolStore.getState()).toMatchObject({ tool: EStageTool.ZOOM, handle: null, held: null, drag: null });
       expect(useHoverStore.getState().id).toBeNull();
+    });
+
+    it("should zoom in a step where it is clicked, and out with Alt held, with what is under the pointer staying under it", () => {
+      const zooms = [{}, { detail: 2 }, { altKey: true }].map((init) => {
+        stage.click(150, 150, init);
+
+        const { camera } = useViewStore.getState();
+
+        expect(screenToWorld(camera, { x: 150, y: 150 }).x).toBeCloseTo(150, 6);
+        expect(screenToWorld(camera, { x: 150, y: 150 }).y).toBeCloseTo(150, 6);
+
+        return camera.zoom;
+      });
+
+      expect(zooms).toEqual([1.5, 2, 1.5]);
+      expect(useToolStore.getState().tool).toBe(EStageTool.ZOOM);
+    });
+
+    it("should fill the view with the frame it draws, whichever way that is drawn, and with Alt all the same", () => {
+      for (const init of [{}, { altKey: true }]) {
+        useViewStore.setState({ camera: { x: 0, y: 0, zoom: 1 } });
+        stage.drag([400, 300], [200, 140], init);
+
+        // As wide as the stage, and in the middle of its height.
+        expect(useViewStore.getState().camera).toEqual({ x: 200, y: 140, zoom: 5 });
+      }
+    });
+
+    it("should say the zoom the frame comes to while it is drawn, and be given up on Escape and stay taken up", () => {
+      stage.pointer("pointerdown", 200, 140);
+      stage.pointer("pointermove", 400, 300);
+      expect(useToolStore.getState().drag).toMatchObject({ kind: "zoom", readout: "500%", marquee: { rect: { x: 200, y: 140, width: 200, height: 160 }, ids: ["a"] } });
+
+      key("keydown", "Escape");
+      stage.pointer("pointerup", 400, 300);
+      stage.pointer("click", 400, 300);
+
+      expect(useViewStore.getState().camera).toEqual({ x: 0, y: 0, zoom: 1 });
+      expect(useToolStore.getState()).toMatchObject({ tool: EStageTool.ZOOM, drag: null });
+      expect(selected()).toEqual(["a"]);
+    });
+
+    it("should take a frame that ends where it began for a click", () => {
+      stage.pointer("pointerdown", 150, 150);
+      stage.pointer("pointermove", 200, 200);
+      stage.pointer("pointermove", 151, 150);
+      stage.pointer("pointerup", 151, 150);
+      stage.pointer("click", 151, 150);
+
+      expect(useViewStore.getState().camera.zoom).toBe(1.5);
+    });
+
+    it("should say with the cursor which way a click zooms, over anything, and that a guide comes out of a ruler", () => {
+      stage.pointer("pointermove", 200, 200);
+      expect(stage.container.style.cursor).toBe("zoom-in");
+
+      key("keydown", "Alt");
+      expect(stage.container.style.cursor).toBe("zoom-out");
+
+      key("keyup", "Alt");
+      expect(stage.container.style.cursor).toBe("zoom-in");
+
+      useViewStore.getState().toggleOption(EViewOption.RULERS);
+      stage.pointer("pointermove", 200, 5);
+      expect(stage.container.style.cursor).toBe("ns-resize");
+      stage.drag([200, 5], [200, 300]);
+
+      expect(readGuideList()).toHaveLength(2);
+      expect(useViewStore.getState().camera.zoom).toBe(1);
+    });
+
+    it("should give way to a press that pans, and go on after it", () => {
+      key("keydown", " ", { code: "Space" });
+      stage.drag([150, 150], [160, 160]);
+      key("keyup", " ", { code: "Space" });
+
+      expect(useViewStore.getState().camera).toEqual({ x: -10, y: -10, zoom: 1 });
+      expect(useToolStore.getState().tool).toBe(EStageTool.ZOOM);
+    });
+
+    it("should zoom in under a finger, and draw a frame with one that slides", () => {
+      stage.click(150, 150, { pointerType: "touch" });
+      expect(useViewStore.getState().camera.zoom).toBe(1.5);
+
+      useViewStore.setState({ camera: { x: 0, y: 0, zoom: 1 } });
+      stage.drag([200, 140], [400, 300], { pointerType: "touch" });
+      expect(useViewStore.getState().camera.zoom).toBe(5);
     });
 
     it("should leave the guide selected that is", () => {
