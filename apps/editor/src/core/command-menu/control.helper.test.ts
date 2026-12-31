@@ -3,6 +3,7 @@ import type { IMenuChoice, IMenuColor, IMenuNumbers, IMenuSwitch, IMenuText } fr
 import { describe, expect, it, vi } from "vitest";
 
 import { findRow, toRows } from "../../test/menu.ts";
+import { follow, GILDED, keepPalettes, makePalette, openPainted, SHOP } from "../../test/palettes.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { describeControl, readTypedValue, toChoiceItems, toControlItem, toControlPage } from "./control.helper.ts";
@@ -225,6 +226,18 @@ describe("what the command menu sets", () => {
 
     it("should be taken for no name while its digits are typed", () => {
       expect(["#", "#F", "#F2C14", "0x"].map(text => toControlPage(control).list(text))).toEqual(Array.from({ length: 4 }, () => ({ sections: [], note: "Type a color, as in #F2C14E or 0xF2C14EFF" })));
+    });
+
+    it("should be told by the name its field has for what it follows, whatever palettes the browser has besides", () => {
+      const following = { read: () => follow("gold", 128), write: vi.fn(), show: vi.fn() };
+
+      openPainted([{ id: "Title", ...GILDED }]);
+      keepPalettes(makePalette("bank", { gold: 0xFFD700FF }, "Bank"));
+
+      expect(describeControl({ ...control, following })).toBe("gold 50%");
+      expect(describeControl({ ...control, following: { ...following, read: () => null } })).toBe("0xFF0000FF");
+      openPainted([{ id: "Title", ...GILDED }, { id: "Sum", named: { color: { palette: "bank", color: "gold" } } }], [SHOP, makePalette("bank", { gold: 0xFFD700FF }, "Bank")]);
+      expect(describeControl({ ...control, following })).toBe("Los_Santos.gold 50%");
     });
 
     it("should have the color that is set first among those that are listed", () => {

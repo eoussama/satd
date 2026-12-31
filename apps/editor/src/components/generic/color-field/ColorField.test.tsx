@@ -14,10 +14,13 @@ import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EStageTool } from "../../../core/enums/stage-tool.enum.ts";
 import { MIXED } from "../../../core/properties/mixed.helper.ts";
+import { readSheet } from "../../../core/sheet/reading.helper.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
 import { usePaletteStore } from "../../../state/palette.state.ts";
 import { usePropertiesStore } from "../../../state/properties.state.ts";
 import { useSampleStore } from "../../../state/sample.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
+import { useSheetStore } from "../../../state/sheet.state.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
 import { follow as followShop, GILDED, keepPalettes, makePalette, openPainted, SHOP } from "../../../test/palettes.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -300,6 +303,7 @@ describe("the color field", () => {
     const nameable = (named: TNullable<INamedColor>, value: IColorFieldProps["value"] = 0xF2C14EFF): HTMLInputElement => field({ value, following: { named, follow, followNew } });
 
     beforeEach(() => {
+      useSheetStore.getState().open(null);
       openPainted([{ id: "Title", ...GILDED }]);
       keepPalettes(BANK);
     });
@@ -325,6 +329,16 @@ describe("the color field", () => {
       openPainted([{ id: "Title", ...GILDED }, { id: "Sum", color: 0xFFD700FF, named: { color: { palette: "bank", color: "gold" } } }], [SHOP, BANK]);
 
       expect(nameable(followShop("gold")).value).toBe("Los_Santos.gold");
+    });
+
+    it("should say it where the text of the document has a value of that name as well, as the text does", () => {
+      const said = (source: string): void => useSheetStore.setState({ said: { reading: readSheet(source), document: useDocumentStore.getState().history.present.state } });
+      const input = nameable(followShop("gold"));
+
+      act(() => said("$gold: #F2C14EFF;"));
+      expect(input.value).toBe("Los_Santos.gold");
+      act(() => said("$row: 24;"));
+      expect(input.value).toBe("gold");
     });
 
     it("should follow what is typed by its name, with an alpha of its own where that says one, and take what reads as a color for one", () => {

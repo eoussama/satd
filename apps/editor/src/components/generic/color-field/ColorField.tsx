@@ -18,6 +18,7 @@ import { cn } from "../../../core/utils/cn.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
 import { useListedPalettes } from "../../../hooks/listed-palettes.hook.ts";
+import { usePlainNames } from "../../../hooks/plain-names.hook.ts";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import ColorInput from "../color-input/ColorInput.tsx";
@@ -43,11 +44,12 @@ function ColorField(props: IColorFieldProps): JSX.Element {
   const { open, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
   const isTakingRef = useRef(false);
   const listed = useListedPalettes();
+  const plain = usePlainNames();
   const palettes = following === undefined ? [] : listed.map(({ palette }) => palette);
   const mixed = isMixed(value);
   const named = mixed ? null : following?.named ?? null;
   const own = listed.filter(({ isUsed }) => isUsed).map(({ palette }) => palette);
-  const name = named === null ? null : writeNamed(own, named);
+  const name = named === null ? null : writeNamed(own, named, plain);
   // What it follows can be dragged at this moment, which the color itself hears of once that is over.
   const shown = mixed ? null : (named === null ? null : getNamedColor(own, named)) ?? value;
   const names: IColorNames | undefined = following === undefined
