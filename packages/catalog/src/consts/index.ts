@@ -8,4 +8,5 @@ export * from "./skin.const.ts";
 export * from "./sprite.const.ts";
 export * from "./vehicle-color.const.ts";
 export * from "./vehicle.const.ts";
+export * from "./weapon-icon.const.ts";
 export * from "./weapon.const.ts";
