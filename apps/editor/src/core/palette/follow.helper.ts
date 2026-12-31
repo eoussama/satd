@@ -20,7 +20,7 @@ import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { changeWork, findWork, listLoaded } from "../tabs/work.helper.ts";
 import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
 import { describePaletteStep } from "./describe.helper.ts";
-import { settleHover, settleKeptHover } from "./hover.helper.ts";
+import { settleKeptHover, settleOpenHover } from "./hover.helper.ts";
 import { getLostColors, isLostNoted, setLostColors } from "./lost.helper.ts";
 import { dropSpentPalettes } from "./settle.helper.ts";
 
@@ -263,7 +263,7 @@ function followInProject(id: string, changes: ReadonlyArray<IPaletteChange>, lab
 
       return next === history
         ? work
-        : { ...work, document: { ...work.document, history: next }, view: { ...work.view, ...settleHover({ hoverColor: work.view.hoverColor, hoverNamed: work.view.hoverNamed }, next.present.state.palettes) } };
+        : { ...work, document: { ...work.document, history: next }, view: { ...work.view, ...settleOpenHover(id, { hoverColor: work.view.hoverColor, hoverNamed: work.view.hoverNamed }, next.present.state.palettes) } };
     });
   }
 
