@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 import { readSelection, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { activeRow, command } from "./helpers/menu.helper.ts";
 import { closeSettings, openEditor, openSettings, shortcut } from "./helpers/project.helper.ts";
-import { NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
+import { goToStep, NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
 
@@ -38,7 +38,7 @@ function card(page: Page): Locator {
 async function openTour(page: Page, step: number = 1): Promise<Locator> {
   const setup = await visitFirst(page);
 
-  await setup.getByRole("button", { name: "Next" }).click();
+  await goToStep(page, "Assets");
   await setup.getByRole("button", { name: "Later" }).click();
   await expect(card(page)).toBeVisible();
 
@@ -131,7 +131,7 @@ test.describe("the tour", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
-  test("does not come for whoever skips the setup, on either page, and ends with a reload", async ({ page, context }) => {
+  test("does not come for whoever skips the setup, at any of its steps, and ends with a reload", async ({ page, context }) => {
     const setup = await visitFirst(page);
 
     await setup.getByRole("button", { name: "Skip" }).click();
@@ -140,7 +140,7 @@ test.describe("the tour", () => {
 
     await page.evaluate("localStorage.clear(); sessionStorage.setItem('satd.setup', 'true')");
     await page.reload();
-    await setup.getByRole("button", { name: "Next" }).click();
+    await goToStep(page, "Assets");
     await page.keyboard.press("Escape");
     await expect(setup).toHaveCount(0);
     await expect(card(page)).toHaveCount(0);
@@ -148,7 +148,7 @@ test.describe("the tour", () => {
     await context.clearCookies();
     await page.evaluate("sessionStorage.setItem('satd.setup', 'true')");
     await page.reload();
-    await setup.getByRole("button", { name: "Next" }).click();
+    await goToStep(page, "Assets");
     await setup.getByRole("button", { name: "Later" }).click();
     await expect(card(page)).toBeVisible();
     await page.reload();
@@ -194,8 +194,11 @@ test.describe("the tour", () => {
     await expect(page.getByRole("dialog", { name: "Box color" })).toHaveCount(0);
     expect(await readSelection(page)).toHaveLength(1);
     await canvas.focus();
-    await page.keyboard.press("Escape");
-    await expect.poll(async () => readSelection(page)).toHaveLength(0);
+    // A key that comes in the very moment a picker went is still taken for one of that.
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      expect(await readSelection(page)).toHaveLength(0);
+    }).toPass();
     await expect(step).toBeVisible();
     await expect(step.getByRole("heading")).toHaveText(TITLES[0]);
   });

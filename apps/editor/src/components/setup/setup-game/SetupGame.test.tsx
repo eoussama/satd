@@ -1,105 +1,67 @@
-import type { IGameReport } from "../../../core/types/game.type.ts";
+import { EHudClient, EHudPart } from "@satd/hud";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 
-import { EGamePart } from "@satd/game";
-import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-
-import { EGameReading } from "../../../core/enums/game-reading.enum.ts";
-import { EOutlineReason } from "../../../core/enums/outline-reason.enum.ts";
-import { useGameStore } from "../../../state/game.state.ts";
-import { useNoticeStore } from "../../../state/notice.state.ts";
-import { TEST_REPORT } from "../../../test/report.ts";
+import { showHudPart } from "../../../core/hud/parts.helper.ts";
+import { useSettingsStore } from "../../../state/settings.state.ts";
+import { pickOption } from "../../../test/select.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
 import SetupGame from "./SetupGame.tsx";
 
 
 
-vi.mock("../../../core/game/listing.helper.ts", async original => ({
-  ...await original<typeof import("../../../core/game/listing.helper.ts")>(),
-  hasFolderInput: () => true,
-}));
+/**
+ * @description
+ * Render the step
+ */
+function mount(): void {
+  render(<TooltipProvider><SetupGame /></TooltipProvider>);
+}
 
 /**
  * @description
- * What is known of a game whose folder models was given alone
+ * List the parts that show
+ *
+ * @returns Which they are
  */
-const DEEP: IGameReport = { ...TEST_REPORT, root: "models", parts: TEST_REPORT.parts.map(part => part.part === EGamePart.FONT_DATA ? { ...part, found: [], missing: part.found } : part) };
+function listShown(): ReadonlyArray<string> {
+  return Object.entries(useSettingsStore.getState().settings.hud.parts).filter(([, isShown]) => isShown).map(([part]) => part);
+}
 
-describe("the page of the setup for the game's files", () => {
-  it("should ask for the folder, say that nothing leaves the computer, and send the notice of the stage away for good", () => {
-    render(<SetupGame />);
+describe("the screen of the game, in the setup", () => {
+  it("should ask for the server, what lies behind, what shows and the client", () => {
+    mount();
 
-    expect(screen.getByText("SATD ships no file of the game. Give it your GTA San Andreas folder, the one that holds gta_sa.exe, and it reads the fonts, the sprites and the models there.")).toBeDefined();
-    expect(screen.getByText("Drop the folder here")).toBeDefined();
-    expect(screen.getByText("The files are read here, in your browser. Nothing leaves this computer.")).toBeDefined();
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(useNoticeStore.getState().dismissed.has(EOutlineReason.NO_GAME)).toBe(true);
+    expect(within(screen.getByRole("group", { name: "Server", description: "What the code of new projects is written for." })).getAllByRole("button")).toHaveLength(2);
+    expect(within(screen.getByRole("group", { name: "Background", description: "Behind the TextDraws of new projects." })).getByRole("button", { name: "Black" })).toBeDefined();
+    expect(screen.getByRole("group", { name: "What the game shows", description: "Over the screen, to lay things out around." })).toBeDefined();
   });
 
-  it("should have a folder that is dropped take the place of what is known for as long as it asks for one", () => {
-    const { unmount } = render(<SetupGame />);
+  it("should have three switches for what shows, on for what does already, each for its own", () => {
+    showHudPart(EHudPart.KILLS, true);
+    mount();
 
-    expect(useGameStore.getState().asking).toBe(EGameReading.REPLACE);
+    expect(screen.getAllByRole("switch").map(item => [item.getAttribute("aria-label"), item.getAttribute("aria-checked")])).toEqual([["HUD", "false"], ["Chat", "false"], ["Kill list", "true"]]);
 
-    // What was read of it was not all there is to read: another one is asked for in its place.
-    act(() => useGameStore.getState().take(DEEP));
+    fireEvent.click(screen.getByRole("switch", { name: "HUD" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Kill list" }));
 
-    expect(useGameStore.getState().asking).toBe(EGameReading.REPLACE);
+    expect(listShown()).toEqual([EHudPart.MAP, EHudPart.HEALTH, EHudPart.MONEY, EHudPart.WEAPON, EHudPart.CLOCK, EHudPart.STARS]);
 
-    act(() => useGameStore.getState().take(TEST_REPORT));
+    fireEvent.click(screen.getByRole("switch", { name: "Chat" }));
+    fireEvent.click(screen.getByRole("switch", { name: "HUD" }));
 
-    expect(useGameStore.getState().asking).toBeNull();
-
-    act(() => useGameStore.getState().take(null));
-    unmount();
-
-    expect(useGameStore.getState().asking).toBeNull();
+    expect(listShown()).toEqual([EHudPart.CHAT]);
   });
 
-  it("should say how far the reading is in the place where the folder was given", () => {
-    render(<SetupGame />);
-    act(() => useGameStore.getState().begin());
+  it("should show it as the client that is picked, and say which that is", () => {
+    mount();
 
-    expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("Looking through the folder");
-    expect(screen.queryByText("Drop the folder here")).toBeNull();
+    expect(screen.getByRole("group", { name: "Client", description: "0.3.7-R3 to R5. The map keeps its shape on wide screens." })).toBeDefined();
 
-    act(() => useGameStore.getState().advance({ done: 14, total: 38, path: "models/txd/ld_card.txd" }));
+    pickOption("Client", "Map stretched");
 
-    expect(screen.getByRole("progressbar").getAttribute("aria-valuetext")).toBe("Reading models/txd/ld_card.txd");
-    expect(screen.getByText("14 of 38")).toBeDefined();
-  });
-
-  it("should say what was wrong with a folder, and go on asking", () => {
-    render(<SetupGame />);
-    act(() => useGameStore.getState().fail("Nothing the editor reads was found there."));
-
-    expect(screen.getByRole("alert").textContent).toBe("Nothing the editor reads was found there.");
-    expect(screen.getByText("Drop the folder here")).toBeDefined();
-  });
-
-  it("should ask for another folder where the fonts were not all in the one that was given", () => {
-    useGameStore.getState().take(DEEP);
-    render(<SetupGame />);
-
-    expect(screen.getByRole("alert").textContent).toBe("The fonts were not all in that folder. Give it the one that holds gta_sa.exe.");
-    expect(screen.getByRole("button", { name: "Choose another folder" })).toBeDefined();
-    expect(screen.queryByText("SATD draws with your game now")).toBeNull();
-  });
-
-  it("should say that the editor draws with the game once it has it, and what was read", () => {
-    useGameStore.getState().take({ ...TEST_REPORT, readAt: Date.now() });
-    render(<SetupGame />);
-
-    expect(screen.getByText("SATD draws with your game now")).toBeDefined();
-    expect(screen.getByText("Read from GTA San Andreas just now. 4 files, 9 KB, kept in this browser.")).toBeDefined();
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-
-  it("should warn where the browser does not keep the files", () => {
-    useGameStore.getState().take({ ...TEST_REPORT, readAt: Date.now(), unkept: "The storage of this browser is full." });
-    render(<SetupGame />);
-
-    expect(screen.getByText(/known until this window is closed\.$/)).toBeDefined();
-    expect(screen.getByRole("alert").textContent).toBe("This browser does not keep the files. The storage of this browser is full.");
+    expect(useSettingsStore.getState().settings.hud.client).toBe(EHudClient.STRETCHED);
+    expect(screen.getByRole("group", { name: "Client", description: "The game alone, 0.3.7-R1 and R2, or /hudscalefix off." })).toBeDefined();
   });
 });

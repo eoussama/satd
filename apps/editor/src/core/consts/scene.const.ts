@@ -18,12 +18,6 @@ export const SCENES: ReadonlyArray<IScene> = [
 
 /**
  * @description
- * What stands for no picture where one is picked for new projects, which are over black then
- */
-export const NO_SCENE = "black";
-
-/**
- * @description
  * The folder the pictures are in, from the page
  */
 export const SCENE_FOLDER = "./backgrounds";

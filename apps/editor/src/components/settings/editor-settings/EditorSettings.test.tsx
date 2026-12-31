@@ -1,7 +1,7 @@
 import { EScope } from "@satd/model";
 import { EPawnTarget } from "@satd/pawn";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { SCREEN_MIN } from "../../../core/consts/screen.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../../../core/consts/settings.const.ts";
@@ -16,11 +16,6 @@ import { TooltipProvider } from "../../ui/tooltip.tsx";
 import EditorSettings from "./EditorSettings.tsx";
 
 
-
-vi.mock("../../../core/consts/scene.const.ts", async original => ({
-  ...await original<typeof import("../../../core/consts/scene.const.ts")>(),
-  SCENES: (await import("../../../test/scenes.ts")).TEST_SCENES,
-}));
 
 /**
  * @description
@@ -112,19 +107,10 @@ describe("the editor section of the settings", () => {
     expect(useExportStore.getState().settings.pawn.target).toBe(EPawnTarget.OPEN_MP);
   });
 
-  it("should set what lies behind a new project, and black again", () => {
+  it("should have what lies behind a new project under its server", () => {
     mount();
 
-    expect(screen.getByRole("combobox", { name: "Background" }).textContent).toBe("Black");
-
-    pickOption("Background", "Desert base");
-
-    expect(useSettingsStore.getState().settings.editor.scene).toBe("base");
-    expect(screen.getByRole("combobox", { name: "Background" }).textContent).toBe("Desert base");
-
-    pickOption("Background", "Black");
-
-    expect(useSettingsStore.getState().settings.editor.scene).toBeNull();
+    expect(screen.getAllByRole("group").map(row => row.getAttribute("data-slot") === "setting-row" ? row.querySelector("span")?.textContent : null).filter(label => label !== null).slice(1, 4)).toEqual(["Target screen", "Server", "Background"]);
   });
 
   it("should set the scope a new TextDraw starts with", () => {
@@ -168,7 +154,7 @@ describe("the editor section of the settings", () => {
     mount();
 
     expect(screen.getAllByRole("heading").at(-1)?.textContent).toBe("First steps");
-    expect(screen.getByRole("group", { name: "Set up SATD again", description: "The server, the theme, the background and what the game shows, then your game's files." })).toBeDefined();
+    expect(screen.getByRole("group", { name: "Set up SATD again", description: "How the editor looks and works, the server, the background and what the game shows, then your game's files." })).toBeDefined();
     expect(screen.getByRole("group", { name: "Take the tour", description: "Five short steps through the editor." })).toBeDefined();
 
     const setup = screen.getByRole("button", { name: "Start the setup again" });
