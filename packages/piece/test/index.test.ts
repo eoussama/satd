@@ -1,4 +1,4 @@
-import type { IRecipe, TPieceLetters } from "../src/index.ts";
+import type { IRecipe, TPartSettings, TPieceLetters } from "../src/index.ts";
 
 import { describe, expect, it } from "vitest";
 
@@ -23,11 +23,14 @@ describe("the package", () => {
       "fitPiece",
       "getUsualSize",
       "layPiece",
+      "readPartSettings",
+      "withPieceValue",
     ]);
   });
 
   it("should export its types", () => {
     expectType<IRecipe>();
+    expectType<TPartSettings>();
     expectType<TPieceLetters>();
 
     expect(Object.keys(piece)).not.toContain("IRecipe");
