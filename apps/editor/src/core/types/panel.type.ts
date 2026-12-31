@@ -93,6 +93,6 @@ export interface IPanelResize {
    */
   readonly handlers: Pick<
     HTMLAttributes<HTMLElement>,
-    "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onKeyDown" | "onDoubleClick"
+    "onMouseDown" | "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onKeyDown" | "onDoubleClick"
   >;
 }
