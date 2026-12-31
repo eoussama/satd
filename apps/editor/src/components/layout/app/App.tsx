@@ -29,6 +29,7 @@ import AwayNotice from "../../project/away-notice/AwayNotice.tsx";
 import DropOverlay from "../../project/drop-overlay/DropOverlay.tsx";
 import SettingsDialog from "../../settings/settings-dialog/SettingsDialog.tsx";
 import ColorTool from "../../tools/color-tool/ColorTool.tsx";
+import RepeatTool from "../../tools/repeat-tool/RepeatTool.tsx";
 import ToolGhost from "../../tools/tool-ghost/ToolGhost.tsx";
 import { ToastProvider } from "../../ui/toast.tsx";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
@@ -115,6 +116,7 @@ function App(): JSX.Element {
         <DropOverlay dragging={dragging} />
         <ToolGhost />
         <ColorTool />
+        <RepeatTool />
       </ToastProvider>
     </TooltipProvider>
   );

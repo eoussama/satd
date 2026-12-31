@@ -20,6 +20,7 @@ import { giveGroupName, groupSelection, selectInside, ungroupSelection } from ".
 import { selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { addGuide, changeGuide, clearGuides, readSelectedGuide } from "../guide/change.helper.ts";
 import { shiftTextDraws } from "../move/move.helper.ts";
+import { askGrid, cancelGrid, keepGrid, openGrid } from "../repeat/session.helper.ts";
 import { giveColor } from "../sample/give.helper.ts";
 import { watchChanges } from "./watch.helper.ts";
 
@@ -218,6 +219,28 @@ describe("what a screen reader is told of what changes", () => {
 
     useDocumentStore.getState().change("Change color", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "A" ? { ...textdraw, color: 0xFF0000FF } : textdraw) }));
     expect(hear()).toBe("Done: change color");
+  });
+
+  it("should be how something was repeated in a grid once that is kept, and not each number that was asked for or how many came with it", () => {
+    useDocumentStore.getState().change("Add", document => ({ ...document, textdraws: [icon("slot", 0)] }), null, ["slot"]);
+    hear();
+
+    openGrid();
+    askGrid({ columns: 3 });
+    expect(hear()).toBeNull();
+
+    askGrid({ rows: 1 });
+    keepGrid();
+    expect(hear()).toBe("Repeated in 3 columns and 1 row, 3 in all");
+
+    useDocumentStore.getState().undo();
+    expect(hear()).toBe("Undid repeat in a grid. 2 TextDraws deleted, 1 left");
+
+    // What was done from the command menu is not told of when nothing came of it.
+    useAnnounceStore.getState().finish("Repeat in a grid");
+    openGrid();
+    cancelGrid();
+    expect(hear()).toBeNull();
   });
 
   it("should be what was added, deleted, renamed, and taken back or done again", () => {
