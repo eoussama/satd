@@ -21,7 +21,7 @@ function StageNote(props: IStageNoteProps): JSX.Element {
   const { label, slot, icon, text, action, leave, onAct, onDismiss } = props;
 
   return (
-    <div data-slot={slot} role="note" aria-label={label} className="pointer-events-auto flex max-w-full items-center gap-2 rounded-md border border-edge bg-popover py-1.5 pr-1.5 pl-3 text-xs shadow-md low:gap-1 low:py-0.5 low:pr-0.5 low:pl-2">
+    <div data-slot={slot} role="note" aria-label={label} className="pointer-events-auto flex max-w-full items-center gap-2 rounded-md border border-edge bg-popover py-1.5 pe-1.5 ps-3 text-xs shadow-md low:gap-1 low:py-0.5 low:pe-0.5 low:ps-2">
       {icon}
       <p className="max-w-80 min-w-0 text-pretty wrap-anywhere low:truncate">{text}</p>
 

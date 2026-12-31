@@ -187,7 +187,7 @@ function ColorTracks(props: IColorTracksProps): JSX.Element {
       <div className="flex items-center gap-2">
         {onPipette !== undefined && (
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" aria-label="Take a color from the canvas" data-command={ECommand.COLOR_TOOL} className="-ml-1 size-8 forced-color-adjust-auto px-0 text-foreground" onClick={onPipette} />}>
+            <TooltipTrigger render={<Button variant="ghost" aria-label="Take a color from the canvas" data-command={ECommand.COLOR_TOOL} className="-ms-1 size-8 forced-color-adjust-auto px-0 text-foreground" onClick={onPipette} />}>
               <Pipette />
             </TooltipTrigger>
 
