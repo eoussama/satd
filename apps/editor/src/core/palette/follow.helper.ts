@@ -1,3 +1,4 @@
+import type { TNullable } from "@eoussama/core";
 import type { IHistory } from "@satd/history";
 import type { IDocument, INamedPlace, IPalette, ITextDraw } from "@satd/model";
 
@@ -7,6 +8,7 @@ import { record } from "@satd/history";
 import { EColorField, followAgain, getNamedColor, isSameNamed, isSamePalette, listNamed, readUsedPalettes, settleColors, withPalette } from "@satd/model";
 import { countVersion } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { carryGuides, getGuides } from "../guide/keep.helper.ts";
 import { readPrefabs } from "../prefab/own.helper.ts";
@@ -14,7 +16,8 @@ import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { changeWork, findWork, listLoaded } from "../tabs/work.helper.ts";
 import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
 import { describePaletteStep } from "./describe.helper.ts";
-import { carryLostColors, getLostColors, setLostColors } from "./lost.helper.ts";
+import { getLostColors, setLostColors } from "./lost.helper.ts";
+import { dropSpentPalettes } from "./settle.helper.ts";
 
 
 
@@ -49,9 +52,9 @@ interface IFollowed {
 
   /**
    * @description
-   * The projects that have it already, by their ids
+   * The id of the project that has it already, or null when none has
    */
-  readonly but: ReadonlySet<string>;
+  readonly but: TNullable<string>;
 }
 
 /**
@@ -74,7 +77,20 @@ let turn: Promise<void> = Promise.resolve();
 
 /**
  * @description
- * Bring a document to what became of the palettes of the browser, as far as it had them as they were. What followed a color that is gone is free, and is noted,
+ * Tell where something stands in a document that has a color
+ *
+ * @param place - Where it is
+ * @param place.field
+ * @param place.holder
+ * @returns A text no other color of the document goes by
+ */
+function toKey(place: INamedPlace): string {
+  return JSON.stringify([place.holder, place.field]);
+}
+
+/**
+ * @description
+ * Bring a document to what became of the palettes of the browser, as far as it has them as they were. What followed a color that is gone is free, and is noted,
  * and what is noted follows again once its color is back.
  *
  * @param document - The document
@@ -88,8 +104,10 @@ export function followPalettes(document: IDocument, changes: ReadonlyArray<IPale
   for (const { after, before } of changes) {
     const id = (after ?? before)?.id;
     const own = document.palettes.find(palette => palette.id === id);
+    // A palette went from here with the last thing that followed it, and is back for that.
+    const isBack = own === undefined && after !== null && lost.some(({ color, named }) => getNamedColor([after], named) === color);
 
-    if (own === undefined ? before === null && lost.some(({ named }) => named.palette === id) : before !== null && isSamePalette(own, before)) {
+    if (isBack || (own !== undefined && before !== null && isSamePalette(own, before))) {
       palettes = after === null ? palettes.filter(palette => palette.id !== id) : withPalette(palettes, after);
     }
   }
@@ -100,16 +118,18 @@ export function followPalettes(document: IDocument, changes: ReadonlyArray<IPale
 
   const again = followAgain(settleColors(document, { ...document, palettes }), lost);
   const used = readUsedPalettes(again);
-  // One that is back for what followed it goes again where none of that does.
-  const kept = again.palettes.filter(({ id }) => used.has(id) || document.palettes.some(palette => palette.id === id));
+  // One that came back for something that is another color by now has nothing to stay for.
+  const needed = again.palettes.filter(({ id }) => used.has(id) || document.palettes.some(palette => palette.id === id));
 
-  if (kept.length === document.palettes.length && kept.every((palette, index) => palette === document.palettes[index])) {
+  if (needed.length === document.palettes.length && needed.every((palette, index) => palette === document.palettes[index])) {
     return document;
   }
 
-  const next = kept.length === again.palettes.length ? again : { ...again, palettes: kept };
+  const next = dropSpentPalettes(document, needed.length === again.palettes.length ? again : { ...again, palettes: needed });
+  const followed = new Set(listNamed(next).map(toKey));
+  const gone = new Map([...lost, ...listNamed(document)].map(place => [toKey(place), place]));
 
-  setLostColors(next, [...lost, ...listNamed(document)].filter(({ named }) => getNamedColor(next.palettes, named) === null));
+  setLostColors(next, [...gone].filter(([key]) => !followed.has(key)).map(([, place]) => place));
 
   return next;
 }
@@ -273,23 +293,24 @@ export function followWaiting(): void {
   waiting = [];
 
   for (const { but, changes, label } of followed) {
-    listLoaded().filter(id => !but.has(id)).forEach(id => followInProject(id, changes, label));
+    listLoaded().filter(id => id !== but).forEach(id => followInProject(id, changes, label));
   }
 }
 
 /**
  * @description
- * Have every project this window has open follow what became of the palettes of the browser. While something is dragged on the canvas they wait for that.
+ * Have every project this window has open follow what became of the palettes of the browser, after all that waits already.
+ * While something is dragged on the canvas they wait for that.
  *
  * @param changes - What became of each palette
- * @param options - What the step is called, which is by what became of them unless given, and the project that has it already, none unless given
+ * @param label - What the step is called, which is by what became of them unless given
+ * @param but - The id of the project that has it already, or null when none has, which none does unless given
  */
-export function followEverywhere(changes: ReadonlyArray<IPaletteChange>, options: { readonly label?: string; readonly but?: string } = {}): void {
-  if (changes.length === 0) {
-    return;
+export function followEverywhere(changes: ReadonlyArray<IPaletteChange>, label: string = describePaletteStep(changes), but: TNullable<string> = null): void {
+  if (changes.length > 0) {
+    waiting = [...waiting, { changes, label, but }];
   }
 
-  waiting = [...waiting, { changes, label: options.label ?? describePaletteStep(changes), but: new Set(options.but === undefined ? [] : [options.but]) }];
   followWaiting();
 }
 
@@ -301,7 +322,7 @@ export function followEverywhere(changes: ReadonlyArray<IPaletteChange>, options
  * @param label - What the step is called in one that is opened before it is its turn
  * @returns A promise that settles once the browser has kept each that does
  */
-export async function followInPrefabs(changes: ReadonlyArray<IPaletteChange>, label: string): Promise<void> {
+async function followInPrefabs(changes: ReadonlyArray<IPaletteChange>, label: string): Promise<void> {
   const ids = new Set(changes.map(({ after, before }) => (after ?? before)?.id));
   const isMeant = (document: IDocument, id: string): boolean => document.palettes.some(palette => ids.has(palette.id)) || lostInPrefabs.get(id)?.some(({ named }) => ids.has(named.palette)) === true;
 
@@ -317,4 +338,20 @@ export async function followInPrefabs(changes: ReadonlyArray<IPaletteChange>, la
   turn = turn.then(follow, follow);
 
   return turn;
+}
+
+/**
+ * @description
+ * Have the browser take what became of palettes in the project that is on, and with that every other project that has them as they were.
+ * What it is in the project is a step of that already, or none.
+ *
+ * @param changes - What became of each palette, each of which the browser has as it was before
+ * @param label - What the step is called in the others
+ */
+export function spreadPalettes(changes: ReadonlyArray<IPaletteChange>, label: string): void {
+  const { put } = usePaletteStore.getState();
+
+  changes.forEach(({ after, before, index }) => put((after ?? before)?.id ?? "", after, index));
+  followEverywhere(changes, label, useProjectStore.getState().id);
+  void followInPrefabs(changes, label);
 }
