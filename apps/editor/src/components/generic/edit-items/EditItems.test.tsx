@@ -70,6 +70,7 @@ describe("the edit items", () => {
       "Copy",
       "Paste",
       "Duplicate",
+      "Repeat in a grid…",
       "Delete",
       "Edit text",
       "Rename",
@@ -90,7 +91,7 @@ describe("the edit items", () => {
     selectUnits([toGroupUnit("Card")]);
     open();
 
-    expect(labels().slice(5, 9)).toEqual(["Select what is in the group", "Rename", "Group", "Ungroup"]);
+    expect(labels().slice(6, 10)).toEqual(["Select what is in the group", "Rename", "Group", "Ungroup"]);
 
     fireEvent.click(screen.getByRole("menuitem", { name: /^Ungroup/ }));
 

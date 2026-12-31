@@ -36,6 +36,12 @@ const NOTHING_SELECTED = "Nothing is selected";
 
 /**
  * @description
+ * What is said of what is only done with what shows, while all that is selected is hidden
+ */
+const HIDDEN = "What is selected is hidden";
+
+/**
+ * @description
  * What is said of what is only done with a group, while none is selected
  */
 const NO_GROUP = "No group is selected";
@@ -175,6 +181,7 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.HIDE_HUD]: () => "None of it shows",
   [ECommand.SELECT_ALL]: () => "Everything that can be is selected, or there is nothing",
   [ECommand.FIND_LAYER]: () => hasLayers() ? "A dialog is open over the layers" : "There is no TextDraw to find",
+  [ECommand.REPEAT_IN_GRID]: () => explainNothing() ?? HIDDEN,
   [ECommand.EDIT_CONTENT]: () => explainNothing() ?? "One TextDraw is edited at a time, and no group",
   [ECommand.RENAME]: () => explainNothing() ?? "A name is given to one TextDraw or one group",
   [ECommand.GROUP]: () => explainNothing() ?? `Groups go ${MAX_GROUP_DEPTH} deep at most`,
@@ -258,5 +265,5 @@ export function explainCommand(command: ICommand): string {
 
   const isOfSelection = command.group === ECommandGroup.EDIT || command.group === ECommandGroup.ARRANGE || command.id === ECommand.ZOOM_SELECTION;
 
-  return (isOfSelection ? explainSelection() ?? "What is selected is hidden" : null) ?? NOT_NOW;
+  return (isOfSelection ? explainSelection() ?? HIDDEN : null) ?? NOT_NOW;
 }

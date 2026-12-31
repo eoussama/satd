@@ -55,6 +55,7 @@ describe("the edit menu", () => {
       "Copy",
       "Paste",
       "Duplicate",
+      "Repeat in a grid…",
       "Delete",
       "Select all",
       "Deselect all",
