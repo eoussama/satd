@@ -297,6 +297,23 @@ describe("taking prefabs in from elsewhere", () => {
     expect(useProjectStore.getState().id).toBe("one");
   });
 
+  it("should offer nothing that cannot be done in a browser that keeps nothing, where one that is open is undone on its tab", async () => {
+    await importPrefabs([BUTTON], "button.tdp");
+    await switchProject("p1");
+    answer(EAnswer.SECOND);
+    closeDatabase();
+    fake.refused = new DOMException("It is no longer there.", "NotAllowedError");
+    await importPrefabs([OLDER], "button.tdp");
+
+    const said = toasts.find(({ description }) => description === "Button is now as button.tdp has it.");
+
+    expect(said?.actionProps?.children).toBe("Show");
+
+    useDocumentStore.getState().undo();
+    expect(useDocumentStore.getState().history.present.state.textdraws.find(({ id }) => id === "label")?.text).toBe("Button");
+    fake.refused = null;
+  });
+
   it("should have the guides it had where it came from, and be the same when it comes once more", async () => {
     const guided = { ...BUTTON, document: withGuides(BUTTON.document, [{ id: "g", axis: EAxis.X, position: 100 }]) };
     const text = serializePrefabs([guided]);

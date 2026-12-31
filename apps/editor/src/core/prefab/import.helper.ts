@@ -467,7 +467,8 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
       }
     };
 
-    notify(`${joinNames(changed.map(({ document }) => document.name))} ${changed.length === 1 ? "is" : "are"} now as ${from} has ${changed.length === 1 ? "it" : "them"}.`, { action: { label: "Undo", run: () => void undo().finally(letGo) }, onExpire: letGo });
+    // One that is open in a browser that keeps nothing is undone on its tab.
+    notify(`${joinNames(changed.map(({ document }) => document.name))} ${changed.length === 1 ? "is" : "are"} now as ${from} has ${changed.length === 1 ? "it" : "them"}.`, undone.length < changed.length ? { action, onExpire: letGo } : { action: { label: "Undo", run: () => void undo().finally(letGo) }, onExpire: letGo });
   }
 
   if (kept.length + changed.length === 0 && same.length > 0 && asked.length === 0) {
