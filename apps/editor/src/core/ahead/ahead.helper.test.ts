@@ -179,7 +179,7 @@ describe("something that is on its way and takes the keys", () => {
 
   /**
    * @description
-   * Ask for a field that is on its way
+   * Ask for a field that is on its way, which a press on anything but a button gives up on
    *
    * @returns What lets it arrive, or tells that it cannot be had, and settles once it was shown or not
    */
@@ -188,7 +188,7 @@ describe("something that is on its way and takes the keys", () => {
     const shown = showWithKeys(new Promise<string | null>(resolve => void (arrive = resolve)), (label) => {
       document.body.innerHTML = `<input aria-label="${label}">`;
       document.querySelector("input")?.focus();
-    });
+    }, { isElsewhere: ({ target }) => !(target instanceof HTMLButtonElement) });
 
     return async (label) => {
       arrive(label);
@@ -233,8 +233,11 @@ describe("something that is on its way and takes the keys", () => {
   it("should be given up on with a press of the pointer, which goes on with something else, and have every key after that", async () => {
     const arrive = ask();
 
+    const button = document.body.appendChild(document.createElement("button"));
+
     hit("1");
     document.body.dispatchEvent(new MouseEvent("pointerdown", { button: 2, bubbles: true }));
+    button.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
     hit("2");
     expect(onKey).not.toHaveBeenCalled();
     document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
@@ -247,7 +250,7 @@ describe("something that is on its way and takes the keys", () => {
   it("should have only the keys that are for it where it has its place already, and from the first of them on all", async () => {
     let arrive: (label: string) => void = () => {};
     const onShow = vi.fn();
-    const shown = showWithKeys(new Promise<string>(resolve => void (arrive = resolve)), onShow, ({ key }) => key === "Enter");
+    const shown = showWithKeys(new Promise<string>(resolve => void (arrive = resolve)), onShow, { isForIt: ({ key }) => key === "Enter" });
 
     document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
     hit("Escape");

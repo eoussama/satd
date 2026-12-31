@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { IAheadKey, ITypedAhead, TKeyPress, TTellShortcut } from "../types/ahead.type.ts";
+import type { IAheadKey, IOnItsWay, ITypedAhead, TKeyPress, TTellShortcut } from "../types/ahead.type.ts";
 
 import { EPlatform } from "@satd/keymap";
 import { flushSync } from "react-dom";
@@ -264,16 +264,16 @@ export async function playKeys(keys: ReadonlyArray<IAheadKey>): Promise<void> {
 /**
  * @description
  * Show something that is on its way and takes the keys once it is there, and have the ones that are pressed until then go to it, and none of them to the canvas.
- * Escape gives up on it, and on them, and so does a press of the pointer: whoever goes on with something else is not to have it come up in the middle of that,
- * nor to find that no key does anything. What is typed in a field meanwhile is that field's.
- * What is on the canvas already, as a tool that is taken up, has only some keys for it, and the pointer as well: any other key is the canvas's until one of those was pressed.
+ * Escape gives up on it, and on them, and so does a press of the pointer on something else: whoever goes on with that is not to have it come up
+ * in the middle, nor to find that no key does anything. What is typed in a field meanwhile is that field's.
  *
  * @param arrival - Settles with what is on its way, or with null when it cannot be had, which whoever asked is told
  * @param show - Shows it
- * @param isForIt - Tells whether a key is for what is on the canvas already, or undefined where nothing of it is there yet
+ * @param until - What it has of the keys and of the pointer until then: every key and no press, unless given
  * @returns A promise that settles once it shows and has the keys, or once it is known that it does not
  */
-export async function showWithKeys<T>(arrival: Promise<TNullable<T>>, show: (arrived: T) => void, isForIt?: (press: TKeyPress) => boolean): Promise<void> {
+export async function showWithKeys<T>(arrival: Promise<TNullable<T>>, show: (arrived: T) => void, until: IOnItsWay = {}): Promise<void> {
+  const { isElsewhere, isForIt } = until;
   let keys: ReadonlyArray<IAheadKey> = [];
   let isGivenUp = false;
 
@@ -322,7 +322,7 @@ export async function showWithKeys<T>(arrival: Promise<TNullable<T>>, show: (arr
    * @param event - The pointer going down
    */
   function onPointerDown(event: PointerEvent): void {
-    if (isForIt === undefined && isMainPress(event)) {
+    if (isMainPress(event) && isElsewhere?.(event) === true) {
       isGivenUp = true;
       stop();
     }
