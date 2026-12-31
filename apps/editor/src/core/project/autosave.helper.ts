@@ -331,7 +331,7 @@ export async function inTurn<T>(act: () => Promise<T>): Promise<T> {
 /**
  * @description
  * Take a project out of the browser and out of the list, both before anything else is kept: whoever finds it gone finds it listed no longer,
- * and does not take it for one that was cleared.
+ * and does not take it for one that was cleared. What a window put aside of it as it was left goes too, which the next one would move back.
  *
  * @param id - The id of the project
  * @returns A promise that settles with nothing once it is gone, or with the error that says why it is not
@@ -342,6 +342,8 @@ export async function deleteInTurn(id: string): Promise<TNullable<StorageError>>
 
     if (error === null) {
       useProjectStore.getState().forget(id);
+      aside.delete(id);
+      removeStorage(`${PENDING_STORAGE_PREFIX}${id}`);
     }
 
     return error;
