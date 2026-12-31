@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { nest } from "../../test/groups.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
@@ -19,13 +20,18 @@ import { pasteText } from "../clipboard/clipboard.helper.ts";
 import { DATABASE_NAME, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
+import { EAway } from "../enums/away.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
+import { shiftTextDraw } from "../move/move.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { openFiles } from "../project/batch.helper.ts";
 import { showProject } from "../project/session.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
+import { goToTab } from "../tabs/going.helper.ts";
+import { findWork } from "../tabs/work.helper.ts";
 import { serializePrefabs } from "./file.helper.ts";
+import { listNewer } from "./follow.helper.ts";
 import { importPrefabs, importPrefabText } from "./import.helper.ts";
 import { toPrefabProject, watchLibrary } from "./library.helper.ts";
 import { readPrefabs } from "./own.helper.ts";
@@ -176,6 +182,78 @@ describe("taking prefabs in from elsewhere", () => {
     useDocumentStore.getState().undo();
 
     expect(useDocumentStore.getState().history.present.state.textdraws.find(({ id }) => id === "label")?.text).toBe("Button");
+  });
+
+  it("should be in the version it came in where the prefab is open too, with its own corner, so that what is a copy of it is as it is", async () => {
+    // Somebody moved a part of it and then all of it, and has a copy of that in a project.
+    const moved = { ...BUTTON, version: 5000, shaped: 5000, origin: { x: BUTTON.origin.x + 7, y: BUTTON.origin.y }, document: { ...BUTTON.document, textdraws: BUTTON.document.textdraws.map(textdraw => shiftTextDraw(textdraw, { x: textdraw.id === "label" ? 12 : 7, y: 0 })) } };
+    const theirs = createCopyContent(moved);
+    const read = (): Partial<IKnownPrefab> => ({ version: readPrefabs().get("p1")?.version, origin: readPrefabs().get("p1")?.origin });
+
+    await importPrefabs([BUTTON], "button.tdp");
+    useDocumentStore.getState().change("Add Button", document => insertTextDraws(insertTextDraws(document, textdraws, groups)[0], theirs.textdraws, theirs.groups)[0]);
+    showProject("p1", toPrefabProject(BUTTON));
+    answer(EAnswer.SECOND);
+    await importPrefabs([moved], "button.tdp");
+    await vi.waitFor(() => expect(read()).toEqual({ version: 5000, origin: moved.origin }));
+    await goToTab("one");
+
+    const places = (): Array<number> => useDocumentStore.getState().history.present.state.textdraws.filter(({ part }) => part !== undefined).map(({ position }) => position.x);
+    const [first, second] = [BUTTON, moved].map(({ document }) => document.textdraws.map(({ position }) => position.x)) as [Array<number>, Array<number>];
+
+    // The one that was here stands where it did, with the part of it moved that was moved there. The one that came is left as it is.
+    await vi.waitFor(() => expect(places()).toEqual([...second.map(x => x - 7), ...second]));
+    expect(listNewer(useDocumentStore.getState().history.present.state)).toEqual([]);
+
+    // It is the one before again once that is undone, in a later version, with the corner that had.
+    await goToTab("p1");
+    useDocumentStore.getState().undo();
+    await keepProjects();
+    await vi.waitFor(() => expect(read().origin).toEqual(BUTTON.origin));
+    await vi.waitFor(() => expect(findWork("one")?.document.history.present.state.textdraws.filter(({ part }) => part !== undefined).slice(0, 3).map(({ position }) => position.x)).toEqual(first));
+    expect(read().version).toBeGreaterThan(5000);
+  });
+
+  it("should have the copies that are here follow a part of it that was moved here alone, though the other was moved long before", async () => {
+    const here = { ...revisePrefab(BUTTON, "label", { position: { x: 130, y: 104 } }), version: 4000, shaped: 4000 };
+    const other = { ...revisePrefab(BUTTON, "label", { color: 5 }), version: 5000, shaped: 1000 };
+    const copy = createCopyContent(here);
+
+    await importPrefabs([here], "button.tdp");
+    useDocumentStore.getState().change("Add Button", document => insertTextDraws(document, copy.textdraws, copy.groups)[0]);
+    answer(EAnswer.SECOND);
+    await importPrefabs([other], "button.tdp");
+
+    await vi.waitFor(() => expect(useDocumentStore.getState().history.present.state.textdraws.find(({ part }) => part === "label")).toMatchObject({ color: 5, position: { x: 110 } }));
+  });
+
+  it("should be no step of the prefab where that is open and holds the same, and take the later version of the two with what is changed next", async () => {
+    await importPrefabs([BUTTON], "button.tdp");
+    showProject("p1", toPrefabProject(BUTTON));
+
+    const { history } = useDocumentStore.getState();
+
+    expect(await importPrefabs([{ ...BUTTON, version: 9_000_000_000_000 }], "button.tdp")).toEqual(["p1"]);
+    expect(useDocumentStore.getState().history).toBe(history);
+    expect(toasts.at(-1)?.description).toBe("Button is among your prefabs already, just as button.tdp has it.");
+
+    useDocumentStore.getState().change("Paint", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, color: 5 })) }));
+    await keepProjects();
+    await vi.waitFor(() => expect(readPrefabs().get("p1")?.version).toBe(9_000_000_000_001));
+  });
+
+  it("should be left to the window that took the prefab over, whose tab only shows it here", async () => {
+    await importPrefabs([BUTTON], "button.tdp");
+    showProject("p1", toPrefabProject(BUTTON));
+    useProjectStore.setState({ away: EAway.TAKEN });
+
+    const { history } = useDocumentStore.getState();
+
+    answer(EAnswer.SECOND);
+
+    expect(await importPrefabs([OLDER], "button.tdp")).toEqual([]);
+    expect(useDocumentStore.getState().history).toBe(history);
+    expect(toasts.at(-1)?.description).toBe("Button is open in another window. Change it there.");
   });
 
   it("should keep both under ids of their own, with what came along holding the one it came with", async () => {
