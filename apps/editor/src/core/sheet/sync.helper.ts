@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { ISheetChange, ISheetDeclaration } from "@satd/dsl";
+import type { IHistory } from "@satd/history";
 import type { IDocument, IGroup, ITextDraw } from "@satd/model";
 
 import type { ISelected } from "../types/selected.type.ts";
@@ -212,18 +213,33 @@ let typedAs: TNullable<IDocument> = null;
 
 /**
  * @description
- * Whether what was written into the text last only stands beside what was typed
+ * The document an undo or a redo went to last, or null while none did
  */
-let isBeside = false;
+let traveledTo: TNullable<IDocument> = null;
 
 /**
  * @description
- * Check if what was written into the text last only stands beside what was typed, which leaves the caret where it is
+ * Check if what the text says now is what an undo or a redo went to, which takes the caret to what changed. Whatever else is written into the text,
+ * as what the copies of a prefab follow in another window, leaves it where somebody may be typing.
  *
- * @returns True if it does, false when the text went along with a change that was made elsewhere, or was undone
+ * @returns True if it is, false otherwise
  */
-export function isBesideTyping(): boolean {
-  return isBeside;
+export function isTraveled(): boolean {
+  return traveledTo !== null && useSheetStore.getState().said?.document === traveledTo;
+}
+
+/**
+ * @description
+ * Check if a history went a step back or forth, and was not given a new one
+ *
+ * @param history - The history
+ * @param before - The history before that
+ * @returns True if it did, false otherwise
+ */
+function isTravel(history: IHistory<IDocument>, before: IHistory<IDocument>): boolean {
+  const { state } = history.present;
+
+  return state !== before.present.state && (state === before.past.at(-1)?.state || state === before.future[0]?.state);
 }
 
 /**
@@ -289,10 +305,8 @@ function isDragged(): boolean {
  * @param said - What the text says, and the document
  * @param typed - What it says as the user typed it last, or null
  * @param note - What the user is to know of what was written into it, nothing unless given
- * @param beside - Whether what was written into it stands beside what was typed, which it does not unless given
  */
-function take(said: ISheetSaid, typed: TNullable<ISheetReading>, note: TNullable<string> = null, beside: boolean = false): void {
-  isBeside = beside;
+function take(said: ISheetSaid, typed: TNullable<ISheetReading>, note: TNullable<string> = null): void {
   texts.set(said.document, { source: said.reading.source, typed: typed?.source ?? null });
   useSheetStore.getState().take(said, typed, note);
 }
@@ -467,16 +481,15 @@ function write(budget: number): boolean {
   const { reading, typed: own } = step.value;
   const origin = useDocumentStore.getState().history.past.at(-1)?.state ?? null;
   const note = describeWritten(step.value, own !== null) ?? (origin !== null && origin === told ? useSheetStore.getState().note : null);
-  const isBesideTyped = said.document === typedAs;
 
   job = null;
   told = note === null ? null : origin;
 
-  if (isBesideTyped) {
+  if (said.document === typedAs) {
     moveBurst(said.reading.source, reading.source);
   }
 
-  take({ reading, document }, own, note, isBesideTyped);
+  take({ reading, document }, own, note);
 
   return true;
 }
@@ -1024,6 +1037,10 @@ export function watchSheet(): () => void {
   const unsubscribes = [
     useDocumentStore.subscribe((state, previous) => {
       if (state.history !== previous.history) {
+        if (isTravel(state.history, previous.history)) {
+          traveledTo = state.history.present.state;
+        }
+
         begin();
         onDocument();
       }
