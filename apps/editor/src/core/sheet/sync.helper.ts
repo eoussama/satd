@@ -1024,6 +1024,21 @@ export async function settleTextAside(aside: ITabWork): Promise<void> {
 
 /**
  * @description
+ * Bring the text a project was kept with to what its document is by now, with everything in it that is the user's, for one that is open nowhere
+ *
+ * @param source - The text
+ * @param document - The document
+ * @returns The text, or null when none of it is the user's
+ */
+export function bringText(source: string, document: IDocument): TNullable<string> {
+  const said = readSheet(source);
+  const { reading, typed } = drain(writeSteps(said, toDocument(said, document.name)[0], document, said));
+
+  return typed === null ? null : reading.source;
+}
+
+/**
+ * @description
  * Read the text of the document as it is now, with what was typed in it and what was done on the canvas. A document that has none is printed.
  *
  * @returns The text
