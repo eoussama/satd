@@ -22,13 +22,13 @@ import PropertySection from "../property-section/PropertySection.tsx";
  * under the name a script has for them. A right edge, a width and the height of a click are told in words, on a row each.
  *
  * With a group among what is selected the position is that of the frame around all of it, and so is the size under it, by which all of it is scaled:
- * what is in a group is placed as one. The text size stays that of each.
+ * what is in a group is placed as one. The text size stays that of each, and is left out of what is ready-made, whose parts have the size that gives them.
  *
  * @param props - The place section props
  * @returns The rendered section
  */
 function PlaceSection(props: ITextDrawSectionProps): JSX.Element {
-  const { textdraws, isBox = false, hasFrame = false } = props;
+  const { textdraws, isBox = false, hasFrame = false, isWhole = false } = props;
   const size = getSharedTextSizeMeaning(textdraws);
   const isPicture = textdraws.every(textdraw => !isTextFont(textdraw.font));
   const isUnlike = size.x.label === "X";
@@ -51,7 +51,7 @@ function PlaceSection(props: ITextDrawSectionProps): JSX.Element {
 
       {isBox && <LettersProperty textdraws={textdraws} />}
 
-      {isPicture || isUnlike
+      {!isWhole && (isPicture || isUnlike
         ? (
             <PropertyRow label={!isPicture ? "Text size" : hasFrame ? "Size of each" : "Size"}>
               {x}
@@ -63,7 +63,7 @@ function PlaceSection(props: ITextDrawSectionProps): JSX.Element {
               <PropertyRow label={size.x.label}>{x}</PropertyRow>
               <PropertyRow label={size.y.label}>{y}</PropertyRow>
             </>
-          )}
+          ))}
     </PropertySection>
   );
 }

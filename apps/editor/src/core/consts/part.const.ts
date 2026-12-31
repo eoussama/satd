@@ -227,7 +227,7 @@ export const ISSUES_PART = createPart(async () => import("../issues/validation.h
 
 /**
  * @description
- * What tells a screen reader what changes. It is loaded ahead first of all that does not show, and tells of what changes from then on.
+ * What tells a screen reader what changes. The first change is told of too, so it is there before the editor shows.
  */
 export const ANNOUNCE_PART = createPart(async () => import("../announce/watch.helper.ts"));
 
@@ -239,6 +239,18 @@ export const MODEL_PROPERTIES_PART = createPart(async () => import("../../compon
 
 /**
  * @description
+ * The section of the properties for what is ready-made and selected as one
+ */
+export const PIECE_PROPERTIES_PART = createPart(async () => import("../../components/pieces/piece-section/PieceSection.tsx"));
+
+/**
+ * @description
+ * What stands over the properties of a part of something ready-made that is selected by itself
+ */
+export const PIECE_MEMBER_PART = createPart(async () => import("../../components/pieces/part-section/PartSection.tsx"));
+
+/**
+ * @description
  * Every part of the editor that is loaded once it is asked for, in the order they are loaded ahead once the editor shows:
  * what is likely to be opened first comes first
  */
@@ -247,6 +259,8 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   ANNOUNCE_PART,
   CATALOG_PART,
   MODEL_PROPERTIES_PART,
+  PIECE_PROPERTIES_PART,
+  PIECE_MEMBER_PART,
   PALETTES_PART,
   NAMES_PART,
   SETTINGS_PART,

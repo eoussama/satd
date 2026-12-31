@@ -18,7 +18,7 @@ describe("the new items", () => {
     );
     fireEvent.click(screen.getByText("Open"));
 
-    expect(screen.getAllByRole("menuitem")).toHaveLength(4);
+    expect(screen.getAllByRole("menuitem")).toHaveLength(5);
 
     fireEvent.click(screen.getByRole("menuitem", { name: /^Sprite/ }));
 

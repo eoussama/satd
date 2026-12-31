@@ -53,7 +53,7 @@ import { scoreNames, toSearch } from "./match.helper.ts";
 import { PLAY_CONTROLS, toSelectItem } from "./play.helper.ts";
 import { listChangeItems, listPrefabItems, PREFAB_IMPORT_ITEM } from "./prefab.helper.ts";
 import { listOpenItems, listProjectActions, listProjectItems, listSettingsActions, toProjectNameControl } from "./project.helper.ts";
-import { toPropertyControls } from "./property.helper.ts";
+import { listPropertyControls } from "./property.helper.ts";
 import { describeNothing, filterSections, findItems, findNearest, groupBy, scoreItems, sortItems } from "./search.helper.ts";
 import { CANVAS_CONTROLS, EDITOR_CONTROLS, HUD_CONTROLS, PANEL_CONTROLS, SHARE_CONTROL, VIEW_CONTROLS } from "./setting.helper.ts";
 import { readSelected } from "./trial.helper.ts";
@@ -160,7 +160,7 @@ export function subscribeToMenu(listener: () => void): () => void {
  * List everything the menu sets: the properties of what is selected, how the document is looked at, the settings, and how the project is exported
  */
 const listControls: () => ReadonlyArray<TMenuControl> = remember(readStores, () => [
-  ...Object.values(toPropertyControls()).flat(),
+  ...listPropertyControls(),
   ...LOOK_CONTROLS,
   ...PLAY_CONTROLS,
   ...Object.values(VIEW_CONTROLS),

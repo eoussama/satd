@@ -4,10 +4,11 @@ import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.
 
 import { EMemberKind, isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { useState } from "react";
-import { MODEL_PROPERTIES_PART } from "../../../core/consts/part.const.ts";
+import { MODEL_PROPERTIES_PART, PIECE_MEMBER_PART, PIECE_PROPERTIES_PART } from "../../../core/consts/part.const.ts";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { findPrefab } from "../../../core/prefab/follow.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
+import { useMeantPieces } from "../../../hooks/meant-pieces.hook.ts";
 import { useSelectedGroup } from "../../../hooks/selected-group.hook.ts";
 import { useSelectedUnits } from "../../../hooks/selected-units.hook.ts";
 import { usePrefabStore } from "../../../state/prefab.state.ts";
@@ -30,6 +31,8 @@ import TextSection from "../text-section/TextSection.tsx";
  * @description
  * The properties of the selected TextDraws: every value the game is given for a TextDraw, in the order they are changed most, which goes by the kind.
  *
+ * - What is ready-made: what is set on it as a whole, what arranges it, where it is and how large, and whom it is made for. What its parts have is left out,
+ *   which would be a mix of them. A part that is selected by itself has everything, under what it is in.
  * - Something of a copy of a prefab: which one, and what was changed on it, before everything else.
  * - Several, and a group: what holds them together or takes them apart comes first, in the same place for either, then what arranges them, and then what they share.
  *   Where a group is among them, what is said of their place is where the frame around all of them is and how large.
@@ -66,8 +69,24 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
     setLaid({ what, isBox: areBoxes });
   }
 
+  const isOneGroup = hasGroup && units.length === 1;
+  const isOneCopy = usePrefabStore(() => isOneGroup && findPrefab(group?.copy) !== null);
+  const { around, pieces } = useMeantPieces();
   const showsIgnored = useSettingsStore(({ settings }) => settings.editor.showIgnored);
   const isBox = laid.what === what ? laid.isBox : areBoxes;
+
+  if (pieces.length > 0) {
+    return (
+      <div className="flex flex-col">
+        <PrefabSection />
+        <LoadedPart part={PIECE_PROPERTIES_PART} what="What is set on it" props={{ pieces }} />
+        <ArrangeSection />
+        <PlaceSection textdraws={textdraws} hasFrame isWhole />
+        <GameSection textdraws={textdraws} isWhole />
+      </div>
+    );
+  }
+
   const text = <TextSection key="text" textdraws={textdraws} hasFont={hasTexts} isBox={isBox} />;
   const box = <BoxSection key="box" textdraws={textdraws} />;
   const edge = <EdgeSection key="edge" textdraws={textdraws} />;
@@ -78,13 +97,12 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
     hasSprites && <SpriteSection key="sprite" textdraws={textdraws} hasFont={!hasTexts} />,
     hasModels && model,
   ];
-  const isOneGroup = hasGroup && units.length === 1;
-  const isOneCopy = usePrefabStore(() => isOneGroup && findPrefab(group?.copy) !== null);
   const behind = hasModels && <BehindSection key="behind" textdraws={textdraws} />;
 
   return (
     <div className="flex flex-col">
       <PrefabSection />
+      {around.length > 0 && <LoadedPart part={PIECE_MEMBER_PART} what="What it is in" props={{ parts: around }} />}
       {(isOneGroup ? !isOneCopy : textdraws.length > 1) && <GroupSection isOne={isOneGroup} hasGroup={hasGroup} />}
       {(hasGroup || textdraws.length > 1) && <ArrangeSection />}
 
