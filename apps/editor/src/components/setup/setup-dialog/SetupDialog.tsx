@@ -1,11 +1,9 @@
 import type { JSX, MouseEvent } from "react";
 
-import { useEffect } from "react";
 import { SETUP_PART } from "../../../core/consts/part.const.ts";
 import { isCovered } from "../../../core/dialog/dialog.helper.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { EDialog } from "../../../core/enums/dialog.enum.ts";
-import { watchSetup } from "../../../core/setup/setup.helper.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
@@ -46,8 +44,6 @@ function findNext(): HTMLElement | false | null {
  */
 function SetupDialog(): JSX.Element {
   const open = useDialogStore(state => state.dialog === EDialog.SETUP);
-
-  useEffect(() => watchSetup(), []);
 
   return (
     <Dialog open={open} disablePointerDismissal onOpenChange={next => !next && useDialogStore.getState().closeDialog()}>
