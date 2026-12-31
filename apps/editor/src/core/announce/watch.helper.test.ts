@@ -20,6 +20,7 @@ import { giveGroupName, groupSelection, selectInside, ungroupSelection } from ".
 import { selectUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { addGuide, changeGuide, clearGuides, readSelectedGuide } from "../guide/change.helper.ts";
 import { shiftTextDraws } from "../move/move.helper.ts";
+import { giveColor } from "../sample/give.helper.ts";
 import { watchChanges } from "./watch.helper.ts";
 
 
@@ -101,6 +102,16 @@ describe("what a screen reader is told of what changes", () => {
     addSprite("New", 0, 0);
     useToolStore.getState().take(null);
     expect(hear()).toBe("Zooming is off");
+  });
+
+  it("should be what a color that was taken changed, and not that the tool was put down with that", () => {
+    useDocumentStore.getState().select(["A"]);
+    useToolStore.getState().take(EStageTool.COLOR);
+    expect(hear()).toBe("Click to take a tint for A. The arrow keys go by a pixel, Enter takes it. A selected, sprite");
+
+    giveColor({ color: 0xF2C14EFF, isGiven: true });
+    useToolStore.getState().take(null);
+    expect(hear()).toBe("Done: change tint");
   });
 
   it("should be what was drawn too where its color opens at once and has the focus by then", () => {

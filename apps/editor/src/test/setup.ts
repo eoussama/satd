@@ -28,6 +28,7 @@ import { usePrefabStore } from "../state/prefab.state.ts";
 import { usePreviewStore } from "../state/preview.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
 import { usePropertiesStore } from "../state/properties.state.ts";
+import { useSampleStore } from "../state/sample.state.ts";
 import { useScriptStore } from "../state/script.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { useSheetStore } from "../state/sheet.state.ts";
@@ -49,7 +50,7 @@ configure({ asyncUtilTimeout: 15_000 });
 beforeEach(() => useModelStore.getState().know(findCatalogModel));
 
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser, nothing known of the editor as an app,
-// an empty document with nothing to undo, the default settings, the dark look, a view nobody has moved, the pointer off the stage, over no TextDraw and dragging nothing,
+// an empty document with nothing to undo, the default settings, the dark look, a view nobody has moved, the pointer off the stage, over no TextDraw and dragging nothing, no color taken for anything,
 // nothing of the HUD painted, no guide selected,
 // nothing told to a screen reader, the side panel not measured yet, the layers on their list, nothing asked of the properties panel, no issue found, the settings dialog closed, nothing asked,
 // nothing used from the command menu, the preview as it first opens,
@@ -72,6 +73,7 @@ afterEach(() => {
   useAnnounceStore.setState(useAnnounceStore.getInitialState(), true);
   useAppStore.setState(useAppStore.getInitialState(), true);
   useToolStore.setState(useToolStore.getInitialState(), true);
+  useSampleStore.setState(useSampleStore.getInitialState(), true);
   useLayersStore.setState(useLayersStore.getInitialState(), true);
   usePropertiesStore.setState(usePropertiesStore.getInitialState(), true);
   useIssuesStore.setState(useIssuesStore.getInitialState(), true);

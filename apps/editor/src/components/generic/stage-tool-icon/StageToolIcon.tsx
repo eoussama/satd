@@ -4,17 +4,18 @@ import type { JSX } from "react";
 import type { TStageTool } from "../../../core/enums/stage-tool.enum.ts";
 import type { IStageToolIconProps } from "../../../core/types/props/stage-tool-icon.props.type.ts";
 
-import { ZoomIn } from "lucide-react";
+import { Pipette, ZoomIn } from "lucide-react";
 import { EStageTool } from "../../../core/enums/stage-tool.enum.ts";
 
 
 
 /**
  * @description
- * The icon each tool is shown with that draws nothing: a magnifying glass for the one that zooms
+ * The icon each tool is shown with that draws nothing: a magnifying glass for the one that zooms, and a pipette for the one that takes a color
  */
 const ICONS: Readonly<Record<TStageTool, LucideIcon>> = {
   [EStageTool.ZOOM]: ZoomIn,
+  [EStageTool.COLOR]: Pipette,
 };
 
 /**
