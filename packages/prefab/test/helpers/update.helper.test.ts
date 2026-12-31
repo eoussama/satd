@@ -5,8 +5,8 @@ import type { IPrefab } from "../../src/index.ts";
 import { createTextDraw, EMemberKind, moveTextDraw, toMembers, withMembers } from "@satd/model";
 import { describe, expect, it, vi } from "vitest";
 
-import { createUnlikeList, followPrefab, isAhead, isBehind, scaleNumbers, trackCopies, updateCopies } from "../../src/index.ts";
-import { BUTTON, draw, edit, hold, listUnlike, nameIn, put, revise, tell } from "../fixtures/prefab.fixture.ts";
+import { isAhead, isBehind, listUnlike, trackCopies, updateCopies } from "../../src/index.ts";
+import { BUTTON, draw, edit, hold, nameIn, put, revise, tell } from "../fixtures/prefab.fixture.ts";
 
 
 
@@ -206,30 +206,6 @@ describe("a copy that follows its prefab", () => {
 
     expect([...listUnlike(two, revise(BUTTON, document => edit(document, "label", { color: 5 })))]).toEqual(["Button2"]);
     expect([...listUnlike(SCREEN, { ...BUTTON, id: "b2", version: 2000 })]).toEqual([]);
-  });
-
-  it("should be looked at once, and again only as something in it is another", () => {
-    const scaled = (document: IDocument): IDocument => ({ ...document, groups: document.groups.map(group => group.copy === undefined ? group : { ...group, copy: { ...group.copy, scale: { x: 2, y: 2 } } }) });
-    const [first, second] = [1000, 1001].map(version => ({ ...BUTTON, version, shaped: version })) as [IPrefab, IPrefab];
-    const two = scaled(put(SCREEN, first, { x: 0, y: 100 }));
-    const document = followPrefab(two, first, nameIn(two), copy => copy, () => true);
-    const scale = vi.fn(scaleNumbers);
-    const list = createUnlikeList(second, scale);
-    const recolored = edit(document, "label2", { color: 5 });
-
-    expect([...list(document)]).toEqual([]);
-    expect(scale).toHaveBeenCalledTimes(2);
-
-    // A change of one of them, one of what is in none, and going back to what was there.
-    expect([...list(recolored)]).toEqual(["Button2"]);
-    expect(scale).toHaveBeenCalledTimes(3);
-    expect([...list({ ...document, name: "Other" })]).toEqual([]);
-    expect([...list(document)]).toEqual([]);
-    expect([...list(recolored)]).toEqual(["Button2"]);
-    expect(scale.mock.calls.length).toBeLessThanOrEqual(4);
-
-    // What stands elsewhere in one is seen, though each thing in it is the one it was.
-    expect([...list({ ...document, textdraws: document.textdraws.map((textdraw, index, all) => index === 1 || index === 2 ? all[3 - index]! : textdraw) })]).toEqual(["Button"]);
   });
 
   it("should be the ones that are meant alone", () => {

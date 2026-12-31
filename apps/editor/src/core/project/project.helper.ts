@@ -220,10 +220,9 @@ export function serializeProject(project: IProject): string {
  * and not for who writes a reader: the first problem with its place is enough to find the damage, and the others are counted.
  *
  * @param value - The value to read
- * @param none - What is said of a value that is none, which speaks of a project unless given
  * @returns The document, or an error that says why the value is not one
  */
-export function readDocumentValue(value: unknown, none: string = NO_PROJECT): TResult<Error, IDocument> {
+export function readDocumentValue(value: unknown): TResult<Error, IDocument> {
   const [error, document] = readDocument(value);
 
   if (error === null) {
@@ -237,7 +236,7 @@ export function readDocumentValue(value: unknown, none: string = NO_PROJECT): TR
   }
 
   return [first.path === ""
-    ? new Error(none)
+    ? new Error(NO_PROJECT)
     : new Error(`A part of it is not as SATD writes it (${first.path}: ${first.message}${others.length === 0 ? "" : `, and ${others.length} more`}).`), null];
 }
 
@@ -251,19 +250,18 @@ export function readDocumentValue(value: unknown, none: string = NO_PROJECT): TR
  * nothing said of how it is exported, no text, no guides and no prefab, since none of it is worth refusing a project for.
  *
  * @param value - The value to read
- * @param none - What is said of a value that is none, which speaks of a project unless given
  * @returns The project, or an error that says why the value is not one
  */
-export function readProjectValue(value: unknown, none: string = NO_PROJECT): TResult<Error, IProject> {
+export function readProjectValue(value: unknown): TResult<Error, IProject> {
   if (!isObject(value)) {
-    return [new Error(none), null];
+    return [new Error(NO_PROJECT), null];
   }
 
   if (value.version !== PROJECT_VERSION) {
-    return [new Error("document" in value && isNewer(value.version, PROJECT_VERSION) ? MADE_NEWER : none), null];
+    return [new Error("document" in value && isNewer(value.version, PROJECT_VERSION) ? MADE_NEWER : NO_PROJECT), null];
   }
 
-  const [problem, document] = readDocumentValue(value.document, none);
+  const [problem, document] = readDocumentValue(value.document);
 
   if (problem !== null) {
     return [problem, null];

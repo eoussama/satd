@@ -1063,35 +1063,6 @@ describe("the layer list", () => {
     expect(useDocumentStore.getState().selection).toEqual(["t59"]);
   });
 
-  it("should stay where it is as a row that shows in part is pressed, and bring one into view that the keys go to or that is selected elsewhere", () => {
-    useDocumentStore.getState().open(createDocument({ name: "one", textdraws: Array.from({ length: 60 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}` })) }));
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(280);
-    render(<TooltipProvider><LayerList /></TooltipProvider>);
-
-    const tree = screen.getByRole("tree", { name: "Layers" });
-    const scroller = tree.parentElement!;
-    const row = screen.getByRole("treeitem", { name: /^t59/ });
-    // Half of it is over the top of what shows.
-    const half = Number.parseInt(row.style.top) + 14;
-
-    scroller.scrollTop = half;
-    fireEvent.pointerDown(row, { button: 0 });
-    fireEvent.pointerUp(row, { button: 0 });
-
-    expect(useDocumentStore.getState().selection).toEqual(["t59"]);
-    expect(scroller.scrollTop).toBe(half);
-
-    fireEvent.keyDown(tree, { key: "ArrowDown" });
-    fireEvent.keyDown(tree, { key: "ArrowUp" });
-
-    expect(scroller.scrollTop).toBe(half - 14);
-
-    act(() => useDocumentStore.getState().select(["t0"]));
-
-    expect(scroller.scrollTop).toBeGreaterThan(1000);
-    vi.restoreAllMocks();
-  });
-
   it("should be scrolled to where it was left once the panel it is in is opened again, and to what was selected elsewhere meanwhile", () => {
     leaveFor(createDocument({ name: "one", textdraws: Array.from({ length: 60 }, (_, index) => createTextDraw({ id: `t${index}`, name: `t${index}` })) }));
     useDocumentStore.getState().select(["t0"]);

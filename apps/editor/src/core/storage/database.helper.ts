@@ -1,6 +1,6 @@
 import type { TNullable, TResult } from "@eoussama/core";
 
-import { deferred, toError, tryCatch, tryCatchSync, wait, withTimeout } from "@eoussama/core";
+import { toError, tryCatch, tryCatchSync, wait, withTimeout } from "@eoussama/core";
 import { DATABASE_NAME, DATABASE_STORES, DATABASE_TIMEOUT, DATABASE_VERSION } from "../consts/storage.const.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { StorageError, toStorageError } from "../errors/storage.error.ts";
@@ -72,12 +72,6 @@ const PAUSE = 100;
 
 /**
  * @description
- * How often a database that has not answered yet is asked whether it is still open, in milliseconds
- */
-const PATIENCE = 500;
-
-/**
- * @description
  * Wait for a request of the database to be answered
  *
  * @param request - The request
@@ -103,37 +97,6 @@ async function finish(transaction: IDBTransaction): Promise<void> {
     transaction.addEventListener("complete", () => resolve(), { once: true });
     transaction.addEventListener("abort", () => reject(toError(transaction.error ?? "")), { once: true });
   });
-}
-
-/**
- * @description
- * Wait for a database to be closed while it is still to answer. Firefox never answers what it was asked just as it clears the database: neither that it is done
- * nor that it failed. It tells of the closing at most times, and at others only refuses what is begun then.
- *
- * @param database - The database
- * @param name - A store of it
- * @returns What rejects once it is closed, and ends the waiting
- */
-function waitForClosing(database: IDBDatabase, name: string): readonly [closed: Promise<never>, stop: () => void] {
-  const { promise, reject } = deferred<never>();
-  const onClose = (): void => reject(new DOMException("The browser closed the database.", CLOSED));
-  const timer = setInterval(() => {
-    const [error, probe] = tryCatchSync<Error, IDBTransaction>(() => database.transaction(name, "readonly"));
-
-    if (error === null) {
-      probe.abort();
-    }
-    else {
-      reject(error);
-    }
-  }, PATIENCE);
-
-  database.addEventListener("close", onClose);
-
-  return [promise, () => {
-    clearInterval(timer);
-    database.removeEventListener("close", onClose);
-  }];
 }
 
 /**
@@ -266,7 +229,7 @@ export async function openDatabase(): Promise<TResult<StorageError, IDBDatabase>
  * what it wrote is then all there, and when it fails none of it is.
  * The one thing may ask the store for more than it answers with: every request it makes is of the one transaction,
  * so several records are written together or not at all.
- * A database that no longer lets one begin, or that is closed before it answered, is opened anew, once, and asked for the same again.
+ * A database that no longer lets one begin is opened anew, once, and asked for the same again.
  *
  * @param name - The store to do it to
  * @param mode - Whether the store is only read from, or written to
@@ -281,39 +244,32 @@ export async function transact<T>(name: string, mode: IDBTransactionMode, work: 
     return [unavailable ?? new StorageError(EStorageFailure.UNAVAILABLE), null];
   }
 
-  const [closed, stop] = waitForClosing(database, name);
+  const [refused, transaction] = tryCatchSync<Error, IDBTransaction>(() => database.transaction(name, mode));
+
+  if (refused !== null) {
+    if (refused.name !== CLOSED || isAgain) {
+      return [toStorageError(refused), null];
+    }
+
+    // Whoever found out first has let go of it already.
+    if (opened === database) {
+      closeDatabase();
+    }
+
+    return transact(name, mode, work, true);
+  }
+
+  running.add(transaction);
+
   const [error, result] = await tryCatch<Error, T>(async () => {
-    const transaction = database.transaction(name, mode);
+    const [answer] = await Promise.all([settle(work(transaction.objectStore(name))), finish(transaction)]);
 
-    running.add(transaction);
-
-    try {
-      const [answer] = await Promise.race([Promise.all([settle(work(transaction.objectStore(name))), finish(transaction)]), closed]);
-
-      return answer;
-    }
-    finally {
-      running.delete(transaction);
-    }
+    return answer;
   });
 
-  stop();
+  running.delete(transaction);
 
-  if (error === null) {
-    return [null, result];
-  }
-
-  if (error.name !== CLOSED || isAgain) {
-    return [toStorageError(error), null];
-  }
-
-  // Whoever found out first has let go of it already, and told of it.
-  if (opened === database) {
-    closeDatabase();
-    onTaken?.();
-  }
-
-  return transact(name, mode, work, true);
+  return error === null ? [null, result] : [toStorageError(error), null];
 }
 
 /**

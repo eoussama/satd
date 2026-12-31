@@ -5,8 +5,8 @@ import type { IPrefab } from "../src/index.ts";
 import { createTextDraw, DEFAULT_TEXTDRAW, EOwnField, groupMembers, lowerMembers, moveTextDraw, raiseMembers, settleGroups, ungroupMembers } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { countTaken, countVersion, createPrefab, listChanges, placeParts, putBack, readParts, scaleNumbers, trackCopies, updateCopies } from "../src/index.ts";
-import { draw, hold, listUnlike, nameIn, put, tell } from "./fixtures/prefab.fixture.ts";
+import { countTaken, countVersion, createPrefab, listChanges, listUnlike, placeParts, putBack, readParts, scaleNumbers, trackCopies, updateCopies } from "../src/index.ts";
+import { draw, hold, nameIn, put, tell } from "./fixtures/prefab.fixture.ts";
 
 
 

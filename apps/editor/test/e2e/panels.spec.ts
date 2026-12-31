@@ -5,7 +5,6 @@ import { expect, test } from "@playwright/test";
 import { codeField, openText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, setTextDraws } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
-import { openEditor } from "./helpers/project.helper.ts";
 
 
 
@@ -310,28 +309,6 @@ test.describe("the side panel", () => {
     await page.getByRole("button", { name: "Code", exact: true }).click();
     await expect(page.locator("[data-panel=sheet]")).toHaveCount(0);
     await expect(side(page)).toBeVisible();
-  });
-
-  test("opens in the window it is opened in, and leaves the code open in one with no room for both", async ({ context, page }) => {
-    const narrow = await context.newPage();
-
-    await narrow.setViewportSize({ width: 900, height: 700 });
-    await openEditor(narrow);
-    await page.bringToFront();
-    await page.getByRole("button", { name: "Toggle side panel" }).click();
-    await page.getByRole("button", { name: "Code", exact: true }).click();
-    await expect(narrow.locator("[data-panel=sheet]")).toBeVisible();
-    await page.getByRole("button", { name: "Toggle side panel" }).click();
-    await expect(side(page)).toBeVisible();
-    // The settings are read by the other window a moment later.
-    await narrow.bringToFront();
-    await expect(narrow.getByRole("button", { name: "Code", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(side(narrow)).toHaveCount(0);
-    await expect(page.locator("[data-panel=sheet]")).toBeVisible();
-    await expect(side(page)).toBeVisible();
-
-    await narrow.getByRole("button", { name: "Code", exact: true }).click();
-    await expect(side(narrow)).toBeVisible();
   });
 
   test("opens as somebody left the layers and the properties while each was a panel of its own", async ({ page }) => {

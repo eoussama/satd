@@ -16,19 +16,6 @@ import { readStorage, writeStorage } from "../core/storage/storage.helper.ts";
 
 /**
  * @description
- * Check if settings that nobody made in this window open the side panel beside the text. It gives way until it is known that there is room for both,
- * for it was not asked for here, where it would take the place of the text.
- *
- * @param settings - The settings
- * @param before - The settings before them
- * @returns True if they do, false otherwise
- */
-function isOpenedBeside(settings: ISettings, before: ISettings): boolean {
-  return before.panels[EPanel.SIDE].collapsed && !settings.panels[EPanel.SIDE].collapsed && !settings.panels[EPanel.SHEET].collapsed;
-}
-
-/**
- * @description
  * State management store for the user's settings.
  * It starts from what the browser kept, read through the check that makes whole settings of anything.
  */
@@ -176,9 +163,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
      * @param settings - The settings to take
      */
     replace(settings: ISettings): void {
-      const displaced = isOpenedBeside(settings, get().settings);
-
-      apply(() => displaced ? setSideCollapsed(settings, true) : settings, displaced);
+      apply(() => settings, false);
     },
 
     /**
@@ -197,7 +182,7 @@ export const useSettingsStore = create<ISettingsState>((set, get) => {
       putShownBack();
 
       const settings = readStorage(SETTINGS_STORAGE_KEY, readSettings);
-      const displaced = (get().displaced && !settings.panels[EPanel.SIDE].collapsed) || isOpenedBeside(settings, get().settings);
+      const displaced = get().displaced && !settings.panels[EPanel.SIDE].collapsed;
 
       set({ settings: displaced ? setSideCollapsed(settings, true) : settings, displaced });
     },

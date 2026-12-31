@@ -1,6 +1,5 @@
 import type { ICommand } from "../types/command.type.ts";
 
-import { takeTyped } from "../command-menu/field.helper.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { saveProjectFile } from "../project/file.helper.ts";
@@ -22,8 +21,5 @@ export const saveFileCommand: ICommand = {
   whileTyping: true,
   repeats: false,
   isAvailable: () => true,
-  run: () => {
-    takeTyped();
-    void saveProjectFile();
-  },
+  run: () => void saveProjectFile(),
 };

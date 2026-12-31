@@ -3,7 +3,6 @@ import type { IPrefabMark } from "@satd/prefab";
 
 import type { TSaveStatus } from "../enums/save-status.enum.ts";
 import type { TStorageFailure } from "../enums/storage-failure.enum.ts";
-import type { StorageError } from "../errors/storage.error.ts";
 import type { IProjectMark } from "../types/project.type.ts";
 import type { IProjectSummary } from "../types/storage.type.ts";
 
@@ -21,14 +20,12 @@ import { PENDING_STORAGE_PREFIX } from "../consts/storage.const.ts";
 import { EAway } from "../enums/away.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
-import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { settleKeptText } from "../sheet/engine.helper.ts";
 import { stopDatabase } from "../storage/database.helper.ts";
-import { deleteProject, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
+import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { keepTabs } from "../tabs/record.helper.ts";
 import { changeKeeping, findWork, listLoaded, noteKept } from "../tabs/work.helper.ts";
-import { tellWindows } from "../window/channel.helper.ts";
 import { announceFailure, quietFailure, withdrawFailure } from "./failure.helper.ts";
 import { isSameContent, isSameMark, readProjectMark } from "./mark.helper.ts";
 import { hasOnlyShown, putShownBack } from "./shown.helper.ts";
@@ -328,33 +325,6 @@ export async function inTurn<T>(act: () => Promise<T>): Promise<T> {
   writings = done.then(() => {}, () => {});
 
   return done;
-}
-
-/**
- * @description
- * Take a project out of the browser and out of the list, both before anything else is kept: whoever finds it gone finds it listed no longer,
- * and does not take it for one that was cleared. What a window put aside of it as it was left goes too, which the next one would move back,
- * though the browser never came to keep the project. The other windows are told, and are of nothing else that goes off the list.
- *
- * @param id - The id of the project
- * @returns A promise that settles with nothing once it is gone, or with the error that says why it is not
- */
-export async function deleteInTurn(id: string): Promise<TNullable<StorageError>> {
-  return inTurn(async () => {
-    const [error] = await deleteProject(id);
-
-    // One the browser does not keep is gone all the same where it does not answer.
-    if (error !== null && isProjectKept(id)) {
-      return error;
-    }
-
-    useProjectStore.getState().forget(id);
-    tellWindows({ kind: EWindowMessage.GONE, project: id });
-    aside.delete(id);
-    removeStorage(`${PENDING_STORAGE_PREFIX}${id}`);
-
-    return null;
-  });
 }
 
 /**

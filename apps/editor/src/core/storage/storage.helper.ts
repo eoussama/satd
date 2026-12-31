@@ -57,10 +57,9 @@ export function writeStorage(key: string, value: unknown, area: TStorageArea = E
  * Take out of the browser what it keeps under a key. Nothing here throws, and taking out what is not there is no failure.
  *
  * @param key - The key the value is kept under
- * @param area - How far the value reaches, which is every window unless given
  */
-export function removeStorage(key: string, area: TStorageArea = EStorageArea.BROWSER): void {
-  tryCatchSync<Error, void>(() => getArea(area).removeItem(key));
+export function removeStorage(key: string): void {
+  tryCatchSync<Error, void>(() => localStorage.removeItem(key));
 }
 
 /**

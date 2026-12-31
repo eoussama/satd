@@ -134,13 +134,11 @@ function ToolPicker(): JSX.Element {
         side="right"
         align="start"
         sideOffset={8}
-        // Under the bar with the tabs, which begins where the toolbox does, so that each of them can be gone to while it is open.
-        alignOffset={40}
+        alignOffset={8}
         aria-label={PICKER_TITLES[kind]}
         data-slot="tool-picker"
         finalFocus={false}
-        // It gets lower with the window for that, down to where too little of what there is to pick would show. In one lower still it lies over the tabs, all of it on the screen.
-        className="h-140 max-h-[min(var(--available-height),max(--spacing(72),calc(100dvh-5.75rem)))] w-87 overflow-hidden p-0"
+        className="h-140 w-87 overflow-hidden p-0"
       >
         <div className="flex h-10 shrink-0 items-center gap-2 border-b pr-2 pl-3">
           <KindIcon kind={kind} className="size-4" />

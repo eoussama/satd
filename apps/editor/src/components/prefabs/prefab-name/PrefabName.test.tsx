@@ -39,16 +39,4 @@ describe("the field a prefab is renamed in", () => {
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
     expect(renamePrefab).toHaveBeenCalledExactlyOnceWith("p1", "");
   });
-
-  it("should keep its keys from what it is in, but for what can be a shortcut of the editor", () => {
-    const heard = vi.fn((event: KeyboardEvent) => event.key);
-
-    window.addEventListener("keydown", heard);
-    fireEvent.keyDown(screen.getByRole("textbox"), { key: "ArrowDown" });
-    fireEvent.keyDown(screen.getByRole("textbox"), { key: "k" });
-    fireEvent.keyDown(screen.getByRole("textbox"), { key: "s", metaKey: true });
-    window.removeEventListener("keydown", heard);
-
-    expect(heard.mock.results.map(({ value }) => value as string)).toEqual(["s"]);
-  });
 });

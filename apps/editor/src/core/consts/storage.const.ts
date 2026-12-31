@@ -100,12 +100,6 @@ export const TABS_STORAGE_KEY = "satd.tabs";
 
 /**
  * @description
- * The key it is kept under in a window that it is to open with an empty project the next time it loads, beside those that were open
- */
-export const EMPTY_STORAGE_KEY = "satd.empty";
-
-/**
- * @description
  * What the keys start with that projects are put under in the browser's local storage as their windows are left with changes the database
  * does not have yet. The database answers later, which a window that is closing may not be there for,
  * and the local storage keeps what it is given at once. What is put here is moved to the database when the editor next opens.

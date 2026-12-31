@@ -10,9 +10,8 @@ import { readEdges, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openText, readText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
-import { menuField } from "./helpers/menu.helper.ts";
 import { prefabPicker, prefabSection, readParts } from "./helpers/prefab.helper.ts";
-import { onTab, openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, withoutFilePickers } from "./helpers/project.helper.ts";
+import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
 
@@ -396,57 +395,6 @@ test.describe("the editor without a mouse", () => {
     await expect(nudge).toHaveValue("1");
     await press(page, "Escape");
     await expect(dialog).toBeHidden();
-  });
-
-  test("runs what works while typing from every field a name is typed in, with that name", async ({ page }) => {
-    await withoutFilePickers(page);
-    await openEditor(page);
-    await setTextDraws(page, [createTextDraw({ id: "a", name: "Title" })]);
-
-    /**
-     * @description
-     * Save the project from the field that has the focus, and read what the file has
-     *
-     * @returns A promise that settles with the text of the file
-     */
-    const save = async (): Promise<string> => {
-      const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+s")]);
-
-      return readFile(await download.path(), "utf8");
-    };
-
-    // On its row of the layers, whose own keys have no part in it.
-    await layer(page, "Title").dblclick();
-    await page.keyboard.type("Heading");
-    await page.keyboard.press("ControlOrMeta+ArrowLeft");
-    await page.keyboard.press("ControlOrMeta+k");
-    await expect(menuField(page)).toBeFocused();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("textbox", { name: "TextDraw name" })).toBeFocused();
-    await expect(page.getByRole("textbox", { name: "TextDraw name" })).toHaveValue("Heading");
-    expect(await save()).toContain("\"Heading\"");
-    await expect(layer(page, "Heading")).toBeVisible();
-    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
-
-    // On the tab of the project.
-    await page.getByRole("button", { name: "File", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Rename project" }).click();
-    await page.keyboard.type("Shop");
-    expect(await save()).toContain("\"Shop\"");
-    await expect(onTab(page)).toHaveText("Shop");
-    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
-
-    // In the picker of the prefabs.
-    await layer(page, "Heading").click();
-    await page.keyboard.press("ControlOrMeta+Alt+k");
-    await expect(prefabSection(page)).toContainText("Copy of Prefab 1");
-    await page.keyboard.press("p");
-    await page.keyboard.press("p");
-    await prefabPicker(page).getByRole("button", { name: "More of Prefab 1" }).click();
-    await page.getByRole("menuitem", { name: "Rename" }).click();
-    await page.keyboard.type("Card");
-    await save();
-    await expect(prefabPicker(page).getByRole("button", { name: "More of Card" })).toBeVisible();
   });
 
   test("gives the focus to the canvas as the last of the layers is deleted from their list", async ({ page }) => {

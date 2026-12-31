@@ -265,14 +265,15 @@ describe("the settings store", () => {
   });
 
   it("should be taken as another window kept them, and not be written back", () => {
-    const write = vi.fn();
-    const text = JSON.stringify(toSettingsRecord({ ...DEFAULT_SETTINGS, canvas: { ...DEFAULT_SETTINGS.canvas, nudge: 3 } }));
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(toSettingsRecord({ ...DEFAULT_SETTINGS, canvas: { ...DEFAULT_SETTINGS.canvas, nudge: 3 } })));
 
-    vi.stubGlobal("localStorage", { getItem: (key: string) => key === SETTINGS_STORAGE_KEY ? text : null, setItem: write });
+    const write = vi.spyOn(Storage.prototype, "setItem");
+
     useSettingsStore.getState().follow();
 
     expect(useSettingsStore.getState().settings.canvas.nudge).toBe(3);
     expect(write).not.toHaveBeenCalled();
+    write.mockRestore();
   });
 
   describe("a browser that keeps nothing", () => {

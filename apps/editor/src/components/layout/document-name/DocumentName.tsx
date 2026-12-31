@@ -3,7 +3,6 @@ import type { ChangeEvent, FocusEvent, JSX, KeyboardEvent } from "react";
 import type { IDocumentNameProps } from "../../../core/types/props/document-name.props.type.ts";
 
 import { useRef, useState } from "react";
-import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
 import { toProjectWord } from "../../../core/project/rename.helper.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
@@ -99,7 +98,7 @@ function DocumentName(props: IDocumentNameProps): JSX.Element {
       onChange={onChange}
       onFocus={onFocus}
       onKeyDown={onKeyDown}
-      onBlur={(event: FocusEvent<HTMLInputElement>) => finish(() => onCommit(value, isFieldLeft(event)))}
+      onBlur={() => finish(() => onCommit(value, true))}
     />
   );
 }
