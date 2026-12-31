@@ -1,6 +1,7 @@
 import type { IDocument } from "@satd/model";
 import type { IKnownPrefab } from "../types/prefab.type.ts";
 
+import { printSheet } from "@satd/dsl";
 import { undoLabel } from "@satd/history";
 import { createDocument, createTextDraw, dropLooseColors, withPaletteColor } from "@satd/model";
 import { createCopyContent } from "@satd/prefab";
@@ -9,6 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { useSettingsStore } from "../../state/settings.state.ts";
+import { useSheetStore } from "../../state/sheet.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
 import { follow, GILDED, keepPalettes, makePalette, regild, SHOP } from "../../test/palettes.ts";
@@ -16,12 +19,14 @@ import { makePrefab, revisePrefab } from "../../test/prefabs.ts";
 import { leaveFor, openTabs } from "../../test/tabs.ts";
 import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
+import { EPanel } from "../enums/panel.enum.ts";
 import { listNewer } from "../prefab/follow.helper.ts";
 import { toPrefabProject, watchLibrary } from "../prefab/library.helper.ts";
 import { readPrefabs } from "../prefab/own.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { switchProject } from "../project/manage.helper.ts";
 import { createProject } from "../project/project.helper.ts";
+import { watchSheet } from "../sheet/sync.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { closeTab } from "../tabs/closing.helper.ts";
@@ -200,6 +205,29 @@ describe("a prefab that follows a palette", () => {
 
     useDocumentStore.getState().undo();
     await vi.waitFor(async () => expect(label(await kept())).toEqual([GOLD, "gold", undefined]));
+  });
+
+  it("should keep what was typed in its text, which says the color it has then", async () => {
+    const project = toPrefabProject(BUTTON);
+    const [, summary] = await writeProject("p1", { ...project, editor: { ...project.editor, sheet: `// Mine\n${printSheet(BUTTON.document)}` } }, Date.now());
+
+    useProjectStore.getState().keep(summary!, null);
+    changePalette("shop", () => regild(RED));
+    await vi.waitFor(async () => expect(label(await kept())).toEqual([RED, "gold", undefined]));
+
+    const sheet = (await readProject("p1"))[1]?.project.editor.sheet;
+
+    expect(sheet).toMatch(/^\/\/ Mine\n/);
+    expect(sheet).toContain("color: #FF0000");
+    expect(sheet).not.toContain("#F2C14E");
+
+    // It is the text of the prefab as it is, of which nothing is to be said.
+    useSettingsStore.getState().togglePanel(EPanel.SHEET);
+    stops = [...stops, watchSheet()];
+    await switchProject("p1");
+
+    expect(useSheetStore.getState().said?.reading.source).toBe(sheet);
+    expect(useSheetStore.getState().note).toBeNull();
   });
 
   it("should take every change in its turn, though the next comes before the browser has kept the one before", async () => {

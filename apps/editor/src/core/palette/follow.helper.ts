@@ -11,6 +11,7 @@ import { usePaletteStore } from "../../state/palette.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
+import { ENGINE_PART } from "../consts/part.const.ts";
 import { carryGuides, getGuides } from "../guide/keep.helper.ts";
 import { toPrefab } from "../prefab/library.helper.ts";
 import { readPrefabs } from "../prefab/own.helper.ts";
@@ -265,6 +266,21 @@ function followInProject(id: string, changes: ReadonlyArray<IPaletteChange>, lab
 
 /**
  * @description
+ * Bring the text a prefab was kept with to its document. Whatever the user typed in it stays, such as a comment: a color of a palette changes often,
+ * and nobody sees that it was changed there.
+ *
+ * @param sheet - The text, or null where it has none
+ * @param document - The document
+ * @returns A promise that settles with the text, or with null for one that is printed as the prefab is opened, as where what writes it cannot be loaded
+ */
+async function bringSheet(sheet: TNullable<string>, document: IDocument): Promise<TNullable<string>> {
+  const [, engine] = sheet === null ? [null, null] : await ENGINE_PART.load();
+
+  return sheet === null || engine === null ? null : engine.bringText(sheet, document);
+}
+
+/**
+ * @description
  * Bring a prefab that nobody has open to what became of the palettes. One that another window has is for that window, and one that was opened here meanwhile
  * is a project like any other. It stays in the version it is in: its copies follow the palettes themselves.
  *
@@ -296,8 +312,7 @@ async function followInPrefab(id: string, changes: ReadonlyArray<IPaletteChange>
     const next = followPalettes(document, changes);
 
     if (next !== document) {
-      // The text it was written as is of the document before. It is written again from this one.
-      const project = { ...kept.project, document: next, editor: { ...editor, sheet: null } };
+      const project = { ...kept.project, document: next, editor: { ...editor, sheet: await bringSheet(editor.sheet ?? null, next) } };
       const [, summary] = await writeProject(id, project, Date.now(), kept.summary.updatedAt);
       const known = toPrefab(id, project);
 
