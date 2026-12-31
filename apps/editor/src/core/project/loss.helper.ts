@@ -23,7 +23,7 @@ import { keepTabs } from "../tabs/record.helper.ts";
 import { findAnyWork, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { joinNames } from "../utils/names.ts";
-import { listHeldElsewhere } from "../window/hold.helper.ts";
+import { listHeldElsewhere, releaseProject } from "../window/hold.helper.ts";
 import { inTurn, retryKeeping, settleKept } from "./autosave.helper.ts";
 import { announceUnkept } from "./failure.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
@@ -102,8 +102,8 @@ async function keepAgain(id: string, prefab: IKnownPrefab | undefined, begun: nu
  * Look whether the browser still has the projects it kept. A user can clear what a browser keeps while the editor is open,
  * which then would go on saying that everything is saved. What this window has is kept again: the projects it has read, which are open or whose tab was closed, the settings,
  * and the notices that were sent away. What is gone is said:
- * the other projects, the game's files, and what lies beside the projects. A single project that is missing was deleted
- * in another window, and is only taken out of the list.
+ * the other projects, the game's files, and what lies beside the projects. A single project that is missing and that this window has nothing of
+ * is only taken out of the list.
  * A project another window has is that window's to keep again, and is not told of here: neither one it edits,
  * nor one this window shows without editing it, which is looked for as this window goes on with it.
  * A browser clears what it keeps bit by bit. So what is missing after it closed the database was cleared, though there is something there again by then,
@@ -116,11 +116,10 @@ async function look(): Promise<void> {
   const { projects: before, forget } = useProjectStore.getState();
   const begun = closings;
   const isCleared = begun > settled;
-  const [, count] = before.length === 0 ? [null, null] : await countProjects();
+  const [, count] = before.length === 0 ? [null, 0] : await countProjects();
 
-  if (count === null || count >= before.length) {
-    settled = count === null ? settled : begun;
-
+  // How many there are after a clearing says nothing: other windows can have kept as many since.
+  if (count === null || (!isCleared && count >= before.length)) {
     return;
   }
 
@@ -136,7 +135,7 @@ async function look(): Promise<void> {
   const others = listed.filter(({ id }) => (findWork(id)?.project.away ?? null) !== null || elsewhere.has(id));
   const known = listed.filter(project => !others.includes(project));
   const gone = known.filter(project => !ids.has(project.id));
-  const own = gone.filter(project => findWork(project.id) !== null);
+  const own = gone.filter(project => findAnyWork(project.id) !== null);
 
   if (!isCleared && gone.length < known.length && own.length === 0) {
     gone.forEach(project => forget(project.id));
@@ -193,6 +192,7 @@ async function look(): Promise<void> {
   const { arrange, closed, shelve, tabs } = useTabsStore.getState();
   const isLost = (tab: Pick<ITab, "id" | "work">): boolean => tab.work === null && gone.some(project => project.id === tab.id) && findWork(tab.id) === null;
 
+  tabs.filter(isLost).forEach(({ id }) => releaseProject(id));
   arrange(tabs.filter(tab => !isLost(tab)));
   shelve(closed.filter(tab => !isLost(tab)));
   keepTabs();
