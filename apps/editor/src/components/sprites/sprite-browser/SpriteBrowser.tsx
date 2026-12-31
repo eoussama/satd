@@ -38,7 +38,8 @@ import SpriteGrid from "../sprite-grid/SpriteGrid.tsx";
  *   the name of a library finds all of its textures, and the name of a texture finds it in every library.
  *   Searching reads every library, one after another, and lists each that has a match as soon as it is known to.
  *   Enter picks the first texture that shows.
- * - It goes on with what was typed before it was loaded. Enter that came with it waits for all libraries to be read.
+ * - It goes on with what was typed before it was loaded. The arrow keys and Enter that came with it wait for all libraries to be read,
+ *   and so do those that are pressed while no texture was found yet.
  * - Beside the toolbox, in a window too low for the libraries and the textures under one another, it scrolls.
  * - A library that could not be read says why, in the words of the game package.
  * - A screen reader is told how many textures there are of the library that shows, or that none matches, once it is known.
@@ -82,28 +83,28 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
     }
   };
 
-  const forgetEnter = usePickerStart(inputRef, ahead, !searching, pickFirst);
+  const { hold, forget } = usePickerStart(inputRef, ahead?.keys, !searching);
 
   /**
    * @description
-   * Take what is typed. What Enter was pressed on before the libraries were read was something else.
+   * Take what is typed. What the keys that wait for the libraries were pressed for was something else.
    *
    * @param next - What the field holds
    */
   const search = (next: string): void => {
     setTyped(next);
-    forgetEnter();
+    forget();
   };
 
   /**
    * @description
    * Clear what was typed on Escape, and keep the key from closing the dialog the field is in. Pick what was found first on Enter,
-   * and go to the textures with the down arrow.
+   * and go to the textures with the down arrow, both once there is one.
    *
    * @param event - The key press
    */
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+    if (event.nativeEvent.isComposing || event.keyCode === 229 || hold(event, searching && sprites.length === 0)) {
       return;
     }
 

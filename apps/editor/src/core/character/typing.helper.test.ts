@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { watchTyping } from "./typing.helper.ts";
+import { typeKey, watchTyping } from "./typing.helper.ts";
 
 
 
@@ -299,6 +299,22 @@ describe("what is typed in a field", () => {
 
     Reflect.deleteProperty(document, "execCommand");
     vi.unstubAllGlobals();
+  });
+
+  it("should have a key of the editor's own typed as one of the keyboard is, and Backspace take out what is before the caret", () => {
+    const field = make("<input>", "a");
+    const run = vi.fn(() => true);
+
+    Object.assign(document, { execCommand: run });
+    typeKey(field, "b");
+    typeKey(field, "Backspace");
+    typeKey(field, "ArrowLeft");
+    typeKey(document.body, "b");
+    typeKey(null, "b");
+
+    expect(run.mock.calls).toEqual([["insertText", false, "b"], ["delete", false, ""]]);
+
+    Reflect.deleteProperty(document, "execCommand");
   });
 
   it("should end what was typed before what is pasted, for an undo to take back the paste alone", () => {

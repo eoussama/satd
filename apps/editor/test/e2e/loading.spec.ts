@@ -222,6 +222,23 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await expect.poll(async () => (await readTextDraws(page))[0]?.text).toBe("hud:radarRingPlane");
   });
 
+  test("have each key that came before a picker do what it would have done, those after the Enter that picks as well", async ({ page }) => {
+    const arrive = await holdFile(page, "SpriteShelves");
+    const picker = page.locator("[data-slot=tool-picker]");
+
+    await openEditor(page);
+    await page.keyboard.type("ssbeat:cross");
+
+    // The first picks it, and the second is for the canvas by then, where it puts it in the middle.
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(picker.getByRole("searchbox")).toHaveValue("beat:cross");
+    expect(await readTextDraws(page)).toEqual([]);
+    arrive();
+    await expect.poll(async () => (await readTextDraws(page)).map(({ text }) => text)).toEqual(["LD_BEAT:cross"]);
+    await expect(picker).toHaveCount(0);
+  });
+
   test("leave the keys to the canvas as soon as a picker closes, on a computer far too slow for it to be gone by then", async ({ page }) => {
     await openEditor(page);
     await page.waitForLoadState("networkidle");
