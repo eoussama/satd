@@ -13,7 +13,7 @@ import { showNewProject, startProject } from "../project/session.helper.ts";
 import { formatCount } from "../project/time.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createId } from "../utils/id.ts";
-import { toImportedColors } from "./palette.helper.ts";
+import { toImportedColors, withReadColors } from "./palette.helper.ts";
 
 
 
@@ -48,12 +48,12 @@ export function importTextDraws(reading: IReading, replaces: boolean): void {
   }
 
   const known = [...document.palettes, ...usePaletteStore.getState().palettes];
-  const { palettes, textdraws } = toImportedColors(useImportStore.getState().asPalette ? reading : { ...reading, colors: [] }, readFileName(), known);
+  const { links, palettes, textdraws } = toImportedColors(useImportStore.getState().asPalette ? reading : { ...reading, colors: [] }, readFileName(), known);
   const [next, ids] = insertTextDraws(replaces ? { ...document, textdraws: [], groups: [] } : document, textdraws, [], null, palettes);
 
   forgetTraces(ids);
   // It is remembered first: the project is looked at, to be kept, as soon as the document changes.
-  useExportStore.getState().remember(Object.fromEntries(reading.textdraws.map((found, index) => [ids[index] ?? "", found.read])));
+  useExportStore.getState().remember(Object.fromEntries(reading.textdraws.map((found, index) => [ids[index] ?? "", withReadColors(found.read, links)])));
 
   if (next.textdraws.length === ids.length) {
     useExportStore.getState().setPawn({ variables: EVariableShape.SCRIPT });

@@ -1,10 +1,11 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument } from "@satd/model";
+import type { IDocument, INamedColor } from "@satd/model";
 import type { IPawnArray, IPawnHome } from "@satd/pawn";
 
 import type { IExportSettings, IPawnSettings, IPictureSettings, IReadArgument, IReadTextDraw } from "../types/export.type.ts";
 
 import { isObject } from "@eoussama/core";
+import { readNamedColor } from "@satd/model";
 import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnArgument, EPawnProperty, EPawnTarget, ESetterPolicy, EVariableShape, MAX_FIXED_DECIMALS } from "@satd/pawn";
 
 import { DEFAULT_PAWN_SETTINGS, DEFAULT_PICTURE_SETTINGS, PICTURE_SCALE_MAX } from "../consts/export.const.ts";
@@ -188,6 +189,23 @@ function readHome(value: unknown): IPawnHome | undefined {
 
 /**
  * @description
+ * Read which colors of palettes imported code goes by, from a value that is not trusted
+ *
+ * @param value - The value to read
+ * @returns Each by the name the code has for it, or nothing if the value names none
+ */
+function readColors(value: unknown): Readonly<Record<string, INamedColor>> | undefined {
+  const colors = Object.entries(isObject(value) ? value : {}).flatMap(([name, given]) => {
+    const color = readNamedColor(given);
+
+    return color === undefined ? [] : [[name, color] as const];
+  });
+
+  return colors.length === 0 ? undefined : Object.fromEntries(colors);
+}
+
+/**
+ * @description
  * Read what is remembered of the code a TextDraw was imported from, from a value that is not trusted
  *
  * @param value - The value to read
@@ -203,11 +221,13 @@ function readReadTextDraw(value: unknown): IReadTextDraw {
     return read === null ? [] : [[argument, read] as const];
   });
   const home = readHome(given.home);
+  const colors = readColors(given.colors);
 
   return {
     setters: [...new Set(setters)].flatMap(setter => Object.values(EPawnProperty).filter(property => property === setter)),
     arguments: Object.fromEntries(kept),
     ...home === undefined ? {} : { home },
+    ...colors === undefined ? {} : { colors },
   };
 }
 
