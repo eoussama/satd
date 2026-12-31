@@ -23,6 +23,7 @@ import { GAME_VIEW_PART } from "../consts/part.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { getGuides } from "../guide/keep.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
+import { isDrawTool } from "../tool/kind.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
 import { getViewMode } from "../view/mode.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
@@ -166,6 +167,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
    * @returns The frame the canvases should show now
    */
   const read = (): IFrame => {
+    const { drag, tool } = useToolStore.getState();
     const { camera, screen, options, webgl, background } = useViewStore.getState();
     const { history, hidden, locked, selectedGroups, selection } = useDocumentStore.getState();
     const { game: known, revision } = useGameStore.getState();
@@ -184,7 +186,8 @@ export function createRenderer(container: HTMLElement): IRenderer {
       hovered: useHoverStore.getState().id,
       hoveredGroup: useHoverStore.getState().group,
       locked,
-      drag: useToolStore.getState().drag,
+      hasHandles: tool === null || isDrawTool(tool),
+      drag,
       camera,
       screen,
       options,

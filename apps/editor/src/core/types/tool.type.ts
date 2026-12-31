@@ -29,7 +29,7 @@ export interface IMarquee {
 
   /**
    * @description
-   * The ids of the TextDraws that are selected once the drag ends as it is now
+   * The ids of the TextDraws that are selected once the drag ends as it is now, which are those that were where it selects nothing
    */
   readonly ids: ReadonlyArray<string>;
 

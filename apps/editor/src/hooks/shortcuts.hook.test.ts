@@ -4,12 +4,16 @@ import { afterEach, describe, expect, it } from "vitest";
 import { addNewTextDraw } from "../core/commands/create.helper.ts";
 import { EAway } from "../core/enums/away.enum.ts";
 import { ECommand } from "../core/enums/command.enum.ts";
+import { EStageTool } from "../core/enums/stage-tool.enum.ts";
 import { ETextDrawKind } from "../core/enums/textdraw-kind.enum.ts";
+import { zoomAt } from "../core/tool/zoom-drag.helper.ts";
 import { useDialogStore } from "../state/dialog.state.ts";
 import { useDocumentStore } from "../state/document.state.ts";
 import { useProjectStore } from "../state/project.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 import { useTabsStore } from "../state/tabs.state.ts";
+import { useToolStore } from "../state/tool.state.ts";
+import { useViewStore } from "../state/view.state.ts";
 import { useShortcuts } from "./shortcuts.hook.ts";
 
 
@@ -89,6 +93,61 @@ describe("useShortcuts", () => {
 
     expect(heard).toEqual([true, false]);
     expect(count()).toBe(1);
+  });
+
+  describe("with the shortcut held of a tool that draws nothing", () => {
+    const press = (name: string): boolean => fireEvent.keyDown(document.body, { key: name, code: `Key${name.toUpperCase()}` });
+    const letGo = (name: string): boolean => fireEvent.keyUp(document.body, { key: name, code: `Key${name.toUpperCase()}` });
+    const read = (): unknown => [useToolStore.getState().tool, useViewStore.getState().hand];
+
+    it("should bring back what there was before once the tool was used, and leave it taken up after a tap", () => {
+      renderHook(() => useShortcuts());
+      press("z");
+      letGo("z");
+      expect(read()).toEqual([EStageTool.ZOOM, false]);
+
+      press("b");
+      press("z");
+      zoomAt({ x: 10, y: 10 }, false);
+      letGo("b");
+      expect(read()).toEqual([EStageTool.ZOOM, false]);
+
+      letGo("z");
+      expect(read()).toEqual([ETextDrawKind.BOX, false]);
+
+      press("h");
+      press("z");
+      expect(read()).toEqual([EStageTool.ZOOM, false]);
+
+      zoomAt({ x: 10, y: 10 }, true);
+      letGo("z");
+      expect(read()).toEqual([null, true]);
+    });
+
+    it("should go by the shortcut the user gave it, and leave a tool alone that was taken up meanwhile", () => {
+      renderHook(() => useShortcuts());
+      useSettingsStore.getState().setShortcuts({ [ECommand.ZOOM_TOOL]: [{ mod: false, alt: false, shift: false, key: "q" }] });
+      press("q");
+      zoomAt({ x: 10, y: 10 }, false);
+      letGo("q");
+      expect(read()).toEqual([null, false]);
+
+      press("q");
+      zoomAt({ x: 10, y: 10 }, false);
+      press("t");
+      letGo("q");
+      expect(read()).toEqual([ETextDrawKind.TEXT, false]);
+    });
+
+    it("should stay taken up once the window lost the keyboard, which does not tell of the release", () => {
+      renderHook(() => useShortcuts());
+      press("z");
+      fireEvent.blur(window);
+      zoomAt({ x: 10, y: 10 }, false);
+      letGo("z");
+
+      expect(read()).toEqual([EStageTool.ZOOM, false]);
+    });
   });
 
   it("should run no command while the editor asks a question", () => {

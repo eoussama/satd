@@ -516,6 +516,24 @@ describe("the view store", () => {
       expect(screenToWorld(useViewStore.getState().camera, middle).x).toBeCloseTo(under.x, 6);
       expect(screenToWorld(useViewStore.getState().camera, middle).y).toBeCloseTo(under.y, 6);
     });
+
+    it("should step around a place of the stage where one is given, and keep what is under it there", () => {
+      useViewStore.getState().resizeStage(STAGE);
+      useViewStore.getState().zoomTo(1);
+
+      const place = { x: 100, y: 600 };
+      const under = screenToWorld(useViewStore.getState().camera, place);
+
+      for (const [step, zoom] of [["zoomIn", 1.5], ["zoomIn", 2], ["zoomOut", 1.5]] as const) {
+        useViewStore.getState()[step](place);
+
+        const { camera } = useViewStore.getState();
+
+        expect(camera.zoom).toBe(zoom);
+        expect(screenToWorld(camera, place).x).toBeCloseTo(under.x, 6);
+        expect(screenToWorld(camera, place).y).toBeCloseTo(under.y, 6);
+      }
+    });
   });
 
   describe("fitting", () => {
@@ -528,6 +546,16 @@ describe("the view store", () => {
       expect(shown.y).toBeCloseTo(RULER_SIZE + FIT_PADDING, 6);
       expect(shown.height).toBeCloseTo(STAGE.height - RULER_SIZE - FIT_PADDING * 2, 6);
       expect(shown.x + shown.width / 2).toBeCloseTo((STAGE.width + RULER_SIZE) / 2, 6);
+    });
+
+    it("should fill what the rulers leave with a rectangle where it is told to leave no room around it", () => {
+      useViewStore.getState().resizeStage(STAGE);
+      useViewStore.getState().fit({ x: 100, y: 100, width: 50, height: 400 }, 0);
+
+      const shown = worldToScreenRect(useViewStore.getState().camera, { x: 100, y: 100, width: 50, height: 400 });
+
+      expect(shown.y).toBeCloseTo(RULER_SIZE, 6);
+      expect(shown.height).toBeCloseTo(STAGE.height - RULER_SIZE, 6);
     });
 
     it("should fit the camera to the game's screen again after it was moved", () => {

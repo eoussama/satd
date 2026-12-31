@@ -1,13 +1,14 @@
 import type { JSX, KeyboardEvent } from "react";
 
 import { Hand, MousePointer2 } from "lucide-react";
-import { DRAW_TOOLS } from "../../../core/consts/tool.const.ts";
+import { DRAW_TOOLS, STAGE_TOOLS } from "../../../core/consts/tool.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
 import { revealFocused } from "../../../core/utils/keyboard.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
+import StageToolIcon from "../../generic/stage-tool-icon/StageToolIcon.tsx";
 import { Separator } from "../../ui/separator.tsx";
 import ToolButton from "../tool-button/ToolButton.tsx";
 import ToolPicker from "../tool-picker/ToolPicker.tsx";
@@ -16,7 +17,8 @@ import ToolPicker from "../tool-picker/ToolPicker.tsx";
 
 /**
  * @description
- * The toolbox, standing at the left edge of the canvas: what selects, the hand, a tool for each kind of TextDraw and one for prefabs, each with the color of its kind.
+ * The toolbox, standing at the left edge of the canvas: what selects, the hand, the tools that draw nothing either, and under a line
+ * a tool for each kind of TextDraw and one for prefabs, each with the color of its kind.
  * The one that is taken up is filled: one always is, and what selects is while no other is.
  * To the keyboard it is one stop, at the tool that is taken up, and the arrow keys, Home and End go from tool to tool.
  * In a window too low for all of them it scrolls. What a sprite and a model show, and which prefab is put on the canvas, is picked right beside it.
@@ -63,6 +65,12 @@ function ToolBox(): JSX.Element {
       <ToolButton command={ECommand.HAND_TOOL} title="Hand" kind={null} on={hand}>
         <Hand className="size-4.5" />
       </ToolButton>
+
+      {STAGE_TOOLS.map(({ tool: stageTool, command, title }) => (
+        <ToolButton key={stageTool} command={command} title={title} kind={null} on={tool === stageTool}>
+          <StageToolIcon tool={stageTool} className="size-4.5" />
+        </ToolButton>
+      ))}
 
       <Separator className="my-1 data-[orientation=horizontal]:w-5" />
 

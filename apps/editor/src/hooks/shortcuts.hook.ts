@@ -2,7 +2,9 @@ import { useLayoutEffect } from "react";
 
 import { announceCommand } from "../core/announce/command.helper.ts";
 import { runKeyPress, undoesElsewhere } from "../core/commands/shortcut.helper.ts";
+import { STAGE_TOOLS } from "../core/consts/tool.const.ts";
 import { getKeymap } from "../core/shortcuts/keymap.helper.ts";
+import { forgetHeldTool, holdTool, letGoOfTool, readTaken } from "../core/tool/stage-tool.helper.ts";
 import { watchAltKey } from "../core/utils/alt-key.ts";
 import { pressesItself } from "../core/utils/keyboard.ts";
 import { getPlatform } from "../core/utils/platform.ts";
@@ -22,6 +24,7 @@ import { useSettingsStore } from "../state/settings.state.ts";
  * Nothing runs while the editor asks something, and while another window has the project that is on only what goes to another one does.
  * It listens from before the editor is first painted, so there is no moment when the editor shows and its shortcuts do nothing.
  * What a shortcut does to the view is told to a screen reader, since the control that shows it does not have the focus.
+ * A tool that draws nothing is there for as long as its shortcut is held, once something was done with it, and what there was before it comes back then.
  * It also keeps the browser's own undo in the field that has the focus, which a browser otherwise takes on to another field,
  * and the menus of the browser shut when Alt was held for a drag.
  */
@@ -35,11 +38,16 @@ export function useShortcuts(): void {
      */
     const run = (event: KeyboardEvent): void => {
       const keymap = getKeymap(useSettingsStore.getState().settings.shortcuts);
-
+      const taken = readTaken();
       const command = runKeyPress(event, keymap, getPlatform(), useDialogStore.getState().question !== null, useProjectStore.getState().away !== null);
+      const held = STAGE_TOOLS.find(tool => tool.command === command?.id);
 
       if (command !== null) {
         announceCommand(command);
+      }
+
+      if (held !== undefined) {
+        holdTool(held.tool, event.code, taken);
       }
     };
 
@@ -81,6 +89,8 @@ export function useShortcuts(): void {
 
     window.addEventListener("keydown", onKeyDownFirst, true);
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", letGoOfTool, true);
+    window.addEventListener("blur", forgetHeldTool);
     window.addEventListener("beforeinput", onBeforeInput, true);
 
     const unwatch = watchAltKey();
@@ -89,6 +99,8 @@ export function useShortcuts(): void {
       unwatch();
       window.removeEventListener("keydown", onKeyDownFirst, true);
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", letGoOfTool, true);
+      window.removeEventListener("blur", forgetHeldTool);
       window.removeEventListener("beforeinput", onBeforeInput, true);
     };
   }, []);
