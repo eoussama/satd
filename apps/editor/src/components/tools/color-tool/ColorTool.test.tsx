@@ -118,6 +118,10 @@ describe("the magnifier of the color picker", () => {
     expect(press("ArrowDown", { shiftKey: true })).toEqual({ x: 191.5, y: 160.5 });
     expect(useDocumentStore.getState().history).toBe(history);
 
+    // One that is held since the command menu was left with it is not pressed for the tool.
+    press("Enter", { repeat: true });
+    expect(useDocumentStore.getState().history).toBe(history);
+
     press("Enter");
     expect(readTint()).toBe(0xF2C14E80);
     // No pointer is where the keys went.
