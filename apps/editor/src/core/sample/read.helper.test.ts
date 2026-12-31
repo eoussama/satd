@@ -9,6 +9,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useHudStore } from "../../state/hud.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { follow, openPainted } from "../../test/palettes.ts";
 import { TEST_REPORT } from "../../test/report.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { ESampleKind } from "../enums/sample-kind.enum.ts";
@@ -99,6 +100,26 @@ describe("what the color picker points at", () => {
       expect(readAt(Math.floor(right) + 2, Math.floor(bottom) - 20)).toMatchObject({ kind, name: "title", taken: { color: 0x20406080, isGiven: true } });
       expect(readAt(Math.floor(right) - 10, Math.floor(bottom) - 20).kind).toBe(ESampleKind.TEXT);
     }
+  });
+
+  it("should say which color of a palette it follows, by the very one it was painted with, and nothing of one that only is the same", () => {
+    const [gold, ink, faint] = [follow("gold"), follow("ink"), follow("ink", 0x80)];
+
+    openPainted([]);
+    fill(
+      { name: "back", text: "_", useBox: true, boxColor: 0x10141F80, color: 0xF2C14EFF, named: { boxColor: faint, color: gold }, position: { x: 100, y: 100 }, letterSize: { x: 0, y: 20 }, textSize: { x: 500, y: 0 } },
+      { name: "title", text: "M", font: EFont.PRICEDOWN, color: 0xF2C14EFF, backgroundColor: 0x10141FFF, named: { color: gold, backgroundColor: ink }, outline: 4, position: { x: 200, y: 150 }, letterSize: { x: 2, y: 8 } },
+      { name: "free", font: EFont.SPRITE, text: "LD_CARD:cd1c", color: 0xF2C14EFF, position: { x: 400, y: 150 }, textSize: { x: 40, y: 40 } },
+      { name: "car", font: EFont.PREVIEW, color: 0xF2C14EFF, named: { color: gold }, position: { x: 450, y: 150 }, textSize: { x: 40, y: 40 } },
+    );
+
+    const { bottom, right } = readScreenLayout().list.commands.findLast(({ textdrawId }) => textdrawId === "title")!.rectangle;
+
+    expect(readAt(120, 120).taken).toEqual({ color: 0x10141F80, isGiven: true, named: faint });
+    expect(readAt(Math.floor(right) - 10, Math.floor(bottom) - 20)).toMatchObject({ kind: ESampleKind.TEXT, taken: { named: gold } });
+    expect(readAt(Math.floor(right) + 2, Math.floor(bottom) - 20)).toMatchObject({ kind: ESampleKind.OUTLINE, taken: { named: ink } });
+    expect(readAt(420, 170).taken).toEqual({ color: 0xF2C14EFF, isGiven: true });
+    expect(readAt(470, 170)).toMatchObject({ kind: ESampleKind.MODEL, taken: { named: gold } });
   });
 
   it("should look through what is hidden, and find what is locked", () => {

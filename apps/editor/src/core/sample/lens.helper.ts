@@ -4,7 +4,7 @@ import type { IPoint } from "@satd/viewport";
 import type { ISample } from "../types/sample.type.ts";
 import type { ISampler } from "./read.helper.ts";
 
-import { formatHexColor } from "@satd/model";
+import { findPaletteColor, formatHexColor } from "@satd/model";
 import { screenToWorld, worldToScreen } from "@satd/viewport";
 import { useAnnounceStore } from "../../state/announce.state.ts";
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -50,6 +50,12 @@ export interface ILensParts {
    * The color, as a patch of it
    */
   readonly swatch: HTMLElement;
+
+  /**
+   * @description
+   * What the color of a palette is called that it follows, before the color itself
+   */
+  readonly name: HTMLElement;
 
   /**
    * @description
@@ -104,6 +110,19 @@ function writeColor(sample: ISample): string {
   const text = sample.taken === null ? "" : formatHexColor(sample.taken.color);
 
   return sample.taken?.isGiven === false ? `#${text.slice(2, 8)}` : text;
+}
+
+/**
+ * @description
+ * Tell what the color of a palette is called that what is pointed at follows
+ *
+ * @param sample - What is pointed at
+ * @returns The name, or an empty text for a color that is free
+ */
+function nameColor(sample: ISample): string {
+  const named = sample.taken?.named;
+
+  return named === undefined ? "" : findPaletteColor(useDocumentStore.getState().history.present.state.palettes, named)?.name ?? "";
 }
 
 /**
@@ -179,7 +198,7 @@ export function pressSampleKey(event: KeyboardEvent): void {
  * @returns Ends it
  */
 export function followSample(parts: ILensParts): () => void {
-  const { canvas, lens, mark, swatch, title, value } = parts;
+  const { canvas, lens, mark, name, swatch, title, value } = parts;
   const context = canvas.getContext("2d", { willReadFrequently: true });
   let request: TNullable<number> = null;
   let rest: TNullable<ReturnType<typeof setTimeout>> = null;
@@ -202,9 +221,7 @@ export function followSample(parts: ILensParts): () => void {
     }
 
     rest = setTimeout(() => {
-      const words = SAMPLE_WORDS[sample.kind].said(sample.name);
-
-      useAnnounceStore.getState().say(sample.taken === null ? words : `${writeColor(sample)}, ${words}`);
+      useAnnounceStore.getState().say([nameColor(sample), writeColor(sample), SAMPLE_WORDS[sample.kind].said(sample.name)].filter(part => part !== "").join(", "));
     }, ANNOUNCE_REST);
   };
 
@@ -254,6 +271,8 @@ export function followSample(parts: ILensParts): () => void {
       const sample = sampler.read(pixel);
 
       swatch.style.backgroundColor = sample.taken === null ? "transparent" : `#${formatHexColor(sample.taken.color).slice(2)}`;
+      name.textContent = nameColor(sample);
+      swatch.parentElement?.classList.toggle("rounded-full", name.textContent !== "");
       value.textContent = sample.taken === null ? sample.isKept ? "Not readable" : "No color" : writeColor(sample);
       title.textContent = SAMPLE_WORDS[sample.kind].title(sample.name);
       say(sample);
