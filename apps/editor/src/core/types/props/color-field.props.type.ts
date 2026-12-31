@@ -45,6 +45,12 @@ export interface IColorFieldProps {
 
   /**
    * @description
+   * Whether each color that is set is a step of the document, which undo and redo then go through from the picker as well. It is none unless given.
+   */
+  isStep?: boolean | undefined;
+
+  /**
+   * @description
    * Tells what a color is for that is taken from the canvas, which the picker offers with a pipette then. It does not where there is no canvas.
    */
   toGoal?: TGoalMaker | undefined;
