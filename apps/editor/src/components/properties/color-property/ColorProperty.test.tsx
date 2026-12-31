@@ -9,6 +9,7 @@ import { COLOR_FIELDS } from "../../../core/consts/fields.const.ts";
 import { COLORS_PART } from "../../../core/consts/part.const.ts";
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
+import { follow, keepPalettes, SHOP } from "../../../test/palettes.ts";
 import ColorProperty from "./ColorProperty.tsx";
 
 
@@ -120,6 +121,32 @@ describe("the color property", () => {
     act(() => useDocumentStore.getState().undo());
 
     expect(colors()[0]).toBe(0xE1E1E1FF);
+  });
+
+  it("should have what is selected follow the color of a palette that is typed by its name, say so, and be free again with a color of its own", () => {
+    keepPalettes(SHOP);
+
+    const input = field(["a", "c"]);
+    const type = (text: string): void => {
+      act(() => input.focus());
+      fireEvent.change(input, { target: { value: text } });
+      fireEvent.keyDown(input, { key: "Enter" });
+    };
+    const read = (): ReadonlyArray<unknown> => useDocumentStore.getState().history.present.state.textdraws.map(({ named }) => named?.color ?? null);
+
+    type("ink 50%");
+    expect(input.value).toBe("ink 50%");
+    expect(colors()).toEqual([0x10141F80, 0xE1E1E1FF, 0x10141F80]);
+    expect(read()).toEqual([follow("ink", 128), null, follow("ink", 128)]);
+    expect(undoLabel(useDocumentStore.getState().history)).toBe("Change color");
+
+    // The same red, green and blue are the same color, with an alpha of its own.
+    type("0x10141FFF");
+    expect(input.value).toBe("ink");
+
+    type("0x10141EFF");
+    expect(input.value).toBe("0x10141EFF");
+    expect(read()).toEqual([null, null, null]);
   });
 
   it("should take back a drag the pointer is taken away from, and add no step", () => {
