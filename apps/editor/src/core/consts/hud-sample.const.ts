@@ -22,11 +22,11 @@ export const HUD_FIST: IHudWeapon = { icon: FIST_ICON, ammunition: null };
 
 /**
  * @description
- * What the player has whose HUD is shown, but for the weapon: full health, some armour, a round sum, and two stars of six
+ * What the player has whose HUD is shown, but for the weapon: full health, some armor, a round sum, and two stars of six
  */
 export const HUD_PLAYER: Omit<IHudPlayer, "weapon"> = {
   health: 100,
-  armour: 60,
+  armor: 60,
   money: 25000,
   clock: { hours: 12, minutes: 0 },
   stars: 2,

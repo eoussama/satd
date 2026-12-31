@@ -36,9 +36,9 @@ export interface IHudPlayer {
 
   /**
    * @description
-   * The armour, of 100
+   * The armor, of 100
    */
-  readonly armour: number;
+  readonly armor: number;
 
   /**
    * @description
