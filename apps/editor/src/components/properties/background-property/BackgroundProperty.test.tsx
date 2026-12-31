@@ -88,6 +88,15 @@ describe("the background of the project in the properties", () => {
     expect(useViewStore.getState().background).toEqual({ kind: EBackground.COLOR, color: 0x736FEEFF });
   });
 
+  it("should not ask in the picker of the color how opaque it is", async () => {
+    useViewStore.getState().setBackground({ kind: EBackground.COLOR, color: 0x112233FF });
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Pick the background color" }));
+
+    expect(await screen.findByRole("slider", { name: "Hue" })).toBeDefined();
+    expect(screen.queryByRole("slider", { name: "Alpha" })).toBeNull();
+  });
+
   it("should say that the project has no picture yet, and offer to choose one", () => {
     useViewStore.getState().setBackground({ kind: EBackground.PICTURE, color: 0x112233FF });
     mount();

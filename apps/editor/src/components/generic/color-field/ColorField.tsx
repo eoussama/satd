@@ -39,7 +39,7 @@ import LoadedPart from "../loaded-part/LoadedPart.tsx";
  * @returns The rendered field
  */
 function ColorField(props: IColorFieldProps): JSX.Element {
-  const { title, value, following, asks = null, side = "left", isStep = false, toGoal, onSet, onDragStart, onDrag, onDragEnd } = props;
+  const { title, value, following, isSolid, asks = null, side = "left", isStep = false, toGoal, onSet, onDragStart, onDrag, onDragEnd } = props;
   const { open, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
   const isTakingRef = useRef(false);
   const listed = useListedPalettes();
@@ -112,6 +112,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
               color: mixed ? PICKER_START : value,
               isMixed: mixed,
               following,
+              isSolid,
               onStart: onDragStart,
               onChange: onDrag,
               onEnd: onDragEnd,

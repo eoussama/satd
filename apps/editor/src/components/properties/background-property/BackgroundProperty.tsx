@@ -62,6 +62,7 @@ function BackgroundProperty(): JSX.Element {
           <ColorField
             title="Background color"
             value={background.color}
+            isSolid
             toGoal={back => ({ hint: SCREEN_HINT, give: taken => fill(taken.color), back })}
             onSet={fill}
             onDragStart={() => {
