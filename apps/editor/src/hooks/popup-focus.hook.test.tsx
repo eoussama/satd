@@ -146,6 +146,22 @@ describe("the focus of what opens over the editor", () => {
     expect(focused()).toBe("Layers");
   });
 
+  it("should not be taken from what was opened while it faded, though it is told what gives it back", async () => {
+    vi.unstubAllGlobals();
+
+    const last = vi.fn(() => screen.getByRole("application"));
+    const { rerender } = render(<Page open={false} />);
+
+    rerender(<Page open last={last} />);
+    await act(async () => {});
+    // What closes it takes the focus elsewhere by itself.
+    rerender(<Page open={false} last={last} />);
+    screen.getByRole("listbox").focus();
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(focused()).toBe("Layers");
+    expect(last).toHaveBeenCalledOnce();
+  });
+
   it("should be on nothing once it closes where nothing had it before, so that no key goes into what is closed", async () => {
     const { rerender } = render(<Page open={false} />);
 

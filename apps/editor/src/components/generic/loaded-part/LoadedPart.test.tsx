@@ -85,6 +85,8 @@ describe("a part of the editor in its place", () => {
   });
 
   describe("in a dialog that opened without it", () => {
+    const onHeard = vi.fn<(key: string) => void>();
+
     let arrive: (part: { default: typeof Part }) => void;
     let give: (error: Error) => void;
 
@@ -97,23 +99,28 @@ describe("a part of the editor in its place", () => {
      * @description
      * Open a dialog that holds the part, which is on its way
      *
+     * @param standIn - What stands in its place
      * @returns A promise that settles once the dialog is open
      */
-    async function open(): Promise<void> {
+    async function open(standIn?: JSX.Element): Promise<void> {
       const part = createPart(load);
+
+      onHeard.mockClear();
 
       render(
         <TooltipProvider>
           <Dialog defaultOpen>
             <DialogContent initialFocus={findFirstFocus}>
               <DialogTitle>Export</DialogTitle>
-              <LoadedPart part={part} what="The part" props={{ name: "Copy" }} />
+              <div onKeyDown={({ key }) => onHeard(key)}>
+                <LoadedPart part={part} what="The part" props={{ name: "Copy" }} standIn={standIn} />
+              </div>
             </DialogContent>
           </Dialog>
         </TooltipProvider>,
       );
 
-      await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByText("Loading")));
+      await vi.waitFor(() => expect(document.activeElement).toBe(standIn === undefined ? screen.getByText("Loading") : screen.getByRole("textbox")));
     }
 
     it("should have one press of Escape close the dialog, and nothing in it take that press", async () => {
@@ -155,6 +162,46 @@ describe("a part of the editor in its place", () => {
       await act(async () => arrive({ default: Part }));
 
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Copy" }));
+    });
+
+    it("should have the keys that came before it pressed on what is first in it, and none that gave up on it", async () => {
+      const onClick = vi.fn();
+
+      await open();
+      fireEvent.keyDown(document.activeElement!, { key: "x" });
+      fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+      expect(onHeard).not.toHaveBeenCalled();
+      document.addEventListener("click", onClick, { once: true });
+      await act(async () => arrive({ default: Part }));
+
+      expect(onHeard.mock.calls).toEqual([["x"], ["Enter"]]);
+      expect(onClick.mock.lastCall?.[0].target).toBe(screen.getByRole("button", { name: "Copy" }));
+    });
+
+    it("should have them from the Tab key on where a field takes what is typed", async () => {
+      await open(<input data-first-focus aria-label="Draft" />);
+      fireEvent.keyDown(document.activeElement!, { key: "x" });
+      expect(onHeard.mock.calls).toEqual([["x"]]);
+      expect(fireEvent.keyDown(document.activeElement!, { key: "Tab" })).toBe(false);
+      expect(fireEvent.keyDown(document.activeElement!, { key: "y" })).toBe(false);
+      expect(onHeard).toHaveBeenCalledOnce();
+      await act(async () => arrive({ default: Part }));
+
+      // It goes on from what is first in the part, and the next one is for what it comes to.
+      expect(onHeard.mock.calls).toEqual([["x"], ["Tab"]]);
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+    });
+
+    it("should leave them to the browser once it cannot be loaded, for the way to try again", async () => {
+      vi.spyOn(window, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+      await open();
+      fireEvent.keyDown(document.activeElement!, { key: "x" });
+      await act(async () => give(new Error("Offline")));
+      expect(fireEvent.keyDown(document.activeElement!, { key: "Tab" })).toBe(true);
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
+      await act(async () => arrive({ default: Part }));
+
+      expect(onHeard.mock.calls).toEqual([["Tab"]]);
     });
 
     it("should leave the focus where the user took it meanwhile", async () => {

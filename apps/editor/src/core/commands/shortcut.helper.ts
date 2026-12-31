@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IShortcut, TKeymap, TPlatform } from "@satd/keymap";
 
 import type { TCommand } from "../enums/command.enum.ts";
+import type { IToldPress } from "../shortcuts/press.helper.ts";
 import type { ICommand } from "../types/command.type.ts";
 
 import { ENamedKey, readShortcut, resolveCommand, serializeShortcut } from "@satd/keymap";
@@ -241,6 +242,23 @@ export function findPressed(event: KeyboardEvent, keymap: TKeymap, platform: TPl
  */
 export function isPressOf(event: KeyboardEvent, command: TCommand, keymap: TKeymap, platform: TPlatform): boolean {
   return findPressed(event, keymap, platform)?.id === command;
+}
+
+/**
+ * @description
+ * Check if a key press is the shortcut of a command the editor runs by itself, whatever it is pressed on.
+ * One the browser does the work of, as pasting, is none: only a press of the user's own has it do that.
+ *
+ * @param press - The key press
+ * @param keymap - The keymap in force
+ * @param platform - The kind of platform the key is pressed on
+ * @returns True if it is, false otherwise
+ */
+export function isOwnShortcut(press: IToldPress, keymap: TKeymap, platform: TPlatform): boolean {
+  const shortcut = readShortcut(toKeyPress(press, platform), platform);
+  const command = shortcut === null ? null : findBound(keymap, shortcut);
+
+  return shortcut !== null && command !== null && command.native !== serializeShortcut(shortcut);
 }
 
 /**
