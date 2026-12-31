@@ -113,7 +113,7 @@ describe("everything the editor does and sets, in the command menu", () => {
 
   it("should have every setting that is kept", () => {
     // The shortcuts are the user's own, and have rows of their own. A panel is opened and closed by its command, and so is a half of the side panel.
-    const { version: _version, shortcuts: _shortcuts, panels, halves: _halves, ...rest } = DEFAULT_SETTINGS;
+    const { version: _version, shortcuts: _shortcuts, panels, displaced: _displaced, halves: _halves, ...rest } = DEFAULT_SETTINGS;
     const widths = Object.keys(panels).map(panel => `setting:panels.${panel}.width`);
 
     expect(findMissing([...listPaths(rest).map(path => `setting:${path}`), ...widths, "setting:halves.share"]), "add these to core/command-menu/setting.helper.ts").toEqual([]);

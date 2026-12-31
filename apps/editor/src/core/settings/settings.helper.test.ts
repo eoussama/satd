@@ -26,6 +26,7 @@ import {
   clampShare,
   clampSnapThreshold,
   clampStep,
+  displaceSide,
   keepViewOptions,
   parseSettings,
   readSettings,
@@ -47,6 +48,7 @@ const KEPT = {
     sheet: { width: 700, collapsed: false },
     side: { width: 320, collapsed: true },
   },
+  displaced: true,
   halves: { share: 0.3, collapsed: "layers" },
   view: { grid: true, rulers: false, guides: true, snapping: false, outline: false, gridSize: 16 },
   canvas: {
@@ -226,6 +228,7 @@ describe("the settings", () => {
           ...DEFAULT_SETTINGS.panels,
           side: { width: 300, collapsed: false },
         },
+        displaced: false,
         halves: { share: 0.4, collapsed: null },
       });
     });
@@ -426,6 +429,16 @@ describe("the settings", () => {
       const settings = togglePanel(resizePanel(DEFAULT_SETTINGS, EPanel.SIDE, 300), EPanel.SIDE);
 
       expect(settings.panels.side).toEqual({ width: 300, collapsed: true });
+    });
+
+    it("should take a side panel that had given way to the text as the user wants it from then on, and leave it so as the text is toggled", () => {
+      const settings = displaceSide(DEFAULT_SETTINGS, true);
+
+      expect(settings).toMatchObject({ displaced: true, panels: { side: { collapsed: true } } });
+      expect(togglePanel(settings, EPanel.SHEET).displaced).toBe(true);
+      expect(togglePanel(settings, EPanel.SIDE)).toEqual(DEFAULT_SETTINGS);
+      expect(displaceSide(settings, false)).toEqual(DEFAULT_SETTINGS);
+      expect(readSettings({ ...DEFAULT_SETTINGS, displaced: true })).toEqual(DEFAULT_SETTINGS);
     });
 
     it("should open a panel that is closed", () => {
