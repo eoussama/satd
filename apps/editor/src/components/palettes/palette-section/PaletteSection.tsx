@@ -37,6 +37,7 @@ function PaletteSection(): JSX.Element {
   const headingId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const isTakingRef = useRef(false);
+  const isThereRef = useRef(false);
   const nextRef = useRef<TNullable<string>>(null);
   // The row the page was opened from, or what is in the place of a color that was taken out there.
   const rowRef = useRef<TNullable<string>>(null);
@@ -115,6 +116,23 @@ function PaletteSection(): JSX.Element {
       rename(null);
     }
   }, [isNameGone, isPageGone, rename, show]);
+
+  // Nor is what goes away with the section, as when something is selected: nothing is to open by itself once it shows again.
+  // An effect that is only run again is there at once, and the section is not gone then.
+  useEffect(() => {
+    isThereRef.current = true;
+
+    return () => {
+      isThereRef.current = false;
+
+      queueMicrotask(() => {
+        if (!isThereRef.current) {
+          show(null);
+          rename(null);
+        }
+      });
+    };
+  }, [rename, show]);
 
   useLayoutEffect(() => {
     if (nextRef.current !== null) {
