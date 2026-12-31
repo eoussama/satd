@@ -1159,6 +1159,13 @@ describe("the pointer on the canvas", () => {
       key("keyup", "Alt", { altKey: true });
       expect(measured()).toBeNull();
       expect(stage.container.style.cursor).toBe("move");
+
+      // Alt that goes down after Shift is called Meta there.
+      key("keydown", "Meta", { code: "AltLeft", altKey: true, metaKey: false, shiftKey: true });
+      expect(measured()).toEqual(b);
+      expect(useToolStore.getState().isDeep).toBe(false);
+      key("keyup", "Meta", { code: "AltLeft", shiftKey: true });
+      expect(measured()).toBeNull();
     });
 
     it("should measure nothing from the press on, have a drag make its copy, and measure again once it is let go of", () => {
