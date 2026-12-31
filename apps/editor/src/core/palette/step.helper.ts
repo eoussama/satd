@@ -36,23 +36,33 @@ export function readPaletteStep(document: IDocument): ReadonlyArray<IPaletteChan
 
 /**
  * @description
- * Note what the step that made a document did to the palettes of the browser. What it did to one before, as a step does that goes on, is one with that:
- * it began at what that began at, and is nothing once it is back there.
+ * Make one of what became of palettes and what became of them after that: each began at what it began at first, and is nothing once it is back there
+ *
+ * @param changes - What became of each palette
+ * @param later - What became of each after that
+ * @returns What became of each in all
+ */
+export function joinChanges(changes: ReadonlyArray<IPaletteChange>, later: ReadonlyArray<IPaletteChange>): ReadonlyArray<IPaletteChange> {
+  const toId = ({ after, before }: IPaletteChange): string | undefined => (after ?? before)?.id;
+  const joined = later.map((change) => {
+    const begun = changes.find(other => toId(other) === toId(change));
+
+    return begun === undefined ? change : { before: begun.before, after: change.after, index: begun.before === null ? change.index : begun.index };
+  });
+  const others = changes.filter(other => later.every(change => toId(change) !== toId(other)));
+
+  return [...others, ...joined].filter(({ after, before }) => !isSamePalette(before, after));
+}
+
+/**
+ * @description
+ * Note what the step that made a document did to the palettes of the browser. What it did to one before, as a step does that goes on, is one with that.
  *
  * @param document - The document
  * @param changes - What became of each palette
  */
 export function notePaletteStep(document: IDocument, changes: ReadonlyArray<IPaletteChange>): void {
-  const known = readPaletteStep(document);
-  const toId = ({ after, before }: IPaletteChange): string | undefined => (after ?? before)?.id;
-  const joined = changes.map((change) => {
-    const begun = known.find(other => toId(other) === toId(change));
-
-    return begun === undefined ? change : { before: begun.before, after: change.after, index: begun.before === null ? change.index : begun.index };
-  });
-  const others = known.filter(other => changes.every(change => toId(change) !== toId(other)));
-
-  steps.set(document, [...others, ...joined].filter(({ after, before }) => !isSamePalette(before, after)));
+  steps.set(document, joinChanges(readPaletteStep(document), changes));
 }
 
 /**
