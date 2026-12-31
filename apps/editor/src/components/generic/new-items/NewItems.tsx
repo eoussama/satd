@@ -10,7 +10,7 @@ import PrefabItems from "../prefab-items/PrefabItems.tsx";
 
 /**
  * @description
- * The items of a menu that add a TextDraw of each kind to the document: text, a box, a sprite and a model preview, and the prefabs there are.
+ * The items of a menu that add a TextDraw of each kind to the document: text, a box, a sprite and a model preview, and what comes ready-made with the prefabs there are.
  * They are those of the menu of the canvas, which has them put where it was opened.
  *
  * @returns The rendered items
