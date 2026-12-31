@@ -11,8 +11,9 @@ import * as toast from "../../../core/toast/toast.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { usePaletteListStore } from "../../../state/palette-list.state.ts";
 import { usePaletteStore } from "../../../state/palette.state.ts";
+import { useProjectStore } from "../../../state/project.state.ts";
 import { usePropertiesStore } from "../../../state/properties.state.ts";
-import { follow, GILDED, keepPalettes, makePalette, openPainted, SHOP } from "../../../test/palettes.ts";
+import { follow, GILDED, keepPalettes, makePalette, openPainted, regild, SHOP } from "../../../test/palettes.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import PaletteSection from "./PaletteSection.tsx";
 
@@ -193,6 +194,43 @@ describe("the section of the palettes", () => {
 
     act(() => useDocumentStore.getState().undo());
     expect(useDocumentStore.getState().history.present.state.textdraws[0]?.named).toEqual({ color: follow("gold") });
+  });
+
+  it("should say under a palette that the browser has other colors for it, and bring the two together either way", async () => {
+    keepPalettes(regild(0x00FF00FF));
+    mount();
+
+    const color = (): number | undefined => useDocumentStore.getState().history.present.state.textdraws[0]?.color;
+
+    expect(button("Los Santos, 2 colors")).toHaveAccessibleDescription("Not as in this browser.");
+    expect(button("Police, 7 colors")).not.toHaveAccessibleDescription();
+    fireEvent.click(button("Use those"));
+    expect(color()).toBe(0x00FF00FF);
+    expect(document.activeElement).toBe(button("Los Santos, 2 colors"));
+    expect(screen.queryByText("Not as in this browser.")).toBeNull();
+
+    act(() => useDocumentStore.getState().undo());
+    expect(color()).toBe(0xF2C14EFF);
+    await pick("More of Los Santos", /^Use this one in this browser/);
+    expect(usePaletteStore.getState().palettes.find(({ id }) => id === "shop")?.colors[0]?.color).toBe(0xF2C14EFF);
+    expect(screen.queryByText("Not as in this browser.")).toBeNull();
+  });
+
+  it("should say under a palette that the browser does not have it, on a prefab too, and have the browser keep it", () => {
+    usePaletteStore.setState({ palettes: [POLICE] });
+    mount();
+
+    expect(button("Los Santos, 2 colors")).toHaveAccessibleDescription("Only in this project.");
+    act(() => useProjectStore.setState({ prefab: { id: "prefab", version: 1, parts: [] } }));
+    expect(button("Los Santos, 2 colors")).toHaveAccessibleDescription("Only in this prefab.");
+    act(() => useProjectStore.setState({ prefab: null }));
+
+    fireEvent.click(button("Keep in this browser"));
+    expect(readShared()).toEqual([["Police", "navy", "siren", "badge", "chalk", "sky", "night", "mint"], ["Los Santos", "gold", "ink"]]);
+    expect(steps()).toEqual(["Add Los Santos", 1]);
+    expect(button("Los Santos, 2 colors")).not.toHaveAccessibleDescription();
+    act(() => useDocumentStore.getState().undo());
+    expect(button("Los Santos, 2 colors")).toHaveAccessibleDescription("Only in this project.");
   });
 
   it("should have the keys at its first palette when it is asked for from elsewhere, and at the way to make one where there is none", () => {
