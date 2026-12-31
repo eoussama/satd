@@ -8,6 +8,7 @@ import type { IScreenLayout } from "../types/layout.type.ts";
 import { redoLabel, undoLabel } from "@satd/history";
 import { listGroupTextDraws } from "@satd/model";
 import { KINDS } from "../consts/kind.const.ts";
+import { REPEAT_TITLE } from "../consts/repeat.const.ts";
 import { SCOPE_TITLES } from "../consts/scope.const.ts";
 import { STAGE_TOOL_ENDS } from "../consts/tool.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
@@ -361,6 +362,11 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
   // One that was opened in the place of another has a timeline of its own, which starts with it.
   if (after.project !== before.project || (isChanged && travel === null && after.history.past.length === 0)) {
     return `${name} opened, ${count}`;
+  }
+
+  // What the grid has was seen before it was kept, and says more than how many TextDraws came with it.
+  if (isChanged && travel === null && done !== null && undoLabel(after.history) === REPEAT_TITLE) {
+    return [done, describeIssues(before, after)].filter(part => part !== null).join(". ");
   }
 
   const guides = describeGuides(before, after);

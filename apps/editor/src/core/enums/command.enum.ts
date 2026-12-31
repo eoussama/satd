@@ -217,6 +217,12 @@ export const ECommand = {
 
   /**
    * @description
+   * Repeat the selected TextDraws in columns and rows
+   */
+  REPEAT_IN_GRID: "edit.grid",
+
+  /**
+   * @description
    * Rename the selected TextDraw or group, in the list of layers
    */
   RENAME: "edit.rename",
