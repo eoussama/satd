@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { IKnownPrefab } from "../types/prefab.type.ts";
+import type { IProjectSummary } from "../types/storage.type.ts";
 import type { ITab } from "../types/tab.type.ts";
 
 import { isDefined } from "@eoussama/core";
@@ -43,6 +44,12 @@ let closings = 0;
  * How many of those everything was found to be there after, or was kept again
  */
 let settled = 0;
+
+/**
+ * @description
+ * How much of what the browser keeps is nothing the lists show, such as a project a newer version of the editor kept
+ */
+let unlisted = 0;
 
 /**
  * @description
@@ -99,11 +106,29 @@ async function keepAgain(id: string, prefab: IKnownPrefab | undefined, begun: nu
 
 /**
  * @description
+ * List what the browser keeps beside what is listed here: what a window kept that was gone before it could tell of it.
+ * What was listed as the browser was asked and is not anymore was deleted meanwhile, and stays off the list.
+ *
+ * @param before - What was listed as the browser was asked
+ * @param projects - What it keeps
+ */
+function listAll(before: ReadonlyArray<IProjectSummary>, projects: ReadonlyArray<IProjectSummary>): void {
+  const { list, projects: now } = useProjectStore.getState();
+  const known = new Set([...before, ...now].map(({ id }) => id));
+  const added = projects.filter(({ id }) => !known.has(id));
+
+  if (added.length > 0) {
+    list([...now, ...added].toSorted((first, second) => second.updatedAt - first.updatedAt));
+  }
+}
+
+/**
+ * @description
  * Look whether the browser still has the projects it kept. A user can clear what a browser keeps while the editor is open,
  * which then would go on saying that everything is saved. What this window has is kept again: the projects it has read, which are open or whose tab was closed, the settings,
  * and the notices that were sent away. What is gone is said:
  * the other projects, the game's files, and what lies beside the projects. A single project that is missing and that this window has nothing of
- * is only taken out of the list.
+ * is only taken out of the list, and one that is there and not listed comes in.
  * A project another window has is that window's to keep again, and is not told of here: neither one it edits,
  * nor one this window shows without editing it, which is looked for as this window goes on with it.
  * A browser clears what it keeps bit by bit. So what is missing after it closed the database was cleared, though there is something there again by then,
@@ -119,7 +144,7 @@ async function look(): Promise<void> {
   const [, count] = before.length === 0 ? [null, 0] : await countProjects();
 
   // How many there are after a clearing says nothing: other windows can have kept as many since.
-  if (count === null || (!isCleared && count >= before.length)) {
+  if (count === null || (!isCleared && count - unlisted === before.length)) {
     return;
   }
 
@@ -129,6 +154,8 @@ async function look(): Promise<void> {
     return;
   }
 
+  unlisted = Math.max(0, count - projects.length);
+
   const elsewhere = await listHeldElsewhere();
   const ids = new Set(projects.map(project => project.id));
   const listed = before.filter(({ id }) => isProjectKept(id));
@@ -137,13 +164,9 @@ async function look(): Promise<void> {
   const gone = known.filter(project => !ids.has(project.id));
   const own = gone.filter(project => findAnyWork(project.id) !== null);
 
-  if (!isCleared && gone.length < known.length && own.length === 0) {
+  if (gone.length === 0 || (!isCleared && gone.length < known.length && own.length === 0)) {
     gone.forEach(project => forget(project.id));
-
-    return;
-  }
-
-  if (gone.length === 0) {
+    listAll(before, projects);
     settled = begun;
 
     return;
@@ -182,10 +205,8 @@ async function look(): Promise<void> {
     }
   }
 
-  const { list, projects: now } = useProjectStore.getState();
-
-  // What another window kept is new here. What was listed before and is not anymore was deleted.
-  list([...now.filter(({ id }) => !left.has(id)), ...projects.filter(({ id }) => [...before, ...now].every(project => project.id !== id))].toSorted((first, second) => second.updatedAt - first.updatedAt));
+  left.forEach(forget);
+  listAll(before, projects);
   settled = missed === 0 ? begun : settled;
 
   // The tab of one that was not read before it was gone has nothing to show.
