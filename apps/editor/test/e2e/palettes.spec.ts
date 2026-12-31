@@ -645,3 +645,108 @@ test.describe("palettes in the command menu", () => {
     expect(await readColors(page)).toEqual([GOLD]);
   });
 });
+
+test.describe("a project with other colors than the browser", () => {
+  /**
+   * @description
+   * Find what the stage says of it
+   *
+   * @param page - The page the editor is on
+   * @returns The notice
+   */
+  const notice = (page: Page): Locator => page.getByRole("note", { name: "Palettes with other colors" });
+
+  test.beforeEach(async ({ page }) => {
+    await openEditor(page);
+    await addTextDraw(page);
+    await renameDocument(page, "Shop");
+    await followGold(page);
+    await waitUntilSaved(page);
+    // It is closed while the palette is changed.
+    await page.keyboard.press("Escape");
+    await pickFromMenu(page, "Close project");
+    await changeGold(page, 0xFF0000FF);
+    await openRecent(page, "Shop");
+  });
+
+  test("says so over the stage, and is brought to them with one button, as one step", async ({ page }) => {
+    await expect(notice(page)).toContainText("This browser has other colors for Los Santos.");
+    expect(await readColors(page)).toEqual([GOLD]);
+
+    await notice(page).getByRole("button", { name: "Use them" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(notice(page)).toHaveCount(0);
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+    expect(await readColors(page)).toEqual([RED]);
+
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await readColors(page)).toEqual([GOLD]);
+    await command(page, "sync colors", /^Use this browser's colors/);
+    expect(await readColors(page)).toEqual([RED]);
+  });
+
+  test("is left as it is until the palette is changed again, or the project is opened anew", async ({ page }) => {
+    await notice(page).getByRole("button", { name: "Dismiss" }).click();
+    await expect(notice(page)).toHaveCount(0);
+
+    await pickFromMenu(page, "New project");
+    await changeGold(page, 0x00FF00FF);
+    await tab(page, "Shop").click();
+    await expect(notice(page)).toBeVisible();
+    await notice(page).getByRole("button", { name: "Dismiss" }).click();
+    await expect(notice(page)).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
+    await pickFromMenu(page, "Close project");
+    await openRecent(page, "Shop");
+    await expect(notice(page)).toBeVisible();
+  });
+
+  test("says so under the palette, where the project's is put in the place of the browser's, and is what is dragged of it here alone", async ({ page }) => {
+    const row = section(page).getByRole("button", { name: /^Los Santos, / });
+
+    await page.keyboard.press("Escape");
+    await expect(row).toHaveAccessibleDescription("Not as in this browser.");
+    await row.click();
+    await section(page).getByRole("button", { name: /^ink/ }).click();
+    await page.keyboard.type("0000FF");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    expect(await readPalettes(page)).toEqual(["Los Santos: gold ff0000ff, ink 10141fff"]);
+
+    await section(page).getByRole("button", { name: "More of Los Santos" }).click();
+    await page.getByRole("menuitem", { name: "Use this one in this browser" }).click();
+    expect(await readPalettes(page)).toEqual(["Los Santos: gold f2c14eff, ink 0000ffff"]);
+    await expect(row).toHaveAccessibleDescription("");
+    await expect(notice(page)).toHaveCount(0);
+
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await readPalettes(page)).toEqual(["Los Santos: gold ff0000ff, ink 10141fff"]);
+    await section(page).getByRole("button", { name: "Use those" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(row).toBeFocused();
+    expect(await readColors(page)).toEqual([RED]);
+  });
+
+  test("keeps a palette that is deleted while it is closed, which the browser gets back only when it is asked to", async ({ page }) => {
+    await page.keyboard.press("Escape");
+    await pickFromMenu(page, "Close project");
+    await section(page).getByRole("button", { name: "More of Los Santos" }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    expect(await readPalettes(page)).toEqual([]);
+    await openRecent(page, "Shop");
+    expect(await readColors(page)).toEqual([GOLD]);
+    await expect(notice(page)).toHaveCount(0);
+
+    const row = section(page).getByRole("button", { name: /^Los Santos, / });
+
+    await page.keyboard.press("Escape");
+    await expect(row).toHaveAccessibleDescription("Only in this project.");
+    await section(page).getByRole("button", { name: "Keep in this browser" }).click();
+    await expect(row).toBeFocused();
+    expect(await readPalettes(page)).toEqual(["Los Santos: gold f2c14eff, ink 10141fff"]);
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await readPalettes(page)).toEqual([]);
+    await expect(row).toHaveAccessibleDescription("Only in this project.");
+  });
+});
