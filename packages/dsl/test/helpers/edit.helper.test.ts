@@ -692,6 +692,14 @@ describe("editSheet", () => {
      */
     const group = (source: string, textdraws: ReadonlyArray<string>, groups: ReadonlyArray<string> = []) => edit(source, [{ kind: ESheetEditKind.GROUP, group: { id: "Group 1", name: "Group 1" }, textdraws, groups }]);
 
+    it("should wrap no more than what is grouped where a brace is too many, and keep the text as it was typed", () => {
+      const edited = group("// first\na { text: \"A\"; }\n}\n\n// second\nb { text: \"B\"; }\n\n// apart\nc { }\n", ["a", "b"]);
+
+      expect(edited.reprinted).toBe(false);
+      expect(edited.source).toBe("}\n\n@group \"Group 1\" {\n  // first\n  a { text: \"A\"; }\n\n  // second\n  b { text: \"B\"; }\n}\n\n// apart\nc { }\n");
+      expect(edited.sheet.document.textdraws.map(textdraw => [textdraw.id, textdraw.group])).toEqual([["a", "Group 1"], ["b", "Group 1"], ["c", null]]);
+    });
+
     it("should wrap the rules of a group and leave every comment and every line of theirs", () => {
       const edited = group("// first\na {\n  text: \"A\"; // here\n}\n\n// between\n\nb { outline: 1; } // b\n\n/* about\n   c */\nc {\n}\n\nd { }\n", ["a", "b", "c"]);
 
