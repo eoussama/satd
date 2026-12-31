@@ -1,5 +1,6 @@
 import type { ITextDraw, TTextDrawInit } from "@satd/model";
 
+import type { IPawnDefine } from "../../src/types/define.type.ts";
 import type { TPawnExportInit } from "../../src/types/export.type.ts";
 import type { IPawnIssue } from "../../src/types/issue.type.ts";
 
@@ -1343,6 +1344,137 @@ describe("exportPawn", () => {
         expect(issues).toEqual([]);
         expect(importPawn(code).textdraws.map(({ textdraw }) => textdraw.name)).toEqual(all.map(textdraw => textdraw.name));
         expect(importPawn(code).issues).toEqual([]);
+      }
+    });
+  });
+
+  describe("the colors that go by a name", () => {
+    const defines: ReadonlyArray<IPawnDefine> = [
+      { key: "a", name: "gold", value: 0xF2C14EFF, heading: "Los Santos" },
+      { key: "b", name: "ink", value: 0x10141FFF, heading: "Los Santos" },
+      { key: "c", name: "gold", value: 0xFFD700FF, heading: "Bank" },
+      { key: "d", name: "GREY", value: 0xE1E1E1FF, heading: "Bank" },
+    ];
+
+    const named = {
+      shop_back: { [EPawnArgument.BOX_COLOR]: { define: "b", alpha: 0xE0 } },
+      shop_title: { [EPawnArgument.COLOR]: { define: "a" } },
+    };
+
+    const back = make("shop_back", { position: { x: 210, y: 130 }, useBox: true, boxColor: 0x10141FE0 });
+    const title = make("shop_title", { position: { x: 320, y: 136 }, text: "Weapon shop", color: 0xF2C14EFF });
+    const shop = [back, title];
+
+    it("should have a #define line each above the code, under what they belong to, and be written by it", () => {
+      expect(lines(shop, { defines, named })).toEqual([
+        "// Los Santos",
+        "#define COLOR_GOLD 0xF2C14EFF",
+        "#define COLOR_INK 0x10141FFF",
+        "",
+        "new Text:shop_back;",
+        "new Text:shop_title;",
+        "",
+        "shop_back = TextDrawCreate(210.0, 130.0, \"_\");",
+        "TextDrawUseBox(shop_back, true);",
+        "TextDrawBoxColour(shop_back, (COLOR_INK & 0xFFFFFF00) | 0xE0);",
+        "",
+        "shop_title = TextDrawCreate(320.0, 136.0, \"Weapon shop\");",
+        "TextDrawColour(shop_title, COLOR_GOLD);",
+      ]);
+    });
+
+    it("should be defined only where the code uses them, whatever else has a name", () => {
+      expect(lines([title], { defines, named, design: shop }).filter(line => line.startsWith("#"))).toEqual(["#define COLOR_GOLD 0xF2C14EFF"]);
+      expect(exportPawn(shop, { defines }).code).toBe(exportPawn(shop).code);
+      expect(exportPawn(shop, { named }).code).toBe(exportPawn(shop).code);
+      expect(exportPawn(shop, { defines, named: { shop_title: { [EPawnArgument.COLOR]: { define: "gone" } }, elsewhere: named.shop_back } }).code).toBe(exportPawn(shop).code);
+    });
+
+    it("should have an empty line between those of two palettes, and have the name of the palette in the name two of them have", () => {
+      const both = { shop_back: { [EPawnArgument.BOX_COLOR]: { define: "c" } }, shop_title: { [EPawnArgument.COLOR]: { define: "a" }, [EPawnArgument.BACKGROUND_COLOR]: { define: "d" } } };
+      const code = lines(shop, { defines, named: both });
+
+      expect(code.slice(0, 7)).toEqual(["// Los Santos", "#define COLOR_LOS_SANTOS_GOLD 0xF2C14EFF", "", "// Bank", "#define COLOR_BANK_GOLD 0xFFD700FF", "#define GREY 0xE1E1E1FF", ""]);
+      expect(code.at(-1)).toBe("TextDrawBackgroundColour(shop_title, GREY);");
+      expect(lines(shop, { defines, named: both, comments: false }).slice(0, 5)).toEqual(["#define COLOR_LOS_SANTOS_GOLD 0xF2C14EFF", "#define COLOR_BANK_GOLD 0xFFD700FF", "#define GREY 0xE1E1E1FF", "", "new Text:shop_back;"]);
+    });
+
+    it("should be written also where the color is what a TextDraw has before any setter, and only where the kind reads it", () => {
+      const plain = make("plain", { font: EFont.SPRITE });
+      const own = { plain: { [EPawnArgument.COLOR]: { define: "d" }, [EPawnArgument.BOX_COLOR]: { define: "a" } } };
+
+      expect(lines([plain], { defines, named: own }).filter(line => /#|Colou?r/.test(line))).toEqual(["#define GREY 0xE1E1E1FF", "TextDrawColour(plain, GREY);"]);
+      expect(lines([plain], { defines, named: own, setters: ESetterPolicy.ALL }).filter(line => line.startsWith("#"))).toEqual(["#define COLOR_GOLD 0xF2C14EFF", "#define GREY 0xE1E1E1FF"]);
+    });
+
+    it("should be written with the name before what is given for the argument, and with that where there is none", () => {
+      const verbatim = { shop_title: { [EPawnArgument.COLOR]: "gColor", [EPawnArgument.BOX_COLOR]: "gBox" } };
+
+      expect(lines(shop, { defines, named, verbatim }).slice(-2)).toEqual(["TextDrawColour(shop_title, COLOR_GOLD);", "TextDrawBoxColour(shop_title, gBox);"]);
+    });
+
+    it("should have the number in decimal in the #define line, and the alpha in hexadecimal all the same", () => {
+      const code = lines(shop, { defines, named, colorStyle: EColorStyle.DECIMAL });
+
+      expect(code.slice(1, 3)).toEqual(["#define COLOR_GOLD -222212353", "#define COLOR_INK 269754367"]);
+      expect(code).toContain("TextDrawBoxColour(shop_back, (COLOR_INK & 0xFFFFFF00) | 0xE0);");
+    });
+
+    it("should give way to a TextDraw of the design, an array, a function, a script and whatever else the code has, and tell of it", () => {
+      const define = (init: TPawnExportInit, textdraws: ReadonlyArray<ITextDraw> = [title]): ReadonlyArray<string | undefined> => {
+        const { code, issues } = exportPawn(textdraws, { defines, named, ...init });
+
+        return [/#define (\w+)/.exec(code)?.[1], ...issues.map(({ message }) => message)];
+      };
+
+      const told = "gold of Los Santos is written as COLOR_GOLD_2, since the code has the name COLOR_GOLD already.";
+      const taken = make("a", { name: "COLOR_GOLD" });
+      const home = { handle: "Hud[playerid][COLOR_GOLD]", player: null, setter: null, players: [], declaration: null, turn: 0, isCopy: false, array: null };
+
+      expect(define({})).toEqual(["COLOR_GOLD"]);
+      expect(define({}, [title, taken])).toEqual(["COLOR_GOLD_2", told]);
+      expect(define({ design: [taken, title] })).toEqual(["COLOR_GOLD_2", told]);
+      expect(define({ design: [taken, title], variables: EVariableShape.ARRAY })).toEqual(["COLOR_GOLD_2", told]);
+      expect(define({ variables: EVariableShape.ARRAY, globalArray: "COLOR_GOLD" })).toEqual(["COLOR_GOLD_2", told]);
+      expect(define({ verbatim: { shop_title: { [EPawnArgument.X]: "COLOR_GOLD + 1.0" } } })).toEqual(["COLOR_GOLD_2", told]);
+      expect(define({ homes: { elsewhere: home } })).toEqual(["COLOR_GOLD_2", told]);
+      expect(define({ taken: ["COLOR_GOLD", "COLOR_GOLD_2"] })).toEqual(["COLOR_GOLD_3", told.replace("_2", "_3")]);
+      // What the variable is called goes before what the color is.
+      expect(lines([title, taken], { defines, named })).toContain("new Text:COLOR_GOLD;");
+    });
+
+    it("should be told among nothing the code takes from its script", () => {
+      expect(exportPawn(shop, { defines, named, verbatim: { shop_title: { [EPawnArgument.X]: "HUD_X" } } }).names).toEqual(["HUD_X"]);
+    });
+
+    it("should tell of a number that is no color, once", () => {
+      const { code, issues } = exportPawn(shop, { defines: [{ key: "a", name: "gold", value: -1, heading: "" }], named: { shop_title: named.shop_title, shop_back: { [EPawnArgument.COLOR]: { define: "a" } } } });
+
+      expect(code.split("\n")[0]).toBe("#define COLOR_GOLD 0xFFFFFFFF");
+      expect(issues.map(({ code: about, message }) => [about, message])).toEqual([[EPawnIssueCode.INVALID_NUMBER, "The value of gold is -1, which is not a color. It is written as 0xFFFFFFFF."]]);
+    });
+
+    it("should be read back as the same TextDraws in every shape, and leave the lines of each where the export says they are", () => {
+      const all = [...shop, make("clock", { scope: EScope.PLAYER, color: 0xFFD70005 })];
+      const uses = { ...named, clock: { [EPawnArgument.COLOR]: { define: "c", alpha: 5 } } };
+
+      for (const target of Object.values(EPawnTarget)) {
+        for (const variables of [EVariableShape.NAMED, EVariableShape.ARRAY]) {
+          for (const functions of [true, false]) {
+            for (const colorStyle of Object.values(EColorStyle)) {
+              for (const lineEnding of Object.values(ELineEnding)) {
+                const init = { target, variables, functions, colorStyle, lineEnding };
+                const { code, issues, places } = exportPawn(all, { ...init, defines, named: uses });
+                const read = importPawn(code);
+
+                expect(issues).toEqual([]);
+                expect(read.issues).toEqual([]);
+                expect(read.textdraws.map(({ textdraw: { color, boxColor, backgroundColor, scope } }) => [scope, color, boxColor, backgroundColor])).toEqual(all.map(({ color, boxColor, backgroundColor, scope }) => [scope, color, boxColor, backgroundColor]));
+                expect(places.map(({ lines: { start } }) => /Create(?:Player)?TextDraw\(|TextDrawCreate\(/.test(code.split(lineEnding)[start] ?? ""))).toEqual([true, true, true]);
+              }
+            }
+          }
+        }
       }
     });
   });
