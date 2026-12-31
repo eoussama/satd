@@ -1,7 +1,7 @@
 import type { ISize } from "@satd/viewport";
 import type { JSX } from "react";
 
-import { listSceneOptions } from "../../../core/background/scene.helper.ts";
+import { listSceneOptions } from "../../../core/background/scene-option.helper.ts";
 import { SCOPE_OPTIONS } from "../../../core/consts/options.const.ts";
 import { TARGET_CHOICES } from "../../../core/consts/pawn-options.const.ts";
 import { NO_SCENE, SCENES } from "../../../core/consts/scene.const.ts";

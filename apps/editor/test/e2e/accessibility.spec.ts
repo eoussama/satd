@@ -704,6 +704,25 @@ test.describe("the first use, for everybody", () => {
     await expectAccessible(page, "the game's files as they are read");
   });
 
+  test("holds for every card of the tour that follows, in both looks", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const dialog = await visitFirst(page);
+
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await dialog.getByRole("button", { name: "Later" }).click();
+
+    const card = page.locator("[data-area=tour]");
+
+    for (let step = 1; step <= 5; step++) {
+      await expect(card).toContainText(`${step} of 5`);
+      await page.emulateMedia({ colorScheme: step % 2 === 0 ? "light" : "dark", reducedMotion: "reduce" });
+      await expectAccessible(page, `card ${step} of the tour`);
+      expect(await findSmall(page)).toEqual([]);
+      await card.getByRole("button", { name: /^(?:Next|Done)$/ }).click();
+    }
+  });
+
   for (const [width, height] of [[390, 844], [844, 390], [320, 256]] as const) {
     test(`fits in a window of ${width} by ${height}, with every way out of it in view`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });

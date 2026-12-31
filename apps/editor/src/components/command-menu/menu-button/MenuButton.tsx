@@ -29,6 +29,7 @@ function MenuButton(): JSX.Element {
             variant="outline"
             aria-haspopup="dialog"
             data-command={ECommand.COMMAND_MENU}
+            data-tour="search"
             className="w-85 max-xl:w-72 max-[70rem]:w-60 justify-start gap-2 bg-stage px-2 text-xs font-normal text-muted-foreground max-[50rem]:w-52 max-md:w-40 max-[45rem]:w-24 max-sm:w-7 max-sm:justify-center max-sm:border-transparent max-sm:bg-transparent max-sm:px-0"
             onClick={run}
           />
