@@ -16,6 +16,12 @@ export interface IColorTracksProps {
 
   /**
    * @description
+   * Whether the color is solid whatever is picked, as what a screen is filled with is, so that nothing asks how opaque it is
+   */
+  isSolid?: boolean | undefined;
+
+  /**
+   * @description
    * Called when a drag over one of them begins: a change made little by little, that one undo is to take back
    */
   onStart: () => void;
