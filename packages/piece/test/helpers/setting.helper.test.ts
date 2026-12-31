@@ -31,4 +31,11 @@ describe("what something ready-made is set to", () => {
   it("should be its own text once a ring that said how full it is is given one", () => {
     expect(withPieceValue(toShape(EPieceKind.RADIAL), "text", "Fuel")).toMatchObject({ "text": "Fuel", "text-kind": "own" });
   });
+
+  it("should start its own text with what it said, and have back the one it was given before", () => {
+    expect(withPieceValue(toShape(EPieceKind.RADIAL, { values: { full: 35 } }), "text-kind", "own")).toMatchObject({ "text": "35%", "text-kind": "own" });
+    expect(withPieceValue(toShape(EPieceKind.RADIAL, { values: { full: 35, text: "Fuel" } }), "text-kind", "own")).toMatchObject({ text: "Fuel" });
+    expect(withPieceValue(toShape(EPieceKind.RADIAL, { values: { "full": 35, "text": "50%", "text-kind": "own" } }), "text-kind", "own")).toMatchObject({ text: "50%" });
+    expect(withPieceValue(toShape(EPieceKind.RADIAL, { values: { full: 35, text: "Fuel" } }), "text-kind", "none")).toMatchObject({ "text": "Fuel", "text-kind": "none" });
+  });
 });

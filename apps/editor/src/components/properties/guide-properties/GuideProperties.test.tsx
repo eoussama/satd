@@ -1,10 +1,11 @@
 import { undoLabel } from "@satd/history";
 import { EAxis } from "@satd/snap";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { runCommand } from "../../../core/commands/command.helper.ts";
 import { GUIDE_LIMIT } from "../../../core/consts/guide.const.ts";
+import { SELECTION_PART } from "../../../core/consts/part.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useGuideStore } from "../../../state/guide.state.ts";
@@ -28,6 +29,8 @@ function field(axis: string = "X"): HTMLInputElement {
 }
 
 describe("the properties of a guide", () => {
+  beforeAll(async () => void await SELECTION_PART.load());
+
   beforeEach(() => {
     layGuides([EAxis.X, 320], [EAxis.Y, 100]);
     render(<TooltipProvider><PropertiesPanel /></TooltipProvider>);

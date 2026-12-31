@@ -12,6 +12,7 @@ import { EAsk } from "../enums/ask.enum.ts";
 import { EHalf } from "../enums/half.enum.ts";
 import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
+import { EToolKind } from "../enums/tool-kind.enum.ts";
 import { isHalfShown, toggleHalf } from "../panel/half.helper.ts";
 import { editContentCommand } from "./edit-content.command.ts";
 
@@ -81,6 +82,17 @@ describe("the edit content command", () => {
     expect(selection).toEqual([added?.id]);
     expect(usePropertiesStore.getState().asked).toBe(EAsk.SPRITE);
     expect(useToolStore.getState().tool).toBeNull();
+  });
+
+  it("should ask for the text of what is ready-made once that was put in the middle, where it has one of its own", () => {
+    for (const [piece, asked] of [["button", EAsk.TEXT], ["frame", null], ["radial", null], ["window", EAsk.TEXT]] as const) {
+      usePropertiesStore.getState().answer();
+      useToolStore.getState().pick({ piece });
+      useToolStore.getState().take(EToolKind.PREFAB);
+      editContentCommand.run();
+
+      expect([useToolStore.getState().tool, usePropertiesStore.getState().asked]).toEqual([null, asked]);
+    }
   });
 
   it("should put nothing there with a tool that draws nothing, and ask for what is selected as without one", () => {

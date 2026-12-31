@@ -21,6 +21,7 @@ import { useSampleStore } from "../../state/sample.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { runCommand } from "../commands/command.helper.ts";
+import { askPieceText } from "../commands/edit-content.command.ts";
 import { takesKeys } from "../commands/shortcut.helper.ts";
 import { GUIDE_REACH, GUIDE_TOUCH_REACH, RULER_TOUCH_SLACK } from "../consts/guide.const.ts";
 import { SAMPLE_PART } from "../consts/part.const.ts";
@@ -318,7 +319,8 @@ function findOver(place: IPoint, isTouch: boolean, adds: boolean): Pick<IPress, 
 
 /**
  * @description
- * Go on from something that was drawn or put there: the tool is put down, as it does that once, and a text takes what is typed next as its own
+ * Go on from something that was drawn or put there: the tool is put down, as it does that once, and a text takes what is typed next as its own,
+ * and so do a button and a window that are ready-made
  *
  * @param kind - What was drawn or put there, which is selected
  */
@@ -327,6 +329,9 @@ export function finishDrawing(kind: TToolKind): void {
 
   if (kind === EToolKind.TEXT) {
     runCommand(ECommand.EDIT_CONTENT);
+  }
+  else if (kind === EToolKind.PREFAB) {
+    askPieceText();
   }
 }
 

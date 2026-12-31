@@ -1,0 +1,100 @@
+import type { JSX } from "react";
+
+import type { IPiecesProps } from "../../../core/types/props/pieces.props.type.ts";
+
+import { EPieceSetting, isSpriteFont, listGroupTextDraws, MAX_TEXTURES } from "@satd/model";
+import { Fragment } from "react";
+import { PIECE_TITLES } from "../../../core/consts/piece.const.ts";
+import { ECommand } from "../../../core/enums/command.enum.ts";
+import { getGroupPreview } from "../../../core/layers/preview.helper.ts";
+import { explainClear, fitSelected, listUnfit } from "../../../core/piece/screen.helper.ts";
+import { listPieceFields } from "../../../core/piece/value.helper.ts";
+import { getScreenShape } from "../../../core/view/screen.helper.ts";
+import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
+import { useViewStore } from "../../../state/view.state.ts";
+import CommandTextButton from "../../generic/command-text-button/CommandTextButton.tsx";
+import PropertyRow from "../../properties/property-row/PropertyRow.tsx";
+import PropertySection from "../../properties/property-section/PropertySection.tsx";
+import { Button } from "../../ui/button.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+import ByHand from "../by-hand/ByHand.tsx";
+import PieceProperty from "../piece-property/PieceProperty.tsx";
+
+
+
+/**
+ * @description
+ * What something said in the section is styled with
+ */
+const NOTE_CLASS = "text-[0.6875rem] leading-4 text-pretty text-muted-foreground";
+
+/**
+ * @description
+ * The section of the properties for what is ready-made: what it is and how many TextDraws it takes, everything that is set on it as a whole,
+ * what there is to say of that, what was changed on it by hand, and what is done with it as a group.
+ * Several of one kind show what they share, and take every change together.
+ *
+ * With all of it locked nothing can be set: what is locked stays as it is, and there would be nothing left to change.
+ *
+ * @param props - The pieces props
+ * @returns The rendered section
+ */
+function PieceSection(props: IPiecesProps): JSX.Element {
+  const { pieces } = props;
+  const document = useSettledDocument(state => state.history.present.state);
+  const locked = useSettledDocument(state => state.locked);
+  const screen = useViewStore(state => state.screen);
+  const [first, ...others] = pieces;
+  const fields = listPieceFields(pieces);
+  const inside = new Set(listGroupTextDraws(document, pieces.map(({ id }) => id)));
+  const sprites = document.textdraws.filter(({ font, id }) => inside.has(id) && isSpriteFont(font)).length;
+  const isLocked = locked.size > 0 && [...inside].every(id => locked.has(id));
+  const clear = explainClear(pieces);
+  const unfit = listUnfit(pieces, screen);
+  const shapes = new Set(unfit.map(({ piece }) => getScreenShape(piece.screen)));
+
+  return (
+    <PropertySection
+      title={first === undefined ? "" : PIECE_TITLES[first.piece.kind]}
+      action={<span className="text-xs text-muted-foreground">{getGroupPreview(inside.size)}</span>}
+    >
+      <fieldset disabled={isLocked} className="flex min-w-0 flex-col gap-1.5 disabled:pointer-events-none disabled:opacity-50">
+        {fields.map(field => (
+          <Fragment key={field.setting.key}>
+            <PropertyRow label={field.setting.key === EPieceSetting.TEXT && fields.some(({ setting }) => setting.key === EPieceSetting.TEXT_KIND) ? "" : field.title}>
+              <PieceProperty pieces={pieces} field={field} />
+            </PropertyRow>
+
+            {field.setting.key === EPieceSetting.DOTS && <p className={`-mt-0.5 ${NOTE_CLASS}`}>{`Takes ${sprites} of the game's ${MAX_TEXTURES} sprites.`}</p>}
+          </Fragment>
+        ))}
+      </fieldset>
+
+      {isLocked && <p className={NOTE_CLASS}>It is locked. Unlock it to change what it is set to.</p>}
+      {clear !== null && <p className={NOTE_CLASS}>{clear}</p>}
+
+      {unfit.length > 0 && !isLocked && (
+        <>
+          <p className={NOTE_CLASS}>{shapes.size === 1 && unfit.length === pieces.length ? `Made for ${[...shapes].join("")}, and this screen is ${getScreenShape(screen)}.` : `Some were made for a screen of another shape than ${getScreenShape(screen)}.`}</p>
+
+          <div className="flex">
+            <Tooltip>
+              <TooltipTrigger render={<Button variant="outline" size="sm" className="flex-1" onClick={fitSelected} />}>Fit to this screen</TooltipTrigger>
+              <TooltipContent>Have its corners round and its lines even on this screen</TooltipContent>
+            </Tooltip>
+          </div>
+        </>
+      )}
+
+      {first !== undefined && others.length === 0 && <ByHand meant={{ group: first, part: null }} />}
+
+      <div className="flex flex-wrap gap-1.5">
+        {others.length > 0 && <CommandTextButton command={ECommand.GROUP} hint="Hold them together as one" />}
+        <CommandTextButton command={ECommand.UNGROUP} hint="Take it apart into plain TextDraws, and leave each where it is" />
+        <CommandTextButton command={ECommand.MAKE_PREFAB} hint="Save it to be put again and again, on any screen of any project" />
+      </div>
+    </PropertySection>
+  );
+}
+
+export default PieceSection;

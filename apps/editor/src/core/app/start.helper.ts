@@ -7,7 +7,7 @@ import { useGameStore } from "../../state/game.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { START_WAIT } from "../consts/loading.const.ts";
-import { CATALOG_PART, ENGINE_PART, GAME_VIEW_PART, HUD_PART, ISSUES_PART, PALETTE_SECTION_PART, SCRIPT_PART, TEXT_PART } from "../consts/part.const.ts";
+import { ANNOUNCE_PART, CATALOG_PART, ENGINE_PART, GAME_VIEW_PART, HUD_PART, ISSUES_PART, PALETTE_SECTION_PART, SCRIPT_PART, SELECTION_PART, TEXT_PART } from "../consts/part.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { restoreGame } from "../game/game.helper.ts";
 import { isAnyHudShown } from "../hud/parts.helper.ts";
@@ -19,8 +19,10 @@ import { isSetupDue, offerSetup } from "../setup/setup.helper.ts";
 
 /**
  * @description
- * List the parts of the editor that show as soon as it does, as the user left it: what finds the issues, whose number shows, the game view once there is a game to draw with,
- * what paints the HUD while any of it shows, the palettes where there are any, the names of the models of a document that has a preview, and the field of the panel of the text when that is open
+ * List the parts of the editor that show as soon as it does, as the user left it: what finds the issues, whose number shows,
+ * what tells a screen reader of changes, for the first of them to be told of, the properties of what is selected next,
+ * the game view once there is a game to draw with, what paints the HUD while any of it shows, the palettes where there are any,
+ * the names of the models of a document that has a preview, and the field of the panel of the text when that is open
  *
  * @returns The parts
  */
@@ -30,6 +32,8 @@ function listShown(): ReadonlyArray<IPart<object>> {
 
   return [
     ISSUES_PART,
+    ANNOUNCE_PART,
+    SELECTION_PART,
     ...useGameStore.getState().game === null ? [] : [GAME_VIEW_PART],
     ...isAnyHudShown(settings.hud) ? [HUD_PART] : [],
     ...document.textdraws.some(textdraw => isPreviewFont(textdraw.font)) ? [CATALOG_PART] : [],
