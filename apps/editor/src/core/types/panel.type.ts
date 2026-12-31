@@ -43,12 +43,6 @@ export interface IPanelInfo {
 
   /**
    * @description
-   * The id of the command that collapses the panel and opens it again
-   */
-  readonly command: TCommand;
-
-  /**
-   * @description
    * How wide it can be
    */
   readonly widths: IPanelWidths;

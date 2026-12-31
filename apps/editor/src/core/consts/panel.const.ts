@@ -93,11 +93,11 @@ export const PANELS_BESIDE_WIDTH = 768;
 
 /**
  * @description
- * The panels of the editor: what each is called, the command that toggles it and how wide it can be
+ * The panels of the editor: what each is called and how wide it can be
  */
 export const PANELS: Readonly<Record<TPanel, IPanelInfo>> = {
-  [EPanel.SHEET]: { title: "Text", command: ECommand.TOGGLE_SHEET, widths: SHEET_PANEL_WIDTHS },
-  [EPanel.SIDE]: { title: "Side", command: ECommand.TOGGLE_SIDE, widths: SIDE_PANEL_WIDTHS },
+  [EPanel.SHEET]: { title: "Text", widths: SHEET_PANEL_WIDTHS },
+  [EPanel.SIDE]: { title: "Side", widths: SIDE_PANEL_WIDTHS },
 };
 
 /**

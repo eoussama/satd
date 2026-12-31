@@ -3,15 +3,15 @@ import type { ICommand } from "../types/command.type.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { EPanel } from "../enums/panel.enum.ts";
-import { askSheetKeys, toggleSheet } from "../panel/sheet.helper.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
+import { askSheetKeys, isSheetShown, showSheet, toggleSheet } from "../panel/sheet.helper.ts";
 
 
 
 /**
  * @description
- * Collapse the panel that shows the document as text when it is open, and open it when it is collapsed, on the tab it was left on.
- * Opened with the keys, the text is there to be typed in at once.
+ * Show the document as text beside the canvas, in the panel it shares with the Pawn code, which is opened when it is closed.
+ * When the text shows already, close the panel. Opened with the keys, the text is there to be typed in at once.
  */
 export const toggleSheetCommand: ICommand = {
   id: ECommand.TOGGLE_SHEET,
@@ -22,7 +22,7 @@ export const toggleSheetCommand: ICommand = {
   whileTyping: true,
   repeats: false,
   isAvailable: () => true,
-  isActive: () => !useSettingsStore.getState().settings.panels[EPanel.SHEET].collapsed,
-  run: toggleSheet,
+  isActive: () => isSheetShown(useSettingsStore.getState().settings, ESheetTab.TEXT),
+  run: () => isSheetShown(useSettingsStore.getState().settings, ESheetTab.TEXT) ? toggleSheet() : showSheet(ESheetTab.TEXT),
   takeKeys: askSheetKeys,
 };

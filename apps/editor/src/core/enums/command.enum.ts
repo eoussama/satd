@@ -565,7 +565,7 @@ export const ECommand = {
 
   /**
    * @description
-   * Collapse or open the panel that shows the document as text
+   * Show the document as text beside the canvas, or close the panel it shows in
    */
   TOGGLE_SHEET: "view.toggle-sheet",
 
