@@ -635,7 +635,7 @@ function toColors(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
   const design = toPawnNames(toDesign(textdraws, options).map(({ name }) => name), reserved);
   const script = Object.values(options.homes).flatMap(({ declaration, handle }) => [handle, declaration ?? ""]);
   const given = Object.values(options.verbatim).flatMap(texts => Object.values(texts));
-  const { issues: told, names } = nameDefines(defines, [...reserved, ...options.taken, ...variables, ...design, ...[...script, ...given].flatMap(listNames)]);
+  const { issues: told, names } = nameDefines(defines, [...reserved, ...options.taken, ...variables, ...design], [...script, ...given].flatMap(listNames));
 
   issues.push(...told, ...defines.filter(({ value }) => toCell(value) >>> 0 !== value).map(({ name, value }) =>
     createPawnIssue(EPawnIssueCode.INVALID_NUMBER, `The value of ${name} is ${value}, which is not a color. It is written as ${formatColor(value, options)}.`)));
@@ -1046,7 +1046,7 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
   const reserved = [PLAYER_PARAMETER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : [])];
   const isScript = options.variables === EVariableShape.SCRIPT && [...options.design, ...textdraws].some(({ id }) => Object.hasOwn(options.homes, id));
   const { blocks, colors, declarations, given, hasGlobalPlayer, player, variables } = isScript ? toScriptBlocks(textdraws, options, reserved, issues) : toBlocks(textdraws, options, reserved, issues);
-  const known = new Set([...reserved.filter(name => name !== PLAYER_PARAMETER || !options.functions), ...variables, player]);
+  const known = new Set([...reserved.filter(name => name !== PLAYER_PARAMETER || !options.functions), ...variables, ...colors.names.values(), player]);
   const spaces = variables.flatMap(variable => variable.match(/^.*::/) ?? []);
   const names = [...spaces, ...[...given, ...textdraws.flatMap(({ id }) => Object.values(findOption(options.verbatim, id) ?? {}))].flatMap(listNames).filter(name => !known.has(name))];
   const toHeadings = createHeadings(options);
