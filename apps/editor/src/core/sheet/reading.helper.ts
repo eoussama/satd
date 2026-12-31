@@ -5,7 +5,7 @@ import type { ITextDraw } from "@satd/model";
 import type { ISheetCluster, ISheetFault, ISheetFragment, ISheetHeld, ISheetPart, ISheetPatch, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { applySheetChanges, ESheetProblemCode, ESheetProperty, findLineEnd, findLineStart, isBlank, isPlaceTextSize, parseSheet, SHEET_PROPERTIES, SHEET_PROPERTY_SPECS, toDerivedId } from "@satd/dsl";
+import { applySheetChanges, ESheetProblemCode, ESheetProperty, ESheetValueKind, findLineEnd, findLineStart, isBlank, isPlaceTextSize, parseSheet, readSheetText, SHEET_PROPERTIES, SHEET_PROPERTY_SPECS, toDerivedId } from "@satd/dsl";
 import { SHEET_LONG } from "../consts/sheet.const.ts";
 import { explainProblem } from "./explain.helper.ts";
 import { createFragment } from "./fragment.helper.ts";
@@ -157,25 +157,27 @@ function listUnsaid(rule: ISheetRule, textdraw: ITextDraw | undefined, around: R
 
 /**
  * @description
- * Find the id a rule or a group writes, unless another had it before
+ * Find the id a rule or a group writes, one that was refused as another above it has it included: it counts once that one is gone or called otherwise
  *
+ * @param source - The text
  * @param declarations - Its declarations
  * @returns The id, or null when it leaves that to its name
  */
-function readClaim(declarations: ISheetRule["declarations"]): TNullable<string> {
-  const claim = declarations.findLast(({ property, values }) => property === ESheetProperty.ID && isDefined(values[0]?.value))?.values[0]?.value;
+function readClaim(source: string, declarations: ISheetRule["declarations"]): TNullable<string> {
+  const claim = declarations.findLast(({ property, values }) => property === ESheetProperty.ID && (isDefined(values[0]?.value) || values[0]?.kind === ESheetValueKind.TEXT))?.values[0];
 
-  return isDefined(claim) ? String(claim) : null;
+  return claim === undefined ? null : String(claim.value ?? readSheetText(source, claim.start).value);
 }
 
 /**
  * @description
  * Take the rules of a text
  *
+ * @param source - The text
  * @param sheet - The text as the package read it
  * @returns Where each rule stands, and what it says of which TextDraw it is
  */
-function toPlaces(sheet: ISheet): Array<ISheetPlace> {
+function toPlaces(source: string, sheet: ISheet): Array<ISheetPlace> {
   const { document, outline } = sheet;
   const isWhole = outline.groups.every(group => isWritten(group.declarations));
   const around: Array<ReadonlyArray<TWritten>> = [];
@@ -192,7 +194,7 @@ function toPlaces(sheet: ISheet): Array<ISheetPlace> {
     open: rule.open,
     closed: rule.closed,
     group: rule.group,
-    claim: readClaim(rule.declarations),
+    claim: readClaim(source, rule.declarations),
     unsaid: listUnsaid(rule, document.textdraws[index], isNil(rule.group) ? [] : around[rule.group] ?? []),
     ...document.textdraws[index]?.part === undefined && rule.declarations.some(({ property }) => property === ESheetProperty.PART || property === ESheetProperty.OWN) ? { isLoose: true as const } : null,
     start: rule.start,
@@ -204,15 +206,16 @@ function toPlaces(sheet: ISheet): Array<ISheetPlace> {
  * @description
  * Take the groups of an outline
  *
+ * @param source - The text
  * @param outline - The outline
  * @returns Where each group stands
  */
-function toClusters(outline: ISheetOutline): Array<ISheetCluster> {
+function toClusters(source: string, outline: ISheetOutline): Array<ISheetCluster> {
   return outline.groups.map(({ copy, id, name, head, open, closed, parent, part, declarations, start, end }) => ({
     ...copy === undefined ? null : { copy },
     ...part === undefined ? null : { part },
     id,
-    claim: readClaim(declarations),
+    claim: readClaim(source, declarations),
     name,
     head,
     open,
@@ -259,8 +262,8 @@ export function readSheet(source: string): ISheetReading {
     name: isNil(name?.value) ? null : sheet.document.name,
     title: name?.value ?? null,
     textdraws: sheet.document.textdraws,
-    rules: toPlaces(sheet),
-    groups: toClusters(sheet.outline),
+    rules: toPlaces(source, sheet),
+    groups: toClusters(source, sheet.outline),
     statements: [...definitions, ...isNil(name) ? [] : [name]].map(({ start, end }) => ({ start, end })).sort((first, second) => first.start - second.start),
     variables,
     faults: toFaults(sheet),
@@ -384,8 +387,8 @@ export function toPart(sheet: ISheet, fragment: ISheetFragment): TNullable<IShee
 
   return {
     textdraws: sheet.document.textdraws,
-    rules: toPlaces(sheet).map(rule => ({ ...shiftBlock(rule, -range.start), group: isNil(rule.group) || rule.group < depth ? null : rule.group - depth })),
-    groups: toClusters(sheet.outline).slice(depth).map(cluster => ({
+    rules: toPlaces(fragment.source, sheet).map(rule => ({ ...shiftBlock(rule, -range.start), group: isNil(rule.group) || rule.group < depth ? null : rule.group - depth })),
+    groups: toClusters(fragment.source, sheet.outline).slice(depth).map(cluster => ({
       ...shiftBlock(cluster, -range.start),
       parent: isNil(cluster.parent) || cluster.parent < depth ? null : cluster.parent - depth,
       declarations: cluster.declarations.map(declaration => shift(declaration, -range.start)),
