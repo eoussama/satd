@@ -1,9 +1,10 @@
-import type { ITextDraw } from "@satd/model";
+import type { IGroup, ITextDraw } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
-import { getBounds, roundToStep } from "@satd/snap";
+import { roundToStep } from "@satd/snap";
 import { readScreenLayout } from "../layout/screen.helper.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { toLead } from "../piece/lead.helper.ts";
+import { getJointBounds } from "../textdraw/joint.helper.ts";
 import { readStep } from "../tool/subject.helper.ts";
 import { worldToCanvasRect } from "../view/units.helper.ts";
 
@@ -16,12 +17,14 @@ import { worldToCanvasRect } from "../view/units.helper.ts";
  *
  * @param textdraws - The TextDraws, at least one
  * @param place - The place, in canvas units
+ * @param groups - The groups of the document they are of
  * @returns How far to move them, in canvas units
  */
-export function centerOn(textdraws: ReadonlyArray<ITextDraw>, place: IPoint): IPoint {
+export function centerOn(textdraws: ReadonlyArray<ITextDraw>, place: IPoint, groups: ReadonlyArray<IGroup>): IPoint {
   const layout = readScreenLayout();
-  const bounds = getBounds(textdraws.map(textdraw => getTextDrawBounds(textdraw, layout)));
-  const [first] = textdraws;
+  const bounds = getJointBounds(textdraws, layout, groups);
+  const [topmost] = textdraws;
+  const first = topmost === undefined ? undefined : toLead(textdraws, topmost, groups);
   const step = readStep() ?? 0;
 
   if (bounds === null || first === undefined) {

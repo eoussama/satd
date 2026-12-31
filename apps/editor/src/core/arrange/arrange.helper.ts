@@ -1,4 +1,4 @@
-import type { IDocument, ITextDraw, IVector2 } from "@satd/model";
+import type { IDocument, IGroup, IMemberKey, ITextDraw, IVector2 } from "@satd/model";
 import type { TAxis, TRectAlignment } from "@satd/snap";
 import type { IPoint, IRect, ISize } from "@satd/viewport";
 
@@ -6,13 +6,15 @@ import type { TAlignTarget } from "../enums/align-target.enum.ts";
 import type { IScreenLayout } from "../types/layout.type.ts";
 
 import { isTextFont, toFloat32 } from "@satd/model";
-import { alignRects, distributeRects, EAxis, EDistribution, getBounds } from "@satd/snap";
+import { alignRects, distributeRects, EAxis, EDistribution } from "@satd/snap";
 import { DRAG_TOLERANCE } from "../consts/drag.const.ts";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
+import { findHeld, partTextDraws, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
 import { tidyRect } from "../move/snapping.helper.ts";
+import { toLead } from "../piece/lead.helper.ts";
 import { editTextDraws } from "../properties/edit.helper.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { getJointBounds } from "../textdraw/joint.helper.ts";
 import { holdNeat } from "../textdraw/neat.helper.ts";
 import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
 
@@ -23,6 +25,12 @@ import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
  * What is arranged as one: a TextDraw by itself, or those of a group that is selected as one
  */
 type TPart = ReadonlyArray<ITextDraw>;
+
+/**
+ * @description
+ * The rectangle of something there is nothing of
+ */
+const NOWHERE: IRect = { x: 0, y: 0, width: 0, height: 0 };
 
 /**
  * @description
@@ -53,9 +61,10 @@ export function getAlignTarget(target: TAlignTarget, count: number): TAlignTarge
 export function placeParts(document: IDocument, parts: ReadonlyArray<TPart>, rects: ReadonlyArray<IRect>, places: ReadonlyArray<IPoint>, screen: ISize): IDocument {
   const unit = getUnitSize(screen);
   const offsets = new Map<string, IVector2>(parts.flatMap((part, index) => {
+    const lead = part[0] === undefined ? undefined : toLead(part, part[0], document.groups);
     const toOffset = (axis: TAxis): number => {
       const distance = ((places[index]?.[axis] ?? 0) - (rects[index]?.[axis] ?? 0)) / unit[axis];
-      const position = part[0]?.position[axis] ?? 0;
+      const position = lead?.position[axis] ?? 0;
 
       return holdNeat(position + distance, position, DRAG_TOLERANCE / unit[axis]) - position;
     };
@@ -73,10 +82,11 @@ export function placeParts(document: IDocument, parts: ReadonlyArray<TPart>, rec
  *
  * @param parts - The TextDraws of each thing
  * @param layout - The layout of the document on the target screen
+ * @param groups - The groups of the document
  * @returns The rectangle of each, in world units
  */
-function toRects(parts: ReadonlyArray<TPart>, layout: IScreenLayout): Array<IRect> {
-  return parts.map(part => tidyRect(getBounds(part.map(textdraw => getTextDrawBounds(textdraw, layout))) ?? { x: 0, y: 0, width: 0, height: 0 }));
+function toRects(parts: ReadonlyArray<TPart>, layout: IScreenLayout, groups: ReadonlyArray<IGroup>): Array<IRect> {
+  return parts.map(part => tidyRect(getJointBounds(part, layout, groups) ?? NOWHERE));
 }
 
 /**
@@ -104,7 +114,7 @@ function toMiddle(rect: IRect | undefined, axis: TAxis): number {
  * @returns The document with the TextDraws aligned, or the same document when they are already
  */
 export function alignTextDraws(document: IDocument, parts: ReadonlyArray<TPart>, layout: IScreenLayout, alignment: TRectAlignment, target: TAlignTarget): IDocument {
-  const rects = toRects(parts, layout);
+  const rects = toRects(parts, layout, document.groups);
   const frame = getAlignTarget(target, parts.length) === EAlignTarget.SCREEN ? getScreenRect(layout.screen) : undefined;
 
   return placeParts(document, parts, rects, alignRects(rects, alignment, frame), layout.screen);
@@ -124,7 +134,7 @@ export function alignTextDraws(document: IDocument, parts: ReadonlyArray<TPart>,
  * @returns The document with the TextDraws spread, or the same document when they are already
  */
 export function distributeTextDraws(document: IDocument, parts: ReadonlyArray<TPart>, layout: IScreenLayout, axis: TAxis, target: TAlignTarget): IDocument {
-  const rects = toRects(parts, layout);
+  const rects = toRects(parts, layout, document.groups);
 
   if (getAlignTarget(target, parts.length) !== EAlignTarget.SCREEN) {
     return placeParts(document, parts, rects, distributeRects(rects, axis, EDistribution.GAPS), layout.screen);
@@ -180,7 +190,7 @@ export function flipTextDraws(document: IDocument, ids: ReadonlyArray<string>, a
  * @description
  * Turn things of a document around where they are, along an axis: a sprite or a model preview by itself, and a group as a whole.
  * What is in a group goes to the other side of it, as far from there as it was from this one, and the pictures in it are mirrored as well.
- * The game mirrors no text and no box, so those of a group only change places.
+ * The game mirrors no text and no box, so those of a group only change places. So does what is ready-made, all of it as one: there is nothing in it to mirror.
  *
  * @param document - The document
  * @param parts - The TextDraws to turn around, those of a group together
@@ -190,14 +200,22 @@ export function flipTextDraws(document: IDocument, ids: ReadonlyArray<string>, a
  */
 export function flipParts(document: IDocument, parts: ReadonlyArray<TPart>, layout: IScreenLayout, axis: TAxis): IDocument {
   const size = axis === EAxis.X ? "width" : "height";
-  const frames = toRects(parts, layout);
-  const moved = parts.flatMap((part, index) => part.length === 1 ? [] : part.map(textdraw => [frames[index], textdraw] as const));
-  const rects = toRects(moved.map(([, textdraw]) => [textdraw]), layout);
-  const places = moved.map(([frame, textdraw], index): IPoint => {
-    const rect = rects[index] ?? getTextDrawBounds(textdraw, layout);
+  const frames = toRects(parts, layout, document.groups);
+  const pieces = findHeld(document, document.groups.filter(({ piece }) => piece !== undefined).map(({ id }) => id));
+  const toUnit = ({ id }: ITextDraw): IMemberKey => {
+    const holder = pieces.get(id);
+
+    return holder === undefined ? toTextDrawUnit(id) : toGroupUnit(holder);
+  };
+  const moved = parts.flatMap((part, index) => part.length === 1 ? [] : partTextDraws(part, toUnit).map(inside => [frames[index], inside] as const));
+  const rects = toRects(moved.map(([, inside]) => inside), layout, document.groups);
+  const places = moved.map(([frame], index): IPoint => {
+    const rect = rects[index] ?? NOWHERE;
 
     return { x: rect.x, y: rect.y, [axis]: (frame?.[axis] ?? 0) * 2 + (frame?.[size] ?? 0) - rect[axis] - rect[size] };
   });
 
-  return flipTextDraws(placeParts(document, moved.map(([, textdraw]) => [textdraw]), rects, places, layout.screen), parts.flat().map(({ id }) => id), axis);
+  const flipped = parts.flatMap(part => part.length === 1 ? part : part.filter(({ id }) => !pieces.has(id))).map(({ id }) => id);
+
+  return flipTextDraws(placeParts(document, moved.map(([, inside]) => inside), rects, places, layout.screen), flipped, axis);
 }

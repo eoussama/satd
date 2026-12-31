@@ -31,11 +31,11 @@ function SelectionStatus(): TNullable<JSX.Element> {
   const layout = useScreenLayout();
   const unitsRef = useRef<HTMLSpanElement>(null);
   const pixelsRef = useRef<HTMLSpanElement>(null);
-  const size = describeSize(textdraws, layout);
+  const size = describeSize(textdraws, layout, useDocumentStore.getState());
   const [first] = textdraws;
 
   useEffect(() => followDrag((state) => {
-    const next = describeSize(getSelectedTextDraws(state), readScreenLayout());
+    const next = describeSize(getSelectedTextDraws(state), readScreenLayout(), state);
 
     if (next !== null && unitsRef.current !== null && pixelsRef.current !== null) {
       unitsRef.current.textContent = `${next.units} units`;

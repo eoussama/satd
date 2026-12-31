@@ -10,10 +10,12 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { tidyRect } from "../move/snapping.helper.ts";
+import { areRings } from "../piece/read.helper.ts";
 import { noteScaled } from "../prefab/scale.helper.ts";
 import { editTextDraws } from "../properties/edit.helper.ts";
 import { getGroupMargin, readScaled, scaleTextDraw, settleGroup, toScale } from "../resize/scale.helper.ts";
 import { HANDLE_CURSORS } from "../stage/handle.helper.ts";
+import { listFraming } from "../textdraw/joint.helper.ts";
 import { worldToCanvasRect } from "../view/units.helper.ts";
 import { dragRect, showLines } from "./edge.helper.ts";
 import { describeScale } from "./readout.helper.ts";
@@ -34,7 +36,7 @@ const NOWHERE: IPoint = { x: 0, y: 0 };
  *
  * - The frame around them follows the pointer, and its dragged edges catch on what is near, as the settings have it.
  *   With Control or Command held they catch on nothing.
- * - With Shift held both axes are scaled alike, by a handle on a side as well.
+ * - With Shift held both axes are scaled alike, by a handle on a side as well. A ring that is ready-made is always scaled so.
  * - With Alt held the middle of the frame stays where it is, and all of its edges move.
  * - A hidden one that is selected is scaled along, so that it is where it should be once it is shown again, and a locked one is not.
  *
@@ -45,7 +47,7 @@ const NOWHERE: IPoint = { x: 0, y: 0 };
 export function createScaleDrag(start: IPoint, handle: THandle): TNullable<IToolDrag> {
   const handled = readHandled();
 
-  if (handled === null || handled.textdraws.length < 2) {
+  if (handled === null || !handled.isScaled) {
     return null;
   }
 
@@ -53,10 +55,13 @@ export function createScaleDrag(start: IPoint, handle: THandle): TNullable<ITool
   const group = tidyRect(handled.rect);
   const scaled = new Map(readMovable().map(textdraw => [textdraw.id, readScaled(textdraw, layout)]));
   const ids = [...scaled.keys()];
-  const shown = handled.textdraws.flatMap(textdraw => scaled.get(textdraw.id) ?? []);
+  const { state } = useDocumentStore.getState().history.present;
+  const shown = listFraming(handled.textdraws, state.groups).flatMap(textdraw => scaled.get(textdraw.id) ?? []);
   const sides = HANDLE_SIDES[handle];
   const margin = { x: getGroupMargin(shown, EAxis.X, sides.x), y: getGroupMargin(shown, EAxis.Y, sides.y) };
   const read = createSnapping(new Set(ids));
+  // A ring stays one, whichever handle it is resized by.
+  const isRing = areRings(state, handled.textdraws);
 
   useDocumentStore.getState().beginGesture("Resize");
 
@@ -70,9 +75,9 @@ export function createScaleDrag(start: IPoint, handle: THandle): TNullable<ITool
 
       // Back where the pointer took the handle nothing is changed, and nothing catches.
       const snapping = keys.mod || (delta.x === 0 && delta.y === 0) ? null : read();
-      const { rect, lines } = dragRect(group, handle, delta, keys.shift, keys.alt, snapping);
+      const { rect, lines } = dragRect(group, handle, delta, keys.shift || isRing, keys.alt, snapping);
       const isOn = (axis: keyof IPoint): boolean => sides[axis] !== 0 && ((snapping?.options.grid?.size[axis] ?? 0) > 0 || lines.some(line => line.axis === axis));
-      const change = { handle, rect, keepRatio: keys.shift, fromCenter: keys.alt, caught: { x: isOn(EAxis.X), y: isOn(EAxis.Y) } };
+      const change = { handle, rect, keepRatio: keys.shift || isRing, fromCenter: keys.alt, caught: { x: isOn(EAxis.X), y: isOn(EAxis.Y) } };
       const scale = toScale(shown, group, settleGroup(group, change, margin, context));
 
       useDocumentStore.getState().updateGesture(document => noteScaled(editTextDraws(document, ids, (textdraw) => {
