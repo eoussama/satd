@@ -2,7 +2,7 @@ import type { TColor } from "@satd/model";
 
 import type { IColorFollowing } from "../../../core/types/palette.type.ts";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { follow as followShop, GILDED, keepPalettes, makePalette, openPainted } from "../../../test/palettes.ts";
@@ -294,6 +294,24 @@ describe("the color picker", () => {
 
       expect(follow.mock.calls).toEqual([[followShop("ink")], [null, "Let go of gold"]]);
       expect(onPick).not.toHaveBeenCalled();
+    });
+
+    it("should leave the palettes where they are as the project comes to use another one, which is listed first from the next time on", () => {
+      const bank = makePalette("bank", { mint: 0x5FD3A1FF }, "Bank");
+
+      openPainted([{ id: "Title", ...GILDED }]);
+      keepPalettes(bank);
+      nameable(followShop("gold"));
+
+      const names = (): ReadonlyArray<string | null> => screen.getAllByRole("toolbar").map(({ previousElementSibling }) => previousElementSibling?.firstElementChild?.textContent ?? null);
+
+      expect(names()).toEqual(["Los Santos", "Bank"]);
+      act(() => openPainted([{ id: "Title", color: 0x5FD3A1FF, named: { color: { palette: "bank", color: "mint" } } }], [bank]));
+      expect(names()).toEqual(["Los Santos", "Bank"]);
+      cleanup();
+
+      nameable(null);
+      expect(names()).toEqual(["Bank", "Los Santos"]);
     });
 
     it("should have no way into a palette for colors that differ, nor into one that has that very color", () => {
