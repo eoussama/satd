@@ -175,6 +175,8 @@ function explainLocked(): TNullable<string> {
  * Why each command cannot run, for those that need more than something to act on
  */
 const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
+  [ECommand.COLLECT_PALETTE]: () => "No colors of its own yet",
+  [ECommand.TAKE_PALETTES]: () => useDocumentStore.getState().history.present.state.palettes.length === 0 ? "The project uses no palette" : "It has the colors of this browser",
   [ECommand.UNDO]: () => "There is nothing to undo",
   [ECommand.REDO]: () => "There is nothing to redo",
   [ECommand.SHOW_HUD]: () => "All of it shows already",
