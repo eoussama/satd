@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { INamedColor } from "@satd/model";
 import type { IPawnExportOptions, IPawnHome, TPawnArgument, TPawnProperty } from "@satd/pawn";
 
 import type { TPaletteColors } from "../enums/palette-colors.enum.ts";
@@ -74,6 +75,13 @@ export interface IReadTextDraw {
    * What the script keeps it in, which it can be exported under again. A project that was saved before this was remembered does not have it.
    */
   readonly home?: IPawnHome;
+
+  /**
+   * @description
+   * The colors of palettes that came in with the code and that those arguments go by as well, each by the name the code defines it by.
+   * It is left out where they name none.
+   */
+  readonly colors?: Readonly<Record<string, INamedColor>>;
 }
 
 /**
