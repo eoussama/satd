@@ -54,7 +54,7 @@ async function readOverflow(dialog: Locator): Promise<{ readonly sideways: numbe
 /**
  * @description
  * Find what is pressed with the pointer and is less than 24 pixels wide or tall to it: a press 11 pixels from its middle, any of the four ways, is on something else.
- * What is cut by the edge of what scrolls is left out.
+ * What is cut by the edge of what scrolls is left out, and what the card of the tour lies over is no smaller for it: the card goes away.
  *
  * @param page - The page the editor is on
  * @returns What each is called
@@ -63,7 +63,12 @@ async function findSmall(page: Page): Promise<Array<string>> {
   return page.evaluate<Array<string>>(`[...document.querySelectorAll("button, a[href], [role=tab], [role=switch], [data-row-action]")].flatMap((element) => {
     const { x, y, width, height } = element.getBoundingClientRect();
     const [middle, center] = [x + width / 2, y + height / 2];
-    const isHit = (dx, dy) => element.contains(document.elementFromPoint(middle + dx, center + dy));
+    const isHit = (dx, dy) => {
+      const hit = document.elementFromPoint(middle + dx, center + dy);
+      const card = hit?.closest("[data-area=tour]") ?? null;
+
+      return element.contains(hit) || (card !== null && !card.contains(element));
+    };
     const isCut = [...document.querySelectorAll("[data-area-start], .overflow-y-auto")].some((area) => {
       const { top, bottom } = area.getBoundingClientRect();
 
