@@ -176,8 +176,13 @@ test.describe("every button that shows an icon alone", () => {
     await tips.look("the picker of a color that follows one");
     await page.getByRole("button", { name: "Change gold wherever it is used" }).click();
     await tips.look("the page of a color in the picker");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.evaluate("window.__SATD__.palette.getState().put('shop', { id: 'shop', name: 'Los Santos', colors: [] })");
+    await expect(page.getByRole("note", { name: "Palettes with other colors" })).toBeVisible();
+    await tips.look("what is said of a project with other colors than the browser");
 
-    expect(tips.list()).toEqual(expect.arrayContaining(["New palette", "Add a color to Los Santos", "More of Los Santos", "Add this color to Los Santos", "ink, 0x10141FFF", "Change gold wherever it is used", "Let go of gold, and keep the color", "Back", "Take a color from the canvas"]));
+    expect(tips.list()).toEqual(expect.arrayContaining(["New palette", "Add a color to Los Santos", "More of Los Santos", "Add this color to Los Santos", "ink, 0x10141FFF", "Change gold wherever it is used", "Let go of gold, and keep the color", "Back", "Take a color from the canvas", "Dismiss"]));
   });
 
   test("does so in every dialog", async ({ page }) => {
