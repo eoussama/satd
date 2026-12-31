@@ -32,6 +32,16 @@ type TPair = readonly [before: ITextDraw, after: ITextDraw];
 
 /**
  * @description
+ * Tells whether the prefab of a copy has a part
+ *
+ * @param copy - What the copy says of itself
+ * @param part - What the copy says something in it is
+ * @returns True if it has, or nobody knows, false otherwise
+ */
+export type TIsPart = (copy: ICopy, part: string) => boolean;
+
+/**
+ * @description
  * A copy that was changed
  */
 interface ITracked {
@@ -199,15 +209,17 @@ function findTracked(before: IDocument, after: IDocument): ReadonlyMap<string, I
  *
  * @param before - The document before
  * @param after - The document after
+ * @param isPart - Tells of a part something was, as the copy says it, whether the prefab has one by that. One it does not have, as while that is typed over,
+ * was none that can be missing. Every one is taken to be in it unless given.
  * @returns The document after with that noted, which is the very one it was when there is nothing to note
  */
-export function trackCopies(before: IDocument, after: IDocument): IDocument {
+export function trackCopies(before: IDocument, after: IDocument, isPart: TIsPart = () => true): IDocument {
   if (before === after || !after.groups.some(isCopy) || (before.textdraws === after.textdraws && before.groups === after.groups)) {
     return after;
   }
 
   const isMoved = before.textdraws.length !== after.textdraws.length || before.groups !== after.groups
-    || after.textdraws.some(({ group, id }, index) => before.textdraws[index]?.id !== id || before.textdraws[index].group !== group);
+    || after.textdraws.some(({ group, id, part }, index) => before.textdraws[index]?.id !== id || before.textdraws[index].group !== group || before.textdraws[index].part !== part);
   const changed = new Map<string, ReadonlyArray<TOwnField>>();
   const copies = new Map<string, ICopy>();
   const gone = new Map<string, Array<string>>();
@@ -242,7 +254,7 @@ export function trackCopies(before: IDocument, after: IDocument): IDocument {
       }
     }
 
-    const missing = isMoved ? (gone.get(from) ?? []).filter(part => !parts.has(part) && !copy.without.includes(part)) : [];
+    const missing = isMoved ? (gone.get(from) ?? []).filter(part => !parts.has(part) && !copy.without.includes(part) && isPart(copy, part)) : [];
     const without = copy.without.some(part => parts.has(part)) || missing.length > 0 ? [...copy.without.filter(part => !parts.has(part)), ...missing] : copy.without;
     const isArranged = copy.isArranged || (!old.isArranged && isRearranged(pairs));
 

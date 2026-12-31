@@ -96,6 +96,22 @@ describe("a copy of a prefab in the text", () => {
     expect(text()).toContain("text: \"Button\"");
   });
 
+  it("should say of a part that is typed over that it is missing, and of no name on the way, and nothing once it is typed again", () => {
+    const over = (names: ReadonlyArray<string>): void => names.slice(1).forEach((name, index) => {
+      type(`part: "${names[index]}"`, `part: "${name}"`);
+      vi.advanceTimersByTime(SHEET_PAUSE);
+    });
+
+    over(["label", "labe", "lab", "lablet"]);
+
+    expect(text()).toContain("  prefab-without: \"label\";\n");
+
+    over(["lablet", "labl", "lab", "label"]);
+
+    expect(text()).not.toContain("prefab-without");
+    expect(text()).toContain("  label {\n    part: \"label\";\n    text: \"Button\";\n");
+  });
+
   it("should follow again in what the user takes out of its own", () => {
     type("text: \"Button\"", "text: \"Buy\"");
     text();
