@@ -1,7 +1,7 @@
 import type { IDocument, INamedColor, IPalette, IPicked, IPiece, ITextDraw, TNamedColors } from "@satd/model";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { createDocument, createTextDraw, EAlignment, EColorField, EFont, EOwnField, EPieceKind, EPieceValue, EScope, getNamedColor, groupMembers, PIECE_SETTINGS, settleGroups } from "@satd/model";
+import { createDocument, createTextDraw, EAlignment, EColorField, EFont, EOwnField, EPieceKind, EPieceValue, EScope, getNamedColor, groupMembers, PIECE_SETTINGS, settleGroups, withNamedSetting } from "@satd/model";
 
 
 
@@ -195,7 +195,35 @@ export function randomDocument(random: IRandom): IDocument {
 
   const colored = random.chance(0.6) ? randomPalettes(random, document) : document;
 
-  return random.chance(0.4) ? randomCopies(random, colored) : colored;
+  return random.chance(0.4) ? paintPieces(random, randomCopies(random, colored)) : colored;
+}
+
+/**
+ * @description
+ * Have some of the colors that something ready-made in a document is set to follow one of its palettes, some of those with an alpha of their own
+ *
+ * @param random - The source of numbers
+ * @param document - The document
+ * @returns The document
+ */
+function paintPieces(random: IRandom, document: IDocument): IDocument {
+  const colors = document.palettes.flatMap(palette => palette.colors.map((color): INamedColor => ({ palette: palette.id, color: color.id })));
+
+  return colors.length === 0
+    ? document
+    : {
+        ...document,
+        groups: document.groups.map(({ piece, ...group }) => piece === undefined
+          ? group
+          : {
+              ...group,
+              piece: PIECE_SETTINGS[piece.kind].filter(({ kind }) => kind === EPieceValue.COLOR && random.chance(0.5)).reduce((painted, { key }) => {
+                const named = { ...random.pick(colors), ...random.chance(0.3) ? { alpha: random.pick([0, 128, 255]) } : null };
+
+                return withNamedSetting({ ...painted, values: { ...painted.values, [key]: getNamedColor(document.palettes, named) ?? 0 } }, key, named);
+              }, piece),
+            }),
+      };
 }
 
 /**
@@ -432,6 +460,11 @@ function randomGroup(random: IRandom, indent: string, ending: string, isBroken: 
     "scope: player",
     ...random.chance(0.1) ? ["id: \"g1\""] : [],
   ]));
+  // One that is ready-made says its colors among whatever else it is set to, and has a part in it.
+  const isPiece = hasPalettes && random.chance(0.4);
+  const said = isPiece
+    ? ["piece: bar 1", "piece-place: 10 20 80 24", "piece-screen: 1920 1080", `piece-settings: "color" ${random.pick(FOLLOWED)} "full" ${random.pick(["5", "$pad"])}${random.chance(0.5) ? `, "background" ${random.pick([...FOLLOWED, "$gold", "red"])}` : ""}`]
+    : [];
   const note = random.chance(0.2) ? [`${indent}  // in ${depth}`] : [];
   const members = Array.from({ length: random.below(4) }, () =>
     depth < 2 && random.chance(0.25) ? randomGroup(random, `${indent}  `, ending, isBroken, hasPalettes, depth + 1) : randomRule(random, `${indent}  `, ending, isBroken, hasPalettes));
@@ -443,7 +476,7 @@ function randomGroup(random: IRandom, indent: string, ending: string, isBroken: 
 
   const close = isBroken && random.chance(0.1) ? [] : [`${indent}}`];
 
-  return [`${indent}@group${name} {`, ...shared.map(declaration => `${indent}  ${declaration};`), ...note, ...(members.length > 0 ? [""] : []), members.join(`${ending}${ending}`), ...close].join(ending);
+  return [`${indent}@group${name} {`, ...[...said, ...shared].map(declaration => `${indent}  ${declaration};`), ...isPiece ? [`${indent}  fill { part: "bar_fill"; }`] : [], ...note, ...(members.length > 0 ? [""] : []), members.join(`${ending}${ending}`), ...close].join(ending);
 }
 
 /**

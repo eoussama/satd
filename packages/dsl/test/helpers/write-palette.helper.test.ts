@@ -91,7 +91,7 @@ function adopt(source: string, palettes: ReadonlyArray<IPalette>, links: Readonl
   const { document, outline } = parseSheet(source);
   const textdraws: IDocument["textdraws"] = document.textdraws.map((textdraw, index) => links[index] === undefined ? textdraw : { ...textdraw, named: { color: links[index] } });
 
-  return applySheetChanges(source, writeSheetPalettes(source, outline, outline.palettes.map(({ id }) => document.palettes.find(palette => palette.id === id) ?? null), { palettes: [...document.palettes, ...palettes], textdraws }));
+  return applySheetChanges(source, writeSheetPalettes(source, outline, outline.palettes.map(({ id }) => document.palettes.find(palette => palette.id === id) ?? null), { palettes: [...document.palettes, ...palettes], textdraws, groups: document.groups }));
 }
 
 describe("a palette that is changed", () => {
@@ -269,9 +269,47 @@ describe("a named value that moves into a palette", () => {
     const source = "@palette a {\n  $x: red;\n}\n\n@palette b {\n  $gold: blue;\n}\n\n$gold: #F2C14E; // warm\nc { color: $gold; }\n";
     const { document, outline } = parseSheet(source);
     const palettes = document.palettes.map(palette => palette.id === "a" ? { ...palette, colors: [...palette.colors, { id: "g", name: "gold", color: 0xF2C14EFF }] } : palette);
-    const changes = writeSheetPalettes(source, outline, document.palettes, { palettes, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, named: { color: { palette: "a", color: "g" } } })) });
+    const changes = writeSheetPalettes(source, outline, document.palettes, { palettes, groups: [], textdraws: document.textdraws.map(textdraw => ({ ...textdraw, named: { color: { palette: "a", color: "g" } } })) });
 
     expect(applySheetChanges(source, changes)).toBe("@palette a {\n  $x: red;\n  $gold: #F2C14E; // warm\n}\n\n@palette b {\n  $gold: blue;\n}\n\nc { color: $a.gold; }\n");
+  });
+});
+
+describe("what something ready-made is set to, as the palettes change", () => {
+  const PIECE = "@palette Shop {\n  $gold: #F2C14E;\n  $ink: #10141F;\n}\n\n$card: $ink;\n\n@group Buy {\n  piece: button 1;\n  piece-place: 200 140 80 24;\n  piece-screen: 1920 1080;\n  piece-settings: \"text-color\" $gold 128, \"color\" $card; // both\n\n  a {\n    part: \"button_fill\";\n  }\n}\n";
+  const read = (source: string): unknown => parseSheet(source).document.groups[0]?.piece?.named;
+
+  it("should be called as its colors are, and have the word of its palette in front where another one has the name", () => {
+    expect(repaint(PIECE, withColors(colors => colors.map(color => ({ ...color, name: { gold: "amber" }[color.id] ?? color.name })))).source).toBe(PIECE.replaceAll("$gold", "$amber"));
+
+    const { source } = repaint(PIECE, palettes => [...palettes, toPalette("b", "Bank", "gold")]);
+
+    expect(source).toContain("piece-settings: \"text-color\" $Shop.gold 128, \"color\" $card; // both");
+    expect(read(source)).toEqual(read(PIECE));
+  });
+
+  it("should be the values its colors had once those are gone, without an alpha behind them", () => {
+    const { source } = repaint(PIECE, withColors(() => []));
+
+    expect(source).toContain("$card: #10141FFF;");
+    expect(source).toContain("piece-settings: \"text-color\" #F2C14E80, \"color\" $card; // both");
+    expect([parseSheet(source).problems, read(source)]).toEqual([[], undefined]);
+  });
+
+  it("should have a say in whether a named value of the text moves into a palette that takes it", () => {
+    const source = `$gold: #F2C14E;\n\n${PIECE.slice(PIECE.indexOf("@group")).replace("$gold 128", "$gold").replace("$card", "red")}\nb {\n  color: $gold;\n}\n`;
+    const { document, outline } = parseSheet(source);
+    const gold = { palette: "s", color: "gold" };
+    const palettes = [{ id: "s", name: "Shop", colors: [{ id: "gold", name: "gold", color: 0xF2C14EFF }] }];
+    const [group] = document.groups;
+    const write = (named?: Record<string, INamedColor>): string => applySheetChanges(source, writeSheetPalettes(source, outline, [], {
+      palettes,
+      textdraws: document.textdraws.map(textdraw => textdraw.id === "b" ? { ...textdraw, named: { color: gold } } : textdraw),
+      groups: [{ ...group!, piece: { ...group!.piece!, ...named === undefined ? null : { named } } }],
+    }));
+
+    expect(write({ "text-color": gold })).toMatch(/^@palette Shop \{\n {2}\$gold: #F2C14E;\n\}\n\n@group/);
+    expect(write()).toContain("}\n\n$gold: #F2C14E;\n");
   });
 });
 

@@ -206,7 +206,7 @@ export function toDocument(
     return rule.isLoose === true && isInUnread(reading, rule) ? holdPart(held, textdraw) : held;
   });
 
-  const document = createDocument({ name: reading.name ?? name, textdraws, groups: toGroups(reading, before?.document.groups) });
+  const document = createDocument({ name: reading.name ?? name, textdraws, groups: toGroups(reading, before?.document.groups, link) });
   const next = { ...document, palettes };
 
   return [before === null ? next : settleColors(before.document, next), pairs];
@@ -261,7 +261,7 @@ export function isSaid(reading: ISheetReading, document: IDocument): boolean {
   return (reading.name === null || reading.name === document.name)
     && reading.textdraws.length === document.textdraws.length
     && isSaidPalettes(reading.palettes, document.palettes)
-    && isSameGroups(toGroups(reading, document.groups), document.groups)
+    && isSameGroups(toGroups(reading, document.groups, link), document.groups)
     && !reading.rules.some(rule => rule.isLoose === true)
     && reading.textdraws.every((said, index) => {
       const textdraw = document.textdraws[index];

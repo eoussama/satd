@@ -222,7 +222,8 @@ function putAt(document: IDocument, textdraw: ITextDraw, index: number, group: T
   const textdraws = document.textdraws.toSpliced(index, 0, { ...textdraw, group });
   const settled = settleGroups({ ...document, textdraws });
 
-  return settled.textdraws.every((other, place) => other === textdraws[place]) ? settled : null;
+  // One that leaves what it was a part of is another one with that, and stands where it was put all the same.
+  return settled.textdraws.every(({ group: around, id }, place) => id === textdraws[place]?.id && around === textdraws[place].group) ? settled : null;
 }
 
 /**

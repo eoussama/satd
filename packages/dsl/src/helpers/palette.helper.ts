@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, INamedColor, IPalette, ITextDraw, TNamedColors } from "@satd/model";
+import type { IDocument, IGroup, INamedColor, IPalette, ITextDraw, TNamedColors } from "@satd/model";
 
 import type { ISheetColor, ISheetDefinition, ISheetOutline, ISheetPalette, TSheetNamer } from "../types/index.ts";
 
@@ -167,23 +167,47 @@ export function relinkPalettes(document: IDocument, palettes: ReadonlyArray<IPal
     return [id, [palettes[index]?.id, new Map(colors.map(color => [color.id, ids.get(color.name)]))] as const];
   }));
 
+  /**
+   * @description
+   * Bring what some colors follow to those ids
+   *
+   * @param named - What they follow
+   * @returns What they follow then, or null where none follows anything
+   */
+  const relink = (named: TNamedColors<string>): TNullable<TNamedColors<string>> => {
+    const links = Object.entries(named).flatMap(([field, link]) => {
+      const [palette, colors] = known.get(link?.palette ?? "") ?? [];
+      const color = colors?.get(link?.color ?? "");
+
+      return palette === undefined || color === undefined ? [] : [[field, { ...link, palette, color }] as const];
+    });
+
+    return links.length === 0 ? null : Object.fromEntries(links);
+  };
+
   const textdraws = document.textdraws.map((textdraw): ITextDraw => {
     if (textdraw.named === undefined) {
       return textdraw;
     }
 
     const { named, ...free } = textdraw;
-    const links = Object.entries(named).flatMap(([field, link]) => {
-      const [palette, colors] = known.get(link.palette) ?? [];
-      const color = colors?.get(link.color);
+    const links = relink(named);
 
-      return palette === undefined || color === undefined ? [] : [[field, { ...link, palette, color }] as const];
-    });
-
-    return links.length === 0 ? free : { ...free, named: Object.fromEntries(links) as TNamedColors };
+    return links === null ? free : { ...free, named: links };
   });
 
-  return { ...document, palettes, textdraws };
+  const groups = document.groups.map((group): IGroup => {
+    if (group.piece?.named === undefined) {
+      return group;
+    }
+
+    const { named, ...free } = group.piece;
+    const links = relink(named);
+
+    return { ...group, piece: links === null ? free : { ...free, named: links } };
+  });
+
+  return { ...document, palettes, textdraws, groups };
 }
 
 /**

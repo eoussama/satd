@@ -1,10 +1,10 @@
 import type { TNullable } from "@eoussama/core";
 import type { ISheetPalette } from "@satd/dsl";
-import type { INamedColor, IPalette, IPaletteColor, ITextDraw, TColorField } from "@satd/model";
+import type { INamedColor, IPalette, IPaletteColor, IPiece, ITextDraw } from "@satd/model";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { listSheetColors, toDerivedId } from "@satd/dsl";
-import { EColorField, isSamePalette } from "@satd/model";
+import { isSamePalette } from "@satd/model";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { createPaletteId } from "../utils/id.ts";
 
@@ -24,12 +24,6 @@ import { createPaletteId } from "../utils/id.ts";
  * What tells the palettes of a text apart from those of another one
  */
 type TWrittenPalettes = ReadonlyArray<ISheetPalette>;
-
-/**
- * @description
- * The colors of a TextDraw that can follow one of a palette
- */
-const FIELDS: ReadonlyArray<TColorField> = Object.values(EColorField);
 
 /**
  * @description
@@ -221,23 +215,29 @@ export function isSaidPalettes(written: TWrittenPalettes, palettes: ReadonlyArra
 
 /**
  * @description
- * Bring what the colors of a TextDraw follow to other ids
- *
- * @param textdraw - The TextDraw
- * @param link - Tells what each goes by there, or gives null for one that is not there
- * @returns The TextDraw, which is the very one it was where it follows nothing
+ * Something whose colors can follow one of a palette, as a TextDraw does, and what is ready-made with the colors it is set to
  */
-function relink(textdraw: ITextDraw, link: (named: INamedColor) => TNullable<INamedColor>): ITextDraw {
-  if (textdraw.named === undefined) {
-    return textdraw;
+type TFollowing = Pick<IPiece, "named"> | Pick<ITextDraw, "named">;
+
+/**
+ * @description
+ * Bring what the colors of something follow to other ids
+ *
+ * @param thing - The thing
+ * @param link - Tells what each goes by there, or gives null for one that is not there
+ * @returns The thing, which is the very one it was where it follows nothing
+ */
+function relink<T extends TFollowing>(thing: T, link: (named: INamedColor) => TNullable<INamedColor>): T {
+  if (thing.named === undefined) {
+    return thing;
   }
 
-  const { named, ...free } = textdraw;
-  const links: Partial<Record<TColorField, INamedColor>> = {};
+  const { named, ...free } = thing;
+  const links: Record<string, INamedColor> = {};
   let isFree = true;
 
-  for (const field of FIELDS) {
-    const other = named[field] === undefined ? null : link(named[field]);
+  for (const [field, followed] of Object.entries(named)) {
+    const other = followed === undefined ? null : link(followed);
 
     if (other !== null) {
       links[field] = other;
@@ -245,31 +245,31 @@ function relink(textdraw: ITextDraw, link: (named: INamedColor) => TNullable<INa
     }
   }
 
-  return isFree ? free : { ...free, named: links };
+  return (isFree ? free : { ...free, named: links }) as T;
 }
 
 /**
  * @description
- * Two ways between a text and its document, for a TextDraw whose colors follow one of a palette
+ * Two ways between a text and its document, for what has colors that follow one of a palette
  */
 export interface ISheetLink {
 
   /**
    * @description
-   * Take a TextDraw as the text says it for the one of the document
+   * Take a TextDraw, or what is ready-made, as the text says it for the one of the document
    */
-  readonly toDocument: (textdraw: ITextDraw) => ITextDraw;
+  readonly toDocument: <T extends TFollowing>(thing: T) => T;
 
   /**
    * @description
-   * Take a TextDraw of the document for what the text is to say
+   * Take a TextDraw of the document, or what is ready-made there, for what the text is to say
    */
-  readonly toText: (textdraw: ITextDraw) => ITextDraw;
+  readonly toText: <T extends TFollowing>(thing: T) => T;
 }
 
 /**
  * @description
- * Make what brings a TextDraw from a text to its document and back. One whose colors are all free is the same on both sides.
+ * Make what brings what has colors from a text to its document and back. One whose colors are all free is the same on both sides.
  *
  * @param written - The palettes of the text
  * @param paired - The one of the document each is
@@ -280,13 +280,13 @@ export function createLink(written: TWrittenPalettes, paired: TPairedPalettes): 
   const said = new Map(paired.flatMap((palette, index) => isNil(palette) ? [] : [[palette.id, [written[index]?.id ?? null, new Map(palette.colors.map(({ id, name }) => [id, name]))]] as const]));
 
   return {
-    toDocument: textdraw => relink(textdraw, (named) => {
+    toDocument: thing => relink(thing, (named) => {
       const palette = own.get(named.palette) ?? null;
       const color = palette?.colors.find(({ name }) => name === named.color);
 
       return palette === null || color === undefined ? null : { ...named, palette: palette.id, color: color.id };
     }),
-    toText: textdraw => relink(textdraw, (named) => {
+    toText: thing => relink(thing, (named) => {
       const [palette = null, names] = said.get(named.palette) ?? [];
       const color = names?.get(named.color);
 
