@@ -99,14 +99,15 @@ describe("createKeymap", () => {
     expect(findShortcuts(keymap, "selection.delete")).toEqual([shortcut("delete"), shortcut("backspace")]);
   });
 
-  it("should have the commands the user changed first, each in its context", () => {
-    expect(createKeymap(DEFAULTS, { "edit.redo": [shortcut("f4")], "help.shortcuts": [shortcut("f1")] })).toEqual([
-      { command: "edit.redo", shortcut: shortcut("f4"), context: "canvas" },
-      { command: "help.shortcuts", shortcut: shortcut("f1"), context: null },
+  it("should keep a command in its place and in its context when the user changes its shortcuts, and tell those it was given from its own", () => {
+    expect(createKeymap(DEFAULTS, { "edit.redo": [shortcut("mod+y"), shortcut("f4")], "help.shortcuts": [shortcut("f1")] })).toEqual([
       { command: "edit.undo", shortcut: shortcut("mod+z"), context: "canvas" },
+      { command: "edit.redo", shortcut: shortcut("mod+y"), context: "canvas" },
+      { command: "edit.redo", shortcut: shortcut("f4"), context: "canvas", isGiven: true },
       { command: "selection.delete", shortcut: shortcut("delete"), context: "canvas" },
       { command: "selection.delete", shortcut: shortcut("backspace"), context: "canvas" },
       { command: "text.commit", shortcut: shortcut("enter"), context: "text" },
+      { command: "help.shortcuts", shortcut: shortcut("f1"), context: null, isGiven: true },
     ]);
   });
 
@@ -237,6 +238,8 @@ describe("resolveCommand", () => {
 
     expect(resolveCommand(createKeymap(defaults, { "view.grid": [shortcut("mod+g")] }), shortcut("mod+g"))).toBe("view.grid");
     expect(resolveCommand(createKeymap(defaults, { "edit.group": [shortcut("g")] }), shortcut("g"))).toBe("edit.group");
+    // The other is still only by default under the shortcut when the user gives it one more.
+    expect(resolveCommand(createKeymap(defaults, { "edit.group": [shortcut("mod+g"), shortcut("f6")], "view.grid": [shortcut("mod+g")] }), shortcut("mod+g"))).toBe("view.grid");
   });
 
   it("should follow the user's overrides", () => {
@@ -287,6 +290,13 @@ describe("findConflicts", () => {
 
     expect(conflict?.commands).toEqual(["tool.select", "tool.move", "edit.paste"]);
     expect(resolveCommand(keymap, shortcut("v"), "canvas")).toBe(conflict?.commands[0]);
+  });
+
+  it("should tell the command first that the user gave the shortcut, which is the one it runs", () => {
+    const keymap = createKeymap(DEFAULTS, { "selection.delete": [shortcut("delete"), shortcut("mod+z")] });
+
+    expect(findConflicts(keymap)).toEqual([{ shortcut: shortcut("mod+z"), context: "canvas", commands: ["selection.delete", "edit.undo"] }]);
+    expect(resolveCommand(keymap, shortcut("mod+z"), "canvas")).toBe("selection.delete");
   });
 
   it("should find each shortcut once, in the order the keymap comes to them", () => {
