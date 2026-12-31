@@ -1449,8 +1449,17 @@ describe("exportPawn", () => {
       expect(lines([title, taken], { defines, named })).toContain("new Text:COLOR_GOLD;");
     });
 
-    it("should be told among nothing the code takes from its script", () => {
+    it("should be told among nothing the code takes from its script, what that computes with them included", () => {
       expect(exportPawn(shop, { defines, named, verbatim: { shop_title: { [EPawnArgument.X]: "HUD_X" } } }).names).toEqual(["HUD_X"]);
+
+      const verbatim = { shop_back: { [EPawnArgument.BACKGROUND_COLOR]: "Fade(COLOR_GOLD, 3)" } };
+      const { code, issues, names } = exportPawn(shop, { defines: defines.map(define => define.key === "a" ? { ...define, origin: "COLOR_GOLD" } : define), named, verbatim });
+
+      expect(names).toEqual(["Fade"]);
+      expect(issues).toEqual([]);
+      expect(code).toContain("#define COLOR_GOLD 0xF2C14EFF\n");
+      expect(code).toContain("TextDrawBackgroundColour(shop_back, Fade(COLOR_GOLD, 3));");
+      expect(code).toContain("TextDrawColour(shop_title, COLOR_GOLD);");
     });
 
     it("should tell of a number that is no color, once", () => {
