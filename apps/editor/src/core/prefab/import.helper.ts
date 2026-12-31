@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IKnownPrefab } from "../types/prefab.type.ts";
+import type { IProject } from "../types/project.type.ts";
 import type { IVersionQuestion } from "../types/question.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
@@ -12,6 +13,8 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { putBackground } from "../background/picture.helper.ts";
+import { holdUntilGone } from "../cleaning/clean.helper.ts";
+import { listProjectUses } from "../cleaning/uses.helper.ts";
 import { PREFAB_FILE } from "../consts/file.const.ts";
 import { settleCustoms } from "../custom/custom.helper.ts";
 import { withCustom } from "../custom/entry.helper.ts";
@@ -24,11 +27,12 @@ import { askForFiles, readHandedFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { findFreeGroupName } from "../group/name.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
-import { keepProject } from "../project/autosave.helper.ts";
+import { keepEveryChange, keepProject, readKeptTime } from "../project/autosave.helper.ts";
 import { isSameProject } from "../project/content.helper.ts";
+import { bringBeside } from "../project/manage.helper.ts";
 import { createProject } from "../project/project.helper.ts";
 import { describeDifference } from "../project/versions.helper.ts";
-import { readProject, writeProject } from "../storage/projects.helper.ts";
+import { readProject, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { changeKeeping, changeWork, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createPrefabId } from "../utils/id.ts";
@@ -113,7 +117,7 @@ async function replaceOpen(given: IKnownPrefab, work: ITabWork): Promise<boolean
   }
 
   // What is changed on it from here on is counted on from it.
-  void keepProject(id);
+  await keepProject(id);
 
   return true;
 }
@@ -207,6 +211,48 @@ async function replace(known: IKnownPrefab, given: IKnownPrefab): Promise<boolea
 
 /**
  * @description
+ * Bring back what a prefab was before what came from elsewhere took its place, as the user asked right after. Its copies follow it back:
+ * it is in a later version than the one that goes. Where it is open it is a step of it that can be undone.
+ * One that was changed since stays as it is, and what it was is brought back beside it.
+ *
+ * @param id - The id of the prefab
+ * @param before - What it was
+ * @param since - When the browser kept what took its place, in milliseconds since the first of January 1970
+ * @returns A promise that settles once it is back, or was said not to be
+ */
+async function takeBack(id: string, before: IProject, since: number): Promise<void> {
+  const old = toPrefab(id, before);
+
+  await keepEveryChange(id);
+
+  const [, now] = await readProject(id);
+  const work = findWork(id);
+
+  if (old === null || (now !== null && now.summary.updatedAt !== since)) {
+    await bringBeside(toProjectRecord(id, before, since), before, null);
+  }
+  else if (work === null) {
+    await withHeld(id, async () => {
+      const taken = now === null ? null : toPrefab(id, now.project);
+      const [error, summary] = await writeProject(id, { ...before, editor: { ...before.editor, prefab: countTaken(taken ?? old, old, Date.now()) } }, Date.now());
+
+      if (error === null) {
+        useProjectStore.getState().keep(summary, null);
+      }
+      else {
+        notify(`${before.document.name} could not be brought back. ${error.message}`, { tone: EToastTone.ERROR });
+      }
+
+      return error === null;
+    });
+  }
+  else {
+    await replaceOpen(old, work);
+  }
+}
+
+/**
+ * @description
  * Read a prefab as this browser has it by now. What was changed a moment ago on one that is open is kept first,
  * and one that another window has just kept may not be known here yet.
  *
@@ -265,7 +311,7 @@ function createQuestion(known: IKnownPrefab, given: IKnownPrefab, from: string):
         name: given.document.name,
         count: given.document.textdraws.length,
         changedAt: given.version,
-        outcome: "It takes the place of the one in this browser, and the copies in the projects that are open follow it.",
+        outcome: "It takes the place of the one in this browser, and the copies in the projects that are open follow it. You can undo that right after.",
         choose: "Take the other",
       },
     ],
@@ -316,7 +362,8 @@ function endWithin(prefab: IKnownPrefab): IKnownPrefab {
  * @description
  * Take prefabs from elsewhere in among those of this browser. One that is not here yet is kept as it is, and one that is and holds the same stays,
  * in the later version of the two, since the copies that come from there are as that one.
- * Where it is here and does not, the user is asked which to keep: the one that is here, the other, or both. The project that is on is left as it is.
+ * Where it is here and does not, the user is asked which to keep: the one that is here, the other, or both. Taking the other can be undone right after.
+ * The project that is on is left as it is.
  *
  * @param given - The prefabs
  * @param from - What they came in, such as the name of a file
@@ -378,11 +425,18 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
     }
   }
 
-  for (const prefab of replaced) {
-    const known = await readKnown(prefab.id);
+  const undone: Array<readonly [bringBack: () => Promise<void>, letGo: () => void]> = [];
 
-    if (known !== null && await replace(known, endWithin(renumber(prefab, new Map([...ids].filter(([id]) => id !== prefab.id)))))) {
+  for (const prefab of replaced) {
+    const { id } = prefab;
+    const known = await readKnown(id);
+    const [, before] = await readProject(id);
+
+    if (known !== null && await replace(known, endWithin(renumber(prefab, new Map([...ids].filter(([other]) => other !== id)))))) {
+      const since = readKeptTime(id);
+
       changed.push(prefab);
+      undone.push(...before === null ? [] : [[async () => takeBack(id, before.project, since), holdUntilGone(listProjectUses(before.project))] as const]);
     }
   }
 
@@ -399,7 +453,21 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
   }
 
   if (changed.length > 0) {
-    notify(`${joinNames(changed.map(({ document }) => document.name))} ${changed.length === 1 ? "is" : "are"} now as ${from} has ${changed.length === 1 ? "it" : "them"}.`, { action });
+    const letGo = (): void => undone.forEach(([, release]) => release());
+
+    /**
+     * @description
+     * Bring back all that was there, one after the other: one that holds another comes before it in a file, and does not follow that back by itself then
+     *
+     * @returns A promise that settles once they are back, or were said not to be
+     */
+    const undo = async (): Promise<void> => {
+      for (const [bringBack] of undone) {
+        await bringBack();
+      }
+    };
+
+    notify(`${joinNames(changed.map(({ document }) => document.name))} ${changed.length === 1 ? "is" : "are"} now as ${from} has ${changed.length === 1 ? "it" : "them"}.`, { action: { label: "Undo", run: () => void undo().finally(letGo) }, onExpire: letGo });
   }
 
   if (kept.length + changed.length === 0 && same.length > 0 && asked.length === 0) {
