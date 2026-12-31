@@ -6,6 +6,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { findRow, toRows } from "../../test/menu.ts";
+import { SETUP_PART, TOUR_PART } from "../consts/part.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
@@ -124,6 +125,8 @@ describe("the projects in the command menu", () => {
       expect(toRows(ROOT_PAGE.list(typed))[0]?.id, typed).toBe(id);
     }
 
+    // What they show is loaded by then, as it is from a moment after the editor shows.
+    await Promise.all([SETUP_PART.load(), TOUR_PART.load()]);
     findRow(listSettingsActions(), "settings:setup").run?.();
     await vi.waitFor(() => expect(useDialogStore.getState().dialog).toBe(EDialog.SETUP));
 
