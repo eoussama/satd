@@ -2,12 +2,13 @@ import type { ISheetSuggestion } from "../types/sheet.type.ts";
 
 import { describe, expect, it } from "vitest";
 
+import { makePalette } from "../../test/palettes.ts";
 import { readSheet } from "./reading.helper.ts";
 import { suggest } from "./suggest.helper.ts";
 
 
 
-const KNOWLEDGE = { sprites: ["LD_BEAT:chit", "hud:fist"], models: [{ id: 411, name: "Infernus" }] };
+const KNOWLEDGE = { sprites: ["LD_BEAT:chit", "hud:fist"], models: [{ id: 411, name: "Infernus" }], palettes: [makePalette("p1", { gold: 5, mint: 0x5FD3A1FF }, "Los Santos")] };
 
 /**
  * @description
@@ -57,8 +58,9 @@ describe("what the text can go on with", () => {
       expect(ask("@group { origin: 1 1;\n  @|\n}")?.labels).not.toContain("origin");
     });
 
-    it("should be a group and the name of the document", () => {
-      expect(ask("@|")?.labels).toEqual(["@group", "@name"]);
+    it("should be a group, the name of the document and a palette", () => {
+      expect(ask("@|")?.labels).toEqual(["@group", "@name", "@palette"]);
+      expect(ask("@pal|")?.options.at(-1)).toMatchObject({ insert: "@palette \"\" {\n}", back: 5 });
     });
   });
 

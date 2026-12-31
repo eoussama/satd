@@ -78,7 +78,8 @@ export function pairNames(before: ReadonlyArray<string>, after: ReadonlyArray<st
 function toColors(block: ISheetPalette, known: IPalette | undefined, lost: IPalette | undefined): Array<IPaletteColor> {
   const said = listSheetColors(block);
   const pairs = pairNames(known?.colors.map(({ name }) => name.toLowerCase()) ?? [], said.map(({ name }) => name.toLowerCase()));
-  const taken = new Set(pairs.flatMap(place => known?.colors[place]?.id ?? []));
+  // The id of a color that is gone with this very change is none for another one either.
+  const taken = new Set(known?.colors.map(({ id }) => id));
 
   return said.flatMap(({ color, name }, index) => {
     const old = known?.colors[pairs[index] ?? -1] ?? lost?.colors.find(other => other.name.toLowerCase() === name.toLowerCase() && !taken.has(other.id));

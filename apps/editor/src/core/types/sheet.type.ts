@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import type { TNullable } from "@eoussama/core";
-import type { ISheetChange, ISheetRange, TSheetProblemCode, TSheetProperty, TSheetScalar, TSheetValueKind } from "@satd/dsl";
-import type { ICopy, IDocument, IGroup, IPalette, ITextDraw, TColor, TSeverity } from "@satd/model";
+import type { ISheetChange, ISheetPalette, ISheetRange, TSheetProblemCode, TSheetProperty, TSheetScalar, TSheetValueKind } from "@satd/dsl";
+import type { ICopy, IDocument, IGroup, INamedColor, IPalette, ITextDraw, TColor, TSeverity } from "@satd/model";
 
 import type { ICodeSpan } from "./code.type.ts";
 
@@ -166,6 +166,12 @@ export interface ISheetHeld {
    * The number, the color as a number, or the characters of the text or of the word
    */
   readonly value: TSheetScalar;
+
+  /**
+   * @description
+   * The color of a palette it is, by the ids the text gives those, left out for one that is of none
+   */
+  readonly named?: INamedColor;
 }
 
 /**
@@ -238,13 +244,19 @@ export interface ISheetReading {
 
   /**
    * @description
-   * The statements outside every block that are neither a rule nor a group: the name of the document and the named values
+   * The palettes, in the order they are written, with their colors
+   */
+  readonly palettes: ReadonlyArray<ISheetPalette>;
+
+  /**
+   * @description
+   * The statements outside every block that are neither a rule nor a group: the name of the document, the named values and the palettes
    */
   readonly statements: ReadonlyArray<ISheetRange>;
 
   /**
    * @description
-   * What each named value holds, dollar sign included, in the order they are first defined.
+   * What each named value holds that is defined outside every palette, dollar sign included, in the order they are first defined.
    * One whose definition could not be read holds null.
    */
   readonly variables: ReadonlyMap<string, TNullable<ISheetHeld>>;
@@ -323,6 +335,12 @@ export interface ISheetFrame {
    * What is written after the part, such as a brace it is missing
    */
   readonly lent?: string;
+
+  /**
+   * @description
+   * Whether something is to be written into the part that follows a color of a palette, whose names it needs then
+   */
+  readonly isFollowing?: boolean;
 }
 
 /**
@@ -592,6 +610,12 @@ export interface ISheetSuggestion {
    * The color it is, for one that is a color
    */
   readonly color?: TColor;
+
+  /**
+   * @description
+   * The palette the text is to have for it, left out for one the text needs nothing else for
+   */
+  readonly palette?: IPalette;
 }
 
 /**
@@ -630,6 +654,12 @@ export interface ISheetKnowledge {
    * The models a preview can show, each with its number and its name
    */
   readonly models: ReadonlyArray<ISheetModel>;
+
+  /**
+   * @description
+   * The palettes of the browser that the document does not have
+   */
+  readonly palettes: ReadonlyArray<IPalette>;
 }
 
 /**
