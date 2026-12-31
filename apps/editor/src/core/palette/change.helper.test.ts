@@ -288,7 +288,8 @@ describe("a palette of the browser", () => {
 
     undo();
 
-    expect(read("two")).toEqual([GOLD, "gold", "Delete Los Santos"]);
+    // It is called by what it does there.
+    expect(read("two")).toEqual([GOLD, "gold", "Add Los Santos"]);
     expect(palettesOf("two")).toEqual([SHOP]);
     // It stands where it stood.
     expect(readKeptPalettes()?.map(({ id }) => id)).toEqual(["shop", "bank"]);

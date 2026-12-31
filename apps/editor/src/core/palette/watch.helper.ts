@@ -30,60 +30,42 @@ function turnAround(changes: ReadonlyArray<IPaletteChange>): ReadonlyArray<IPale
 
 /**
  * @description
- * What an undo or a redo has to do to the palettes of the browser
- */
-interface ITravel {
-
-  /**
-   * @description
-   * What is to become of each palette
-   */
-  readonly changes: ReadonlyArray<IPaletteChange>;
-
-  /**
-   * @description
-   * What the step is called that is undone or done again
-   */
-  readonly label: TNullable<string>;
-}
-
-/**
- * @description
  * Tell what a history that went a step back or forth has to do to the palettes of the browser
  *
  * @param history - The history
  * @param before - The history before that
- * @returns What became of each palette in that step, turned around for one that was undone, or null where the history went nowhere
+ * @returns What became of each palette in that step, turned around for one that was undone, or nothing where the history went nowhere
  */
-function readTravel(history: IHistory<IDocument>, before: IHistory<IDocument>): TNullable<ITravel> {
+function readTravel(history: IHistory<IDocument>, before: IHistory<IDocument>): ReadonlyArray<IPaletteChange> {
   const { state } = history.present;
 
   if (state === before.present.state) {
-    return null;
+    return [];
   }
 
   if (state === before.past.at(-1)?.state) {
-    return { changes: turnAround(readPaletteStep(before.present.state)), label: before.present.label };
+    return turnAround(readPaletteStep(before.present.state));
   }
 
-  return state === before.future[0]?.state ? { changes: readPaletteStep(state), label: history.present.label } : null;
+  return state === before.future[0]?.state ? readPaletteStep(state) : [];
 }
 
 /**
  * @description
  * Take the palettes of the browser along with an undo or a redo of a step that changed them, and with that every other project that has them as they were.
  * One that was changed again since, in another tab, stays as it is there. The project has it as the step left it all the same,
- * and where it does not use the palette nothing would show of that, so it is said.
+ * and where it does not use the palette nothing would show of that, so it is said. The step of another project is called by what it does there:
+ * an undo of a deletion brings a color back.
  *
  * @param travel - What is to become of each palette
  * @param documents - The document that was left and the one that is gone to
  */
-function goAlong(travel: ITravel, documents: ReadonlyArray<IDocument>): void {
+function goAlong(travel: ReadonlyArray<IPaletteChange>, documents: ReadonlyArray<IDocument>): void {
   const heard = usePaletteStore.getState().follow();
   const { palettes } = usePaletteStore.getState();
   const read = ({ after, before }: IPaletteChange): TNullable<IPalette> => palettes.find(({ id }) => id === (after ?? before)?.id) ?? null;
-  const changes = travel.changes.filter(change => isSamePalette(read(change), change.before));
-  const missed = travel.changes.filter(change => !changes.includes(change) && !isSamePalette(read(change), change.after));
+  const changes = travel.filter(change => isSamePalette(read(change), change.before));
+  const missed = travel.filter(change => !changes.includes(change) && !isSamePalette(read(change), change.after));
 
   if (heard.length > 0) {
     // The project that is on may be one of those that follow, and whoever hears of this change of it is to have heard of it first.
@@ -91,7 +73,7 @@ function goAlong(travel: ITravel, documents: ReadonlyArray<IDocument>): void {
   }
 
   if (changes.length > 0) {
-    spreadPalettes(changes, travel.label ?? describePaletteStep(changes));
+    spreadPalettes(changes, describePaletteStep(changes));
   }
 
   for (const change of missed) {
@@ -155,7 +137,7 @@ export function watchPalettes(): () => void {
 
     const travel = readTravel(history, before);
 
-    if (travel !== null && travel.changes.length > 0) {
+    if (travel.length > 0) {
       goAlong(travel, [before.present.state, history.present.state]);
     }
 
