@@ -1,10 +1,12 @@
 import type { IDocument } from "@satd/model";
 
 import { createDocument, createTextDraw, MAX_GLOBAL_TEXTDRAWS, MAX_PLAYER_TEXTDRAWS, validateDocument } from "@satd/model";
+import { isCopy } from "@satd/prefab";
 import { EAxis } from "@satd/snap";
 import { describe, expect, it, vi } from "vitest";
 
 import { nest, toNest } from "../../test/groups.ts";
+import { editCopies, makePrefab } from "../../test/prefabs.ts";
 import { getGuides, withGuides } from "../guide/keep.helper.ts";
 import { addTextDraw, duplicateTextDraws, insertTextDraws, removeTextDraws, renameDocument, takeName } from "./document.helper.ts";
 
@@ -293,6 +295,81 @@ describe("a document", () => {
 
       expect(document.textdraws).toHaveLength(2);
       expect(copies).toEqual(["A2"]);
+    });
+
+    describe("to several places at once", () => {
+      const places = [{ x: 10, y: 0 }, { x: 20, y: 0 }, { x: 0, y: 30 }];
+
+      it("should put the copies for each place together, one place after the other, after the last of what is copied", () => {
+        const { copies, document, sources } = duplicateTextDraws(nest("box", "hint", "price", "over"), ["price", "box"], places);
+
+        expect(document.textdraws.map(item => item.name)).toEqual(["box", "hint", "price", "box2", "price2", "box3", "price3", "box4", "price4", "over"]);
+        expect(copies).toEqual(["box2", "price2", "box3", "price3", "box4", "price4"]);
+        expect(sources).toEqual(["box", "price", "box", "price", "box", "price"]);
+        expect(document.textdraws.filter(item => item.name.startsWith("price")).map(item => item.position)).toEqual([{ x: 200, y: 100 }, { x: 210, y: 100 }, { x: 220, y: 100 }, { x: 200, y: 130 }]);
+        expect(validateDocument(document)).toEqual([]);
+      });
+
+      it("should be the same document for no place at all", () => {
+        const document = documentOf("A");
+
+        expect(duplicateTextDraws(document, ["a"], [])).toEqual({ document, copies: [], groups: [], sources: [] });
+      });
+
+      it("should move the right edge of a box and of a text with one along, with no noise of floats in it", () => {
+        const box = createTextDraw({ id: "a", name: "Box", text: "_", useBox: true, position: { x: 100.1, y: 50 }, textSize: { x: 220.3, y: 0 } });
+        const { document } = duplicateTextDraws(createDocument({ name: "Untitled", textdraws: [box] }), ["a"], [{ x: 1.1, y: 0 }, { x: 56.67, y: 0 }]);
+
+        expect(document.textdraws.map(({ position, textSize }) => [position.x, textSize.x].map(value => Number(value.toFixed(4))))).toEqual([[100.1, 220.3], [101.2, 221.4], [156.77, 276.97]]);
+      });
+
+      it("should give a group beside it for each place, with the groups in it, and keep loose ones in the group they are in", () => {
+        const before = nest({ slot: ["back", { art: ["icon"] }] }, { list: ["row_1", "end"] });
+        const { document, groups } = duplicateTextDraws(before, ["back", "icon", "row_1"], places.slice(0, 2), ["slot"]);
+
+        expect(toNest(document)).toEqual([
+          { slot: ["back", { art: ["icon"] }] },
+          { "slot 2": ["back2", { "art 2": ["icon2"] }] },
+          { "slot 3": ["back3", { "art 3": ["icon3"] }] },
+          { list: ["row_1", "row_2", "row_3", "end"] },
+        ]);
+        expect(groups).toEqual(["slot 2", "slot 3"]);
+        expect(validateDocument(document)).toEqual([]);
+      });
+
+      it("should name groups that are numbered in a row after the last of them, in their order", () => {
+        const { groups } = duplicateTextDraws(nest({ "Card 1": ["a"] }, { "Card 2": ["b"] }, { "Card 5": ["c"] }), ["a", "b"], places, ["Card 1", "Card 2"]);
+
+        expect(groups).toEqual(["Card 3", "Card 4", "Card 6", "Card 7", "Card 8", "Card 9"]);
+      });
+
+      it("should make copies of a prefab, each where it stands, without what was left out of the one that is copied", () => {
+        const prefab = makePrefab();
+        const before = editCopies(nest("a"), prefab, 0);
+        const [copy] = before.groups.filter(isCopy);
+        const shown = before.textdraws.filter(textdraw => textdraw.name !== "a" && textdraw.name !== "icon").map(textdraw => textdraw.id);
+        const { document, groups } = duplicateTextDraws(before, shown, places, [copy!.id]);
+        const made = document.groups.filter(group => groups.includes(group.id));
+
+        expect(made.map(group => group.copy?.place)).toEqual(places.map(({ x, y }) => ({ x: copy!.copy.place.x + x, y: copy!.copy.place.y + y })));
+        expect(made.every(group => group.copy?.prefab === prefab.id && group.copy.without.length === 1)).toBe(true);
+        expect(copy!.copy.without).toEqual([]);
+        expect(validateDocument(document)).toEqual([]);
+      });
+
+      it("should name as many copies as a server holds in a few looks at the names for each", () => {
+        const document = nest({ slot: ["back", "icon"] });
+        const has = vi.spyOn(Set.prototype, "has");
+        const { copies, groups } = duplicateTextDraws(document, ["back", "icon"], Array.from({ length: 1023 }, (_, index) => ({ x: index, y: 0 })), ["slot"]);
+        const looks = has.mock.calls.length;
+
+        has.mockRestore();
+
+        expect(copies).toHaveLength(2046);
+        expect(groups.at(-1)).toBe("slot 1024");
+        expect(copies.at(-1)).toBe("icon1024");
+        expect(looks).toBeLessThan(2046 * 12);
+      });
     });
   });
 });
