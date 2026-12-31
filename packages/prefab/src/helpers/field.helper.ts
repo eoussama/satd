@@ -1,7 +1,7 @@
-import type { IPreview, ITextDraw, TOwnField } from "@satd/model";
+import type { IPalette, IPreview, ITextDraw, TColorField, TOwnField } from "@satd/model";
 
 import { isObject } from "@eoussama/core";
-import { EOwnField } from "@satd/model";
+import { EColorField, EOwnField, findPaletteColor, isSameNamed, withNamedColor } from "@satd/model";
 
 import { PLACE_NOISE } from "../consts/index.ts";
 
@@ -22,6 +22,17 @@ type TPreviewField = keyof IPreview;
  */
 function isPreviewField(field: TOwnField): field is TPreviewField {
   return field === EOwnField.MODEL || field === EOwnField.ROTATION || field === EOwnField.ZOOM || field === EOwnField.VEHICLE_COLORS;
+}
+
+/**
+ * @description
+ * Check if a field is a color, which can follow one of a palette
+ *
+ * @param field - The field
+ * @returns True if it is, false otherwise
+ */
+function isColorField(field: TOwnField): field is TColorField {
+  return field === EColorField.COLOR || field === EColorField.BOX_COLOR || field === EColorField.BACKGROUND_COLOR;
 }
 
 /**
@@ -64,7 +75,8 @@ export function readField(textdraw: ITextDraw, field: TOwnField): unknown {
 
 /**
  * @description
- * Check if two TextDraws have the same in a field
+ * Check if two TextDraws have the same in a field. A color that follows one of a palette is told by that and not by its number,
+ * since the same palette can have other colors in another project. One that follows one and one that does not are not the same.
  *
  * @param first - A TextDraw
  * @param second - Another one
@@ -72,12 +84,30 @@ export function readField(textdraw: ITextDraw, field: TOwnField): unknown {
  * @returns True if they have, false otherwise
  */
 export function isSameField(first: ITextDraw, second: ITextDraw, field: TOwnField): boolean {
-  return isSameValue(readField(first, field), readField(second, field));
+  const [named, other] = isColorField(field) ? [first.named?.[field], second.named?.[field]] : [];
+
+  return named !== undefined || other !== undefined ? isSameNamed(named, other) : isSameValue(readField(first, field), readField(second, field));
 }
 
 /**
  * @description
- * Give a TextDraw what another one has in a field
+ * Check if a color of a TextDraw is only free since the color of the palette it followed is gone. It has the number it had, and nobody gave it one.
+ *
+ * @param before - The TextDraw before
+ * @param after - The TextDraw after
+ * @param field - The field
+ * @param palettes - The palettes there are after
+ * @returns True if it is, false otherwise
+ */
+export function isReleased(before: ITextDraw, after: ITextDraw, field: TOwnField, palettes: ReadonlyArray<IPalette>): boolean {
+  const named = isColorField(field) ? before.named?.[field] : undefined;
+
+  return named !== undefined && isColorField(field) && after.named?.[field] === undefined && before[field] === after[field] && findPaletteColor(palettes, named) === undefined;
+}
+
+/**
+ * @description
+ * Give a TextDraw what another one has in a field, and of a color what it follows as well
  *
  * @param textdraw - The TextDraw
  * @param from - The other one
@@ -85,9 +115,28 @@ export function isSameField(first: ITextDraw, second: ITextDraw, field: TOwnFiel
  * @returns The TextDraw, which is the very one it was when it has the same there
  */
 export function takeField(textdraw: ITextDraw, from: ITextDraw, field: TOwnField): ITextDraw {
-  if (readField(textdraw, field) === readField(from, field)) {
+  const isSame = readField(textdraw, field) === readField(from, field);
+
+  if (isColorField(field)) {
+    return withNamedColor(isSame ? textdraw : { ...textdraw, [field]: from[field] }, field, from.named?.[field]);
+  }
+
+  if (isSame) {
     return textdraw;
   }
 
   return isPreviewField(field) ? { ...textdraw, preview: { ...textdraw.preview, [field]: from.preview[field] } } : { ...textdraw, [field]: from[field] };
+}
+
+/**
+ * @description
+ * Have the colors of a TextDraw that follow what those of another one follow have the numbers of that one. So a part of a prefab that comes into a document
+ * whose palettes have other colors than the prefab was kept with is as that document has it.
+ *
+ * @param textdraw - The TextDraw
+ * @param from - The other one
+ * @returns The TextDraw, which is the very one it was where it has them already
+ */
+export function takeNumbers(textdraw: ITextDraw, from: ITextDraw): ITextDraw {
+  return Object.values(EColorField).reduce((next, field) => next.named?.[field] !== undefined && next[field] !== from[field] && isSameNamed(next.named[field], from.named?.[field]) ? { ...next, [field]: from[field] } : next, textdraw);
 }

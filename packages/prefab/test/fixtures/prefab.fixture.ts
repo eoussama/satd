@@ -2,7 +2,7 @@ import type { IDocument, IGroup, ITextDraw, IVector2, TTextDrawInit } from "@sat
 
 import type { IFollowing, IPrefab, TScaler } from "../../src/index.ts";
 
-import { createDocument, createTextDraw, EMemberKind, toMembers } from "@satd/model";
+import { bringPalettes, createDocument, createTextDraw, EMemberKind, settleColors, toMembers } from "@satd/model";
 
 import { createCopyContent, createPrefab, createUnlikeList, shiftCopies, shiftPart } from "../../src/index.ts";
 
@@ -116,15 +116,16 @@ export function nameIn(document: IDocument): IFollowing {
  * @returns The document with the copy
  */
 export function put(document: IDocument, prefab: IPrefab, offset: IVector2 = { x: 0, y: 0 }): IDocument {
-  const { groups, textdraws } = createCopyContent(prefab);
+  const { groups, palettes, textdraws } = createCopyContent(prefab);
   const following = nameIn(document);
   const ids = new Map(groups.map(({ id, name }) => [id, following.nameGroup(name)]));
 
-  return createDocument({
+  return settleColors(document, bringPalettes(createDocument({
     name: document.name,
+    palettes: document.palettes,
     textdraws: [...document.textdraws, ...textdraws.map(textdraw => ({ ...shiftPart(textdraw, offset), ...following.nameTextDraw(textdraw.name), group: ids.get(textdraw.group ?? "")?.id ?? null }))],
     groups: [...document.groups, ...shiftCopies(groups, offset).map(group => ({ ...group, ...ids.get(group.id), group: ids.get(group.group ?? "")?.id ?? null }))],
-  });
+  }), palettes));
 }
 
 /**

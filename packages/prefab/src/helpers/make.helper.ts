@@ -2,7 +2,7 @@ import type { ICopy, IDocument, IGroup, IGroupMember, ITextDraw, TMember } from 
 
 import type { IPrefab, IPrefabInit } from "../types/index.ts";
 
-import { createDocument, EMemberKind, settleGroups, toMembers, withMembers } from "@satd/model";
+import { createDocument, dropUnusedPalettes, EMemberKind, settleGroups, toMembers, withMembers } from "@satd/model";
 
 import { dropCopies } from "./hold.helper.ts";
 import { createMark } from "./version.helper.ts";
@@ -11,9 +11,9 @@ import { createMark } from "./version.helper.ts";
 
 /**
  * @description
- * What of a document can be put into another one: TextDraws, and the groups they are in
+ * What of a document can be put into another one: TextDraws, the groups they are in, and the palettes their colors follow
  */
-export type TPrefabContent = Pick<IDocument, "groups" | "textdraws">;
+export type TPrefabContent = Pick<IDocument, "groups" | "palettes" | "textdraws">;
 
 /**
  * @description
@@ -76,15 +76,15 @@ function toGroupPart(group: IGroup): IGroup {
 /**
  * @description
  * Make a prefab of a group: what is in it, right where it stands, with everything under the name and the id it has.
- * A copy of another prefab that is in the group is one in the prefab too. The document stays as it is.
+ * A copy of another prefab that is in the group is one in the prefab too, and the prefab has the palettes its colors follow. The document stays as it is.
  *
  * @param document - The document
  * @param group - The id of the group
  * @param init - The id of the prefab, what it is called, and the time, which is its first version
  * @returns The prefab, with nothing in it when the document has no such group
  */
-export function createPrefab(document: Pick<IDocument, "groups" | "textdraws">, group: string, init: IPrefabInit): IPrefab {
-  const content = withMembers(createDocument({ name: init.name }), findGroupMember(toMembers(document), group)?.members ?? []);
+export function createPrefab(document: Pick<IDocument, "groups" | "palettes" | "textdraws">, group: string, init: IPrefabInit): IPrefab {
+  const content = dropUnusedPalettes(withMembers(createDocument({ name: init.name, palettes: document.palettes }), findGroupMember(toMembers(document), group)?.members ?? []));
 
   return { id: init.id, document: content, ...createMark(content, init.now) };
 }
@@ -118,10 +118,10 @@ export function becomeCopy(document: IDocument, group: string, prefab: IPrefab):
  * right where the prefab has it. Whoever puts it in gives everything a name and an id that are free there.
  *
  * @param prefab - The prefab
- * @returns The TextDraws and the groups, the one that is the copy the first
+ * @returns The TextDraws, the groups, the one that is the copy the first, and the palettes
  */
 export function createCopyContent(prefab: IPrefab): TPrefabContent {
-  const { groups, name, textdraws } = prefab.document;
+  const { groups, name, palettes, textdraws } = prefab.document;
   const taken = new Set(groups.map(({ id }) => id));
   let id = prefab.id;
 
@@ -134,6 +134,7 @@ export function createCopyContent(prefab: IPrefab): TPrefabContent {
   return {
     textdraws: textdraws.map(textdraw => settle(toTextDrawPart(textdraw))),
     groups: textdraws.length === 0 ? [] : [{ id, name, group: null, copy: createCopy(prefab) }, ...groups.map(group => settle(toGroupPart(group)))],
+    palettes,
   };
 }
 

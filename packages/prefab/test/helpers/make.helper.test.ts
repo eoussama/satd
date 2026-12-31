@@ -60,7 +60,7 @@ describe("a new copy of a prefab", () => {
   });
 
   it("should be nothing of a prefab with nothing in it", () => {
-    expect(createCopyContent({ ...BUTTON, document: draw() })).toEqual({ groups: [], textdraws: [] });
+    expect(createCopyContent({ ...BUTTON, document: draw() })).toEqual({ groups: [], textdraws: [], palettes: [] });
   });
 });
 
