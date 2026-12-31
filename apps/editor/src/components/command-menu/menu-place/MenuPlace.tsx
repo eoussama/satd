@@ -7,6 +7,7 @@ import { createElement, useEffect, useState } from "react";
 import { holdKey, isPicked } from "../../../core/ahead/ahead.helper.ts";
 import { readyCopies } from "../../../core/clipboard/ready.helper.ts";
 import { MENU_PART } from "../../../core/consts/part.const.ts";
+import { isShortcutPress } from "../../../core/utils/keyboard.ts";
 import { useLoadedComponent } from "../../../hooks/loaded-component.hook.ts";
 import LoadFailure from "../../generic/load-failure/LoadFailure.tsx";
 import { Input } from "../../ui/input.tsx";
@@ -56,10 +57,11 @@ function MenuPlace(props: IMenuPlaceProps): JSX.Element {
    */
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     const isComposed = event.nativeEvent.isComposing || event.keyCode === 229;
-    const held = isComposed ? null : holdKey(event, ahead, MENU_KEYS.includes(event.key));
+    const held = isComposed ? null : holdKey(event, ahead, MENU_KEYS.includes(event.key) && !isShortcutPress(event));
 
     if (held !== null) {
       event.preventDefault();
+      event.stopPropagation();
       setPressed(held);
     }
   };
@@ -86,7 +88,7 @@ function MenuPlace(props: IMenuPlaceProps): JSX.Element {
 
   return (
     <div className="flex min-h-11 flex-col justify-center gap-3 p-1.5">
-      <Input aria-label="Command menu" spellCheck={false} autoComplete="off" value={given.start} readOnly={isPicked(ahead)} className="border-transparent bg-transparent hover:border-transparent" onChange={event => onChange(event.target.value)} onKeyDown={onKeyDown} />
+      <Input aria-label="Command menu" spellCheck={false} autoComplete="off" value={given.start} readOnly={isPicked(ahead)} className="border-transparent bg-transparent hover:border-transparent" onPointerDown={() => setPressed(NOTHING)} onChange={event => onChange(event.target.value)} onKeyDown={onKeyDown} />
       {error !== null && <div className="flex pb-4"><LoadFailure what="The command menu" error={error} onRetry={onRetry} /></div>}
     </div>
   );
