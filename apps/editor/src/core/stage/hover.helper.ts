@@ -26,7 +26,7 @@ import { findTextDrawAt } from "./hit.helper.ts";
  * It is found again whenever the pointer moves, and whenever what is under a pointer that has not moved may have changed:
  * the camera, the target screen, the rulers, the document, what is hidden or locked, the widths text is laid out with.
  * A hidden TextDraw is not found, since it is not there to point at, and neither is a locked one, which the pointer leaves alone.
- * Nothing is found while a drag goes on, while the pointer is over a handle, or while a tool is taken up that draws over whatever is there.
+ * Nothing is found while a drag goes on, while the pointer is over a handle, or while a tool is taken up, which takes nothing of what is there.
  * Where a press would take a guide it is the guide that is found, which the store of the guides is told, and not the TextDraw under it.
  * The hand takes neither, and leaves the guides out.
  * While the pointer is off the stage the store is left to whoever else tells it, the list of layers:

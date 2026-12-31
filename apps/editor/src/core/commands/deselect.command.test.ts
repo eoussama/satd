@@ -7,6 +7,7 @@ import { useGuideStore } from "../../state/guide.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { layGuides } from "../../test/guides.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { deselectCommand } from "./deselect.command.ts";
 
@@ -44,6 +45,16 @@ describe("the deselect command", () => {
     useToolStore.getState().take(ETextDrawKind.BOX);
 
     expect(deselectCommand.isAvailable()).toBe(true);
+  });
+
+  it("should put any other tool down as well", () => {
+    useToolStore.getState().take(EStageTool.ZOOM);
+
+    expect(deselectCommand.isAvailable()).toBe(true);
+
+    deselectCommand.run();
+
+    expect(useToolStore.getState().tool).toBeNull();
   });
 
   it("should let go of the guide that is selected", () => {

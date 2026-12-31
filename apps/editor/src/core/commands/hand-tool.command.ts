@@ -10,7 +10,7 @@ import { ECommand } from "../enums/command.enum.ts";
 /**
  * @description
  * Turn the hand tool on when it is off, and off when it is on. With it on, a drag pans the canvas, by the mouse or by one finger,
- * and a tool that is taken up to draw is put down.
+ * and a tool that is taken up is put down.
  */
 export const handToolCommand: ICommand = {
   id: ECommand.HAND_TOOL,

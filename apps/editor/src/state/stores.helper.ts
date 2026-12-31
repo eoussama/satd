@@ -1,5 +1,6 @@
 import type { IDocumentState } from "../core/types/state/document-state.type.ts";
 
+import { isDrawTool } from "../core/tool/kind.helper.ts";
 import { onceChanged } from "../core/utils/at-once.ts";
 import { useAppStore } from "./app.state.ts";
 import { useDialogStore } from "./dialog.state.ts";
@@ -61,11 +62,11 @@ export function followDrag(follow: (state: IDocumentState) => void): () => void 
     useDocumentStore.subscribe((state) => {
       const { held, tool } = useToolStore.getState();
 
-      if (held !== null && tool === null) {
+      if (held !== null && !isDrawTool(tool)) {
         follow(state);
       }
     }),
-    useToolStore.subscribe((state, previous) => state.held === null && previous.held !== null && state.tool === null && follow(useDocumentStore.getState())),
+    useToolStore.subscribe((state, previous) => state.held === null && previous.held !== null && !isDrawTool(state.tool) && follow(useDocumentStore.getState())),
   ];
 
   return () => unsubscribes.forEach(unsubscribe => unsubscribe());
@@ -77,7 +78,7 @@ export function followDrag(follow: (state: IDocumentState) => void): () => void 
  * the prefabs there are, what is known of the user's game, and which half of the side panel gives way to the other.
  * It is for what reads more than one of them, as a command does to tell whether it is available.
  * A drag on the canvas is told of once it ends, as nothing around the canvas renders during one, and of what the pointer does there
- * only that a tool is taken up to draw, or put down, and that another guide is selected.
+ * only that a tool is taken up, or put down, and that another guide is selected.
  * The store of the cursor is left out, which changes with every move of the pointer and decides nothing.
  * The store of the editor as an app is among them: a command can depend on what the browser offers.
  *
