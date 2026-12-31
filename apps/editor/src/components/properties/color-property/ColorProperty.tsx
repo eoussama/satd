@@ -4,6 +4,7 @@ import type { IColorPropertyProps } from "../../../core/types/props/color-proper
 
 import { toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { changeField, getSharedField, updateFieldGesture } from "../../../core/properties/readers.helper.ts";
+import { toFieldGoal } from "../../../core/sample/give.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import ColorField from "../../generic/color-field/ColorField.tsx";
 
@@ -12,7 +13,7 @@ import ColorField from "../../generic/color-field/ColorField.tsx";
 /**
  * @description
  * The field of a color of the selected TextDraws, of those the game reads it for. It shows the color they share, or that they differ,
- * and gives every one of them the color that is set: typed or picked in one go as one step,
+ * and gives every one of them the color that is set: typed, picked in one go or taken from the canvas as one step,
  * and dragged over the picker as one gesture.
  *
  * @param props - The color property props
@@ -27,6 +28,7 @@ function ColorProperty(props: IColorPropertyProps): JSX.Element {
       title={title}
       asks={asks}
       value={getSharedField(textdraws, field)}
+      toGoal={back => toFieldGoal(field, back)}
       onSet={color => changeField(field, toSetEdit(field, color))}
       onDragStart={() => useDocumentStore.getState().beginGesture(action)}
       onDrag={color => updateFieldGesture(field, toSetEdit(field, color))}

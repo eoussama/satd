@@ -43,4 +43,10 @@ export interface IColorPickerProps {
    * @param color - The color
    */
   onPick: (color: TColor) => void;
+
+  /**
+   * @description
+   * Called to take a color from the canvas in place of the picker, with the pipette or with its shortcut. There is no pipette unless it is given.
+   */
+  onPipette?: (() => void) | undefined;
 }

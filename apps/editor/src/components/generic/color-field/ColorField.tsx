@@ -10,16 +10,18 @@ import { useId, useRef, useState } from "react";
 import { readColor, toCssColor } from "../../../core/color/color.helper.ts";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { PICKER_START } from "../../../core/consts/color.const.ts";
+import { COLORS_PART } from "../../../core/consts/part.const.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
+import { takeColorTool } from "../../../core/sample/tool.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
-import { leaveField } from "../../../core/utils/focus.ts";
+import { findCanvas, leaveField } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { useAskedOpen } from "../../../hooks/asked-open.hook.ts";
 import { Input } from "../../ui/input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
-import ColorPicker from "../color-picker/ColorPicker.tsx";
 import FieldProblem from "../field-problem/FieldProblem.tsx";
+import LoadedPart from "../loaded-part/LoadedPart.tsx";
 
 
 
@@ -57,11 +59,12 @@ interface IDraft {
  * @returns The rendered field
  */
 function ColorField(props: IColorFieldProps): JSX.Element {
-  const { title, value, asks = null, side = "left", onSet, onDragStart, onDrag, onDragEnd } = props;
+  const { title, value, asks = null, side = "left", toGoal, onSet, onDragStart, onDrag, onDragEnd } = props;
   const [draft, setDraft] = useState<TNullable<IDraft>>(null);
   const [invalid, setInvalid] = useState(false);
   const { open, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
   const draftRef = useRef<TNullable<IDraft>>(null);
+  const isTakingRef = useRef(false);
   const problemId = useId();
   const mixed = isMixed(value);
   const shown = mixed ? "" : formatHexColor(value);
@@ -153,6 +156,33 @@ function ColorField(props: IColorFieldProps): JSX.Element {
     }
   };
 
+  /**
+   * @description
+   * Take a color from the canvas for this field. The picker closes, so that it covers nothing of the canvas, and gives that the keys:
+   * the swatch would open it again with the Enter that takes the color. It has them again once a color was taken, or none is.
+   */
+  const onPipette = (): void => {
+    if (toGoal !== undefined) {
+      isTakingRef.current = true;
+      setOpen(false);
+      takeColorTool(toGoal(triggerRef.current));
+    }
+  };
+
+  /**
+   * @description
+   * Tell what has the keys once the picker is closed
+   *
+   * @returns The canvas while a color is taken from it, or what the picker was opened from
+   */
+  const findKeys = (): HTMLElement | boolean => {
+    const isTaking = isTakingRef.current;
+
+    isTakingRef.current = false;
+
+    return isTaking ? findCanvas() ?? false : findFocus();
+  };
+
   return (
     <div className="relative flex min-w-0 flex-1 items-center gap-1.5" data-slot="color-field">
       <Popover open={open} onOpenChange={setOpen}>
@@ -176,8 +206,19 @@ function ColorField(props: IColorFieldProps): JSX.Element {
           <TooltipContent align="start">{`Pick the ${title.toLowerCase()}`}</TooltipContent>
         </Tooltip>
 
-        <PopoverContent aria-label={title} finalFocus={findFocus} side={side} align="start" sideOffset={12}>
-          <ColorPicker color={mixed ? PICKER_START : value} onStart={onDragStart} onChange={onDrag} onEnd={onDragEnd} onPick={onSet} />
+        <PopoverContent aria-label={title} finalFocus={findKeys} side={side} align="start" sideOffset={12}>
+          <LoadedPart
+            part={COLORS_PART}
+            what="The colors"
+            props={{
+              color: mixed ? PICKER_START : value,
+              onStart: onDragStart,
+              onChange: onDrag,
+              onEnd: onDragEnd,
+              onPick: onSet,
+              onPipette: toGoal === undefined ? undefined : onPipette,
+            }}
+          />
         </PopoverContent>
       </Popover>
 
