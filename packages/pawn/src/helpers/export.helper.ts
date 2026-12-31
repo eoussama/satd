@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw, TFont, TScope } from "@satd/model";
 
 import type { TLineEnding, TPawnArgument, TPawnIssueCode, TPawnProperty } from "../enums/index.ts";
-import type { IPawnExport, IPawnExportOptions, IPawnHeading, IPawnIssue, IPawnParameter, IPawnPlace, IPawnPlacement, TPawnExportInit } from "../types/index.ts";
+import type { IPawnDefine, IPawnExport, IPawnExportOptions, IPawnHeading, IPawnIssue, IPawnParameter, IPawnPlace, IPawnPlacement, TPawnExportInit, TPawnNamed } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 import { encodeText } from "@satd/fonts";
@@ -29,10 +29,11 @@ import {
 import { EColorStyle, ELineEnding, EPawnIssueCode, EPawnProperty, EPawnTarget, EPawnType, ESetterPolicy, EVariableShape } from "../enums/index.ts";
 import { getArgumentValue } from "./argument.helper.ts";
 import { toCell } from "./cell.helper.ts";
-import { createHeadings } from "./comment.helper.ts";
+import { createHeadings, writeComment } from "./comment.helper.ts";
+import { nameDefines, writeDefined } from "./define.helper.ts";
 import { formatFloat, parseFloatLiteral } from "./float.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
-import { isPawnName, toFreePawnName, toPawnName, withPawnNames } from "./name.helper.ts";
+import { isPawnName, toFreePawnName, toPawnName, toPawnNames, withPawnNames } from "./name.helper.ts";
 import { listNames, placeTextDraws, PLAYER_PARAMETER, withPlayer } from "./placement.helper.ts";
 import { formatString } from "./string.helper.ts";
 import { findPartners, splitAtCommas } from "./syntax.helper.ts";
@@ -60,6 +61,12 @@ const FUNCTION_PREFIXES: Readonly<Record<TScope, TFunctionNames>> = {
  * How many names a message lists one by one. More of them say no more.
  */
 const MOST_LISTED = 4;
+
+/**
+ * @description
+ * The arguments that are a color, which can go by the name of one
+ */
+const COLOR_ARGUMENTS: ReadonlySet<string> = new Set(Object.values(SETTER_PARAMETERS).flat().filter(({ type }) => type === EPawnType.COLOR).map(({ argument }) => argument));
 
 /**
  * @description
@@ -100,6 +107,31 @@ interface IBlock {
 
 /**
  * @description
+ * The colors that are written by their names
+ */
+interface IColors {
+
+  /**
+   * @description
+   * The arguments of each TextDraw that go by the name of a color, by its id, where it has one
+   */
+  readonly named: ReadonlyMap<string, TPawnNamed>;
+
+  /**
+   * @description
+   * The colors the code uses, in the order their #define lines are written in
+   */
+  readonly defines: ReadonlyArray<IPawnDefine>;
+
+  /**
+   * @description
+   * What each of them is called in the code, by its key
+   */
+  readonly names: ReadonlyMap<string, string>;
+}
+
+/**
+ * @description
  * A TextDraw while its calls are written: what they are written from and by, and what there is to tell of it
  */
 interface IWriting {
@@ -121,6 +153,18 @@ interface IWriting {
    * The arguments that are written as they are given, and not from the TextDraw
    */
   readonly verbatim: Readonly<Partial<Record<TPawnArgument, string>>>;
+
+  /**
+   * @description
+   * The arguments that are written with the name of a color
+   */
+  readonly named: TPawnNamed;
+
+  /**
+   * @description
+   * What the colors of those are called in the code, by their keys
+   */
+  readonly names: ReadonlyMap<string, string>;
 
   /**
    * @description
@@ -219,22 +263,23 @@ function findOption<T>(values: Readonly<Record<string, T>>, id: string): T | und
  * Tell which setters are written for a TextDraw, in order.
  * The ones asked for by name come first, as they were asked for. Then come, in the usual order, the ones the
  * kind of the TextDraw reads and whose value is not the engine's default, or every setter there is when all are
- * asked for. A setter that has an argument to write back as it is, is always written.
+ * asked for. A setter that has an argument to write back as it is, is always written, and so is one the kind reads whose color goes by a name.
  * So is one the kind of the TextDraw reads and SA-MP's default is not known for, when the code is for SA-MP
  * and such setters are asked for: the engine's default is then open.mp's alone, and nothing to leave a setter out by.
  *
  * @param writing - The TextDraw to write
  * @returns The properties to write a setter for
  */
-function toProperties(writing: IWriting): ReadonlyArray<TPawnProperty> {
-  const { options, textdraw, verbatim } = writing;
+function toProperties(writing: Pick<IWriting, "named" | "options" | "textdraw" | "verbatim">): ReadonlyArray<TPawnProperty> {
+  const { named, options, textdraw, verbatim } = writing;
   const explicit = (findOption(options.explicit, textdraw.id) ?? []).filter(property => SETTER_ORDER.includes(property));
   const read = toReadProperties(textdraw.font);
   const unknown = options.unknownDefaults && options.target === EPawnTarget.SAMP ? SAMP_UNKNOWN_DEFAULTS : [];
   const others = options.setters === ESetterPolicy.ALL
     ? SETTER_ORDER
     : SETTER_ORDER.filter((property) => {
-        const isNeeded = read.includes(property) && (unknown.includes(property) || !isDefault(textdraw, property));
+        const isNamed = SETTER_PARAMETERS[property].some(parameter => isDefined(named[parameter.argument]));
+        const isNeeded = read.includes(property) && (isNamed || unknown.includes(property) || !isDefault(textdraw, property));
 
         return isNeeded || SETTER_PARAMETERS[property].some(parameter => isDefined(verbatim[parameter.argument]));
       });
@@ -317,6 +362,20 @@ function writeInteger(writing: IWriting, argument: TPawnArgument, value: number)
 
 /**
  * @description
+ * Write a color in the style that is asked for
+ *
+ * @param value - The color
+ * @param options - How the code is written
+ * @returns The color as Pawn code, which is that of the cell it comes to where it is none
+ */
+function formatColor(value: number, options: IPawnExportOptions): string {
+  const color = toCell(value) >>> 0;
+
+  return options.colorStyle === EColorStyle.DECIMAL ? formatDecimalColor(color) : formatHexColor(color);
+}
+
+/**
+ * @description
  * Write a color, and tell of one that is not a whole number from 0 to 0xFFFFFFFF
  *
  * @param writing - The TextDraw the color is of
@@ -325,10 +384,9 @@ function writeInteger(writing: IWriting, argument: TPawnArgument, value: number)
  * @returns The color as Pawn code
  */
 function writeColor(writing: IWriting, argument: TPawnArgument, value: number): string {
-  const color = toCell(value) >>> 0;
-  const text = writing.options.colorStyle === EColorStyle.DECIMAL ? formatDecimalColor(color) : formatHexColor(color);
+  const text = formatColor(value, writing.options);
 
-  if (color !== value) {
+  if (toCell(value) >>> 0 !== value) {
     tell(writing, EPawnIssueCode.INVALID_NUMBER, `The value of ${ARGUMENT_NAMES[argument]} is ${value}, which is not a color. It is written as ${text}.`);
   }
 
@@ -396,8 +454,8 @@ function hasFormatArguments(text: string): boolean {
 
 /**
  * @description
- * Write one argument of a call: the text given for it if there is one, and its value in the TextDraw otherwise,
- * the way the target and the options have a value of its type written
+ * Write one argument of a call: the name of the color it goes by if it does, else the text given for it if there is one, and its value in the TextDraw
+ * otherwise, the way the target and the options have a value of its type written
  *
  * @param writing - The TextDraw the call is for
  * @param parameter - The parameter the argument is passed for
@@ -405,9 +463,15 @@ function hasFormatArguments(text: string): boolean {
  */
 function writeArgument(writing: IWriting, parameter: IPawnParameter): string {
   const { argument, type } = parameter;
+  const named = writing.named[argument];
+  const name = writing.names.get(named?.define ?? "");
   const verbatim = writing.verbatim[argument];
   const value = getArgumentValue(writing.textdraw, argument);
   const isOpenMp = writing.options.target === EPawnTarget.OPEN_MP;
+
+  if (named !== undefined && name !== undefined) {
+    return writeDefined(name, named);
+  }
 
   if (isDefined(verbatim)) {
     if (type === EPawnType.STRING && !isOpenMp && hasFormatArguments(verbatim)) {
@@ -475,12 +539,13 @@ function toSetHandle(naming: TNaming): string {
  * @param textdraw - The TextDraw to write
  * @param naming - What its calls name it by
  * @param options - How it is written
+ * @param colors - The colors that are written by their names
  * @param issues - The issues found so far, which new ones are added to
  * @returns The lines
  */
-function writeLines(textdraw: ITextDraw, naming: TNaming, options: IPawnExportOptions, issues: Array<IPawnIssue>): Array<string> {
+function writeLines(textdraw: ITextDraw, naming: TNaming, options: IPawnExportOptions, colors: IColors, issues: Array<IPawnIssue>): Array<string> {
   const { handle, player } = naming;
-  const writing: IWriting = { textdraw, options, verbatim: findOption(options.verbatim, textdraw.id) ?? {}, issues, inexact: [] };
+  const writing: IWriting = { textdraw, options, verbatim: findOption(options.verbatim, textdraw.id) ?? {}, named: colors.named.get(textdraw.id) ?? {}, names: colors.names, issues, inexact: [] };
   const created = writeArguments(writing, CREATE_PARAMETERS);
   const lines = [`${handle} = ${player === null ? "TextDrawCreate(" : `CreatePlayerTextDraw(${player}, `}${created});`];
   const name = player === null ? "TextDraw" : "PlayerTextDraw";
@@ -518,6 +583,64 @@ function toFunctionNames(options: IPawnExportOptions): Record<TScope, TFunctionN
     [EScope.GLOBAL]: name(FUNCTION_PREFIXES[EScope.GLOBAL]),
     [EScope.PLAYER]: name(FUNCTION_PREFIXES[EScope.PLAYER]),
   };
+}
+
+/**
+ * @description
+ * List every TextDraw of the design the ones that are written are of
+ *
+ * @param textdraws - The TextDraws to write
+ * @param options - How they are written
+ * @returns All of them, in the order of the design
+ */
+function toDesign(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptions): Array<ITextDraw> {
+  const designed = new Set(options.design.map(({ id }) => id));
+
+  return [...options.design, ...textdraws.filter(({ id }) => !designed.has(id))];
+}
+
+/**
+ * @description
+ * Find the colors that are written by their names, and give each a name nothing else in the code has. What has one goes by all of the design:
+ * a part of it has the names the whole has, as long as it uses the same colors.
+ *
+ * @param textdraws - The TextDraws that are written
+ * @param options - How they are written
+ * @param reserved - The names no variable may take
+ * @param variables - The variables they are kept in
+ * @param issues - The issues found so far, which new ones are added to
+ * @returns The colors
+ */
+function toColors(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptions, reserved: ReadonlyArray<string>, variables: ReadonlyArray<string>, issues: Array<IPawnIssue>): IColors {
+  const known = new Set(options.defines.map(({ key }) => key));
+
+  const named = new Map((known.size === 0 ? [] : textdraws).flatMap(({ id }) => {
+    const found = Object.entries(findOption(options.named, id) ?? {}).filter(([argument, { define }]) => COLOR_ARGUMENTS.has(argument) && known.has(define));
+
+    return found.length === 0 ? [] : [[id, Object.fromEntries(found)] as const];
+  }));
+
+  const used = new Set(textdraws.flatMap((textdraw) => {
+    const own: TPawnNamed | undefined = named.get(textdraw.id);
+
+    return own === undefined ? [] : toProperties({ textdraw, options, verbatim: findOption(options.verbatim, textdraw.id) ?? {}, named: own }).flatMap(property => SETTER_PARAMETERS[property].flatMap(({ argument }) => own[argument]?.define ?? []));
+  }));
+
+  const defines = options.defines.filter(({ key }) => used.has(key));
+
+  if (defines.length === 0) {
+    return { named, defines, names: new Map() };
+  }
+
+  const design = toPawnNames(toDesign(textdraws, options).map(({ name }) => name), reserved);
+  const script = Object.values(options.homes).flatMap(({ declaration, handle }) => [handle, declaration ?? ""]);
+  const given = Object.values(options.verbatim).flatMap(texts => Object.values(texts));
+  const { issues: told, names } = nameDefines(defines, [...reserved, ...options.taken, ...variables, ...design, ...[...script, ...given].flatMap(listNames)]);
+
+  issues.push(...told, ...defines.filter(({ value }) => toCell(value) >>> 0 !== value).map(({ name, value }) =>
+    createPawnIssue(EPawnIssueCode.INVALID_NUMBER, `The value of ${name} is ${value}, which is not a color. It is written as ${formatColor(value, options)}.`)));
+
+  return { named, defines, names };
 }
 
 /**
@@ -590,6 +713,12 @@ interface INamed {
    * The variables the TextDraws are kept in
    */
   readonly variables: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * The colors that are written by their names
+   */
+  readonly colors: IColors;
 }
 
 /**
@@ -610,8 +739,10 @@ function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
   const playerArray = toFreePawnName(toPawnName(options.playerArray), new Set([...reserved, globalArray]));
   const arrays = { [EScope.GLOBAL]: globalArray, [EScope.PLAYER]: playerArray };
   const declarations: Array<string> = [];
-  const variables: Array<string> = isArray ? [globalArray, playerArray] : [];
-  const blocks = withPawnNames(textdraws, textdraw => textdraw.name, reserved).map(([textdraw, name]): IBlock => {
+  const named = withPawnNames(textdraws, textdraw => textdraw.name, reserved);
+  const variables = isArray ? [globalArray, playerArray] : named.map(([, name]) => name);
+  const colors = toColors(textdraws, options, reserved, variables, issues);
+  const blocks = named.map(([textdraw, name]): IBlock => {
     const { id, scope } = textdraw;
     const handle = isArray ? toHandle(arrays[scope], scope, counts[scope]) : toHandle(name, scope, null);
     const player = scope === EScope.PLAYER ? PLAYER_PARAMETER : null;
@@ -623,11 +754,10 @@ function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
     }
 
     if (!isArray) {
-      variables.push(name);
       declarations.push(scope === EScope.PLAYER ? `new PlayerText:${name}[MAX_PLAYERS];` : `new Text:${name};`);
     }
 
-    return { textdraw, handle, lines: writeLines(textdraw, { handle, player, players: [], setter: null }, options, issues) };
+    return { textdraw, handle, lines: writeLines(textdraw, { handle, player, players: [], setter: null }, options, colors, issues) };
   });
 
   if (isArray && counts[EScope.GLOBAL] > 0) {
@@ -638,7 +768,7 @@ function toBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
     declarations.push(`new PlayerText:${playerArray}[MAX_PLAYERS][${counts[EScope.PLAYER]}];`);
   }
 
-  return { blocks, declarations, player: PLAYER_PARAMETER, hasGlobalPlayer: false, given: [], variables };
+  return { blocks, declarations, player: PLAYER_PARAMETER, hasGlobalPlayer: false, given: [], variables, colors };
 }
 
 /**
@@ -694,8 +824,7 @@ function toParameter(placements: ReadonlyArray<IPawnPlacement>, globalNames: Rea
  * @returns The TextDraws with their handles and lines, and the lines that declare their variables
  */
 function toScriptBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptions, reserved: ReadonlyArray<string>, issues: Array<IPawnIssue>): INamed {
-  const designed = new Set(options.design.map(({ id }) => id));
-  const design = [...options.design, ...textdraws.filter(({ id }) => !designed.has(id))];
+  const design = toDesign(textdraws, options);
   const computed = design.flatMap(({ id }) => Object.values(findOption(options.verbatim, id) ?? {})).flatMap(listNames);
   const { issues: told, placements, undeclared } = placeTextDraws(design, options.homes, [...reserved, ...computed]);
   const written = textdraws.flatMap(({ id }) => [placements.get(id)].filter(placement => placement !== undefined));
@@ -733,10 +862,12 @@ function toScriptBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExpor
   }
 
   const namings = written.map(toNaming);
+  const variables = written.map(({ variable }) => variable);
+  const colors = toColors(textdraws, options, reserved, variables, issues);
   const blocks = textdraws.flatMap((textdraw, index) => namings.slice(index, index + 1).map((naming): IBlock => {
     issues.push(...[issueOf.get(textdraw.id)].filter(issue => issue !== undefined));
 
-    return { textdraw, handle: toSetHandle(naming), lines: writeLines(textdraw, naming, options, issues) };
+    return { textdraw, handle: toSetHandle(naming), lines: writeLines(textdraw, naming, options, colors, issues) };
   }));
 
   return {
@@ -745,7 +876,8 @@ function toScriptBlocks(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExpor
     player: parameter,
     hasGlobalPlayer: globalNames.has(parameter),
     given: [...declarations, ...namings.flatMap(({ handle, player, setter }) => [handle, player ?? "", setter ?? ""])],
-    variables: written.map(({ variable }) => variable),
+    variables,
+    colors,
   };
 }
 
@@ -773,6 +905,30 @@ function append(output: IOutput, lines: ReadonlyArray<string>, indent: string = 
 function appendGap(output: IOutput): void {
   if (output.count > 0) {
     append(output, [""]);
+  }
+}
+
+/**
+ * @description
+ * Write the #define lines of the colors that go by their names, those that belong together under a comment that says what to
+ *
+ * @param output - The code on its way out, which the lines are added to
+ * @param colors - The colors
+ * @param options - How the code is written
+ */
+function appendDefines(output: IOutput, colors: IColors, options: IPawnExportOptions): void {
+  let around: TNullable<string> = null;
+
+  for (const { heading, key, value } of colors.defines) {
+    const comment = options.comments && heading !== around ? writeComment(heading, options.accents) : null;
+
+    if (comment !== null) {
+      appendGap(output);
+      append(output, [comment]);
+    }
+
+    append(output, [`#define ${colors.names.get(key)} ${formatColor(value, options)}`]);
+    around = heading;
   }
 }
 
@@ -877,6 +1033,7 @@ function toOptions(init: TPawnExportInit): IPawnExportOptions {
  * Nothing is written that the model does not hold, and whatever could not be written as the model has it is
  * told in the issues: an issue says where the code is not the TextDraws exactly. The code always compiles, as far
  * as what it is given to write as it is does. The groups the TextDraws are in change none of it: their names are comments.
+ * A color that goes by a name is written with that, and has its number in a #define line above everything else.
  *
  * @param textdraws - The TextDraws to write, in the order a script creates them
  * @param init - Whatever differs from the default options
@@ -888,14 +1045,17 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
   const functions = toFunctionNames(options);
   const reserved = [PLAYER_PARAMETER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : [])];
   const isScript = options.variables === EVariableShape.SCRIPT && [...options.design, ...textdraws].some(({ id }) => Object.hasOwn(options.homes, id));
-  const { blocks, declarations, given, hasGlobalPlayer, player, variables } = isScript ? toScriptBlocks(textdraws, options, reserved, issues) : toBlocks(textdraws, options, reserved, issues);
+  const { blocks, colors, declarations, given, hasGlobalPlayer, player, variables } = isScript ? toScriptBlocks(textdraws, options, reserved, issues) : toBlocks(textdraws, options, reserved, issues);
   const known = new Set([...reserved.filter(name => name !== PLAYER_PARAMETER || !options.functions), ...variables, player]);
   const spaces = variables.flatMap(variable => variable.match(/^.*::/) ?? []);
   const names = [...spaces, ...[...given, ...textdraws.flatMap(({ id }) => Object.values(findOption(options.verbatim, id) ?? {}))].flatMap(listNames).filter(name => !known.has(name))];
   const toHeadings = createHeadings(options);
   const output: IOutput = { lineEnding: options.lineEnding, places: [], code: "", count: 0 };
 
-  if (options.declarations) {
+  appendDefines(output, colors, options);
+
+  if (options.declarations && declarations.length > 0) {
+    appendGap(output);
     append(output, declarations);
   }
 
