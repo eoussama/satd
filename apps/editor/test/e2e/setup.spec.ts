@@ -312,7 +312,8 @@ test.describe("the setup", () => {
       expect((await dialog.boundingBox())!.height).toBe(height);
 
       await page.keyboard.press("Enter");
-      await (await chosen).setFiles(folder);
+      await chosen;
+      await dialog.getByLabel("Game folder", { exact: true }).setInputFiles(folder);
       await expect(dialog.getByText("SATD draws with your game now")).toBeVisible();
       await expect(dialog.locator("[data-slot=game-summary]")).toHaveText(/^Read from GTA San Andreas just now\. 5 files, .+, kept in this browser\.$/);
       await expect(dialog.getByRole("button", { name: "Done" })).toBeFocused();
