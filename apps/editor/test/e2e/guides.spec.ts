@@ -388,7 +388,8 @@ test.describe("the guides, in a file", () => {
     expect(await readGuides(page)).toEqual(["x 360", "x 360"]);
 
     await Promise.all([page.waitForEvent("download"), page.keyboard.press("ControlOrMeta+s")]);
-    await waitUntilSaved(page);
+    // The browser keeps which file the project is saved to a moment after the project, and that is said once it has.
+    await expect(toast(page, "Saved to Untitled.satd.json")).toBeVisible();
     await page.reload();
     await expect.poll(() => readGuides(page)).toEqual(["x 360", "x 360"]);
     await expect(saveStatus(page)).toHaveText("Saved to Untitled.satd.json");
