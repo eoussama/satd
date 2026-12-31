@@ -26,7 +26,7 @@ import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { isUntouched } from "../tabs/show.helper.ts";
 import { chooseNewPicture, takeNewPicture } from "./new-picture.helper.ts";
-import { dropPicture, hasOwnPicture, showBackground, showOwnPicture, showScene } from "./picture.helper.ts";
+import { dropPicture, hasOwnPicture, showBackground, showOwnPicture, showScene, takePicture } from "./picture.helper.ts";
 
 
 
@@ -247,6 +247,11 @@ describe("the picture of the user's own for new projects", () => {
 
       expect(id).not.toBe("one");
       expect(await readKept(id)).toBe("server.png");
+    });
+
+    it("should be handed back as the project is deleted before the browser had it", async () => {
+      expect(await takePicture("one")).toEqual(SERVER);
+      expect(await readKept(NEW_PICTURE_ID)).toBe("server.png");
     });
 
     it("should give way to what is chosen for new ones as it is, and be replaced by another", async () => {
