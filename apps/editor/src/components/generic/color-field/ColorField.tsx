@@ -4,6 +4,7 @@ import type { IColorFieldProps } from "../../../core/types/props/color-field.pro
 import type { IColorNames } from "../../../core/types/props/color-input.props.type.ts";
 import type { TGoalMaker } from "../../../core/types/sample.type.ts";
 
+import { getNamedColor } from "@satd/model";
 import { useRef } from "react";
 import { toCssColor } from "../../../core/color/color.helper.ts";
 import { PICKER_START } from "../../../core/consts/color.const.ts";
@@ -45,7 +46,10 @@ function ColorField(props: IColorFieldProps): JSX.Element {
   const palettes = following === undefined ? [] : listed.map(({ palette }) => palette);
   const mixed = isMixed(value);
   const named = mixed ? null : following?.named ?? null;
-  const name = named === null ? null : writeNamed(listed.filter(({ isUsed }) => isUsed).map(({ palette }) => palette), named);
+  const own = listed.filter(({ isUsed }) => isUsed).map(({ palette }) => palette);
+  const name = named === null ? null : writeNamed(own, named);
+  // What it follows can be dragged at this moment, which the color itself hears of once that is over.
+  const shown = mixed ? null : (named === null ? null : getNamedColor(own, named)) ?? value;
   const names: IColorNames | undefined = following === undefined
     ? undefined
     : { named, name, read: text => readNamed(text, palettes, named), onFollow: following.follow, hasAny: palettes.length > 0 };
@@ -93,7 +97,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
             <span
               data-mixed={mixed ? "" : undefined}
               className={cn("absolute inset-0", mixed && "bg-[repeating-linear-gradient(135deg,var(--wire)_0_2px,transparent_2px_5px)]")}
-              style={mixed ? undefined : { backgroundColor: toCssColor(value) }}
+              style={shown === null ? undefined : { backgroundColor: toCssColor(shown) }}
             />
           </TooltipTrigger>
 
