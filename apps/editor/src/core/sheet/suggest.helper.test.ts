@@ -118,6 +118,8 @@ describe("what the text can go on with", () => {
       expect(ask("a { font: 4; text: \"LD_|\"; }")).toMatchObject({ labels: ["LD_BEAT:chit", "hud:fist"], typed: "LD_" });
       expect(ask("a { font: 4; text: \"|\"; }")?.typed).toBe("");
       expect(ask("a { text: \"LD_|\"; }")).toBeNull();
+      // Its id and which part of a prefab it is are texts as well, and name no texture.
+      expect(["id", "part", "own"].map(property => ask(`a { font: 4; ${property}: "c|"; }`, true))).toEqual([null, null, null]);
     });
 
     it("should be colors and other names for a named value, once something of it is typed", () => {

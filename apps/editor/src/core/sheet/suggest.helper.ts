@@ -210,7 +210,7 @@ export function suggest(reading: ISheetReading, source: string, offset: number, 
     const isDefinition = first.kind === ESheetTokenKind.VARIABLE;
 
     if (isOpenText) {
-      const isSprite = spec?.kind === ESheetPropertyKind.TEXT && isSpriteFont(reading.textdraws[rule]?.font ?? 0);
+      const isSprite = spec?.name === ESheetProperty.TEXT && isSpriteFont(reading.textdraws[rule]?.font ?? 0);
 
       return isSprite ? { from: line + last.start + 1, options: knowledge.sprites.map(label => ({ label })) } : null;
     }
