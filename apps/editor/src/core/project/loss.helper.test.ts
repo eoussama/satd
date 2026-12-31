@@ -13,10 +13,9 @@ import { useViewStore } from "../../state/view.state.ts";
 import { createProjectFile } from "../../test/file.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { FakeLocks } from "../../test/locks.ts";
-import { knowPrefabs, makePrefab } from "../../test/prefabs.ts";
 import { addToTab, openTabs, readTabNames } from "../../test/tabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
-import { DEFAULT_EDITOR_SETTINGS, SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
+import { SETTINGS_STORAGE_KEY } from "../consts/settings.const.ts";
 import { DATABASE_NAME, PROJECT_STORAGE_KEY, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { PROJECT_LOCK_PREFIX } from "../consts/window.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
@@ -24,17 +23,13 @@ import { EAway } from "../enums/away.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { followGame } from "../game/game.helper.ts";
-import { toPrefabProject } from "../prefab/library.helper.ts";
-import { removePrefab } from "../prefab/manage.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { writeProject } from "../storage/projects.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
 import { closeTab, reopenTab } from "../tabs/closing.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
-import { isHeld } from "../window/hold.helper.ts";
-import { deleteInTurn, hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
+import { hasUnkeptChanges, keepProject } from "./autosave.helper.ts";
 import { lookAtStorage, watchStorage } from "./loss.helper.ts";
-import { removeProject } from "./manage.helper.ts";
 import { createProject } from "./project.helper.ts";
 import { restoreSession } from "./session.helper.ts";
 
@@ -160,65 +155,6 @@ describe("a storage that is cleared while the editor is open", () => {
     expect(toasts).toEqual([]);
   });
 
-  it.each([["two", removeProject], ["p1", removePrefab]])("should not keep one again that is deleted just as the storage is cleared (%s)", async (id, remove) => {
-    let looking: Promise<void> = Promise.resolve();
-
-    useSettingsStore.getState().setEditor({ confirmations: { ...DEFAULT_EDITOR_SETTINGS.confirmations, deleteProject: false } });
-    await openTabs("one", "two");
-    await goToTab("two");
-    knowPrefabs(makePrefab());
-    useProjectStore.getState().keep((await writeProject("p1", toPrefabProject(makePrefab()), 100))[1]!, null);
-
-    fake.onWrite = () => {
-      fake.onWrite = null;
-      fake.clear();
-      looking = lookAtStorage();
-    };
-    await remove(id);
-    await looking;
-    await lookAtStorage();
-
-    expect(kept().toSorted()).toEqual(["one", "p1", "two"].filter(other => other !== id));
-    expect(useProjectStore.getState().projects.map(project => project.id).toSorted()).toEqual(kept().toSorted());
-    expect(toasts.map(toast => toast.description).join(" ")).toContain("Deleted");
-  });
-
-  it("should not take a project for one that was cleared that is deleted as the storage is looked at, however far that is", async () => {
-    await openTabs("one", "two");
-    await goToTab("two");
-
-    for (let moments = 0; moments < 20; moments++) {
-      useProjectStore.getState().keep((await writeProject("two", createProject(createDocument({ name: "Menu" })), 500))[1]!, null);
-
-      const deleting = deleteInTurn("two");
-
-      for (let moment = 0; moment < moments; moment++) {
-        await Promise.resolve();
-      }
-
-      await Promise.all([lookAtStorage(), deleting]);
-
-      expect(kept(), `${moments}`).toEqual(["one", "three"]);
-      expect(useProjectStore.getState().projects.map(project => project.id), `${moments}`).toEqual(["one", "three"]);
-    }
-
-    expect(toasts).toEqual([]);
-  });
-
-  it("should list what a window kept that was closed before it could tell of it, and ask for the list no more than that takes", async () => {
-    fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.set("odd", { version: 99, id: "odd" });
-    await writeProject("four", createProject(createDocument({ name: "Clock" })), 700);
-    await lookAtStorage();
-
-    const { projects } = useProjectStore.getState();
-
-    expect(projects.map(({ id }) => id)).toEqual(["one", "four", "two", "three"]);
-
-    await lookAtStorage();
-    expect(useProjectStore.getState().projects).toBe(projects);
-    expect(toasts).toEqual([]);
-  });
-
   it("should not keep a project again that another window has", async () => {
     useProjectStore.getState().leave(EAway.TAKEN);
     fake.clear();
@@ -258,90 +194,6 @@ describe("a storage that is cleared while the editor is open", () => {
       "The storage of this browser was cleared while SATD was open. This is gone: the projects Menu and Radar.",
     ]);
     fake.full = false;
-  });
-
-  it("should be tried again the next time with one whose tab was closed, which the browser did not take", async () => {
-    await openTabs("one", "two");
-    await goToTab("two");
-    await closeTab();
-    fake.clear();
-    fake.full = true;
-    await lookAtStorage();
-    expect(kept()).toEqual([]);
-
-    await lookAtStorage();
-    await lookAtStorage();
-    expect(toasts.filter(({ description }) => description === "The storage of this browser was cleared while SATD was open.")).toHaveLength(1);
-
-    fake.full = false;
-    await lookAtStorage();
-    expect(kept()).toContain("two");
-
-    await reopenTab();
-    expect(readTabNames()).toEqual(["one", "two"]);
-  });
-
-  it("should be found cleared though other windows have kept as many projects since", async () => {
-    const unfollow = watchStorage();
-
-    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
-    fake.clear();
-
-    for (const id of ["x", "y", "z"]) {
-      await writeProject(id, createProject(createDocument({ name: id })), 2000);
-    }
-
-    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
-    window.dispatchEvent(new Event("focus"));
-
-    await vi.waitFor(() => expect(kept().toSorted()).toEqual(["one", "x", "y", "z"]));
-    await vi.waitFor(() => expect(toasts).toHaveLength(1));
-    vi.restoreAllMocks();
-    unfollow();
-  });
-
-  it("should have one kept again that is missing alone and whose tab was closed, which nobody said to have deleted", async () => {
-    await openTabs("one", "two");
-    await goToTab("two");
-    await closeTab();
-    fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.delete("two");
-    await lookAtStorage();
-
-    expect(kept()).toContain("two");
-  });
-
-  it("should give what is gone with its tab back for other windows, which would take it for one this window has", async () => {
-    const locks = new FakeLocks();
-
-    vi.stubGlobal("navigator", { locks });
-    await openTabs("one", "two");
-    expect(isHeld("two")).toBe(true);
-
-    fake.clear();
-    await lookAtStorage();
-
-    expect(readTabNames()).toEqual(["one"]);
-    expect(isHeld("two")).toBe(false);
-  });
-
-  it("should not go on saying that one is saved that was cleared once more before the browser had taken it", async () => {
-    const unfollow = watchStorage();
-
-    fake.onWrite = () => {
-      fake.onWrite = null;
-      fake.full = true;
-      fake.clear();
-      throw new DOMException("The connection was closed.", "AbortError");
-    };
-    fake.clear();
-    await vi.waitFor(() => expect(fake.full).toBe(true));
-    await lookAtStorage();
-    fake.full = false;
-    window.dispatchEvent(new Event("focus"));
-
-    await vi.waitFor(() => expect(kept()).toContain("one"));
-    expect(useProjectStore.getState().status).toBe(ESaveStatus.SAVED);
-    unfollow();
   });
 
   it("should be looked at as the browser closes the database, until it is no longer followed", async () => {

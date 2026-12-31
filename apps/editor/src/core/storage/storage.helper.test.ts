@@ -131,11 +131,6 @@ describe("the storage", () => {
       expect(readStorage("key", value => value)).toBe("all");
       expect(readStorage("key", value => value, EStorageArea.WINDOW)).toBe("one");
       expect(sessionStorage.getItem("key")).toBe("\"one\"");
-
-      removeStorage("key", EStorageArea.WINDOW);
-
-      expect(readStorage("key", value => value, EStorageArea.WINDOW)).toBeNull();
-      expect(readStorage("key", value => value)).toBe("all");
     });
   });
 

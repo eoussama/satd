@@ -5,7 +5,6 @@ import type { ICommand } from "../types/command.type.ts";
 import type { IMenuItem, IMenuListing, IMenuPage } from "../types/menu.type.ts";
 import type { IShortcutRow } from "../types/shortcut.type.ts";
 
-import { isDefined } from "@eoussama/core";
 import { bindShortcut, rebindShortcut, resetCommand, unbindShortcut } from "@satd/keymap";
 import { EAxis } from "@satd/snap";
 
@@ -78,10 +77,7 @@ function isSwitch(command: ICommand): boolean {
  * @returns The item
  */
 function toCommandItem(command: ICommand): IMenuItem {
-  const { id, group } = command;
-  const title = command.toTitle?.() ?? command.title;
-  // It is found by what it is called at other times as well.
-  const words = title === command.title ? command.words : [command.title, command.words].filter(isDefined).join(", ");
+  const { id, title, group, words } = command;
   const detail = command.detail?.() ?? null;
   const available = command.isAvailable();
   const active = isSwitch(command) ? command.isActive?.() : undefined;

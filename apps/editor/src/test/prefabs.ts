@@ -24,7 +24,7 @@ export function makePrefab(id: string = "p1", name: string = "Button"): IKnownPr
   const document = nest({ button: ["back", "label", { art: ["icon"] }] });
   const label = createTextDraw({ id: "label", name: "label", text: "Button", group: "button", position: { x: 110, y: 104 }, textSize: { x: 190, y: 10 } });
 
-  return { ...createPrefab({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "label" ? label : textdraw) }, "button", { id, name, now: 1000 }), customs: [], screen: null, background: null, hoverColor: null, hidden: [], locked: [] };
+  return { ...createPrefab({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "label" ? label : textdraw) }, "button", { id, name, now: 1000 }), customs: [], screen: null, background: null };
 }
 
 /**

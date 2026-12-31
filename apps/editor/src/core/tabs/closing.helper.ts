@@ -8,7 +8,6 @@ import { EAnswer } from "../enums/answer.enum.ts";
 import { hasOnlyHere, keepEveryChange, readKeptTime } from "../project/autosave.helper.ts";
 import { withdrawFailure } from "../project/failure.helper.ts";
 import { isFileAsked, saveProjectFile, settleFile } from "../project/file.helper.ts";
-import { lookAtStorage } from "../project/loss.helper.ts";
 import { isSameContent, readProjectMark } from "../project/mark.helper.ts";
 import { showKept, startProject } from "../project/session.helper.ts";
 import { isProjectKept } from "../project/snapshot.helper.ts";
@@ -259,7 +258,7 @@ export async function closeSavedTabs(): Promise<void> {
 
 /**
  * @description
- * Open a tab again that was closed: as it was, with its history, while the browser keeps the project as it was closed or has cleared it,
+ * Open a tab again that was closed: as it was, with its history, while the browser keeps the project as it was closed,
  * and as the browser keeps it otherwise. One another window has by now is asked about.
  *
  * @param tab - The tab
@@ -274,15 +273,9 @@ export async function openClosed(tab: IClosedTab, index?: number): Promise<boole
   }
 
   const [error, record] = await readProjectRecord(id);
-  // Nobody deleted one that is still listed: the browser cleared it, and this window has it.
-  const isCleared = error === null && record === null && isProjectKept(id);
 
-  if (work !== null && (error !== null || isCleared || (record?.updatedAt ?? 0) === keptAt)) {
+  if (work !== null && (error !== null || (record?.updatedAt ?? 0) === keptAt)) {
     showWork(id, work, index);
-
-    if (isCleared) {
-      await lookAtStorage();
-    }
 
     return true;
   }

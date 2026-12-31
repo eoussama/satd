@@ -8,7 +8,6 @@ import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { fillPlace, toPlace } from "../focus/keep.helper.ts";
 import { isReachable } from "../focus/stops.helper.ts";
-import { settleTyping } from "../sheet/engine.helper.ts";
 import { isKeyboardWorked, workKeyboard } from "../utils/keyboard.ts";
 
 
@@ -127,39 +126,6 @@ export function releaseField(): void {
   if (field !== null && field.isConnected && document.activeElement !== field) {
     field.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: document.activeElement }));
   }
-}
-
-/**
- * @description
- * Check if a field that is told it was left was left for something else, and not only asked to take what was typed in it.
- * One that goes away for that has the focus go where it does with Enter.
- *
- * @param event - The event the field is told by
- * @param event.currentTarget - The field
- * @returns True if something else has the focus or is about to, false while the field still has it
- */
-export function isFieldLeft(event: { readonly currentTarget: Element }): boolean {
-  return document.activeElement !== event.currentTarget;
-}
-
-/**
- * @description
- * Take what is being typed as typed, before what is done now goes by the document, as saving it does. The field that is typed in is told that it was left
- * and keeps the focus, with the caret where it is, and so is one that waits under the menu. The text of the document has what was typed in it as well.
- */
-export function takeTyped(): void {
-  const field = held ?? document.activeElement;
-
-  if ((field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && field.closest(MENU) === null) {
-    const waiting = held;
-
-    // The one that is held is kept from hearing that it was left.
-    held = null;
-    field.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
-    held = waiting;
-  }
-
-  settleTyping();
 }
 
 /**

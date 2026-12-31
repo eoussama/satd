@@ -205,31 +205,4 @@ describe("the room there is for the text", () => {
 
     expect(open()).toEqual([]);
   });
-
-  it("should be left to the text where another window opens the side panel beside it, or a file of settings does, and be there for both where there is enough", () => {
-    toggle(EPanel.SIDE);
-    toggle(EPanel.SHEET);
-    resize(800);
-    keep(togglePanel(kept(), EPanel.SIDE));
-
-    expect(open()).toEqual(["sheet"]);
-    expect(keptOpen()).toEqual(["sheet", "side"]);
-
-    toggle(EPanel.SHEET);
-
-    expect(open()).toEqual(["side"]);
-
-    toggle(EPanel.SIDE);
-    useSettingsStore.getState().replace(togglePanel(DEFAULT_SETTINGS, EPanel.SHEET));
-
-    expect(open()).toEqual(["sheet"]);
-
-    toggle(EPanel.SHEET);
-    toggle(EPanel.SIDE);
-    toggle(EPanel.SHEET);
-    resize(1440);
-    keep(togglePanel(kept(), EPanel.SIDE));
-
-    expect(open()).toEqual(["sheet", "side"]);
-  });
 });

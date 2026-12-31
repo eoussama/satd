@@ -15,7 +15,7 @@ import { useKeymap } from "./keymap.hook.ts";
  * @description
  * Read a command the way a button or a menu item shows it, and keep it up to date.
  * What uses it renders again only when something it shows changes: whether the command is available,
- * whether what it toggles is on, what it is called and would act on, or the shortcut the user gave it.
+ * whether what it toggles is on, what it would act on, or the shortcut the user gave it.
  *
  * @param id - The id of the command
  * @returns The command as it is now, with the way to run it
@@ -25,7 +25,6 @@ export function useCommand(id: TCommand): ICommandView {
 
   invariant(command, `The editor has no command under the id ${id}`);
 
-  const title = useSyncExternalStore(subscribeToStores, () => command.toTitle?.() ?? command.title);
   const available = useSyncExternalStore(subscribeToStores, command.isAvailable);
   const active = useSyncExternalStore(subscribeToStores, () => command.isActive?.() ?? null);
   const detail = useSyncExternalStore(subscribeToStores, () => command.detail?.() ?? null);
@@ -33,7 +32,7 @@ export function useCommand(id: TCommand): ICommandView {
   const run = useCallback(() => void runCommand(id), [id]);
 
   return {
-    title,
+    title: command.title,
     detail,
     shortcut: formatCommandShortcut(keymap, id, getPlatform()),
     available,

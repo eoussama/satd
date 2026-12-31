@@ -4,7 +4,7 @@ import { useDialogStore } from "../../state/dialog.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { isKeyboardWorked, workKeyboard } from "../utils/keyboard.ts";
-import { findLastFocus, holdFocus, returnFocus, takeTyped } from "./field.helper.ts";
+import { findLastFocus, holdFocus, returnFocus } from "./field.helper.ts";
 
 
 
@@ -181,44 +181,6 @@ describe("the focus while the command menu is open", () => {
 
       expect(document.activeElement).toBe(button);
       expect(isKeyboardWorked()).toBe(isWorked);
-    }
-  });
-
-  it("should stay in the field that is typed in as that is told it was left, for what it holds to be taken", () => {
-    field.focus();
-    heard.mockClear();
-    takeTyped();
-
-    expect(heard).toHaveBeenCalledExactlyOnceWith("out");
-    expect(document.activeElement).toBe(field);
-  });
-
-  it("should have a field that waits under the menu take what it holds, and be back in it without telling it after that", () => {
-    field.focus();
-    holdFocus();
-    input.focus();
-    heard.mockClear();
-    takeTyped();
-
-    expect(heard).toHaveBeenCalledExactlyOnceWith("out");
-
-    returnFocus();
-
-    expect(document.activeElement).toBe(field);
-    expect(heard).toHaveBeenCalledOnce();
-  });
-
-  it("should tell nothing to the field of the menu, nor to what is no field", () => {
-    const button = put("<button>One</button>");
-
-    [input, button].forEach(element => element.addEventListener("focusout", () => heard("out")));
-
-    for (const element of [input, button]) {
-      element.focus();
-      heard.mockClear();
-      takeTyped();
-
-      expect(heard).not.toHaveBeenCalled();
     }
   });
 

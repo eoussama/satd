@@ -1,9 +1,6 @@
 import { tryCatch, tryCatchSync, wait } from "@eoussama/core";
 import { FAILURE_WAIT } from "../consts/loading.const.ts";
-import { EMPTY_STORAGE_KEY } from "../consts/storage.const.ts";
-import { EStorageArea } from "../enums/storage-area.enum.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
-import { writeStorage } from "../storage/storage.helper.ts";
 
 
 
@@ -34,15 +31,4 @@ export function goOnKeeping(): () => void {
 export async function loadAgain(): Promise<void> {
   await Promise.race([tryCatch<Error, void>(async () => keepProjects()), wait(FAILURE_WAIT)]);
   window.location.reload();
-}
-
-/**
- * @description
- * Load the page again with an empty project shown, for one that stops the editor each time it is. That stays on its tab with the others.
- *
- * @returns A promise that settles once the page is being loaded
- */
-export async function loadEmpty(): Promise<void> {
-  writeStorage(EMPTY_STORAGE_KEY, true, EStorageArea.WINDOW);
-  await loadAgain();
 }

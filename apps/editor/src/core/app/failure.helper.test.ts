@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FAILURE_WAIT } from "../consts/loading.const.ts";
-import { EMPTY_STORAGE_KEY } from "../consts/storage.const.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
-import { goOnKeeping, loadAgain, loadEmpty } from "./failure.helper.ts";
+import { goOnKeeping, loadAgain } from "./failure.helper.ts";
 
 
 
@@ -69,16 +68,5 @@ describe("what goes on once the editor failed", () => {
     await vi.advanceTimersByTimeAsync(FAILURE_WAIT);
 
     expect(reload).toHaveBeenCalledTimes(2);
-  });
-
-  it("should have this window alone open with an empty project where that is asked for", async () => {
-    await loadEmpty();
-
-    expect(keepProjects).toHaveBeenCalledOnce();
-    expect(reload).toHaveBeenCalledOnce();
-    expect(sessionStorage.getItem(EMPTY_STORAGE_KEY)).toBe("true");
-    expect(localStorage.getItem(EMPTY_STORAGE_KEY)).toBeNull();
-
-    sessionStorage.clear();
   });
 });
