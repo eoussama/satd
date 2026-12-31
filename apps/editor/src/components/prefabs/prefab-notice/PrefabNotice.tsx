@@ -1,19 +1,16 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
-import { X } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { runCommand } from "../../../core/commands/command.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
 import { listNewer } from "../../../core/prefab/follow.helper.ts";
-import { findCanvas } from "../../../core/utils/focus.ts";
 import { joinNames } from "../../../core/utils/names.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { readSettledDocument, subscribeToStores } from "../../../state/stores.helper.ts";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
-import { Button } from "../../ui/button.tsx";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+import StageNote from "../../generic/stage-note/StageNote.tsx";
 
 
 
@@ -56,28 +53,16 @@ function PrefabNotice(): TNullable<JSX.Element> {
   const subject = names.length > NAMED ? `${names.length} prefabs` : joinNames(names);
 
   return (
-    <div data-slot="prefab-notice" role="note" aria-label="Newer prefabs" className="pointer-events-auto flex max-w-full items-center gap-2 rounded-md border border-edge bg-popover py-1.5 pr-1.5 pl-3 text-xs shadow-md low:gap-1 low:py-0.5 low:pr-0.5 low:pl-2">
-      <KindIcon kind={EToolKind.PREFAB} className="size-3.5 shrink-0" />
-      <p className="max-w-80 min-w-0 text-pretty wrap-anywhere low:truncate">{`${subject} ${names.length === 1 ? "was" : "were"} changed since ${names.length === 1 ? "its" : "their"} copies here.`}</p>
-
-      <Button
-        size="sm"
-        onClick={() => {
-          findCanvas()?.focus({ preventScroll: true });
-          runCommand(ECommand.UPDATE_COPIES);
-        }}
-      >
-        Bring up to date
-      </Button>
-
-      <Tooltip>
-        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Dismiss" onClick={() => setDismissed([...dismissed, key])} />}>
-          <X className="size-3.5" />
-        </TooltipTrigger>
-
-        <TooltipContent side="top">Leave them as they are</TooltipContent>
-      </Tooltip>
-    </div>
+    <StageNote
+      label="Newer prefabs"
+      slot="prefab-notice"
+      icon={<KindIcon kind={EToolKind.PREFAB} className="size-3.5 shrink-0" />}
+      text={`${subject} ${names.length === 1 ? "was" : "were"} changed since ${names.length === 1 ? "its" : "their"} copies here.`}
+      action="Bring up to date"
+      leave="Leave them as they are"
+      onAct={() => runCommand(ECommand.UPDATE_COPIES)}
+      onDismiss={() => setDismissed([...dismissed, key])}
+    />
   );
 }
 

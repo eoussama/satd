@@ -372,6 +372,13 @@ test.describe("every screen, for everybody", () => {
 
       await page.emulateMedia({ forcedColors: "none", ...colors });
       await expectAccessible(page, `the section of the palettes, ${look}`);
+      await page.evaluate("window.__SATD__.palette.getState().put('shop', { id: 'shop', name: 'Los Santos', colors: [{ id: 'gold', name: 'gold', color: 0xFF0000FF }] })");
+      await expect(page.getByRole("note", { name: "Palettes with other colors" })).toBeVisible();
+      await expectAccessible(page, `a project with other colors than the browser, ${look}`);
+      await section.getByRole("button", { name: "Use those" }).click();
+      await expect(page.getByRole("note", { name: "Palettes with other colors" })).toHaveCount(0);
+      await page.evaluate("window.__SATD__.document.getState().undo()");
+      await page.evaluate("window.__SATD__.palette.getState().put('shop', window.__SATD__.document.getState().history.present.state.palettes[0])");
       await section.getByRole("button", { name: /^Los Santos, / }).click();
       await section.getByRole("button", { name: "More of Los Santos" }).click();
       await expect(page.getByRole("menuitem", { name: "Rename" })).toBeVisible();
