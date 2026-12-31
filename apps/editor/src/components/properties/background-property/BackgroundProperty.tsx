@@ -8,6 +8,7 @@ import { useRef } from "react";
 import { choosePicture, showBackground } from "../../../core/background/picture.helper.ts";
 import { findScene, getShownScene } from "../../../core/background/scene.helper.ts";
 import { BACKGROUND_OPTIONS } from "../../../core/consts/background.const.ts";
+import { SCREEN_HINT } from "../../../core/consts/sample.const.ts";
 import { EBackground } from "../../../core/enums/background.enum.ts";
 import { usePictureStore } from "../../../state/picture.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
@@ -24,7 +25,7 @@ import SelectProperty from "../select-property/SelectProperty.tsx";
  * What the game's screen shows behind the TextDraws of the project: black, a color, a checkerboard, or a picture,
  * of San Andreas or of the user's own, such as a screenshot of their server.
  *
- * - A color is typed or picked. A screen hides all of what lies behind it, so the color is solid whatever alpha it is given.
+ * - A color is typed, picked, or taken from the canvas. A screen hides all of what lies behind it, so the color is solid whatever alpha it is given.
  * - A picture of San Andreas is picked by a small picture of it, comes with the editor, and is kept in the project by its name.
  * - A picture of the user's own is chosen from their files and stretched over the screen, as the game stretches its frame.
  *   It stays in this browser, beside the project: the project file does not carry it, and it goes nowhere else.
@@ -61,6 +62,7 @@ function BackgroundProperty(): JSX.Element {
           <ColorField
             title="Background color"
             value={background.color}
+            toGoal={back => ({ hint: SCREEN_HINT, give: taken => fill(taken.color), back })}
             onSet={fill}
             onDragStart={() => {
               originRef.current = background;

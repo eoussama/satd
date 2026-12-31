@@ -240,6 +240,89 @@ test.describe("the color picker", () => {
   });
 });
 
+test.describe("a color taken out of the picker of another", () => {
+  test.beforeEach(async ({ page }) => {
+    await openEditor(page);
+    // A text has a color of its background to pick while it has a shadow.
+    await setTextDraws(page, [...SHOP.map(textdraw => textdraw.name === "title" ? { ...textdraw, shadow: 1 } : textdraw), { name: "car", font: EFont.PREVIEW, position: { x: 480, y: 200 }, textSize: { x: 60, y: 60 }, color: 0xFFFFFFFF, preview: { model: 411, rotation: { x: 0, y: 0, z: 0 }, zoom: 1, vehicleColors: [-1, -1] } }]);
+    await showUnits(page);
+  });
+
+  /**
+   * @description
+   * Press the pipette in the picker of a color
+   *
+   * @param page - The page the editor is on
+   * @param swatch - What the swatch that opens the picker is called
+   * @returns A promise that settles once the tool is taken up and the picker is closed
+   */
+  async function pressPipette(page: Page, swatch: string): Promise<void> {
+    await page.getByRole("button", { name: swatch, exact: true }).click();
+    await page.getByRole("button", { name: "Take a color from the canvas" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(tool(page, "Color picker")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+  }
+
+  test("goes to that color and to no other, for every color of the properties, and the swatch has the keys again", async ({ page }) => {
+    for (const [name, swatch, key, hint] of [
+      ["title", "Pick the color", "color", "a text color for title"],
+      ["title", "Pick the background color", "backgroundColor", "a background color for title"],
+      ["back", "Pick the box color", "boxColor", "a box color for back"],
+      ["icon", "Pick the tint", "color", "a tint for icon"],
+      ["car", "Pick the tint of the model", "color", "a tint for car"],
+      ["car", "Pick the color behind the model", "backgroundColor", "a background color for car"],
+    ] as const) {
+      await select(page, name);
+
+      const before = await readTextDraw(page, name);
+
+      await pressPipette(page, swatch);
+      await expect(page.locator("[data-slot=tool-status]")).toContainText(`Click to take ${hint}.`);
+      await clickCanvas(page, { x: 150, y: 230 });
+      expect(await readTextDraw(page, name)).toEqual({ ...before, [key]: 0x2060A0C0 });
+      await expect(page.getByRole("button", { name: swatch, exact: true })).toBeFocused();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await page.keyboard.press("ControlOrMeta+z");
+    }
+  });
+
+  test("goes to the background of the project, which stays solid", async ({ page }) => {
+    await select(page);
+    await page.evaluate("window.__SATD__.view.getState().setBackground({ kind: 'color', color: 0x4C8373FF })");
+    await pressPipette(page, "Pick the background color");
+    await expect(page.locator("[data-slot=tool-status]")).toContainText("Click to take a background color for the screen.");
+    await clickCanvas(page, { x: 200, y: 280 });
+    expect(await page.evaluate("window.__SATD__.view.getState().background.color")).toBe(0x10141FFF);
+  });
+
+  test("is asked for with the key too, gives the keys back with Escape and with nothing changed, and is for what is selected once that is something else", async ({ page }) => {
+    await select(page, "title");
+    await page.getByRole("button", { name: "Pick the background color", exact: true }).click();
+    await expect(page.getByRole("slider", { name: "Hue" })).toBeVisible();
+    await page.keyboard.press("i");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(tool(page, "Color picker")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Pick the background color", exact: true })).toBeFocused();
+
+    await pressPipette(page, "Pick the background color");
+    await select(page, "icon");
+    await expect(page.locator("[data-slot=tool-status]")).toContainText("Click to take a tint for icon.");
+    await clickCanvas(page, { x: 200, y: 280 });
+    expect((await readTextDraw(page, "icon")).color).toBe(0x10141FE0);
+    expect((await readTextDraw(page, "title")).backgroundColor).not.toBe(0x10141FE0);
+  });
+
+  test("is not offered in the preview, which has no canvas", async ({ page }) => {
+    await page.getByRole("button", { name: "Preview", exact: true }).click();
+    await page.getByRole("button", { name: "Pick the hover color" }).click();
+    await expect(page.getByRole("slider", { name: "Hue" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Take a color from the canvas" })).toHaveCount(0);
+  });
+});
+
 test.describe("the color picker with nothing selected", () => {
   test.use({ permissions: [] });
 
@@ -249,6 +332,7 @@ test.describe("the color picker with nothing selected", () => {
     await setTextDraws(page, SHOP);
     await showUnits(page);
     await page.keyboard.press("i");
+    await expect(lens(page)).toBeAttached();
     await clickCanvas(page, { x: 140, y: 150 });
     await expect(toast(page, "Copied 0xF2C14EFF")).toBeVisible();
     expect(await page.evaluate("navigator.clipboard.readText()")).toBe("0xF2C14EFF");
