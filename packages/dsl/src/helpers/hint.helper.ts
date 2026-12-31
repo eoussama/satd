@@ -21,12 +21,13 @@ function findHint(hints: Readonly<Record<string, string>>, name: string): string
  * Put a list of words into a sentence: left, center or right
  *
  * @param words - The words, of which there is at least one
- * @returns The words, parted by commas and by "or" before the last
+ * @param link - What stands before the last, which is "or" unless given
+ * @returns The words, parted by commas and by that before the last
  */
-export function listWords(words: ReadonlyArray<string>): string {
+export function listWords(words: ReadonlyArray<string>, link: string = "or"): string {
   const last = words.at(-1) ?? "";
 
-  return words.length < 2 ? last : `${words.slice(0, -1).join(", ")} or ${last}`;
+  return words.length < 2 ? last : `${words.slice(0, -1).join(", ")} ${link} ${last}`;
 }
 
 /**
