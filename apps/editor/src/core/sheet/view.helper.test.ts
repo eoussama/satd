@@ -264,24 +264,36 @@ describe("the field of the text of the document", () => {
   });
 
   it("should take the line once the focus goes elsewhere as well, or it is ended, and one that is taken out at once", () => {
-    const own = (): ReadonlyArray<string> | undefined => useDocumentStore.getState().history.present.state.textdraws[1]?.own;
+    const part = (): string | undefined => useDocumentStore.getState().history.present.state.textdraws[1]?.part;
 
     becomeCopy();
-    type("part: \"title\";", "\n    own: \"color\"");
+    type("part: \"title", "2");
 
-    expect(own()).toBeUndefined();
+    expect(part()).toBe("title");
 
     view().contentDOM.dispatchEvent(new FocusEvent("blur"));
 
-    expect(own()).toEqual(["color"]);
+    expect(part()).toBe("title2");
 
-    type("    own: \"color\"\n", "", 17);
+    type("    part: \"title2\";\n", "", 20);
 
-    expect(own()).toBeUndefined();
+    expect(part()).toBeUndefined();
 
-    type("part: \"title\";", "\n    own: \"text\";");
+    type("title {\n", "    part: \"title\";\n");
 
-    expect(own()).toEqual(["text"]);
+    expect(part()).toBe("title");
+  });
+
+  it("should leave a line that means nothing where it is for as long as it is typed, as what is the own of something that is no part", () => {
+    type("text: \"Bank\";", "\n    own:");
+    type("\n    own:", " \"");
+    type("own: \"", "color\"");
+
+    expect(shown()).toContain("\n    own: \"color\"\n");
+
+    view().dispatch({ selection: { anchor: 0 } });
+
+    expect(shown()).toBe(SOURCE);
   });
 
   it("should show what is done on the canvas where it changed, and nothing of it as typed", () => {
