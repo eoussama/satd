@@ -5,13 +5,14 @@ import { EFont } from "@satd/model";
 
 import { openText, readText } from "./helpers/code.helper.ts";
 import { addTextDraw, canvasToWindow, layer, property, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { command } from "./helpers/menu.helper.ts";
 import { changeGold, followGold, keepShop, readColors, readPalettes } from "./helpers/palette.helper.ts";
 import { openEditor, openRecent, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
 
 
 
-const [GOLD, RED] = ["f2c14eff gold", "ff0000ff gold"];
+const [GOLD, RED, WHITE] = ["f2c14eff gold", "ff0000ff gold", "e1e1e1ff"];
 
 /**
  * @description
@@ -590,6 +591,57 @@ test.describe("the section of the palettes", () => {
     expect(await readSteps(page)).toBe(steps + 1);
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Undo" }).click();
+    expect(await readColors(page)).toEqual([GOLD]);
+  });
+});
+
+test.describe("palettes in the command menu", () => {
+  test.beforeEach(async ({ page }) => {
+    await openEditor(page);
+    await setTextDraws(page, [{ name: "title", text: "Weapon shop" }]);
+  });
+
+  test("goes to the section and gives it the keys, and makes a palette there whose name is typed at once", async ({ page }) => {
+    await command(page, "palettes", /^Palettes/);
+    await expect(section(page).getByRole("button", { name: "New palette" })).toBeFocused();
+
+    await layer(page, "title").click();
+    await page.keyboard.press("ControlOrMeta+b");
+    await command(page, "new palette", /^New palette/);
+    await expect(section(page).getByRole("textbox", { name: "Name of the palette" })).toBeFocused();
+    await page.keyboard.type("Bank");
+    await page.keyboard.press("Enter");
+    expect(await readPalettes(page)).toEqual(["Bank: "]);
+
+    await layer(page, "title").click();
+    await command(page, "palettes", /^Palettes/);
+    await expect(section(page).getByRole("button", { name: "Bank, 0 colors" })).toBeFocused();
+  });
+
+  test("follows the gold of a palette from the level of a color, which shows as it is gone through, and changes it from the level of its own", async ({ page }) => {
+    await keepShop(page);
+    await layer(page, "title").click();
+
+    await command(page, "color", /^Color/);
+    await expect(page.getByRole("option").first()).toContainText("gold");
+    // The level opens at the color that is set, which is the first of the document, behind the two of the palette.
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(async () => readColors(page)).toEqual([GOLD]);
+    await page.keyboard.press("Escape");
+    expect(await readColors(page)).toEqual([WHITE]);
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("gold");
+    await expect(page.getByRole("option").first()).toHaveAccessibleName("gold, Los Santos, 0xF2C14EFF");
+    await page.keyboard.press("Enter");
+    expect(await readColors(page)).toEqual([GOLD]);
+
+    await command(page, "gold", /^gold, Los Santos/);
+    await page.keyboard.type("5FD3A1");
+    await page.keyboard.press("Enter");
+    expect(await readColors(page)).toEqual(["5fd3a1ff gold"]);
+    expect(await readPalettes(page)).toEqual(["Los Santos: gold 5fd3a1ff, ink 10141fff"]);
+    await page.keyboard.press("ControlOrMeta+z");
     expect(await readColors(page)).toEqual([GOLD]);
   });
 });
