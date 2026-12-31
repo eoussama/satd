@@ -7,8 +7,7 @@ import type { ISelected } from "../types/selected.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
 import { listGroupTextDraws } from "@satd/model";
-import { getBounds } from "@satd/snap";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { getJointBounds } from "../textdraw/joint.helper.ts";
 
 
 
@@ -111,7 +110,7 @@ export function keepSelected(next: ISelected, current: ISelected): ISelected {
 export function getSelectionBounds(selection: ReadonlyArray<string>, document: IDocument, layout: IScreenLayout): TNullable<IRect> {
   const selected = new Set(selection);
 
-  return getBounds(document.textdraws.filter(textdraw => selected.has(textdraw.id)).map(textdraw => getTextDrawBounds(textdraw, layout)));
+  return getJointBounds(document.textdraws.filter(textdraw => selected.has(textdraw.id)), layout, document.groups);
 }
 
 /**

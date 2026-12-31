@@ -27,4 +27,10 @@ export interface IHandled {
    * The handles there are, clockwise from the top left corner
    */
   readonly handles: ReadonlyArray<THandle>;
+
+  /**
+   * @description
+   * Whether all of it is scaled together, as several are, and not one TextDraw resized
+   */
+  readonly isScaled: boolean;
 }
