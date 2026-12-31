@@ -123,6 +123,18 @@ describe("a part of the editor in its place", () => {
       await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
+    it("should take no focus as it arrives in a dialog that was closed meanwhile and is still on the page", async () => {
+      await open();
+      // What closed goes with a frame, and none comes.
+      vi.stubGlobal("requestAnimationFrame", () => 0);
+      await act(async () => fireEvent.keyDown(document.activeElement!, { key: "Escape" }));
+      await act(async () => arrive({ default: Part }));
+
+      expect(document.querySelector("[data-closed] [data-first-focus]")?.textContent).toBe("Copy");
+      expect(document.activeElement).toBe(document.body);
+      vi.unstubAllGlobals();
+    });
+
     it("should hand the focus to what is first in the dialog as it arrives", async () => {
       await open();
       await act(async () => arrive({ default: Part }));
