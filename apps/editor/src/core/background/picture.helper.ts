@@ -114,7 +114,8 @@ export async function loadPicture(id: string): Promise<void> {
 
   const picture = await findPicture(id, scene);
 
-  if (turn !== before) {
+  // The project can be started again over another one while the first is on its way, as the setup does with each that is picked.
+  if (turn !== before || (readBackground(id)?.scene ?? null) !== scene) {
     return;
   }
 
