@@ -1,8 +1,9 @@
 import type { TNullable } from "@eoussama/core";
-import type { IKnownPrefab } from "../types/prefab.type.ts";
+import type { IKnownPrefab, TPut } from "../types/prefab.type.ts";
 
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { PIECE_TITLES } from "../consts/piece.const.ts";
 import { isPlaceable, readPrefabs } from "./own.helper.ts";
 
 
@@ -26,7 +27,7 @@ export function listPrefabs(prefabs: ReadonlyArray<IKnownPrefab> = usePrefabStor
 
 /**
  * @description
- * Tell which prefab the tool of the toolbox puts on the canvas: the one that was picked last, for as long as it is there, or else the one that was changed last.
+ * Tell which prefab the tool of the toolbox puts on the canvas where nothing ready-made was picked after it: the one that was picked last, for as long as it is there, or else the one that was changed last.
  * One that cannot be put into the project that is on, as a prefab into itself, is passed over where another can.
  *
  * @returns The prefab, or null while there is none
@@ -37,4 +38,25 @@ export function readPickedPrefab(): TNullable<IKnownPrefab> {
   const order = picked === undefined ? newest : [picked, ...newest];
 
   return order.find(({ id }) => isPlaceable(id)) ?? order[0] ?? null;
+}
+
+/**
+ * @description
+ * Tell what the tool for prefabs puts on the canvas: what was picked last, be it ready-made or a prefab. Where nothing was picked yet it is a prefab.
+ *
+ * @returns What it puts there, or null while nothing was picked and there is no prefab
+ */
+export function readPut(): TNullable<TPut> {
+  return useToolStore.getState().picked.piece ?? readPickedPrefab();
+}
+
+/**
+ * @description
+ * Tell what something is called that the tool for prefabs puts on the canvas
+ *
+ * @param put - What it puts there
+ * @returns The name
+ */
+export function getPutName(put: TPut): string {
+  return typeof put === "string" ? PIECE_TITLES[put] : put.document.name;
 }

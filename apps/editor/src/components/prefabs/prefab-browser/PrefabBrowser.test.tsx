@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { TPut } from "../../../core/types/prefab.type.ts";
+
 import { selectUnits, toTextDrawUnit } from "../../../core/group/unit.helper.ts";
 import { toPrefabProject } from "../../../core/prefab/library.helper.ts";
 import { readPrefabs } from "../../../core/prefab/own.helper.ts";
@@ -24,20 +26,21 @@ const onLeave = vi.fn();
  * @description
  * Render the browser
  *
- * @param value - The id of the prefab that is picked
+ * @param value - What is picked
  */
-function mount(value: string | null = null): void {
+function mount(value: TPut | null = null): void {
   render(<TooltipProvider><PrefabBrowser value={value} onPick={onPick} onHold={onHold} onLeave={onLeave} /></TooltipProvider>);
 }
 
 /**
  * @description
- * List the prefabs that show
+ * List what shows
  *
+ * @param part - The heading it is under
  * @returns What each says it is
  */
-function tiles(): Array<string | null> {
-  return [...document.querySelectorAll("[data-slot=prefab-tile]")].map(tile => tile.getAttribute("aria-label"));
+function tiles(part: "Ready-made" | "Your own" = "Your own"): Array<string | null> {
+  return [...document.querySelectorAll(`[aria-label="${part}"] [data-slot=put-tile]`)].map(tile => tile.getAttribute("aria-label"));
 }
 
 describe("the prefabs there are to put on the canvas", () => {
@@ -59,7 +62,8 @@ describe("the prefabs there are to put on the canvas", () => {
 
     expect(button.disabled).toBe(true);
     expect(screen.getByText("Select something on the canvas first.")).toBeDefined();
-    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(tiles("Ready-made")).toHaveLength(7);
+    expect(screen.getByText("7 ready-made")).toBeDefined();
 
     act(() => selectUnits([toTextDrawUnit("a"), toTextDrawUnit("b")]));
     fireEvent.click(button);
@@ -68,40 +72,64 @@ describe("the prefabs there are to put on the canvas", () => {
 
   it("should list them by their names, and find them by a part of one", () => {
     knowPrefabs(makePrefab("p1", "Row 10"), makePrefab("p2", "Row 2"), makePrefab("p3", "Button"));
-    mount("p2");
+    mount(readPrefabs().get("p2"));
 
     expect(tiles()).toEqual(["Button 3 TextDraws", "Row 2 3 TextDraws", "Row 10 3 TextDraws"]);
-    expect(document.querySelector("[data-slot=prefab-tile][aria-pressed=true]")?.getAttribute("aria-label")).toBe("Row 2 3 TextDraws");
+    expect(document.querySelector("[data-slot=put-tile][aria-pressed=true]")?.getAttribute("aria-label")).toBe("Row 2 3 TextDraws");
 
     const field = screen.getByRole("searchbox", { name: "Search prefabs" });
 
     fireEvent.change(field, { target: { value: "ROW" } });
     expect(tiles()).toEqual(["Row 2 3 TextDraws", "Row 10 3 TextDraws"]);
-    expect(screen.getByText("2 prefabs")).toBeDefined();
+    expect(tiles("Ready-made")).toEqual([]);
+    expect(screen.queryByRole("heading", { name: "Ready-made" })).toBeNull();
+    expect(screen.getByText("2 found")).toBeDefined();
 
     fireEvent.keyDown(field, { key: "Enter" });
     expect(onPick).toHaveBeenCalledExactlyOnceWith(readPrefabs().get("p2"));
 
     fireEvent.change(field, { target: { value: "x" } });
     expect(screen.getByText("No prefab matches.")).toBeDefined();
+    expect(screen.queryAllByRole("heading")).toEqual([]);
 
     fireEvent.keyDown(field, { key: "Escape" });
     expect(tiles()).toHaveLength(3);
+    expect(screen.getByText("7 ready-made, 3 of your own")).toBeDefined();
   });
 
-  it("should be gone through with the arrow keys, two in a row", () => {
+  it("should have what comes ready-made before them, each with how many TextDraws it takes, and hand over what it is", () => {
+    knowPrefabs(makePrefab("p1", "Health bar"));
+    mount("bar");
+
+    expect(tiles("Ready-made")).toEqual(["Rounded rectangle 6 TextDraws", "Rounded button 7 TextDraws", "Frame 4 TextDraws", "Gradient 12 TextDraws", "Progress bar 2 TextDraws", "Radial progress 26 TextDraws", "Window 9 TextDraws"]);
+    expect(document.querySelector("[data-slot=put-tile][aria-pressed=true]")?.getAttribute("title")).toBe("Progress bar");
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "bar" } });
+    expect([tiles("Ready-made"), tiles()]).toEqual([["Progress bar 2 TextDraws"], ["Health bar 3 TextDraws"]]);
+
+    const tile = screen.getByRole("button", { name: "Progress bar 2 TextDraws" });
+
+    fireEvent.pointerDown(tile);
+    fireEvent.click(tile);
+    expect(onHold.mock.calls[0]?.[0]).toBe("bar");
+    expect(onPick).toHaveBeenCalledExactlyOnceWith("bar");
+    // Nothing of it can be renamed or deleted.
+    expect(screen.getAllByRole("button", { name: /^More of / })).toHaveLength(1);
+  });
+
+  it("should be gone through with the arrow keys as they stand, three in a row, from the one part to the other", () => {
     knowPrefabs(makePrefab("p1", "A"), makePrefab("p2", "B"), makePrefab("p3", "C"));
     mount();
     fireEvent.keyDown(screen.getByRole("searchbox"), { key: "ArrowDown" });
 
     const focused: Array<string | null | undefined> = [document.activeElement?.getAttribute("title")];
 
-    for (const key of ["ArrowRight", "ArrowLeft", "ArrowDown", "Home", "End"]) {
+    for (const key of ["ArrowRight", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowRight", "ArrowUp", "ArrowUp", "End", "ArrowDown", "ArrowRight", "Home", "ArrowLeft", "ArrowUp"]) {
       fireEvent.keyDown(document.activeElement!, { key });
       focused.push(document.activeElement?.getAttribute("title"));
     }
 
-    expect(focused).toEqual(["A", "B", "A", "C", "A", "C"]);
+    expect(focused).toEqual(["Rounded rectangle", "Rounded button", "Progress bar", "Window", "A", "B", "Window", "Gradient", "C", "C", "C", "Rounded rectangle", "Rounded rectangle", "Rounded rectangle"]);
   });
 
   it("should hand over the one that is clicked, and the one that is pressed to be dragged", () => {

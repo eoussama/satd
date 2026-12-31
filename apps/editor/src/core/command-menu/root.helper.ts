@@ -29,6 +29,7 @@ import { useTabsStore } from "../../state/tabs.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { MENU_GROUP_LIMITS, MENU_GROUP_TITLES, MENU_GROUP_WEIGHTS, MENU_OPEN_SHOWN, MENU_RECENT_SHOWN } from "../consts/menu.const.ts";
+import { PIECE_KINDS } from "../consts/piece.const.ts";
 import { SETTINGS_SECTIONS } from "../consts/settings-section.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { ELayersTab } from "../enums/layers-tab.enum.ts";
@@ -295,7 +296,7 @@ const LISTS: ReadonlyArray<IMenuList> = [
   { id: "list:groups", group: EMenuGroup.GROUPS, title: "Groups", words: "go to, find, select, layers, folders", placeholder: "Search by name", read: whole(listGroupItems), count: () => listGroupItems().length, empty: "The document has no group yet." },
   { id: "list:issues", group: EMenuGroup.ISSUES, title: "Issues", words: "problems, errors, warnings, go to", placeholder: "Search the issues", read: whole(listIssueItems), count: () => useIssuesStore.getState().issues.length, empty: "No issues. The game takes the document as it is." },
   { id: "list:projects", group: EMenuGroup.PROJECTS, title: "Projects", words: "open recent, open project, switch, tabs", placeholder: "Search the projects", read: whole(listProjectItems), count: () => listProjectItems().length, empty: "No other project" },
-  { id: "list:prefabs", group: EMenuGroup.PREFABS, title: "Prefabs", words: "components, symbols, assets, library, add a prefab", placeholder: "Search the prefabs", read: whole(() => omitRare(listPrefabItems())), count: () => usePrefabStore.getState().prefabs.length, empty: "No prefab yet. Select what belongs together, and make a prefab of it." },
+  { id: "list:prefabs", group: EMenuGroup.PREFABS, title: "Prefabs", words: "components, symbols, assets, library, add a prefab", placeholder: "Search the prefabs", read: whole(() => omitRare(listPrefabItems())), count: () => PIECE_KINDS.length + usePrefabStore.getState().prefabs.length },
   { id: "list:models", group: EMenuGroup.MODELS, title: "Models", words: "vehicles, cars, skins, weapons, objects, add a model preview", placeholder: "Search by name or number", read: whole(listModelItems), count: () => listModelItems().length },
   { id: "list:sprites", group: EMenuGroup.SPRITES, title: "Sprites", words: "textures, images, icons, add a sprite", placeholder: "Search libraries and textures", read: whole(listSpriteItems), count: () => listSpriteItems().length },
   { id: "list:view", group: EMenuGroup.VIEW, title: "View", words: "screen, zoom, background, panels", placeholder: "Search the options of the view", read: () => sectionByPlace(omitRare([...listControlItems(EMenuGroup.VIEW), ...listGuideItems(), toPictureItem(), toSelectItem(), ...TAB_ITEMS])) },

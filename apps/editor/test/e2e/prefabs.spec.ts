@@ -439,12 +439,12 @@ test.describe("prefabs", () => {
 
     // The picture has red squares, and an outline has none.
     await expect.poll(async () => page.evaluate<boolean>(`(() => {
-      const element = document.querySelector("[data-slot=tool-picker] canvas");
+      const element = document.querySelector("[data-slot=prefab-item] canvas");
       const { data } = element.getContext("2d").getImageData(0, 0, element.width, element.height);
 
       return Array.from({ length: data.length / 4 }, (_, index) => data.slice(index * 4, index * 4 + 4)).some(([red, green, blue]) => red > 140 && green < 60 && blue < 60);
     })()`)).toBe(true);
-    await expect(prefabPicker(page).locator("canvas")).toHaveCSS("width", "148px");
+    await expect(prefabPicker(page).locator("[data-slot=prefab-item] canvas")).toHaveCSS("width", "96px");
     await removeFolder(game);
   });
 
