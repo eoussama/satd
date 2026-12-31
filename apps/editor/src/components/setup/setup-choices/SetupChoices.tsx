@@ -1,12 +1,11 @@
 import type { JSX } from "react";
 
 import { TARGET_CHOICES } from "../../../core/consts/pawn-options.const.ts";
-import { SCENES } from "../../../core/consts/scene.const.ts";
 import { setNewProjects } from "../../../core/setup/choice.helper.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { ToggleGroup, ToggleGroupItem } from "../../ui/toggle-group.tsx";
+import BackgroundTiles from "../background-tiles/BackgroundTiles.tsx";
 import HudSwitches from "../hud-switches/HudSwitches.tsx";
-import SceneTiles from "../scene-tiles/SceneTiles.tsx";
 import SetupRow from "../setup-row/SetupRow.tsx";
 import ThemeTiles from "../theme-tiles/ThemeTiles.tsx";
 
@@ -16,7 +15,6 @@ import ThemeTiles from "../theme-tiles/ThemeTiles.tsx";
  * @description
  * What the editor asks as it is set up: the server the code of new projects is for, the theme, what lies behind the TextDraws of new projects,
  * and what of the game shows over the screen. Each is filled in with what the settings say, is in force as it is picked, and is a setting like any other.
- * The backgrounds are left out of a version of the editor that comes without the pictures.
  *
  * @returns The rendered rows
  */
@@ -49,11 +47,9 @@ function SetupChoices(): JSX.Element {
         <ThemeTiles />
       </SetupRow>
 
-      {SCENES.length > 0 && (
-        <SetupRow label="Background" hint="Behind the TextDraws of new projects.">
-          <SceneTiles />
-        </SetupRow>
-      )}
+      <SetupRow label="Background" hint="Behind the TextDraws of new projects.">
+        <BackgroundTiles />
+      </SetupRow>
 
       <SetupRow label="What the game shows" hint="Over the screen, to lay things out around.">
         <HudSwitches />

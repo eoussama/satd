@@ -1,11 +1,9 @@
 import type { ISize } from "@satd/viewport";
 import type { JSX } from "react";
 
-import { listSceneOptions } from "../../../core/background/scene-option.helper.ts";
 import { FIRST_STEPS } from "../../../core/consts/first-steps.const.ts";
 import { SCOPE_OPTIONS } from "../../../core/consts/options.const.ts";
 import { TARGET_CHOICES } from "../../../core/consts/pawn-options.const.ts";
-import { NO_SCENE, SCENES } from "../../../core/consts/scene.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../../../core/consts/screen.const.ts";
 import { CONFIRMATION_TITLES, THEME_OPTIONS } from "../../../core/consts/setting-options.const.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
@@ -14,6 +12,7 @@ import SelectProperty from "../../properties/select-property/SelectProperty.tsx"
 import { Button } from "../../ui/button.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import { ToggleGroup, ToggleGroupItem } from "../../ui/toggle-group.tsx";
+import BackgroundSetting from "../background-setting/BackgroundSetting.tsx";
 import NumberSetting from "../number-setting/NumberSetting.tsx";
 import SettingGroup from "../setting-group/SettingGroup.tsx";
 import SettingRow from "../setting-row/SettingRow.tsx";
@@ -110,13 +109,7 @@ function EditorSettings(): JSX.Element {
           </ToggleGroup>
         </SettingRow>
 
-        {SCENES.length > 0 && (
-          <SettingRow label="Background" hint="What lies behind the TextDraws of a new project.">
-            <div className="flex w-32">
-              <SelectProperty title="Background" value={editor.scene ?? NO_SCENE} options={listSceneOptions()} onChange={scene => setEditor({ scene: scene === NO_SCENE ? null : scene })} />
-            </div>
-          </SettingRow>
-        )}
+        <BackgroundSetting />
       </SettingGroup>
 
       <SettingGroup title="New TextDraws">
