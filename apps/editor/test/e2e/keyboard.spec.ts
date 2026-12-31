@@ -651,9 +651,8 @@ test.describe("the first use without a mouse", () => {
   test("goes through what is asked and around again, picks with the arrows and Enter, and is left with Escape", async ({ page }) => {
     const dialog = await visitFirst(page);
     const stops = await walk(page);
-    const backgrounds = SCENES.length === 0 ? [] : ["button Black"];
 
-    expect(stops.map(stop => stop.name)).toEqual(["button open.mp", "button Auto", ...backgrounds, "switch HUD", "switch Chat", "switch Kill list", "button Skip", "button Next"]);
+    expect(stops.map(stop => stop.name)).toEqual(["button open.mp", "button Auto", "button Black", "switch HUD", "switch Chat", "switch Kill list", "button Skip", "button Next"]);
     expect(stops.filter(stop => !stop.isFramed || !stop.isInView)).toEqual([]);
 
     await press(page, "ArrowRight", "Enter");
@@ -666,7 +665,7 @@ test.describe("the first use without a mouse", () => {
       const last = dialog.getByRole("button", { name: SCENES.at(-1)!.title, exact: true });
 
       // The arrows go through both rows.
-      await press(page, "Tab", ...SCENES.map(() => "ArrowRight"), "Enter");
+      await press(page, "Tab", ...Array.from({ length: SCENES.length + 4 }, () => "ArrowRight"), "Enter");
       await expect(last).toHaveAttribute("aria-pressed", "true");
       await expect(last).toBeFocused();
     }
