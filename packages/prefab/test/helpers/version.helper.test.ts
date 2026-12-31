@@ -2,8 +2,8 @@ import type { IDocument } from "@satd/model";
 
 import { describe, expect, it } from "vitest";
 
-import { countVersion, createMark } from "../../src/index.ts";
-import { draw, edit, hold } from "../fixtures/prefab.fixture.ts";
+import { countTaken, countVersion, createMark, listUnlike, updateCopies } from "../../src/index.ts";
+import { draw, edit, hold, nameIn, put } from "../fixtures/prefab.fixture.ts";
 
 
 
@@ -54,5 +54,49 @@ describe("the versions of a prefab", () => {
 
     expect(countVersion(MARK, BEFORE, empty, 200)).toEqual(MARK);
     expect(countVersion(MARK, empty, BEFORE, 300)).toEqual({ version: 300, shaped: 300, origin: { x: 10, y: 5 } });
+  });
+});
+
+describe("the version of a prefab that takes the place of another", () => {
+  const known = { id: "p", document: BEFORE, ...MARK, version: 1000, shaped: 900 };
+  const painted = edit(BEFORE, "a", { color: 5 });
+  const shifted = edit(BEFORE, "a", { position: { x: 12, y: 20 } });
+
+  it("should be the one it is in where that is later, and a new one where it is not", () => {
+    expect(countTaken(known, { ...known, document: painted, version: 5000 }, 9000)).toEqual({ version: 5000, shaped: 900, origin: MARK.origin });
+    expect(countTaken(known, { ...known, document: painted, version: 500, shaped: 500 }, 9000)).toEqual({ version: 9000, shaped: 900, origin: MARK.origin });
+    expect(countTaken(known, { ...known, version: 500, shaped: 500 }, 9000)).toEqual({ version: 1000, shaped: 900, origin: MARK.origin });
+  });
+
+  it("should tell that places changed by what the two have, since both were changed on their own", () => {
+    expect(countTaken(known, { ...known, document: shifted, version: 5000, shaped: 100 }, 9000)).toMatchObject({ version: 5000, shaped: 5000 });
+    expect(countTaken(known, { ...known, document: shifted, version: 500, shaped: 100 }, 9000)).toMatchObject({ version: 9000, shaped: 9000 });
+    expect(countTaken(known, { ...known, document: painted, version: 5000, shaped: 4000 }, 9000)).toMatchObject({ version: 5000, shaped: 4000 });
+  });
+
+  it("should have the corner it has, and be another one where only that differs", () => {
+    const moved = move(BEFORE, 7);
+
+    expect(countTaken(known, { ...known, document: moved, origin: { x: 17, y: 12 } }, 9000)).toEqual({ version: 1000, shaped: 900, origin: { x: 17, y: 12 } });
+    expect(countTaken(known, { ...known, document: moved }, 9000)).toEqual({ version: 9000, shaped: 9000, origin: MARK.origin });
+  });
+
+  it("should have the copies of either be as it is, once those that were of the other have followed", () => {
+    const first = { ...known, version: 1000, shaped: 1000 };
+    // One of the two moved a part of it, then all of it, and painted it last. The other moved another part meanwhile.
+    const once = { ...first, document: shifted, ...countVersion(first, BEFORE, shifted, 1100) };
+    const twice = { ...once, document: move(shifted, 7), ...countVersion(once, shifted, move(shifted, 7), 1200) };
+    const theirs = { ...twice, document: edit(twice.document, "a", { color: 5 }), ...countVersion(twice, twice.document, edit(twice.document, "a", { color: 5 }), 1300) };
+    const own = edit(BEFORE, "b", { position: { x: 40, y: 5 } });
+    const ours = { ...first, document: own, ...countVersion(first, BEFORE, own, 1250) };
+
+    for (const [here, there] of [[ours, theirs], [theirs, ours]] as const) {
+      const taken = { ...there, ...countTaken(here, there, 9000) };
+      const [mine, yours] = [put(draw(), here, { x: 30, y: 0 }), put(draw(), there, { x: 30, y: 0 })];
+      const followed = updateCopies(mine, taken, nameIn(mine));
+
+      expect([...listUnlike(yours, taken)]).toEqual([]);
+      expect(followed.textdraws.map(({ position }) => position.x - followed.groups[0]!.copy!.place.x)).toEqual(taken.document.textdraws.map(({ position }) => position.x - taken.origin.x));
+    }
   });
 });
