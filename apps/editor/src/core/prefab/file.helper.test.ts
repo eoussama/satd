@@ -57,7 +57,7 @@ describe("prefabs as a file and as text", () => {
     expect(read({ version: 2, prefabs: [entry] })).toContain("newer version");
     expect(read({ version: 1, prefabs: [{ ...entry, id: "../x" }] })).toContain("neither which it is");
     expect(read({ version: 1, prefabs: [{ ...entry, editor: {} }] })).toContain("neither which it is");
-    expect(read({ version: 1, prefabs: ["x"] })).toBeDefined();
+    expect([["x"], [entry, null], [{ ...entry, version: 0 }], [{ ...entry, document: "x" }]].map(prefabs => read({ version: 1, prefabs }))).toEqual(Array.from({ length: 4 }).fill("There are no SATD prefabs in it, or a part of them is missing."));
     // One that was not downloaded to its end is no JSON at all.
     expect(parsePrefabs(serializePrefabs([BUTTON]).slice(0, -20))[0]?.message).toContain("a part of them is missing");
   });

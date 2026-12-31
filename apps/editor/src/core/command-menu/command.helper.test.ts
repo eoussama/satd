@@ -6,6 +6,7 @@ import { invariant } from "@eoussama/core";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
@@ -77,6 +78,14 @@ describe("the commands in the command menu", () => {
   it("should have the title, the shortcut and the group of the command", () => {
     expect(command(ECommand.NEW_BOX)).toMatchObject({ title: "New box", shortcut: "B", place: "Document", problem: null });
     expect(command(ECommand.INSTALL)).toMatchObject({ shortcut: null, problem: "This browser does not offer to, or it is installed" });
+  });
+
+  it("should have the name it has for what it would act on, and be found by the one it has at other times", () => {
+    expect(command(ECommand.CLOSE_PROJECT)).toMatchObject({ title: "Close project", words: "close tab, close file" });
+
+    useProjectStore.setState({ prefab: { version: 1, shaped: 1, origin: { x: 0, y: 0 } } });
+
+    expect(command(ECommand.CLOSE_PROJECT)).toMatchObject({ title: "Close prefab", words: "Close project, close tab, close file" });
   });
 
   it("should run it, and say what it would act on", () => {

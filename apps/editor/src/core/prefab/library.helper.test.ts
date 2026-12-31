@@ -311,6 +311,21 @@ describe("the prefabs of the browser", () => {
     expect(findWork("p2")).toBeNull();
   });
 
+  it("should be locked and hidden with what comes into them in a prefab that holds one and is not open", async () => {
+    const project = toPrefabProject(CARD);
+    const inside = project.document.textdraws.filter(({ part }) => part !== undefined).map(({ id }) => id);
+    const [, summary] = await writeProject("p2", { ...project, editor: { ...project.editor, hidden: inside.slice(1), locked: inside } }, Date.now());
+
+    useProjectStore.getState().keep(summary!, null);
+    await vi.waitFor(() => expect(readPrefabs().has("p2")).toBe(true));
+    showProject("p1", toPrefabProject(BUTTON));
+    useDocumentStore.getState().change("Add", document => ({ ...document, textdraws: [...document.textdraws, { ...document.textdraws[0]!, id: "badge", name: "badge", group: null }] }));
+    await keepProjects();
+    await vi.waitFor(async () => expect((await readProject("p2"))[1]?.project.document.textdraws.some(({ part }) => part === "badge")).toBe(true));
+
+    expect((await readProject("p2"))[1]?.project.editor).toMatchObject({ hidden: inside.slice(1), locked: [...inside, "badge"] });
+  });
+
   it("should be kept again after the storage was cleared, open or not, with the screen each is laid out at", async () => {
     const seen = { ...BUTTON, screen: { width: 1024, height: 768 } };
 

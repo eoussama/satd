@@ -1,4 +1,4 @@
-import type { IDocument, ITextDraw } from "@satd/model";
+import type { ICopy, IDocument, ITextDraw } from "@satd/model";
 
 import { createTextDraw, EFont, moveTextDraw, renameGroup, toMembers, ungroupMembers, withMembers } from "@satd/model";
 import { describe, expect, it } from "vitest";
@@ -98,6 +98,14 @@ describe("what of a copy is its own", () => {
 
     expect(copyOf(without)?.without).toEqual(["label"]);
     expect(copyOf(trackCopies(without, { ...SCREEN, groups: without.groups }))?.without).toEqual([]);
+  });
+
+  it("should not be a part the prefab does not have, as one whose name is typed over a letter at a time, where that is known", () => {
+    const isPart = (_: ICopy, part: string): boolean => BUTTON.document.textdraws.some(({ id }) => id === part);
+    const typed = ["labe", "lab", "label"].reduce<Array<IDocument>>((documents, part) => [...documents, trackCopies(documents.at(-1)!, edit(documents.at(-1)!, "label", { part }), isPart)], [SCREEN]);
+
+    expect(typed.map(document => copyOf(document)?.without)).toEqual([[], ["label"], ["label"], []]);
+    expect(copyOf(trackCopies(typed[1]!, edit(typed[1]!, "label", { part: "lab" })))?.without).toEqual(["label", "labe"]);
   });
 
   it("should be the order and the groups of its parts once they were arranged, and not that something was put in", () => {

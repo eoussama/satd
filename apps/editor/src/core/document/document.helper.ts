@@ -6,7 +6,7 @@ import type { IDuplication } from "../types/duplication.type.ts";
 import { toDerivedId } from "@satd/dsl";
 import { changeInside, EMemberKind, listMemberTextDraws, moveTextDraw, settleGroups, toMembers, withMembers } from "@satd/model";
 import { readParts, shiftCopies } from "@satd/prefab";
-import { DUPLICATE_OFFSET } from "../consts/document.const.ts";
+import { DEFAULT_DOCUMENT_NAME, DUPLICATE_OFFSET } from "../consts/document.const.ts";
 import { findFreeCopyName } from "../group/name.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
 import { findFreeName } from "../textdraw/name.helper.ts";
@@ -35,6 +35,27 @@ export function renameDocument(document: IDocument, name: string): IDocument {
   carryGuides(document, renamed);
 
   return renamed;
+}
+
+/**
+ * @description
+ * What a document is called that nobody named, with the number that tells it from others that are open
+ */
+const GIVEN_NAME = new RegExp(`^${DEFAULT_DOCUMENT_NAME}(?: \\d+)?$`);
+
+/**
+ * @description
+ * Call a document what the text of a screen that comes into it is called, where that is the first thing in it and nobody named it.
+ * A name that somebody gave stays.
+ *
+ * @param document - The document, as it is before the screen is in it
+ * @param name - What the text calls its document, or null when it says no name
+ * @returns The document under that name, or the same document
+ */
+export function takeName(document: IDocument, name: TNullable<string>): IDocument {
+  const isFree = document.textdraws.length === 0 && GIVEN_NAME.test(document.name);
+
+  return name === null || !isFree || GIVEN_NAME.test(name.trim()) ? document : renameDocument(document, name);
 }
 
 /**

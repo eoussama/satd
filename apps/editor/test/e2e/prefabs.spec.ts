@@ -366,6 +366,41 @@ test.describe("prefabs", () => {
     await expect.poll(async () => (await readTextDraws(page)).find(({ name }) => name === "B")!.own).toBeUndefined();
   });
 
+  test("are typed in at two places of the text at once, and over which part something is, each letter where its caret is", async ({ page }) => {
+    await makePrefab(page, "Card");
+
+    const lines = (await openText(page)).locator(".cm-line");
+    const texts = lines.filter({ hasText: "text: \"hud:radardisc\";" });
+    const read = async (kind: string): Promise<Array<string>> => (await readText(page)).split("\n").map(line => line.trim()).filter(line => line.startsWith(kind));
+
+    // The last two are those of the copy. Each has its own said over it with the first number that is typed.
+    await texts.nth(1).click();
+    await page.keyboard.press("End");
+    await texts.nth(2).click({ modifiers: ["ControlOrMeta"], position: { x: 300, y: 8 } });
+    await page.keyboard.type(" shadow: 3; outline: 1;");
+    await expect.poll(async () => (await readTextDraws(page)).map(({ own }) => own)).toEqual([undefined, ["shadow", "outline"], ["shadow", "outline"]]);
+    expect(await read("text:")).toEqual(["text: \"hud:radardisc\";", ...Array.from({ length: 2 }).fill("text: \"hud:radardisc\"; shadow: 3; outline: 1;")]);
+
+    // On the way to C2 it is C, which the other one is.
+    await lines.filter({ hasText: "part: \"B\";" }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("C2", { delay: 50 });
+    expect(await read("part:")).toEqual(["part: \"C2\";", "part: \"C\";"]);
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(async () => read("prefab-without:")).toEqual(["prefab-without: \"B\";"]);
+
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("B");
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(async () => read("prefab-without:")).toEqual([]);
+    expect(await read("part:")).toEqual(["part: \"B\";", "part: \"C\";"]);
+  });
+
   test("are drawn in the picker as the game draws them where its files are known", async ({ page }) => {
     const game = await writeFolder(new Map([...buildGameFiles(), ...buildModelFiles()]));
 

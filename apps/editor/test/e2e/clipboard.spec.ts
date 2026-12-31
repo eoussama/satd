@@ -4,7 +4,7 @@ import { EFont } from "@satd/model";
 import { codeField, openText, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { canvasToWindow, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
-import { pickFromMenu, toast } from "./helpers/project.helper.ts";
+import { onTab, pickFromMenu, toast } from "./helpers/project.helper.ts";
 import { clickCanvas, readPlaces } from "./helpers/tool.helper.ts";
 
 
@@ -131,6 +131,20 @@ test.describe("the clipboard", () => {
     await expect(page.getByRole("status").filter({ hasText: "TextDraws" })).toHaveText("3 TextDraws, 1 selected");
     await expect(page.getByRole("region", { name: "Problems" }).getByRole("status")).toHaveText("No problems");
     expect(await readPlaces(page)).toEqual(["A 100 100", "B 200 150", "A2 108 108"]);
+  });
+
+  test("calls an empty project nobody named what the answer of a chat is called that is pasted on its canvas, until that is undone", async ({ page }) => {
+    await pickFromMenu(page, /^New project/);
+    await expect(onTab(page)).toHaveText("Untitled 2");
+    await page.evaluate(`navigator.clipboard.writeText(${JSON.stringify("Here is your bank:\n\n```text\n@name \"Bank\";\n\ntitle { text: \"Bank\"; position: 320 100; }\n```\n")})`);
+    await page.keyboard.press("ControlOrMeta+v");
+
+    await expect(onTab(page)).toHaveText("Bank");
+    expect(await readPlaces(page)).toEqual(["title 320 100"]);
+
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(onTab(page)).toHaveText("Untitled 2");
+    await expect(page.getByRole("status")).toHaveText("0 TextDraws");
   });
 
   test("pastes the text of a document on the canvas of another project, where it was written", async ({ page }) => {
