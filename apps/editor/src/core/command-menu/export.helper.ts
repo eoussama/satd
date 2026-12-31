@@ -12,12 +12,13 @@ import { useScriptStore } from "../../state/script.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { PICTURE_SCALE_MAX } from "../consts/export.const.ts";
-import { ACCENT_CHOICES, COLOR_CHOICES, FLOAT_CHOICES, INDENT_CHOICES, LINE_ENDING_CHOICES, SETTER_CHOICES, TARGET_CHOICES, VARIABLE_CHOICES } from "../consts/pawn-options.const.ts";
+import { ACCENT_CHOICES, COLOR_CHOICES, FLOAT_CHOICES, INDENT_CHOICES, LINE_ENDING_CHOICES, PALETTE_COLOR_CHOICES, SETTER_CHOICES, VARIABLE_CHOICES } from "../consts/pawn-options.const.ts";
 import { AREA_CHOICES } from "../consts/shot.const.ts";
+import { TARGET_CHOICES } from "../consts/target.const.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { EReach } from "../enums/reach.enum.ts";
-import { hasHome } from "../export/options.helper.ts";
+import { hasHome, isPainted } from "../export/options.helper.ts";
 import { isSameOptions } from "../export/settings.helper.ts";
 import { listVariableChoices, toInitialPawn, toUsedVariables } from "../export/variables.helper.ts";
 import { isAnyHudShown } from "../hud/parts.helper.ts";
@@ -198,6 +199,7 @@ export const PAWN_CONTROLS: Readonly<Record<keyof IPawnSettings, TMenuControl>> 
     write: ([decimals = 1]) => useExportStore.getState().setPawn({ decimals }),
   },
   colorStyle: toChoice("colorStyle", { title: "Colors", words: "hex, decimal" }, COLOR_CHOICES),
+  paletteColors: toChoice("paletteColors", { title: "Palette colors", words: "define, constants, names of colors, named colors", problem: () => useDocumentStore.getState().history.present.state.textdraws.some(isPainted) ? null : "No TextDraw has a color of a palette" }, PALETTE_COLOR_CHOICES),
   keepsArguments: toSwitch("keepsArguments", { title: "Computed values", problem: explainImported }),
   keepsSetters: toSwitch("keepsSetters", { title: "Imported setters", problem: explainImported }),
   declarations: toSwitch("declarations", { title: "Declarations", words: "new, variables" }),

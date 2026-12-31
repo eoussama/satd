@@ -4,8 +4,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_PAWN_SETTINGS } from "../../../core/consts/export.const.ts";
+import { EPaletteColors } from "../../../core/enums/palette-colors.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useExportStore } from "../../../state/export.state.ts";
+import { GILDED, SHOP } from "../../../test/palettes.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import PawnSettings from "./PawnSettings.tsx";
 
@@ -49,6 +51,21 @@ describe("the options of the project", () => {
     act(() => useDocumentStore.getState().open(createDocument({ name: "Bank", textdraws: [createTextDraw({ id: "a", name: "a" })] })));
 
     expect(screen.getByRole("switch", { name: "Computed values" })).toBeDefined();
+  });
+
+  it("should have how the colors of palettes are written once a TextDraw follows one, and put that back with the others", () => {
+    render(<TooltipProvider><PawnSettings /></TooltipProvider>);
+
+    expect(screen.queryByRole("group", { name: "Palette colors" })).toBeNull();
+
+    act(() => useDocumentStore.getState().open(createDocument({ name: "Shop", palettes: [SHOP], textdraws: [createTextDraw({ id: "a", name: "a", ...GILDED })] })));
+    fireEvent.click(screen.getByRole("button", { name: "Names" }));
+
+    expect(useExportStore.getState().settings.pawn.paletteColors).toBe(EPaletteColors.NAMES);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset the options" }));
+
+    expect(useExportStore.getState().settings.pawn).toEqual(DEFAULT_PAWN_SETTINGS);
   });
 
   it("should leave the names of a script too, which an import chose, and count them as nothing that was changed", () => {

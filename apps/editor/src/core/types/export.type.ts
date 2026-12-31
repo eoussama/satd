@@ -1,6 +1,8 @@
 import type { TNullable } from "@eoussama/core";
 import type { IPawnExportOptions, IPawnHome, TPawnArgument, TPawnProperty } from "@satd/pawn";
 
+import type { TPaletteColors } from "../enums/palette-colors.enum.ts";
+
 
 
 /**
@@ -9,6 +11,12 @@ import type { IPawnExportOptions, IPawnHome, TPawnArgument, TPawnProperty } from
  * and what is done with what was read of code that was imported
  */
 export interface IPawnSettings extends Omit<IPawnExportOptions, "defines" | "design" | "explicit" | "groups" | "homes" | "named" | "taken" | "verbatim"> {
+
+  /**
+   * @description
+   * How a color that follows one of a palette is written. A file has nothing of it while it is written as its number.
+   */
+  readonly paletteColors: TPaletteColors;
 
   /**
    * @description

@@ -3,7 +3,8 @@ import { EAccentStyle, EFloatStyle, ELineEnding, EPawnTarget } from "@satd/pawn"
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
-import { isDefaultExportSettings, isSameExportSettings, readExportSettings } from "./settings.helper.ts";
+import { EPaletteColors } from "../enums/palette-colors.enum.ts";
+import { isDefaultExportSettings, isSameExportSettings, readExportSettings, toWrittenExport } from "./settings.helper.ts";
 
 
 
@@ -39,6 +40,17 @@ describe("how a project is exported", () => {
       expect(read?.picture).toEqual({ scale: null, background: true, hud: false });
       expect(readExportSettings({ picture: { scale: 9 } })?.picture.scale).toBeNull();
       expect(readExportSettings({ pawn: { decimals: 61 } })?.pawn.decimals).toBe(DEFAULT_PAWN_SETTINGS.decimals);
+    });
+
+    it("should have the colors of palettes as their numbers where it says nothing of them, and be written without saying so", () => {
+      const named = { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, paletteColors: EPaletteColors.NAMES } };
+
+      expect(readExportSettings({ pawn: {} })?.pawn.paletteColors).toBe(EPaletteColors.VALUES);
+      expect(readExportSettings({ pawn: { paletteColors: "all" } })?.pawn.paletteColors).toBe(EPaletteColors.VALUES);
+      expect(readExportSettings(JSON.parse(JSON.stringify(toWrittenExport(named))))).toEqual(named);
+      expect(toWrittenExport(DEFAULT_EXPORT_SETTINGS)).not.toHaveProperty("pawn.paletteColors");
+      expect(readExportSettings(toWrittenExport(DEFAULT_EXPORT_SETTINGS))).toEqual(DEFAULT_EXPORT_SETTINGS);
+      expect(toWrittenExport(null)).toBeNull();
     });
 
     it("should keep of what was read of imported code only what the pawn package knows", () => {

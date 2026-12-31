@@ -13,9 +13,10 @@ import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
+import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 import { withGuides } from "../guide/keep.helper.ts";
 import { hashContent, hashText, isSameProject, parseFile, serializeFile } from "./content.helper.ts";
-import { createProject } from "./project.helper.ts";
+import { createProject, parseProject, serializeProject } from "./project.helper.ts";
 
 
 
@@ -157,6 +158,29 @@ describe("what a project holds", () => {
     it("should differ by whether it has them", () => {
       expect(isSameProject(exportedAs({ comments: false }), exportedAs({}))).toBe(false);
       expect(isSameProject(exportedAs({ comments: false }), exportedAs({ comments: false }))).toBe(true);
+    });
+  });
+
+  describe("with the colors of palettes in its code", () => {
+    const exportedAs = (pawn: Partial<IPawnSettings>): IProject => createProject(DOCUMENT, { export: { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_PAWN_SETTINGS, ...pawn } } });
+
+    it("should have the hash it had before there were palettes, and be written as it was, unless they are written by their names", () => {
+      const [values, names] = [exportedAs({ target: EPawnTarget.SAMP }), exportedAs({ target: EPawnTarget.SAMP, paletteColors: EPaletteColors.NAMES })];
+
+      // The hash was taken with version 0.1.0. A file of 0.2.0 has these options, in this order.
+      expect(hashContent(values)).toBe("bf88e9c12b50d78196e132c3d71dee7a74a449127214c4d0aef42a9f326f519e");
+      expect(hashContent(names)).not.toBe(hashContent(values));
+
+      for (const text of [serializeFile(values, null), serializeProject(values)]) {
+        const { editor: { export: { pawn } } } = JSON.parse(text) as { editor: { export: { pawn: object } } };
+
+        expect(Object.keys(pawn)).toEqual(["target", "longNames", "setters", "unknownDefaults", "variables", "globalArray", "playerArray", "declarations", "functions", "functionName", "comments", "floatStyle", "decimals", "colorStyle", "accents", "indent", "lineEnding", "keepsArguments", "keepsSetters"]);
+      }
+
+      expect(parseProject(serializeProject(names))[1]).toEqual(names);
+      expect(parseProject(serializeProject(values))[1]).toEqual(values);
+      expect(parseFile(serializeFile(names, "a"))[1]?.project).toEqual(names);
+      expect(hashContent(parseFile(serializeFile(names, "a"))[1]!.project)).toBe(hashContent(names));
     });
   });
 
