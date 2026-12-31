@@ -123,6 +123,14 @@ describe("a copy that follows its prefab", () => {
     expect(tell(follow(trackCopies(SCREEN, extra), loose))).toBe("a Button(x back y label z icon)");
   });
 
+  it("should keep a group of it in which nothing is left but what was put into it", () => {
+    const extra = putInto(SCREEN, "art", "z", 1);
+    const without = trackCopies(extra, withMembers(extra, toMembers({ ...extra, textdraws: extra.textdraws.filter(({ id }) => id !== "icon") })));
+
+    expect(tell(without)).toBe("a Button(back label art(z))");
+    expect(tell(follow(without, revise(BUTTON, document => edit(document, "label", { color: 5 }))))).toBe("a Button(back label art(z))");
+  });
+
   it("should stay arranged where it was, with what came in over what the prefab draws before it", () => {
     const [a, back, label, icon] = SCREEN.textdraws as [ITextDraw, ITextDraw, ITextDraw, ITextDraw];
     const arranged = trackCopies(SCREEN, withMembers(SCREEN, toMembers({ ...SCREEN, textdraws: [a, icon, label, back] })));
