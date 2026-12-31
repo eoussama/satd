@@ -3,12 +3,13 @@ import type { ChangeEvent, JSX, KeyboardEvent } from "react";
 import type { ITextPropertyProps } from "../../../core/types/props/text-property.props.type.ts";
 
 import { isSpriteFont, MAX_SPRITE_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/model";
-import { useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { TEXT_FIELD } from "../../../core/consts/fields.const.ts";
 import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
 import { changeField, getSharedField, listReaders } from "../../../core/properties/readers.helper.ts";
+import { hasUnseenText } from "../../../core/textdraw/kind.helper.ts";
 import { countSentBytes } from "../../../core/textdraw/sent.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
@@ -45,6 +46,7 @@ let stays = 0;
  * Under the field stands how many bytes the server is given of the text, of how many the game takes: 799, or 63 for the text of a sprite,
  * which names a texture. The count is shown as an error once it is over.
  * Texts that differ show as Mixed, and typing then gives one text to all.
+ * A box is drawn with letters that have no width, as scripts write one. What is typed into it would not show, and nothing would say why, so that is said under it.
  *
  * The field takes the caret when it is asked for from elsewhere, as a double click on a text of the canvas does, and on a sprite
  * while there are no textures to pick from. The whole text is selected then, as in the other fields, for what is typed to take its place:
@@ -65,8 +67,11 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
   const pickable = useSpriteShelves().length > 0 && sprites;
   const limit = sprites ? MAX_SPRITE_TEXT_LENGTH : MAX_TEXT_LENGTH;
   const length = isMixed(text) ? null : countSentBytes(text);
+  const isUnseen = textdraws.length === 1 && textdraws.every(hasUnseenText);
+  const unseenId = useId();
   const stayRef = useRef("");
   const ref = useRef<HTMLTextAreaElement>(null);
+  const unseenRef = useRef<HTMLParagraphElement>(null);
   const asked = usePropertiesStore(state => state.asked === EAsk.TEXT || (state.asked === EAsk.SPRITE && !pickable));
 
   // The field shows the text of what is selected by now, so the caret lands in the text it was asked for.
@@ -81,6 +86,13 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
       usePropertiesStore.getState().answer();
     }
   }, [asked]);
+
+  // Of a box the field stands low in the panel. What is said of what is typed there would be out of sight.
+  useLayoutEffect(() => {
+    if (isUnseen && document.activeElement === ref.current) {
+      unseenRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [isUnseen]);
 
   /**
    * @description
@@ -134,6 +146,7 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
         <Textarea
           ref={ref}
           aria-label={edited.title}
+          aria-describedby={isUnseen ? unseenId : undefined}
           spellCheck={false}
           autoComplete="off"
           autoCorrect="off"
@@ -160,6 +173,8 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
           <span className="sr-only">{length === null ? `The ${sprites ? "textures" : "texts"} differ` : `${length} of ${limit} bytes`}</span>
         </span>
       </div>
+
+      {isUnseen && <p ref={unseenRef} id={unseenId} data-slot="unseen" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">None of it shows: its letters are 0 wide. Give Letters an X, such as 0.3.</p>}
     </div>
   );
 }

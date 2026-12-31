@@ -104,6 +104,29 @@ describe("the text property", () => {
     scroll.mockRestore();
   });
 
+  it("should say that nothing shows of what is typed into a box whose letters have no width, until they have one", () => {
+    useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "box", name: "box", text: "_", useBox: true, letterSize: { x: 0, y: 5 } })));
+
+    const input = field(["box"]);
+
+    expect(input.getAttribute("aria-describedby")).toBeNull();
+
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
+
+    input.focus();
+    fireEvent.change(input, { target: { value: "Login" } });
+
+    const note = screen.getByText("None of it shows: its letters are 0 wide. Give Letters an X, such as 0.3.");
+
+    expect(input.getAttribute("aria-describedby")).toBe(note.id);
+    expect(scroll.mock.contexts).toEqual([note]);
+    scroll.mockRestore();
+
+    act(() => useDocumentStore.getState().change("Change letter size", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, letterSize: { x: 0.3, y: 1.5 } })) })));
+
+    expect(note.isConnected).toBe(false);
+  });
+
   it("should take the caret for the name of a sprite where there are no textures to pick from", () => {
     const input = field(["s"]);
 
