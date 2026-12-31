@@ -1,6 +1,7 @@
 import type { IAskedToast } from "../../test/toasts.ts";
 
 import { undoLabel } from "@satd/history";
+import { createDocument } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { useCustomStore } from "../../state/custom.state.ts";
@@ -11,6 +12,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createCustom } from "../../test/custom.ts";
 import { editNest, toNest } from "../../test/groups.ts";
+import { GILDED, keepPalettes, regild, SHOP } from "../../test/palettes.ts";
 import { editCopies, knowPrefabs, makePrefab } from "../../test/prefabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { getSelectedUnits, selectUnits, toGroupUnit } from "../group/unit.helper.ts";
@@ -77,6 +79,31 @@ describe("putting a prefab on the canvas", () => {
 
     expect(toNest()).toEqual([{ Button: ["back", "label", { art: ["icon"] }] }, { "Button 2": ["back2", "label2", { "art 2": ["icon2"] }] }]);
     expect(new Set(places()).size).toBe(2);
+  });
+
+  it("should bring the palette its colors follow along, which goes behind the one of the browser, and leave the one the project has", () => {
+    const gilded = { ...BUTTON, document: { ...BUTTON.document, palettes: [SHOP], textdraws: BUTTON.document.textdraws.map(textdraw => ({ ...textdraw, ...GILDED })) } };
+    const read = (): ReadonlyArray<unknown> => {
+      const { palettes, textdraws } = useDocumentStore.getState().history.present.state;
+
+      return [palettes, new Set(textdraws.filter(({ part }) => part !== undefined).map(({ color, named }) => `${color} ${named?.color?.color}`))];
+    };
+
+    knowPrefabs(gilded);
+    addPrefab("p1");
+
+    expect(read()).toEqual([[SHOP], new Set([`${GILDED.color} gold`])]);
+
+    useDocumentStore.getState().undo();
+    keepPalettes(regild(7));
+    addPrefab("p1");
+
+    expect(read()).toEqual([[regild(7)], new Set(["7 gold"])]);
+
+    useDocumentStore.getState().open({ ...createDocument({ name: "Shop" }), palettes: [regild(5)] });
+    addPrefab("p1");
+
+    expect(read()).toEqual([[regild(5)], new Set(["5 gold"])]);
   });
 
   it("should put it into the group that was gone into", () => {
