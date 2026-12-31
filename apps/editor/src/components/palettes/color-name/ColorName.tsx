@@ -7,6 +7,7 @@ import { useId, useRef, useState } from "react";
 import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
 import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { checkColorName, giveColorName } from "../../../core/palette/add.helper.ts";
+import { selectSettled } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import FieldProblem from "../../generic/field-problem/FieldProblem.tsx";
 import { Input } from "../../ui/input.tsx";
@@ -81,7 +82,7 @@ function ColorName(props: IColorNameProps): JSX.Element {
 
       if (problem === null) {
         finish(true, false);
-        event.currentTarget.select();
+        selectSettled(event.currentTarget);
       }
     }
     else if (event.key === "Escape" && (draftRef.current !== null || onClose !== undefined)) {
