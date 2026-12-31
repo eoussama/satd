@@ -85,6 +85,25 @@ test.describe("palettes", () => {
     expect([await readColors(page), await readColors(other)]).toEqual([[RED], [GOLD]]);
   });
 
+  test("have a color change in a tab that was not gone to since the editor was opened anew", async ({ page }) => {
+    await openBeside(page, "Bank");
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await changeGold(page, 0xFF0000FF);
+    await tab(page, "Shop").click();
+    await expect(tab(page, "Shop")).toHaveAttribute("aria-selected", "true");
+    await expect.poll(async () => readColors(page)).toEqual([RED]);
+
+    // It is a step of its own there, and is kept.
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await readColors(page)).toEqual([GOLD]);
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await waitUntilSaved(page);
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    expect(await readColors(page)).toEqual([RED]);
+  });
+
   test("leave a project alone that was closed as a color was changed", async ({ page }) => {
     await openBeside(page, "Bank");
     await tab(page, "Shop").click();
