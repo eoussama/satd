@@ -54,7 +54,7 @@ function PaletteLine(props: IPaletteLineProps): JSX.Element {
             </>
           )}
 
-      <div className="-mr-1 flex shrink-0">
+      <div className="-me-1 flex shrink-0">
         <Tooltip>
           <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={change} data-change="" onClick={onChange} />}>
             <Pencil />

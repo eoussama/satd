@@ -64,7 +64,7 @@ function PaletteColor(props: IPaletteColorProps): JSX.Element {
       <div className="flex h-6 items-center gap-1">
         {onBack !== undefined && (
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Back" className="-ml-1" onClick={onBack} />}>
+            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Back" className="-ms-1" onClick={onBack} />}>
               <ChevronLeft />
             </TooltipTrigger>
 
@@ -96,7 +96,7 @@ function PaletteColor(props: IPaletteColorProps): JSX.Element {
 
       <div className="flex min-h-6 items-center justify-between gap-1">
         <span data-slot="palette-use" className="min-w-0 text-[0.6875rem] leading-4 text-pretty text-muted-foreground">{use}</span>
-        <Button variant="ghost" size="sm" aria-label={`Delete ${name}`} className="-mr-1 px-1.5" onClick={onRemove}>Delete</Button>
+        <Button variant="ghost" size="sm" aria-label={`Delete ${name}`} className="-me-1 px-1.5" onClick={onRemove}>Delete</Button>
       </div>
     </div>
   );
