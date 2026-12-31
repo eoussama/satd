@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import { nest } from "../../test/groups.ts";
 import { knowPrefabs, makePrefab } from "../../test/prefabs.ts";
+import { LATEST_VERSION } from "../consts/prefab.const.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
+import { formatTime } from "../project/time.helper.ts";
 import { isPrefabText, listWithHeld, parsePrefabs, serializePrefabs } from "./file.helper.ts";
 
 
@@ -42,6 +44,14 @@ describe("prefabs as a file and as text", () => {
     expect(read({ version: 1, prefabs: [{ ...entry, id: "../x" }] })).toContain("neither which it is");
     expect(read({ version: 1, prefabs: [{ ...entry, editor: {} }] })).toContain("neither which it is");
     expect(read({ version: 1, prefabs: ["x"] })).toBeDefined();
+  });
+
+  it("should be read in no version that is no time, which nothing could tell the user of or count on from", () => {
+    const read = (version: number): string | undefined => parsePrefabs(serializePrefabs([{ ...BUTTON, version }]))[0]?.message;
+
+    expect([0, LATEST_VERSION].map(read)).toEqual([undefined, undefined]);
+    expect([-1, LATEST_VERSION + 1, 9e15, Number.MAX_SAFE_INTEGER - 1].map(read)).toEqual(Array.from({ length: 4 }).fill("One of its prefabs says neither which it is nor in what version."));
+    expect(formatTime(LATEST_VERSION)).toBeTruthy();
   });
 
   it("should have no prefab hold itself, whatever the file says", () => {
