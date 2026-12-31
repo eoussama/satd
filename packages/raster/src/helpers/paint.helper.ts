@@ -1,14 +1,14 @@
 import type { TNullable, TResult } from "@eoussama/core";
 import type { IGlyphQuad } from "@satd/fonts";
-import type { IDisplayList, IRectangle, TCommand } from "@satd/layout";
-import type { IColorChannels, IVector2 } from "@satd/model";
+import type { IDisplayList, IRectangle, IRectangleCommand, TCommand } from "@satd/layout";
+import type { IColorChannels, IVector2, TColor } from "@satd/model";
 
 import type { TSkipReason, TTextureAddress } from "../enums/index.ts";
-import type { ICardState, IFrameState, IPainting, IPicture, ISheet, ISkip, ISurface, ITextures } from "../types/index.ts";
+import type { ICardState, IFrameState, IPainting, IPicture, IReadCommand, ISheet, ISkip, ISurface, ITextures } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { ECommandKind } from "@satd/layout";
-import { toChannels } from "@satd/model";
+import { toChannels, toColor } from "@satd/model";
 
 import { BYTES_PER_PIXEL, CHANNEL_MAX, DEFAULT_FRAME_STATE, PICTURE_SHIFT, PICTURED_BUTTONS, PIXEL_CENTER } from "../consts/index.ts";
 import { ERasterErrorCode, ESkipReason } from "../enums/index.ts";
@@ -35,6 +35,12 @@ const PICTURE_QUAD: IGlyphQuad = {
   bottomLeft: 1 + PICTURE_SHIFT,
   bottomRight: 1 + PICTURE_SHIFT,
 };
+
+/**
+ * @description
+ * Opaque white, which leaves a texture as it is
+ */
+const WHITE: TColor = 0xFFFFFFFF;
 
 /**
  * @description
@@ -65,6 +71,13 @@ interface ITarget {
    * The place of its top left pixel on the screen: all of the screen is painted from its corner, and a part of it from the corner of that
    */
   readonly corner: IVector2;
+
+  /**
+   * @description
+   * Whether it is a part of the screen, such as what a magnifier shows. It has so few pixels that all of them are painted
+   * long before the texels of a texture are looked through for what is worth painting.
+   */
+  readonly isPart: boolean;
 
   /**
    * @description
@@ -498,8 +511,8 @@ function paintTexture(target: ITarget, rectangle: IRectangle, quad: IGlyphQuad, 
   const isWhite = channels === 1;
 
   // Blended, a texel with no alpha changes nothing: the columns and the rows that read none with any are left out.
-  // A part whose bottom edge slants is gone through whole.
-  const ink = blending && slant === 0 ? findInk(texels, quad, address) : EVERYWHERE;
+  // A part whose bottom edge slants is gone through whole, and so is all that reaches into a part of the screen.
+  const ink = blending && slant === 0 && !target.isPart ? findInk(texels, quad, address) : EVERYWHERE;
   const reads = (column: IColumn): boolean => touches(column, ink.left, ink.right);
   const covered = Array.from({ length: span.end - span.start }, (_, index): IColumn => {
     const across = getShare(span.start + index, rectangle.left, rectangle.right);
@@ -630,6 +643,57 @@ function paintTexels(pass: IPass, rectangle: IRectangle, quad: IGlyphQuad, texel
 
 /**
  * @description
+ * Find the texture a command paints from, and the part of it that is stretched over the rectangle
+ *
+ * @param pass - How far the game is into the list
+ * @param command - The command, which is not a box
+ * @returns The part, with the texels of the texture or why there are none to read. Null for a button with no picture, which is a rectangle with no texture.
+ */
+function findTexture(pass: IPass, command: Exclude<TCommand, IRectangleCommand>): TNullable<readonly [quad: IGlyphQuad, texels: ITexels | TSkipReason]> {
+  const { textures } = pass;
+
+  switch (command.kind) {
+    case ECommandKind.GLYPH:
+      return [command.texture, readSheet(pass, textures.sheets.get(command.sheet))];
+
+    case ECommandKind.BUTTON:
+      return PICTURED_BUTTONS.has(command.button) ? [PICTURE_QUAD, readPicture(pass, textures.buttons.get(command.button))] : null;
+
+    case ECommandKind.SPRITE:
+      return [PICTURE_QUAD, readPicture(pass, textures.sprites.get(toSpriteKey(command.name)))];
+
+    case ECommandKind.PREVIEW:
+      return [PICTURE_QUAD, readPicture(pass, textures.previews.get(command.textdrawId))];
+  }
+}
+
+/**
+ * @description
+ * Tell how the graphics card is set for a command that paints from a texture, once the routine that draws it has set what it sets
+ *
+ * - "Glyphs" in docs/rendering/sampling.md: the font code sets the linear filter each time it draws the glyphs it has gathered,
+ *   and switches the blending on before that.
+ * - "Buttons" in docs/rendering/tokens.md: drawn while the font buffer is emptied, so blended. The routine that draws the picture sets no filter:
+ *   it is read with the one that is set when it is reached.
+ * - "Blending of a sprite that follows a box" in docs/rendering/sampling.md: the routine that draws a sprite sets no blending. The driver blends
+ *   when the texture is flagged as having alpha, or while the state is on. "Sprites and previews": the client sets the linear filter before each sprite.
+ * - "How the result is drawn" in docs/rendering/previews.md: like a sprite, from a texture the client creates with alpha.
+ *
+ * @param command - The command
+ * @param textures - The textures it paints from
+ * @param card - How the card is set as the game reaches it
+ * @returns How it is set as it paints
+ */
+function setCard(command: TCommand, textures: ITextures, card: ICardState): ICardState {
+  if (command.kind === ECommandKind.SPRITE) {
+    return { ...card, blending: card.blending || textures.sprites.get(toSpriteKey(command.name))?.hasAlpha === true, linear: true };
+  }
+
+  return { ...card, blending: true, linear: command.kind === ECommandKind.BUTTON ? card.linear : true };
+}
+
+/**
+ * @description
  * Paint one command of a display list
  *
  * @param pass - How far the game is into the list
@@ -640,47 +704,83 @@ function paintTexels(pass: IPass, rectangle: IRectangle, quad: IGlyphQuad, texel
 function paintCommand(pass: IPass, command: TCommand, card: ICardState): TNullable<TSkipReason> {
   const color = toChannels(command.color);
 
-  switch (command.kind) {
-    case ECommandKind.RECTANGLE: {
-      // "Boxes" in docs/rendering/sampling.md: solid at an alpha of 255, blended by any other.
-      fillRectangle(pass.target, command.rectangle, color, color.alpha !== CHANNEL_MAX);
+  if (command.kind === ECommandKind.RECTANGLE) {
+    // "Boxes" in docs/rendering/sampling.md: solid at an alpha of 255, blended by any other.
+    fillRectangle(pass.target, command.rectangle, color, color.alpha !== CHANNEL_MAX);
 
-      return null;
-    }
-
-    case ECommandKind.GLYPH: {
-      // "Glyphs" in docs/rendering/sampling.md: the font code sets the linear filter each time it draws the glyphs
-      // it has gathered, and switches the blending on before that.
-      return paintTexels(pass, command.rectangle, command.texture, readSheet(pass, pass.textures.sheets.get(command.sheet)), color, { ...card, blending: true, linear: true });
-    }
-
-    case ECommandKind.BUTTON: {
-      // "Buttons" in docs/rendering/tokens.md: drawn while the font buffer is emptied, so blended.
-      // A button with no picture is a rectangle with no texture, in the color of the button.
-      if (!PICTURED_BUTTONS.has(command.button)) {
-        fillRectangle(pass.target, command.rectangle, color, true);
-
-        return null;
-      }
-
-      // The routine that draws the picture sets no filter: it is read with the one that is set when it is reached.
-      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, pass.textures.buttons.get(command.button)), color, { ...card, blending: true });
-    }
-
-    case ECommandKind.SPRITE: {
-      // "Blending of a sprite that follows a box" in docs/rendering/sampling.md: the routine that draws a sprite
-      // sets no blending. The driver blends when the texture is flagged as having alpha, or while the state is on.
-      const picture = pass.textures.sprites.get(toSpriteKey(command.name));
-
-      // "Sprites and previews" in docs/rendering/sampling.md: the client sets the linear filter before each sprite.
-      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, picture), color, { ...card, blending: card.blending || picture?.hasAlpha === true, linear: true });
-    }
-
-    case ECommandKind.PREVIEW: {
-      // "How the result is drawn" in docs/rendering/previews.md: like a sprite, from a texture the client creates with alpha.
-      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, pass.textures.previews.get(command.textdrawId)), color, { ...card, blending: true, linear: true });
-    }
+    return null;
   }
+
+  const texture = findTexture(pass, command);
+
+  if (texture === null) {
+    fillRectangle(pass.target, command.rectangle, color, true);
+
+    return null;
+  }
+
+  return paintTexels(pass, command.rectangle, ...texture, color, setCard(command, pass.textures, card));
+}
+
+/**
+ * @description
+ * Read what a command has at one pixel, by itself and before it is blended over anything
+ *
+ * - A letter covers as much of the pixel as its sheet has it, and has the color it was given.
+ * - A picture covers as much as its texel is opaque, and has the color of that texel times its tint. One that is painted solid covers all of the pixel,
+ *   and has the alpha of its tint.
+ * - A box and a button with no picture cover all of it.
+ *
+ * @param command - The command
+ * @param textures - The textures it paints from
+ * @param card - How the graphics card is set as the game reaches it
+ * @param pixel - The pixel of the screen, by its column and its row
+ * @returns How much of the pixel it covers, from 0 to 255, and its color there. Null where it does not reach the pixel, or has no texture to read.
+ */
+export function readCommand(command: TCommand, textures: ITextures, card: ICardState, pixel: IVector2): TNullable<IReadCommand> {
+  const { color, kind, rectangle } = command;
+  const { left, right, top, bottom } = rectangle;
+  const columns = getPixelSpan(left, right, 1, pixel.x);
+  const rows = getPixelSpan(top, bottom, 1, pixel.y);
+  const view = new DataView(new ArrayBuffer(BYTES_PER_PIXEL));
+  const pass: IPass = { target: { width: 1, height: 1, corner: pixel, isPart: true, view }, textures, read: new Map() };
+
+  if (columns.start === columns.end || rows.start === rows.end) {
+    return null;
+  }
+
+  const texture = kind === ECommandKind.RECTANGLE ? null : findTexture(pass, command);
+
+  if (texture === null) {
+    return { cover: CHANNEL_MAX, isSolid: false, color };
+  }
+
+  const [quad, texels] = texture;
+
+  if (typeof texels === "string") {
+    return null;
+  }
+
+  const set = setCard(command, textures, card);
+  const tint = toChannels(color);
+
+  // Blended in opaque white over nothing, all that is left is how opaque the texture is there.
+  paintTexture(pass.target, rectangle, quad, texels, toChannels(WHITE), true, set.address, set.linear);
+
+  const cover = set.blending ? view.getUint8(3) : CHANNEL_MAX;
+
+  if (kind === ECommandKind.GLYPH) {
+    return { cover, isSolid: false, color };
+  }
+
+  // With no blending the texel times the tint is what is left, and its alpha is what the two have together.
+  paintTexture(pass.target, rectangle, quad, texels, tint, false, set.address, set.linear);
+
+  return {
+    cover,
+    isSolid: !set.blending,
+    color: toColor({ red: view.getUint8(0), green: view.getUint8(1), blue: view.getUint8(2), alpha: roundChannel(tintChannel(cover, tint.alpha)) }),
+  };
 }
 
 /**
@@ -740,7 +840,7 @@ export function paintDisplayList(surface: ISurface, list: IDisplayList, textures
 
   const { width, height } = surface;
   const pixels = new Uint8Array(surface.pixels);
-  const pass: IPass = { target: { width, height, corner: corner ?? SCREEN_CORNER, view: new DataView(pixels.buffer) }, textures, read: new Map() };
+  const pass: IPass = { target: { width, height, corner: corner ?? SCREEN_CORNER, isPart: corner !== null, view: new DataView(pixels.buffer) }, textures, read: new Map() };
   const skipped: Array<ISkip> = [];
 
   walkCommands(list, state, corner === null ? null : { left: corner.x, top: corner.y, right: corner.x + width, bottom: corner.y + height }, (command, index, card) => {
