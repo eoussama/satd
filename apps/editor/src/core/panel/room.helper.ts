@@ -8,7 +8,8 @@ import { hasRoomForBoth } from "./panel.helper.ts";
  * @description
  * Keep room for the stage beside the text and the side panel, for as long as the editor shows. In a window that has none for both,
  * the text takes the place of the side panel, which comes back once the text closes, or the window has the room again.
- * The settings say that it gave way, so it comes back as well where the page was loaded again meanwhile.
+ * That it gives way is of this window: the browser keeps it as open, so it comes back as well where the page was loaded again meanwhile,
+ * and stays in another window that has the room.
  * A side panel that is opened beside the text there takes the place of the text, for it was asked for last.
  *
  * @returns Stops keeping it
@@ -23,7 +24,7 @@ export function watchRoom(): () => void {
    * @param isAsked - Whether the side panel was just opened, which is what the room is then for
    */
   const arrange = (isAsked: boolean): void => {
-    const { displaceSide, settings, togglePanel } = useSettingsStore.getState();
+    const { displaced, displaceSide, settings, togglePanel } = useSettingsStore.getState();
     const { [EPanel.SHEET]: sheet, [EPanel.SIDE]: side } = settings.panels;
     const isRoomy = sheet.collapsed || hasRoomForBoth(settings, window.innerWidth);
 
@@ -38,7 +39,7 @@ export function watchRoom(): () => void {
         displaceSide(true);
       }
     }
-    else if (settings.displaced && isRoomy) {
+    else if (displaced && isRoomy) {
       displaceSide(false);
     }
 

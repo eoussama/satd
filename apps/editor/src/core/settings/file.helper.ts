@@ -11,7 +11,7 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { openFile, saveFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
-import { parseSettings, serializeSettings } from "./settings.helper.ts";
+import { parseSettings, serializeSettings, toLeftSettings } from "./settings.helper.ts";
 
 
 
@@ -23,7 +23,8 @@ import { parseSettings, serializeSettings } from "./settings.helper.ts";
  * @param message - What the toast says
  */
 function swap(settings: ISettings, message: string): void {
-  const { settings: previous, replace } = useSettingsStore.getState();
+  const { displaced, replace, settings: current } = useSettingsStore.getState();
+  const previous = toLeftSettings(current, displaced);
 
   replace(settings);
   notify(message, { action: { label: "Undo", run: () => replace(previous) } });
@@ -37,8 +38,8 @@ function swap(settings: ISettings, message: string): void {
  * @returns A promise that settles once the file is saved, or the user gave up
  */
 export async function exportSettings(): Promise<void> {
-  const { settings } = useSettingsStore.getState();
-  const [error, saved] = await saveFile(SETTINGS_FILE, SETTINGS_FILE_NAME, serializeSettings(settings), null);
+  const { displaced, settings } = useSettingsStore.getState();
+  const [error, saved] = await saveFile(SETTINGS_FILE, SETTINGS_FILE_NAME, serializeSettings(toLeftSettings(settings, displaced)), null);
 
   if (error !== null) {
     notify(`The settings could not be exported. ${describeFileError(error)}`, { tone: EToastTone.ERROR });

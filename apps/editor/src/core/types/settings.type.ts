@@ -216,12 +216,6 @@ export interface ISettings {
 
   /**
    * @description
-   * Whether the side panel is closed for want of room beside the text alone, and not by the user: it opens again once there is room
-   */
-  readonly displaced: boolean;
-
-  /**
-   * @description
    * How the properties and the layers share the height of the side panel
    */
   readonly halves: IHalvesSettings;
