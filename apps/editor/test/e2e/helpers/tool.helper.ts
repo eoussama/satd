@@ -43,6 +43,8 @@ export interface IPressOptions {
 export async function showUnits(page: Page): Promise<void> {
   await page.keyboard.press("ControlOrMeta+0");
   await expect(page.getByRole("textbox", { name: "Zoom" })).toHaveValue("100%");
+  // A stage of an odd size has the middle of the screen on half a pixel, where a mouse on whole ones is never on a unit.
+  await page.evaluate("window.__SATD__.view.setState(({ camera }) => ({ camera: { ...camera, x: Math.round(camera.x), y: Math.round(camera.y) } }))");
 }
 
 /**
