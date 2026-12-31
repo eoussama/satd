@@ -30,6 +30,7 @@ import { EViewOption } from "../enums/view-option.enum.ts";
 import { getSelectedUnits, toGroupUnit, toTextDrawUnit } from "../group/unit.helper.ts";
 import { readGuideList } from "../guide/change.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
+import { watchAltKey } from "../utils/alt-key.ts";
 
 
 
@@ -1287,6 +1288,18 @@ describe("the pointer on the canvas", () => {
 
       expect(readGuideList()).toHaveLength(2);
       expect(useViewStore.getState().camera.zoom).toBe(1);
+    });
+
+    it("should keep the menus of the browser shut as Alt is let go of over the canvas, where the cursor turned with it", () => {
+      const unwatch = watchAltKey();
+
+      key("keydown", "Alt");
+      expect(key("keyup", "Alt").defaultPrevented).toBe(false);
+
+      stage.pointer("pointermove", 200, 200);
+      key("keydown", "Alt");
+      expect(key("keyup", "Alt").defaultPrevented).toBe(true);
+      unwatch();
     });
 
     it("should give way to a press that pans, and go on after it", () => {

@@ -8,12 +8,13 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { editNest } from "../../test/groups.ts";
-import { addSprite } from "../../test/pointer.ts";
+import { addSprite, key } from "../../test/pointer.ts";
 import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 import { selectUnits, toTextDrawUnit } from "../group/unit.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { watchAltKey } from "../utils/alt-key.ts";
 import { trackDistances } from "./distance.helper.ts";
 
 
@@ -141,6 +142,17 @@ describe("the distances", () => {
     useDocumentStore.getState().change("Move", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "a" ? { ...textdraw, position: { x: 120, y: 100 } } : textdraw) }));
 
     expect(useToolStore.getState().distances?.from.x).toBe(120);
+  });
+
+  it("should keep the menus of the browser shut as Alt is let go of once they showed under a pointer at rest, and only then", () => {
+    const unwatch = watchAltKey();
+
+    pointAt(350, 150);
+    expect(key("keyup", "Alt").defaultPrevented).toBe(true);
+
+    useDocumentStore.getState().select([]);
+    expect(key("keyup", "Alt").defaultPrevented).toBe(false);
+    unwatch();
   });
 
   it("should be told of once while the pointer moves within one thing", () => {
