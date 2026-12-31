@@ -54,7 +54,7 @@ function PlayWords(): JSX.Element {
     }
 
     if (zones.every(zone => zone.place === null)) {
-      return <p>Nothing here reacts to a click. The text size of what is selectable leaves it no room, or something else lies over all of it.</p>;
+      return <p>Nothing here reacts to a click. What can be clicked has no width or no height for one, which are set under Place, or something else lies over all of it.</p>;
     }
 
     return (
