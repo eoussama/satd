@@ -512,8 +512,9 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
 
       const insert = color === begun.color ? begun.written : writeColor(color, begun.written);
 
+      // It goes along with what becomes of the text, which can be more than the color, as that this is a copy's own now.
+      spot = { color, start, end };
       view.dispatch({ changes: { from: start, to: end, insert }, annotations: painted.of(key) });
-      spot = { color, start, end: start + insert.length };
     },
 
     endColor(): void {
