@@ -1,0 +1,59 @@
+import type { JSX } from "react";
+
+import type { IPaletteLineProps } from "../../../core/types/props/palette-line.props.type.ts";
+
+import { findPaletteColor } from "@satd/model";
+import { Unlink } from "lucide-react";
+import { writeNamed } from "../../../core/palette/name.helper.ts";
+import { Button } from "../../ui/button.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
+import ColorDot from "../color-dot/ColorDot.tsx";
+
+
+
+/**
+ * @description
+ * The line over the picker of a color that can follow one of a palette: which color of which palette it follows, with the way to let go of that and keep the color.
+ * It is there for a color that is free as well, and says so: the first pixel of a drag lets go of a palette, and nothing under it is to move with that.
+ *
+ * @param props - The palette line props
+ * @returns The rendered line
+ */
+function PaletteLine(props: IPaletteLineProps): JSX.Element {
+  const { color, named, palettes, onLetGo } = props;
+  const palette = palettes.find(({ palette: { id } }) => id === named?.palette)?.palette;
+  const followed = named === null || palette === undefined ? undefined : findPaletteColor([palette], named);
+
+  if (named === null || palette === undefined || followed === undefined) {
+    return (
+      <div data-slot="palette-line" className="flex h-6 items-center gap-1.5 text-xs text-muted-foreground">
+        <ColorDot color={color} className="rounded-sm" />
+        {color === null ? "Mixed" : "Not from a palette"}
+      </div>
+    );
+  }
+
+  const name = writeNamed([palette], named) ?? followed.name;
+  const letGo = `Let go of ${followed.name}, and keep the color`;
+
+  return (
+    <div data-slot="palette-line" className="flex h-6 items-center gap-1.5 text-xs">
+      <ColorDot color={color} />
+      <span title={name} className="min-w-0 truncate font-medium">{name}</span>
+      {" "}
+      <span title={palette.name} className="min-w-8 flex-1 truncate text-muted-foreground">{palette.name}</span>
+
+      <div className="-mr-1 flex shrink-0">
+        <Tooltip>
+          <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={letGo} onClick={() => onLetGo(followed.name)} />}>
+            <Unlink />
+          </TooltipTrigger>
+
+          <TooltipContent side="top" align="end">{letGo}</TooltipContent>
+        </Tooltip>
+      </div>
+    </div>
+  );
+}
+
+export default PaletteLine;
