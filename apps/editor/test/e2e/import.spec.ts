@@ -293,6 +293,8 @@ test.describe("the import from Pawn", () => {
     const before = await readTextDraws(page);
 
     await page.reload();
+    // The document is there before the editor shows, which is when it takes keys.
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
     await expect.poll(async () => readTextDraws(page)).toEqual(before);
     expect(before.map(textdraw => textdraw.name)).toEqual(["Mine", "Car"]);
     expect(before[1]?.position).toEqual({ x: 20, y: -1 });
@@ -342,6 +344,7 @@ test.describe("the import from Pawn", () => {
     const written = await readPawn(page);
 
     await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
     await expect.poll(async () => readPawn(page)).toBe(written);
     await page.keyboard.press("ControlOrMeta+e");
 
