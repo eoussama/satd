@@ -39,15 +39,29 @@ export function readPartSettings(shape: IPieceShape): ReadonlyMap<string, TPartS
 
 /**
  * @description
+ * What a ring says that says how full it is, and what a text looks like that nobody made up
+ */
+const PERCENT = /^[\d.]+%$/;
+
+/**
+ * @description
  * Set something ready-made to another value
  *
  * @param shape - What it is laid out from
  * @param key - The setting
  * @param value - The value
- * @returns What it is set to then. One that said how full it is says its own text from the moment it is given one.
+ * @returns What it is set to then. One that said how full it is says its own text from the moment it is given one. Where it is only told to have one of its own,
+ * that is the one it had before, or else what it says now.
  */
 export function withPieceValue(shape: Pick<IPieceShape, "values">, key: TPieceSetting, value: TPieceValue): TPieceValues {
   const { values } = shape;
+  const said = values[EPieceSetting.TEXT_KIND];
 
-  return { ...values, [key]: value, ...key === EPieceSetting.TEXT && values[EPieceSetting.TEXT_KIND] !== undefined ? { [EPieceSetting.TEXT_KIND]: EPieceText.OWN } : null };
+  if (key === EPieceSetting.TEXT && said !== undefined) {
+    return { ...values, [key]: value, [EPieceSetting.TEXT_KIND]: EPieceText.OWN };
+  }
+
+  return key === EPieceSetting.TEXT_KIND && value === EPieceText.OWN && said !== value && PERCENT.test(String(values[EPieceSetting.TEXT]))
+    ? { ...values, [key]: value, [EPieceSetting.TEXT]: `${values[EPieceSetting.FULL]}%` }
+    : { ...values, [key]: value };
 }

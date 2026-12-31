@@ -2,22 +2,23 @@ import type { ICommand } from "../types/command.type.ts";
 
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { listMeantByHand } from "../piece/own.helper.ts";
 import { listMeantOwn, putBackOn } from "../prefab/copies.helper.ts";
 
 
 
 /**
  * @description
- * Have all that was changed on the selected copies be as the prefab has it again, as one step
+ * Have all that was changed on the selected copies be as the prefab has it again, and all that was changed by hand on what is ready-made as its settings have it, as one step
  */
 export const putBackCommand: ICommand = {
   id: ECommand.PUT_BACK,
   title: "Put back what was changed",
-  words: "prefab, reset, restore, overrides, changes, component, as the original",
+  words: "prefab, reset, restore, overrides, changes, component, as the original, by hand",
   group: ECommandGroup.EDIT,
   shortcuts: [],
   whileTyping: false,
   repeats: false,
-  isAvailable: () => listMeantOwn().length > 0,
-  run: () => putBackOn(listMeantOwn()),
+  isAvailable: () => listMeantOwn().length > 0 || listMeantByHand().length > 0,
+  run: () => putBackOn(listMeantOwn(), listMeantByHand()),
 };

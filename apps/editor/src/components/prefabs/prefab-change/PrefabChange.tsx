@@ -10,13 +10,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 
 /**
  * @description
- * Something that was changed on a copy of a prefab, in the list of all that was: what it was changed on and what about it, and the button that puts it back
+ * Something that was changed on a copy of a prefab, or by hand on something ready-made, in the list of all that was: what it was changed on and what about it, and the button that puts it back
  *
  * @param props - The prefab change props
  * @returns The rendered change
  */
 function PrefabChange(props: IPrefabChangeProps): JSX.Element {
-  const { difference: { subject, what }, problem, onPutBack } = props;
+  const { difference: { subject, what }, problem, hint, onPutBack } = props;
   const said = subject === "" ? what : `${subject}: ${what.toLowerCase()}`;
 
   return (
@@ -29,7 +29,7 @@ function PrefabChange(props: IPrefabChangeProps): JSX.Element {
           <Undo2 className="size-3.5" />
         </TooltipTrigger>
 
-        <TooltipContent align="end">{problem ?? "Put it back as the prefab has it"}</TooltipContent>
+        <TooltipContent align="end">{problem ?? hint}</TooltipContent>
       </Tooltip>
     </li>
   );

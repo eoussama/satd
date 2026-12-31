@@ -74,6 +74,7 @@ function PrefabSection(): TNullable<JSX.Element> {
                       key={difference.key}
                       difference={difference}
                       problem={explainKept(first)}
+                      hint="Put it back as the prefab has it"
                       onPutBack={() => {
                         // The button goes with what it put back, and the focus would go with it.
                         listRef.current?.focus();

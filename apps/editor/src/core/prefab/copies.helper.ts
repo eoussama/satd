@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ICopy, IDocument } from "@satd/model";
 import type { TCopyChanged } from "@satd/prefab";
 
+import type { listMeantByHand } from "../piece/own.helper.ts";
 import type { IKnownPrefab, ILaidBy, IMeantCopy } from "../types/prefab.type.ts";
 import type { IDocumentState } from "../types/state/document-state.type.ts";
 
@@ -12,6 +13,7 @@ import { useGameStore } from "../../state/game.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getSelectedUnits } from "../group/unit.helper.ts";
+import { withoutByHand } from "../piece/own.helper.ts";
 import { switchProject } from "../project/manage.helper.ts";
 import { findPrefab, readUnlike, startTraces, updateHere } from "./follow.helper.ts";
 import { followIn } from "./naming.helper.ts";
@@ -182,15 +184,18 @@ export function updateMeant(): void {
 
 /**
  * @description
- * Put back what was changed on copies, as one step: it is as the prefab has it again, and follows it
+ * Put back what was changed on copies, as one step: it is as the prefab has it again, and follows it. So does what was changed by hand on what is ready-made
+ * go by its settings again.
  *
- * @param changed - The copies, each with what is put back
+ * @param changed - The copies, each with the changes
+ * @param byHand - What is ready-made, each with the changes. There is none unless given.
  */
-export function putBackOn(changed: ReadonlyArray<readonly [meant: IMeantCopy, changes: ReadonlyArray<TCopyChanged>]>): void {
+export function putBackOn(changed: ReadonlyArray<readonly [meant: IMeantCopy, changes: ReadonlyArray<TCopyChanged>]>, byHand: ReturnType<typeof listMeantByHand> = []): void {
   const { change, history } = useDocumentStore.getState();
   const { state } = history.present;
   const scale = createScaler(useGameStore.getState().data, useViewStore.getState().screen);
-  const next = changed.reduce((document, [{ id, prefab }, changes]) => putBack(document, id, prefab, followIn(document, scale), changes), state);
+  const followed = changed.reduce((document, [{ id, prefab }, changes]) => putBack(document, id, prefab, followIn(document, scale), changes), state);
+  const next = withoutByHand(followed, byHand);
 
   startTraces(state, next);
   change(PUT_BACK_LABEL, () => next);

@@ -134,12 +134,6 @@ export const PICTURE_EXPORT_PART = createPart(async () => import("../../componen
 
 /**
  * @description
- * What the properties say of a model preview, with the small view it is turned in and the colors of the vehicles
- */
-export const MODEL_PART = createPart(async () => import("../../components/models/model-properties/ModelProperties.tsx"));
-
-/**
- * @description
  * Every model there is to pick from. How each is shown goes by the catalog, which is there first.
  */
 export const MODELS_PART = createPart(async () => CATALOG_PART.load().then(async () => import("../../components/models/model-browser/ModelBrowser.tsx")));
@@ -274,9 +268,15 @@ export const ISSUES_PART = createPart(async () => import("../issues/validation.h
 
 /**
  * @description
- * What tells a screen reader what changes. It is loaded ahead first of all that does not show, and tells of what changes from then on.
+ * What tells a screen reader what changes. The first change is told of too, so it is there before the editor shows.
  */
 export const ANNOUNCE_PART = createPart(async () => import("../announce/watch.helper.ts"));
+
+/**
+ * @description
+ * The properties of what is selected. Nothing is as the editor shows, and it is loaded with it all the same, for the first thing that is selected.
+ */
+export const SELECTION_PART = createPart(async () => import("../../components/properties/selection-properties/SelectionProperties.tsx"));
 
 /**
  * @description
@@ -286,6 +286,7 @@ export const ANNOUNCE_PART = createPart(async () => import("../announce/watch.he
 export const PARTS: ReadonlyArray<IPart<object>> = [
   ISSUES_PART,
   ANNOUNCE_PART,
+  SELECTION_PART,
   CATALOG_PART,
   PALETTES_PART,
   PALETTE_SECTION_PART,
@@ -297,7 +298,6 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   GUIDE_PART,
   GAME_VIEW_PART,
   COLORS_PART,
-  MODEL_PART,
   DISTANCES_PART,
   SAMPLE_PART,
   REPEAT_PART,

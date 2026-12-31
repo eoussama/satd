@@ -1,7 +1,8 @@
 import { createTextDraw } from "@satd/model";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
+import { SELECTION_PART } from "../../../core/consts/part.const.ts";
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { EHalf } from "../../../core/enums/half.enum.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
@@ -24,6 +25,8 @@ function panel(): void {
 }
 
 describe("the properties of the side panel", () => {
+  beforeAll(async () => void await SELECTION_PART.load());
+
   it("should be the panel named Properties", () => {
     panel();
 
