@@ -109,4 +109,11 @@ describe("useVirtualList", () => {
 
     expect(scroller.scrollTop).toBe(56);
   });
+
+  it("should have a row there as it is brought into view, and not once the browser tells of the scrolling", () => {
+    render(<List count={2304} />);
+    act(() => list.reveal(1000));
+
+    expect(list.window).toEqual({ start: 989, end: 1003 });
+  });
 });
