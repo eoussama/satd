@@ -33,6 +33,7 @@ import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageArea } from "../enums/storage-area.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
+import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { listPlain } from "../prefab/plain.helper.ts";
 import { listProjects, parseAsideProject, readProject, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { listStorage, readStorage, removeStorage } from "../storage/storage.helper.ts";
@@ -42,6 +43,7 @@ import { readTabs } from "../tabs/record.helper.ts";
 import { isGivingWay, readName, showOnTab } from "../tabs/show.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createId, createPrefabId } from "../utils/id.ts";
+import { tellWindows } from "../window/channel.helper.ts";
 import { joinWindows } from "../window/company.helper.ts";
 import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
 import { isSameProject } from "./content.helper.ts";
@@ -251,9 +253,10 @@ async function recover(record: IProjectRecord): Promise<boolean> {
 
   const [id, kind] = project.editor.prefab === undefined ? [createId(), "project"] : [createPrefabId(), "prefab"];
   const name = `${project.document.name}${RECOVERED_SUFFIX}`;
-  const [error] = await writeProject(id, { ...project, document: renameDocument(project.document, name) }, record.updatedAt);
+  const [error, summary] = await writeProject(id, { ...project, document: renameDocument(project.document, name) }, record.updatedAt);
 
   if (error === null) {
+    tellWindows({ kind: EWindowMessage.KEPT, summary });
     notify(`The last changes to ${record.name} in a window that was closed were not in the ${kind}, which another window had gone on with. They are kept as a ${kind} of their own, ${name}.`, { tone: EToastTone.ERROR });
   }
 
@@ -265,7 +268,8 @@ async function recover(record: IProjectRecord): Promise<boolean> {
  * Move the projects that were put aside as their windows were last left into the database, where the projects are kept.
  * They are what the windows had that the database did not have yet. One the database does not take is left aside,
  * to be moved the next time, and so is one another window has, which moves it by itself.
- * None is moved over a version the database keeps later than its window knew of.
+ * None is moved over a version the database keeps later than its window knew of. The other windows are told of each: nobody else does that
+ * before this one has its session.
  *
  * @returns A promise that settles with the records that were put aside, by the ids of their projects
  */
@@ -289,7 +293,11 @@ async function takeAsides(): Promise<ReadonlyMap<string, IProjectRecord>> {
 
     asides.set(record.id, record);
 
-    const [error] = await writeProjectRecord(record, since);
+    const [error, summary] = await writeProjectRecord(record, since);
+
+    if (summary !== null) {
+      tellWindows({ kind: EWindowMessage.KEPT, summary });
+    }
 
     if (error === null || (error.failure === EStorageFailure.ELSEWHERE && await recover(record))) {
       removeStorage(key);
