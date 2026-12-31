@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 
 import { expectAccessible } from "./helpers/access.helper.ts";
 import { layer, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
-import { openEditor, openSettings, waitUntilSaved } from "./helpers/project.helper.ts";
+import { onTab, openEditor, openSettings, renameDocument, tab, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
 
@@ -40,7 +40,7 @@ test.describe("an editor that cannot be drawn", () => {
     await setTextDraws(page, [{ name: "Title", text: "Hello" }, { name: "Last", text: "A moment ago" }]);
     await breakEditor(page);
 
-    await expect(failure(page)).toHaveAccessibleDescription("The editor stopped. What was saved is kept in this browser, and shows again once the page is reloaded.");
+    await expect(failure(page)).toHaveAccessibleDescription("The editor stopped. What was saved is kept in this browser, and shows again once the page is reloaded. If that stops it again, open an empty project: yours stays on its tab.");
     await expect(failure(page).getByRole("button", { name: "Reload" })).toBeFocused();
     await expect(failure(page).getByRole("link", { name: "Report it on GitHub" })).toHaveAttribute("href", "https://github.com/eoussama/satd");
 
@@ -57,6 +57,21 @@ test.describe("an editor that cannot be drawn", () => {
     await expect(failure(page)).toBeVisible();
     await page.goto("about:blank");
     await openEditor(page);
+
+    await expect(layer(page, "Title")).toBeVisible();
+  });
+
+  test("has a way out of a project that stops the editor every time, which stays on its tab", async ({ page }) => {
+    await openEditor(page);
+    await setTextDraws(page, [{ name: "Title", text: "Hello" }]);
+    await renameDocument(page, "Speedometer");
+    await breakEditor(page);
+    await Promise.all([page.waitForEvent("load"), failure(page).getByRole("button", { name: "Open an empty project" }).click()]);
+
+    await expect(onTab(page)).toHaveText("Untitled");
+    await expect(layer(page, "Title")).toHaveCount(0);
+
+    await tab(page, "Speedometer").click();
 
     await expect(layer(page, "Title")).toBeVisible();
   });
@@ -78,7 +93,10 @@ test.describe("an editor that cannot be drawn", () => {
         await expectAccessible(page, "what stands in place of the editor");
 
         await page.keyboard.press("Shift+Tab");
+        await expect(failure(page).getByRole("button", { name: "Open an empty project" })).toBeFocused();
+        await page.keyboard.press("Shift+Tab");
         await expect(failure(page).getByRole("link", { name: "Report it on GitHub" })).toBeFocused();
+        await page.keyboard.press("Tab");
         await page.keyboard.press("Tab");
         await expect(failure(page).getByRole("button", { name: "Reload" })).toBeFocused();
         await expect(failure(page).getByRole("button", { name: "Reload" })).toHaveCSS("outline-style", "solid");
