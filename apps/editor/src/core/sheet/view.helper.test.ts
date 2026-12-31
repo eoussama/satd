@@ -221,6 +221,69 @@ describe("the field of the text of the document", () => {
     expect(view().state.selection.ranges.map(({ head }) => shown().slice(head - 6, head))).toEqual(["\"Boxsy", "Banksy"]);
   });
 
+  it("should take which part of a prefab something is once the caret has left the line, and take nothing out of the text for a name on the way that another one has", () => {
+    becomeCopy();
+
+    const { history } = useDocumentStore.getState();
+    const parts = (): Array<string | undefined> => useDocumentStore.getState().history.present.state.textdraws.map(({ part }) => part);
+
+    type("part: \"title", "back", 5);
+    vi.runAllTimers();
+
+    expect(shown().match(/part: "back";/g)).toHaveLength(2);
+    expect(useDocumentStore.getState().history).toBe(history);
+
+    type("title {\n    part: \"back", "2");
+    vi.runAllTimers();
+
+    expect(parts()).toEqual(["back", "title"]);
+
+    view().dispatch({ selection: { anchor: shown().indexOf("text:") } });
+
+    expect(parts()).toEqual(["back", "back2"]);
+    expect(shown()).toContain("prefab-without: \"title\";");
+    expect(useDocumentStore.getState().history.past).toHaveLength(history.past.length + 1);
+  });
+
+  it("should leave a copy of a prefab one as what it is of is typed over, and as the name of that line is broken and mended", () => {
+    becomeCopy();
+
+    const { history } = useDocumentStore.getState();
+    const text = shown();
+
+    type("prefab: \"Card\" \"p\"", "", 3);
+    vi.runAllTimers();
+    type("prefab: \"Card\" ", "\"p\"");
+    type("part", "", 1);
+    vi.runAllTimers();
+    type("    par", "t");
+    view().dispatch({ selection: { anchor: 0 } });
+
+    expect(shown()).toBe(text);
+    expect(useDocumentStore.getState().history).toBe(history);
+  });
+
+  it("should take the line once the focus goes elsewhere as well, or it is ended, and one that is taken out at once", () => {
+    const own = (): ReadonlyArray<string> | undefined => useDocumentStore.getState().history.present.state.textdraws[1]?.own;
+
+    becomeCopy();
+    type("part: \"title\";", "\n    own: \"color\"");
+
+    expect(own()).toBeUndefined();
+
+    view().contentDOM.dispatchEvent(new FocusEvent("blur"));
+
+    expect(own()).toEqual(["color"]);
+
+    type("    own: \"color\"\n", "", 17);
+
+    expect(own()).toBeUndefined();
+
+    type("part: \"title\";", "\n    own: \"text\";");
+
+    expect(own()).toEqual(["text"]);
+  });
+
   it("should show what is done on the canvas where it changed, and nothing of it as typed", () => {
     const { past } = useDocumentStore.getState().history;
 

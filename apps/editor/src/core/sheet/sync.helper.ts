@@ -8,7 +8,7 @@ import type { IReadSheet, ISheetReading, ISheetSaid, ISheetTyping, ISheetWritten
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { wait } from "@eoussama/core";
-import { parseSheet, printSheet } from "@satd/dsl";
+import { findLineEnd, findLineStart, parseSheet, printSheet } from "@satd/dsl";
 import { ESeverity } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -46,6 +46,8 @@ import { writeSteps } from "./writing.helper.ts";
  * - TextDraws a half-typed text loses stay on the canvas for a moment. When there are fewer of them and more that is wrong,
  *   as after a brace is deleted or a comment is opened, the document waits until the text has them again or the typing has rested.
  *   What the user deletes whole leaves nothing wrong behind, and goes at once.
+ * - A line that says how something stands to a prefab, as which part of it a TextDraw is, is taken once the caret has left it. Half of it says that
+ *   something is another part, or that a copy is none, and all the lines that go by that would be written anew under the caret.
  * - In a document of hundreds of TextDraws a letter shows first, and the canvas goes along right after it.
  * - What changes the document anywhere else is written into the text as soon as the change is over, a slice at a time where it is a lot.
  *   While a drag goes on it is written several times a second, as long as that takes no more than a slice.
@@ -54,6 +56,18 @@ import { writeSteps } from "./writing.helper.ts";
  * - With the panel closed, or the Pawn code in its place, nothing is written until somebody asks for the text, as keeping the project does.
  *   Keeping it asks for it a slice at a time as well, and only a window that is hidden or left has all of it written at once.
  */
+
+/**
+ * @description
+ * The statements of a line, each without what ends it. A text has any character in it.
+ */
+const STATEMENTS = /(?:[^";{}]|"(?:\\.|[^"\\])*"?)+/g;
+
+/**
+ * @description
+ * A statement that says how something stands to a prefab
+ */
+const OF_COPY = /^\s*(?:own|part|prefab(?:-[a-z]+)?)\s*:/;
 
 /**
  * @description
@@ -575,6 +589,47 @@ function isHalfTyped(before: ISheetReading, after: ISheetReading): boolean {
 
 /**
  * @description
+ * Check if a place in a text is in a line that says how something stands to a prefab, as which part of it a TextDraw is, and not behind the semicolon that ends it
+ *
+ * @param source - The text
+ * @param place - The place
+ * @returns True if it is, false otherwise
+ */
+function isOfCopy(source: string, place: number): boolean {
+  const start = findLineStart(source, place);
+
+  return Array.from(source.slice(start, findLineEnd(source, place)).matchAll(STATEMENTS)).some(({ 0: text, index }) => start + index <= place && place <= start + index + text.length && OF_COPY.test(text));
+}
+
+/**
+ * @description
+ * Check if a caret is in a line that says how something stands to a prefab, or said so in the text the document has and is being typed over since
+ *
+ * @param said - What the text said last that the document says as well
+ * @param source - The text as it is typed now
+ * @param place - Where the caret is
+ * @returns True if it is, false otherwise
+ */
+function isTypingOfCopy(said: ISheetSaid, source: string, place: number): boolean {
+  if (isOfCopy(source, place)) {
+    return true;
+  }
+
+  const { source: before } = said.reading;
+  const change = said.document.groups.some(({ copy }) => copy !== undefined) ? findChange(before, source) : null;
+
+  if (change === null) {
+    return false;
+  }
+
+  // All that was typed over, and what is between that and the caret: it is one line where nothing of it ends one.
+  const typed = `${before.slice(change.start, change.end)}${source.slice(Math.min(change.start, place), Math.max(change.start + change.text.length, place))}`;
+
+  return !typed.includes("\n") && isOfCopy(before, change.start);
+}
+
+/**
+ * @description
  * Find what is selected with a caret or a selection of the text: the TextDraws of the rules it is in or goes over, and the group whose own line it is on
  * or that it goes over whole
  *
@@ -706,7 +761,10 @@ function onRest(): void {
 
   const reading = draft.reading ?? readSheet(draft.source);
 
-  if (draft.reading === null && isHalfTyped(said.reading, reading)) {
+  if (typing !== null && isTypingOfCopy(said, draft.source, typing.to)) {
+    hold({ source: draft.source, reading });
+  }
+  else if (draft.reading === null && isHalfTyped(said.reading, reading)) {
     hold({ source: draft.source, reading });
     resting = setTimeout(onRest, SHEET_SETTLE - SHEET_REST);
   }
@@ -784,6 +842,13 @@ export function typeSheet(source: string, change: ISheetChange, how: ISheetTypin
   const whole = draft?.reading === null ? findChange(base.source, source) ?? change : change;
   const reading = rereadSheet(base, source, whole) ?? (source.length <= SHEET_LONG ? readSheet(source) : null);
 
+  if (reading !== null && isTypingOfCopy(said, source, how.to)) {
+    stopShowing();
+    hold({ source, reading });
+
+    return;
+  }
+
   const isWhole = reading !== null && !isHalfTyped(said.reading, reading);
 
   if (isWhole && reading.rules.length < SHEET_MANY) {
@@ -806,12 +871,18 @@ export function typeSheet(source: string, change: ISheetChange, how: ISheetTypin
 /**
  * @description
  * Select the TextDraws of the rules a caret or a selection of the text is in, or the group whose own line it is on. Elsewhere what is selected stays so.
- * What is typed after the caret went somewhere is a step of its own.
+ * What is typed after the caret went somewhere is a step of its own. What was typed in a line that waits for the caret to leave it is taken first.
  *
  * @param from - Where the selection starts, which is where it ends for a caret
  * @param to - Where it ends
  */
 export function pickFromSheet(from: number, to: number): void {
+  const { draft: waiting, said: last } = useSheetStore.getState();
+
+  if (waiting !== null && last !== null && typing !== null && isTypingOfCopy(last, waiting.source, typing.to) && !isTypingOfCopy(last, waiting.source, to)) {
+    settleSheet();
+  }
+
   const { draft, said } = useSheetStore.getState();
   const picked = draft !== null || said === null ? null : findSelected(said.reading, { from, to });
 
