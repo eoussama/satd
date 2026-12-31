@@ -59,6 +59,21 @@ export function leaveField(field: HTMLInputElement | HTMLTextAreaElement): void 
 
 /**
  * @description
+ * Select all that a field holds once it shows what it comes to, for what is typed next to take its place. What is put in it later, such as a color that is written
+ * in another way than it was typed, has nothing selected.
+ *
+ * @param field - The field, which is left alone where it does not have the focus by then
+ */
+export function selectSettled(field: HTMLInputElement): void {
+  queueMicrotask(() => {
+    if (document.activeElement === field) {
+      field.select();
+    }
+  });
+}
+
+/**
+ * @description
  * Tell a menu that closes whether to give the focus back to what had it before. It is not to when what was picked in it
  * opened a field to type in or a picker: the name of a TextDraw in the list of layers, the search over that list, or its text, its texture, its model
  * or its color in the properties, or the numbers of a grid. Giving the focus back would take it from there, which closes the one and leaves the other.
