@@ -11,6 +11,7 @@ import { KINDS } from "../consts/kind.const.ts";
 import { SCOPE_TITLES } from "../consts/scope.const.ts";
 import { STAGE_TOOL_ENDS } from "../consts/tool.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
+import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { getGroupTitle } from "../group/name.helper.ts";
 import { getSelectedGroup, getSelectedUnits } from "../group/unit.helper.ts";
 import { describeGuide, findGuide, getGuideWay } from "../guide/guide.helper.ts";
@@ -366,6 +367,7 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
   const isTold = isChanged && (travel !== null || done !== null || !elsewhere.edits);
   // What is drawn has its text or color opened at once, which has the focus then and says nothing of what was drawn.
   const isDrawn = isChanged && isDrawTool(before.tool) && after.tool === null;
+  const isTaken = isChanged && before.tool === EStageTool.COLOR && after.tool === null;
   const members = isTold || isDrawn ? describeMembers(before.history.present.state.textdraws, textdraws) : null;
   const groups = isTold && members === null ? describeGroups(before.history.present.state, after.history.present.state) : null;
   const selected = getSelectedTextDraws(after);
@@ -379,8 +381,8 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
     members,
     groups,
     elsewhere.edits && travel === null && done === null ? null : guides,
-    // What was drawn says by itself that the tool did what it was taken up for.
-    members === null ? describeTool(before, after) : null,
+    // What was drawn says by itself that the tool did what it was taken up for, and so does a color that was taken.
+    members === null && !isTaken ? describeTool(before, after) : null,
     isPicked ? picked : null,
     isTold && members === null && groups === null && guides === null ? describeEdits(before, after, layout, travel === null ? done ?? describeStep(after) : null) : null,
     describeMarks(before.hidden, after.hidden, textdraws, ["hidden", "shown"]),

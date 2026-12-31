@@ -1,9 +1,13 @@
 import type { ITextDraw, TAlignment, TFont } from "@satd/model";
 
+import type { TColorRole } from "../enums/color-role.enum.ts";
+import type { TTextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import type { IField, INumberField, TColorField, TToggleField } from "../types/property.type.ts";
 
 import { EFont, isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
+import { EColorRole } from "../enums/color-role.enum.ts";
 import { EProperty } from "../enums/property.enum.ts";
+import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { alignText } from "../properties/alignment.helper.ts";
 
 
@@ -255,6 +259,30 @@ export const KIND_COLOR_FIELDS = {
     title: "Color behind the model",
   },
 } as const satisfies Record<string, TColorField>;
+
+/**
+ * @description
+ * The main color of each kind of TextDraw, which is the one a color is given to that is taken for what is selected
+ */
+export const MAIN_COLOR_FIELDS: Readonly<Record<TTextDrawKind, TColorField>> = {
+  [ETextDrawKind.TEXT]: KIND_COLOR_FIELDS.text,
+  [ETextDrawKind.BOX]: COLOR_FIELDS.boxColor,
+  [ETextDrawKind.SPRITE]: KIND_COLOR_FIELDS.sprite,
+  [ETextDrawKind.PREVIEW]: KIND_COLOR_FIELDS.model,
+};
+
+/**
+ * @description
+ * What each color is to a TextDraw, for what says what it is taken for
+ */
+export const COLOR_ROLES: ReadonlyMap<TColorField, TColorRole> = new Map<TColorField, TColorRole>([
+  [KIND_COLOR_FIELDS.text, EColorRole.TEXT],
+  [COLOR_FIELDS.boxColor, EColorRole.BOX],
+  [KIND_COLOR_FIELDS.sprite, EColorRole.TINT],
+  [KIND_COLOR_FIELDS.model, EColorRole.TINT],
+  [KIND_COLOR_FIELDS.edge, EColorRole.BACKGROUND],
+  [KIND_COLOR_FIELDS.behind, EColorRole.BACKGROUND],
+]);
 
 /**
  * @description
