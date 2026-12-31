@@ -439,6 +439,10 @@ test.describe("every screen, for everybody", () => {
     await codeField(page).fill("new Text:Logo;\nLogo = TextDrawCreate(1.0, 2.0, \"a\");\nTextDrawFont(Logo, 9);\nTextDrawFont(Other, 2);");
     await expect(page.getByRole("list", { name: "TextDraws that were found" })).toBeVisible();
     await expectAccessible(page, "the import from Pawn");
+    await codeField(page).fill(Array.from({ length: 6 }, (_, index) => `#define COLOR_${"ABCDEF"[index]} 0x10203040\nt${index} = TextDrawCreate(1.0, 2.0, "a");\nTextDrawColor(t${index}, COLOR_${"ABCDEF"[index]});\n`).join(""));
+    await expect(page.getByRole("region", { name: "Named colors" })).toBeVisible();
+    await expectAccessible(page, "the import from Pawn, with colors the code has a name for");
+    expect(await findSmall(page)).toEqual([]);
     await page.keyboard.press("Escape");
 
     await pickFromMenu(page, /^Export as a picture/, "Export");

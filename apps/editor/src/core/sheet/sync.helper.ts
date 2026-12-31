@@ -1206,20 +1206,35 @@ function isOfTextDraws(source: string): boolean {
 
 /**
  * @description
- * Read the TextDraws of a text that was copied, which may be of any kind. The document and its own text stay as they are.
+ * Read the TextDraws of a text that was copied, which may be of any kind, or the palettes of one that has nothing else. The document and its own text stay as they are.
  *
  * @param source - The text
- * @returns What was read, or null when it makes no TextDraw or is a text of another kind
+ * @returns What was read, or null when it makes no TextDraw and has no palette, or is a text of another kind
  */
 export function readCopied(source: string): TNullable<IReadSheet> {
-  if (!isOfTextDraws(source)) {
-    return null;
-  }
-
   const reading = readSheet(source);
   const { groups, palettes, textdraws } = toDocument(reading, "")[0];
+  const isPartial = reading.faults.some(fault => fault.severity === ESeverity.ERROR);
 
-  return textdraws.length === 0 ? null : { name: reading.name, groups, palettes, textdraws, isPartial: reading.faults.some(fault => fault.severity === ESeverity.ERROR) };
+  if (textdraws.length > 0) {
+    return isOfTextDraws(source) ? { name: reading.name, groups, palettes, textdraws, isPartial } : null;
+  }
+
+  // Of a palette with something wrong in it there has to be a color left. One that has none is an empty one.
+  const whole = isPartial ? palettes.filter(({ colors }) => colors.length > 0) : palettes;
+
+  return whole.length === 0 ? null : { name: reading.name, groups: [], palettes: whole, textdraws, isPartial };
+}
+
+/**
+ * @description
+ * Write a palette as text, as it stands in the text of a document
+ *
+ * @param palette - The palette
+ * @returns The text, which ends with its last line
+ */
+export function printPalette(palette: IPalette): string {
+  return `${printSheetPalette(palette).join("\n")}\n`;
 }
 
 /**

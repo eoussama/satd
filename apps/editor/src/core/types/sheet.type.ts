@@ -810,7 +810,7 @@ export interface IReadSheet {
 
   /**
    * @description
-   * The TextDraws it makes, at least one
+   * The TextDraws it makes, none where it has nothing but palettes
    */
   readonly textdraws: ReadonlyArray<ITextDraw>;
 
@@ -822,7 +822,7 @@ export interface IReadSheet {
 
   /**
    * @description
-   * The palettes their colors follow
+   * The palettes it has, whether something in it follows them or not
    */
   readonly palettes: ReadonlyArray<IPalette>;
 
