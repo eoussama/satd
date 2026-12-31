@@ -34,10 +34,10 @@ function paint(to: IRect | null, change: Partial<IFrame> = {}, isToScreen: boole
 
 /**
  * @description
- * Read each number a painting drew, with where the middle of its label is
+ * Read each number a painting drew, with where its label is
  *
  * @param calls - The calls of the painting
- * @returns The number, the middle across and the top, for each
+ * @returns The number, the middle across and the top, for each. A label is 17 pixels high.
  */
 function numbers(calls: ReadonlyArray<IContextCall>): Array<[text: unknown, middle: number, top: number]> {
   const labels = calls.filter(call => call.method === "roundRect");
@@ -75,7 +75,8 @@ describe("the painter of the distances", () => {
 
     expect(fills(calls, "guide").map(call => call.args)[0]).toEqual([100, 280, 200, 1]);
     // The line to the right ends at 1380, beyond the canvas of 1000, and the one down at 956, beyond its 700.
-    expect(numbers(calls)).toEqual([["100", 200, 287], ["500", 690, 287], ["100", 340, 167], ["328", 340, 507]]);
+    // The numbers of those that go down are at the right of them, 8 pixels from them, and over none of the line.
+    expect(numbers(calls)).toEqual([["100", 200, 287], ["500", 690, 287], ["100", 340 + 8 + 15, 160 - 8], ["328", 340 + 8 + 15, 500 - 8]]);
   });
 
   it("should lead to the corner with dashes where it is apart both ways, and draw only those in view", () => {
@@ -87,7 +88,7 @@ describe("the painter of the distances", () => {
     expect(dashes[0]).toEqual([500, 280, 1, 4]);
     expect(dashes[1]).toEqual([500, 288, 1, 4]);
     expect(dashes[10]).toEqual([340, 360, 4, 1]);
-    expect(numbers(calls)).toEqual([["60", 440, 287], ["30", 340, 337]]);
+    expect(numbers(calls)).toEqual([["60", 440, 287], ["30", 340 + 8 + 12, 330 - 8]]);
 
     // Far zoomed in the same line is thousands of dashes long.
     expect(paint({ x: 200, y: 150, width: 40, height: 20 }, { camera: { x: 150, y: 145, zoom: 60 } }).length).toBeLessThan(1000);
