@@ -3,6 +3,7 @@ import type { FocusEvent, JSX, KeyboardEvent } from "react";
 import type { IPrefabNameProps } from "../../../core/types/props/prefab-name.props.type.ts";
 
 import { useRef } from "react";
+import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
 import { renamePrefab } from "../../../core/prefab/manage.helper.ts";
 import { isFieldEnter, isShortcutPress } from "../../../core/utils/keyboard.ts";
 import { Input } from "../../ui/input.tsx";
@@ -67,7 +68,7 @@ function PrefabName(props: IPrefabNameProps): JSX.Element {
       defaultValue={name}
       className="h-6 px-1.5 text-xs"
       onFocus={(event: FocusEvent<HTMLInputElement>) => event.currentTarget.select()}
-      onBlur={(event: FocusEvent<HTMLInputElement>) => close(event.currentTarget.value, true)}
+      onBlur={(event: FocusEvent<HTMLInputElement>) => close(event.currentTarget.value, isFieldLeft(event))}
       onKeyDown={onKeyDown}
     />
   );

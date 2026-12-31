@@ -4,6 +4,7 @@ import type { ILayerNameProps } from "../../../core/types/props/layer-name.props
 
 import { EMemberKind } from "@satd/model";
 import { useId, useRef, useState } from "react";
+import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
 import { giveName } from "../../../core/document/rename.helper.ts";
 import { giveGroupName } from "../../../core/group/change.helper.ts";
 import { checkName } from "../../../core/textdraw/name.helper.ts";
@@ -112,7 +113,7 @@ function LayerName(props: ILayerNameProps): JSX.Element {
         onChange={(event: ChangeEvent<HTMLInputElement>) => setValue(event.target.value)}
         onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
         onKeyDown={onKeyDown}
-        onBlur={() => finish(problem === null, true)}
+        onBlur={(event: FocusEvent<HTMLInputElement>) => finish(problem === null, isFieldLeft(event))}
       />
 
       {problem !== null && <FieldProblem id={problemId} message={problem} className="right-auto -left-1 max-w-[calc(100%+3rem)]" />}
