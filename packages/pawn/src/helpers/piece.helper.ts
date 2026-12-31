@@ -122,12 +122,17 @@ function describeBar(piece: IPiece, fill: IPawnPart | undefined, options: TWritt
  * @param piece - What its group says
  * @param steps - The steps as the code has them
  * @param options - How the colors are written
- * @returns The sentence, or nothing where the steps are in no array
+ * @returns The sentence, or nothing where the steps are in no array by their numbers
  */
 function describeRing(piece: IPiece, steps: ReadonlyArray<IPawnPart>, options: TWrittenAs): ReadonlyArray<string> {
   const { values } = piece;
   const write = (color: unknown): string => options.colorStyle === EColorStyle.DECIMAL ? formatDecimalColor(Number(color)) : formatHexColor(Number(color));
-  const arrays = new Set(steps.map(({ handle }) => /^(.*)\[\d+\]$/.exec(handle)?.[1]));
+  // A place of an array is only what the comment says where each step has the one of its number, and not one that was free in an array of the script.
+  const arrays = new Set(steps.map(({ handle, textdraw }) => {
+    const [, name, place] = /^(.*)\[(\d+)\]$/.exec(handle) ?? [];
+
+    return Number(place) === toPlace(textdraw.part) ? name : undefined;
+  }));
   const [array] = arrays;
 
   return array === undefined || arrays.size > 1

@@ -167,6 +167,15 @@ describe("a ring in the code", () => {
     expect(comments(code)).toEqual(["// radial, 60% full: 5 of its 8 steps are lit"]);
   });
 
+  it("should say nothing of an array its steps have free places of, as one of the script the design was read from", () => {
+    const ring = make(EPieceKind.RADIAL, { dots: 8 }, "Fuel");
+    const [read] = importPawn("new Text:hud[40];\nhud[0] = TextDrawCreate(1.0, 2.0, \"a\");\n").textdraws;
+    const code = write({ ...ring, textdraws: [read!.textdraw, ...ring.textdraws] }, { variables: EVariableShape.SCRIPT, homes: { [read!.textdraw.id]: read!.home } });
+
+    expect(code).toContain("hud[2] = TextDrawCreate(");
+    expect(comments(code)).toEqual(["// Fuel, 60% full: 5 of its 8 steps are lit"]);
+  });
+
   it("should be read back as the very TextDraws it was written from, in every way variables are written", () => {
     for (const variables of [EVariableShape.NAMED, EVariableShape.ARRAY, EVariableShape.SCRIPT]) {
       for (const scope of [EScope.GLOBAL, EScope.PLAYER]) {
