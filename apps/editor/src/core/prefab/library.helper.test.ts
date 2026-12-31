@@ -308,11 +308,15 @@ describe("the prefabs of the browser", () => {
     expect(findWork("p2")).toBeNull();
   });
 
-  it("should be kept again after the storage was cleared, open or not", async () => {
+  it("should be kept again after the storage was cleared, open or not, with the screen each is laid out at", async () => {
+    const seen = { ...BUTTON, screen: { width: 1024, height: 768 } };
+
+    await keep(seen);
+    await vi.waitFor(() => expect(readPrefabs().get("p1")).toEqual(seen));
     fake.clear();
     await lookAtStorage();
 
-    expect((await readProject("p1"))[1]?.project.document.name).toBe("Button");
-    await vi.waitFor(() => expect(readPrefabs().get("p1")).toEqual(BUTTON));
+    expect((await readProject("p1"))[1]?.project).toMatchObject({ document: { name: "Button" }, editor: { screen: seen.screen } });
+    await vi.waitFor(() => expect(readPrefabs().get("p1")).toEqual(seen));
   });
 });

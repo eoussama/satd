@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import { nest } from "../../test/groups.ts";
 import { knowPrefabs, makePrefab } from "../../test/prefabs.ts";
 import { LATEST_VERSION } from "../consts/prefab.const.ts";
+import { SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { formatTime } from "../project/time.helper.ts";
 import { isPrefabText, listWithHeld, parsePrefabs, serializePrefabs } from "./file.helper.ts";
 
@@ -23,6 +25,18 @@ describe("prefabs as a file and as text", () => {
     expect(isPrefabText(text)).toBe(true);
     expect(parsePrefabs(text)).toEqual([null, [CARD, BUTTON]]);
     expect(listWithHeld("p1")).toEqual([BUTTON]);
+  });
+
+  it("should say on which screen the original is and over what, and be read where it says neither or none that is one", () => {
+    const seen = { ...BUTTON, screen: { width: 1280, height: 960 }, background: { kind: EBackground.COLOR, color: 0x336699FF } };
+    const [entry] = (JSON.parse(serializePrefabs([seen])) as { prefabs: ReadonlyArray<{ readonly editor: object }> }).prefabs;
+    const { background: _background, screen: _screen, ...editor } = entry!.editor as Record<string, unknown>;
+    const read = (said: object): unknown => parsePrefabs(JSON.stringify({ version: 1, prefabs: [{ ...entry, editor: { ...editor, ...said } }] }))[1];
+
+    expect(parsePrefabs(serializePrefabs([seen]))[1]).toEqual([seen]);
+    expect(read({})).toEqual([BUTTON]);
+    expect(read({ screen: { width: "wide", height: 4 }, background: { kind: "sky", color: -1 } })).toEqual([BUTTON]);
+    expect(read({ screen: { width: 1e300, height: -4 } })).toMatchObject([{ screen: { width: SCREEN_MAX.width, height: SCREEN_MIN.height } }]);
   });
 
   it("should be read after a chat changed its quotes and spaces", () => {

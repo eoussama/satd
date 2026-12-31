@@ -9,6 +9,8 @@ import { useDialogStore } from "../../state/dialog.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { putBackground } from "../background/picture.helper.ts";
 import { PREFAB_FILE } from "../consts/file.const.ts";
 import { settleCustoms } from "../custom/custom.helper.ts";
 import { withCustom } from "../custom/entry.helper.ts";
@@ -27,6 +29,8 @@ import { changeKeeping, changeWork, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { createPrefabId } from "../utils/id.ts";
 import { joinNames } from "../utils/names.ts";
+import { isSameBackground } from "../view/background.helper.ts";
+import { isSameSize } from "../view/screen.helper.ts";
 import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
 import { parsePrefabs } from "./file.helper.ts";
 import { toPrefab, toPrefabProject } from "./library.helper.ts";
@@ -75,12 +79,23 @@ async function replaceOpen(given: IKnownPrefab, work: ITabWork): Promise<boolean
     return false;
   }
 
+  const screen = given.screen ?? work.view.screen;
+
   if (id === useProjectStore.getState().id) {
     given.customs.forEach(custom => useCustomStore.getState().put(custom));
     void settleCustoms();
+    useViewStore.getState().setScreen(screen);
   }
   else {
-    changeWork(id, own => ({ ...own, customs: { ...own.customs, customs: given.customs.reduce(withCustom, own.customs.customs) } }));
+    changeWork(id, own => ({
+      ...own,
+      customs: { ...own.customs, customs: given.customs.reduce(withCustom, own.customs.customs) },
+      view: isSameSize(screen, own.view.screen) ? own.view : { ...own.view, screen, isFitted: true },
+    }));
+  }
+
+  if (given.background !== null && !isSameBackground(given.background, work.view.background)) {
+    void putBackground(id, given.background);
   }
 
   if (mark !== null) {
@@ -155,8 +170,9 @@ async function replace(known: IKnownPrefab, given: IKnownPrefab): Promise<boolea
   return withHeld(id, async () => {
     const { document: next, editor } = toPrefabProject({ ...given, ...countTaken(known, given, Date.now()) });
     const [, kept] = await readProject(id);
-    // How the one that is here is looked at, as its screen and what lies behind it, is not in what came, and stays as it was.
-    const project = kept === null ? createProject(next, editor) : createProject(next, { ...kept.project.editor, sheet: null, customs: editor.customs, prefab: editor.prefab ?? null });
+    const own = kept?.project.editor ?? editor;
+    // What came does not say what was hidden in the one that is here or where it was looked at from, nor at times its screen and what lies behind it. That stays as it was.
+    const project = createProject(next, { ...own, sheet: null, customs: editor.customs, screen: editor.screen ?? own.screen, background: editor.background ?? own.background, prefab: editor.prefab ?? null });
     const [error, summary] = await writeProject(id, project, Date.now());
 
     if (error === null) {
@@ -186,6 +202,21 @@ async function readKnown(id: string): Promise<TNullable<IKnownPrefab>> {
   const [, kept] = await readProject(id);
 
   return (kept === null ? null : toPrefab(id, kept.project)) ?? readPrefabs().get(id) ?? null;
+}
+
+/**
+ * @description
+ * Check if a prefab that came from elsewhere is just as the one this browser has, whichever of the two is the later version.
+ * One that does not say its screen, or what lies behind it, is taken to have those the other has.
+ *
+ * @param known - The prefab as this browser has it
+ * @param given - The prefab as it came
+ * @returns True if it is, false otherwise
+ */
+function isSamePrefab(known: IKnownPrefab, given: IKnownPrefab): boolean {
+  const alike = { version: 0, shaped: 0 };
+
+  return isSameProject(toPrefabProject({ ...known, ...alike }), toPrefabProject({ ...given, ...alike, screen: given.screen ?? known.screen, background: given.background ?? known.background }));
 }
 
 /**
@@ -281,7 +312,7 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
 
       taken.push(prefab);
     }
-    else if (isSameProject(toPrefabProject({ ...known, version: 0, shaped: 0 }), toPrefabProject({ ...prefab, version: 0, shaped: 0 }))) {
+    else if (isSamePrefab(known, prefab)) {
       same.push(prefab);
 
       if (prefab.version > known.version) {
