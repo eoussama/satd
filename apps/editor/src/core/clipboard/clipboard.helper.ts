@@ -33,6 +33,7 @@ import { takeSheetText } from "../sheet/open.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { getPlatform } from "../utils/platform.ts";
 import { worldToCanvas } from "../view/units.helper.ts";
+import { writeClipboard } from "./write.helper.ts";
 
 
 
@@ -153,7 +154,7 @@ export async function copySelection(ids: ReadonlyArray<string> = useDocumentStor
   copied = { text, project: useProjectStore.getState().id, read: useExportStore.getState().settings.read };
   isWritten = false;
 
-  const [error] = await tryCatch<Error, void>(async () => navigator.clipboard.writeText(text));
+  const error = await writeClipboard(text);
 
   if (error === null) {
     // Something else may have been copied by the time this is written, which is still on its way then.

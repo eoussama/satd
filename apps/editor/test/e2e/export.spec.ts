@@ -93,6 +93,52 @@ test.describe("the export to Pawn", () => {
     await expect(page.getByRole("dialog", { name: "Export to Pawn" })).toBeVisible();
   });
 
+  test("copies on a page that did not come over https, which has no clipboard, and leaves the focus where it was", async ({ page }) => {
+    await page.addInitScript("delete Navigator.prototype.clipboard; delete window.ClipboardItem;");
+    await page.reload();
+    await setTextDraws(page, [{ name: "Speed", text: "120" }]);
+    expect(await page.evaluate("'clipboard' in navigator")).toBe(false);
+
+    /**
+     * @description
+     * Paste what was copied into the search over the layers, which has the focus after that
+     *
+     * @returns What the field takes of it
+     */
+    const paste = async (): Promise<string> => {
+      const field = page.getByRole("searchbox", { name: "Find a layer" });
+
+      await field.fill("");
+      await page.keyboard.press("ControlOrMeta+v");
+
+      return field.inputValue();
+    };
+
+    await pickFromMenu(page, /^Copy the Pawn code/, "Export");
+    await expect(toast(page, "Copied the code of 1 TextDraw for open.mp")).toBeVisible();
+    expect(await paste()).toContain("TextDrawCreate");
+
+    await pickFromMenu(page, "Copy guide for AI chats", "Export");
+    await expect(toast(page, /^Copied the guide/)).toBeVisible();
+    expect(await paste()).toContain("Writing TextDraw screens as text");
+
+    // From within a dialog, which keeps the focus in it.
+    await openExport(page);
+
+    const button = page.getByRole("dialog").getByRole("button", { name: "Copy", exact: true });
+
+    await button.click();
+    await expect(toast(page, "Copied the code of 1 TextDraw for open.mp").first()).toBeVisible();
+    await expect(button).toBeFocused();
+    await page.keyboard.press("Escape");
+
+    // And from the keys, for the canvas of another window.
+    await layer(page, "Speed").click();
+    await page.keyboard.press("ControlOrMeta+c");
+    expect(await paste()).toContain("\"Speed\"");
+    await expect(toast(page, /did not let the editor write/)).toHaveCount(0);
+  });
+
   test("copies from the menu within the click alone, though nothing that makes the texts was loaded before the menu opened", async ({ page }) => {
     await page.addInitScript(`(() => {
       // The parts of the editor are loaded ahead once it has nothing else to do, which it never has here.

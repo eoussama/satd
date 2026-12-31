@@ -5,6 +5,7 @@ import type { ICopy } from "../types/copy.type.ts";
 import { tryCatch } from "@eoussama/core";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { notify } from "../toast/toast.helper.ts";
+import { writeClipboard } from "./write.helper.ts";
 
 
 
@@ -38,9 +39,7 @@ function tell(error: TNullable<Error>, copy: ICopy, isAgain: boolean): void {
  * @returns A promise that settles once the clipboard has the text, or the user was told that it does not
  */
 async function write(copy: ICopy, isAgain: boolean = false): Promise<void> {
-  const [error] = await tryCatch<Error, void>(async () => navigator.clipboard.writeText(copy.text));
-
-  tell(error, copy, isAgain);
+  tell(await writeClipboard(copy.text, isAgain), copy, isAgain);
 }
 
 /**
