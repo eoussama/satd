@@ -5,7 +5,9 @@ import type { IToolStatusProps } from "../../../core/types/props/tool-status.pro
 import { describeDrawTool } from "../../../core/tool/draw-hint.helper.ts";
 import { isDrawTool } from "../../../core/tool/kind.helper.ts";
 import { describeStageTool } from "../../../core/tool/stage-hint.helper.ts";
+import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { usePrefabStore } from "../../../state/prefab.state.ts";
+import { useSampleStore } from "../../../state/sample.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
@@ -33,6 +35,10 @@ function ToolStatus(props: IToolStatusProps): JSX.Element {
   useToolStore(state => state.picked);
   usePrefabStore(state => state.prefabs);
 
+  // What a color is taken for goes by what is selected, or by the color it was asked for from.
+  useSettledDocument(state => state.selection);
+  useSampleStore(state => state.goal);
+
   /**
    * @description
    * Tell what is said first, and what is said after it where there is room
@@ -57,7 +63,7 @@ function ToolStatus(props: IToolStatusProps): JSX.Element {
     <div data-slot="tool-status" className="ml-2 flex min-w-0 items-center gap-1.5">
       {isDrawTool(tool) ? <KindIcon kind={tool} className="size-3.5 shrink-0" /> : <StageToolIcon tool={tool} className="size-3.5 shrink-0" />}
       <span className="min-w-0 truncate text-foreground" title={first}>{`${first}.`}</span>
-      <span className="min-w-0 shrink-1000 truncate max-lg:hidden" title={others}>{`${others}.`}</span>
+      <span className="min-w-0 shrink-100000 truncate max-lg:hidden" title={others}>{`${others}.`}</span>
     </div>
   );
 }

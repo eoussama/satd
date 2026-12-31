@@ -5,8 +5,10 @@ import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EStageTool } from "../../../core/enums/stage-tool.enum.ts";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
+import { addSprite } from "../../../test/pointer.ts";
 import { knowPrefabs, makePrefab } from "../../../test/prefabs.ts";
 import ToolStatus from "./ToolStatus.tsx";
 
@@ -33,6 +35,15 @@ describe("the tool in the status bar", () => {
 
     expect(screen.getByText("Click to zoom in there.")).toBeDefined();
     expect(screen.getByText("Alt and click to zoom out, drag to fill the view with a frame.")).toBeDefined();
+  });
+
+  it("should say what a color is taken for as something is selected and let go of", () => {
+    addSprite("icon", 0, 0);
+    render(<ToolStatus tool={EStageTool.COLOR} />);
+    expect(screen.getByText("Click to copy a color.")).toBeDefined();
+
+    act(() => useDocumentStore.getState().select(["icon"]));
+    expect(screen.getByText("Click to take a tint for icon.")).toBeDefined();
   });
 
   it("should say which prefab is put there, as that is picked and renamed", () => {
