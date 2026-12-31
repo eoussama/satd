@@ -315,6 +315,22 @@ test.describe("a color taken out of the picker of another", () => {
     expect((await readTextDraw(page, "title")).backgroundColor).not.toBe(0x10141FE0);
   });
 
+  test("goes to that color still once the zoom tool was held to look closer", async ({ page }) => {
+    await select(page, "title");
+
+    const before = await readTextDraw(page, "title");
+
+    await pressPipette(page, "Pick the background color");
+    await page.keyboard.down("z");
+    await clickCanvas(page, { x: 150, y: 230 });
+    await page.keyboard.up("z");
+    await expect(tool(page, "Color picker")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-slot=tool-status]")).toContainText("Click to take a background color for title.");
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+    await clickCanvas(page, { x: 150, y: 230 });
+    expect(await readTextDraw(page, "title")).toEqual({ ...before, backgroundColor: 0x2060A0C0 });
+  });
+
   test("is not offered in the preview, which has no canvas", async ({ page }) => {
     await page.getByRole("button", { name: "Preview", exact: true }).click();
     await page.getByRole("button", { name: "Pick the hover color" }).click();

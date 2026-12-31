@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { EStageTool } from "../core/enums/stage-tool.enum.ts";
+import { EToolKind } from "../core/enums/tool-kind.enum.ts";
 import { addSprite } from "../test/pointer.ts";
 import { useDocumentStore } from "./document.state.ts";
 import { useSampleStore } from "./sample.state.ts";
@@ -28,6 +29,29 @@ describe("the store of the color picker", () => {
 
     expect(useSampleStore.getState()).toMatchObject({ goal: null, finger: null });
     expect(document.activeElement).toBe(swatch);
+  });
+
+  it("should remember it while the tool that zooms is taken up in between, and give the keys back once that is put down", () => {
+    const { goal } = useSampleStore.getState();
+
+    useToolStore.getState().take(EStageTool.ZOOM);
+    expect(useSampleStore.getState().goal).toBe(goal);
+    expect(document.activeElement).not.toBe(swatch);
+
+    useToolStore.getState().take(EStageTool.COLOR);
+    expect(useSampleStore.getState().goal).toBe(goal);
+
+    useToolStore.getState().take(EStageTool.ZOOM);
+    useToolStore.getState().take(null);
+    expect(useSampleStore.getState().goal).toBeNull();
+    expect(document.activeElement).toBe(swatch);
+  });
+
+  it("should leave the keys with the canvas once a tool that draws is taken up instead, which Enter draws with there", () => {
+    useToolStore.getState().take(EToolKind.TEXT);
+
+    expect(useSampleStore.getState().goal).toBeNull();
+    expect(document.activeElement).not.toBe(swatch);
   });
 
   it("should leave the keys where they are by then, and where the swatch is gone", () => {
