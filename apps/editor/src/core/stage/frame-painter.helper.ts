@@ -15,6 +15,7 @@ import { findHeld } from "../group/unit.helper.ts";
 import { getFrameRect, getResizeFrame } from "../resize/frame.helper.ts";
 import { getHandled } from "../resize/handled.helper.ts";
 import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { isSameRect } from "../view/rect.helper.ts";
 import { getShownRect, placeHandles } from "./handle.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
@@ -28,7 +29,7 @@ import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
  * @param rect - The rectangle, in whole device pixels
  * @param thick - How thick the sides are, in device pixels
  */
-function strokeFrame(context: CanvasRenderingContext2D, rect: IRect, thick: number): void {
+export function strokeFrame(context: CanvasRenderingContext2D, rect: IRect, thick: number): void {
   const { x, y, width, height } = rect;
 
   context.fillRect(x, y, width, thick);
@@ -45,7 +46,7 @@ function strokeFrame(context: CanvasRenderingContext2D, rect: IRect, thick: numb
  * @param by - How far each side moves out
  * @returns The rectangle around it
  */
-function grow(rect: IRect, by: number): IRect {
+export function grow(rect: IRect, by: number): IRect {
   return { x: rect.x - by, y: rect.y - by, width: rect.width + by * 2, height: rect.height + by * 2 };
 }
 
@@ -106,18 +107,6 @@ function getFramed(frame: IFrame): ISelected {
 
 /**
  * @description
- * Check if two rectangles are the same
- *
- * @param first - A rectangle, in whole device pixels
- * @param second - Another one
- * @returns True if they are, false otherwise
- */
-function isSameRect(first: IRect, second: IRect): boolean {
-  return first.x === second.x && first.y === second.y && first.width === second.width && first.height === second.height;
-}
-
-/**
- * @description
  * Draw a frame around the TextDraws that are selected, and a thicker one around the TextDraw the pointer is over.
  *
  * - A frame is a light line with a dark one around it, so that it is seen over a TextDraw of any color, one of its own color included.
@@ -131,6 +120,8 @@ function isSameRect(first: IRect, second: IRect): boolean {
  * - Several that are selected have a quieter frame around them all, which is what catches on things as they are moved,
  *   and the handles that scale them together. What is locked or hidden is not in it: it is not moved with the others.
  *   Where that is the frame of the one group that is selected, it is not drawn over it.
+ * - While distances show, what is framed is what they are measured from, with nothing to hold: each by all the game draws of it, and all of it together.
+ *   What is pointed at has the frame the distances give it.
  * - The frame of the one pointed at grows outward, so that it shows around the frame of a selected one. There is none while
  *   a drag goes on, which has its own say of what is under the pointer.
  *
@@ -142,10 +133,11 @@ function isSameRect(first: IRect, second: IRect): boolean {
  * @param theme - The theme of the stage
  */
 export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, camera: ICamera, theme: IStageTheme): void {
-  const { document, hidden, layout, mode, ratio, drag } = frame;
+  const { distances, document, hidden, layout, mode, ratio, drag } = frame;
   const { selectedGroups, selection } = getFramed(frame);
-  const hovered = drag === null ? frame.hovered : null;
-  const hoveredGroup = drag === null ? frame.hoveredGroup : null;
+  const isPointing = drag === null && distances === null;
+  const hovered = isPointing ? frame.hovered : null;
+  const hoveredGroup = isPointing ? frame.hoveredGroup : null;
 
   if (selection.length === 0 && hovered === null && hoveredGroup === null) {
     return;
@@ -156,8 +148,8 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
   const pointed = findHeld(document, hoveredGroup === null ? [] : [hoveredGroup]);
   const line = getLineWidth(ratio);
   const isSelecting = getMarquee(frame) !== null;
-  const handled = isSelecting ? null : getHandled(document.textdraws, frame, layout);
-  const sole = isSelecting ? null : selection.length === 1 ? selection[0] : handled?.textdraws.length === 1 ? handled.textdraws[0]?.id : null;
+  const handled = isSelecting || distances !== null ? null : getHandled(document.textdraws, frame, layout);
+  const sole = isSelecting || distances !== null ? null : selection.length === 1 ? selection[0] : handled?.textdraws.length === 1 ? handled.textdraws[0]?.id : null;
   const locate = (rect: IRect): IRect => worldToDevicePixelRect(camera, ratio, getShownRect(rect, mode));
 
   const frames: Array<readonly [rect: IRect, thick: number]> = [];
@@ -216,9 +208,11 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
     add(over, true);
   }
 
-  const around = handled === null ? null : locate(handled.rect);
+  const all = distances?.from ?? handled?.rect ?? null;
+  const around = all === null ? null : locate(all);
   const isFramed = around !== null && selectedGroups.length === 1 && [...rects, ...over === null ? [] : [over]].some(rect => isSameRect(locate(rect), around));
-  const group = handled !== null && handled.textdraws.length > 1 && !isFramed ? around : null;
+  const isSeveral = distances === null ? handled !== null && handled.textdraws.length > 1 : frames.length > 1;
+  const group = isSeveral && !isFramed ? around : null;
 
   context.fillStyle = theme.casing;
   frames.forEach(([rect]) => strokeFrame(context, grow(rect, line), line));
@@ -232,17 +226,13 @@ export function paintFrames(context: CanvasRenderingContext2D, frame: IFrame, ca
   context.fillStyle = theme.select;
   frames.forEach(([rect, thick]) => strokeFrame(context, rect, thick));
 
-  if (handled === null || around === null) {
-    return;
-  }
-
   if (group !== null) {
     context.globalAlpha = GROUP_ALPHA;
     strokeFrame(context, group, line);
     context.globalAlpha = 1;
   }
 
-  if (drag === null && frame.hasHandles) {
+  if (drag === null && frame.hasHandles && handled !== null && around !== null) {
     paintHandles(context, around, handled.handles, ratio, theme);
   }
 }

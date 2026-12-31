@@ -5,6 +5,7 @@ import { vi } from "vitest";
 
 import { addTextDraw } from "../core/document/document.helper.ts";
 import { EViewOption } from "../core/enums/view-option.enum.ts";
+import { trackDistances } from "../core/stage/distance.helper.ts";
 import { trackHover } from "../core/stage/hover.helper.ts";
 import { attachNavigation } from "../core/stage/navigation.helper.ts";
 import { attachPointer } from "../core/tool/pointer.helper.ts";
@@ -113,7 +114,7 @@ export function mountStage(): ITestStage {
     useViewStore.getState().toggleOption(EViewOption.RULERS);
   }
 
-  const stops = [attachNavigation(container), trackHover(), attachPointer(container)];
+  const stops = [attachNavigation(container), trackHover(), trackDistances(), attachPointer(container)];
 
   const pointer = (type: string, x: number, y: number, init: ITestPointerInit = {}): void => {
     const event = new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", button: 0, ...init });

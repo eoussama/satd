@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { THandle } from "@satd/snap";
 import type { IPoint } from "@satd/viewport";
 
-import type { ICarried, IDragView, IPicked, TPickedKind, TTool } from "../tool.type.ts";
+import type { ICarried, IDistances, IDragView, IPicked, TPickedKind, TTool } from "../tool.type.ts";
 import type { IDocumentState } from "./document-state.type.ts";
 
 
@@ -77,6 +77,18 @@ export interface IToolState {
    * Whether Control or Command is held, with which a press takes the TextDraw itself and not a group that is around it
    */
   isDeep: boolean;
+
+  /**
+   * @description
+   * Whether Alt is held over the canvas with nothing pressed, with which it shows how far what is selected is from what is pointed at
+   */
+  isMeasuring: boolean;
+
+  /**
+   * @description
+   * What shows how far that is, or null while nothing is measured
+   */
+  distances: TNullable<IDistances>;
 
   /**
    * @description
@@ -164,6 +176,22 @@ export interface IToolState {
    * @param isDeep - Whether Control or Command is held
    */
   setDeep: (isDeep: boolean) => void;
+
+  /**
+   * @description
+   * Take whether Alt is held over the canvas with nothing pressed
+   *
+   * @param isMeasuring - Whether it is
+   */
+  setMeasuring: (isMeasuring: boolean) => void;
+
+  /**
+   * @description
+   * Take what shows how far what is selected is from what is pointed at. What it already was tells no listener.
+   *
+   * @param distances - What shows it, or null while nothing is measured
+   */
+  measure: (distances: TNullable<IDistances>) => void;
 
   /**
    * @description
