@@ -239,8 +239,13 @@ test.describe("the color of a palette", () => {
     await expect(picker(page).getByRole("button", { name: /^Text color of a new TextDraw/ })).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(picker(page).getByRole("button", { name: /^ink/ })).toBeFocused();
+
+    // The first closes the tooltip that says which color has the keys, as everywhere.
+    await expect(page.locator("[data-slot=tooltip-content]")).toHaveText("ink, 0x10141FFF");
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(swatch(page)).toBeFocused();
+    await expect(picker(page)).toHaveCount(0);
   });
 
   test("is typed by its name, for one, for several that differ, and for the texts among pictures, and is told apart from what is none", async ({ page }) => {
