@@ -5,6 +5,7 @@ import type { IPaletteRowProps } from "../../../core/types/props/palette-row.pro
 import { MAX_PALETTE_COLORS } from "@satd/model";
 import { AppWindow, ChevronRight, ClipboardCopy, Ellipsis, PencilLine, Plus, Trash2 } from "lucide-react";
 import { memo, useId, useLayoutEffect, useRef, useState } from "react";
+import { readyCopies } from "../../../core/clipboard/ready.helper.ts";
 import { EPaletteStanding } from "../../../core/enums/palette-standing.enum.ts";
 import { readPalettesPart } from "../../../core/palette/add.helper.ts";
 import { copyPalette } from "../../../core/palette/copy.helper.ts";
@@ -144,7 +145,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
             <TooltipContent align="end">{isFull ? `A palette has ${MAX_PALETTE_COLORS} colors at most` : add}</TooltipContent>
           </Tooltip>
 
-          <DropdownMenu>
+          <DropdownMenu onOpenChange={isShown => isShown && readyCopies()}>
             <Tooltip>
               <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={more} />} />}>
                 <Ellipsis />
