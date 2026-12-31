@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pressAhead } from "../../test/keys.ts";
-import { holdKey, isPicked, isPickerKey, playKeys, showWithKeys } from "./ahead.helper.ts";
+import { holdKey, holdShortcuts, isGivingUp, isPicked, isPickerKey, playKeys, showWithKeys } from "./ahead.helper.ts";
 
 
 
@@ -23,35 +23,65 @@ describe("the keys that come before what they are for is there", () => {
   });
 
   it("should be held where they are for more than the text, and be the field's where they are not", () => {
-    expect(holdKey(press("ArrowDown"), [], true)).toEqual([{ key: "ArrowDown", code: "ArrowDown", shiftKey: false, repeat: false }]);
+    expect(holdKey(press("ArrowDown"), [], true)).toEqual(pressAhead("ArrowDown"));
     expect(holdKey(press("a"), [], false)).toBeNull();
-    expect(holdKey(press("ArrowUp", { shiftKey: true, repeat: true }), pressAhead("ArrowDown"), true)?.at(-1)).toEqual({ key: "ArrowUp", code: "ArrowUp", shiftKey: true, repeat: true });
+    expect(holdKey(press("ArrowUp", { shiftKey: true, repeat: true }), pressAhead("ArrowDown"), true)?.at(-1)).toMatchObject({ key: "ArrowUp", code: "ArrowUp", shiftKey: true, repeat: true });
   });
 
-  it("should all be held once one of them picked something, but for Escape, a shortcut, a function key and what is held with others", () => {
+  it("should all be held once one of them picked something, but for what is the browser's and what is held with others", () => {
     const keys = pressAhead("ArrowDown", "Enter");
+    const stop = holdShortcuts(({ key }) => key === "d" || key === "F2");
 
     expect(isPicked(keys)).toBe(true);
     expect(isPicked(pressAhead("ArrowDown"))).toBe(false);
     expect(holdKey(press("b"), keys, false)).toHaveLength(3);
 
-    for (const [key, more] of [["Escape"], ["Shift"], ["F5"], ["k", { ctrlKey: true }], ["k", { metaKey: true }], ["k", { altKey: true }]] as const) {
+    // A shortcut of the editor waits for its turn as well: it would do its work on something else, ahead of the others.
+    expect(holdKey(press("d", { ctrlKey: true }), keys, false)?.at(-1)).toMatchObject({ key: "d", ctrlKey: true });
+    expect(holdKey(press("F2"), keys, false)).toHaveLength(3);
+
+    for (const [key, more] of [["Shift"], ["F5"], ["k", { ctrlKey: true }], ["k", { metaKey: true }], ["k", { altKey: true }]] as const) {
       expect(holdKey(press(key, more), keys, true)).toBeNull();
     }
+
+    stop();
+    expect(holdKey(press("d", { ctrlKey: true }), keys, false)).toBeNull();
   });
 
-  it("should be those of a picker from the arrow down on, and Enter where something is typed", () => {
-    expect(isPickerKey("ArrowDown", "", [])).toBe(true);
-    expect(isPickerKey("ArrowUp", "", [])).toBe(false);
-    expect(isPickerKey("Enter", " ", [])).toBe(false);
-    expect(isPickerKey("Enter", "s", [])).toBe(true);
-    expect(isPickerKey(" ", "s", [])).toBe(false);
+  it("should be held where AltGr or Option types them, as the tilde of a line break on many keyboards", () => {
+    const keys = pressAhead("Enter");
 
-    for (const key of ["ArrowUp", "ArrowRight", "End", "Enter", " "]) {
-      expect(isPickerKey(key, "", pressAhead("ArrowDown"))).toBe(true);
+    expect(holdKey(press("~", { ctrlKey: true, altKey: true, code: "BracketRight" }), keys, false)).toHaveLength(2);
+    expect(holdKey(press("l", { altKey: true, code: "KeyL" }), keys, false)).toBeNull();
+    vi.spyOn(window.navigator, "platform", "get").mockReturnValue("MacIntel");
+    expect(holdKey(press("@", { altKey: true, code: "KeyL" }), keys, false)).toHaveLength(2);
+    vi.restoreAllMocks();
+  });
+
+  it("should be given up on with Escape, for which it takes two once something was picked: the first is for what came of that", () => {
+    expect(isGivingUp("Escape", [])).toBe(true);
+    expect(isGivingUp("Escape", pressAhead("ArrowDown"))).toBe(true);
+    expect(isGivingUp("b", [])).toBe(false);
+
+    const held = holdKey(press("Escape"), pressAhead("Enter", "a"), false) ?? [];
+
+    expect(held.map(({ key }) => key)).toEqual(["Enter", "a", "Escape"]);
+    expect(isGivingUp("Escape", held)).toBe(true);
+    expect(holdKey(press("Escape"), held, false)).toBeNull();
+    expect(isGivingUp("Escape", [...held, ...pressAhead("b")])).toBe(false);
+  });
+
+  it("should be those of a picker from the arrow down on, or from Enter where something is typed, and all that come after", () => {
+    expect(isPickerKey(press("ArrowDown"), "", [])).toBe(true);
+    expect(isPickerKey(press("ArrowUp"), "", [])).toBe(false);
+    expect(isPickerKey(press("Enter"), " ", [])).toBe(false);
+    expect(isPickerKey(press("Enter"), "s", [])).toBe(true);
+    expect(isPickerKey(press("Enter", { ctrlKey: true }), "s", [])).toBe(false);
+    expect(isPickerKey(press(" "), "s", [])).toBe(false);
+
+    for (const key of ["ArrowUp", "End", "Enter", " ", "a", "Tab", "Backspace"]) {
+      expect(isPickerKey(press(key), "", pressAhead("ArrowDown"))).toBe(true);
     }
-
-    expect(isPickerKey("a", "", pressAhead("ArrowDown"))).toBe(false);
   });
 
   it("should be pressed in their order, each on what the one before gave the focus to, and all of them before the next frame", async () => {
@@ -96,6 +126,25 @@ describe("the keys that come before what they are for is there", () => {
     expect(document.activeElement?.textContent).toBe("First");
   });
 
+  it("should go on with the Tab key from what is no stop of it, and select what the field it comes to holds", async () => {
+    document.body.innerHTML = "<button>First</button><div tabindex=\"-1\"></div><input value=\"12\">";
+    document.querySelector("div")?.focus();
+    await playKeys(pressAhead("Tab", "3"));
+    expect(document.querySelector("input")?.value).toBe("3");
+  });
+
+  it("should press a button once for a space bar that is held too long", async () => {
+    document.body.innerHTML = "<button>First</button>";
+
+    const button = document.querySelector("button");
+    const onClick = vi.fn();
+
+    button?.addEventListener("click", onClick);
+    button?.focus();
+    await playKeys(pressAhead(" ", " ", " ").map((key, index) => ({ ...key, repeat: index > 0 })));
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
   it("should be typed in the field that has the focus by then", async () => {
     document.body.innerHTML = "<input value=\"a\">";
 
@@ -106,7 +155,7 @@ describe("the keys that come before what they are for is there", () => {
     field?.focus();
     field?.setSelectionRange(1, 1);
     await playKeys(pressAhead("b", "ArrowLeft", "c"));
-    expect(field?.value).toBe("abc");
+    expect(field?.value).toBe("acb");
     expect(onInput).toHaveBeenCalledTimes(2);
   });
 });
@@ -175,6 +224,37 @@ describe("something that is on its way and takes the keys", () => {
     expect(onKey.mock.lastCall?.[0].key).toBe("b");
     await arrive("Columns");
     expect(document.querySelector("input")).toBeNull();
+  });
+
+  it("should be given up on with a press of the pointer, which goes on with something else, and have every key after that", async () => {
+    const arrive = ask();
+
+    hit("1");
+    document.body.dispatchEvent(new MouseEvent("pointerdown", { button: 2, bubbles: true }));
+    hit("2");
+    expect(onKey).not.toHaveBeenCalled();
+    document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    hit("b");
+    expect(onKey.mock.lastCall?.[0].key).toBe("b");
+    await arrive("Columns");
+    expect(document.querySelector("input")).toBeNull();
+  });
+
+  it("should have only the keys that are for it where it has its place already, and from the first of them on all", async () => {
+    let arrive: (label: string) => void = () => {};
+    const onShow = vi.fn();
+    const shown = showWithKeys(new Promise<string>(resolve => void (arrive = resolve)), onShow, ({ key }) => key === "Enter");
+
+    document.body.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    hit("Escape");
+    hit("b");
+    hit("Enter");
+    hit("b");
+    expect(onKey.mock.calls.map(([{ key }]) => key)).toEqual(["Escape", "b"]);
+    arrive("Color");
+    await shown;
+    expect(onShow).toHaveBeenCalledWith("Color");
+    expect(onKey.mock.calls.map(([{ key }]) => key)).toEqual(["Escape", "b", "Enter", "b"]);
   });
 
   it("should leave a field that is typed in alone, and every key once it cannot be had", async () => {

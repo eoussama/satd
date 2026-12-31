@@ -5,6 +5,7 @@ import type { IMenuPanelProps } from "../../../core/types/props/menu-panel.props
 
 import { ArrowLeft, Search } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
+import { readLeftCaret } from "../../../core/ahead/ahead.helper.ts";
 import { requestLibraries } from "../../../core/command-menu/library.helper.ts";
 import { toSearch } from "../../../core/command-menu/match.helper.ts";
 import { findAside } from "../../../core/command-menu/place.helper.ts";
@@ -101,13 +102,13 @@ function MenuPanel(props: IMenuPanelProps): JSX.Element {
   usePickerStart(inputRef, ahead, true);
 
   // A level opens with the focus in its field: at the end of what stands there, or around all of it when it is there to be replaced,
-  // which what was typed before the menu was there is not.
+  // which what was typed before the menu was there is not: the caret stays where it is in that.
   useLayoutEffect(() => {
     const field = inputRef.current;
 
     if (field !== null) {
       field.focus();
-      field.setSelectionRange(page.isReplaced === true && field.value === page.start ? 0 : field.value.length, field.value.length);
+      field.setSelectionRange(...readLeftCaret(field.value) ?? [page.isReplaced === true && field.value === page.start ? 0 : field.value.length, field.value.length]);
     }
   }, [page]);
 

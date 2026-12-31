@@ -58,6 +58,9 @@ describe("a dialog that closes", () => {
     expect(isFocusFree(dialog)).toBe(true);
     other.focus();
     expect(isFocusFree(dialog)).toBe(false);
+    expect(isFocusFree(null)).toBe(false);
+    other.blur();
+    expect(isFocusFree(null)).toBe(true);
   });
 
   it("should be heard of once it says that it closes, and once only", async () => {
