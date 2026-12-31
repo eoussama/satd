@@ -22,7 +22,8 @@ import { notePaletteStep } from "../palette/step.helper.ts";
 
 /**
  * @description
- * The palettes that were typed in and that the browser is yet to hear of, each as the browser had it as that began, by their ids
+ * The palettes that were typed in and that the browser is yet to hear of, each as the browser had it as that began, by their ids.
+ * One whose block is gone waits as well: it may be on its way to another place.
  */
 const pending = new Map<string, IPalette>();
 
@@ -40,7 +41,8 @@ export function noteTyped(before: IDocument, after: IDocument): void {
     const now = after.palettes.find(({ id }) => id === palette.id);
     const index = palettes.findIndex(({ id }) => id === palette.id);
     const shared = palettes[index];
-    const base = pending.get(palette.id) ?? (shared !== undefined && isSamePalette(shared, palette) ? shared : undefined);
+    // Where the two are the same it begins here, whatever waited: an undo or a redo in between took the browser along.
+    const base = shared !== undefined && isSamePalette(shared, palette) ? shared : pending.get(palette.id);
 
     if (now === undefined || base === undefined || isSamePalette(palette, now)) {
       return [];
@@ -64,37 +66,27 @@ export function noteTyped(before: IDocument, after: IDocument): void {
  * @param within - The ids of the palettes the caret is still in, none unless given
  */
 export function shareTyped(document: IDocument, within: ReadonlyArray<string> = []): void {
-  const changes: Array<IPaletteChange> = [];
-
-  for (const [id, before] of pending) {
+  const changes = Array.from(pending).flatMap(([id, before]): Array<IPaletteChange> => {
     const after = document.palettes.find(palette => palette.id === id);
 
-    if (within.includes(id)) {
-      continue;
-    }
-
-    pending.delete(id);
-
-    // One whose block is gone meanwhile stays in the browser as it was.
-    if (after !== undefined && !isSamePalette(before, after)) {
-      changes.push({ before, after, index: 0 });
-    }
-  }
+    // One whose block is gone stays in the browser as it was.
+    return within.includes(id) || after === undefined ? [] : [{ before, after, index: 0 }];
+  });
+  const part = PALETTES_PART.get();
 
   if (changes.length === 0) {
     return;
   }
 
-  const part = PALETTES_PART.get();
-
   if (part === null) {
-    // It is loaded ahead as the editor starts. Whoever types before it is there has the project say that the browser has other colors.
+    // It is loaded ahead as the editor starts. Until it is there what was typed waits for the caret to go somewhere else.
     void PALETTES_PART.load();
 
     return;
   }
 
-  part.shareChanges(changes);
+  changes.forEach(({ before }) => pending.delete(before?.id ?? ""));
+  part.shareChanges(changes.filter(({ after, before }) => !isSamePalette(before, after)));
 }
 
 /**
