@@ -63,3 +63,15 @@ export const MAX_SPRITE_LIBRARY_LENGTH = 10;
  * and hands its text to the fonts as if it were text to draw.
  */
 export const MAX_TEXTURES = 200;
+
+/**
+ * @description
+ * How many palettes a document holds. No screen needs more, and a file that says it has more is not to slow the editor down.
+ */
+export const MAX_PALETTES = 64;
+
+/**
+ * @description
+ * How many colors a palette holds, for the same reason
+ */
+export const MAX_PALETTE_COLORS = 256;

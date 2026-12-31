@@ -1,4 +1,5 @@
 export * from "./alignment.enum.ts";
+export * from "./color-field.enum.ts";
 export * from "./font.enum.ts";
 export * from "./issue-code.enum.ts";
 export * from "./key-action.enum.ts";
