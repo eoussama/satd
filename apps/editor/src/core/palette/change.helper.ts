@@ -292,8 +292,8 @@ export function dragPalette(id: string, label: string): TNullable<IPaletteDrag> 
 
       stop();
 
-      if (isKept) {
-        // It was made a step of the project alone, and is to be one of the palette.
+      if (history !== origin) {
+        // It was made a step of the project alone, and is to be one of the palette, or none, as where it was undone in the middle.
         useDocumentStore.getState().take(origin);
       }
 

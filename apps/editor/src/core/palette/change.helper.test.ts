@@ -558,6 +558,19 @@ describe("a palette of the browser", () => {
       expect(undoLabel(useDocumentStore.getState().history)).toBe("Change gold");
     });
 
+    it("should be given up by an undo in the middle of it, with nothing of it to be done again", () => {
+      const drag = dragPalette("shop", "Change gold")!;
+
+      drag.move(gild(1));
+      undo();
+      drag.move(gild(RED));
+      drag.end(true);
+
+      expect(read("one")).toEqual([GOLD, "gold", null]);
+      expect(canRedo(useDocumentStore.getState().history)).toBe(false);
+      expect(readKeptPalettes()).toEqual([SHOP]);
+    });
+
     it("should be as another window made it meanwhile once it is given up", async () => {
       for (const id of ["one", "none"]) {
         await goToTab(id);
