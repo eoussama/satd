@@ -2,6 +2,7 @@ import type { IPalette } from "@satd/model";
 
 import { undoLabel } from "@satd/history";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PALETTE_SECTION_PART } from "../../../core/consts/part.const.ts";
@@ -271,6 +272,25 @@ describe("the section of the palettes", () => {
     act(() => openPainted([{ id: "Title" }], [{ ...SHOP, colors: SHOP.colors.slice(0, 1) }]));
     expect(usePaletteListStore.getState().page).toBeNull();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("should open no page and ask for no name by itself once it shows again, after it went with either of them there", async () => {
+    act(() => usePaletteListStore.getState().rename({ id: "police", mergeKey: null }));
+
+    const { unmount } = render(<StrictMode><TooltipProvider><PaletteSection /></TooltipProvider></StrictMode>);
+
+    await act(async () => Promise.resolve());
+    expect(screen.getByRole("textbox", { name: "Name of the palette" })).toBe(document.activeElement);
+    fireEvent.click(button("Los Santos, 2 colors"));
+    fireEvent.click(button("gold 0xF2C14EFF"));
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "gold" })).not.toBeNull());
+    act(() => usePaletteListStore.getState().rename({ id: "police", mergeKey: null }));
+    unmount();
+    await act(async () => Promise.resolve());
+
+    const { opened, page, renaming } = usePaletteListStore.getState();
+
+    expect([page, renaming, [...opened]]).toEqual([null, null, [SHOP.id]]);
   });
 
   it("should have the keys at its first palette when it is asked for from elsewhere, and at the way to make one where there is none", () => {
