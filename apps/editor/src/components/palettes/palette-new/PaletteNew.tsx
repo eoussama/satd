@@ -24,7 +24,7 @@ function PaletteNew(): JSX.Element {
   return (
     <DropdownMenu onOpenChange={isOpen => isOpen && setHasColors(hasOwnColors())}>
       <Tooltip>
-        <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="New palette" className="-mr-1" />} />}>
+        <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="New palette" className="-me-1" />} />}>
           <Plus />
         </TooltipTrigger>
 
@@ -41,7 +41,7 @@ function PaletteNew(): JSX.Element {
         <DropdownMenuItem disabled={!hasColors} onClick={addFromColors}>
           <Palette />
           From this project's colors
-          {!hasColors && <span className="ml-auto pl-3 text-xs">No colors of its own yet</span>}
+          {!hasColors && <span className="ms-auto ps-3 text-xs">No colors of its own yet</span>}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
