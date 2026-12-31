@@ -7,13 +7,17 @@ import { EDialog } from "../enums/dialog.enum.ts";
 
 /**
  * @description
- * Start the setup because the user asked for it, over whatever project there is. The tour does not follow it, as it can be asked for by itself.
+ * Start the setup because the user asked for it, over whatever project there is. The tour does not follow it, as it can be asked for by itself,
+ * and one that is under way is over with that.
  *
  * @returns A promise that settles once the setup is open, or it was said that it could not be loaded
  */
 export async function startSetup(): Promise<void> {
   if (await askForPart(SETUP_PART, "The setup", () => void startSetup()) !== null) {
-    useDialogStore.getState().openDialog(EDialog.SETUP);
+    const { goTour, openDialog } = useDialogStore.getState();
+
+    goTour(null);
+    openDialog(EDialog.SETUP);
   }
 }
 
