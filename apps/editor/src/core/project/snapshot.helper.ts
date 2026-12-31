@@ -4,8 +4,8 @@ import type { IPrefabMark } from "@satd/prefab";
 import type { IProject } from "../types/project.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
-import { countVersion } from "@satd/prefab";
 import { useProjectStore } from "../../state/project.state.ts";
+import { countOn } from "../prefab/taken.helper.ts";
 import { readKeptText } from "../sheet/engine.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 import { isSameContent, readProjectMark } from "./mark.helper.ts";
@@ -23,7 +23,7 @@ import { createProject } from "./project.helper.ts";
 function readPrefabMark(work: ITabWork): TNullable<IPrefabMark> {
   const { document: { history }, project: { kept, prefab } } = work;
 
-  return prefab === null || kept === null ? prefab : countVersion(prefab, kept.document, history.present.state, Date.now());
+  return kept === null ? prefab : countOn(prefab, kept.document, history.present.state);
 }
 
 /**

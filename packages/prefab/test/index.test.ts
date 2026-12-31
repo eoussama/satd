@@ -22,6 +22,7 @@ describe("the package", () => {
       "PLACE_NOISE",
       "becomeCopy",
       "canHold",
+      "countTaken",
       "countVersion",
       "createCopyContent",
       "createMark",
