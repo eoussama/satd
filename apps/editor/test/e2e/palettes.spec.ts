@@ -6,7 +6,7 @@ import { codeField, openPawn, openText, readPawn, readText, SCRIPT_FIELD } from 
 import { addTextDraw, readSteps } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { changeGold, followGold, readColors } from "./helpers/palette.helper.ts";
-import { openEditor, openRecent, pickFromMenu, renameDocument, tab, waitUntilSaved } from "./helpers/project.helper.ts";
+import { openEditor, openRecent, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
 
 
 
@@ -259,5 +259,35 @@ test.describe("palettes", () => {
     await page.getByRole("application", { name: "Canvas" }).focus();
     await page.keyboard.press("ControlOrMeta+z");
     await expect.poll(async () => page.evaluate("window.__SATD__.document.getState().history.present.state.palettes.length")).toBe(0);
+  });
+
+  test("are copied as text from the command menu, and pasted on the canvas in another browser are among its palettes", async ({ page, browser, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await command(page, "copy los santos", /^Copy Los Santos as text/);
+    await expect(toast(page, "Copied Los Santos as text. Pasted in SATD, it is among the palettes there.")).toBeVisible();
+
+    const text = await page.evaluate<string>("navigator.clipboard.readText()");
+
+    expect(text).toBe("@palette \"Los Santos\" {\n  $gold: #F2C14EFF;\n  $ink: #10141FFF;\n}\n");
+
+    const elsewhere = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
+    const other = await elsewhere.newPage();
+
+    await openEditor(other);
+    await other.evaluate(`navigator.clipboard.writeText(${JSON.stringify(text)})`);
+    await other.getByRole("application", { name: "Canvas" }).focus();
+    await other.keyboard.press("ControlOrMeta+v");
+    await expect(toast(other, "Added Los Santos to the palettes of this browser.")).toBeVisible();
+    expect(await other.evaluate("window.__SATD__.palette.getState().palettes.map(({ name, colors }) => [name, colors.length])")).toEqual([["Los Santos", 2]]);
+
+    // Pasted in the text it is of that text, and the one of the browser it is the very same as.
+    const field = await openText(other);
+
+    await field.click();
+    await other.keyboard.press("ControlOrMeta+End");
+    await other.keyboard.press("ControlOrMeta+v");
+    await expect.poll(async () => readText(other)).toContain("$gold: #F2C14EFF;");
+    await expect.poll(async () => other.evaluate("window.__SATD__.document.getState().history.present.state.palettes[0]?.id === window.__SATD__.palette.getState().palettes[0].id")).toBe(true);
+    await elsewhere.close();
   });
 });
