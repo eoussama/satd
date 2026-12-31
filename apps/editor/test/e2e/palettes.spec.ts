@@ -272,6 +272,63 @@ test.describe("palettes", () => {
     await expect(line).toHaveCount(0);
   });
 
+  test("are in the text and in the code at once, whatever makes them, takes that back, or takes what follows them to another project", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await pickFromMenu(page, "New project");
+    await setTextDraws(page, [
+      { name: "title", text: "Weapon shop", color: 0x5FD3A1FF, position: { x: 120, y: 120 } },
+      { name: "price", text: "$1,200", color: 0x5FD3A180, position: { x: 120, y: 160 } },
+    ]);
+
+    const content = await openText(page);
+    const canvas = page.getByRole("application", { name: "Canvas" });
+
+    // A name of the user's own is the name of the color, and its line goes into the palette with the comment behind it.
+    await content.click();
+    await page.keyboard.press("ControlOrMeta+Home");
+    await page.keyboard.type("$mint: #5FD3A1; // fresh\n");
+    await content.locator(".cm-line").filter({ hasText: "color: #5FD3A1FF;" }).click();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Shift+End");
+    await page.keyboard.type("color: $mint;");
+    await canvas.focus();
+
+    const before = await readText(page);
+
+    await command(page, "make a palette of", /^Make a palette of this project's colors/);
+    await expect(section(page).getByRole("textbox", { name: "Name of the palette" })).toBeFocused();
+    await page.keyboard.type("Shop");
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => readText(page)).toContain("@palette Shop {\n  $mint: #5FD3A1; // fresh\n}\n");
+    expect((await readText(page)).split("\n").filter(line => line.includes(" color:")).map(line => line.trim())).toEqual(["color: $mint;", "color: $mint 128;"]);
+
+    await canvas.focus();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(async () => readText(page)).toBe(before);
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect.poll(async () => readText(page)).toContain("@palette Shop {");
+
+    // The code is written by the same names, and goes along with a value that is given in the command menu.
+    await openPawn(page);
+    await command(page, "palette colors names", /^Palette colors: Names/);
+    await command(page, "mint", /^mint/);
+    await page.keyboard.type("FF0000");
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => readPawn(page)).toContain("// Shop\n#define COLOR_MINT 0xFF0000FF\n");
+    expect(await readPawn(page)).toContain("TextDrawColour(price, (COLOR_MINT & 0xFFFFFF00) | 0x80);");
+
+    // What is pasted in another project follows there, and brings the palette into its text.
+    await canvas.focus();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+c");
+    await pickFromMenu(page, "New project");
+    await canvas.focus();
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect.poll(async () => readColors(page)).toEqual(["ff0000ff mint", "ff000080 mint"]);
+    await openText(page);
+    await expect.poll(async () => readText(page)).toContain("@palette Shop {\n  $mint: #FF0000FF;\n}\n");
+  });
+
   test("stay as they are in the browser and in the other tabs once the answer of a chat is pasted over all of the text", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await openBeside(page, "Bank");
@@ -1123,6 +1180,33 @@ test.describe("the hover color of a project", () => {
     await command(page, "hover color 00FF00FF", /^Hover color: 0x00FF00FF/);
     expect(await readHover(page)).toBe("00ff00ff");
     expect(await page.evaluate("window.__SATD__.document.getState().history.present.state.palettes.length")).toBe(0);
+  });
+
+  test("is let go of with its palette as that is taken out of the text, and follows it again where the block is pasted", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openEditor(page);
+    await addTextDraw(page);
+    await keepShop(page);
+    await command(page, "hover color gold", /^Hover color: gold/);
+
+    const content = await openText(page);
+    const count = async (): Promise<number> => (await readText(page)).split("@palette").length - 1;
+
+    await expect.poll(count).toBe(1);
+    await content.locator(".cm-line").filter({ hasText: "@palette" }).click();
+    await page.keyboard.press("Home");
+
+    for (let line = 0; line < 5; line++) {
+      await page.keyboard.press("Shift+ArrowDown");
+    }
+
+    await page.keyboard.press("ControlOrMeta+x");
+    await expect.poll(async () => readHover(page)).toBe("f2c14eff");
+    expect(await count()).toBe(0);
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect.poll(async () => readHover(page)).toBe(GOLD);
+    expect(await count()).toBe(1);
   });
 
   test("goes by its name in the line the preview copies where the code has it by that, and by its value everywhere else", async ({ page, context }) => {
