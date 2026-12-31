@@ -17,13 +17,15 @@ function isTextDrawHeld(textdraw: ITextDraw): boolean {
 
 /**
  * @description
- * Check if every number a group says of itself as a copy is one a file can hold
+ * Check if every number a group says of itself, as a copy or as something ready-made, is one a file can hold
  *
  * @param group - The group
- * @returns True if they are, as for one that is no copy, false otherwise
+ * @returns True if they are, as for a plain one, false otherwise
  */
 function isGroupHeld(group: IGroup): boolean {
-  return group.copy === undefined || [group.copy.place.x, group.copy.place.y, group.copy.scale.x, group.copy.scale.y].every(Number.isFinite);
+  const { copy, piece } = group;
+
+  return [copy?.place, copy?.scale, piece?.place, piece?.size].every(pair => pair === undefined || (Number.isFinite(pair.x) && Number.isFinite(pair.y)));
 }
 
 /**

@@ -1,6 +1,7 @@
 import type { ITextDraw } from "@satd/model";
 
-import { createTextDraw } from "@satd/model";
+import { createTextDraw, EPieceKind } from "@satd/model";
+import { createPiece } from "@satd/piece";
 import { createCopyContent } from "@satd/prefab";
 
 import { describe, expect, it } from "vitest";
@@ -53,5 +54,15 @@ describe("the numbers of a document", () => {
     expect(keepNumbers(DOCUMENT, after)).toBe(after);
     expect(keepNumbers(after, odd({ place: { x: Number.NaN, y: 0 } }))).toBe(after);
     expect(keepNumbers(after, odd({ scale: { x: 1, y: Infinity } }))).toBe(after);
+  });
+
+  it("should be looked at where something ready-made says where it stands and how large it is", () => {
+    const piece = { ...createPiece(EPieceKind.PANEL, { x: 0, y: 0 }, { x: 10, y: 10 }, { width: 1920, height: 1080 }), without: [], isArranged: false };
+    const document = { ...DOCUMENT, groups: [{ id: "panel", name: "Panel", group: null, piece }] };
+    const odd = (change: object): typeof document => ({ ...document, groups: document.groups.map(group => ({ ...group, piece: { ...piece, ...change } })) });
+
+    expect(keepNumbers(DOCUMENT, document)).toBe(document);
+    expect(keepNumbers(document, odd({ place: { x: 0, y: Number.NaN } }))).toBe(document);
+    expect(keepNumbers(document, odd({ size: { x: Infinity, y: 1 } }))).toBe(document);
   });
 });

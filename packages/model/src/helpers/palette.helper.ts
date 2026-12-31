@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TColorField } from "../enums/index.ts";
-import type { IColored, IDocument, INamedChange, INamedColor, INamedPlace, IPalette, IPaletteColor, ITextDraw, TColor, TNamedColors } from "../types/index.ts";
+import type { IColored, IDocument, IGroup, INamedChange, INamedColor, INamedPlace, IPalette, IPaletteColor, ITextDraw, TColor, TNamedColors } from "../types/index.ts";
 
 import { MAX_NAME_LENGTH, MAX_PALETTE_COLORS, MAX_PALETTES } from "../consts/index.ts";
 import { EColorField } from "../enums/index.ts";
@@ -270,9 +270,21 @@ export function settleNamed(now: IColored, before: IColored | undefined, palette
 
 /**
  * @description
+ * Name something ready-made among what has colors. No TextDraw goes by an id that begins like that.
+ *
+ * @param id - The id of its group
+ * @returns What tells it from everything else in the document that has colors
+ */
+function toPieceKey(id: string): string {
+  return `\0piece ${id}`;
+}
+
+/**
+ * @description
  * Go through what in a document has colors that follow one of a palette, and change them. This is the one place that says what in a document has such colors:
  * whatever else comes to have some, beside its number and in the same way, is gone through here, and is right everywhere with that.
- * What tells a TextDraw from the rest is its id, as it is, since thousands are looked up with every move of a drag.
+ * They are the TextDraws, and the settings of what is ready-made. What tells a TextDraw from the rest is its id, as it is, since thousands are looked up
+ * with every move of a drag.
  *
  * @param document - The document
  * @param change - Tells of something, with what tells it from the rest of the document, what is to be other about its colors, or null for nothing
@@ -280,7 +292,7 @@ export function settleNamed(now: IColored, before: IColored | undefined, palette
  * @returns The document, which is the very one it was where nothing changes
  */
 function changeColored(document: IDocument, change: (colored: IColored, key: string) => TNullable<INamedChange>, isAny: boolean = false): IDocument {
-  let isChanged = false;
+  let [isChanged, isShaped] = [false, false];
 
   const textdraws = document.textdraws.map((textdraw): ITextDraw => {
     if (textdraw.named === undefined && !isAny) {
@@ -304,7 +316,27 @@ function changeColored(document: IDocument, change: (colored: IColored, key: str
     return { ...free, ...changed.colors, ...changed.named === null ? null : { named: changed.named } };
   });
 
-  return isChanged ? { ...document, textdraws } : document;
+  const groups = document.groups.map((group): IGroup => {
+    const { piece } = group;
+
+    if (piece === undefined || (piece.named === undefined && !isAny)) {
+      return group;
+    }
+
+    const changed = change({ colors: piece.values, named: piece.named }, toPieceKey(group.id));
+
+    if (changed === null) {
+      return group;
+    }
+
+    isShaped = true;
+
+    const { named: _named, ...free } = piece;
+
+    return { ...group, piece: { ...free, values: { ...piece.values, ...changed.colors }, ...changed.named === null ? null : { named: changed.named } } };
+  });
+
+  return isChanged || isShaped ? { ...document, textdraws: isChanged ? textdraws : document.textdraws, groups: isShaped ? groups : document.groups } : document;
 }
 
 /**

@@ -1,15 +1,16 @@
 import type { TNonEmptyArray, TNullable, TResult, TValueOf } from "@eoussama/core";
 
 import type { TOwnField } from "../enums/index.ts";
-import type { ICopy, IDocument, IGroup, INamedColor, IPalette, IPaletteColor, IParseProblem, IPreview, ITextDraw, IVector2, IVector3, TColor, TDocumentInit, TNamedColors } from "../types/index.ts";
+import type { ICopy, IDocument, IGroup, INamedColor, IPalette, IPaletteColor, IParseProblem, IPiece, IPreview, ITextDraw, IVector2, IVector3, TColor, TDocumentInit, TNamedColors } from "../types/index.ts";
 
 import { isNil, isObject, tryCatchSync } from "@eoussama/core";
 
-import { DEFAULT_TEXTDRAW, DOCUMENT_VERSION, MAX_GROUP_DEPTH, MAX_PALETTE_COLORS, MAX_PALETTES } from "../consts/index.ts";
-import { EAlignment, EColorField, EFont, EOwnField, EScope } from "../enums/index.ts";
+import { DEFAULT_TEXTDRAW, DOCUMENT_VERSION, MAX_GROUP_DEPTH, MAX_PALETTE_COLORS, MAX_PALETTES, PIECE_SETTINGS, PIECE_VERSION } from "../consts/index.ts";
+import { EAlignment, EColorField, EFont, EOwnField, EPieceKind, EPieceValue, EScope } from "../enums/index.ts";
 import { DocumentError } from "../errors/index.ts";
 import { formatFloat32, toFloat32 } from "./float.helper.ts";
 import { dropLooseColors, findFreeColorName, isColorName, toColorName } from "./palette.helper.ts";
+import { createPieceValues, isPieceValue } from "./piece.helper.ts";
 import { createTextDraw } from "./textdraw.helper.ts";
 import { settleGroups } from "./tree.helper.ts";
 
@@ -104,17 +105,20 @@ function toSavedTextDraw(textdraw: ITextDraw): ITextDraw {
 
 /**
  * @description
- * Give a group as it is saved: the same record, with where the copy of a prefab stands and how large it is as decimals
+ * Give a group as it is saved: the same record, with where the copy of a prefab or something ready-made stands and how large it is as decimals
  *
  * @param group - The group to save
  * @returns The group, ready to be written
  */
 function toSavedGroup(group: IGroup): IGroup {
-  const { copy } = group;
+  const { copy, piece } = group;
+  const toSaved = ({ x, y }: IVector2): IVector2 => ({ x: toSavedFloat(x), y: toSavedFloat(y) });
 
-  return copy === undefined
-    ? group
-    : { ...group, copy: { ...copy, place: { x: toSavedFloat(copy.place.x), y: toSavedFloat(copy.place.y) }, scale: { x: toSavedFloat(copy.scale.x), y: toSavedFloat(copy.scale.y) } } };
+  return {
+    ...group,
+    ...copy === undefined ? null : { copy: { ...copy, place: toSaved(copy.place), scale: toSaved(copy.scale) } },
+    ...piece === undefined ? null : { piece: { ...piece, place: toSaved(piece.place), size: toSaved(piece.size) } },
+  };
 }
 
 /**
@@ -401,6 +405,57 @@ function readCopy(value: unknown, path: string, problems: Array<IParseProblem>):
 
 /**
  * @description
+ * Read what a group is of what comes ready-made. Nothing of it is worth refusing a document for: all that is drawn is there without it.
+ * So a group of which it says something that is not so is a plain one, as is one of a kind or a version this editor does not know.
+ * What it is not set to is what it starts with.
+ *
+ * @param value - The value it is given as
+ * @returns What it is, or null for a plain group
+ */
+function readPiece(value: unknown): TNullable<IPiece> {
+  if (!isObject(value) || !isObject(value.values) || !isObject(value.screen)) {
+    return null;
+  }
+
+  const problems: Array<IParseProblem> = [];
+  const { height, width } = value.screen;
+  const { named, values } = value;
+  const kind = Object.values(EPieceKind).find(known => known === value.kind);
+  const place = readVector2(value.place, "", problems);
+  const size = readVector2(value.size, "", problems);
+  const without = readStrings(value.without, "", problems);
+  const isArranged = readBoolean(value.isArranged, "", problems);
+  const isCount = (count: unknown): count is number => typeof count === "number" && Number.isInteger(count) && count > 0;
+
+  if (kind === undefined || problems.length > 0 || size.x <= 0 || size.y <= 0 || !isCount(value.version) || value.version > PIECE_VERSION || !isCount(width) || !isCount(height)) {
+    return null;
+  }
+
+  const settings = PIECE_SETTINGS[kind];
+  const said = settings.filter(({ key }) => !isNil(values[key]));
+  const links = settings.flatMap(({ key, kind: takes }) => {
+    const link = isObject(named) && takes === EPieceValue.COLOR ? readFollowed(named[key]) : undefined;
+
+    return link === undefined ? [] : [[key, link] as const];
+  });
+
+  return !said.every(setting => isPieceValue(setting, values[setting.key]))
+    ? null
+    : {
+        kind,
+        version: value.version,
+        place,
+        size,
+        screen: { width, height },
+        values: createPieceValues(kind, Object.fromEntries(said.map(({ key }) => [key, values[key]]))),
+        ...links.length === 0 ? null : { named: Object.fromEntries(links) },
+        without,
+        isArranged,
+      };
+}
+
+/**
+ * @description
  * Read what of a TextDraw is its own, in a copy of a prefab. What this version of the editor knows nothing of is left out.
  *
  * @param value - The value to read
@@ -448,12 +503,13 @@ function readGroups(value: unknown, problems: Array<IParseProblem>): readonly [g
     const depth = (group === null ? 0 : depths.get(group) ?? 0) + 1;
     const part = isNil(entry.part) ? null : { part: readString(entry.part, `${path}.part`, problems) };
     const copy = isNil(entry.copy) ? null : { copy: readCopy(entry.copy, `${path}.copy`, problems) };
+    const piece = copy === null ? readPiece(entry.piece) : null;
 
     depths.set(id, depth);
 
     return depth > MAX_GROUP_DEPTH
       ? reject(problems, `${path}.group`, `a group that is less than ${MAX_GROUP_DEPTH} deep`, { id, name, group: null })
-      : { id, name, group, ...copy, ...part };
+      : { id, name, group, ...copy, ...piece === null ? null : { piece }, ...part };
   });
 
   return [groups, depths];
@@ -670,6 +726,7 @@ function isNonEmpty<T>(items: Array<T>): items is TNonEmptyArray<T> {
  * The groups are optional: a document from before there were any has none.
  * What a group holds is brought together, and a group that holds nothing left out, as settleGroups does it.
  * Which prefab a group is a copy of, which part of it something is and what of it is its own are optional as well.
+ * So is what a group is of what comes ready-made. One of which that says something that is not so is a plain group.
  * So are the palettes, and which color of them a color follows. The number of the color counts: what it is said to follow and does not is left out.
  * A position, a letter size, a text size, a rotation and a zoom are brought to the float32 nearest to what is
  * given, which is how the game holds them, so 0.48 is read as the same number a TextDraw is created with.
