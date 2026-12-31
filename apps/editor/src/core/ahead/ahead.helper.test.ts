@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pressAhead } from "../../test/keys.ts";
-import { holdKey, isPicked, isPickerKey, playKeys } from "./ahead.helper.ts";
+import { holdKey, isPicked, isPickerKey, playKeys, showWithKeys } from "./ahead.helper.ts";
 
 
 
@@ -87,6 +87,15 @@ describe("the keys that come before what they are for is there", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it("should go from one thing to the next with the Tab key, and no further than the last", async () => {
+    document.body.innerHTML = "<button>First</button><button disabled>Not this one</button><button>Second</button>";
+    document.querySelector("button")?.focus();
+    await playKeys(pressAhead("Tab", "Tab"));
+    expect(document.activeElement?.textContent).toBe("Second");
+    await playKeys(pressAhead("Tab").map(key => ({ ...key, shiftKey: true })));
+    expect(document.activeElement?.textContent).toBe("First");
+  });
+
   it("should be typed in the field that has the focus by then", async () => {
     document.body.innerHTML = "<input value=\"a\">";
 
@@ -99,5 +108,88 @@ describe("the keys that come before what they are for is there", () => {
     await playKeys(pressAhead("b", "ArrowLeft", "c"));
     expect(field?.value).toBe("abc");
     expect(onInput).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("something that is on its way and takes the keys", () => {
+  const onKey = vi.fn<(event: KeyboardEvent) => void>();
+
+  /**
+   * @description
+   * Press a key on what has the focus
+   *
+   * @param key - The key
+   */
+  function hit(key: string): void {
+    (document.activeElement ?? document.body).dispatchEvent(press(key, { bubbles: true, cancelable: true }));
+  }
+
+  /**
+   * @description
+   * Ask for a field that is on its way
+   *
+   * @returns What lets it arrive, or tells that it cannot be had, and settles once it was shown or not
+   */
+  function ask(): (label: string | null) => Promise<void> {
+    let arrive: (label: string | null) => void = () => {};
+    const shown = showWithKeys(new Promise<string | null>(resolve => void (arrive = resolve)), (label) => {
+      document.body.innerHTML = `<input aria-label="${label}">`;
+      document.querySelector("input")?.focus();
+    });
+
+    return async (label) => {
+      arrive(label);
+      await shown;
+    };
+  }
+
+  beforeEach(() => {
+    onKey.mockClear();
+    document.addEventListener("keydown", onKey);
+  });
+
+  afterEach(() => {
+    document.removeEventListener("keydown", onKey);
+    document.body.replaceChildren();
+  });
+
+  it("should have those that are pressed until then, of which nothing else hears before", async () => {
+    const arrive = ask();
+
+    hit("1");
+    hit("2");
+    expect(onKey).not.toHaveBeenCalled();
+    await arrive("Columns");
+    expect(document.querySelector("input")?.value).toBe("12");
+    hit("Enter");
+    expect(onKey.mock.lastCall?.[0].key).toBe("Enter");
+  });
+
+  it("should be given up on with Escape, and not show anymore", async () => {
+    const arrive = ask();
+
+    hit("1");
+    hit("Escape");
+    expect(onKey).not.toHaveBeenCalled();
+    hit("b");
+    expect(onKey.mock.lastCall?.[0].key).toBe("b");
+    await arrive("Columns");
+    expect(document.querySelector("input")).toBeNull();
+  });
+
+  it("should leave a field that is typed in alone, and every key once it cannot be had", async () => {
+    document.body.innerHTML = "<textarea></textarea>";
+
+    const arrive = ask();
+
+    document.querySelector("textarea")?.focus();
+    hit("a");
+    hit("Escape");
+    expect(onKey).toHaveBeenCalledTimes(2);
+    document.querySelector("textarea")?.blur();
+    hit("b");
+    await arrive(null);
+    hit("c");
+    expect(onKey.mock.calls.map(([{ key }]) => key)).toEqual(["a", "Escape", "c"]);
   });
 });
