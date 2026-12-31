@@ -274,6 +274,19 @@ test.describe("the layers", () => {
     expect(await names(page)).toEqual(["TextDraw3", "TextDraw2", "TextDraw1"]);
   });
 
+  test("have the keys in the list after a drag that went over the search, which Safari would give them to", async ({ page }) => {
+    await addTextDraw(page, "Text");
+    await addTextDraw(page, "Text");
+    await dragTo(page, "TextDraw1", 3);
+
+    const search = (await page.getByRole("searchbox", { name: "Find a layer" }).boundingBox())!;
+
+    await page.mouse.move(search.x + 60, search.y + search.height / 2, { steps: 12 });
+    await page.mouse.up();
+
+    await expect(page.getByRole("tree", { name: "Layers" })).toBeFocused();
+  });
+
   test("give a row dragged under the other head the other scope, and say so before the drop", async ({ page }) => {
     await addTextDraw(page, "Text");
     await addTextDraw(page, "Text");
