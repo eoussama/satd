@@ -1,12 +1,29 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, INamedColor } from "@satd/model";
+import type { IDocument, INamedColor, INamedPlace } from "@satd/model";
 
-import { listNamed } from "@satd/model";
+import { EColorField, listNamed } from "@satd/model";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { createLaid } from "../piece/laid.helper.ts";
 import { findWork, listLoaded } from "../tabs/work.helper.ts";
 
 
+
+/**
+ * @description
+ * List the colors in a document that follow one of a palette as somebody would count them: what is ready-made has one for each color it is set to,
+ * and none for the parts that have it from there
+ *
+ * @param document - The document
+ * @returns Each, and where it is
+ */
+export function listUses(document: IDocument): ReadonlyArray<INamedPlace> {
+  const isLaid = createLaid(document);
+  const laid = new Set(document.textdraws.flatMap(textdraw => Object.values(EColorField).filter(field => isLaid(textdraw, field)).map(field => JSON.stringify([textdraw.id, field]))));
+  const places = listNamed(document);
+
+  return laid.size === 0 ? places : places.filter(({ field, holder }) => !laid.has(JSON.stringify([holder, field])));
+}
 
 /**
  * @description
@@ -18,7 +35,7 @@ import { findWork, listLoaded } from "../tabs/work.helper.ts";
  * @returns How many there are
  */
 function countNamed(document: IDocument, hover: TNullable<INamedColor>, named: Pick<INamedColor, "color" | "palette">): number {
-  return [...listNamed(document).map(place => place.named), ...hover === null ? [] : [hover]].filter(({ color, palette }) => color === named.color && palette === named.palette).length;
+  return [...listUses(document).map(place => place.named), ...hover === null ? [] : [hover]].filter(({ color, palette }) => color === named.color && palette === named.palette).length;
 }
 
 /**
