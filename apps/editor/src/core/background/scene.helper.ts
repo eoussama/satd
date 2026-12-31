@@ -2,10 +2,11 @@ import type { TNullable, TResult } from "@eoussama/core";
 import type { IRect, ISize } from "@satd/viewport";
 
 import type { IBackdropPicture, IBackground } from "../types/background.type.ts";
+import type { ISelectOption } from "../types/props/select-property.props.type.ts";
 import type { IScene } from "../types/scene.type.ts";
 
 import { tryCatch } from "@eoussama/core";
-import { SCENE_FOLDER, SCENES } from "../consts/scene.const.ts";
+import { NO_SCENE, SCENE_FOLDER, SCENES } from "../consts/scene.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 
 
@@ -19,6 +20,16 @@ import { EBackground } from "../enums/background.enum.ts";
  */
 export function findScene(name: string): TNullable<IScene> {
   return SCENES.find(scene => scene.name === name) ?? null;
+}
+
+/**
+ * @description
+ * List what a new project can be laid over, in the order it is offered: black, and each picture of San Andreas
+ *
+ * @returns The options, each with the name of its picture as its value, or with what stands for none
+ */
+export function listSceneOptions(): ReadonlyArray<ISelectOption<string>> {
+  return [{ value: NO_SCENE, label: "Black" }, ...SCENES.map(({ name, title }) => ({ value: name, label: title }))];
 }
 
 /**

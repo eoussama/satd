@@ -10,6 +10,7 @@ import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { ESnapTarget } from "../enums/snap-target.enum.ts";
 import { ETheme } from "../enums/theme.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
+import { DEFAULT_PAWN_SETTINGS } from "./export.const.ts";
 import { HALF_DEFAULT_SHARE, PANEL_DEFAULT_WIDTH, SHEET_PANEL_WIDTHS } from "./panel.const.ts";
 import { DEFAULT_SCREEN } from "./screen.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "./view.const.ts";
@@ -84,13 +85,15 @@ export const DEFAULT_CANVAS_SETTINGS: ICanvasSettings = {
 
 /**
  * @description
- * What the editor does for someone who has changed nothing: it has the colors of the system, and starts a project laid out at 1920 by 1080
- * and a TextDraw that is global. The properties the game ignores are left out of the panel, and the panel of the text shows the text.
+ * What the editor does for someone who has changed nothing: it has the colors of the system, and starts a project laid out at 1920 by 1080,
+ * over black and with its code for open.mp, and a TextDraw that is global. The properties the game ignores are left out of the panel, and the panel of the text shows the text.
  * It asks before deleting a project, before leaving a file behind and before resetting the settings.
  */
 export const DEFAULT_EDITOR_SETTINGS: IEditorSettings = {
   theme: ETheme.AUTO,
   screen: DEFAULT_SCREEN,
+  server: DEFAULT_PAWN_SETTINGS.target,
+  scene: null,
   scope: EScope.GLOBAL,
   showIgnored: false,
   sheetTab: ESheetTab.TEXT,
