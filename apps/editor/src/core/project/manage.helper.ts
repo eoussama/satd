@@ -271,7 +271,7 @@ export async function removeProject(id: string = useProjectStore.getState().id):
   // From here on nothing of the project is kept, whatever changes.
   changeKeeping(id, { away: null, file: null, kept: null });
 
-  const error = kept ? await deleteInTurn(id) : null;
+  const error = await deleteInTurn(id);
 
   if (error !== null) {
     changeKeeping(id, { file, kept: mark ?? readProjectMark(work) });
