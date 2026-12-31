@@ -32,7 +32,7 @@ function readPixel(picture: TNullable<IHudPicture>, x: number, y: number): TNull
 
 describe("the picture of a part of the HUD", () => {
   it("should be as large as the part, and start where the part does", () => {
-    const picture = paintHudPart(EHudPart.HEALTH, createInit({ armour: 0 }), HUD_FONT_DATA, createTextures());
+    const picture = paintHudPart(EHudPart.HEALTH, createInit({ armor: 0 }), HUD_FONT_DATA, createTextures());
 
     expect(picture).toMatchObject({ part: EHudPart.HEALTH, left: 1639, top: 161, surface: { width: 185, height: 21 } });
     expect(readPixel(picture, 1639, 161)).toEqual([0, 0, 0, 255]);

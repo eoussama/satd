@@ -12,7 +12,7 @@ export const EHudPart = {
 
   /**
    * @description
-   * The bar of the health, with the bar of the armour over it
+   * The bar of the health, with the bar of the armor over it
    */
   HEALTH: "health",
 

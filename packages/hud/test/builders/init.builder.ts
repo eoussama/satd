@@ -20,7 +20,7 @@ export function createInit(player: Partial<IHudPlayer> = {}, screen: IScreen = {
     client: EHudClient.CURRENT,
     player: {
       health: 100,
-      armour: 50,
+      armor: 50,
       money: 48000,
       clock: { hours: 12, minutes: 30 },
       stars: 2,

@@ -697,7 +697,7 @@ export const ECommand = {
 
   /**
    * @description
-   * Show or hide the bars of the health and the armour
+   * Show or hide the bars of the health and the armor
    */
   TOGGLE_HUD_HEALTH: "view.toggle-hud-health",
 
