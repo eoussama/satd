@@ -11,6 +11,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { readTabNames } from "../../test/tabs.ts";
+import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { hasUnkeptChanges } from "../project/autosave.helper.ts";
@@ -21,15 +22,21 @@ import { isGameHudShown, setNewProjects, showGameHud } from "./choice.helper.ts"
 
 
 
+/**
+ * @description
+ * A picture of San Andreas behind new projects
+ */
+const DESERT = { ...DEFAULT_BACKGROUND, kind: EBackground.PICTURE, scene: "desert" };
+
 describe("what is chosen in the setup", () => {
   describe("what new projects start with", () => {
     beforeEach(() => startProject("one"));
 
     it("should be a setting, and what the project has that nobody touched, which stays that one", () => {
       setNewProjects({ server: EPawnTarget.SAMP });
-      setNewProjects({ scene: "desert" });
+      setNewProjects({ background: DESERT });
 
-      expect(useSettingsStore.getState().settings.editor).toMatchObject({ server: EPawnTarget.SAMP, scene: "desert" });
+      expect(useSettingsStore.getState().settings.editor).toMatchObject({ server: EPawnTarget.SAMP, background: DESERT });
       expect(useExportStore.getState().settings.pawn.target).toBe(EPawnTarget.SAMP);
       expect(useViewStore.getState().background).toMatchObject({ kind: EBackground.PICTURE, scene: "desert" });
       expect(useProjectStore.getState().id).toBe("one");
@@ -37,7 +44,7 @@ describe("what is chosen in the setup", () => {
       expect(isUntouched()).toBe(true);
       expect(hasUnkeptChanges()).toBe(false);
 
-      setNewProjects({ scene: null });
+      setNewProjects({ background: DEFAULT_BACKGROUND });
 
       expect(useViewStore.getState().background.kind).toBe(EBackground.BLACK);
       expect(isUntouched()).toBe(true);
@@ -45,9 +52,9 @@ describe("what is chosen in the setup", () => {
 
     it("should leave a project with work in it its own", () => {
       useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, createTextDraw({ id: "a", name: "A" })));
-      setNewProjects({ server: EPawnTarget.SAMP, scene: "desert" });
+      setNewProjects({ server: EPawnTarget.SAMP, background: DESERT });
 
-      expect(useSettingsStore.getState().settings.editor).toMatchObject({ server: EPawnTarget.SAMP, scene: "desert" });
+      expect(useSettingsStore.getState().settings.editor).toMatchObject({ server: EPawnTarget.SAMP, background: DESERT });
       expect(useExportStore.getState().settings.pawn.target).toBe(EPawnTarget.OPEN_MP);
       expect(useViewStore.getState().background.kind).toBe(EBackground.BLACK);
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
