@@ -143,8 +143,8 @@ describe("the database of the editor", () => {
       expect(taken).toHaveBeenCalledOnce();
     });
 
-    it("should be asked for again while the browser is still clearing it away", async () => {
-      fake.refused = new DOMException("The connection was closed.", "AbortError");
+    it.each(["AbortError", "UnknownError"])("should be asked for again while the browser is still clearing it away, which it may call %s", async (name) => {
+      fake.refused = new DOMException("The connection was closed.", name);
 
       const opening = openDatabase();
 
