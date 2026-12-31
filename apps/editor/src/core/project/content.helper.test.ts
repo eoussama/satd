@@ -8,6 +8,7 @@ import { EPawnTarget } from "@satd/pawn";
 import { EAxis } from "@satd/snap";
 import { describe, expect, it } from "vitest";
 
+import { GILDED, SHOP } from "../../test/palettes.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
@@ -111,6 +112,25 @@ describe("what a project holds", () => {
     it("should have the hash it had before there were guides when it has none", () => {
       // Taken with version 0.1.0, which knew of no guides.
       expect(hashContent(createProject(DOCUMENT))).toBe("faf0af51ef2f2547759e4122a2bf382f68b4a297557bc4e4790ca28e168bbc35");
+    });
+  });
+
+  describe("with palettes", () => {
+    const painted = createDocument({ ...DOCUMENT, palettes: [SHOP], textdraws: DOCUMENT.textdraws.map(textdraw => ({ ...textdraw, ...GILDED })) });
+
+    it("should be written to a file and read back as it was, and to no file where there are none", () => {
+      const project = createProject(painted);
+
+      expect(parseFile(serializeFile(project, "one"))).toEqual([null, { id: "one", project }]);
+      expect(serializeFile(createProject(DOCUMENT), "one")).not.toMatch(/palette|named/);
+    });
+
+    it("should differ by what they are and by what follows them, though every color is the same", () => {
+      const free = createDocument({ ...painted, textdraws: painted.textdraws.map(({ named: _named, ...textdraw }) => textdraw) });
+
+      expect(isSameProject(createProject(painted), createProject(createDocument({ ...painted })))).toBe(true);
+      expect(isSameProject(createProject(painted), createProject(free))).toBe(false);
+      expect(isSameProject(createProject(painted), createProject({ ...painted, palettes: [{ ...SHOP, name: "Bank" }] }))).toBe(false);
     });
   });
 

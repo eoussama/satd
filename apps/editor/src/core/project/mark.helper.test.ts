@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { createCustom } from "../../test/custom.ts";
+import { makePalette } from "../../test/palettes.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
@@ -55,13 +56,26 @@ describe("the mark of a project", () => {
   });
 
   describe("compared", () => {
+    it("should be the same after a step that made another document with nothing in it other", () => {
+      const before = readProjectMark();
+
+      useDocumentStore.getState().change("Rename palette", document => ({ ...document }));
+
+      expect(readProjectMark().document).not.toBe(before.document);
+      expect(isSameContent(readProjectMark(), before)).toBe(true);
+
+      useDocumentStore.getState().change("Rename palette", document => ({ ...document, palettes: [makePalette("shop", {})] }));
+
+      expect(isSameContent(readProjectMark(), before)).toBe(false);
+    });
+
     it("should be the same as itself, and as a mark of the very same things", () => {
       expect(isSameMark(MARK, MARK)).toBe(true);
       expect(isSameMark(MARK, { ...MARK, screen: { ...MARK.screen }, camera: { ...MARK.camera } })).toBe(true);
     });
 
     it("should differ when the document, what is hidden, what is locked, the screen, what is behind the TextDraws, the hover color or a custom model differs", () => {
-      expect(isSameContent(MARK, { ...MARK, document: { ...MARK.document } })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, document: { ...MARK.document, name: "Hud" } })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, hidden: new Set(["b"]) })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, hidden: new Set(["a", "b"]) })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, locked: new Set(["a"]) })).toBe(false);
