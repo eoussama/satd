@@ -154,6 +154,14 @@ test.describe("the export to Pawn", () => {
     expect(await copy(page)).toBe(exportPawn(TEXTDRAWS).code);
   });
 
+  test("brings the options under More into view in a window that is too low for them", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 640 });
+    await openExport(page);
+    await page.getByRole("button", { name: "More" }).click();
+
+    await expect(page.getByRole("switch", { name: "Computed values" })).toBeInViewport();
+  });
+
   test("downloads the code as a script named after the project, in the bytes its letters need", async ({ page }) => {
     await renameDocument(page, "Speedometer");
     await openExport(page);
