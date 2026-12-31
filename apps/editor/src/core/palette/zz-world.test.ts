@@ -6,6 +6,7 @@ import { createCopyContent } from "@satd/prefab";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
+import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { createFakeIndexedDb } from "../../test/indexeddb.ts";
@@ -25,6 +26,8 @@ import { goToTab } from "../tabs/going.helper.ts";
 import { findWork } from "../tabs/work.helper.ts";
 import { addPalette, changePalette, dragPalette, sharePalette, takeSharedPalettes } from "./change.helper.ts";
 import { watchPalettes } from "./watch.helper.ts";
+import { getLostColors } from "./lost.helper.ts";
+const dbg = (what: string) => { if (process.env.DBG) console.log(what, useProjectStore.getState().id, [N("one")].map(id => { const w = findWork(id); const d = w?.document.history.present.state; return d ? JSON.stringify([w!.document.history.past.length, d.palettes.map(p => p.id), [...readUsedPalettes(d)], w!.document.history.present.label, getLostColors(d).map(l => l.holder + l.field + l.named.palette + l.named.color).join()]) : null; }).join("|"), "\n      known", [N("p1"), N("p2")].map(id => { const d = readPrefabs().get(id)?.document; return d ? JSON.stringify([d.palettes.map(p => p.id + ":" + p.name + p.colors.map(c => c.id + c.color)), d.textdraws.map(t => t.named?.color?.color ?? 0)]) : "-"; }).join(" "), findWork(N("p1")) !== null, findWork(N("p2")) !== null, "browser", usePaletteStore.getState().palettes.map(p => p.id + ":" + p.name + p.colors.map(c => c.id + c.color)).join(" ")); };
 
 const FIELDS = Object.values(EColorField);
 const COLORS = [0x01010101, 0x020202FF, 0x030303FF, 0x04040480, 0xF2C14EFF];
@@ -35,9 +38,10 @@ const rng = (seed: number) => { let s = seed * 7919 + 17; return (n: number) => 
 const present = () => useDocumentStore.getState().history.present.state;
 const flush = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setTimeout(r, 0)); };
 const look = (d: IDocument | undefined) => d === undefined ? null : ({ palettes: [...d.palettes].sort((a, b) => a.id < b.id ? -1 : 1), colors: d.textdraws.map(t => [t.id, ...FIELDS.map(f => [t[f], t.named?.[f] ?? null]), (t.own ?? []).filter(o => (FIELDS as string[]).includes(o))]) });
+let at = 0; const N = (id: string) => id + "s" + at;
 async function world() {
   const docs: Record<string, any> = {};
-  for (const id of ["one", "two", "three", "p1", "p2"]) {
+  for (const id of [N("one"), N("two"), N("three"), N("p1"), N("p2")]) {
     const work = findWork(id);
     if (work !== null) docs[id] = look(work.document.history.present.state);
     else docs[id] = look((await readProject(id))[1]?.project.document);
@@ -48,22 +52,22 @@ describe("world", () => {
   it("one undo takes it back everywhere", { timeout: 600000 }, async () => {
     const seen: Record<string, number> = {}; const bad: string[] = [];
     for (let seed = FROM; seed < FROM + SEEDS && bad.length < 5; seed++) {
-      const below = rng(seed); const pick = <T,>(l: ReadonlyArray<T>): T => l[below(l.length)]!;
+      at = seed; const below = rng(seed); const pick = <T,>(l: ReadonlyArray<T>): T => l[below(l.length)]!;
       Object.defineProperty(navigator, "locks", { value: new FakeLocks(), configurable: true });
       vi.stubGlobal("indexedDB", createFakeIndexedDb().factory); localStorage.clear(); sessionStorage.clear();
-      for (const s of [useDocumentStore, usePaletteStore, useProjectStore, useTabsStore] as any[]) s.setState(s.getInitialState(), true);
+      for (const s of [useDocumentStore, usePaletteStore, useProjectStore, useTabsStore, usePrefabStore] as any[]) s.setState(s.getInitialState(), true);
       const P = (id: string): IPalette => ({ id, name: id.toUpperCase(), colors: [{ id: "gold", name: "gold", color: 0xF2C14EFF }, { id: "ink", name: "ink", color: 0x10141FFF }] });
       usePaletteStore.getState().put("a", P("a")); usePaletteStore.getState().put("b", P("b"));
-      await openTabs("one", "two", "three");
-      for (const id of ["two", "three", "one"]) await goToTab(id);
+      await openTabs(N("one"), N("two"), N("three"));
+      for (const id of [N("two"), N("three"), N("one")]) await goToTab(id);
       stops = [watchProject(0), watchLibrary(), watchPalettes()];
-      const plain = makePrefab("p1"), second = makePrefab("p2", "Card");
+      const plain = makePrefab(N("p1")), second = makePrefab(N("p2"), "Card");
       const gild = (p: IKnownPrefab, palette: string): IKnownPrefab => ({ ...p, document: { ...p.document, palettes: [P(palette)], textdraws: p.document.textdraws.map(t => t.id === "label" ? { ...t, color: 0xF2C14EFF, named: { color: { palette, color: "gold" } } } : t) } });
       for (const p of [gild(plain, "a"), gild(second, "b")]) { const [, summary] = await writeProject(p.id, toPrefabProject(p), Date.now()); useProjectStore.getState().keep(summary!, null); }
       await flush();
       const list = () => usePaletteStore.getState().palettes;
       const edit = () => {
-        const { change } = useDocumentStore.getState(); const kind = below(6); const d = present();
+        const { change } = useDocumentStore.getState(); const kind = below(6); const d = present(); queueMicrotask(() => dbg("edit " + kind));
         if (kind === 0) { const p = [...readPrefabs().values()][below(2)]!; const c = createCopyContent(p); change("Put", x => insertTextDraws(x, c.textdraws, c.groups, null, c.palettes)[0]); return; }
         const t = pick(d.textdraws); if (!t) return; const f = pick(FIELDS);
         if (kind < 4 && list().length > 0) { const p = pick([...d.palettes, ...list()]); const c = p.colors.length ? pick(p.colors) : null; if (c) { const named: INamedColor = { palette: p.id, color: c.id, ...(below(3) === 0 ? { alpha: 100 } : {}) }; change("Link", x => ({ ...x, textdraws: x.textdraws.map(o => o === t ? withNamedColor(o, f, named) : o) })); } }
@@ -71,7 +75,7 @@ describe("world", () => {
         else change("Let go", x => ({ ...x, textdraws: x.textdraws.map(o => o === t ? withNamedColor(o, f, undefined) : o) }));
       };
       const log: string[] = [];
-      for (let i = 0; i < 8; i++) { await goToTab(pick(["one", "two", "three"])); edit(); }
+      for (let i = 0; i < 8; i++) { await goToTab(pick([N("one"), N("two"), N("three")])); edit(); }
       await flush();
       for (let round = 0; round < ROUNDS; round++) {
         for (let i = 0; i < below(4); i++) { await goToTab(pick(useTabsStore.getState().tabs.map(t => t.id))); edit(); }
@@ -101,20 +105,20 @@ describe("world", () => {
           const was = shared.find(x => x.id === own.id), is = shared2.find(x => x.id === own.id), now = (after[id].palettes as IPalette[]).find(x => x.id === own.id);
           if (isSamePalette(own, was) && now !== undefined && !isSamePalette(now, is)) bad.push(`${where}: ${id} did not follow ${own.id}`);
         }
-        const act = pick(OPS); let edited: string | null = null; let skip = new Set<string>();
+        dbg("after " + where); const act = pick(OPS); let edited: string | null = null; let skip = new Set<string>();
         log.push(`${where} then ${act}`);
-        if (act === "open") await switchProject(pick(["p1", "p2"]));
+        if (act === "open") await switchProject(pick([N("p1"), N("p2")]));
         if (act === "close") { const open = useTabsStore.getState().tabs.filter(t => t.id.startsWith("p") && t.id !== on); if (open.length > 0) await closeTab(pick(open).id); }
-        if (act === "go") await goToTab(pick(["one", "two", "three"]));
+        if (act === "go") await goToTab(pick([N("one"), N("two"), N("three")]));
         if (act === "unread") { const others = useTabsStore.getState().tabs.filter(t => t.id !== useProjectStore.getState().id && t.id !== on && t.work !== null); if (others.length) { const { id } = pick(others); await keepProject(id); useTabsStore.getState().change(id, { work: null }); } }
-        if (act === "edit") { const to = pick(["one", "two", "three"].filter(id => id !== on)); await goToTab(to); useDocumentStore.getState().change("Text", x => ({ ...x, textdraws: x.textdraws.map(t => ({ ...t, text: "z" })) })); }
+        if (act === "edit") { const to = pick([N("one"), N("two"), N("three")].filter(id => id !== on)); await goToTab(to); useDocumentStore.getState().change("Text", x => ({ ...x, textdraws: x.textdraws.map(t => ({ ...t, text: "z" })) })); }
         await flush();
         await goToTab(on);
         useDocumentStore.getState().undo();
         await flush(); await keepProjects(); await flush();
         for (const tab of useTabsStore.getState().tabs) if (tab.work === null && tab.id !== on) { await goToTab(tab.id); await flush(); }
         await goToTab(on);
-        const back = await world();
+        dbg("undone"); const back = await world();
         if (JSON.stringify(list()) !== JSON.stringify(shared)) bad.push(`${where}, ${act}: the browser is not back`);
         for (const id of Object.keys(before)) if (!skip.has(id) && JSON.stringify(back[id]) !== JSON.stringify(before[id])) bad.push(`${where}, ${act}: ${id} is not back\n   was ${JSON.stringify(before[id])}\n   mid ${JSON.stringify(after[id])}\n   is  ${JSON.stringify(back[id])}`);
         if (below(2) === 0) {
@@ -124,7 +128,7 @@ describe("world", () => {
           if (JSON.stringify(list()) !== JSON.stringify(shared2)) bad.push(`${where}, ${act}: the browser is not done again`);
         }
         for (const { id } of useTabsStore.getState().tabs) { const h = findWork(id)?.document.history; if (h) for (const e of [...h.past, h.present, ...h.future]) if (dropLooseColors(e.state) !== e.state) bad.push(`${where}: loose in ${id}`); }
-        for (const id of ["p1", "p2"]) if (readPrefabs().get(id)?.version !== 1000 && !useTabsStore.getState().tabs.some(t => t.id === id)) seen.versions = (seen.versions ?? 0) + 1;
+        for (const id of [N("p1"), N("p2")]) if (readPrefabs().get(id)?.version !== 1000 && !useTabsStore.getState().tabs.some(t => t.id === id)) seen.versions = (seen.versions ?? 0) + 1;
         if (bad.length) { bad.push(log.slice(-4).join("\n")); break; }
       }
       stops.forEach(s => s()); await flush(); await keepProjects(); closeDatabase(); vi.unstubAllGlobals();
