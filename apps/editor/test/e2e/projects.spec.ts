@@ -361,6 +361,48 @@ test.describe("the projects", () => {
     await expect(panel.locator("[data-slot=background-picture]")).toHaveText("street.png");
   });
 
+  test("keep the picture of the user's own they began with where another takes its place, and the window is reloaded right after the first change", async ({ page }) => {
+    const shown = page.getByRole("complementary", { name: "Properties" }).locator("[data-slot=background-picture]");
+    const dialog = await openSettings(page, "Editor");
+    const row = dialog.getByRole("group", { name: "Background" });
+
+    /**
+     * @description
+     * Choose the picture new projects are laid over, in the settings, which are open
+     *
+     * @param button - The button that asks for it
+     * @param name - What its file is called
+     * @returns A promise that settles once the settings show it
+     */
+    const choose = async (button: string, name: string): Promise<void> => {
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), row.getByRole("button", { name: button }).click()]);
+
+      await chooser.setFiles({ name, mimeType: "image/png", buffer: buildPng(4, 4, () => [255, 255, 255, 255]) });
+      await expect(row).toContainText(name);
+    };
+
+    await row.getByRole("combobox", { name: "Background" }).click();
+    await page.getByRole("option", { name: "Your own picture" }).click();
+    await choose("Choose", "first.png");
+    await closeSettings(page);
+    await pickFromMenu(page, /^New project/);
+    await expect(shown).toHaveText("first.png");
+
+    await openSettings(page, "Editor");
+    await choose("Replace", "second.png");
+    await closeSettings(page);
+    await expect(shown).toHaveText("first.png");
+
+    // Before the project is kept.
+    await addTextDraw(page);
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await expect(shown).toHaveText("first.png");
+
+    await pickFromMenu(page, /^New project/);
+    await expect(shown).toHaveText("second.png");
+  });
+
   test("start with the target screen and the scope the settings give new things", async ({ page }) => {
     const dialog = await openSettings(page, "Editor");
     const width = dialog.getByRole("spinbutton", { name: "Default screen width" });
