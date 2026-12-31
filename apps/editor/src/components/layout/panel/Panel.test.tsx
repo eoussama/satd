@@ -5,8 +5,12 @@ import { describe, expect, it } from "vitest";
 import { PANEL_DEFAULT_WIDTH } from "../../../core/consts/panel.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
+import { ESheetTab } from "../../../core/enums/sheet-tab.enum.ts";
+import { showSheet } from "../../../core/panel/sheet.helper.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
+import SheetButton from "../../sheet/sheet-button/SheetButton.tsx";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
 import Panel from "./Panel.tsx";
 
 
@@ -50,6 +54,23 @@ describe("the panel", () => {
     act(() => useSettingsStore.getState().togglePanel(EPanel.SIDE));
 
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Toggle side panel" }));
+  });
+
+  it("should hand it to the button of the code from either tab of the panel of the text, each of which has a command of its own", () => {
+    render(
+      <TooltipProvider>
+        <SheetButton />
+        <Panel panel={EPanel.SHEET}><input /></Panel>
+      </TooltipProvider>,
+    );
+
+    for (const tab of Object.values(ESheetTab)) {
+      act(() => showSheet(tab));
+      screen.getByRole("textbox").focus();
+      act(() => useSettingsStore.getState().togglePanel(EPanel.SHEET));
+
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Code" }));
+    }
   });
 
   it("should give the keys to the canvas from a field of code in it, as from any field that is left", () => {

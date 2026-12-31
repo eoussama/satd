@@ -4,7 +4,7 @@ import type { JSX } from "react";
 import type { IPanelProps } from "../../../core/types/props/panel.props.type.ts";
 
 import { useEffect, useRef } from "react";
-import { PANELS } from "../../../core/consts/panel.const.ts";
+import { getPanelCommand } from "../../../core/panel/panel.helper.ts";
 import { findCanvas, holdsFocus } from "../../../core/utils/focus.ts";
 import { usePanelWidth } from "../../../hooks/panel-width.hook.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
@@ -31,9 +31,9 @@ const CODE_FIELD = "[contenteditable='true'], [data-slot=sheet-place]";
  */
 function Panel(props: IPanelProps): TNullable<JSX.Element> {
   const { panel, children } = props;
-  const { command } = PANELS[panel];
   const width = usePanelWidth(panel);
   const collapsed = useSettingsStore(state => state.settings.panels[panel].collapsed);
+  const command = useSettingsStore(state => getPanelCommand(state.settings, panel));
   const ref = useRef<HTMLDivElement>(null);
 
   // The store tells that it closes before the panel is taken away, while what has the focus is still in it.

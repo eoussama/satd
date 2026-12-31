@@ -22,7 +22,7 @@ let stop: () => void;
  * @returns The names of its buttons
  */
 function offered(): Array<string | null> {
-  return screen.getAllByRole("button").map(button => button.getAttribute("aria-label")).slice(0, screen.getAllByRole("button").findIndex(button => button.getAttribute("aria-label") === "Toggle text panel") + 1);
+  return screen.getAllByRole("button").map(button => button.getAttribute("aria-label")).slice(0, screen.getAllByRole("button").findIndex(button => button.getAttribute("aria-label") ?.startsWith("Toggle") === true) + 1);
 }
 
 describe("the panel of the text", () => {
@@ -61,7 +61,7 @@ describe("the panel of the text", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Pawn" }));
 
     expect(useSettingsStore.getState().settings.editor.sheetTab).toBe(ESheetTab.PAWN);
-    expect(offered()).toEqual(["Options of the code", "Copy as Pawn", "Download as Pawn", "Toggle text panel"]);
+    expect(offered()).toEqual(["Options of the code", "Copy as Pawn", "Download as Pawn", "Toggle Pawn code"]);
 
     const field = await screen.findByRole("textbox", { name: "Exported code" });
 
