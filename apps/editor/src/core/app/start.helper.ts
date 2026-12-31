@@ -4,9 +4,10 @@ import { wait } from "@eoussama/core";
 import { isPreviewFont } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { START_WAIT } from "../consts/loading.const.ts";
-import { CATALOG_PART, ENGINE_PART, GAME_VIEW_PART, HUD_PART, SCRIPT_PART, TEXT_PART } from "../consts/part.const.ts";
+import { CATALOG_PART, ENGINE_PART, GAME_VIEW_PART, HUD_PART, PALETTE_SECTION_PART, SCRIPT_PART, TEXT_PART } from "../consts/part.const.ts";
 import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { restoreGame } from "../game/game.helper.ts";
 import { isAnyHudShown } from "../hud/parts.helper.ts";
@@ -19,17 +20,19 @@ import { isSetupDue, offerSetup } from "../setup/setup.helper.ts";
 /**
  * @description
  * List the parts of the editor that show as soon as it does, as the user left it: the game view once there is a game to draw with,
- * what paints the HUD while any of it shows, the names of the models of a document that has a preview, and the field of the panel of the text when that is open
+ * what paints the HUD while any of it shows, the palettes where there are any, the names of the models of a document that has a preview, and the field of the panel of the text when that is open
  *
  * @returns The parts
  */
 function listShown(): ReadonlyArray<IPart<object>> {
   const { settings } = useSettingsStore.getState();
+  const { state: document } = useDocumentStore.getState().history.present;
 
   return [
     ...useGameStore.getState().game === null ? [] : [GAME_VIEW_PART],
     ...isAnyHudShown(settings.hud) ? [HUD_PART] : [],
-    ...useDocumentStore.getState().history.present.state.textdraws.some(textdraw => isPreviewFont(textdraw.font)) ? [CATALOG_PART] : [],
+    ...document.textdraws.some(textdraw => isPreviewFont(textdraw.font)) ? [CATALOG_PART] : [],
+    ...document.palettes.length + usePaletteStore.getState().palettes.length === 0 ? [] : [PALETTE_SECTION_PART],
     ...isSheetShown(settings, ESheetTab.TEXT) ? [ENGINE_PART, TEXT_PART] : [],
     ...isSheetShown(settings, ESheetTab.PAWN) ? [SCRIPT_PART] : [],
   ];

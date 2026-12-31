@@ -1,0 +1,145 @@
+import type { TNullable } from "@eoussama/core";
+import type { IPalette } from "@satd/model";
+import type { JSX } from "react";
+
+import type { TGoalMaker } from "../../../core/types/sample.type.ts";
+
+import { useId, useLayoutEffect, useRef } from "react";
+import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
+import { findEntryAfter, findPaletteAfter, toEntryId } from "../../../core/palette/entry.helper.ts";
+import { removePalette } from "../../../core/palette/section.helper.ts";
+import { getBesideOffset } from "../../../core/panel/beside.helper.ts";
+import { takeColorTool } from "../../../core/sample/tool.helper.ts";
+import { findCanvas } from "../../../core/utils/focus.ts";
+import { useListedPalettes } from "../../../hooks/listed-palettes.hook.ts";
+import { usePaletteListStore } from "../../../state/palette-list.state.ts";
+import { Popover, PopoverContent } from "../../ui/popover.tsx";
+import PaletteColor from "../palette-color/PaletteColor.tsx";
+import PaletteNew from "../palette-new/PaletteNew.tsx";
+import PaletteRow from "../palette-row/PaletteRow.tsx";
+
+
+
+/**
+ * @description
+ * The section of the properties with the palettes, while nothing is selected: those of the project first, then the others of the browser.
+ * With none it is its heading and the way to make one, and nothing else.
+ *
+ * A color opens the page it is changed on, beside the panel. What was pressed goes away with some of what is done here, and the keys are at what is in its place then.
+ *
+ * @returns The rendered section
+ */
+function PaletteSection(): JSX.Element {
+  const listed = useListedPalettes();
+  const { opened, page, renaming, show } = usePaletteListStore();
+  const headingId = useId();
+  const sectionRef = useRef<HTMLElement>(null);
+  const isTakingRef = useRef(false);
+  const nextRef = useRef<TNullable<string>>(null);
+  // The row the page was opened from, or what is in the place of a color that was taken out there.
+  const rowRef = useRef<TNullable<string>>(null);
+  const palette = listed.find(({ palette: { id } }) => id === page?.palette)?.palette;
+  const color = palette?.colors.find(({ id }) => id === page?.color);
+  const trigger = page === null || color === undefined ? null : toEntryId(page.palette, color.id);
+
+  /**
+   * @description
+   * Take a palette out, after which what is in its place in the list has the keys, or the way to make another one
+   *
+   * @param gone - The palette
+   */
+  const onDelete = (gone: IPalette): void => {
+    nextRef.current = findPaletteAfter(listed.map(other => other.palette), gone.id) ?? "";
+    show(null);
+    removePalette(gone);
+  };
+
+  /**
+   * @description
+   * Take a color from the canvas for the one whose page is open. The page closes, so that it covers nothing of the canvas, and the row it is of has the keys again after that.
+   *
+   * @param toGoal - Tells what the color is for
+   */
+  const onTake = (toGoal: TGoalMaker): void => {
+    isTakingRef.current = true;
+    show(null);
+    takeColorTool(toGoal(document.getElementById(trigger ?? "")));
+  };
+
+  /**
+   * @description
+   * Tell what has the keys once the page is closed
+   *
+   * @returns The canvas while a color is taken from it, what is in the place of a color that is gone, or the row the page was opened from
+   */
+  const findKeys = (): HTMLElement | boolean => {
+    const isTaking = isTakingRef.current;
+
+    isTakingRef.current = false;
+
+    return isTaking ? findCanvas() ?? false : document.getElementById(rowRef.current ?? "") ?? true;
+  };
+
+  useLayoutEffect(() => {
+    rowRef.current = trigger ?? rowRef.current;
+  }, [trigger]);
+
+  useLayoutEffect(() => {
+    if (nextRef.current !== null) {
+      (document.getElementById(nextRef.current) ?? sectionRef.current?.querySelector<HTMLElement>("button"))?.focus();
+      nextRef.current = null;
+    }
+  });
+
+  return (
+    <section ref={sectionRef} aria-labelledby={headingId} data-slot="palette-section" className="flex flex-col border-b px-3 py-2.5 has-data-[slot=palette-row]:pb-1.5">
+      <div className="flex h-5 items-center justify-between gap-1">
+        <h3 id={headingId} className="text-xs font-semibold">Palettes</h3>
+        <PaletteNew />
+      </div>
+
+      {listed.length > 0 && (
+        <Popover
+          open={trigger !== null}
+          triggerId={trigger}
+          onOpenChange={(isOpen, { trigger: opener }) => {
+            const [id, entry] = [opener?.closest("[data-palette]")?.getAttribute("data-palette") ?? null, opener?.getAttribute("data-color") ?? null];
+
+            show(isOpen && id !== null && entry !== null ? { palette: id, color: entry, fresh: null } : null);
+          }}
+        >
+          <div className="-mx-3 mt-1 flex flex-col">
+            {listed.map(other => (
+              <PaletteRow
+                key={other.palette.id}
+                listed={other}
+                isOpen={opened.has(other.palette.id)}
+                isRenaming={renaming?.id === other.palette.id}
+                shown={page?.palette === other.palette.id ? page.color : null}
+                onDelete={onDelete}
+              />
+            ))}
+          </div>
+
+          <PopoverContent aria-label={color?.name ?? "Color of a palette"} initialFocus={findFirstFocus} finalFocus={findKeys} side="left" align="start" sideOffset={({ positioner }) => getBesideOffset(document.getElementById(trigger ?? ""), positioner.width)}>
+            {palette !== undefined && color !== undefined && page !== null && (
+              <PaletteColor
+                key={trigger}
+                palette={palette}
+                color={color}
+                fresh={page.fresh}
+                onDelete={() => {
+                  rowRef.current = findEntryAfter(palette, color.id);
+                  show(null);
+                }}
+                onTake={onTake}
+              />
+            )}
+          </PopoverContent>
+        </Popover>
+      )}
+    </section>
+  );
+}
+
+export default PaletteSection;

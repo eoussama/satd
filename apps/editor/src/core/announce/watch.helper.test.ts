@@ -1,4 +1,6 @@
-import { createTextDraw, EFont, EIssueCode, EScope, ESeverity } from "@satd/model";
+import type { IPalette, IPaletteColor } from "@satd/model";
+
+import { createTextDraw, EFont, EIssueCode, EScope, ESeverity, withPaletteColor } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,9 +12,11 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { GILDED, makePalette, openPainted } from "../../test/palettes.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { addNewTextDraw } from "../commands/create.helper.ts";
 import { ANNOUNCE_REST } from "../consts/announce.const.ts";
+import { PALETTES_PART } from "../consts/part.const.ts";
 import { giveName } from "../document/rename.helper.ts";
 import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
@@ -401,6 +405,54 @@ describe("what a screen reader is told of what changes", () => {
       useAnnounceStore.getState().finish("Position X: 15");
 
       expect(hear()).toBe("Moved to 15, 20");
+    });
+  });
+
+  describe("of palettes", () => {
+    const change = (make: (palette: IPalette) => IPalette | null): unknown => PALETTES_PART.get()?.changePalette("shop", make);
+    const withGold = (gold: Partial<IPaletteColor>): (palette: IPalette) => IPalette => palette => ({ ...palette, colors: palette.colors.map(color => color.id === "gold" ? { ...color, ...gold } : color) });
+
+    beforeEach(async () => {
+      await PALETTES_PART.load();
+      openPainted([{ id: "Title", ...GILDED }, { id: "Price", ...GILDED }]);
+      hear();
+    });
+
+    it("should be what became of their colors, with how many follow, once and whatever has the focus", () => {
+      document.body.innerHTML = "<input>";
+      document.querySelector("input")?.focus();
+      change(withGold({ color: 0xFF0000FF }));
+      change(withGold({ color: 0xFF8000FF }));
+      expect(hear()).toBe("gold changed, 2 follow it");
+
+      change(withGold({ name: "amber" }));
+      expect(hear()).toBe("gold renamed to amber");
+
+      change(palette => withPaletteColor(palette, { id: "mint", name: "mint", color: 0x5FD3A1FF }));
+      expect(hear()).toBe("mint added to Los Santos");
+
+      change(palette => ({ ...palette, colors: palette.colors.filter(({ id }) => id !== "ink") }));
+      expect(hear()).toBe("ink deleted");
+    });
+
+    it("should be what became of them, also of one the project does not use, and what an undo did in its own words", () => {
+      PALETTES_PART.get()?.addPalette(makePalette("bank", { mint: 0x5FD3A1FF }, "Bank"));
+      expect(hear()).toBe("Bank added");
+
+      PALETTES_PART.get()?.changePalette("bank", palette => ({ ...palette, name: "Vault" }));
+      expect(hear()).toBe("Bank renamed to Vault");
+
+      PALETTES_PART.get()?.changePalette("bank", withGold({}));
+      PALETTES_PART.get()?.changePalette("bank", () => null);
+      expect(hear()).toBe("Vault deleted");
+
+      useDocumentStore.getState().undo();
+      expect(hear()).toBe("Undid delete vault");
+    });
+
+    it("should be one change of a palette of which much is another", () => {
+      change(palette => ({ ...palette, colors: ["a", "b", "c", "d"].map(name => ({ id: name, name, color: 255 })) }));
+      expect(hear()).toBe("Los Santos changed");
     });
   });
 
