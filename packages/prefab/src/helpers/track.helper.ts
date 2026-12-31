@@ -1,12 +1,12 @@
 import type { TNullable } from "@eoussama/core";
-import type { ICopy, IDocument, IGroup, ITextDraw, TOwnField } from "@satd/model";
+import type { ICopy, IDocument, IGroup, IPalette, ITextDraw, TOwnField } from "@satd/model";
 
 import type { TCopyGroup } from "./copy.helper.ts";
 
 import { EOwnField, moveTextDraw, readHolders } from "@satd/model";
 
 import { isCopy, listCopies } from "./copy.helper.ts";
-import { isSameField, isSameValue } from "./field.helper.ts";
+import { isReleased, isSameField, isSameValue } from "./field.helper.ts";
 import { tidyNumber } from "./place.helper.ts";
 import { findCommonMove } from "./version.helper.ts";
 
@@ -18,7 +18,7 @@ import { findCommonMove } from "./version.helper.ts";
  * A copy is changed by whatever changes a document: a drag, a field of the properties, a line of the text. None of them knows of prefabs.
  * So a change is looked at once it is made, and what differs is noted as the copy's own: it stays as it is when the prefab is followed.
  *
- * - A field of a TextDraw that has another value is its own.
+ * - A field of a TextDraw that has another value is its own. A color that follows one of a palette is no other as that changes or goes, but as it is let go of.
  * - What was moved as a whole only stands elsewhere, and so does what is wrapped at a place of the canvas and goes along.
  * - A part that is gone was taken out, and parts in another order or in other groups were arranged.
  * - What itself says how the copy stands to its prefab, as following it does, putting something back and scaling the copy as a whole, is left as it says.
@@ -127,9 +127,10 @@ function createArrangement(before: IDocument, after: IDocument): (pairs: Readonl
  *
  * @param pair - The TextDraw as it was and as it is
  * @param isWhole - Whether where it is and how large was changed with all of the copy
+ * @param palettes - The palettes of the document after
  * @returns The fields
  */
-function findChanged(pair: TPair, isWhole: boolean): Array<TOwnField> {
+function findChanged(pair: TPair, isWhole: boolean, palettes: ReadonlyArray<IPalette>): Array<TOwnField> {
   const [before, after] = pair;
   // A place its lines wrap at goes along with it, and is none it was given.
   const moved = before.position === after.position ? before : moveTextDraw(before, { x: after.position.x - before.position.x, y: after.position.y - before.position.y });
@@ -137,7 +138,7 @@ function findChanged(pair: TPair, isWhole: boolean): Array<TOwnField> {
   return Object.values(EOwnField).filter((field) => {
     const isGiven = before.own?.includes(field) === true && after.own?.includes(field) !== true;
 
-    return !isGiven && !(isWhole && NUMBERS.has(field)) && !isSameField(field === EOwnField.TEXT_SIZE ? moved : before, after, field);
+    return !isGiven && !(isWhole && NUMBERS.has(field)) && !isSameField(field === EOwnField.TEXT_SIZE ? moved : before, after, field) && !isReleased(before, after, field, palettes);
   });
 }
 
@@ -247,7 +248,7 @@ export function trackCopies(before: IDocument, after: IDocument, isPart: TIsPart
     const isShifted = offset !== null && !isSameValue(offset, { x: 0, y: 0 });
 
     for (const pair of edited) {
-      const fields = findChanged(pair, isSaid).filter(field => !(isShifted && field === EOwnField.POSITION) && pair[1].own?.includes(field) !== true);
+      const fields = findChanged(pair, isSaid, after.palettes).filter(field => !(isShifted && field === EOwnField.POSITION) && pair[1].own?.includes(field) !== true);
 
       if (fields.length > 0) {
         changed.set(pair[1].id, fields);

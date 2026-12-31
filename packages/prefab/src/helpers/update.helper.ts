@@ -4,10 +4,10 @@ import type { ICopy, IDocument, IGroup, IGroupMember, ITextDraw, TMember } from 
 import type { IFollowing, IIdentity, IPrefab, TScaler } from "../types/index.ts";
 import type { ICopyParts, TCopyGroup } from "./copy.helper.ts";
 
-import { DEFAULT_TEXTDRAW, EMemberKind, EOwnField, isTextSizePlace, toGroupMember, toMembers, withMembers } from "@satd/model";
+import { bringPalettes, DEFAULT_TEXTDRAW, EMemberKind, EOwnField, isTextSizePlace, settleColors, toGroupMember, toMembers, withMembers } from "@satd/model";
 
 import { isCopy, listCopies, readParts } from "./copy.helper.ts";
-import { isSameField, takeField } from "./field.helper.ts";
+import { isSameField, takeField, takeNumbers } from "./field.helper.ts";
 import { toTextDrawPart } from "./make.helper.ts";
 import { placeParts, scaleNumbers, tidyNumber } from "./place.helper.ts";
 
@@ -19,6 +19,8 @@ import { placeParts, scaleNumbers, tidyNumber } from "./place.helper.ts";
  * Everything of the copy is as the prefab has it, but for what is its own. What the prefab has more of comes in, and what it has no longer goes.
  * What was put into the copy and is no part of the prefab stays over what it stood over. The names stay as they are, since a script goes by them:
  * only what comes in is given one.
+ * A color of the prefab that follows one of a palette follows it in the copy as well, and is what the palette of that name has in the document.
+ * Where the document has no such palette, it comes along.
  */
 
 /**
@@ -89,7 +91,7 @@ function followPart(from: ITextDraw, textdraw: ITextDraw, isLaidOut: (field: TPl
   const shift = isPlace ? position.x - sized.position.x : 0;
 
   next = {
-    ...next,
+    ...takeNumbers(next, textdraw),
     position,
     letterSize: stays(EOwnField.LETTER_SIZE) ? textdraw.letterSize : from.letterSize,
     textSize: shift === 0 ? sized.textSize : { x: tidyNumber(sized.textSize.x + shift), y: sized.textSize.y },
@@ -490,7 +492,7 @@ export function followPrefab(document: IDocument, prefab: IPrefab, following: IF
 
   const members = prefab.document.textdraws.length === 0 ? [] : follow(toMembers(document));
 
-  return isFollowed ? withMembers(document, members) : document;
+  return isFollowed ? settleColors(document, bringPalettes(withMembers(document, members), [...following.palettes ?? [], ...prefab.document.palettes])) : document;
 }
 
 /**
