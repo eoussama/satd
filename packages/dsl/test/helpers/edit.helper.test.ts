@@ -944,6 +944,19 @@ describe("editSheet", () => {
     });
   });
 
+  it("should make a rule the first part of a copy, whose group said of which prefab it is and had none, and move the last one out of it", () => {
+    const source = "@group buy { // mine\n  prefab: \"Buy\" \"p1\";\n\n  @group art {\n    part: \"art\";\n\n    icon {\n    }\n  }\n}\n\nb {\n}\n";
+    const first = edit(source, [set("icon", { part: "icon", own: ["color"] })]);
+
+    expect(first.source).toBe(source.replace("icon {\n", "icon {\n      part: \"icon\";\n      own: \"color\";\n"));
+    expect(first.reprinted).toBe(false);
+    expect(first.sheet.document.groups).toMatchObject([{ copy: { prefab: "p1" } }, { part: "art" }]);
+
+    const last = edit("@group buy {\n  prefab: \"Buy\" \"p1\";\n  a { part: \"a\"; }\n  c { }\n}\nb { }\n", [{ kind: ESheetEditKind.MOVE, id: "a", index: 2 }]);
+
+    expect(last.sheet.document.textdraws.map(({ group, id, part }) => [id, group, part])).toEqual([["c", "buy", undefined], ["b", null, undefined], ["a", null, undefined]]);
+  });
+
   it("should leave everything it does not change as it is, byte for byte", () => {
     const source = "\uFEFF/* A sheet\r\n   with every oddity */\r\n$gold  :#F2C14E ;\t// gold\r\n\r\n@group   panel{origin:200,140\r\n\ttitle{text:\"Bank\";position:8,4;;color:$gold}\r\n\r\n\r\n\tdebt\r\n\t{\r\n\t\ttext : 'bad' ;\r\n\t\tcolour: red\r\n\t}\r\n}\r\n";
     const edited = edit(source, [set("title", { position: { x: 208, y: 150 } }), set("debt", { outline: 1 })]);

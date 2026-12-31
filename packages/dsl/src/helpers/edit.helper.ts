@@ -222,7 +222,8 @@ function putAt(document: IDocument, textdraw: ITextDraw, index: number, group: T
   const textdraws = document.textdraws.toSpliced(index, 0, { ...textdraw, group });
   const settled = settleGroups({ ...document, textdraws });
 
-  return settled.textdraws.every((other, place) => other === textdraws[place]) ? settled : null;
+  // One that leaves what it was a part of is another one with that, and stands where it was put all the same.
+  return settled.textdraws.every(({ group: around, id }, place) => id === textdraws[place]?.id && around === textdraws[place].group) ? settled : null;
 }
 
 /**
@@ -283,6 +284,32 @@ function findPaletteFault(palettes: ReadonlyArray<IPalette>): TNullable<readonly
     && !isTwice(colors.map(({ name }) => name.toLowerCase())));
 
   return isHeld ? null : [ESheetEditErrorCode.INVALID_VALUE, "A sheet cannot hold these palettes: a color has a name none can have or that another has, or there are too many."];
+}
+
+/**
+ * @description
+ * Take the document a sheet describes for an edit that gives a TextDraw which part of something it is. A group that says what it is a copy of, or what it is
+ * that is ready-made, is none of that to the document while no part of it stands there, and is again with the first that does. So is a group that is a part itself.
+ *
+ * @param sheet - The sheet
+ * @returns The document, with every group as the text says it. One that has no part then is a plain one again once the document is settled.
+ */
+function withSaidGroups(sheet: ISheet): IDocument {
+  const { document, outline } = sheet;
+  const said = new Map(outline.groups.map(({ copy, id, part, piece }) => [id, { ...isNil(copy) ? null : { copy }, ...isNil(piece) ? null : { piece }, ...isNil(part) ? null : { part } }]));
+
+  return { ...document, groups: document.groups.map(group => ({ ...group, ...said.get(group.id) })) };
+}
+
+/**
+ * @description
+ * Check if an edit says of a TextDraw which part of something it is
+ *
+ * @param edit - The edit
+ * @returns True if it does, false otherwise
+ */
+function isOfPart(edit: TSheetEdit): boolean {
+  return (edit.kind === ESheetEditKind.ADD && isDefined(edit.textdraw.part)) || (edit.kind === ESheetEditKind.SET && isDefined(edit.fields.part));
 }
 
 /**
@@ -351,7 +378,7 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
 
       // A copy of a prefab is none anymore once the last part in it is none.
       return isHoldable(textdraw)
-        ? [null, textdraw.part === current.part ? next : settleGroups(next)]
+        ? [null, textdraw.part === current.part && !isOfPart(edit) ? next : settleGroups(next)]
         : fail(ESheetEditErrorCode.INVALID_VALUE, `The fields to set for "${id}" hold a value a sheet cannot hold.`);
     }
 
@@ -748,7 +775,7 @@ export function editSheet(source: string, edits: ReadonlyArray<TSheetEdit>, type
   let { palettes } = step.sheet.document;
 
   for (const [index, edit] of edits.entries()) {
-    const [error, target] = applyEdit(relinkPalettes(step.sheet.document, palettes), edit, index);
+    const [error, target] = applyEdit(relinkPalettes(isOfPart(edit) ? withSaidGroups(step.sheet) : step.sheet.document, palettes), edit, index);
 
     if (error !== null) {
       return [error, null];
