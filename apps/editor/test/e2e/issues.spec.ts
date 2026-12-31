@@ -102,7 +102,7 @@ test.describe("the issues", () => {
     await page.getByRole("switch", { name: "Players can click it" }).click();
     await expect(count).toHaveText("1 issue");
     await count.click();
-    await expect(page.getByRole("list", { name: "Issues" }).getByRole("button")).toContainText("A click far beside it counts as one on it.");
+    await expect(page.getByRole("list", { name: "Issues" }).getByRole("button")).toContainText("Set its right edge and click height under Place. Until then a click far beside it counts as one on it.");
 
     await page.getByRole("spinbutton", { name: /^Right edge/ }).or(page.getByRole("textbox", { name: /^Right edge/ })).fill("350");
     await page.keyboard.press("Tab");
