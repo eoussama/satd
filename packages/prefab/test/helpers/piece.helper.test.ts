@@ -355,6 +355,18 @@ describe("the parts of something ready-made", () => {
     expect(act(square, set({ corner: 6 })).textdraws).toHaveLength(7);
   });
 
+  it("should go along whole where all of them are locked, by whatever still reaches it", () => {
+    const button = make(EPieceKind.BUTTON);
+    const ids = button.textdraws.map(({ id }) => id);
+    const wide = act(button, document => stretchPieces(document, ids, { x: { from: 200, to: 200, factor: 2 }, y: null }), ids);
+    const red = act(button, document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.id === "button_label" ? textdraw : { ...textdraw, color: 9 }) }), ids);
+    const moved = act(button, document => ({ ...document, textdraws: document.textdraws.map(textdraw => moveTextDraw(textdraw, { x: 0.3, y: 0.7 })) }), ids);
+
+    expect(readPiece(wide).piece.size.x).toBe(160);
+    expect(readPiece(red).piece.values.color).toBe(9);
+    expect([wide, red, moved].map(document => [listOff(document), listByHand(document, "button")])).toEqual([[[], []], [[], []], [[], []]]);
+  });
+
   it("should be scaled whole though some are locked, and by hand where only some of them were", () => {
     const button = make(EPieceKind.BUTTON);
     const stretch = { x: { from: 200, to: 200, factor: 2 }, y: null };
