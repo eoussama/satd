@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findMarks, foldText, isSlip, scoreMatch, scoreNearness, toSearch, toSearchable } from "./match.helper.ts";
+import { findMarks, isSlip, scoreMatch, scoreNearness, toSearch, toSearchable } from "./match.helper.ts";
 
 
 
@@ -31,16 +31,6 @@ function mark(typed: string, title: string): string {
 }
 
 describe("the matching of the command menu", () => {
-  describe("a folded text", () => {
-    it("should have small letters with no accents, one for each letter of the text", () => {
-      expect(foldText("Écran Ñandú").letters).toBe("ecran nandu");
-    });
-
-    it("should tell where the words start, the parts of a name among them", () => {
-      expect(foldText("SpeedoMeter2_bg").starts).toEqual([0, 6, 11, 13]);
-    });
-  });
-
   describe("how well something answers", () => {
     it("should find it by its title, a part of it, its other names and where it belongs", () => {
       expect(score("grid", "Grid size")).toBeGreaterThan(0);

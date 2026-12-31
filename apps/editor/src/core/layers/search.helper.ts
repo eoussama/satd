@@ -6,7 +6,7 @@ import type { ILayerFound } from "../types/layer.type.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
-import { foldText } from "../command-menu/match.helper.ts";
+import { foldText } from "../command-menu/fold.helper.ts";
 import { LAYER_CLICK_WORDS, LAYER_GROUP_WORDS, LAYER_KIND_WORDS, LAYER_LIST, LAYER_MODEL_WORDS, LAYER_PREFAB_WORDS, LAYER_WORD_LENGTH } from "../consts/layer-search.const.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { getGroupTitle } from "../group/name.helper.ts";
