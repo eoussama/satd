@@ -1,0 +1,163 @@
+import type { IDocument, IPalette, IPaletteColor, ITextDraw, TColor } from "@satd/model";
+
+import type { IColorField } from "../types/property.type.ts";
+
+import { toDerivedId } from "@satd/dsl";
+import { DEFAULT_TEXTDRAW, findFreeColorName, toChannels, toNamedColor, withAlpha, withNamedColor } from "@satd/model";
+import { COLOR_FIELDS } from "../consts/fields.const.ts";
+import { KINDS } from "../consts/kind.const.ts";
+import { getIgnoredReason } from "../properties/ignored.helper.ts";
+import { getTextDrawKind } from "../textdraw/kind.helper.ts";
+import { createPaletteId } from "../utils/id.ts";
+import { nameColor } from "./look.helper.ts";
+
+
+
+/*
+ * A palette made of the colors a project has already. The picture does not change with it: whatever has one of them follows it from then on,
+ * with an alpha of its own where that is another.
+ */
+
+/**
+ * @description
+ * The most colors a palette is made of. What is used less than so many others is no color anybody would look for by its name.
+ */
+const COLORS_TAKEN = 24;
+
+/**
+ * @description
+ * The colors of a TextDraw
+ */
+const FIELDS: ReadonlyArray<IColorField> = Object.values(COLOR_FIELDS);
+
+/**
+ * @description
+ * A color that is used, with any alpha
+ */
+interface IUsedColor {
+
+  /**
+   * @description
+   * How often it is used
+   */
+  count: number;
+
+  /**
+   * @description
+   * How often it is used with each alpha
+   */
+  readonly alphas: Map<number, number>;
+}
+
+/**
+ * @description
+ * Check if somebody gave a TextDraw a color: it follows no palette yet, and is not what a new TextDraw of the kind has
+ *
+ * @param textdraw - The TextDraw
+ * @param field - Which of its colors
+ * @returns True if somebody did, false otherwise
+ */
+function isGiven(textdraw: ITextDraw, field: IColorField): boolean {
+  const color = field.read(textdraw);
+
+  return textdraw.named?.[field.key] === undefined && color !== DEFAULT_TEXTDRAW[field.key] && color !== KINDS[getTextDrawKind(textdraw)].init[field.key];
+}
+
+/**
+ * @description
+ * Tell a color from the others whatever its alpha is
+ *
+ * @param color - The color
+ * @returns Its red, green and blue
+ */
+function toSolid(color: TColor): TColor {
+  return withAlpha(color, 255);
+}
+
+/**
+ * @description
+ * Collect the colors somebody gave to the TextDraws of a document that the game reads: the one that is used most first, each with the alpha it is used with most,
+ * or the more solid one of two. Colors that differ by their alpha alone are one.
+ *
+ * @param document - The document
+ * @returns The colors, each once
+ */
+export function collectColors(document: IDocument): ReadonlyArray<TColor> {
+  const used = new Map<TColor, IUsedColor>();
+
+  for (const textdraw of document.textdraws) {
+    for (const field of FIELDS) {
+      if (isGiven(textdraw, field) && getIgnoredReason(field.property, textdraw) === null) {
+        const color = field.read(textdraw);
+        const { alpha } = toChannels(color);
+        const known = used.get(toSolid(color)) ?? { count: 0, alphas: new Map<number, number>() };
+
+        known.count++;
+        known.alphas.set(alpha, (known.alphas.get(alpha) ?? 0) + 1);
+        used.set(toSolid(color), known);
+      }
+    }
+  }
+
+  return [...used].sort(([, first], [, second]) => second.count - first.count).slice(0, COLORS_TAKEN).map(([color, { alphas }]) => {
+    const [[alpha = 255] = []] = [...alphas].sort(([one, count], [other, against]) => against - count || other - one);
+
+    return withAlpha(color, alpha);
+  });
+}
+
+/**
+ * @description
+ * Check if a document has any color a palette could be made of
+ *
+ * @param document - The document
+ * @returns True if it has, false otherwise
+ */
+export function hasColors(document: IDocument): boolean {
+  return document.textdraws.some(textdraw => FIELDS.some(field => isGiven(textdraw, field) && getIgnoredReason(field.property, textdraw) === null));
+}
+
+/**
+ * @description
+ * Make a palette of the colors of a document, under the names its text has for them, or by how they look
+ *
+ * @param document - The document
+ * @param name - What the palette is called
+ * @returns The palette, which has no color where the document has none of its own
+ */
+export function collectPalette(document: IDocument, name: string): IPalette {
+  const colors: Array<IPaletteColor> = [];
+
+  for (const color of collectColors(document)) {
+    const free = findFreeColorName(nameColor(color), colors.map(other => other.name));
+
+    colors.push({ id: toDerivedId(free, new Set(colors.map(({ id }) => id))), name: free, color });
+  }
+
+  return { id: createPaletteId(), name, colors };
+}
+
+/**
+ * @description
+ * Have whatever has one of the colors of a palette follow it, with an alpha of its own where that is another. A color the game does not read does as well,
+ * and one that is still what a new TextDraw has does not.
+ *
+ * @param document - The document
+ * @param palette - The palette
+ * @returns The document, which has the palette to be put in, and is the very one it was where nothing has any
+ */
+export function followColors(document: IDocument, palette: IPalette): IDocument {
+  const colors = new Map(palette.colors.map(color => [toSolid(color.color), color]));
+  let isChanged = false;
+
+  const textdraws = document.textdraws.map(textdraw => FIELDS.reduce((next, field) => {
+    const color = field.read(textdraw);
+    const followed = isGiven(textdraw, field) ? colors.get(toSolid(color)) : undefined;
+
+    isChanged ||= followed !== undefined;
+
+    return followed === undefined ? next : withNamedColor(next, field.key, toNamedColor(palette, followed, toChannels(color).alpha));
+  }, textdraw));
+
+  return isChanged ? { ...document, textdraws } : document;
+}
