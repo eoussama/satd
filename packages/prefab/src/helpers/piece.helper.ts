@@ -7,7 +7,7 @@ import type { TPair } from "./compare.helper.ts";
 import type { TPrefabContent } from "./make.helper.ts";
 
 import { EMemberKind, EOwnField, isSameNamed, isTextFont, readHolders, toGroupMember, toMembers, withMembers } from "@satd/model";
-import { fitPiece, layPiece, readPartSettings, withPieceValue } from "@satd/piece";
+import { countParts, fitPiece, layPiece, readPartSettings, withPieceValue } from "@satd/piece";
 import { ECopyChange } from "../enums/index.ts";
 import { createArrangement, findChanged } from "./compare.helper.ts";
 import { isSameField, isSameValue } from "./field.helper.ts";
@@ -255,16 +255,16 @@ function layAnew(member: IGroupMember, piece: IPiece, parts: ReadonlyMap<string,
     }
   }
 
-  let names: TNullable<Pick<IFollowing, "nameTextDraw">> = null;
+  // What comes in is named in the order it is counted in, and not in that it is drawn in.
+  const coming = countParts(recipe.filter(({ id }) => !known.has(id) && !piece.without.includes(id)), ({ id }) => id);
+  const names = coming.length === 0 ? null : toNames();
+  const called = new Map(coming.map(({ id, name }) => [id, names?.nameTextDraw(name) ?? { id, name }]));
+
   // It is brought to what the recipe gives as a copy is to its prefab.
   const { members } = followMember(member, { prefab: "", name: "", version: 0, place: ORIGIN, scale: { x: 1, y: 1 }, without: piece.without, isArranged: piece.isArranged }, { textdraws: known, groups: new Map() }, {
     prefab: { id: "", version: 1, shaped: 1, origin: ORIGIN, document: { version: 1, name: "", textdraws: wanted, groups: [], palettes: [] } },
     following: {
-      nameTextDraw: (name) => {
-        names ??= toNames();
-
-        return names.nameTextDraw(name);
-      },
+      nameTextDraw: name => called.get(name) ?? { id: name, name },
       nameGroup: name => ({ id: name, name }),
     },
     isAstray: () => false,

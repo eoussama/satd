@@ -65,3 +65,18 @@ export function withPieceValue(shape: Pick<IPieceShape, "values">, key: TPieceSe
     ? { ...values, [key]: value, [EPieceSetting.TEXT]: `${values[EPieceSetting.FULL]}%` }
     : { ...values, [key]: value };
 }
+
+/**
+ * @description
+ * Put parts in the order their numbers say, as the steps of a ring are counted, whose first is drawn last. The names that are free are given to them in that order,
+ * so that the second ring of a script goes on from where the first ends, and not backward.
+ *
+ * @param parts - The parts
+ * @param toId - Tells what each is called as a part
+ * @returns The parts, those without a number first and as they were
+ */
+export function countParts<T>(parts: ReadonlyArray<T>, toId: (part: T) => string): Array<T> {
+  const toNumber = (part: T): number => Number(/\d+$/.exec(toId(part))?.[0] ?? 0);
+
+  return parts.toSorted((first, second) => toNumber(first) - toNumber(second));
+}

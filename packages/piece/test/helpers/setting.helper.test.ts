@@ -1,7 +1,7 @@
 import { EPieceKind } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { readPartSettings, withPieceValue } from "../../src/index.ts";
+import { countParts, layPiece, readPartSettings, withPieceValue } from "../../src/index.ts";
 import { toShape } from "../fixtures/piece.fixture.ts";
 
 
@@ -37,5 +37,14 @@ describe("what something ready-made is set to", () => {
     expect(withPieceValue(toShape(EPieceKind.RADIAL, { values: { full: 35, text: "Fuel" } }), "text-kind", "own")).toMatchObject({ text: "Fuel" });
     expect(withPieceValue(toShape(EPieceKind.RADIAL, { values: { "full": 35, "text": "50%", "text-kind": "own" } }), "text-kind", "own")).toMatchObject({ text: "50%" });
     expect(withPieceValue(toShape(EPieceKind.RADIAL, { values: { full: 35, text: "Fuel" } }), "text-kind", "none")).toMatchObject({ "text": "Fuel", "text-kind": "none" });
+  });
+});
+
+describe("the order parts are named in", () => {
+  it("should be the one their numbers say, with those that have none first and as they were", () => {
+    const parts = layPiece(toShape(EPieceKind.RADIAL, { values: { dots: 12 } })).map(({ id }) => id);
+
+    expect(countParts(parts, id => id)).toEqual(["radial_middle", "radial_label", ...Array.from({ length: 12 }, (_, index) => `radial_step_${index + 1}`)]);
+    expect(countParts(["window_title", "window_bar"], id => id)).toEqual(["window_title", "window_bar"]);
   });
 });
