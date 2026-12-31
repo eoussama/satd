@@ -1,10 +1,29 @@
+import type { TCommand } from "../enums/command.enum.ts";
 import type { TPanel } from "../enums/panel.enum.ts";
 import type { ISettings } from "../types/settings.type.ts";
 
 import { MIDDLE_MIN_WIDTH, PANELS, PANELS_BESIDE_WIDTH, SHEET_PANEL_WIDTHS, SIDE_PANEL_WIDTHS, TOOLBOX_WIDTH } from "../consts/panel.const.ts";
+import { ECommand } from "../enums/command.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
+import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 
 
+
+/**
+ * @description
+ * Tell which command closes a panel, and opens it again as it was left. The text and the Pawn code share one, and each has a command of its own.
+ *
+ * @param settings - The settings, which tell how the panel was left
+ * @param panel - The panel
+ * @returns The id of the command
+ */
+export function getPanelCommand(settings: ISettings, panel: TPanel): TCommand {
+  if (panel === EPanel.SIDE) {
+    return ECommand.TOGGLE_SIDE;
+  }
+
+  return settings.editor.sheetTab === ESheetTab.PAWN ? ECommand.TOGGLE_PAWN : ECommand.TOGGLE_SHEET;
+}
 
 /**
  * @description

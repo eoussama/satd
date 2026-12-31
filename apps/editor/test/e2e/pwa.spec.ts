@@ -262,7 +262,7 @@ test.describe("the editor as an app", () => {
     await openPawn(page);
     await command(page, "150%", /^Zoom: 150%/);
     await expect(page.getByRole("textbox", { name: "Zoom" })).toHaveValue("150%");
-    await page.keyboard.press("ControlOrMeta+j");
+    await page.keyboard.press("ControlOrMeta+.");
 
     await reload(page);
     await expect(onTab(page)).toHaveText("Speedometer");

@@ -119,20 +119,23 @@ test.describe("the Pawn code beside the canvas", () => {
     await page.reload();
     await expect(codeField(page, SCRIPT_FIELD)).toContainText("new Text:gTd0;");
 
-    // The panel closes with either shortcut, and opens on the tab it was left on.
+    // Its shortcut closes the panel, and the button of the code opens it on the tab it was left on.
     await page.keyboard.press("ControlOrMeta+.");
     await expect(panel).toBeHidden();
     expect(await readPawn(page)).toBe("");
-    await page.keyboard.press("ControlOrMeta+j");
+    await page.getByRole("button", { name: "Code", exact: true }).click();
     await expect(codeField(page, SCRIPT_FIELD)).toBeVisible();
 
-    await page.getByRole("tab", { name: "Text" }).click();
-    await expect(codeField(page, TEXT_FIELD)).toContainText("gTd0 {");
+    // The shortcut of the text shows the text, whatever the panel shows, with its end in view, where the caret is.
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect(codeField(page, TEXT_FIELD)).toContainText("gTd59 {");
     await expect(panel.getByRole("button", { name: "Copy as text" })).toBeVisible();
     expect(await readPawn(page)).toBe("");
 
     await page.getByRole("button", { name: "View", exact: true }).click();
     await page.getByRole("menuitemcheckbox", { name: /^Pawn code/ }).click();
+    await expect(page.getByRole("menuitemcheckbox", { name: /^Pawn code/ })).toBeChecked();
+    await expect(page.getByRole("menuitemcheckbox", { name: /^Text/ })).not.toBeChecked();
     await page.keyboard.press("Escape");
     await expect(codeField(page, SCRIPT_FIELD)).toBeVisible();
   });
