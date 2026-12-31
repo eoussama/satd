@@ -274,6 +274,19 @@ describe("a palette of the browser", () => {
     expect(readKeptPalettes()?.map(({ id }) => id)).toEqual(["shop", "bank"]);
   });
 
+  it.each([["another tab", () => goToTab("two")], ["another project", () => leaveFor(shop("three"))]])("should be known in every tab where going to %s is what ends the typing of a color", async (_, go) => {
+    const field = document.body.appendChild(document.createElement("input"));
+
+    // As a field of a color does, which has what is typed in it only once it is left.
+    field.addEventListener("blur", () => changePalette("shop", gild(RED)));
+    field.focus();
+    await go();
+    field.remove();
+
+    expect(read("one")).toEqual([RED, "gold", "Change gold"]);
+    expect(read("two")).toEqual([RED, "gold", "Change gold"]);
+  });
+
   it("should not have a color follow again that is another by now", async () => {
     changePalette("shop", () => null);
     await goToTab("two");
