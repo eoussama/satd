@@ -250,6 +250,25 @@ test.describe("repeating in a grid", () => {
     expect(await readPlaces(page)).toHaveLength(4);
   });
 
+  test("begins with the button beside Duplicate, which keeps the grid that is open and begins no other", async ({ page }) => {
+    const button = page.locator("[data-slot=selection-head]").getByRole("button", { name: "Repeat in a grid" });
+
+    await select(page, ["under"]);
+
+    const steps = await readSteps(page);
+
+    await button.dblclick();
+    await expect(number(page, "Columns")).toBeFocused();
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.type("3");
+    await button.click();
+
+    await expect(popover(page)).toBeHidden();
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect.poll(async () => (await readTextDraws(page)).length).toBe(4 + 8);
+    expect(await readSteps(page)).toBe(steps + 1);
+  });
+
   test("is gone through with the Tab key, is kept as that leaves it, and as the preview opens over it", async ({ page }) => {
     await select(page, ["over"]);
     await askGrid(page, 2, 1);

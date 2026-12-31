@@ -63,6 +63,8 @@ test.describe("the properties", () => {
 
     await panel.getByRole("button", { name: "Duplicate" }).focus();
     await page.keyboard.press("Tab");
+    await expect(panel.getByRole("button", { name: "Repeat in a grid" })).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(panel.getByRole("button", { name: "Delete" })).toBeFocused();
     await page.keyboard.press("Enter");
 
