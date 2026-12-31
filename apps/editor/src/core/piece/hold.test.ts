@@ -1,7 +1,8 @@
 import type { TPieceValues } from "@satd/model";
 
 import { EPieceKind } from "@satd/model";
-import { listByHand } from "@satd/prefab";
+import { layPiece } from "@satd/piece";
+import { isPiece, listByHand, shiftCopies } from "@satd/prefab";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -13,8 +14,9 @@ import { makePalette } from "../../test/palettes.ts";
 import { editPiece, putPiece, readSaid, readTextDraw } from "../../test/pieces.ts";
 import { copySelection, cutSelection, pasteFromClipboard } from "../clipboard/clipboard.helper.ts";
 import { duplicateCommand } from "../commands/duplicate.command.ts";
-import { duplicateTextDraws } from "../document/document.helper.ts";
+import { duplicateTextDraws, insertTextDraws } from "../document/document.helper.ts";
 import { giveGroupName, ungroupSelection } from "../group/change.helper.ts";
+import { shiftTextDraw } from "../move/move.helper.ts";
 import { followInHistory, followPalettes } from "../palette/follow.helper.ts";
 import { settleAside } from "../palette/settle.helper.ts";
 import { changeSelection } from "../properties/edit.helper.ts";
@@ -141,6 +143,21 @@ describe("what is ready-made in a project", () => {
     expect(selectedGroups).toEqual(["button"]);
     expect(listByHand(history.present.state, "button")).toEqual([]);
     expect(history.present.state.textdraws.filter(({ part }) => part !== undefined)).toHaveLength(7);
+  });
+
+  it("should be laid out for where it comes to stand, as the pixels of the screen fall there, once it is pasted or duplicated", () => {
+    const { groups, textdraws } = useDocumentStore.getState().history.present.state;
+    const offset = { x: 0.3, y: 0.7 };
+    const [pasted] = insertTextDraws(nest(), textdraws.map(textdraw => shiftTextDraw(textdraw, offset)), shiftCopies(groups, offset));
+    const { document } = duplicateTextDraws({ ...nest(), groups, textdraws }, textdraws.map(({ id }) => id), [offset], ["button"]);
+
+    for (const [made, id] of [[pasted, "button"], [document, "button 2"]] as const) {
+      const { piece } = made.groups.filter(isPiece).find(group => group.id === id)!;
+      const parts = made.textdraws.filter(({ group }) => group === id);
+
+      expect(piece.place.x).toBeCloseTo(100.3, 4);
+      expect(parts.map(({ part, position, textSize }) => [part, position, textSize])).toEqual(layPiece(piece).map(({ id: part, position, textSize }) => [part, position, textSize]));
+    }
   });
 
   it("should have the steps of a ring counted on from those there are, in the order they go around, however they come in", () => {
