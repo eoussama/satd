@@ -321,7 +321,7 @@ test.describe("the setup", () => {
 
       await page.keyboard.press("Enter");
       await expect(dialog).toHaveCount(0);
-      await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+      await expect(page.locator("[data-area=tour]").getByRole("button", { name: "Next" })).toBeFocused();
     });
 
     test("are picked with the picker of the browser where it has one, which says what that refuses", async ({ page }) => {

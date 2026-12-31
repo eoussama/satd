@@ -1,0 +1,123 @@
+import type { TNullable } from "@eoussama/core";
+import type { JSX } from "react";
+
+import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { TOUR_KEYS, TOUR_STEPS } from "../../../core/consts/tour.const.ts";
+import { isCovered } from "../../../core/dialog/dialog.helper.ts";
+import { ECommand } from "../../../core/enums/command.enum.ts";
+import { endTour } from "../../../core/setup/end.helper.ts";
+import { pressOnce } from "../../../core/setup/press.helper.ts";
+import { useCommand } from "../../../hooks/command.hook.ts";
+import { useTourPlace } from "../../../hooks/tour-place.hook.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
+import { Button } from "../../ui/button.tsx";
+import { Kbd } from "../../ui/kbd.tsx";
+import { Popover, PopoverContent } from "../../ui/popover.tsx";
+
+
+
+/**
+ * @description
+ * A step of the tour: a frame around a part of the editor, and beside it a card that says what that is for, with the ways on, back and out.
+ * It only points. Nothing is dimmed and nothing is kept from being used: whoever wants to try at once what a card says does so, and the card stays.
+ *
+ * - What goes on has the focus as the tour begins and keeps it, so Enter goes through all of it. A screen reader is told each title and text.
+ * - Escape ends the tour while the focus is in the card. On the canvas it does what it always does there.
+ * - While something lies over the editor, as the preview does, the card is gone. It is there again after that, and has the focus only where it had it before.
+ * - A step whose part of the editor is not in view points at what brings it, and says so.
+ *
+ * @returns The rendered step, or nothing while something lies over the editor
+ */
+function TourCard(): TNullable<JSX.Element> {
+  const index = useDialogStore(state => state.tour ?? 0);
+  const isHidden = useDialogStore(isCovered);
+  const { goTour } = useDialogStore.getState();
+  const { shortcut } = useCommand(ECommand.COMMAND_MENU);
+  const step = TOUR_STEPS[index] ?? TOUR_STEPS[0];
+  const place = useTourPlace(step, !isHidden);
+  const id = useId();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  // It begins with the focus.
+  const isFocusedRef = useRef(true);
+  const isLast = index === TOUR_STEPS.length - 1;
+  const [beforeKeys = "", afterKeys = ""] = step.keys?.split(TOUR_KEYS) ?? [];
+
+  // The store tells that something comes over the editor while the card is still there, with what has the focus in it.
+  useEffect(() => useDialogStore.subscribe((state, last) => {
+    if (isCovered(state) && !isCovered(last)) {
+      isFocusedRef.current = cardRef.current?.contains(document.activeElement) === true;
+    }
+  }), []);
+
+  // The button that was pressed is not in every step.
+  useLayoutEffect(() => {
+    if (document.activeElement === document.body && nextRef.current !== null) {
+      nextRef.current.focus({ preventScroll: true });
+    }
+  }, [index]);
+
+  if (isHidden || place === null) {
+    return null;
+  }
+
+  const { frame: { x, y, width, height }, pointer } = place;
+
+  return (
+    <>
+      <div aria-hidden="true" data-slot="tour-frame" className="pointer-events-none fixed z-50 rounded-lg border-2 border-primary" style={{ left: x, top: y, width, height }} />
+
+      <Popover
+        open
+        onOpenChange={(_, details) => {
+          if (details.reason === "escape-key" && cardRef.current?.contains(document.activeElement) === true) {
+            endTour();
+          }
+          else {
+            // What is pressed and typed beside the card is for what it lands on.
+            details.cancel();
+            details.allowPropagation();
+          }
+        }}
+      >
+        <PopoverContent
+          ref={cardRef}
+          data-area="tour"
+          aria-labelledby={`${id}-title`}
+          aria-describedby={`${id}-text`}
+          anchor={{ getBoundingClientRect: () => new DOMRect(x, y, width, height) }}
+          side={step.side}
+          sideOffset={8}
+          initialFocus={() => isFocusedRef.current ? nextRef.current : false}
+          finalFocus={false}
+          className="w-76 gap-3 px-4 py-3.5"
+          onKeyDownCapture={pressOnce}
+        >
+          <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-1">
+            <h2 id={`${id}-title`} className="font-semibold">{step.title}</h2>
+
+            <p id={`${id}-text`} className="text-pretty text-muted-foreground">
+              {pointer.text}
+              {step.keys !== undefined && shortcut !== null && (
+                <>
+                  {` ${beforeKeys}`}
+                  <Kbd>{shortcut}</Kbd>
+                  {afterKeys}
+                </>
+              )}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <span className="flex-1 text-xs text-muted-foreground tabular-nums">{`${index + 1} of ${TOUR_STEPS.length}`}</span>
+            {!isLast && <Button variant="ghost" size="sm" onClick={endTour}>Skip</Button>}
+            {index > 0 && <Button variant="ghost" size="sm" onClick={() => goTour(index - 1)}>Back</Button>}
+            <Button key="next" ref={nextRef} size="sm" onClick={() => isLast ? endTour() : goTour(index + 1)}>{isLast ? "Done" : "Next"}</Button>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </>
+  );
+}
+
+export default TourCard;

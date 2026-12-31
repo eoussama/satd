@@ -687,4 +687,35 @@ test.describe("the first use without a mouse", () => {
     await press(page, "t", "Enter");
     await expect.poll(async () => (await readTextDraws(page)).length).toBe(1);
   });
+
+  test("is shown around with Enter alone, leaves the card for the editor and comes back to it with F6", async ({ page }) => {
+    const dialog = await visitFirst(page);
+    const card = page.locator("[data-area=tour]");
+
+    await press(page, "Enter");
+    await expect(dialog.getByRole("button", { name: /^(?:Pick|Choose) folder$/ })).toBeFocused();
+    await press(page, "Tab", "Tab");
+    await expect(dialog.getByRole("button", { name: "Later" })).toBeFocused();
+    await press(page, "Enter");
+    await expect(card.getByRole("button", { name: "Next" })).toBeFocused();
+
+    await press(page, "Enter");
+    await expect(card).toContainText("2 of 5");
+    await press(page, "Shift+Tab");
+    await expect(card.getByRole("button", { name: "Back" })).toBeFocused();
+
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await press(page, "t", "Enter");
+    await expect.poll(async () => (await readTextDraws(page)).length).toBe(1);
+    await expect(card).toContainText("2 of 5");
+
+    for (let area = 0; area < 12 && await card.locator(":focus").count() === 0; area++) {
+      await press(page, "F6");
+    }
+
+    await expect(card.locator(":focus")).toHaveCount(1);
+    await press(page, "Escape");
+    await expect(card).toHaveCount(0);
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+  });
 });
