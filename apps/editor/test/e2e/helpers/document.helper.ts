@@ -26,7 +26,7 @@ export type TKindName = "Text" | "Box" | "Sprite" | "Model preview";
  * @param name - What the tool is called there
  * @returns Its button
  */
-export function tool(page: Page, name: "Box" | "Hand" | "Model" | "Prefab" | "Select" | "Sprite" | "Text" | "Zoom"): Locator {
+export function tool(page: Page, name: "Box" | "Color picker" | "Hand" | "Model" | "Prefab" | "Select" | "Sprite" | "Text" | "Zoom"): Locator {
   return page.getByRole("toolbar", { name: "Tools" }).getByRole("button", { name, exact: true });
 }
 
