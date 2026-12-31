@@ -54,18 +54,24 @@ export const useSampleStore = create<ISampleState>((set, get) => ({
   },
 }));
 
-// What a color was taken for is over with the tool. What had the keys before has them again, unless something else has them by now.
+// What a color was taken for is over once the tool is put down or another one is taken up. The one that zooms is taken up to see from nearer,
+// and what a color is taken for waits for that. Once no tool is taken up what had the keys before has them again, unless something else has them by now.
 useToolStore.subscribe(({ tool }, before) => {
-  if (tool === EStageTool.COLOR || before.tool !== EStageTool.COLOR) {
+  if (tool === before.tool || tool === EStageTool.COLOR) {
     return;
   }
 
   const { aim, goal, touch } = useSampleStore.getState();
 
-  aim(null);
   touch(null);
 
-  if (goal?.back?.isConnected === true && (document.activeElement === null || document.activeElement === document.body || document.activeElement.matches("[data-slot=canvas]"))) {
+  if (tool === EStageTool.ZOOM) {
+    return;
+  }
+
+  aim(null);
+
+  if (tool === null && goal?.back?.isConnected === true && (document.activeElement === null || document.activeElement === document.body || document.activeElement.matches("[data-slot=canvas]"))) {
     goal.back.focus({ preventScroll: true });
   }
 });
