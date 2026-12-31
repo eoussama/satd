@@ -56,9 +56,9 @@ describe("the name of a color that follows one of a palette", () => {
   });
 
   it("should have a word for each palette that can stand before a name, whatever that is called", () => {
-    const names = ["Los Santos", "los-santos", "24/7", "ميناء", "  ", "Los Santos"];
+    const names = ["Los Santos", "los-santos", "24/7", "ميناء", "  ", "Los Santos", "Québec"];
     const words = toPaletteWords(names.map((name, index) => ({ id: String(index), name })));
 
-    expect([...words.values()]).toEqual(["Los_Santos", "los_santos_2", "_24_7", "palette", "palette_2", "Los_Santos_3"]);
+    expect([...words.values()]).toEqual(["Los_Santos", "los_santos_2", "_24_7", "palette", "palette_2", "Los_Santos_3", "Quebec"]);
   });
 });

@@ -25,7 +25,7 @@ const SOLID = 255;
 
 /**
  * @description
- * Make the word each palette goes by before the name of one of its colors: its name, with an underscore for whatever is no letter, digit or underscore.
+ * Make the word each palette goes by before the name of one of its colors: its name without accents, with an underscore for whatever is no letter, digit or underscore.
  * A later one that comes to the same word gets a number behind it.
  *
  * @param palettes - The palettes
@@ -36,7 +36,7 @@ export function toPaletteWords(palettes: ReadonlyArray<Pick<IPalette, "id" | "na
   const taken = new Set<string>();
 
   for (const { id, name } of palettes) {
-    const plain = name.trim().replaceAll(/\W+/g, "_").replace(/^(?=\d)/, "_");
+    const plain = name.normalize("NFD").replaceAll(/\p{M}/gu, "").trim().replaceAll(/\W+/g, "_").replace(/^(?=\d)/, "_");
     const word = /[a-z\d]/i.test(plain) ? plain : NAMELESS;
     let free = word;
 
