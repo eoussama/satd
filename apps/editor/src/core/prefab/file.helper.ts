@@ -81,7 +81,7 @@ export function parsePrefabs(text: string): TResult<Error, ReadonlyArray<IKnownP
   const [, value] = parseJson(text);
 
   if (!isObject(value) || !Array.isArray(value.prefabs)) {
-    return [new Error("There are no SATD prefabs in it."), null];
+    return [new Error("There are no SATD prefabs in it, or a part of them is missing."), null];
   }
 
   if (typeof value.version === "number" && value.version > PREFAB_FILE_VERSION) {

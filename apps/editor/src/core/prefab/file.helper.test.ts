@@ -52,12 +52,14 @@ describe("prefabs as a file and as text", () => {
     const [entry] = (JSON.parse(serializePrefabs([BUTTON])) as { prefabs: ReadonlyArray<object> }).prefabs;
     const read = (value: unknown): string | undefined => parsePrefabs(JSON.stringify(value))[0]?.message;
 
-    expect(read({ version: 1 })).toBe("There are no SATD prefabs in it.");
+    expect(read({ version: 1 })).toBe("There are no SATD prefabs in it, or a part of them is missing.");
     expect(read({ version: 1, prefabs: [] })).toBe("There is no prefab in it.");
     expect(read({ version: 2, prefabs: [entry] })).toContain("newer version");
     expect(read({ version: 1, prefabs: [{ ...entry, id: "../x" }] })).toContain("neither which it is");
     expect(read({ version: 1, prefabs: [{ ...entry, editor: {} }] })).toContain("neither which it is");
     expect(read({ version: 1, prefabs: ["x"] })).toBeDefined();
+    // One that was not downloaded to its end is no JSON at all.
+    expect(parsePrefabs(serializePrefabs([BUTTON]).slice(0, -20))[0]?.message).toContain("a part of them is missing");
   });
 
   it("should be read in no version that is no time, which nothing could tell the user of or count on from", () => {
