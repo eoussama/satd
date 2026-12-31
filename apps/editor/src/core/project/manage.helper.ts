@@ -21,6 +21,7 @@ import { deleteProject, readProjectRecord, toProjectRecord, writeProject, writeP
 import { deleteTie } from "../storage/ties.helper.ts";
 import { openClosed, takeTabOut } from "../tabs/closing.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
+import { isPinned, moveTab, pinTab } from "../tabs/pin.helper.ts";
 import { endWork } from "../tabs/show.helper.ts";
 import { changeKeeping, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
@@ -261,6 +262,7 @@ export async function removeProject(id: string = useProjectStore.getState().id):
   const { kept: mark, file } = work.project;
   const kept = isProjectKept(id);
   const index = useTabsStore.getState().tabs.findIndex(tab => tab.id === id);
+  const wasPinned = isPinned(id);
   const record = toProjectRecord(id, project, listed?.updatedAt ?? Date.now());
 
   // From here on nothing of the project is kept, whatever changes.
@@ -286,6 +288,15 @@ export async function removeProject(id: string = useProjectStore.getState().id):
     // What the project used stays in the browser for as long as the project can be brought back.
     const letGo = holdUntilGone(listProjectUses(project));
 
-    notify(`Deleted ${name}`, { action: { label: "Undo", run: () => void bringProjectBack(record, file, picture, null, index).finally(letGo) }, onExpire: letGo });
+    const bringBack = async (): Promise<void> => {
+      await bringProjectBack(record, file, picture, null, index);
+
+      if (wasPinned) {
+        pinTab(id, true);
+        moveTab(id, index);
+      }
+    };
+
+    notify(`Deleted ${name}`, { action: { label: "Undo", run: () => void bringBack().finally(letGo) }, onExpire: letGo });
   }
 }
