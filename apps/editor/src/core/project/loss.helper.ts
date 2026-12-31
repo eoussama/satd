@@ -129,8 +129,7 @@ function listAll(before: ReadonlyArray<IProjectSummary>, projects: ReadonlyArray
  * and the notices that were sent away. What is gone is said:
  * the other projects, the game's files, and what lies beside the projects. A single project that is missing and that this window has nothing of
  * is only taken out of the list, and one that is there and not listed comes in.
- * A project another window has is that window's to keep again, and is not told of here: neither one it edits,
- * nor one this window shows without editing it, which is looked for as this window goes on with it.
+ * A project another window has is that window's to keep again, and is not told of here. One this window only shows is its own to keep once the other is gone.
  * A browser clears what it keeps bit by bit. So what is missing after it closed the database was cleared, though there is something there again by then,
  * and what it did not take is tried again the next time.
  * What is deleted while this goes on is no longer listed, and is not kept again.
@@ -159,7 +158,7 @@ async function look(): Promise<void> {
   const elsewhere = await listHeldElsewhere();
   const ids = new Set(projects.map(project => project.id));
   const listed = before.filter(({ id }) => isProjectKept(id));
-  const others = listed.filter(({ id }) => (findWork(id)?.project.away ?? null) !== null || elsewhere.has(id));
+  const others = listed.filter(({ id }) => elsewhere.has(id));
   const known = listed.filter(project => !others.includes(project));
   const gone = known.filter(project => !ids.has(project.id));
   const own = gone.filter(project => findAnyWork(project.id) !== null);
@@ -301,9 +300,11 @@ export function watchStorage(): () => void {
     retryKeeping();
   };
 
+  // A window nobody looks at can be closed before anyone comes back to it, with what only that one has.
   const stop = watchDatabase(() => {
     closings++;
-    onReturn();
+    void lookAtStorage();
+    retryKeeping();
   });
 
   window.addEventListener("focus", onReturn);
