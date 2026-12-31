@@ -28,10 +28,10 @@ describe("starting the setup and the tour again", () => {
     vi.restoreAllMocks();
   });
 
-  it("should open the setup on its first page in place of the settings", async () => {
+  it("should open the setup on its first step in place of the settings", async () => {
     await startSetup();
 
-    expect(useDialogStore.getState()).toMatchObject({ dialog: EDialog.SETUP, setupPage: ESetupPage.CHOICES, settings: false, tour: null });
+    expect(useDialogStore.getState()).toMatchObject({ dialog: EDialog.SETUP, setupPage: ESetupPage.EDITOR, settings: false, tour: null });
   });
 
   it("should begin the tour in place of the settings, and begin it anew where it is under way", async () => {
