@@ -1,0 +1,164 @@
+import type { TNullable } from "@eoussama/core";
+import type { IGroup, IPiece, ITextDraw, TScope } from "@satd/model";
+
+import type { IPawnExportOptions, IPawnPart, IPawnRing } from "../types/index.ts";
+
+import { EOwnField, EPieceDirection, EPieceKind, EPieceSetting, formatDecimalColor, formatHexColor, readHolders } from "@satd/model";
+import { layPiece, readPartSettings } from "@satd/piece";
+
+import { EColorStyle } from "../enums/index.ts";
+import { formatFloat } from "./float.helper.ts";
+
+
+
+/*
+ * What a script has to know of what comes ready-made to go on with it: how wide a bar is when it is full, and which steps of a ring are lit.
+ */
+
+/**
+ * @description
+ * How the numbers and the colors are written that are said
+ */
+export type TWrittenAs = Partial<Pick<IPawnExportOptions, "colorStyle" | "decimals" | "floatStyle">>;
+
+/**
+ * @description
+ * What the steps of a ring are called as parts of it, each with its number from 1 on
+ */
+const STEP = /^radial_step_(\d+)$/;
+
+/**
+ * @description
+ * What an array of steps is called whose TextDraws have no name in common
+ */
+const STEPS = "radial_step";
+
+/**
+ * @description
+ * What the fill of a bar is called as a part of it
+ */
+const FILL = "bar_fill";
+
+/**
+ * @description
+ * Tell the place of a step among those of its ring
+ *
+ * @param part - Which part of the ring it is
+ * @returns The place, from 0 on, or null for a part that is no step
+ */
+function toPlace(part: string | undefined): TNullable<number> {
+  const [, number] = STEP.exec(part ?? "") ?? [];
+
+  return number === undefined ? null : Number(number) - 1;
+}
+
+/**
+ * @description
+ * Tell how many steps a ring is made of, and how many of them are lit
+ *
+ * @param piece - What its group says
+ * @returns The two numbers
+ */
+function countSteps(piece: IPiece): readonly [all: number, lit: number] {
+  const steps = Array.from(readPartSettings(piece)).filter(([part]) => toPlace(part) !== null);
+
+  return [steps.length, steps.filter(([, { color }]) => color === EPieceSetting.COLOR).length];
+}
+
+/**
+ * @description
+ * Find the rings among some TextDraws whose steps are kept in an array: a script goes through them by their number.
+ * The steps of one ring are all for the server or all for each player. One where that is not so is kept as any other TextDraws are.
+ *
+ * @param textdraws - The TextDraws that are written
+ * @param groups - The groups they are in
+ * @returns Each ring, with the place of each of its steps
+ */
+export function findRings(textdraws: ReadonlyArray<ITextDraw>, groups: ReadonlyArray<IGroup>): Array<IPawnRing> {
+  const rings = groups.flatMap(({ id, piece }) => piece?.kind === EPieceKind.RADIAL ? [{ id, piece }] : []);
+  const holders = rings.length === 0 ? new Map<string, string>() : readHolders(groups);
+
+  return rings.flatMap(({ id, piece }): Array<IPawnRing> => {
+    const steps = textdraws.flatMap((textdraw) => {
+      const place = textdraw.group === null || holders.get(textdraw.group) !== id ? null : toPlace(textdraw.part);
+
+      return place === null ? [] : [{ textdraw, place }];
+    });
+
+    const scopes = new Set<TScope>(steps.map(({ textdraw }) => textdraw.scope));
+    const [scope, ...others] = scopes;
+    const [stem, ...stems] = new Set(steps.map(({ textdraw }) => textdraw.name.replace(/_?\d+$/, "")));
+
+    return scope === undefined || others.length > 0
+      ? []
+      : [{ name: stem === undefined || stem === "" || stems.length > 0 ? STEPS : stem, scope, length: countSteps(piece)[0], places: new Map(steps.map(({ place, textdraw }) => [textdraw.id, place])) }];
+  });
+}
+
+/**
+ * @description
+ * Say of a bar how large its fill is when it is full, which is what a script that fills it goes by
+ *
+ * @param piece - What its group says
+ * @param fill - The fill as the code has it, or nothing where it is not written
+ * @param options - How the numbers are written
+ * @returns The sentence, or nothing where the fill was given a place or a size of its own, which nothing tells anything of
+ */
+function describeBar(piece: IPiece, fill: IPawnPart | undefined, options: TWrittenAs): ReadonlyArray<string> {
+  const { values } = piece;
+  const full = layPiece({ ...piece, values: { ...values, [EPieceSetting.FULL]: 100 } }).find(({ id }) => id === FILL);
+  const isByHand = [EOwnField.POSITION, EOwnField.TEXT_SIZE].some(field => fill?.textdraw.own?.includes(field) === true);
+  const isUp = values[EPieceSetting.DIRECTION] === EPieceDirection.UP;
+
+  return fill === undefined || full === undefined || isByHand
+    ? []
+    : [`${fill.handle} is ${formatFloat(isUp ? full.textSize.y : full.textSize.x, options.floatStyle, options.decimals)} ${isUp ? "high when it is full, and grows from the bottom" : "wide when it is full"}`];
+}
+
+/**
+ * @description
+ * Say of a ring what color its steps have, by their number, which is what a script that fills it goes by
+ *
+ * @param piece - What its group says
+ * @param steps - The steps as the code has them
+ * @param options - How the colors are written
+ * @returns The sentence, or nothing where the steps are in no array
+ */
+function describeRing(piece: IPiece, steps: ReadonlyArray<IPawnPart>, options: TWrittenAs): ReadonlyArray<string> {
+  const { values } = piece;
+  const write = (color: unknown): string => options.colorStyle === EColorStyle.DECIMAL ? formatDecimalColor(Number(color)) : formatHexColor(Number(color));
+  const arrays = new Set(steps.map(({ handle }) => /^(.*)\[\d+\]$/.exec(handle)?.[1]));
+  const [array] = arrays;
+
+  return array === undefined || arrays.size > 1
+    ? []
+    : [`${array}[i] is ${write(values[EPieceSetting.COLOR])} while i is below ${countSteps(piece)[1]}, and ${write(values[EPieceSetting.BACKGROUND])} from there on`];
+}
+
+/**
+ * @description
+ * Say of something ready-made what a script has to know to go on with it: of a bar how full it is and how large its fill is when it is full, and of a ring
+ * how many of its steps are lit and which. Of anything else there is nothing to know.
+ *
+ * @param piece - What its group says
+ * @param parts - What of it is written, as the code has it
+ * @param options - How numbers and colors are written
+ * @returns What goes on after its name, and what stands on the line after that, or null where there is nothing to say
+ */
+export function describePiece(piece: IPiece, parts: ReadonlyArray<IPawnPart>, options: TWrittenAs): TNullable<readonly [lead: string, lines: ReadonlyArray<string>]> {
+  const full = `${piece.values[EPieceSetting.FULL]}% full`;
+
+  if (piece.kind === EPieceKind.BAR) {
+    const [said] = describeBar(piece, parts.find(({ textdraw }) => textdraw.part === FILL), options);
+
+    return [said === undefined ? full : `${full}. ${said}`, []];
+  }
+
+  if (piece.kind === EPieceKind.RADIAL) {
+    const [all, lit] = countSteps(piece);
+
+    return [`${full}: ${lit} of its ${all} steps are lit`, describeRing(piece, parts.filter(({ textdraw }) => toPlace(textdraw.part) !== null), options)];
+  }
+
+  return null;
+}
