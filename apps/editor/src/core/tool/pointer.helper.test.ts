@@ -1146,6 +1146,20 @@ describe("the pointer on the canvas", () => {
       expect(measured()).toEqual(b);
     });
 
+    it("should go by the key itself where the browser says of it what held before, as Firefox does on Linux", () => {
+      stage.pointer("pointermove", 320, 230);
+      key("keydown", "Alt", { altKey: false });
+      expect(measured()).toEqual(b);
+
+      // Whatever else is pressed meanwhile is told with it.
+      key("keydown", "Shift", { altKey: true, shiftKey: false });
+      expect(measured()).toEqual(b);
+
+      key("keyup", "Alt", { altKey: true });
+      expect(measured()).toBeNull();
+      expect(stage.container.style.cursor).toBe("move");
+    });
+
     it("should measure nothing from the press on, have a drag make its copy, and measure again once it is let go of", () => {
       stage.pointer("pointermove", 150, 150, { altKey: true });
       expect(measured()).toEqual({ x: 0, y: 0, width: 640, height: 448 });
