@@ -29,7 +29,7 @@ export function isFirstUse(): boolean {
  * @returns True if it is to be asked here, false otherwise
  */
 export function isSetupDue(): boolean {
-  return isFirstUse() || (listStorage(STORAGE_PREFIX).length === 0 && writeStorage(SETUP_STORAGE_KEY, true, EStorageArea.WINDOW));
+  return isFirstUse() || (writeStorage(SETUP_STORAGE_KEY, true, EStorageArea.WINDOW));
 }
 
 /**
