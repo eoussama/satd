@@ -51,8 +51,6 @@ A model also has `preview-model: 411;`, `preview-rotation: -10 0 -20;` in degree
 
 ### What `text-size` means
 
-This is what goes wrong most.
-
 | The TextDraw is             | First number                                               | Second number                              |
 | --------------------------- | ---------------------------------------------------------- | ------------------------------------------ |
 | Text, aligned left          | The **place** where lines wrap and the box ends, as an x   | The height of what can be clicked          |
@@ -76,7 +74,7 @@ back {
 }
 ```
 
-What is written later lies over what is written before: the panel first, then what is on it, one TextDraw for each text that has a place of its own. A `player` one lies over every `global` one, wherever it is written, so a panel that `global` texts lie on is `global` too.
+What is written later lies on top: the panel first, then what is on it, one TextDraw for each text that has a place of its own. A `player` one lies over every `global` one, wherever it is written, so a panel that `global` texts lie on is `global` too.
 
 ### Inside a text
 
@@ -87,6 +85,8 @@ What is written later lies over what is written before: the panel first, then wh
 ### Pictures and models
 
 - `font: 4;` with `text: "LD_SPAC:white";` is a plain rectangle in the `color`, of exactly its `text-size`: for bars, lines and frames. Give it a solid color, and use a box for what is seen through. Use another picture only when the person names it.
+- `font: 4;` with `text: "LD_BEAT:chit";` is a disc in the middle two thirds of its `text-size`, round at 40 by 50.
+- Round corners are four discs under two rectangles that cross, in one solid color.
 - `font: 5;` shows a model by its number: 0 to 311 are people, 400 to 611 vehicles. It stands on a black rectangle unless you write `background-color: #00000000;`.
 
 ## Keeping it clean
@@ -109,7 +109,7 @@ $row: 14;
 ```
 
 - A group is one thing to the person, who moves, hides and copies it as one, and finds it in the editor under its name. Give what belongs together one, such as a card with its texts, and put a group in another where a part has parts of its own: their origins add up.
-- A group places what is in it: `position` counts from its `origin`, and so does the place in the `text-size` of left aligned text. To move a panel, change one line. Pictures, models and centered widths stay sizes.
+- A group places what is in it: `position` counts from its `origin`, and so does the place in the `text-size` of left aligned text. Pictures, models and centered widths stay sizes.
 - Whatever else a group says holds for all in it, unless one says otherwise itself.
 - `$name: value;` stands outside of every block and names one color or number. Sums go in parentheses.
 - There are no loops, styles or conditions: write every row out.
@@ -173,9 +173,9 @@ $row: 15;
 
 ## When you answer
 
-- Give the whole text in one code block, also when only a line of it changed. Never shorten it with "the rest stays the same".
+- Give the whole text in one code block. Never shorten it with "the rest stays the same".
 - When you change a screen, change what was asked for and leave the rest as it is: names, order, comments, groups and named values.
-- Lines that start with `prefab`, `part` and `own` tie a group to something the person saved. Keep them as they are, and never write any.
+- Lines that start with `prefab`, `piece`, `part` and `own` tie a group to what the person saved or the editor lays out. Leave them, and never write any.
 - Check before you answer: each text fits between its position and where its box or panel ends, counted with 18 × the first letter size for a character; the last row ends inside the panel; nothing leaves the screen; every property is in the table.
-- After the code, say in a sentence or two what you made and what the person may want to decide: colors, texts, places. Ask when you do not know what the screen is for.
+- After the code, say what you made and what the person may want to decide: colors, texts, places. Ask when you do not know what the screen is for.
 - When the person sends you a problem the editor lists, with its line, mend that line.

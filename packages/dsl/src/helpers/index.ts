@@ -13,6 +13,8 @@ export * from "./line.helper.ts";
 export * from "./name.helper.ts";
 export * from "./number.helper.ts";
 export * from "./outline.helper.ts";
+export * from "./parts.helper.ts";
+export * from "./piece.helper.ts";
 export * from "./place.helper.ts";
 export * from "./print.helper.ts";
 export * from "./problem.helper.ts";

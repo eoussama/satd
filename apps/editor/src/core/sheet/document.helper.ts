@@ -124,6 +124,38 @@ function isSameUnsaid(first: ISheetPlace, second: ISheetPlace): boolean {
 
 /**
  * @description
+ * Check if a rule stands in something ready-made that a line of cannot be read, which is what it was then with every part it has
+ *
+ * @param reading - What the text says
+ * @param rule - The rule
+ * @returns Whether it does, at any depth
+ */
+function isInUnread(reading: ISheetReading, rule: ISheetPlace): boolean {
+  for (let group = rule.group; group !== null; group = reading.groups[group]?.parent ?? null) {
+    if (reading.groups[group]?.isUnread === true) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * @description
+ * Have a TextDraw be the part it was, with the same of it its own
+ *
+ * @param textdraw - The TextDraw
+ * @param before - What it was
+ * @returns The TextDraw
+ */
+function holdPart(textdraw: ITextDraw, before: ITextDraw): ITextDraw {
+  const { own, part } = before;
+
+  return part === undefined ? textdraw : { ...textdraw, part, ...own === undefined ? null : { own } };
+}
+
+/**
+ * @description
  * Make the document a text says. A value that cannot be read is what it was before, a TextDraw nothing changed is the very one it was,
  * and a text that does not name the document leaves the name it has. The palettes are those there were, with what followed them.
  *
@@ -144,10 +176,12 @@ export function toDocument(reading: ISheetReading, name: string, before: TNullab
       return said;
     }
 
-    return was === said && isSameUnsaid(rule, old) ? textdraw : holdUnsaid(said, textdraw, rule.unsaid);
+    const held = was === said && isSameUnsaid(rule, old) ? textdraw : holdUnsaid(said, textdraw, rule.unsaid);
+
+    return rule.isLoose === true && isInUnread(reading, rule) ? holdPart(held, textdraw) : held;
   });
 
-  return [createDocument({ name: reading.name ?? name, textdraws, groups: toGroups(reading), palettes: before?.document.palettes }), pairs];
+  return [createDocument({ name: reading.name ?? name, textdraws, groups: toGroups(reading, before?.document.groups), palettes: before?.document.palettes }), pairs];
 }
 
 /**
@@ -162,7 +196,7 @@ export function toDocument(reading: ISheetReading, name: string, before: TNullab
 export function isSaid(reading: ISheetReading, document: IDocument): boolean {
   return (reading.name === null || reading.name === document.name)
     && reading.textdraws.length === document.textdraws.length
-    && isSameGroups(toGroups(reading), document.groups)
+    && isSameGroups(toGroups(reading, document.groups), document.groups)
     && !reading.rules.some(rule => rule.isLoose === true)
     && reading.textdraws.every((said, index) => {
       const textdraw = document.textdraws[index];

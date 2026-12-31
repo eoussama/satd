@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IGroup, ITextDraw } from "@satd/model";
+import type { IDocument, IGroup, IPiece, ITextDraw, TNamedColors, TPieceSetting } from "@satd/model";
 
 import type { ISheetCluster, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
 
@@ -55,13 +55,55 @@ export function deriveGroupIds(clusters: ReadonlyArray<ISheetCluster>, rules: Re
 
 /**
  * @description
+ * Have what a text says is ready-made keep what the text does not say of it: which of its colors follow one of a palette, for as long as each is the color it was,
+ * and all it was where a line of it cannot be read
+ *
+ * @param said - What the text says
+ * @param isUnread - Whether something of that cannot be read
+ * @param before - What it was before, or nothing
+ * @returns What it is
+ */
+function holdPiece(said: IPiece | undefined, isUnread: boolean, before: IPiece | undefined): IPiece | undefined {
+  if (before === undefined || said === undefined || isUnread) {
+    return isUnread ? before ?? said : said;
+  }
+
+  if (isSameSheetCopy({ piece: said }, { piece: before })) {
+    return before;
+  }
+
+  const named = Object.entries(before.named ?? {}).filter(([key]) => said.values[key as TPieceSetting] === before.values[key as TPieceSetting]);
+
+  return named.length === 0 ? said : { ...said, named: Object.fromEntries(named) as TNamedColors<string> };
+}
+
+/**
+ * @description
  * Take the groups of the text that are groups of the document
  *
  * @param reading - What the text says
+ * @param before - The groups there were, for what the text does not say of them. There were none unless given.
  * @returns The groups, in the order of the text
  */
-export function toGroups(reading: Pick<ISheetReading, "groups">): Array<IGroup> {
-  return reading.groups.flatMap(({ copy, id, name, parent, part }) => id === null ? [] : [{ id, name: name ?? "", group: reading.groups[parent ?? -1]?.id ?? null, ...copy === undefined ? null : { copy }, ...part === undefined ? null : { part } }]);
+export function toGroups(reading: Pick<ISheetReading, "groups">, before: ReadonlyArray<IGroup> = []): Array<IGroup> {
+  const known = new Map(before.flatMap(({ id, piece }) => piece === undefined ? [] : [[id, piece] as const]));
+
+  return reading.groups.flatMap(({ copy, id, isUnread = false, name, parent, part, piece }) => {
+    if (id === null) {
+      return [];
+    }
+
+    const held = holdPiece(piece, isUnread, known.get(id));
+
+    return [{
+      id,
+      name: name ?? "",
+      group: reading.groups[parent ?? -1]?.id ?? null,
+      ...copy === undefined ? null : { copy },
+      ...held === undefined ? null : { piece: held },
+      ...part === undefined ? null : { part },
+    }];
+  });
 }
 
 /**

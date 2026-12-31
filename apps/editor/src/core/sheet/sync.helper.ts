@@ -47,7 +47,7 @@ import { writeSteps } from "./writing.helper.ts";
  * - TextDraws a half-typed text loses stay on the canvas for a moment. When there are fewer of them and more that is wrong,
  *   as after a brace is deleted or a comment is opened, the document waits until the text has them again or the typing has rested.
  *   What the user deletes whole leaves nothing wrong behind, and goes at once.
- * - A line that says which prefab a group is a copy of, or which part of one something is, is taken once the caret has left it. Half of it says that
+ * - A line that says which prefab a group is a copy of, what it is that is ready-made, or which part of either something is, is taken once the caret has left it. Half of it says that
  *   something is another part, or that a copy is none, and all the lines that go by that would be written anew under the caret.
  * - In a document of hundreds of TextDraws a letter shows first, and the canvas goes along right after it.
  * - What changes the document anywhere else is written into the text as soon as the change is over, a slice at a time where it is a lot.
@@ -66,9 +66,9 @@ const STATEMENTS = /(?:[^";{}]|"(?:\\.|[^"\\])*"?)+/g;
 
 /**
  * @description
- * A statement that says which prefab a group is a copy of, or which part of one something is
+ * A statement that says which prefab a group is a copy of, what it is that is ready-made, or which part of either something is
  */
-const OF_COPY = /^\s*(?:part|prefab)\s*:/;
+const OF_COPY = /^\s*(?:part|prefab|piece(?:-[a-z]+)?)\s*:/;
 
 /**
  * @description
@@ -611,7 +611,7 @@ function isInStatement(source: string, place: number, kind: RegExp): boolean {
 
 /**
  * @description
- * Check if a caret is in a line that says which prefab a group is a copy of, or which part of one something is, half of which says something else.
+ * Check if a caret is in a line that says which prefab a group is a copy of, what it is that is ready-made, or which part of either something is, half of which says something else.
  * So does a line that said so in the text the document has and lost its name to the typing since.
  *
  * @param said - What the text said last that the document says as well
@@ -627,7 +627,7 @@ function isTypingOfCopy(said: ISheetSaid, draft: ISheetDraft, place: number): bo
   }
 
   const { source: before } = said.reading;
-  const change = said.document.groups.some(({ copy }) => copy !== undefined) ? findChange(before, source) : null;
+  const change = said.document.groups.some(({ copy, piece }) => copy !== undefined || piece !== undefined) ? findChange(before, source) : null;
 
   if (change === null) {
     return false;
