@@ -4,12 +4,14 @@ import type { IContextCall } from "../../test/context.ts";
 import type { IContentFrame } from "../types/frame.type.ts";
 
 import { EHudPart } from "@satd/hud";
-import { createDocument, createTextDraw, EAlignment, EFont } from "@satd/model";
+import { createDocument, createTextDraw, EAlignment, EFont, EPieceKind } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { useModelStore } from "../../state/model.state.ts";
 import { createRecordingContext } from "../../test/context.ts";
+import { nest } from "../../test/groups.ts";
 import { layOut } from "../../test/layout.ts";
+import { putPiece } from "../../test/pieces.ts";
 import { TEST_THEME } from "../../test/theme.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
@@ -105,6 +107,47 @@ const BOX = createTextDraw({ id: "b", name: "Panel", text: "_", useBox: true, po
 const TEXT = createTextDraw({ id: "t", name: "Title", text: "Hello", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 }, shadow: 0 });
 
 describe("the outline painter", () => {
+  describe("what is made of plain rectangles and discs", () => {
+    const button = (change: Partial<ITextDraw> = {}): IContentFrame => {
+      const base = createTextDraw({ id: "fill", name: "Fill", font: EFont.SPRITE, text: "LD_SPAC:white", position: { x: 100, y: 100 }, textSize: { x: 200, y: 50 }, color: 0x112233FF, group: "g" });
+      const textdraws = [base, { ...base, id: "sides", name: "Sides", position: { x: 80, y: 110 }, textSize: { x: 240, y: 30 } }, { ...TEXT, id: "label", name: "Label", group: "g" }].map(textdraw => ({ ...textdraw, ...change }));
+
+      return { ...frame(textdraws), document: createDocument({ name: "Untitled", textdraws, groups: [{ id: "g", name: "Buy", group: null }] }) };
+    };
+
+    it("should be one line around what is in one group, with no diagonals, and nothing written in it or over it", () => {
+      const calls = paint(button());
+
+      // Twelve corners: a cross, whose edges within it are not drawn.
+      expect(calls.filter(call => call.method === "moveTo" && call.state.strokeStyle === "outline" && call.state.globalAlpha === 1)).toHaveLength(12);
+      expect(calls.filter(call => call.method === "moveTo" && call.state.globalAlpha === 0.5)).toEqual([]);
+      expect(rects(calls)).toEqual([]);
+      expect(texts(calls, "name").map(call => call.args[0])).toEqual(["Label"]);
+      expect(texts(calls, "text").map(call => call.args[0])).toEqual(["Hello"]);
+    });
+
+    it("should have no names over it where all of it is ready-made, that of its text neither", () => {
+      const document = putPiece(nest(), EPieceKind.BUTTON);
+      const calls = paint({ ...frame(document.textdraws), document });
+
+      expect(texts(calls, "name")).toEqual([]);
+      expect(texts(calls, "text").map(call => call.args[0])).toEqual(["Button"]);
+    });
+
+    it("should be drawn each by itself where they are in no group", () => {
+      const calls = paint(button({ group: null }));
+
+      expect(rects(calls)).toHaveLength(8);
+      expect(texts(calls, "name").map(call => call.args[0])).toContain("LD_SPAC:white");
+    });
+
+    it("should have the shade under it that every line has over a light background", () => {
+      const shaded = paint({ ...button(), background: { ...DEFAULT_BACKGROUND, kind: EBackground.CHECKERBOARD } }).filter(call => call.method === "moveTo" && call.state.lineWidth === 3);
+
+      expect(shaded).toHaveLength(12);
+    });
+  });
+
   describe("words where there are words already", () => {
     const names = (...textdraws: ReadonlyArray<ITextDraw>): Array<unknown> => texts(paint(frame(textdraws)), "name").map(call => call.args[0]).filter(word => word !== SPRITE.text);
 
