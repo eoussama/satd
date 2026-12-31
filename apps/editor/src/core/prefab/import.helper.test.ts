@@ -45,7 +45,7 @@ import { readPrefabs } from "./own.helper.ts";
 const BUTTON = makePrefab();
 const { groups, textdraws } = createCopyContent(BUTTON);
 const CARD: IKnownPrefab = { ...makePrefab("p2", "Card"), document: { ...insertTextDraws(nest("x"), textdraws, groups)[0], name: "Card" } };
-const SEEN: IKnownPrefab = { ...BUTTON, screen: { width: 1024, height: 768 }, background: { kind: EBackground.COLOR, color: 0x336699FF } };
+const SEEN: IKnownPrefab = { ...BUTTON, screen: { width: 1024, height: 768 }, background: { kind: EBackground.COLOR, color: 0x336699FF }, hoverColor: 0x00FF00FF, hidden: ["label"], locked: ["back"] };
 const OLDER = { ...revisePrefab(BUTTON, "label", { text: "Older" }), version: 500, shaped: 500 };
 
 let fake: IFakeIndexedDb;
@@ -173,25 +173,26 @@ describe("taking prefabs in from elsewhere", () => {
     await vi.waitFor(() => expect(useDocumentStore.getState().history.present.state.textdraws.find(({ part }) => part === "label")?.text).toBe("Older"));
   });
 
-  it("should leave the one in its place on the screen and over the background it had, with what was hidden in it", async () => {
+  it("should leave the one in its place on the screen and over the background it had, where the other says neither", async () => {
     await importPrefabs([BUTTON], "button.tdp");
 
     const { editor, ...rest } = toPrefabProject(BUTTON);
-    const own = { hidden: ["label"], screen: { width: 640, height: 480 }, background: { kind: EBackground.COLOR, color: 0x336699FF } };
+    const own = { screen: { width: 640, height: 480 }, background: { kind: EBackground.COLOR, color: 0x336699FF }, hoverColor: 0x00FF00FF };
 
-    await writeProject("p1", { ...rest, editor: { ...editor, ...own, sheet: "text \"Button\"" } }, 2000);
+    await writeProject("p1", { ...rest, editor: { ...editor, ...own, hidden: ["label"], sheet: "text \"Button\"" } }, 2000);
     answer(EAnswer.SECOND);
     await importPrefabs([OLDER], "button.tdp");
     await vi.waitFor(() => expect(label()).toBe("Older"));
 
-    expect((await readProject("p1"))[1]?.project.editor).toMatchObject({ ...own, sheet: null });
+    expect((await readProject("p1"))[1]?.project.editor).toMatchObject({ ...own, hidden: [], sheet: null });
   });
 
-  it("should have the original open on the screen it was made on elsewhere, over what lay behind it there", async () => {
+  it("should have the original open on the screen it was made on elsewhere, over what lay behind it there, with what was hidden and locked in it", async () => {
     await importPrefabText(serializePrefabs([SEEN]), "button.tdp");
     await switchProject("p1");
 
-    expect(useViewStore.getState()).toMatchObject({ screen: SEEN.screen, background: SEEN.background });
+    expect(useViewStore.getState()).toMatchObject({ screen: SEEN.screen, background: SEEN.background, hoverColor: SEEN.hoverColor });
+    expect(useDocumentStore.getState()).toMatchObject({ hidden: new Set(["label"]), locked: new Set(["back"]) });
   });
 
   it("should ask of one that differs in how it is looked at alone, and have the other so, whether it is open or not", async () => {
@@ -201,26 +202,29 @@ describe("taking prefabs in from elsewhere", () => {
 
     const asked = answer(EAnswer.SECOND);
 
+    const { background, hidden, hoverColor, locked, screen } = SEEN;
+
     await importPrefabs([SEEN], "button.tdp");
     expect(asked).toMatchObject([{ message: expect.stringContaining("how the editor shows") }]);
-    expect(await read()).toMatchObject({ screen: SEEN.screen, background: SEEN.background });
+    expect(await read()).toMatchObject({ background, hidden, hoverColor, locked, screen });
 
-    // One that says neither, as a file from before, is just as it is.
-    await importPrefabs([BUTTON], "button.tdp");
+    // One that says no screen, no background and no hover color is just as it is.
+    await importPrefabs([{ ...BUTTON, hidden, locked }], "button.tdp");
     expect(asked).toHaveLength(1);
 
-    const other = { ...SEEN, screen: { width: 1280, height: 720 }, background: { kind: EBackground.WHITE, color: 0x000000FF } };
+    const other = { ...SEEN, screen: { width: 1280, height: 720 }, background: { kind: EBackground.WHITE, color: 0x000000FF }, hoverColor: 0x0000FFFF, hidden: ["icon"], locked: [] };
 
     await switchProject("p1");
     await importPrefabs([other], "button.tdp");
-    expect(useViewStore.getState()).toMatchObject({ screen: other.screen, background: other.background });
+    expect(useViewStore.getState()).toMatchObject({ screen: other.screen, background: other.background, hoverColor: other.hoverColor });
+    expect(useDocumentStore.getState()).toMatchObject({ hidden: new Set(["icon"]), locked: new Set() });
 
     await goToTab("one");
     await importPrefabs([SEEN], "button.tdp");
-    expect(findWork("p1")?.view).toMatchObject({ screen: SEEN.screen, background: SEEN.background });
+    expect(findWork("p1")).toMatchObject({ view: { background, hoverColor, screen }, document: { hidden: new Set(hidden), locked: new Set(locked) } });
 
     await keepProjects();
-    expect(await read()).toMatchObject({ screen: SEEN.screen, background: SEEN.background });
+    expect(await read()).toMatchObject({ background, hidden, hoverColor, locked, screen });
   });
 
   it("should have the guides it had where it came from, and be the same when it comes once more", async () => {
