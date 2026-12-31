@@ -88,10 +88,11 @@ export function formatSheetGroupHead(name: string): string {
  * Print a palette: its name, and a definition for each of its colors
  *
  * @param palette - The palette
+ * @param unit - What its colors are indented by, which is what a printed sheet indents by unless given
  * @returns The lines of the palette
  */
-export function printSheetPalette(palette: Pick<IPalette, "colors" | "name">): Array<string> {
-  return [`${ESheetAtWord.PALETTE} ${formatSheetName(palette.name)} {`, ...palette.colors.map(({ color, name }) => `${SHEET_INDENT}$${name}: ${formatSheetColor(color)};`), "}"];
+export function printSheetPalette(palette: Pick<IPalette, "colors" | "name">, unit: string = SHEET_INDENT): Array<string> {
+  return [`${ESheetAtWord.PALETTE} ${formatSheetName(palette.name)} {`, ...palette.colors.map(({ color, name }) => `${unit}$${name}: ${formatSheetColor(color)};`), "}"];
 }
 
 /**
@@ -143,7 +144,7 @@ export function printSheet(document: IDocument): string {
   });
 
   const title = document.name === "" ? [] : [`${ESheetAtWord.NAME} ${formatSheetText(document.name)};`];
-  const parts = [title, ...palettes.map(printSheetPalette), print(toMembers(document))].filter(lines => lines.length > 0);
+  const parts = [title, ...palettes.map(palette => printSheetPalette(palette)), print(toMembers(document))].filter(lines => lines.length > 0);
 
   return parts.length === 0 ? "" : `${parts.map(lines => lines.join("\n")).join("\n\n")}\n`;
 }
