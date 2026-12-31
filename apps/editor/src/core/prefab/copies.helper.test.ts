@@ -1,3 +1,5 @@
+import type { IKnownPrefab } from "../types/prefab.type.ts";
+
 import { undoLabel } from "@satd/history";
 import { EOwnField } from "@satd/model";
 import { ECopyChange } from "@satd/prefab";
@@ -48,6 +50,18 @@ function labels(): Array<string> {
  */
 function id(name: string): string {
   return useDocumentStore.getState().history.present.state.groups.find(group => group.name === name)!.id;
+}
+
+/**
+ * @description
+ * Make the next version of the button, with a badge in it that was not there before
+ *
+ * @returns The prefab
+ */
+function withBadge(): IKnownPrefab {
+  const icon = BUTTON.document.textdraws.find(({ id }) => id === "icon")!;
+
+  return { ...revisePrefab(BUTTON, "label", { text: "Press" }), document: { ...BUTTON.document, textdraws: [...BUTTON.document.textdraws, { ...icon, id: "badge", name: "badge", group: null }] } };
 }
 
 describe("the copies that are meant by what is selected", () => {
@@ -107,16 +121,26 @@ describe("the copies that are meant by what is selected", () => {
   });
 
   it("should stay selected with what comes into them", () => {
-    const icon = BUTTON.document.textdraws.find(({ id }) => id === "icon")!;
-    const newer = { ...revisePrefab(BUTTON, "label", { text: "Press" }), document: { ...BUTTON.document, textdraws: [...BUTTON.document.textdraws, { ...icon, id: "badge", name: "badge", group: null }] } };
-
     selectUnits([toGroupUnit("Button")]);
-    knowPrefabs(newer);
+    knowPrefabs(withBadge());
     runCommand(ECommand.UPDATE_COPY);
 
     expect(toNest()[1]).toEqual({ Button: ["back", "label", { art: ["icon"] }, "badge"] });
     expect(getSelectedUnits()).toEqual([toGroupUnit("Button")]);
     expect(useDocumentStore.getState().selection).toContain("badge");
+  });
+
+  it("should stay hidden and locked as a whole with what comes into them, and show it where a part of them does", () => {
+    const { setHidden, setLocked } = useDocumentStore.getState();
+
+    selectUnits([toGroupUnit("Button")]);
+    setHidden(useDocumentStore.getState().selection, true);
+    setLocked(["back"], true);
+    knowPrefabs(withBadge());
+    runCommand(ECommand.UPDATE_COPIES);
+
+    expect([...useDocumentStore.getState().hidden]).toEqual(["back", "label", "icon", "badge"]);
+    expect([...useDocumentStore.getState().locked]).toEqual(["back"]);
   });
 
   it("should have what was changed on them put back, all of it or of the parts that are selected", () => {

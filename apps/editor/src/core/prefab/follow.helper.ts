@@ -5,6 +5,7 @@ import type { IKnownPrefab } from "../types/prefab.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { record } from "@satd/history";
+import { listGroupsAround, listGroupTextDraws } from "@satd/model";
 import { canHold, countVersion, isBehind, isCopy, listCopies, updateCopies } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
@@ -70,6 +71,42 @@ export function listNew(before: IDocument, after: IDocument): Array<string> {
 
 /**
  * @description
+ * List what comes into copies and goes along with all that was in one: a copy that is hidden or locked as a whole stays so with what comes into it
+ *
+ * @param before - The document as it was
+ * @param after - The document with what comes in
+ * @param marked - The ids of what is hidden, or of what is locked
+ * @returns The ids of what comes in and is to be so as well
+ */
+function listAlong(before: IDocument, after: IDocument, marked: ReadonlySet<string>): Array<string> {
+  const added = new Set(marked.size === 0 ? [] : listNew(before, after));
+  const isWhole = (group: string): boolean => {
+    const inside = listGroupTextDraws(before, [group]);
+
+    return inside.length > 0 && inside.every(id => marked.has(id));
+  };
+
+  return after.textdraws.filter(({ group, id }) => added.has(id) && listGroupsAround(after, group).some(isWhole)).map(({ id }) => id);
+}
+
+/**
+ * @description
+ * Start what the editor keeps beside the document for what comes into copies of the project that is on, before it does: each is shown and free,
+ * but in a copy that is hidden or locked as a whole
+ *
+ * @param before - The document as it was
+ * @param after - The document with what comes in
+ */
+export function startTraces(before: IDocument, after: IDocument): void {
+  const { hidden, locked, setHidden, setLocked } = useDocumentStore.getState();
+
+  forgetTraces(listNew(before, after));
+  setHidden(listAlong(before, after, hidden), true);
+  setLocked(listAlong(before, after, locked), true);
+}
+
+/**
+ * @description
  * Bring copies in the project that is on to their prefabs, as one step. Updates that follow one another with nothing done in between are one step together.
  *
  * @param prefabs - The prefabs
@@ -83,7 +120,7 @@ export function updateHere(prefabs: ReadonlyArray<IKnownPrefab>, isMeant: TIsMea
   const next = prefabs.filter(({ id }) => isPlaceable(id)).reduce((document, prefab) => updateCopies(document, prefab, followIn(document, scale), isMeant), state);
 
   if (next !== state) {
-    forgetTraces(listNew(state, next));
+    startTraces(state, next);
     change(toLabel(prefabs), () => next, `update-${prefabs.map(({ id }) => id).join()}`);
   }
 }
@@ -116,8 +153,8 @@ function updateAside(work: ITabWork, prefab: IKnownPrefab, isMeant: TIsMeant): I
       ...work.document,
       ...repairSelection(work.document, next),
       history: record(history, next, { label: toLabel([prefab]), mergeKey: `update-${prefab.id}` }),
-      hidden: withMembers(hidden, added, false),
-      locked: withMembers(locked, added, false),
+      hidden: withMembers(withMembers(hidden, added, false), listAlong(state, next, hidden), true),
+      locked: withMembers(withMembers(locked, added, false), listAlong(state, next, locked), true),
     },
   };
 }
