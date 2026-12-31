@@ -90,12 +90,14 @@ export function isSamePlace(first: TNullable<ITourPlace>, second: TNullable<ITou
 
 /**
  * @description
- * Scroll what a step points at into view, in a bar or a toolbox that has no room for all it holds
+ * Scroll what a step points at into view, in a bar or a toolbox that has no room for all it holds: that itself, or what it points at otherwise where the page has none of it
  *
  * @param step - The step
  */
 export function revealTargets(step: ITourStep): void {
-  findTargets(step).forEach(target => target.scrollIntoView({ block: "nearest", inline: "nearest" }));
+  const targets = findTargets(step);
+
+  (targets.length === 0 && step.otherwise !== undefined ? findTargets(step.otherwise) : targets).forEach(target => target.scrollIntoView({ block: "nearest", inline: "nearest" }));
 }
 
 /**

@@ -113,6 +113,12 @@ describe("where a step of the tour is on the page", () => {
     revealTargets(STEP);
 
     expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: "nearest", inline: "nearest" });
+    expect(scroll.mock.contexts).toEqual([document.querySelector("[data-tour=panel]")]);
+
+    document.querySelector("[data-tour=panel]")?.remove();
+    revealTargets(STEP);
+
+    expect(scroll.mock.contexts.at(-1)).toBe(document.querySelector("[data-tour=button]"));
   });
 
   it("should be told of once in the next frame, whatever moves it and however often, until nobody listens", async () => {
