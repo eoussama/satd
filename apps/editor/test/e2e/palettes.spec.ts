@@ -750,3 +750,56 @@ test.describe("a project with other colors than the browser", () => {
     await expect(row).toHaveAccessibleDescription("Only in this project.");
   });
 });
+
+test.describe("the hover color of a project", () => {
+  /**
+   * @description
+   * Read the hover color, and what it follows
+   *
+   * @param page - The page the editor is on
+   * @returns The two as a text, such as "f2c14eff gold"
+   */
+  const readHover = async (page: Page): Promise<string> => page.evaluate<string>("[window.__SATD__.view.getState().hoverColor.toString(16).padStart(8, '0'), window.__SATD__.view.getState().hoverNamed?.color].filter(Boolean).join(' ')");
+
+  test("follows a color of a palette from the preview, goes along with it, and is so once the editor is opened anew", async ({ page }) => {
+    await openEditor(page);
+    await addTextDraw(page);
+    await keepShop(page);
+    await page.keyboard.press("ControlOrMeta+Enter");
+
+    const preview = page.getByRole("dialog", { name: "Preview" });
+    const picker = page.getByRole("dialog", { name: "Hover color" });
+    const steps = await readSteps(page);
+
+    await preview.getByRole("button", { name: "Pick the hover color" }).click();
+    await expect(picker.getByRole("button", { name: "Take a color from the canvas" })).toHaveCount(0);
+    await picker.getByRole("toolbar", { name: "Los Santos" }).getByRole("button", { name: /^gold/ }).click();
+    expect(await readHover(page)).toBe(GOLD);
+    await expect(preview.getByRole("textbox", { name: "Hover color" })).toHaveValue("gold");
+    await expect(preview.getByText("SelectTextDraw(playerid, 0xF2C14EFF);")).toBeVisible();
+    expect(await readSteps(page)).toBe(steps);
+
+    // Changed from there, it is changed wherever it is used, and here.
+    await picker.getByRole("button", { name: "Change gold wherever it is used" }).click();
+    await expect(picker.getByRole("textbox", { name: "Value" })).toBeFocused();
+    await expect(picker).toContainText("Used once here");
+    await page.keyboard.type("FF0000");
+    await page.keyboard.press("Enter");
+    expect(await readHover(page)).toBe(RED);
+
+    await page.keyboard.press("Escape");
+    await expect(picker).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(preview).toHaveCount(0);
+    await waitUntilSaved(page);
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    expect(await readHover(page)).toBe(RED);
+
+    await command(page, "hover color ink", /^Hover color: ink/);
+    expect(await readHover(page)).toBe("10141fff ink");
+    await command(page, "hover color 00FF00FF", /^Hover color: 0x00FF00FF/);
+    expect(await readHover(page)).toBe("00ff00ff");
+    expect(await page.evaluate("window.__SATD__.document.getState().history.present.state.palettes.length")).toBe(0);
+  });
+});

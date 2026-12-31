@@ -93,7 +93,7 @@ export async function changePrefab(id: string, label: string, make: (document: I
   if (findWork(id) !== null) {
     changeWork(id, (work) => {
       const { state } = work.document.history.present;
-      const next = settleAside(state, make(state));
+      const next = settleAside(state, make(state), work.view.hoverNamed);
 
       carryGuides(state, next);
 
@@ -113,7 +113,7 @@ export async function changePrefab(id: string, label: string, make: (document: I
     }
 
     const { document, editor } = kept.project;
-    const next = settleAside(document, make(document));
+    const next = settleAside(document, make(document), editor.hoverNamed);
     // The text it was written as is of the document before. It is written again from this one.
     const changed = { ...editor, sheet: null, ...editor.prefab === undefined ? null : { prefab: countVersion(editor.prefab, document, next, Date.now()) } };
     const [error, summary] = next === document ? [null, null] : await writeProject(id, { ...kept.project, document: next, editor: changed }, Date.now(), kept.summary.updatedAt);

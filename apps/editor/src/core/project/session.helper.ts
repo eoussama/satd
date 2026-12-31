@@ -98,6 +98,7 @@ export function showProject(id: string, project: IProject, tie: TNullable<IFileT
       editor.camera,
       editor.background ?? DEFAULT_BACKGROUND,
       editor.hoverColor ?? DEFAULT_HOVER_COLOR,
+      editor.hoverNamed,
     );
     useExportStore.getState().open(editor.export);
     // The picture a project is laid over is not in the project: it is read from the browser, and shows when it arrives.

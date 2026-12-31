@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { TColor } from "@satd/model";
+import type { INamedColor, TColor } from "@satd/model";
 import type { ICamera, IRect, ISize } from "@satd/viewport";
 
 import type { IBackdropPicture, IBackground } from "./background.type.ts";
@@ -42,6 +42,12 @@ export interface ITabView {
    * The color what a player points at takes
    */
   readonly hoverColor: TColor;
+
+  /**
+   * @description
+   * Which color of a palette that follows, or null where it follows none
+   */
+  readonly hoverNamed: TNullable<INamedColor>;
 
   /**
    * @description

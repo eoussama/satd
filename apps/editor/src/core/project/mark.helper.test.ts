@@ -24,6 +24,7 @@ const MARK: IProjectMark = {
   camera: { x: 10, y: 20, zoom: 2 },
   background: DEFAULT_BACKGROUND,
   hoverColor: DEFAULT_HOVER_COLOR,
+  hoverNamed: null,
   customs: [],
   export: DEFAULT_EXPORT_SETTINGS,
 };
@@ -83,6 +84,7 @@ describe("the mark of a project", () => {
       expect(isSameContent(MARK, { ...MARK, background: { ...MARK.background, kind: EBackground.CHECKERBOARD } })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, background: { ...MARK.background, color: 0x010203FF } })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, hoverColor: 0x010203FF })).toBe(false);
+      expect(isSameContent(MARK, { ...MARK, hoverNamed: { palette: "shop", color: "gold" } })).toBe(false);
       expect(isSameContent(MARK, { ...MARK, customs: [createCustom(-2000)] })).toBe(false);
     });
 
