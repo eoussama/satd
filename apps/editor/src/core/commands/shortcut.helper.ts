@@ -42,6 +42,13 @@ const OVERLAYS = "[role='dialog'], [role='alertdialog']";
 
 /**
  * @description
+ * What such a thing says of itself where it changes the document all the same, as the picker of a color beside its field does:
+ * each change in it is a step, and undo and redo go through them from in there.
+ */
+const STEPS = "[data-steps]";
+
+/**
+ * @description
  * What a field says of itself while it shows its value and nothing is being typed in it
  */
 const SETTLED_FIELD = "[data-settled]";
@@ -119,13 +126,25 @@ export function isFieldKey(shortcut: IShortcut): boolean {
  * @description
  * Check if a field shows its value with nothing being typed in it, which a field of the properties says of itself.
  * Such a field has no typing to undo, so undo and redo act on the document from it.
- * A field of a dialog is not one: it stands over the document, and what it edits is something else.
+ * A field of a dialog is not one, unless the dialog changes the document: it stands over that, and what it edits is something else.
  *
  * @param target - What a key is pressed on
  * @returns True if it is a field of the editor in which nothing is being typed, false otherwise
  */
 export function isSettled(target: TNullable<EventTarget>): boolean {
-  return target instanceof Element && target.matches(SETTLED_FIELD) && target.closest(OVERLAYS) === null;
+  return target instanceof Element && target.matches(SETTLED_FIELD) && target.closest(OVERLAYS)?.matches(STEPS) !== false;
+}
+
+/**
+ * @description
+ * Check if undo and redo go through the steps of the document from something that takes the other keys for itself:
+ * a field in which nothing is being typed, and all but the fields of what stands over the editor and changes the document
+ *
+ * @param target - What a key is pressed on
+ * @returns True if they do, false otherwise
+ */
+function isAmongSteps(target: TNullable<EventTarget>): boolean {
+  return isSettled(target) || (target instanceof Element && !isField(target) && target.closest(OVERLAYS)?.matches(STEPS) === true);
 }
 
 /**
@@ -252,7 +271,8 @@ export function isPressOf(event: KeyboardEvent, command: TCommand, keymap: TKeym
  * - What AltGr types is what it types, and no shortcut with Control and Alt.
  * - A press on what takes keys for itself runs only a command whose shortcuts run while typing.
  *   Any other is left to what it is pressed on, so mod+z in a field undoes the typing.
- * - A field in which nothing is being typed has no typing to undo: undo and redo run from it.
+ * - A field in which nothing is being typed has no typing to undo: undo and redo run from it, and from the picker of a color and the like,
+ *   where each change is a step of the document.
  * - Enter and the space bar press the control the focus was brought to, whatever command has them, unless a click left it there.
  * - A press a field needs for itself is left to what takes keys whatever command has it, so a letter is always typed.
  * - A press the browser does the same with by itself is left to it, and nothing runs here: the browser tells of it otherwise.
@@ -288,7 +308,7 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
     return null;
   }
 
-  const allowed = !isFieldKey(shortcut) && (command.whileTyping || (isSettled(event.target) && HISTORY_COMMANDS.includes(command.id)));
+  const allowed = !isFieldKey(shortcut) && (command.whileTyping || (isAmongSteps(event.target) && HISTORY_COMMANDS.includes(command.id)));
 
   if ((takesKeys(event.target) && !allowed) || isPress(shortcut, event.target, command)) {
     return null;
