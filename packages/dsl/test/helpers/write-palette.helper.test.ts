@@ -397,6 +397,10 @@ describe("insertSheetPalette", () => {
     expect(insert("@palette x { $a: red; }\n\na { }\n")).toBe(`@palette x { $a: red; }\n\n${block}\na { }\n`);
   });
 
+  it("should indent its lines as the text does", () => {
+    expect(insert("a {\n\tshadow: 1;\n}\n")).toBe("@palette Shop {\n\t$gold: #112233FF;\n}\n\na {\n\tshadow: 1;\n}\n");
+  });
+
   it("should end its lines as the text does", () => {
     expect(insert("@name \"Bank\";\r\n\r\na { }\r\n")).toBe(`@name "Bank";\n\n${block}\na { }\n`.replaceAll("\n", "\r\n"));
   });
