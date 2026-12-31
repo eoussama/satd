@@ -9,6 +9,7 @@ import { useFileDrop } from "../../../hooks/file-drop.hook.ts";
 import { useIssues } from "../../../hooks/issues.hook.ts";
 import { useKeptFocus } from "../../../hooks/kept-focus.hook.ts";
 import { useLook } from "../../../hooks/look.hook.ts";
+import { usePalettes } from "../../../hooks/palettes.hook.ts";
 import { usePanelRoom } from "../../../hooks/panel-room.hook.ts";
 import { usePrefabs } from "../../../hooks/prefabs.hook.ts";
 import { usePreviews } from "../../../hooks/previews.hook.ts";
@@ -70,6 +71,7 @@ function App(): JSX.Element {
   useProject();
   useWindows();
   usePrefabs();
+  usePalettes();
   useApp();
   useToasts();
   useAnnouncements();

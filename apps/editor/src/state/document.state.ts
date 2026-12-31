@@ -12,7 +12,9 @@ import { DEFAULT_DOCUMENT_NAME } from "../core/consts/document.const.ts";
 import { keepNumbers } from "../core/document/number.helper.ts";
 import { keepSelected, listWholeGroups, repairSelection } from "../core/document/selection.helper.ts";
 import { carryGuides } from "../core/guide/keep.helper.ts";
+import { carryLostColors } from "../core/palette/lost.helper.ts";
 import { dropSpentPalettes, settlePalettes } from "../core/palette/settle.helper.ts";
+import { carryPaletteStep } from "../core/palette/step.helper.ts";
 import { settleCopies } from "../core/prefab/own.helper.ts";
 import { withMembers } from "../core/utils/set.ts";
 
@@ -47,7 +49,7 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
    * @description
    * Take a history as the current one, with what is to be selected in it, and leave out of that what its document does not have.
    * Every change of the document goes through here, so nothing that is gone is ever selected, and a document that was made of the one before it
-   * has the guides of that one, whatever made it.
+   * has the guides of that one, and what its colors followed until that was gone, whatever made it.
    *
    * @param history - The history after a change, which is the same history when nothing changed
    * @param selection - The ids to select, those that are selected unless given
@@ -61,6 +63,7 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
       const kept = selection === undefined ? state.selectedGroups : listWholeGroups(document, state.selectedGroups, selection);
 
       carryGuides(state.history.present.state, document);
+      carryLostColors(state.history.present.state, document);
       set({ history, ...keepSelected(repairSelection({ selection: selection ?? state.selection, selectedGroups: groups ?? kept }, document), state) });
     }
   };
@@ -157,6 +160,11 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
       const { state } = history.present;
       const next = record(history, make(state, updater), { label, mergeKey });
 
+      if (next.past === history.past) {
+        // The step before goes on, with what it did to the palettes.
+        carryPaletteStep(state, next.present.state);
+      }
+
       leave();
       apply(next, selected, groups);
     },
@@ -170,7 +178,19 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
     amend(document: IDocument): void {
       const { history } = get();
 
+      carryPaletteStep(history.present.state, document);
       apply({ ...history, present: { ...history.present, state: document } });
+    },
+
+    /**
+     * @description
+     * Take a history that was made of the one there is, as what a project follows makes one whether its tab is on or not
+     *
+     * @param history - The history
+     */
+    take(history: IHistory<IDocument>): void {
+      leave();
+      apply(history);
     },
 
     /**
