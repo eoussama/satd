@@ -17,6 +17,23 @@ export function findCanvas(): TNullable<HTMLElement> {
 
 /**
  * @description
+ * Check if a part of the page has the focus in it, or in what is open for something in it, such as the picker of a color and the list of choices beside a field.
+ * Those stand somewhere else on the page, and the button that opened one says which it is.
+ *
+ * @param root - The part of the page, or null when it is not there
+ * @returns True if it has the focus, false otherwise
+ */
+export function holdsFocus(root: TNullable<Element>): boolean {
+  if (root === null) {
+    return false;
+  }
+
+  return root.contains(document.activeElement)
+    || Array.from(root.querySelectorAll("[aria-expanded=true][aria-controls]")).some(opener => holdsFocus(document.getElementById(opener.getAttribute("aria-controls") ?? "")));
+}
+
+/**
+ * @description
  * Leave a field with the Escape key, or that of a name with Enter. The focus goes to the canvas, whatever it came from, so that the keys act on what is selected again:
  * that is the one rule for every field of the editor. In a dialog there is no canvas to go to, and the field keeps it, with all of what it holds selected.
  *

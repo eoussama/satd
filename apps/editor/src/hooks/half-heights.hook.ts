@@ -5,6 +5,7 @@ import type { THalf } from "../core/enums/half.enum.ts";
 import { useLayoutEffect, useRef } from "react";
 import { EHalf } from "../core/enums/half.enum.ts";
 import { getOtherHalf, getPropertiesHeight, isTooLow } from "../core/panel/half.helper.ts";
+import { holdsFocus } from "../core/utils/focus.ts";
 import { useHalvesStore } from "../state/halves.state.ts";
 import { useSettingsStore } from "../state/settings.state.ts";
 
@@ -14,13 +15,13 @@ import { useSettingsStore } from "../state/settings.state.ts";
  * @description
  * Find the half of the side panel that has the focus. The line between the two and the edge of the panel are of neither, whichever they stand in.
  *
+ * @param element - What holds the halves
  * @returns The half, or undefined when the focus is on such a line or somewhere else
  */
-function findFocused(): THalf | undefined {
-  const { activeElement } = document;
-  const area = activeElement?.matches("[role=separator]") === true ? null : activeElement?.closest("[data-area]");
-
-  return Object.values(EHalf).find(half => half === area?.getAttribute("data-area"));
+function findFocused(element: HTMLElement): THalf | undefined {
+  return document.activeElement?.matches("[role=separator]") === true
+    ? undefined
+    : Object.values(EHalf).find(half => holdsFocus(element.querySelector(`[data-area=${half}]`)));
 }
 
 /**
@@ -60,7 +61,7 @@ export function useHalfHeights(): RefObject<HTMLDivElement | null> {
     const measure = (): void => {
       const { give, height: before, measure: take } = useHalvesStore.getState();
       const height = element.clientHeight;
-      const focused = findFocused();
+      const focused = findFocused(element);
 
       if (isTooLow(height) && !isTooLow(before) && focused !== undefined) {
         give(getOtherHalf(focused));
