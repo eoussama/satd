@@ -1,24 +1,25 @@
 import type { TNullable } from "@eoussama/core";
-import type { IFontData } from "@satd/fonts";
 import type { ICopy, IDocument } from "@satd/model";
 import type { ISize } from "@satd/viewport";
 
-import type { IKnownPrefab } from "../types/prefab.type.ts";
+import type { IKnownPrefab, ILaidBy } from "../types/prefab.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { record } from "@satd/history";
 import { listGroupsAround, listGroupTextDraws } from "@satd/model";
-import { canHold, countVersion, isBehind, isCopy, listCopies, listUnlike, updateCopies } from "@satd/prefab";
+import { canHold, countVersion, createUnlikeList, isBehind, isCopy, listCopies, updateCopies } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { keepNumbers } from "../document/number.helper.ts";
 import { repairSelection } from "../document/selection.helper.ts";
 import { forgetTraces } from "../document/trace.helper.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { changeWork, findWork, listLoaded } from "../tabs/work.helper.ts";
 import { withMembers } from "../utils/set.ts";
+import { isSameSize } from "../view/screen.helper.ts";
 import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
 import { followIn } from "./naming.helper.ts";
 import { isPlaceable, readPrefabs } from "./own.helper.ts";
@@ -49,58 +50,46 @@ export type TIsMeant = (copy: ICopy, id: string) => boolean;
 
 /**
  * @description
- * The copies of a document that were found not to be as a prefab is, with what they were scaled by as they were looked at
+ * What lists the copies that are not as a prefab is, with what it lays them out by
  */
-interface ILooked {
+interface ICompared extends ILaidBy {
 
   /**
    * @description
-   * The widths of the glyphs that were in force
+   * Lists those of a document, and remembers what it found
    */
-  readonly data: IFontData;
-
-  /**
-   * @description
-   * The target screen, in pixels
-   */
-  readonly screen: ISize;
-
-  /**
-   * @description
-   * The ids of the groups of the copies
-   */
-  readonly unlike: ReadonlySet<string>;
+  readonly list: (document: IDocument) => ReadonlySet<string>;
 }
 
 /**
  * @description
- * What was found of each document and each prefab. All that tells of copies asks for it, some of that with every move of the camera, and neither is ever changed in place.
+ * What each prefab was compared with last. All that tells of copies asks for it, some of that with every move of the camera, and a prefab is never changed in place.
  */
-const looked = new WeakMap<IDocument, WeakMap<IKnownPrefab, ILooked>>();
+const compared = new WeakMap<IKnownPrefab, ICompared>();
 
 /**
  * @description
- * List the copies of a document that are not as a prefab is, but for what is their own, whatever the versions of the two say
+ * List the copies of a document that are not as a prefab is, but for what is their own, whatever the versions of the two say.
+ * After a change of the document only the copies that changed are looked at again, until it is shown on another screen or with other game files.
  *
  * @param document - The document
  * @param prefab - The prefab
- * @param screen - The target screen of the document, in pixels, which is that of the project that is on unless given
+ * @param ground - What the copies are laid out by, as they are in the project that is on unless given
  * @returns The ids of their groups
  */
-export function readUnlike(document: IDocument, prefab: IKnownPrefab, screen: ISize = useViewStore.getState().screen): ReadonlySet<string> {
-  const { data } = useGameStore.getState();
-  const found = looked.get(document) ?? new WeakMap<IKnownPrefab, ILooked>();
-  const known = found.get(prefab);
+export function readUnlike(document: IDocument, prefab: IKnownPrefab, ground: ILaidBy = { data: useGameStore.getState().data, screen: useViewStore.getState().screen }): ReadonlySet<string> {
+  const { data, screen } = ground;
+  const known = compared.get(prefab);
 
-  if (known !== undefined && known.data === data && known.screen === screen) {
-    return known.unlike;
+  if (known !== undefined && known.data === data && isSameSize(known.screen, screen)) {
+    return known.list(document);
   }
 
-  const unlike = listUnlike(document, prefab, createScaler(data, screen));
+  const list = createUnlikeList(prefab, createScaler(data, screen));
 
-  looked.set(document, found.set(prefab, { data, screen, unlike }));
+  compared.set(prefab, { data, screen, list });
 
-  return unlike;
+  return list(document);
 }
 
 /**
@@ -114,7 +103,8 @@ export function readUnlike(document: IDocument, prefab: IKnownPrefab, screen: IS
  * @returns Tells of a copy whether it does
  */
 function createGoing(document: IDocument, prefab: IKnownPrefab, before: IKnownPrefab, screen: ISize): TIsMeant {
-  const [left, unlike] = [readUnlike(document, before, screen), readUnlike(document, prefab, screen)];
+  const ground = { data: useGameStore.getState().data, screen };
+  const [left, unlike] = [readUnlike(document, before, ground), readUnlike(document, prefab, ground)];
 
   return (_, id) => !left.has(id) && unlike.has(id);
 }
@@ -184,6 +174,19 @@ export function startTraces(before: IDocument, after: IDocument): void {
 
 /**
  * @description
+ * Tell what is hidden or locked in a project that is not on, once something came into copies in it: that is shown and free, but in a copy that is so as a whole
+ *
+ * @param before - The document as it was
+ * @param after - The document with what comes in
+ * @param marked - The ids of what is hidden, or of what is locked
+ * @returns The ids of what is then
+ */
+function markAlong(before: IDocument, after: IDocument, marked: ReadonlySet<string>): ReadonlySet<string> {
+  return withMembers(withMembers(marked, listNew(before, after), false), listAlong(before, after, marked), true);
+}
+
+/**
+ * @description
  * Bring copies in the project that is on to their prefabs, as one step. Updates that follow one another with nothing done in between are one step together.
  *
  * @param prefabs - The prefabs
@@ -214,13 +217,11 @@ export function updateHere(prefabs: ReadonlyArray<IKnownPrefab>, isMeant: TIsMea
 function updateAside(work: ITabWork, prefab: IKnownPrefab, before: IKnownPrefab): ITabWork {
   const { document: { hidden, history, locked }, view: { screen } } = work;
   const { state } = history.present;
-  const next = updateCopies(state, prefab, followIn(state, createScaler(useGameStore.getState().data, screen)), createGoing(state, prefab, before, screen));
+  const next = keepNumbers(state, updateCopies(state, prefab, followIn(state, createScaler(useGameStore.getState().data, screen)), createGoing(state, prefab, before, screen)));
 
   if (next === state) {
     return work;
   }
-
-  const added = listNew(state, next);
 
   carryGuides(state, next);
 
@@ -230,8 +231,8 @@ function updateAside(work: ITabWork, prefab: IKnownPrefab, before: IKnownPrefab)
       ...work.document,
       ...repairSelection(work.document, next),
       history: record(history, next, { label: toLabel([prefab]), mergeKey: `update-${prefab.id}` }),
-      hidden: withMembers(withMembers(hidden, added, false), listAlong(state, next, hidden), true),
-      locked: withMembers(withMembers(locked, added, false), listAlong(state, next, locked), true),
+      hidden: markAlong(state, next, hidden),
+      locked: markAlong(state, next, locked),
     },
   };
 }
@@ -282,11 +283,17 @@ async function updateHolders(prefab: IKnownPrefab, before: IKnownPrefab): Promis
     if (kept !== null && kept.project.editor.prefab !== undefined) {
       const { document, editor } = kept.project;
       const screen = editor.screen ?? useViewStore.getState().screen;
-      const next = updateCopies(document, prefab, followIn(document, createScaler(useGameStore.getState().data, screen)), createGoing(document, prefab, before, screen));
+      const next = keepNumbers(document, updateCopies(document, prefab, followIn(document, createScaler(useGameStore.getState().data, screen)), createGoing(document, prefab, before, screen)));
 
       if (next !== document) {
+        const keepMarks = (marked: ReadonlyArray<string>): Array<string> => {
+          const along = markAlong(document, next, new Set(marked));
+
+          return next.textdraws.filter(textdraw => along.has(textdraw.id)).map(textdraw => textdraw.id);
+        };
+        const mark = countVersion(kept.project.editor.prefab, document, next, Date.now());
         // The text it was written as is of the document before. It is written again from this one.
-        const [, summary] = await writeProject(id, { ...kept.project, document: next, editor: { ...editor, sheet: null, prefab: countVersion(kept.project.editor.prefab, document, next, Date.now()) } }, Date.now(), kept.summary.updatedAt);
+        const [, summary] = await writeProject(id, { ...kept.project, document: next, editor: { ...editor, hidden: keepMarks(editor.hidden), locked: keepMarks(editor.locked), sheet: null, prefab: mark } }, Date.now(), kept.summary.updatedAt);
 
         if (summary !== null) {
           useProjectStore.getState().keep(summary, null);

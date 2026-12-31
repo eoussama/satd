@@ -1,6 +1,7 @@
 import type { ISheetPickedColor, ISheetProblemLine, ISheetView } from "../types/sheet.type.ts";
 
 import { foldable, foldCode, foldedRanges } from "@codemirror/language";
+import { EditorSelection } from "@codemirror/state";
 import { EditorView, runScopeHandlers } from "@codemirror/view";
 import { createDocument, createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -195,6 +196,104 @@ describe("the field of the text of the document", () => {
 
     expect(shown()).toContain("outline: 2;");
     expect(view().state.selection.main.head).toBeLessThan(shown().indexOf("title"));
+  });
+
+  it("should leave the caret where somebody types between two TextDraws that both have a line more, as with a prefab that has two copies", () => {
+    useDocumentStore.getState().change("Add text", document => ({ ...document, textdraws: [...document.textdraws, createTextDraw({ id: "last", name: "last" })] }));
+    vi.runAllTimers();
+    type("text: \"Bank", "s");
+    useDocumentStore.getState().change("Update Card", document => ({ ...document, textdraws: document.textdraws.map((textdraw, index) => index === 1 ? textdraw : { ...textdraw, outline: 2 }) }));
+    vi.runAllTimers();
+
+    expect(shown().match(/outline: 2;/g)).toHaveLength(2);
+    expect(view().state.selection.main.head).toBe(shown().indexOf("Banks") + "Banks".length);
+  });
+
+  it("should leave each of several carets where it types something of a copy of a prefab over, which is written over all of them as its own", () => {
+    type("use-box: true;", " text: \"Box\";");
+    becomeCopy();
+    view().dispatch({ selection: EditorSelection.create(["text: \"Box", "text: \"Bank"].map(find => EditorSelection.cursor(shown().indexOf(find) + find.length))) });
+    view().dispatch({ ...view().state.replaceSelection("s"), userEvent: "input.type" });
+    view().dispatch({ ...view().state.replaceSelection("y"), userEvent: "input.type" });
+
+    expect(shown().match(/own: "text";/g)).toHaveLength(2);
+    expect(useDocumentStore.getState().history.present.state.textdraws).toMatchObject([{ text: "Boxsy", own: ["text"] }, { text: "Banksy", own: ["text"] }]);
+    expect(view().state.selection.ranges.map(({ head }) => shown().slice(head - 6, head))).toEqual(["\"Boxsy", "Banksy"]);
+  });
+
+  it("should take which part of a prefab something is once the caret has left the line, and take nothing out of the text for a name on the way that another one has", () => {
+    becomeCopy();
+
+    const { history } = useDocumentStore.getState();
+    const parts = (): Array<string | undefined> => useDocumentStore.getState().history.present.state.textdraws.map(({ part }) => part);
+
+    type("part: \"title", "back", 5);
+    vi.runAllTimers();
+
+    expect(shown().match(/part: "back";/g)).toHaveLength(2);
+    expect(useDocumentStore.getState().history).toBe(history);
+
+    type("title {\n    part: \"back", "2");
+    vi.runAllTimers();
+
+    expect(parts()).toEqual(["back", "title"]);
+
+    view().dispatch({ selection: { anchor: shown().indexOf("text:") } });
+
+    expect(parts()).toEqual(["back", "back2"]);
+    expect(shown()).toContain("prefab-without: \"title\";");
+    expect(useDocumentStore.getState().history.past).toHaveLength(history.past.length + 1);
+  });
+
+  it("should leave a copy of a prefab one as what it is of is typed over, and as the name of that line is broken and mended", () => {
+    becomeCopy();
+
+    const { history } = useDocumentStore.getState();
+    const text = shown();
+
+    type("prefab: \"Card\" \"p\"", "", 3);
+    vi.runAllTimers();
+    type("prefab: \"Card\" ", "\"p\"");
+    type("part", "", 1);
+    vi.runAllTimers();
+    type("    par", "t");
+    view().dispatch({ selection: { anchor: 0 } });
+
+    expect(shown()).toBe(text);
+    expect(useDocumentStore.getState().history).toBe(history);
+  });
+
+  it("should take the line once the focus goes elsewhere as well, or it is ended, and one that is taken out at once", () => {
+    const part = (): string | undefined => useDocumentStore.getState().history.present.state.textdraws[1]?.part;
+
+    becomeCopy();
+    type("part: \"title", "2");
+
+    expect(part()).toBe("title");
+
+    view().contentDOM.dispatchEvent(new FocusEvent("blur"));
+
+    expect(part()).toBe("title2");
+
+    type("    part: \"title2\";\n", "", 20);
+
+    expect(part()).toBeUndefined();
+
+    type("title {\n", "    part: \"title\";\n");
+
+    expect(part()).toBe("title");
+  });
+
+  it("should leave a line that means nothing where it is for as long as it is typed, as what is the own of something that is no part", () => {
+    type("text: \"Bank\";", "\n    own:");
+    type("\n    own:", " \"");
+    type("own: \"", "color\"");
+
+    expect(shown()).toContain("\n    own: \"color\"\n");
+
+    view().dispatch({ selection: { anchor: 0 } });
+
+    expect(shown()).toBe(SOURCE);
   });
 
   it("should show what is done on the canvas where it changed, and nothing of it as typed", () => {

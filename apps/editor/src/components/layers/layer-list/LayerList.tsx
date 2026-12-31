@@ -7,6 +7,7 @@ import type { IDropPlace, ILayerListPlace, IListSelection, IPickMode, TLayerRow 
 
 import { EMemberKind, listGroupsAround, moveMembers } from "@satd/model";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { isField } from "../../../core/commands/shortcut.helper.ts";
 import { LAYER_ARROW, LAYER_DRAG_SLOP, LAYER_INDENT, LAYER_INDENT_DEEPEST, LAYER_ROW_HEIGHT } from "../../../core/consts/layers.const.ts";
 import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
 import { isSameSelection } from "../../../core/document/selection.helper.ts";
@@ -546,6 +547,9 @@ function LayerList(): JSX.Element {
       return;
     }
 
+    // It is in view where it is pressed, and one that shows in part would be gone from under the pointer, and a double click on the row after it.
+    revealedRef.current = key;
+
     const mode = { range: event.shiftKey, toggle: event.ctrlKey || event.metaKey };
     const plain = !mode.range && !mode.toggle;
     const deferred = plain && selected.has(key) && units.length > 1;
@@ -683,7 +687,8 @@ function LayerList(): JSX.Element {
     const step = steps[event.key];
     const mod = event.ctrlKey || event.metaKey;
 
-    if (isArrow(event) && isPointerWorked() && selection.length > 0) {
+    // The keys with Control or Command pass a name that is typed in the list on their way to the editor, and some of them move the caret in it.
+    if (isField(event.target) || (isArrow(event) && isPointerWorked() && selection.length > 0)) {
       return;
     }
 

@@ -1,9 +1,10 @@
+import type { TNullable } from "@eoussama/core";
 import type { IFontData } from "@satd/fonts";
-import type { IDocument } from "@satd/model";
+import type { IDocument, ITextDraw } from "@satd/model";
 import type { IAxisStretch, TScaler } from "@satd/prefab";
 import type { ISize } from "@satd/viewport";
 
-import type { IAxisScale, IScale } from "../types/scale.type.ts";
+import type { IAxisScale, IScale, IScaled } from "../types/scale.type.ts";
 
 import { stretchCopies } from "@satd/prefab";
 import { createLayouter } from "../layout/layouter.helper.ts";
@@ -26,13 +27,21 @@ import { getUnitSize } from "../view/units.helper.ts";
  * @returns What scales them
  */
 export function createScaler(data: IFontData, screen: ISize): TScaler {
+  const unit = getUnitSize(screen);
+  let read: TNullable<readonly [textdraws: ReadonlyArray<ITextDraw>, scaled: ReadonlyArray<IScaled>]> = null;
+
   return (textdraws, stretch) => {
-    const layout = createLayouter().layout(textdraws, new Set(), data, screen);
-    const unit = getUnitSize(screen);
     const toAxis = ({ factor, from, to }: IAxisStretch, size: number): IAxisScale => ({ from: from * size, to: to * size, factor });
     const scale: IScale = { x: toAxis(stretch.x, unit.x), y: toAxis(stretch.y, unit.y) };
 
-    return textdraws.map(textdraw => scaleTextDraw(readScaled(textdraw, layout), scale, { data, screen, step: null }));
+    // Every copy is made of the very same TextDraws, which are laid out for the first of them alone.
+    if (read?.[0] !== textdraws) {
+      const layout = createLayouter().layout(textdraws, new Set(), data, screen);
+
+      read = [textdraws, textdraws.map(textdraw => readScaled(textdraw, layout))];
+    }
+
+    return read[1].map(scaled => scaleTextDraw(scaled, scale, { data, screen, step: null }));
   };
 }
 

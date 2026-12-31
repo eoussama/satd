@@ -26,7 +26,7 @@ import { EAway } from "../enums/away.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { withGuides } from "../guide/keep.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
-import { keepProjects, watchProject } from "../project/autosave.helper.ts";
+import { deleteInTurn, keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { openFiles } from "../project/batch.helper.ts";
 import { switchProject } from "../project/manage.helper.ts";
 import { showProject } from "../project/session.helper.ts";
@@ -38,6 +38,7 @@ import { serializePrefabs } from "./file.helper.ts";
 import { listNewer } from "./follow.helper.ts";
 import { importPrefabs, importPrefabText } from "./import.helper.ts";
 import { toPrefabProject, watchLibrary } from "./library.helper.ts";
+import { renamePrefab } from "./manage.helper.ts";
 import { readPrefabs } from "./own.helper.ts";
 
 
@@ -45,7 +46,7 @@ import { readPrefabs } from "./own.helper.ts";
 const BUTTON = makePrefab();
 const { groups, textdraws } = createCopyContent(BUTTON);
 const CARD: IKnownPrefab = { ...makePrefab("p2", "Card"), document: { ...insertTextDraws(nest("x"), textdraws, groups)[0], name: "Card" } };
-const SEEN: IKnownPrefab = { ...BUTTON, screen: { width: 1024, height: 768 }, background: { kind: EBackground.COLOR, color: 0x336699FF } };
+const SEEN: IKnownPrefab = { ...BUTTON, screen: { width: 1024, height: 768 }, background: { kind: EBackground.COLOR, color: 0x336699FF }, hoverColor: 0x00FF00FF, hidden: ["label"], locked: ["back"] };
 const OLDER = { ...revisePrefab(BUTTON, "label", { text: "Older" }), version: 500, shaped: 500 };
 
 let fake: IFakeIndexedDb;
@@ -173,25 +174,26 @@ describe("taking prefabs in from elsewhere", () => {
     await vi.waitFor(() => expect(useDocumentStore.getState().history.present.state.textdraws.find(({ part }) => part === "label")?.text).toBe("Older"));
   });
 
-  it("should leave the one in its place on the screen and over the background it had, with what was hidden in it", async () => {
+  it("should leave the one in its place on the screen and over the background it had, where the other says neither", async () => {
     await importPrefabs([BUTTON], "button.tdp");
 
     const { editor, ...rest } = toPrefabProject(BUTTON);
-    const own = { hidden: ["label"], screen: { width: 640, height: 480 }, background: { kind: EBackground.COLOR, color: 0x336699FF } };
+    const own = { screen: { width: 640, height: 480 }, background: { kind: EBackground.COLOR, color: 0x336699FF }, hoverColor: 0x00FF00FF };
 
-    await writeProject("p1", { ...rest, editor: { ...editor, ...own, sheet: "text \"Button\"" } }, 2000);
+    await writeProject("p1", { ...rest, editor: { ...editor, ...own, hidden: ["label"], sheet: "text \"Button\"" } }, 2000);
     answer(EAnswer.SECOND);
     await importPrefabs([OLDER], "button.tdp");
     await vi.waitFor(() => expect(label()).toBe("Older"));
 
-    expect((await readProject("p1"))[1]?.project.editor).toMatchObject({ ...own, sheet: null });
+    expect((await readProject("p1"))[1]?.project.editor).toMatchObject({ ...own, hidden: [], sheet: null });
   });
 
-  it("should have the original open on the screen it was made on elsewhere, over what lay behind it there", async () => {
+  it("should have the original open on the screen it was made on elsewhere, over what lay behind it there, with what was hidden and locked in it", async () => {
     await importPrefabText(serializePrefabs([SEEN]), "button.tdp");
     await switchProject("p1");
 
-    expect(useViewStore.getState()).toMatchObject({ screen: SEEN.screen, background: SEEN.background });
+    expect(useViewStore.getState()).toMatchObject({ screen: SEEN.screen, background: SEEN.background, hoverColor: SEEN.hoverColor });
+    expect(useDocumentStore.getState()).toMatchObject({ hidden: new Set(["label"]), locked: new Set(["back"]) });
   });
 
   it("should ask of one that differs in how it is looked at alone, and have the other so, whether it is open or not", async () => {
@@ -201,26 +203,115 @@ describe("taking prefabs in from elsewhere", () => {
 
     const asked = answer(EAnswer.SECOND);
 
+    const { background, hidden, hoverColor, locked, screen } = SEEN;
+
     await importPrefabs([SEEN], "button.tdp");
     expect(asked).toMatchObject([{ message: expect.stringContaining("how the editor shows") }]);
-    expect(await read()).toMatchObject({ screen: SEEN.screen, background: SEEN.background });
+    expect(await read()).toMatchObject({ background, hidden, hoverColor, locked, screen });
 
-    // One that says neither, as a file from before, is just as it is.
-    await importPrefabs([BUTTON], "button.tdp");
+    // One that says no screen, no background and no hover color is just as it is.
+    await importPrefabs([{ ...BUTTON, hidden, locked }], "button.tdp");
     expect(asked).toHaveLength(1);
 
-    const other = { ...SEEN, screen: { width: 1280, height: 720 }, background: { kind: EBackground.WHITE, color: 0x000000FF } };
+    const other = { ...SEEN, screen: { width: 1280, height: 720 }, background: { kind: EBackground.WHITE, color: 0x000000FF }, hoverColor: 0x0000FFFF, hidden: ["icon"], locked: [] };
 
     await switchProject("p1");
     await importPrefabs([other], "button.tdp");
-    expect(useViewStore.getState()).toMatchObject({ screen: other.screen, background: other.background });
+    expect(useViewStore.getState()).toMatchObject({ screen: other.screen, background: other.background, hoverColor: other.hoverColor });
+    expect(useDocumentStore.getState()).toMatchObject({ hidden: new Set(["icon"]), locked: new Set() });
 
     await goToTab("one");
     await importPrefabs([SEEN], "button.tdp");
-    expect(findWork("p1")?.view).toMatchObject({ screen: SEEN.screen, background: SEEN.background });
+    expect(findWork("p1")).toMatchObject({ view: { background, hoverColor, screen }, document: { hidden: new Set(hidden), locked: new Set(locked) } });
 
     await keepProjects();
-    expect(await read()).toMatchObject({ screen: SEEN.screen, background: SEEN.background });
+    expect(await read()).toMatchObject({ background, hidden, hoverColor, locked, screen });
+  });
+
+  it("should be undone right after, for a prefab that is not open, with its text, all else it was kept with and the copies that followed", async () => {
+    await importPrefabs([BUTTON], "button.tdp");
+
+    const { editor, ...rest } = toPrefabProject(SEEN);
+    const before = { ...rest, editor: { ...editor, camera: { x: 4, y: 5, zoom: 2 }, sheet: "// mine" } };
+
+    useProjectStore.getState().keep((await writeProject("p1", before, 2000))[1]!, null);
+    useDocumentStore.getState().change("Add Button", document => insertTextDraws(document, textdraws, groups)[0]);
+
+    const copied = (): string | undefined => useDocumentStore.getState().history.present.state.textdraws.find(({ part }) => part === "label")?.text;
+
+    answer(EAnswer.SECOND);
+    await importPrefabs([OLDER], "button.tdp");
+    await vi.waitFor(() => expect(copied()).toBe("Older"));
+
+    const { version } = readPrefabs().get("p1")!;
+
+    expect(toasts.at(-1)?.actionProps?.children).toBe("Undo");
+    toasts.at(-1)?.actionProps?.onClick();
+    await vi.waitFor(() => expect(copied()).toBe("Button"));
+
+    const [, kept] = await readProject("p1");
+
+    expect(kept?.project).toEqual({ ...before, editor: { ...before.editor, prefab: { ...before.editor.prefab, version: expect.any(Number), shaped: expect.any(Number) } } });
+    expect(kept?.project.editor.prefab?.version).toBeGreaterThan(version);
+    expect(listNewer(useDocumentStore.getState().history.present.state)).toEqual([]);
+  });
+
+  it("should be brought back beside the other where that was changed since, and in its place where that was deleted since", async () => {
+    await importPrefabs([BUTTON], "button.tdp");
+    answer(EAnswer.SECOND);
+    await importPrefabs([OLDER], "button.tdp");
+
+    const [undo] = toasts.slice(-1);
+
+    await vi.waitFor(() => expect(label()).toBe("Older"));
+    await renamePrefab("p1", "Theirs");
+    undo?.actionProps?.onClick();
+    await vi.waitFor(() => expect([...readPrefabs().values()].map(({ document }) => document.name)).toEqual(["Button (recovered)", "Theirs"]));
+
+    expect(label()).toBe("Older");
+    expect(toasts.at(-1)?.description).toContain("It is among your prefabs.");
+
+    await importPrefabs([BUTTON], "button.tdp");
+    await vi.waitFor(() => expect(label()).toBe("Button"));
+
+    const [last] = toasts.slice(-1);
+
+    await deleteInTurn("p1");
+    last?.actionProps?.onClick();
+    await vi.waitFor(() => expect(label()).toBe("Older"));
+  });
+
+  it("should be undone right after as a step of the prefab where that is open on another tab", async () => {
+    await importPrefabs([BUTTON], "button.tdp");
+    await switchProject("p1");
+    await goToTab("one");
+    answer(EAnswer.SECOND);
+    await importPrefabs([{ ...OLDER, hidden: ["label"] }], "button.tdp");
+    expect(findWork("p1")?.document.hidden).toEqual(new Set(["label"]));
+
+    toasts.at(-1)?.actionProps?.onClick();
+    await vi.waitFor(() => expect(findWork("p1")?.document.history.past).toHaveLength(2));
+    await vi.waitFor(() => expect(label()).toBe("Button"));
+
+    expect(findWork("p1")?.document.hidden).toEqual(new Set());
+    expect(useProjectStore.getState().id).toBe("one");
+  });
+
+  it("should offer nothing that cannot be done in a browser that keeps nothing, where one that is open is undone on its tab", async () => {
+    await importPrefabs([BUTTON], "button.tdp");
+    await switchProject("p1");
+    answer(EAnswer.SECOND);
+    closeDatabase();
+    fake.refused = new DOMException("It is no longer there.", "NotAllowedError");
+    await importPrefabs([OLDER], "button.tdp");
+
+    const said = toasts.find(({ description }) => description === "Button is now as button.tdp has it.");
+
+    expect(said?.actionProps?.children).toBe("Show");
+
+    useDocumentStore.getState().undo();
+    expect(useDocumentStore.getState().history.present.state.textdraws.find(({ id }) => id === "label")?.text).toBe("Button");
+    fake.refused = null;
   });
 
   it("should have the guides it had where it came from, and be the same when it comes once more", async () => {

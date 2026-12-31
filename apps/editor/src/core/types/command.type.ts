@@ -28,6 +28,15 @@ export interface ICommand {
 
   /**
    * @description
+   * Tell what the command is called now, where that goes by what it would act on, as a prefab that is open is no project.
+   * It has its title in a list of what the commands are at any time, as that of the shortcuts is. Few commands have one.
+   *
+   * @returns What a button, a menu and the command menu call it
+   */
+  readonly toTitle?: () => string;
+
+  /**
+   * @description
    * What else people call what the command does, for the command menu to find it by, with a comma between one name and the next.
    * What its title says already is not said again. A command whose title says it all has none.
    */

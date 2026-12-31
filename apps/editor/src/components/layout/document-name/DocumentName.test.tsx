@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { takeTyped } from "../../../core/command-menu/field.helper.ts";
 import DocumentName from "./DocumentName.tsx";
 
 
@@ -68,9 +69,19 @@ describe("the document name field", () => {
     const field = screen.getByRole("textbox", { name: "Project name" });
 
     fireEvent.change(field, { target: { value: "Fuel gauge" } });
-    fireEvent.blur(field);
+    act(() => field.blur());
 
     expect(onCommit).toHaveBeenCalledExactlyOnceWith("Fuel gauge", true);
+  });
+
+  it("should answer as with Enter where it still has the focus and is only asked for what was typed, as before the project is saved", () => {
+    const onCommit = vi.fn();
+
+    render(<DocumentName name="Untitled" onCommit={onCommit} onCancel={vi.fn()} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Project name" }), { target: { value: "Fuel gauge" } });
+    act(() => takeTyped());
+
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith("Fuel gauge", false);
   });
 
   it("should answer once, though the field loses the focus after it has answered", () => {

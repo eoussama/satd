@@ -3,6 +3,7 @@ import { createTextDraw } from "@satd/model";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { takeTyped } from "../../../core/command-menu/field.helper.ts";
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { toGroupUnit, toTextDrawUnit } from "../../../core/group/unit.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
@@ -180,6 +181,30 @@ describe("the layer name", () => {
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Delete" });
 
     expect(onKeyDown).not.toHaveBeenCalled();
+  });
+
+  it("should end as with Enter where it still has the focus and is only asked for what was typed, as before the project is saved", () => {
+    const input = field();
+
+    fireEvent.change(input, { target: { value: "Dial" } });
+    act(() => takeTyped());
+
+    expect(useDocumentStore.getState().history.present.state.textdraws.map(({ name }) => name)).toContain("Dial");
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it("should let the editor hear what can be a shortcut, as the browser would save the page otherwise", () => {
+    const heard = vi.fn((event: KeyboardEvent) => event.key);
+
+    window.addEventListener("keydown", heard);
+    render(<LayerName unit={toTextDrawUnit("a")} name="Frame" onClose={onClose} />);
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "s", metaKey: true });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "k", ctrlKey: true });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "F5" });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "s" });
+    window.removeEventListener("keydown", heard);
+
+    expect(heard.mock.results.map(({ value }) => value as string)).toEqual(["s", "k", "F5"]);
   });
 
   it("should leave Enter to an input method that is composing what is typed", () => {

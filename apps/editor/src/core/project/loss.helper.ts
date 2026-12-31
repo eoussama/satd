@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { IKnownPrefab } from "../types/prefab.type.ts";
+import type { IProjectSummary } from "../types/storage.type.ts";
 import type { ITab } from "../types/tab.type.ts";
 
 import { isDefined } from "@eoussama/core";
@@ -12,6 +13,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { followGame } from "../game/game.helper.ts";
 import { toPrefabProject } from "../prefab/library.helper.ts";
@@ -22,11 +24,11 @@ import { keepTabs } from "../tabs/record.helper.ts";
 import { findAnyWork, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { joinNames } from "../utils/names.ts";
-import { listHeldElsewhere } from "../window/hold.helper.ts";
+import { listHeldElsewhere, releaseProject } from "../window/hold.helper.ts";
 import { inTurn, retryKeeping, settleKept } from "./autosave.helper.ts";
 import { announceUnkept } from "./failure.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
-import { snapshotProject } from "./snapshot.helper.ts";
+import { isProjectKept, snapshotProject } from "./snapshot.helper.ts";
 import { keepTie } from "./tie.helper.ts";
 
 
@@ -42,6 +44,18 @@ let closings = 0;
  * How many of those everything was found to be there after, or was kept again
  */
 let settled = 0;
+
+/**
+ * @description
+ * How much of what the browser keeps is nothing the lists show, such as a project a newer version of the editor kept
+ */
+let unlisted = 0;
+
+/**
+ * @description
+ * What was said of what the browser cleared while something of it is to be tried again, or null while nothing is
+ */
+let said: TNullable<string> = null;
 
 /**
  * @description
@@ -92,27 +106,44 @@ async function keepAgain(id: string, prefab: IKnownPrefab | undefined, begun: nu
 
 /**
  * @description
+ * List what the browser keeps beside what is listed here: what a window kept that was gone before it could tell of it.
+ * What was listed as the browser was asked and is not anymore was deleted meanwhile, and stays off the list.
+ *
+ * @param before - What was listed as the browser was asked
+ * @param projects - What it keeps
+ */
+function listAll(before: ReadonlyArray<IProjectSummary>, projects: ReadonlyArray<IProjectSummary>): void {
+  const { list, projects: now } = useProjectStore.getState();
+  const known = new Set([...before, ...now].map(({ id }) => id));
+  const added = projects.filter(({ id }) => !known.has(id));
+
+  if (added.length > 0) {
+    list([...now, ...added].toSorted((first, second) => second.updatedAt - first.updatedAt));
+  }
+}
+
+/**
+ * @description
  * Look whether the browser still has the projects it kept. A user can clear what a browser keeps while the editor is open,
  * which then would go on saying that everything is saved. What this window has is kept again: the projects it has read, which are open or whose tab was closed, the settings,
  * and the notices that were sent away. What is gone is said:
- * the other projects, the game's files, and what lies beside the projects. A single project that is missing was deleted
- * in another window, and is only taken out of the list.
- * A project another window has is that window's to keep again, and is not told of here: neither one it edits,
- * nor one this window shows without editing it, which is looked for as this window goes on with it.
+ * the other projects, the game's files, and what lies beside the projects. A single project that is missing and that this window has nothing of
+ * is only taken out of the list, and one that is there and not listed comes in.
+ * A project another window has is that window's to keep again, and is not told of here. One this window only shows is its own to keep once the other is gone.
  * A browser clears what it keeps bit by bit. So what is missing after it closed the database was cleared, though there is something there again by then,
- * and a prefab it did not take is tried again the next time.
+ * and what it did not take is tried again the next time.
+ * What is deleted while this goes on is no longer listed, and is not kept again.
  *
  * @returns A promise that settles once the browser keeps what this window has
  */
 async function look(): Promise<void> {
-  const { projects: listed, forget } = useProjectStore.getState();
+  const { projects: before, forget } = useProjectStore.getState();
   const begun = closings;
   const isCleared = begun > settled;
-  const [, count] = listed.length === 0 ? [null, null] : await countProjects();
+  const [, count] = before.length === 0 ? [null, 0] : await countProjects();
 
-  if (count === null || count >= listed.length) {
-    settled = count === null ? settled : begun;
-
+  // How many there are after a clearing says nothing: other windows can have kept as many since.
+  if (count === null || (!isCleared && count - unlisted === before.length)) {
     return;
   }
 
@@ -122,20 +153,19 @@ async function look(): Promise<void> {
     return;
   }
 
+  unlisted = Math.max(0, count - projects.length);
+
   const elsewhere = await listHeldElsewhere();
   const ids = new Set(projects.map(project => project.id));
-  const others = listed.filter(({ id }) => (findWork(id)?.project.away ?? null) !== null || elsewhere.has(id));
+  const listed = before.filter(({ id }) => isProjectKept(id));
+  const others = listed.filter(({ id }) => elsewhere.has(id));
   const known = listed.filter(project => !others.includes(project));
   const gone = known.filter(project => !ids.has(project.id));
-  const own = gone.filter(project => findWork(project.id) !== null);
+  const own = gone.filter(project => findAnyWork(project.id) !== null);
 
-  if (!isCleared && gone.length < known.length && own.length === 0) {
+  if (gone.length === 0 || (!isCleared && gone.length < known.length && own.length === 0)) {
     gone.forEach(project => forget(project.id));
-
-    return;
-  }
-
-  if (gone.length === 0) {
+    listAll(before, projects);
     settled = begun;
 
     return;
@@ -157,28 +187,32 @@ async function look(): Promise<void> {
   let missed = 0;
 
   for (const { id } of again) {
-    const isKept = await inTurn(async () => keepAgain(id, prefabs.get(id), begun));
+    const isKept = await inTurn(async () => isProjectKept(id) ? keepAgain(id, prefabs.get(id), begun) : null);
+
+    if (isKept === null) {
+      continue;
+    }
 
     if (isKept) {
       kept.push(findAnyWork(id)?.document.history.present.state.name ?? prefabs.get(id)?.document.name ?? "");
     }
 
-    // One that is open is tried again as any is that the browser does not take. The store of the prefabs forgets the others with the list.
-    if (isKept || findAnyWork(id) === null) {
+    // One that is open is tried again as any is that the browser does not take, once that was said. Any other stays listed, to be found missing the next time.
+    if (isKept || findWork(id)?.project.status !== ESaveStatus.FAILED) {
       left.delete(id);
       missed += isKept ? 0 : 1;
     }
   }
 
-  const { list, projects: now } = useProjectStore.getState();
-
-  list([...now.filter(({ id }) => !left.has(id)), ...projects.filter(({ id }) => now.every(project => project.id !== id))].toSorted((first, second) => second.updatedAt - first.updatedAt));
+  left.forEach(forget);
+  listAll(before, projects);
   settled = missed === 0 ? begun : settled;
 
   // The tab of one that was not read before it was gone has nothing to show.
   const { arrange, closed, shelve, tabs } = useTabsStore.getState();
   const isLost = (tab: Pick<ITab, "id" | "work">): boolean => tab.work === null && gone.some(project => project.id === tab.id) && findWork(tab.id) === null;
 
+  tabs.filter(isLost).forEach(({ id }) => releaseProject(id));
   arrange(tabs.filter(tab => !isLost(tab)));
   shelve(closed.filter(tab => !isLost(tab)));
   keepTabs();
@@ -186,13 +220,18 @@ async function look(): Promise<void> {
   useNoticeStore.getState().keep();
   await followGame();
 
-  const said = [
+  const text = [
     "The storage of this browser was cleared while SATD was open.",
     ...(kept.length === 0 ? [] : [`${joinNames(kept)} ${kept.length === 1 ? "is kept again, as it is" : "are kept again, as they are"} in this window.`]),
     ...(lost.length === 0 ? [] : [`This is gone: ${lost.join("; ")}.`]),
-  ];
+  ].join(" ");
 
-  notify(said.join(" "), { tone: EToastTone.ERROR });
+  // While something is tried again as the user comes back, the same is not said each time.
+  if (text !== said) {
+    notify(text, { tone: EToastTone.ERROR });
+  }
+
+  said = missed === 0 ? null : text;
 }
 
 /**
@@ -261,9 +300,11 @@ export function watchStorage(): () => void {
     retryKeeping();
   };
 
+  // A window nobody looks at can be closed before anyone comes back to it, with what only that one has.
   const stop = watchDatabase(() => {
     closings++;
-    onReturn();
+    void lookAtStorage();
+    retryKeeping();
   });
 
   window.addEventListener("focus", onReturn);

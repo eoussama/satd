@@ -3,8 +3,9 @@ import type { FocusEvent, JSX, KeyboardEvent } from "react";
 import type { IPrefabNameProps } from "../../../core/types/props/prefab-name.props.type.ts";
 
 import { useRef } from "react";
+import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
 import { renamePrefab } from "../../../core/prefab/manage.helper.ts";
-import { isFieldEnter } from "../../../core/utils/keyboard.ts";
+import { isFieldEnter, isShortcutPress } from "../../../core/utils/keyboard.ts";
 import { Input } from "../../ui/input.tsx";
 
 
@@ -38,13 +39,15 @@ function PrefabName(props: IPrefabNameProps): JSX.Element {
 
   /**
    * @description
-   * Take the name on Enter and give up on Escape, and keep every key from what the field is in.
+   * Take the name on Enter and give up on Escape, and keep every key from what the field is in but what can be a shortcut, which the editor is to hear.
    * A key that only settles what an input method is composing is neither. Safari tells of one once that is over, by its key code, 229.
    *
    * @param event - The key press
    */
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    event.stopPropagation();
+    if (!isShortcutPress(event)) {
+      event.stopPropagation();
+    }
 
     if (event.nativeEvent.isComposing || event.keyCode === 229) {
       return;
@@ -65,7 +68,7 @@ function PrefabName(props: IPrefabNameProps): JSX.Element {
       defaultValue={name}
       className="h-6 px-1.5 text-xs"
       onFocus={(event: FocusEvent<HTMLInputElement>) => event.currentTarget.select()}
-      onBlur={(event: FocusEvent<HTMLInputElement>) => close(event.currentTarget.value, true)}
+      onBlur={(event: FocusEvent<HTMLInputElement>) => close(event.currentTarget.value, isFieldLeft(event))}
       onKeyDown={onKeyDown}
     />
   );

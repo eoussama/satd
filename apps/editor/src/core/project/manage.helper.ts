@@ -17,7 +17,7 @@ import { EAnswer } from "../enums/answer.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { deleteProject, readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
+import { readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { deleteTie } from "../storage/ties.helper.ts";
 import { openClosed, takeTabOut } from "../tabs/closing.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
@@ -28,7 +28,7 @@ import { notify } from "../toast/toast.helper.ts";
 import { createId, createPrefabId } from "../utils/id.ts";
 import { claimProject } from "../window/claim.helper.ts";
 import { holdProject, releaseProject } from "../window/hold.helper.ts";
-import { keepEveryChange } from "./autosave.helper.ts";
+import { deleteInTurn, keepEveryChange } from "./autosave.helper.ts";
 import { announceUnkept } from "./failure.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { parseProject } from "./project.helper.ts";
@@ -110,7 +110,7 @@ export async function duplicateProject(): Promise<void> {
 
 /**
  * @description
- * Bring a project back as one of its own, under its name followed by "(recovered)", since what it was is another project by now.
+ * Bring a project back as one of its own, under its name followed by "(recovered)", since what it was is another project by now, which is said.
  * A prefab comes back as a prefab, which is found elsewhere.
  *
  * @param record - The record of the project
@@ -118,7 +118,7 @@ export async function duplicateProject(): Promise<void> {
  * @param picture - The picture that was taken out of the browser with the project, or null when the browser may still have it
  * @returns A promise that settles once the project is among those of the browser, and that is said, or was said not to be
  */
-async function bringBeside(record: IProjectRecord, project: IProject, picture: TNullable<IPictureRecord>): Promise<void> {
+export async function bringBeside(record: IProjectRecord, project: IProject, picture: TNullable<IPictureRecord>): Promise<void> {
   const [id, itself, place] = project.editor.prefab === undefined
     ? [createId(), "a project of its own", "under Open recent in the File menu"]
     : [createPrefabId(), "a prefab of its own", "among your prefabs"];
@@ -271,7 +271,7 @@ export async function removeProject(id: string = useProjectStore.getState().id):
   // From here on nothing of the project is kept, whatever changes.
   changeKeeping(id, { away: null, file: null, kept: null });
 
-  const [error] = kept ? await deleteProject(id) : [null];
+  const error = await deleteInTurn(id);
 
   if (error !== null) {
     changeKeeping(id, { file, kept: mark ?? readProjectMark(work) });
@@ -283,8 +283,6 @@ export async function removeProject(id: string = useProjectStore.getState().id):
   const picture = await takePicture(id);
 
   await deleteTie(id);
-  useProjectStore.getState().forget(id);
-
   await takeTabOut(id, false);
 
   if (kept || project.document.textdraws.length > 0) {

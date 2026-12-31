@@ -1,4 +1,4 @@
-import type { IAxisStretch, ICopyParts, IFieldChange, IFollowing, IIdentity, IPrefab, IPrefabInit, IPrefabMark, IStretch, IWholeChange, IWithoutChange, TAstray, TCopyChange, TCopyChanged, TCopyGroup, TPlaceField, TPrefabContent, TScaler } from "../src/index.ts";
+import type { IAxisStretch, ICopyParts, IFieldChange, IFollowing, IIdentity, IPrefab, IPrefabInit, IPrefabMark, IStretch, IWholeChange, IWithoutChange, TAstray, TCopyChange, TCopyChanged, TCopyGroup, TIsPart, TPlaceField, TPrefabContent, TScaler } from "../src/index.ts";
 
 import { describe, expect, it } from "vitest";
 
@@ -27,6 +27,7 @@ describe("the package", () => {
       "createCopyContent",
       "createMark",
       "createPrefab",
+      "createUnlikeList",
       "dropCopies",
       "findCommonMove",
       "findGroupMember",
@@ -37,7 +38,6 @@ describe("the package", () => {
       "isCopy",
       "listChanges",
       "listCopies",
-      "listUnlike",
       "makeUnique",
       "placeParts",
       "putBack",
@@ -69,6 +69,7 @@ describe("the package", () => {
     expectType<TCopyChange>();
     expectType<TCopyChanged>();
     expectType<TCopyGroup>();
+    expectType<TIsPart>();
     expectType<TPlaceField>();
     expectType<TPrefabContent>();
     expectType<TScaler>();

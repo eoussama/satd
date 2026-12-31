@@ -4,6 +4,7 @@ import type { IProjectRecord } from "../types/storage.type.ts";
 import { createDocument, createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -16,23 +17,25 @@ import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { ENGINE_PART } from "../consts/part.const.ts";
 import { TEXT_WAIT } from "../consts/project.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
-import { DATABASE_NAME, PENDING_STORAGE_PREFIX, PROJECTS_STORE } from "../consts/storage.const.ts";
+import { DATABASE_NAME, PENDING_STORAGE_KEY, PENDING_STORAGE_PREFIX, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { EAnswer } from "../enums/answer.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import * as engine from "../sheet/engine.helper.ts";
 import * as database from "../storage/database.helper.ts";
-import { parseAsideProject, toProjectRecord } from "../storage/projects.helper.ts";
+import { parseAsideProject, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { listStorage } from "../storage/storage.helper.ts";
 import { readTabs } from "../tabs/record.helper.ts";
 import { showOnTab } from "../tabs/show.helper.ts";
 import { findWork } from "../tabs/work.helper.ts";
-import { hasOnlyHere, hasUnkeptChanges, isLeavingUnsafe, keepProject, retryKeeping, watchProject } from "./autosave.helper.ts";
+import { deleteInTurn, hasOnlyHere, hasUnkeptChanges, isLeavingUnsafe, keepProject, retryKeeping, watchProject } from "./autosave.helper.ts";
+import { removeProject } from "./manage.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { createProject, parseProject } from "./project.helper.ts";
-import { startProject } from "./session.helper.ts";
+import { restoreSession, startProject } from "./session.helper.ts";
 import { hasOnlyShown, setOnlyShown } from "./shown.helper.ts";
 
 
@@ -616,6 +619,33 @@ describe("keeping the project in the browser", () => {
       await keepProject();
 
       expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}one`)).not.toBeNull();
+    });
+
+    it("should let go of what was put aside of a project that is deleted, which would be there again the next time", async () => {
+      localStorage.setItem(`${PENDING_STORAGE_PREFIX}two`, JSON.stringify({ record: toProjectRecord("two", createProject(createDocument({ name: "Two" })), 6000), since: 5000 }));
+      await writeProject("two", createProject(createDocument({ name: "Two" })), 5000);
+      await deleteInTurn("two");
+      await restoreSession();
+
+      expect(listStorage(PENDING_STORAGE_KEY)).toEqual([]);
+      expect(kept("two")).toBeUndefined();
+      expect(useProjectStore.getState().projects.map(({ id }) => id)).toEqual(["one"]);
+    });
+
+    it("should let go of what was put aside of a project that is deleted before the browser had room for it", async () => {
+      startProject("new");
+      add("b");
+      fake.full = true;
+      window.dispatchEvent(new Event("pagehide"));
+      await keepProject();
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}new`)).not.toBeNull();
+
+      vi.spyOn(useDialogStore.getState(), "ask").mockResolvedValue(EAnswer.CONFIRM);
+      await removeProject("new");
+      vi.restoreAllMocks();
+
+      expect(localStorage.getItem(`${PENDING_STORAGE_PREFIX}new`)).toBeNull();
+      fake.full = false;
     });
 
     it("should keep what changed while the browser was writing, in a writing of its own", async () => {

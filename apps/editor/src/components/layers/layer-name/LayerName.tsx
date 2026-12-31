@@ -4,10 +4,11 @@ import type { ILayerNameProps } from "../../../core/types/props/layer-name.props
 
 import { EMemberKind } from "@satd/model";
 import { useId, useRef, useState } from "react";
+import { isFieldLeft } from "../../../core/command-menu/field.helper.ts";
 import { giveName } from "../../../core/document/rename.helper.ts";
 import { giveGroupName } from "../../../core/group/change.helper.ts";
 import { checkName } from "../../../core/textdraw/name.helper.ts";
-import { isFieldEnter } from "../../../core/utils/keyboard.ts";
+import { isFieldEnter, isShortcutPress } from "../../../core/utils/keyboard.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import FieldProblem from "../../generic/field-problem/FieldProblem.tsx";
 import { Input } from "../../ui/input.tsx";
@@ -62,7 +63,7 @@ function LayerName(props: ILayerNameProps): JSX.Element {
   /**
    * @description
    * Keep the name on Enter when the TextDraw can take it, and give up on it on Escape. The keys are not those of the list around the field,
-   * but for the shortcut that Enter is part of, which the editor is to hear.
+   * but for what can be a shortcut, which the editor is to hear.
    * A key that only settles what an input method is composing is neither.
    *
    * @param event - The key press
@@ -70,7 +71,7 @@ function LayerName(props: ILayerNameProps): JSX.Element {
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     const isShortcut = event.key === "Enter" && !isFieldEnter(event);
 
-    if (!isShortcut) {
+    if (!isShortcutPress(event)) {
       event.stopPropagation();
     }
 
@@ -112,7 +113,7 @@ function LayerName(props: ILayerNameProps): JSX.Element {
         onChange={(event: ChangeEvent<HTMLInputElement>) => setValue(event.target.value)}
         onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()}
         onKeyDown={onKeyDown}
-        onBlur={() => finish(problem === null, true)}
+        onBlur={(event: FocusEvent<HTMLInputElement>) => finish(problem === null, isFieldLeft(event))}
       />
 
       {problem !== null && <FieldProblem id={problemId} message={problem} className="right-auto -left-1 max-w-[calc(100%+3rem)]" />}

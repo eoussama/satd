@@ -1,14 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { goOnKeeping, loadAgain } from "../../../core/app/failure.helper.ts";
+import { goOnKeeping, loadAgain, loadEmpty } from "../../../core/app/failure.helper.ts";
 import { REPOSITORY_URL } from "../../../core/consts/about.const.ts";
 import { workKeyboard } from "../../../core/utils/keyboard.ts";
 import FailureScreen from "./FailureScreen.tsx";
 
 
 
-vi.mock("../../../core/app/failure.helper.ts", () => ({ goOnKeeping: vi.fn(() => () => {}), loadAgain: vi.fn(async () => {}) }));
+vi.mock("../../../core/app/failure.helper.ts", () => ({ goOnKeeping: vi.fn(() => () => {}), loadAgain: vi.fn(async () => {}), loadEmpty: vi.fn(async () => {}) }));
 
 describe("the screen in place of an editor that failed", () => {
   afterEach(() => {
@@ -22,7 +22,7 @@ describe("the screen in place of an editor that failed", () => {
     const dialog = screen.getByRole("alertdialog", { name: "Something went wrong" });
     const said = document.getElementById(dialog.getAttribute("aria-describedby") ?? "");
 
-    expect(said?.textContent).toBe("The editor stopped. What was saved is kept in this browser, and shows again once the page is reloaded.");
+    expect(said?.textContent).toBe("The editor stopped. What was saved is kept in this browser, and shows again once the page is reloaded. If that stops it again, open an empty project: yours stays on its tab.");
     expect(dialog.contains(document.activeElement)).toBe(true);
     expect(screen.getByText("Cannot read properties of undefined")).toBeDefined();
   });
@@ -40,6 +40,14 @@ describe("the screen in place of an editor that failed", () => {
     fireEvent.click(button);
 
     expect(loadAgain).toHaveBeenCalledOnce();
+  });
+
+  it("should have a way out of a project that stops the editor every time", () => {
+    render(<FailureScreen error={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open an empty project" }));
+
+    expect(loadEmpty).toHaveBeenCalledOnce();
+    expect(loadAgain).not.toHaveBeenCalled();
   });
 
   it("should go on keeping the projects for as long as it shows", () => {
