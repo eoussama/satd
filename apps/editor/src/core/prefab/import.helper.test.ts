@@ -4,6 +4,7 @@ import type { IKnownPrefab } from "../types/prefab.type.ts";
 import type { TQuestion } from "../types/question.type.ts";
 
 import { createCopyContent } from "@satd/prefab";
+import { EAxis } from "@satd/snap";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
@@ -23,6 +24,7 @@ import { insertTextDraws } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EAway } from "../enums/away.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
+import { withGuides } from "../guide/keep.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { openFiles } from "../project/batch.helper.ts";
@@ -208,6 +210,24 @@ describe("taking prefabs in from elsewhere", () => {
 
     await keepProjects();
     expect(await read()).toMatchObject({ screen: SEEN.screen, background: SEEN.background });
+  });
+
+  it("should have the guides it had where it came from, and be the same when it comes once more", async () => {
+    const guided = { ...BUTTON, document: withGuides(BUTTON.document, [{ id: "g", axis: EAxis.X, position: 100 }]) };
+    const text = serializePrefabs([guided]);
+
+    await importPrefabText(text, "button.tdp");
+    expect((await readProject("p1"))[1]?.project.editor.guides).toEqual([{ axis: EAxis.X, position: 100 }]);
+
+    const asked = answer(EAnswer.ALTERNATIVE);
+
+    await importPrefabText(text, "button.tdp");
+    expect(asked).toEqual([]);
+
+    // One that is kept beside it has them too.
+    const [id] = await importPrefabs([{ ...OLDER, document: withGuides(OLDER.document, [{ id: "g", axis: EAxis.Y, position: 7 }]) }], "button.tdp");
+
+    expect((await readProject(id!))[1]?.project.editor.guides).toEqual([{ axis: EAxis.Y, position: 7 }]);
   });
 
   it("should be held against what was just changed on one that is open, before the browser has kept that", async () => {
