@@ -300,7 +300,6 @@ test.describe("the setup", () => {
 
       const dialog = await visitFirst(page);
       const height = (await dialog.boundingBox())!.height;
-      const chosen = page.waitForEvent("filechooser");
 
       await page.keyboard.press("Enter");
       await expect(page.getByRole("dialog", { name: "Your game's files" })).toBeVisible();
@@ -311,8 +310,7 @@ test.describe("the setup", () => {
       expect(await page.locator("[data-slot=announcer]").evaluate(element => element.closest("[inert], [aria-hidden=true]") === null)).toBe(true);
       expect((await dialog.boundingBox())!.height).toBe(height);
 
-      await page.keyboard.press("Enter");
-      await (await chosen).setFiles(folder);
+      await dialog.getByLabel("Game folder", { exact: true }).setInputFiles(folder);
       await expect(dialog.getByText("SATD draws with your game now")).toBeVisible();
       await expect(dialog.locator("[data-slot=game-summary]")).toHaveText(/^Read from GTA San Andreas just now\. 5 files, .+, kept in this browser\.$/);
       await expect(dialog.getByRole("button", { name: "Done" })).toBeFocused();
@@ -322,6 +320,16 @@ test.describe("the setup", () => {
       await page.keyboard.press("Enter");
       await expect(dialog).toHaveCount(0);
       await expect(page.locator("[data-area=tour]").getByRole("button", { name: "Next" })).toBeFocused();
+    });
+
+    test("are asked for with the folder input of a browser that has no picker", async ({ page }) => {
+      await withoutDirectoryPicker(page);
+
+      const dialog = await visitFirst(page);
+
+      await dialog.getByRole("button", { name: "Next" }).click();
+      await Promise.all([page.waitForEvent("filechooser"), dialog.getByRole("button", { name: "Choose folder" }).click()]);
+      await expect(dialog.getByRole("button", { name: "Choose folder" })).toBeVisible();
     });
 
     test("are picked with the picker of the browser where it has one, which says what that refuses", async ({ page }) => {
