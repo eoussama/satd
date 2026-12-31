@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { EDialog } from "../../../core/enums/dialog.enum.ts";
 import { EOutlineReason } from "../../../core/enums/outline-reason.enum.ts";
 import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
 import { EViewOption } from "../../../core/enums/view-option.enum.ts";
@@ -41,6 +42,17 @@ describe("the notice of the stage", () => {
 
     expect(useDialogStore.getState().settings).toBe(true);
     expect(useDialogStore.getState().section).toBe(ESettingsSection.GAME);
+  });
+
+  it("should say nothing behind the setup, and be there after it", () => {
+    useDialogStore.getState().openDialog(EDialog.SETUP);
+    mount();
+
+    expect(screen.queryByRole("note")).toBeNull();
+
+    act(() => useDialogStore.getState().closeDialog());
+
+    expect(screen.getByRole("note")).toBeDefined();
   });
 
   it("should go away once files of the game are known", () => {

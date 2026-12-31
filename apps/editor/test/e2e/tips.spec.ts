@@ -5,6 +5,7 @@ import { Buffer } from "node:buffer";
 import { expect, test } from "@playwright/test";
 import { createTextDraw, EFont } from "@satd/model";
 
+import { SCENES } from "../../src/core/consts/scene.const.ts";
 import { buildDictionary, buildGameFiles, buildSprite } from "../../src/test/game.ts";
 import { buildModel, buildModelFiles } from "../../src/test/models.ts";
 import { layer, setTextDraws, tool } from "./helpers/document.helper.ts";
@@ -195,6 +196,12 @@ test.describe("every button that shows an icon alone", () => {
 
     await closeSettings(page);
 
+    await page.evaluate("window.__SATD__.dialog.getState().openDialog('setup')");
+    await expect(page.getByRole("dialog", { name: "Set up SATD" })).toBeVisible();
+    await tips.look("the setup");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
     await page.getByRole("button", { name: "Manage custom models" }).click();
     await expect(page.getByRole("dialog", { name: "Custom models" })).toBeVisible();
     await tips.look("the custom models");
@@ -232,7 +239,7 @@ test.describe("every button that shows an icon alone", () => {
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await tips.look("a question");
 
-    expect(tips.list()).toEqual(expect.arrayContaining(["Close", "Dismiss", "Remove chair", "Copy the callback", "Pick the hover color"]));
+    expect(tips.list()).toEqual(expect.arrayContaining(["Close", "Dismiss", "Remove chair", "Copy the callback", "Pick the hover color", ...SCENES.length > 0 ? ["Black", ...SCENES.map(scene => scene.title)] : []]));
   });
 
   test("does so where the files of the game are shown: the pickers with pictures and the model that is turned", async ({ page }) => {

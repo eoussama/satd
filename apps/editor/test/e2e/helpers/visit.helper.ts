@@ -1,4 +1,6 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+
+import { expect } from "@playwright/test";
 
 
 
@@ -28,4 +30,29 @@ export const NEVER_VISITED = { cookies: [], origins: [] };
  */
 export async function visitBefore(page: Page): Promise<void> {
   await page.addInitScript(({ name, value }) => localStorage.setItem(name, value), VISITED);
+}
+
+/**
+ * @description
+ * Find the setup, which asks how the editor is to start
+ *
+ * @param page - The page the editor is on
+ * @returns Its dialog
+ */
+export function setupDialog(page: Page): Locator {
+  return page.getByRole("dialog", { name: "Set up SATD" });
+}
+
+/**
+ * @description
+ * Open the editor in a browser it was never in, and wait for it to ask how it is to start
+ *
+ * @param page - The page to open it on, of a test that starts with NEVER_VISITED
+ * @returns A promise that settles with the dialog that asks
+ */
+export async function visitFirst(page: Page): Promise<Locator> {
+  await page.goto("/");
+  await expect(setupDialog(page)).toBeVisible();
+
+  return setupDialog(page);
 }

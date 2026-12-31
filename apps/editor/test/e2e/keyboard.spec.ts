@@ -15,6 +15,7 @@ import { prefabPicker, prefabSection, readParts } from "./helpers/prefab.helper.
 import { onTab, openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
 import { readTextDraw } from "./helpers/tool.helper.ts";
+import { NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
 
@@ -637,5 +638,47 @@ test.describe("the editor without a mouse", () => {
     expect((await readTextDraw(page, "Title")).color % 256).toBe(0);
     await press(page, "Escape");
     await expect(panel.getByRole("button", { name: "Pick the color", exact: true })).toBeFocused();
+  });
+});
+
+test.describe("the first use without a mouse", () => {
+  test.use({ storageState: NEVER_VISITED });
+
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+  });
+
+  test("goes through what is asked and around again, picks with the arrows and Enter, and is left with Escape", async ({ page }) => {
+    const dialog = await visitFirst(page);
+    const stops = await walk(page);
+    const backgrounds = SCENES.length === 0 ? [] : ["button Black"];
+
+    expect(stops.map(stop => stop.name)).toEqual(["button open.mp", "button Auto", ...backgrounds, "switch HUD", "switch Chat", "switch Kill list", "button Skip", "button Done"]);
+    expect(stops.filter(stop => !stop.isFramed || !stop.isInView)).toEqual([]);
+
+    await press(page, "ArrowRight", "Enter");
+    await expect(dialog.getByRole("button", { name: "SA-MP" })).toHaveAttribute("aria-pressed", "true");
+    await expect(dialog.getByRole("button", { name: "SA-MP" })).toBeFocused();
+    await press(page, "Tab", "ArrowRight", "ArrowRight", "Space");
+    await expect(page.locator("html")).toHaveAttribute("data-look", "light");
+
+    if (SCENES.length > 0) {
+      const last = dialog.getByRole("button", { name: SCENES.at(-1)!.title, exact: true });
+
+      // The arrows go through both rows.
+      await press(page, "Tab", ...SCENES.map(() => "ArrowRight"), "Enter");
+      await expect(last).toHaveAttribute("aria-pressed", "true");
+      await expect(last).toBeFocused();
+    }
+
+    await press(page, "Tab", "Space");
+    await expect(dialog.getByRole("switch", { name: "HUD" })).toBeChecked();
+    await press(page, "Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+
+    // The keys are the canvas's from there on.
+    await press(page, "t", "Enter");
+    await expect.poll(async () => (await readTextDraws(page)).length).toBe(1);
   });
 });
