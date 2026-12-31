@@ -48,7 +48,7 @@ export function takeColorTool(goal: TNullable<IColorGoal> = null): void {
 
   const arrival = askForPart(SAMPLE_PART, "The color picker", () => takeColorTool(goal));
 
-  void showWithKeys(arrival, () => {}, isSampleKey);
+  void showWithKeys(arrival, () => {}, { isForIt: isSampleKey });
   void arrival.then((part) => {
     if (part === null && useToolStore.getState().tool === EStageTool.COLOR) {
       useToolStore.getState().take(null);

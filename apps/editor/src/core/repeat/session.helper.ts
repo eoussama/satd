@@ -20,6 +20,7 @@ import { isFieldEnter } from "../utils/keyboard.ts";
 import { getPlatform } from "../utils/platform.ts";
 import { isMainPress } from "../utils/press.ts";
 import { countCells, describeKept, findExcess, holdGrid, readRepeated, repeatInGrid, toStartGrid } from "./grid.helper.ts";
+import { isInButton } from "./tool.helper.ts";
 
 
 
@@ -36,12 +37,6 @@ import { countCells, describeKept, findExcess, holdGrid, readRepeated, repeatInG
  * What the numbers are asked for in
  */
 const POPOVER = "[data-slot=repeat-popover]";
-
-/**
- * @description
- * The button that opens the grid. It keeps the one that is open by itself, so a press on it is not one anywhere else, after which it would open the next.
- */
-const BUTTON = `button[data-command="${ECommand.REPEAT_IN_GRID}"]`;
 
 /**
  * @description
@@ -70,17 +65,6 @@ let stop: TNullable<() => void> = null;
  */
 function isInPopover(target: TNullable<EventTarget>): boolean {
   return target instanceof Element && target.closest(POPOVER) !== null;
-}
-
-/**
- * @description
- * Check if something is the button that opens the grid, or is in it
- *
- * @param target - What a press or a key is on
- * @returns True if it is, false otherwise
- */
-function isInButton(target: TNullable<EventTarget>): boolean {
-  return target instanceof Element && target.closest(BUTTON) !== null;
 }
 
 /**

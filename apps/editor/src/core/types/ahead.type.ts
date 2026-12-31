@@ -71,6 +71,25 @@ export type TTellShortcut = (press: TKeyPress) => boolean;
 
 /**
  * @description
+ * What something that is on its way has of the keys and of the pointer until it is there
+ */
+export interface IOnItsWay {
+
+  /**
+   * @description
+   * Tells whether a key is for it while no other waits, for what has its place on the canvas already. Every key is unless given.
+   */
+  readonly isForIt?: (press: TKeyPress) => boolean;
+
+  /**
+   * @description
+   * Tells whether a press of the pointer goes on with something else, which gives up on it. None does unless given.
+   */
+  readonly isElsewhere?: (press: PointerEvent) => boolean;
+}
+
+/**
+ * @description
  * What was typed and pressed in the search of a picker before what it shows was loaded
  */
 export interface ITypedAhead {

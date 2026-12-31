@@ -376,6 +376,30 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await expect.poll(async () => (await readTextDraws(page)).length).toBe(2);
   });
 
+  test("open the grid once for a double click on its button while it is on its way, and not at all once something else is pressed", async ({ page }) => {
+    const arrive = await holdFile(page, "RepeatPopover");
+    const popover = page.getByRole("dialog", { name: "Repeat in a grid" });
+    const button = page.locator("[data-slot=selection-head]").getByRole("button", { name: "Repeat in a grid" });
+    const canvas = page.getByRole("application", { name: "Canvas" });
+
+    await openEditor(page);
+    await addTextDraw(page);
+    await button.click();
+    await canvas.click({ position: { x: 60, y: 200 } });
+    await page.keyboard.press("b");
+    await expect(page.locator("[data-tool=box]")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("v");
+    await page.keyboard.press("ControlOrMeta+a");
+    await button.dblclick();
+    await page.keyboard.type("4");
+    await expect(page.locator("[data-slot=tool-status]")).toHaveCount(0);
+    arrive();
+    await expect(popover.getByRole("spinbutton", { name: "Columns" })).toHaveValue("4");
+    await canvas.click({ position: { x: 60, y: 200 } });
+    await expect(popover).toHaveCount(0);
+    expect(await readTextDraws(page)).toHaveLength(12);
+  });
+
   test("leave the keys to the canvas as soon as a picker closes, on a computer far too slow for it to be gone by then", async ({ page }) => {
     await openEditor(page);
     await page.waitForLoadState("networkidle");
