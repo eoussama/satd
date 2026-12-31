@@ -13,8 +13,9 @@ import { renameDocument } from "../document/document.helper.ts";
 import { repairSelection } from "../document/selection.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
+import { deleteInTurn } from "../project/autosave.helper.ts";
 import { askToDelete, removeProject } from "../project/manage.helper.ts";
-import { deleteProject, readProject, readProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
+import { readProject, readProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { deleteTie } from "../storage/ties.helper.ts";
 import { takeTabOut } from "../tabs/closing.helper.ts";
 import { keepTabs } from "../tabs/record.helper.ts";
@@ -176,7 +177,7 @@ async function takeOut(id: string): Promise<boolean> {
     return false;
   }
 
-  const [error] = await deleteProject(id);
+  const error = await deleteInTurn(id);
 
   if (error !== null) {
     notify(`${raw.name} could not be deleted. ${error.message}`, { tone: EToastTone.ERROR });
@@ -185,7 +186,6 @@ async function takeOut(id: string): Promise<boolean> {
   }
 
   await deleteTie(id);
-  useProjectStore.getState().forget(id);
 
   // Its tab may be there without having been gone to since the window opened, and one that was closed is not to be opened again.
   if (useTabsStore.getState().tabs.some(tab => tab.id === id)) {
