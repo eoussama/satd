@@ -134,6 +134,12 @@ export const PICTURE_EXPORT_PART = createPart(async () => import("../../componen
 
 /**
  * @description
+ * What the properties say of a model preview, with the small view it is turned in and the colors of the vehicles
+ */
+export const MODEL_PART = createPart(async () => import("../../components/models/model-properties/ModelProperties.tsx"));
+
+/**
+ * @description
  * Every model there is to pick from. How each is shown goes by the catalog, which is there first.
  */
 export const MODELS_PART = createPart(async () => CATALOG_PART.load().then(async () => import("../../components/models/model-browser/ModelBrowser.tsx")));
@@ -256,6 +262,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   GUIDE_PART,
   GAME_VIEW_PART,
   COLORS_PART,
+  MODEL_PART,
   DISTANCES_PART,
   SAMPLE_PART,
   REPEAT_PART,
