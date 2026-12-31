@@ -146,7 +146,7 @@ describe("the selection properties", () => {
     it("should have what each of several kinds shows first, and the font once, since it is of all of them", () => {
       properties({ id: "a" }, { id: "b", font: EFont.SPRITE, text: "hud:radardisc" }, { id: "c", font: EFont.PREVIEW, preview: { model: 411 } });
 
-      expect(sections()).toEqual(["Arrange", "Together", "Text", "Sprite", "Model", "Place", "Box", "Outline and shadow", "Behind the model", "In the game"]);
+      expect(sections()).toEqual(["Together", "Arrange", "Text", "Sprite", "Model", "Place", "Box", "Outline and shadow", "Behind the model", "In the game"]);
       expect(screen.getAllByRole("combobox", { name: "Font" })).toHaveLength(1);
     });
 
@@ -160,12 +160,12 @@ describe("the selection properties", () => {
       expect(screen.getByLabelText<HTMLInputElement>("Size, width").value).toBe("150");
     });
 
-    it("should have what holds several together, after what arranges them", () => {
+    it("should have what holds several together where what is done with a group is, before what arranges them", () => {
       editNest("a", "b");
       selectUnits([toTextDrawUnit("a"), toTextDrawUnit("b")]);
       render(<Selected />);
 
-      expect(sections()).toEqual(["Arrange", "Together", "Sprite", "Place", "In the game"]);
+      expect(sections()).toEqual(["Together", "Arrange", "Sprite", "Place", "In the game"]);
       expect(screen.queryByLabelText("Size, width")).toBeNull();
     });
 
@@ -374,7 +374,7 @@ describe("the selection properties", () => {
     it("should keep what one of the selected TextDraws reads", () => {
       properties({ id: "a" }, { id: "b", font: EFont.PREVIEW });
 
-      expect(sections()).toEqual(["Arrange", "Together", "Text", "Model", "Place", "Box", "Outline and shadow", "Behind the model", "In the game"]);
+      expect(sections()).toEqual(["Together", "Arrange", "Text", "Model", "Place", "Box", "Outline and shadow", "Behind the model", "In the game"]);
       expect(screen.queryByRole("spinbutton", { name: "Paint, vehicle color 1" })).toBeNull();
     });
 

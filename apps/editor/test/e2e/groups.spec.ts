@@ -111,6 +111,29 @@ test.describe("groups", () => {
       expect(await readNest(page)).toEqual(["A", "B", "Buttons/C", "Buttons/D", "E"]);
     });
 
+    test("in one place of the properties, over what arranges them, whether they are grouped or not, and by a double click once", async ({ page }) => {
+      const properties = page.getByRole("complementary", { name: "Properties" });
+      const readHeads = async (): Promise<Array<string>> => (await properties.getByRole("heading", { level: 3 }).allTextContents()).slice(0, 2);
+
+      await layer(page, "A").click();
+      await layer(page, "E").click({ modifiers: ["ControlOrMeta"] });
+
+      expect(await readHeads()).toEqual(["Together", "Arrange"]);
+
+      const place = await properties.getByRole("heading", { name: "Together" }).boundingBox();
+
+      await properties.getByRole("button", { name: "Group", exact: true }).dblclick();
+
+      expect(await readHeads()).toEqual(["Group", "Arrange"]);
+      expect(await properties.getByRole("heading", { name: "Group" }).boundingBox()).toMatchObject({ x: place?.x, y: place?.y });
+      expect((await readNest(page)).filter(name => name.startsWith("Group 1/"))).toEqual(["Group 1/A", "Group 1/E"]);
+
+      await properties.getByRole("button", { name: "Ungroup" }).dblclick();
+
+      expect(await readHeads()).toEqual(["Together", "Arrange"]);
+      expect((await readNest(page)).filter(name => name.startsWith("Group 1/"))).toEqual([]);
+    });
+
     test("from the properties, which have its name, and are of all that is in it", async ({ page }) => {
       await clickCanvas(page, { x: 100, y: 220 });
 

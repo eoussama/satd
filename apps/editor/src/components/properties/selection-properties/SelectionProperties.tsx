@@ -29,7 +29,7 @@ import TextSection from "../text-section/TextSection.tsx";
  * The properties of the selected TextDraws: every value the game is given for a TextDraw, in the order they are changed most, which goes by the kind.
  *
  * - Something of a copy of a prefab: which one, and what was changed on it, before everything else.
- * - Several, and a group: what arranges them, and what holds them together or takes them apart, come first, and then what they share.
+ * - Several, and a group: what holds them together or takes them apart comes first, in the same place for either, then what arranges them, and then what they share.
  *   Where a group is among them, what is said of their place is where the frame around all of them is and how large.
  * - A text: what it says and how it is written, its place, its box, its outline and shadow, and how it is in the game.
  * - A box: its color, its place, and how it is in the game. What it has as a text that says nothing comes last.
@@ -77,15 +77,13 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
   ];
   const isOneGroup = hasGroup && units.length === 1;
   const isOneCopy = usePrefabStore(() => isOneGroup && findPrefab(group?.copy) !== null);
-  const together = <GroupSection isOne={isOneGroup} hasGroup={hasGroup} />;
   const behind = hasModels && <BehindSection key="behind" textdraws={textdraws} />;
 
   return (
     <div className="flex flex-col">
       <PrefabSection />
-      {isOneGroup && !isOneCopy && together}
+      {(isOneGroup ? !isOneCopy : textdraws.length > 1) && <GroupSection isOne={isOneGroup} hasGroup={hasGroup} />}
       {(hasGroup || textdraws.length > 1) && <ArrangeSection />}
-      {!isOneGroup && textdraws.length > 1 && together}
 
       {isBox
         ? [box, place, game, text, edge]

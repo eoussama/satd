@@ -622,7 +622,7 @@ test.describe("the properties", () => {
 
     await layer(page, "Title").click({ modifiers: ["ControlOrMeta"] });
     await expect(panel.getByText("2 selected")).toBeVisible();
-    await expect(sections.first()).toHaveText("Arrange");
+    await expect(sections.first()).toHaveText("Together");
 
     await page.evaluate("window.__SATD__.settings.getState().setEditor({ showIgnored: true })");
     await layer(page, "Logo").click();

@@ -27,6 +27,17 @@ describe("the command text button", () => {
     expect(toNest()).toEqual([{ "Group 1": ["a", "b"] }]);
   });
 
+  it("should run for a key and for one click, and not for the second of a double click", () => {
+    act(() => selectUnits([toTextDrawUnit("a"), toTextDrawUnit("b")]));
+    fireEvent.click(screen.getByRole("button", { name: "Group" }), { detail: 2 });
+
+    expect(toNest()).toEqual(["a", "b"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Group" }), { detail: 1 });
+
+    expect(toNest()).toEqual([{ "Group 1": ["a", "b"] }]);
+  });
+
   it("should be disabled while the command can do nothing, and still take the focus", () => {
     const button = screen.getByRole("button", { name: "Group" });
 
