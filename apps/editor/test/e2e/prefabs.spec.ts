@@ -417,6 +417,9 @@ test.describe("prefabs", () => {
     await page.keyboard.press("Backspace");
     await page.keyboard.type("C2", { delay: 50 });
     expect(await read("part:")).toEqual(["part: \"C2\";", "part: \"C\";"]);
+    // Nothing is offered for the name of a part, however long it takes to type: the arrow leaves the line, and goes through no list.
+    await page.waitForTimeout(400);
+    await expect(page.locator(".cm-tooltip-autocomplete")).toHaveCount(0);
     await page.keyboard.press("ArrowDown");
     await expect.poll(async () => read("prefab-without:")).toEqual(["prefab-without: \"B\";"]);
 
