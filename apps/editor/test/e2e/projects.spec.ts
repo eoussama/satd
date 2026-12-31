@@ -1,7 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 
+import type { IScene } from "../../src/core/types/scene.type.ts";
+
 import { expect, test } from "@playwright/test";
 
+import { SCENES } from "../../src/core/consts/scene.const.ts";
+import { openPawn } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, readTextDraws } from "./helpers/document.helper.ts";
 import { closeSettings, onTab, openEditor, openRecent, openSettings, pickFromMenu, renameDocument, saveStatus, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera, readScreen } from "./helpers/stores.helper.ts";
@@ -254,6 +258,49 @@ test.describe("the projects", () => {
 
     await expect(page.getByRole("alertdialog")).toBeHidden();
     await expect(toast(page, "Deleted Radar")).toBeVisible();
+  });
+
+  test("start for the server and over the picture the settings say, and leave the one that is open its own", async ({ page }) => {
+    test.skip(SCENES.length === 0, "This version comes with no picture");
+
+    const [{ name, title }] = SCENES as readonly [IScene];
+    const server = page.getByRole("complementary", { name: "Text" }).getByRole("button", { pressed: true, name: /^(?:open\.mp|SA-MP)$/ });
+    const background = page.getByRole("complementary", { name: "Properties" }).getByRole("combobox", { name: "Background" });
+
+    await openPawn(page);
+    await addTextDraw(page);
+    await expect(server).toHaveText("open.mp");
+
+    const dialog = await openSettings(page, "Editor");
+
+    await dialog.getByRole("button", { name: "SA-MP" }).click();
+    await dialog.getByRole("combobox", { name: "Background" }).click();
+    await page.getByRole("option", { name: title, exact: true }).click();
+    await closeSettings(page);
+    await expect(server).toHaveText("open.mp");
+    expect(await page.evaluate("window.__SATD__.view.getState().background.kind")).toBe("black");
+
+    const [response] = await Promise.all([page.waitForResponse(`**/backgrounds/${name}.webp`), pickFromMenu(page, /^New project/)]);
+
+    expect(response.ok()).toBe(true);
+    await expect(onTab(page)).toHaveText("Untitled 2");
+    await expect(background).toHaveText("Picture");
+    await expect(page.getByRole("button", { name: title, exact: true })).toHaveAttribute("aria-pressed", "true");
+
+    // Nobody touched it: it is kept nowhere until something is done in it.
+    expect(await page.evaluate("window.__SATD__.project.getState().projects.length")).toBe(1);
+    await expect(server).toHaveText("SA-MP");
+    await addTextDraw(page);
+    await waitUntilSaved(page);
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await expect(background).toHaveText("Picture");
+    expect(await page.evaluate("window.__SATD__.view.getState().background.scene")).toBe(name);
+
+    // The one that was there before is as it was.
+    await tab(page, "Untitled").click();
+    await expect(background).toHaveText("Black");
+    await expect(server).toHaveText("open.mp");
   });
 
   test("start with the target screen and the scope the settings give new things", async ({ page }) => {

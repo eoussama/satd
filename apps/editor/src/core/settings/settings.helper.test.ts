@@ -2,7 +2,8 @@ import type { ISettings } from "../types/settings.type.ts";
 
 import { EHudClient } from "@satd/hud";
 import { createDocument, EScope } from "@satd/model";
-import { describe, expect, it } from "vitest";
+import { EPawnTarget } from "@satd/pawn";
+import { describe, expect, it, vi } from "vitest";
 
 import { HALF_DEFAULT_SHARE, PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
 import { DEFAULT_SCREEN, SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
@@ -37,6 +38,11 @@ import {
 
 
 
+vi.mock("../consts/scene.const.ts", async original => ({
+  ...await original<typeof import("../consts/scene.const.ts")>(),
+  SCENES: (await import("../../test/scenes.ts")).TEST_SCENES,
+}));
+
 /**
  * @description
  * Settings in which nothing is as it comes, as the browser keeps them
@@ -63,6 +69,8 @@ const KEPT = {
   editor: {
     theme: "light",
     screen: { width: 1024, height: 768 },
+    server: "samp",
+    scene: "desert",
     scope: 1,
     showIgnored: true,
     sheetTab: "pawn",
@@ -86,7 +94,7 @@ const HELD: ISettings = {
   version: 1,
   halves: { ...KEPT.halves, collapsed: EHalf.LAYERS },
   canvas: { ...KEPT.canvas, alignTo: EAlignTarget.SCREEN, rulerUnit: ERulerUnit.PIXELS, wheel: EWheelAction.ZOOM },
-  editor: { ...KEPT.editor, theme: ETheme.LIGHT, scope: EScope.PLAYER, sheetTab: ESheetTab.PAWN },
+  editor: { ...KEPT.editor, theme: ETheme.LIGHT, server: EPawnTarget.SAMP, scope: EScope.PLAYER, sheetTab: ESheetTab.PAWN },
   hud: { ...KEPT.hud, client: EHudClient.DL },
   shortcuts: {
     "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }, { mod: false, alt: true, shift: false, key: "backspace" }],
@@ -320,6 +328,8 @@ describe("the settings", () => {
       expect(settings.editor).toEqual({
         theme: DEFAULT_EDITOR_SETTINGS.theme,
         screen: DEFAULT_SCREEN,
+        server: EPawnTarget.OPEN_MP,
+        scene: null,
         scope: DEFAULT_EDITOR_SETTINGS.scope,
         showIgnored: DEFAULT_EDITOR_SETTINGS.showIgnored,
         sheetTab: DEFAULT_EDITOR_SETTINGS.sheetTab,
@@ -329,6 +339,20 @@ describe("the settings", () => {
 
     it("should go by the system for settings kept before the theme could be chosen", () => {
       expect(readSettings({ version: 1, editor: { scope: 1 } }).editor.theme).toBe(ETheme.AUTO);
+    });
+
+    it("should start new projects for open.mp and over black for settings kept before that could be chosen, and where they say something else than can be", () => {
+      const read = (editor: object): unknown => {
+        const { scene, server } = readSettings({ version: 1, editor }).editor;
+
+        return [server, scene];
+      };
+
+      expect(read({ scope: 1 })).toEqual([EPawnTarget.OPEN_MP, null]);
+      expect(read({ server: "samp", scene: "base" })).toEqual([EPawnTarget.SAMP, "base"]);
+      expect(read({ server: "mta", scene: "vice-city" })).toEqual([EPawnTarget.OPEN_MP, null]);
+      expect(read({ server: 1, scene: { name: "base" } })).toEqual([EPawnTarget.OPEN_MP, null]);
+      expect(read({ server: null, scene: "" })).toEqual([EPawnTarget.OPEN_MP, null]);
     });
 
     it("should leave out what the game ignores for settings kept before that could be chosen", () => {
