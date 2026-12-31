@@ -817,7 +817,7 @@ function LayerList(): JSX.Element {
       <>
         {finder}
 
-        <div data-slot="layers-unfound" className="flex flex-col items-start gap-2 p-4 text-xs text-pretty text-muted-foreground">
+        <div data-slot="layers-unfound" className="flex flex-col items-start gap-2 p-3 text-xs text-pretty text-muted-foreground">
           <p>No layer has that in its name, its text or its kind.</p>
           <Button variant="outline" size="sm" onClick={onShowAll}>Show all</Button>
         </div>

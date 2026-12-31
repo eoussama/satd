@@ -52,6 +52,12 @@ describe("the issue list", () => {
     expect(rows[0]?.querySelector("svg")?.getAttribute("data-severity")).toBe("error");
   });
 
+  it("should part one issue from the next with a line, and have none under the last", () => {
+    list([EMPTY, COLOR]);
+
+    expect(screen.getAllByRole("button").map(row => row.classList.contains("border-b"))).toEqual([true, false]);
+  });
+
   it("should say what is wrong in whole in a tooltip, where the row cuts it", () => {
     list([EMPTY]);
 
