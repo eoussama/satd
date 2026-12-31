@@ -189,6 +189,21 @@ describe("the section of the palettes", () => {
     expect(steps()).toEqual(["Rename Los Santos", 1]);
   });
 
+  it("should have a name another palette has get a number behind it, and leave one that is typed as it was", () => {
+    mount();
+    fireEvent.doubleClick(button(/^Police/));
+
+    const field = (): HTMLElement => screen.getByRole("textbox", { name: "Name of the palette" });
+
+    fireEvent.change(field(), { target: { value: "Los Santos" } });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(steps()).toEqual(["Rename Police", 1]);
+    fireEvent.doubleClick(button(/^Los Santos 2/));
+    fireEvent.change(field(), { target: { value: "Los Santos 2" } });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(steps()).toEqual(["Rename Police", 1]);
+  });
+
   it("should take one out at once and say that its colors stay, with the keys at the one after it", async () => {
     const notify = vi.spyOn(toast, "notify");
 
@@ -239,6 +254,21 @@ describe("the section of the palettes", () => {
     expect(steps()).toEqual(["Add Los Santos", 1]);
     expect(readDescription("Los Santos, 2 colors")).toBeNull();
     expect(document.activeElement).toBe(button("Los Santos, 2 colors"));
+  });
+
+  it("should not go on with a name or a page that went with what it is of, once that is back", async () => {
+    mount();
+    await pick("New palette", /^Empty/);
+    act(() => useDocumentStore.getState().undo());
+    act(() => usePaletteStore.getState().put(usePaletteListStore.getState().renaming?.id ?? "", null));
+    expect(usePaletteListStore.getState().renaming).toBeNull();
+
+    fireEvent.click(button("Los Santos, 2 colors"));
+    fireEvent.click(button(/^ink/));
+    await screen.findByRole("dialog", { name: "ink" });
+    act(() => openPainted([{ id: "Title" }], [{ ...SHOP, colors: SHOP.colors.slice(0, 1) }]));
+    expect(usePaletteListStore.getState().page).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("should have the keys at its first palette when it is asked for from elsewhere, and at the way to make one where there is none", () => {
