@@ -5,9 +5,10 @@ import type { IReadArgument, IReadTextDraw } from "../types/export.type.ts";
 import type { IReading, IReadNote } from "../types/reading.type.ts";
 
 import { ESeverity, isPreviewFont, isSpriteFont } from "@satd/model";
-import { EPawnArgument, EPawnCall, EPawnIssueCode, getArgumentValue, importPawn } from "@satd/pawn";
+import { EPawnArgument, EPawnCall, EPawnIssueCode, getArgumentValue, importPawn, toColorNames } from "@satd/pawn";
 import { describeUnwritten, showHidden } from "../character/describe.helper.ts";
 import { findLineStarts, toLineRange } from "../code/code.helper.ts";
+import { COLOR_ARGUMENTS } from "../export/options.helper.ts";
 import { toSeverities } from "../issues/issue.helper.ts";
 import { countSentBytes, toSentText } from "../textdraw/sent.helper.ts";
 
@@ -107,7 +108,8 @@ function findUnsent(imported: IPawnImported): Array<TSaid> {
  */
 export function readScript(source: string): IReading {
   const script = importPawn(source);
-  const { textdraws } = script;
+  const { defines, textdraws } = script;
+  const colors = toColorNames(defines.map(({ name }) => name));
   const issues: ReadonlyArray<TSaid> = [...sortIssues(script).map(issue => toSaid(issue, source)), ...textdraws.flatMap(findUnsent)];
   const starts = findLineStarts(source);
   const severities = toSeverities(issues);
@@ -146,7 +148,13 @@ export function readScript(source: string): IReading {
       range: toLineRange(starts, imported.create.range),
       severity: severities.get(imported.textdraw.id) ?? null,
       read: toRead(imported),
+      named: Object.fromEntries(COLOR_ARGUMENTS.flatMap(([field, argument]) => {
+        const named = imported.named[argument];
+
+        return named === undefined ? [] : [[field, named] as const];
+      })),
     })),
+    colors: defines.map(({ name: define, value: color }, index) => ({ define, name: colors[index] ?? define, color })),
     unread: notes.filter(([isGuess]) => !isGuess).map(([, note]) => note),
     guessed: notes.filter(([isGuess]) => isGuess).map(([, note]) => note),
   };
