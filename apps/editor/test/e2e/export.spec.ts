@@ -159,7 +159,7 @@ test.describe("the export to Pawn", () => {
     await openExport(page);
     await page.getByRole("button", { name: "More" }).click();
 
-    await expect(page.getByRole("switch", { name: "Computed values" })).toBeInViewport();
+    await expect(page.getByRole("switch", { name: "Declarations" })).toBeInViewport();
   });
 
   test("downloads the code as a script named after the project, in the bytes its letters need", async ({ page }) => {
