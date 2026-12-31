@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { findLastFocus, holdFocus, returnFocus } from "../../../core/command-menu/field.helper.ts";
 import { SETUP_PART } from "../../../core/consts/part.const.ts";
 import { SETUP_STORAGE_KEY } from "../../../core/consts/storage.const.ts";
 import { EDialog } from "../../../core/enums/dialog.enum.ts";
@@ -14,7 +15,7 @@ import SetupDialog from "./SetupDialog.tsx";
 
 /**
  * @description
- * The dialog over a page that has a canvas
+ * The dialog over a page that has a canvas, and a button beside it
  *
  * @returns The rendered page
  */
@@ -22,6 +23,7 @@ function Page(): JSX.Element {
   return (
     <TooltipProvider>
       <div data-slot="canvas" tabIndex={-1} />
+      <button type="button" tabIndex={0}>Beside</button>
       <SetupDialog />
     </TooltipProvider>
   );
@@ -55,6 +57,23 @@ describe("the dialog of the setup", () => {
     expect(useDialogStore.getState().dialog).toBeNull();
     expect(sessionStorage.getItem(SETUP_STORAGE_KEY)).toBeNull();
     await waitFor(() => expect(document.activeElement?.getAttribute("data-slot")).toBe("canvas"));
+  });
+
+  it("should give the canvas the focus also where it was opened from the command menu, and leave nothing to the dialog that is opened after it", async () => {
+    render(<Page />);
+
+    const button = screen.getByRole("button", { name: "Beside" });
+
+    button.focus();
+    holdFocus();
+    act(() => useDialogStore.getState().openDialog(EDialog.SETUP));
+    returnFocus();
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Next"));
+    act(() => useDialogStore.getState().closeDialog());
+    await waitFor(() => expect(document.activeElement?.getAttribute("data-slot")).toBe("canvas"));
+    (document.activeElement as HTMLElement).blur();
+
+    expect(findLastFocus()).toBe(true);
   });
 
   it("should leave the focus to the tour where that comes next", async () => {

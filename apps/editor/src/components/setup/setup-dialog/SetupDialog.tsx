@@ -32,7 +32,7 @@ function findNext(): HTMLElement | false | null {
   const state = useDialogStore.getState();
 
   // What had it before is asked for all the same, or the dialog after this one would take it for its own.
-  return findLastFocus() === false || isCovered(state) || state.tour !== null ? false : findCanvas();
+  return isCovered(state) || state.tour !== null ? false : findCanvas();
 }
 
 /**
