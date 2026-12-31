@@ -2,8 +2,9 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
-import { openText, readText } from "./helpers/code.helper.ts";
+import { codeField, openPawn, openText, readPawn, readText, SCRIPT_FIELD } from "./helpers/code.helper.ts";
 import { addTextDraw, readSteps } from "./helpers/document.helper.ts";
+import { command } from "./helpers/menu.helper.ts";
 import { changeGold, followGold, readColors } from "./helpers/palette.helper.ts";
 import { openEditor, openRecent, pickFromMenu, renameDocument, tab, waitUntilSaved } from "./helpers/project.helper.ts";
 
@@ -184,5 +185,50 @@ test.describe("palettes", () => {
     await page.keyboard.press("ControlOrMeta+z");
     await expect.poll(async () => readColors(page)).toEqual([GOLD]);
     expect(await readKept()).toBe("f2c14eff");
+  });
+
+  test("are in the code by their names once that is asked for, the same beside the canvas, in the dialog and on the clipboard", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+
+    const named = "// Los Santos\n#define COLOR_GOLD 0xF2C14EFF\n\nnew Text:TextDraw1;\n";
+    const readClipboard = async (): Promise<string> => page.evaluate<string>("navigator.clipboard.readText()");
+
+    await openPawn(page);
+    await expect.poll(async () => readPawn(page)).toContain("TextDrawColour(TextDraw1, 0xF2C14EFF);");
+
+    await page.getByRole("button", { name: "Options of the code" }).click();
+    await page.getByRole("group", { name: "Palette colors" }).getByRole("button", { name: "Names" }).click();
+    await expect.poll(async () => readPawn(page)).toContain(named);
+    await expect(codeField(page, SCRIPT_FIELD)).toContainText("TextDrawColour(TextDraw1, COLOR_GOLD);");
+    await page.keyboard.press("Escape");
+
+    const code = await readPawn(page);
+
+    await page.getByRole("button", { name: "Copy as Pawn" }).click();
+    await expect.poll(readClipboard).toBe(code);
+
+    // The line above follows the color, with nothing else in the code another.
+    await changeGold(page, 0xFF0000FF);
+    await expect.poll(async () => readPawn(page)).toBe(code.replace("0xF2C14EFF", "0xFF0000FF"));
+
+    await page.keyboard.press("ControlOrMeta+e");
+
+    const dialog = page.getByRole("dialog", { name: "Export to Pawn" });
+
+    await expect(dialog.getByRole("button", { name: "Names" })).toHaveAttribute("aria-pressed", "true");
+    await expect(codeField(dialog, SCRIPT_FIELD)).toContainText("#define COLOR_GOLD 0xFF0000FF");
+    await dialog.getByRole("button", { name: "Copy", exact: true }).click();
+    await expect.poll(readClipboard).toBe(code.replace("0xF2C14EFF", "0xFF0000FF"));
+
+    // It is kept with the project, and set from the command menu as well.
+    await page.keyboard.press("Escape");
+    await waitUntilSaved(page);
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await expect.poll(async () => readPawn(page)).toContain("COLOR_GOLD");
+    await command(page, "palette colors", /^Palette colors/);
+    await page.keyboard.type("values");
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => readPawn(page)).not.toContain("COLOR_GOLD");
   });
 });
