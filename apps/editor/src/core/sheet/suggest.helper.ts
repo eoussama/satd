@@ -42,6 +42,8 @@ const HELD_KINDS: Readonly<Record<TSheetPropertyKind, TSheetValueKind>> = {
   [ESheetPropertyKind.SWITCH]: ESheetValueKind.WORD,
   [ESheetPropertyKind.SCOPE]: ESheetValueKind.WORD,
   [ESheetPropertyKind.ALIGNMENT]: ESheetValueKind.WORD,
+  [ESheetPropertyKind.PIECE]: ESheetValueKind.WORD,
+  [ESheetPropertyKind.SETTINGS]: ESheetValueKind.TEXT,
 };
 
 /**
@@ -104,7 +106,7 @@ function listValues(reading: ISheetReading, spec: ISheetPropertySpec, knowledge:
 
 /**
  * @description
- * List the properties that can be written in a block, those it does not have yet. What a copy says of its prefab is for the editor to write.
+ * List the properties that can be written in a block, those it does not have yet. What a copy says of its prefab, and what is ready-made of itself, is for the editor to write.
  *
  * @param reading - What the text says
  * @param rule - The place of the rule among the rules, or -1 for a group

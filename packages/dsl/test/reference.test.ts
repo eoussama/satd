@@ -224,3 +224,47 @@ describe("the copy of a prefab of the reference", () => {
     expect(document.textdraws.map(({ own, part }) => [part, own])).toEqual([["back", undefined], ["label", ["text", "color"]]]);
   });
 });
+
+describe("what comes ready-made in the reference", () => {
+  it("should be read as it is, with its parts and what of them was changed by hand", () => {
+    const source = `@group "Buy button" {
+  piece: button 1;
+  piece-place: 200 140 80 24;
+  piece-screen: 1920 1080;
+  piece-settings: "text" "Buy" "text-color" #FFFFFFFF "color" #2F7DEBFF "corner" 0;
+
+  button_fill {
+    part: "button_fill";
+    text: "LD_SPAC:white";
+    position: 200 140;
+    text-size: 80 24;
+    color: #2F7DEBFF;
+    font: 4;
+  }
+
+  button_label {
+    part: "button_label";
+    own: "outline";
+    text: "Buy";
+    position: 240 145.875;
+    outline: 1;
+  }
+}
+`;
+    const { document, problems } = parseSheet(source);
+
+    expect(problems).toEqual([]);
+    expect(document.groups[0]?.piece).toEqual({
+      kind: "button",
+      version: 1,
+      place: { x: 200, y: 140 },
+      size: { x: 80, y: 24 },
+      screen: { width: 1920, height: 1080 },
+      values: { "text": "Buy", "text-color": 0xFFFFFFFF, "color": 0x2F7DEBFF, "corner": 0 },
+      without: [],
+      isArranged: false,
+    });
+    expect(document.textdraws.map(({ own, part }) => [part, own])).toEqual([["button_fill", undefined], ["button_label", ["outline"]]]);
+    expect(printSheet(document)).toBe(source);
+  });
+});

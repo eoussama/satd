@@ -1,7 +1,7 @@
 import type { EditorView } from "@codemirror/view";
 import type { TNullable } from "@eoussama/core";
 import type { ISheetChange, ISheetRange, TSheetProblemCode, TSheetProperty, TSheetScalar, TSheetValueKind } from "@satd/dsl";
-import type { ICopy, IDocument, IGroup, IPalette, ITextDraw, TColor, TSeverity } from "@satd/model";
+import type { ICopy, IPiece, IDocument, IGroup, IPalette, ITextDraw, TColor, TSeverity } from "@satd/model";
 
 import type { ICodeSpan } from "./code.type.ts";
 
@@ -132,7 +132,7 @@ export interface ISheetCluster extends ISheetRange {
 
   /**
    * @description
-   * Where its declarations stand: its origin, what its rules share and what it says of the prefab it is a copy of
+   * Where its declarations stand: its origin, what its rules share and what it says of the prefab it is a copy of, or of what it is that is ready-made
    */
   readonly declarations: ReadonlyArray<ISheetLine>;
 
@@ -147,6 +147,18 @@ export interface ISheetCluster extends ISheetRange {
    * Which part of the prefab it says it is, in the copy it stands in, left out where it says none
    */
   readonly part?: string;
+
+  /**
+   * @description
+   * What it says it is of what comes ready-made, left out where that is nothing
+   */
+  readonly piece?: IPiece;
+
+  /**
+   * @description
+   * Whether something of what it says of that cannot be read. It is what it was before then. It is left out where all of it can.
+   */
+  readonly isUnread?: true;
 }
 
 /**

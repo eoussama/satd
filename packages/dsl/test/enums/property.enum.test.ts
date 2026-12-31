@@ -6,7 +6,7 @@ import { ESheetProperty } from "../../src/enums/property.enum.ts";
 
 
 describe("the properties", () => {
-  it("should be the fields of a TextDraw in lower case with hyphens, then the origin of a group and what a copy of a prefab says", () => {
+  it("should be the fields of a TextDraw in lower case with hyphens, then the origin of a group and what a copy of a prefab and what is ready-made say", () => {
     expect(Object.values(ESheetProperty)).toEqual([
       "id",
       "scope",
@@ -37,6 +37,12 @@ describe("the properties", () => {
       "prefab-scale",
       "prefab-without",
       "prefab-arranged",
+      "piece",
+      "piece-place",
+      "piece-screen",
+      "piece-settings",
+      "piece-without",
+      "piece-arranged",
     ]);
   });
 

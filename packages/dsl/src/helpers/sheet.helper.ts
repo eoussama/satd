@@ -22,7 +22,7 @@ import type {
 } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { createDocument, DEFAULT_TEXTDRAW, EAlignment, EFont, toFloat32 } from "@satd/model";
+import { createDocument, DEFAULT_TEXTDRAW, EAlignment, EFont, PIECE_VERSION, toFloat32 } from "@satd/model";
 
 import { COLOR_NAMES, MAX_SUGGESTION_SEARCHES, SHEET_KEYWORDS, SHEET_PROPERTIES, SHEET_PROPERTY_SPECS } from "../consts/index.ts";
 import { ESheetProblemCode, ESheetProperty, ESheetPropertyKind, ESheetStatementKind, ESheetValueKind } from "../enums/index.ts";
@@ -33,6 +33,7 @@ import { toSheetField, toSheetTextDraw } from "./field.helper.ts";
 import { describeUnknownProperty, listWords } from "./hint.helper.ts";
 import { toDerivedId } from "./id.helper.ts";
 import { findNearestName, findSheetProperty } from "./name.helper.ts";
+import { explainSheetSetting, explainSheetSettingValue } from "./piece.helper.ts";
 import { isPlaceTextSize } from "./place.helper.ts";
 import { createSheetProblem, sortSheetProblems } from "./problem.helper.ts";
 import { readSheetStatements } from "./statement.helper.ts";
@@ -217,7 +218,7 @@ const KIND_NAMES: Readonly<Record<TOperandKind, string>> = {
  * @description
  * The counts of values a property can take or be given, each as a message says it
  */
-const COUNT_WORDS: ReadonlyArray<string> = ["no", "one", "two", "three"];
+const COUNT_WORDS: ReadonlyArray<string> = ["no", "one", "two", "three", "four"];
 
 /**
  * @description
@@ -429,9 +430,11 @@ function readKeyword(state: IState, value: ISheetWrittenValue, operand: IOperand
  * @param value - The value as written
  * @param operand - What it comes to
  * @param spec - The property it is written for
+ * @param component - Which of the values of the property it is, from 0
+ * @param name - What the value before it came to, which is the name of the setting it is of, or null where that could not be read
  * @returns The value as the property holds it, or null when the property cannot take it, which is told
  */
-function coerce(state: IState, value: ISheetWrittenValue, operand: IOperand, spec: ISheetPropertySpec): TNullable<TSheetScalar> {
+function coerce(state: IState, value: ISheetWrittenValue, operand: IOperand, spec: ISheetPropertySpec, component: number, name: TNullable<TSheetScalar>): TNullable<TSheetScalar> {
   const [first] = value.tokens;
   const written = textOf(state, value);
   const reject = (message: string) => report(state, ESheetProblemCode.INVALID_VALUE, message, first, value.end);
@@ -485,6 +488,30 @@ function coerce(state: IState, value: ISheetWrittenValue, operand: IOperand, spe
       return font ?? reject(`${spec.name} takes a number from 0 to 5: 0 to 3 draw text, 4 is a sprite and 5 a model preview. ${written} is none of them, and a font has no name here.`);
     }
 
+    case ESheetPropertyKind.PIECE: {
+      if (component === 0) {
+        return readKeyword(state, value, operand, spec);
+      }
+
+      return Array.from({ length: PIECE_VERSION }, (_, index) => index + 1).includes(Number(operand.value)) && operand.kind === ESheetValueKind.NUMBER
+        ? operand.value
+        : reject(`The second value of ${spec.name} is the version of its recipe, and ${written} is none there is. The latest is ${PIECE_VERSION}.`);
+    }
+
+    case ESheetPropertyKind.SETTINGS: {
+      if (component % 2 === 0) {
+        return operand.kind === ESheetValueKind.TEXT
+          ? isNil(explainSheetSetting(operand.value)) ? operand.value : reject(explainSheetSetting(operand.value) ?? "")
+          : reject(`${spec.name} takes the name of a setting between double quotes and what it is set to after it, and ${written} is ${KIND_NAMES[operand.kind]}.`);
+      }
+
+      const named = operand.kind === ESheetValueKind.WORD ? findColorName(String(operand.value)) : null;
+      const taken = named ?? operand.value;
+      const problem = isNil(name) ? null : explainSheetSettingValue(String(name), taken, isDefined(named) ? ESheetValueKind.COLOR : operand.kind);
+
+      return isNil(name) ? null : isNil(problem) ? taken : reject(`${problem} ${written} is none.`);
+    }
+
     default: {
       return readKeyword(state, value, operand, spec);
     }
@@ -513,8 +540,10 @@ function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclara
     const name = textOf(state, word);
     const spec = findSheetProperty(name);
     const [first] = values;
-    const extra = values[spec?.count ?? values.length];
-    let read: Array<TNullable<TSheetScalar>> = [];
+    // What is ready-made has as many settings as it has.
+    const count = spec?.kind === ESheetPropertyKind.SETTINGS ? values.length : spec?.count ?? values.length;
+    const extra = values[count];
+    const read: Array<TNullable<TSheetScalar>> = [];
 
     if (isNil(spec)) {
       report(state, ESheetProblemCode.UNKNOWN_PROPERTY, describeUnknownProperty(name), word);
@@ -524,24 +553,27 @@ function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclara
         ? "Only a group has an origin. A rule says where it is with position."
         : spec.name === ESheetProperty.POSITION
           ? `A group has no ${spec.name}. Its origin says where it is.`
-          : isGroup ? "Each rule says by itself what of it is its own." : `Only a group is a copy of a prefab, and has ${spec.name}.`;
+          : isGroup
+            ? "Each rule says by itself what of it is its own."
+            : `Only a group is ${spec.name.startsWith(ESheetProperty.PIECE) ? "ready-made" : "a copy of a prefab"}, and has ${spec.name}.`;
 
       report(state, ESheetProblemCode.MISPLACED_PROPERTY, where, word);
     }
     else if (!statement.broken) {
-      const kept = written.get(spec.name) ?? [];
+      // The settings of the one before are not those of this one, wherever each stands.
+      const kept = spec.kind === ESheetPropertyKind.SETTINGS ? [] : written.get(spec.name) ?? [];
 
       if (seen.has(spec.name)) {
         report(state, ESheetProblemCode.DUPLICATE_PROPERTY, `${spec.name} is written twice in this block. The later one counts.`, word);
       }
 
-      read = values.slice(0, spec.count).map((value) => {
+      for (const [component, value] of values.slice(0, count).entries()) {
         const operand = readOperand(state, value, false);
 
-        return isNil(operand) ? null : coerce(state, value, operand, spec);
-      });
+        read.push(isNil(operand) ? null : coerce(state, value, operand, spec, component, read.at(-1) ?? null));
+      }
 
-      if (isDefined(first) && values.length < spec.count) {
+      if (isDefined(first) && values.length < count) {
         report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${spec.name} takes ${countValues(spec.count)}, and ${COUNT_WORDS[values.length]} ${values.length === 1 ? "is" : "are"} given.`, first.tokens[0], values.at(-1)?.end);
       }
 
@@ -549,8 +581,12 @@ function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclara
         report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${spec.name} takes ${countValues(spec.count)}. What follows is not read.`, extra.tokens[0], values.at(-1)?.end);
       }
 
+      if (spec.kind === ESheetPropertyKind.SETTINGS && values.length % 2 === 1) {
+        report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${spec.name} takes what each setting is set to after its name, and nothing follows the last.`, values.at(-1)?.tokens[0] ?? word);
+      }
+
       seen.add(spec.name);
-      written.set(spec.name, Array.from({ length: spec.count }, (_, component) => read[component] ?? kept[component] ?? null));
+      written.set(spec.name, Array.from({ length: count }, (_, component) => read[component] ?? kept[component] ?? null));
     }
 
     return {
@@ -850,7 +886,7 @@ export function parseSheet(source: string): ISheet {
   });
 
   return {
-    document: createDocument({ name, textdraws, groups: groups.flatMap(({ copy, id, name: called, parent, part }) => id === null ? [] : [{ id, name: called ?? "", group: toGroupId(parent), ...copy === undefined ? null : { copy }, ...part === undefined ? null : { part } }]) }),
+    document: createDocument({ name, textdraws, groups: groups.flatMap(({ copy, id, name: called, parent, part, piece }) => id === null ? [] : [{ id, name: called ?? "", group: toGroupId(parent), ...copy === undefined ? null : { copy }, ...piece === undefined ? null : { piece }, ...part === undefined ? null : { part } }]) }),
     problems: sortSheetProblems(state.problems),
     outline: { rules: state.rules, groups, definitions, name: title },
   };

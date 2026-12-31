@@ -63,6 +63,18 @@ export const ESheetPropertyKind = {
    * The ids of parts of a prefab, in one text
    */
   PARTS: "parts",
+
+  /**
+   * @description
+   * What something ready-made is, as a word, and the version of the recipe it is made with, as a number
+   */
+  PIECE: "piece",
+
+  /**
+   * @description
+   * What something ready-made is set to: the name of each setting as a text, and what it is set to after it, for as many as there are
+   */
+  SETTINGS: "settings",
 } as const;
 
 export type TSheetPropertyKind = (typeof ESheetPropertyKind)[keyof typeof ESheetPropertyKind];

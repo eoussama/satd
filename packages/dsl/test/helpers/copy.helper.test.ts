@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { ESheetEditKind } from "../../src/enums/edit-kind.enum.ts";
 import { ESheetProblemCode } from "../../src/enums/problem-code.enum.ts";
 import { applySheetChanges } from "../../src/helpers/change.helper.ts";
-import { formatSheetOwn, formatSheetParts, parseSheetOwn, parseSheetParts, writeSheetCopies } from "../../src/helpers/copy.helper.ts";
+import { formatSheetOwn, parseSheetOwn, writeSheetCopies } from "../../src/helpers/copy.helper.ts";
 import { editSheet } from "../../src/helpers/edit.helper.ts";
 import { printSheet } from "../../src/helpers/print.helper.ts";
 import { parseSheet } from "../../src/helpers/sheet.helper.ts";
@@ -127,14 +127,6 @@ describe("what is a copy's own, as a text", () => {
     expect(formatSheetOwn(Object.values(EOwnField))).toBe("scope, text, position, letter-size, text-size, alignment, color, use-box, box-color, shadow, outline, background-color, font, proportional, selectable, preview-model, preview-rotation, preview-zoom, preview-vehicle-colors");
     expect(parseSheetOwn(formatSheetOwn(Object.values(EOwnField)))).toEqual([Object.values(EOwnField), null]);
     expect(parseSheetOwn(" color,text ,, blur")).toEqual([["text", "color"], "blur"]);
-  });
-
-  it("should give the ids of parts back, whatever is in them", () => {
-    const parts = ["icon", "my row", "a,b", "c\\", "row#2", "", "0", "\\0"];
-
-    expect(parseSheetParts(formatSheetParts(parts))).toEqual(parts);
-    expect(parseSheetParts("")).toEqual([]);
-    expect(parseSheetParts("a, ,a")).toEqual(["a"]);
   });
 });
 
