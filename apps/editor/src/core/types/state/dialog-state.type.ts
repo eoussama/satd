@@ -53,7 +53,7 @@ export interface IDialogState {
 
   /**
    * @description
-   * The page the setup shows, which begins with the first each time it is opened
+   * The step the setup shows, which begins with the first each time it is opened
    */
   setupPage: TSetupPage;
 
@@ -146,9 +146,9 @@ export interface IDialogState {
 
   /**
    * @description
-   * Turn to a page of the setup
+   * Turn to a step of the setup
    *
-   * @param page - The page to show
+   * @param page - The step to show
    */
   turnSetup: (page: TSetupPage) => void;
 

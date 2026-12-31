@@ -36,13 +36,13 @@ export async function visitBefore(page: Page): Promise<void> {
 
 /**
  * @description
- * Find the setup, which asks how the editor is to start, whichever of its pages shows
+ * Find the setup, which asks how the editor is to start, whichever of its steps shows
  *
  * @param page - The page the editor is on
  * @returns Its dialog
  */
 export function setupDialog(page: Page): Locator {
-  return page.getByRole("dialog", { name: /^(?:Set up SATD|Your game's files)$/ });
+  return page.getByRole("dialog", { name: /^(?:Set up SATD|Your game's screen|Your game's assets)$/ });
 }
 
 /**
@@ -57,4 +57,19 @@ export async function visitFirst(page: Page): Promise<Locator> {
   await expect(setupDialog(page)).toBeVisible();
 
   return setupDialog(page);
+}
+
+/**
+ * @description
+ * Go to a step of the setup, with the steps on top of it
+ *
+ * @param page - The page the setup is on
+ * @param name - What the step is called
+ * @returns A promise that settles once it shows
+ */
+export async function goToStep(page: Page, name: "Assets" | "Editor" | "Game"): Promise<void> {
+  const step = setupDialog(page).getByRole("list", { name: "Steps of the setup" }).getByRole("button", { name });
+
+  await step.click();
+  await expect(step).toHaveAttribute("aria-current", "step");
 }

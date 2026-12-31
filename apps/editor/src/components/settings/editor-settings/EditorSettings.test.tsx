@@ -154,7 +154,7 @@ describe("the editor section of the settings", () => {
     mount();
 
     expect(screen.getAllByRole("heading").at(-1)?.textContent).toBe("First steps");
-    expect(screen.getByRole("group", { name: "Set up SATD again", description: "The server, the theme, the background and what the game shows, then your game's files." })).toBeDefined();
+    expect(screen.getByRole("group", { name: "Set up SATD again", description: "How the editor looks and works, the server, the background and what the game shows, then your game's files." })).toBeDefined();
     expect(screen.getByRole("group", { name: "Take the tour", description: "Five short steps through the editor." })).toBeDefined();
 
     const setup = screen.getByRole("button", { name: "Start the setup again" });

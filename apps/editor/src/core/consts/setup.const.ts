@@ -7,22 +7,32 @@ import { ESetupPage } from "../enums/setup-page.enum.ts";
 
 /**
  * @description
- * What each page of the setup says over and beside what it asks
+ * The steps of the setup, in the order they come in
+ */
+export const SETUP_ORDER: ReadonlyArray<TSetupPage> = [ESetupPage.EDITOR, ESetupPage.GAME, ESetupPage.ASSETS];
+
+/**
+ * @description
+ * What each step of the setup says over what it asks
  */
 export const SETUP_PAGES: Readonly<Record<TSetupPage, ISetupPage>> = {
-  [ESetupPage.CHOICES]: {
+  [ESetupPage.EDITOR]: {
+    name: "Editor",
     title: "Set up SATD",
     hint: "It is filled in already, and you can change all of it later.",
-    place: "1 of 2",
-    spokenPlace: "Step 1 of 2",
-    said: "Set up SATD, step 1 of 2",
+    said: "Set up SATD, step 1 of 3",
   },
   [ESetupPage.GAME]: {
-    title: "Your game's files",
+    name: "Game",
+    title: "Your game's screen",
+    hint: "What you write for, and what you see around your TextDraws.",
+    said: "Your game's screen, step 2 of 3",
+  },
+  [ESetupPage.ASSETS]: {
+    name: "Assets",
+    title: "Your game's assets",
     hint: "SATD draws as the game does once it has them.",
-    place: "2 of 2",
-    spokenPlace: "Step 2 of 2",
-    said: "Your game's files, step 2 of 2",
+    said: "Your game's assets, step 3 of 3",
   },
 };
 

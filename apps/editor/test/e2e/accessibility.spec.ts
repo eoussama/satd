@@ -15,7 +15,7 @@ import { pullGuide } from "./helpers/guide.helper.ts";
 import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { editOriginal, makePrefab, prefabNotice, prefabPicker, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
-import { NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
+import { goToStep, NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
 
@@ -690,10 +690,20 @@ test.describe("the first use, for everybody", () => {
 
     await expectAccessible(page, "the setup");
     expect(await findSmall(page)).toEqual([]);
+    await goToStep(page, "Game");
+    await expectAccessible(page, "the game's screen in the setup");
+    expect(await findSmall(page)).toEqual([]);
+    await dialog.getByRole("button", { name: "Color", exact: true }).click();
+    await expect(page.getByRole("slider", { name: "Hue" })).toBeVisible();
+    await expectAccessible(page, "the color of the background in the setup");
+    await page.keyboard.press("Escape");
+    await goToStep(page, "Editor");
     await dialog.getByRole("button", { name: "Light" }).click();
-    await dialog.getByRole("switch", { name: "HUD" }).click();
     await expectAccessible(page, "the setup in the light look");
-    await dialog.getByRole("button", { name: "Next" }).click();
+    await goToStep(page, "Game");
+    await dialog.getByRole("switch", { name: "HUD" }).click();
+    await expectAccessible(page, "the game's screen in the light look");
+    await goToStep(page, "Assets");
     await expectAccessible(page, "the game's files in the light look");
     expect(await findSmall(page)).toEqual([]);
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
@@ -709,7 +719,7 @@ test.describe("the first use, for everybody", () => {
 
     const dialog = await visitFirst(page);
 
-    await dialog.getByRole("button", { name: "Next" }).click();
+    await goToStep(page, "Assets");
     await dialog.getByRole("button", { name: "Later" }).click();
 
     const card = page.locator("[data-area=tour]");
@@ -735,6 +745,11 @@ test.describe("the first use, for everybody", () => {
       await expect(dialog.getByRole("button", { name: "Next" })).toBeInViewport({ ratio: 1 });
       expect((await walk(page)).filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
       await expectAccessible(page, `the setup in a window of ${width} by ${height}`);
+
+      await dialog.getByRole("button", { name: "Next" }).click();
+      expect(await readOverflow(dialog)).toEqual({ sideways: 0, isInWindow: true });
+      expect((await walk(page)).filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
+      await expectAccessible(page, `the game's screen in a window of ${width} by ${height}`);
 
       await dialog.getByRole("button", { name: "Next" }).click();
       expect(await readOverflow(dialog)).toEqual({ sideways: 0, isInWindow: true });

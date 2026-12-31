@@ -52,7 +52,7 @@ function ThemeTiles(): JSX.Element {
     <ToggleGroup className="grid grid-cols-3 gap-2" value={[theme]} onValueChange={([pressed]) => pick(pressed)}>
       {THEME_OPTIONS.map(({ value, label }) => (
         <Toggle key={value} value={value} className={SETUP_TILE}>
-          <img src={PICTURES[value]} alt="" width={112} height={60} draggable={false} className="block h-15 w-full object-cover" />
+          <img src={PICTURES[value]} alt="" width={112} height={60} draggable={false} className="block h-auto w-full" />
           <span className="border-t py-1 text-center">{label}</span>
         </Toggle>
       ))}
