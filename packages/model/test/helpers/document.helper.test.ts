@@ -8,7 +8,7 @@ import { EAlignment } from "../../src/enums/alignment.enum.ts";
 import { EFont } from "../../src/enums/font.enum.ts";
 import { EScope } from "../../src/enums/scope.enum.ts";
 import { DocumentError } from "../../src/errors/document.error.ts";
-import { createDocument, parseDocument, readDocument, readPalette, serializeDocument, toWrittenDocument } from "../../src/helpers/document.helper.ts";
+import { createDocument, parseDocument, readDocument, readNamedColor, readPalette, serializeDocument, toWrittenDocument } from "../../src/helpers/document.helper.ts";
 import { createTextDraw } from "../../src/helpers/textdraw.helper.ts";
 import { follow, paint, SHOP, toPalette } from "../fixtures/palette.fixture.ts";
 
@@ -975,5 +975,13 @@ describe("the palettes of a document", () => {
     for (const value of [null, 4, [], {}, { id: "a", name: "a" }, { ...SHOP, id: 4 }, { ...SHOP, colors: [{ id: "a", name: "a", color: "red" }] }]) {
       expect(readPalette(value)).toBeNull();
     }
+  });
+});
+
+describe("what a color follows, read by itself", () => {
+  it("should be the palette, the color and the alpha, and nothing where the value does not say them", () => {
+    expect(readNamedColor({ palette: "shop", color: "gold", alpha: 128, more: 1 })).toEqual({ palette: "shop", color: "gold", alpha: 128 });
+    expect(readNamedColor({ palette: "shop", color: "gold" })).toEqual({ palette: "shop", color: "gold" });
+    expect([null, "gold", { palette: "shop" }, { palette: "shop", color: "gold", alpha: 256 }].map(value => readNamedColor(value))).toEqual([undefined, undefined, undefined, undefined]);
   });
 });
