@@ -53,7 +53,7 @@ export const FIRST_STEPS: ReadonlyArray<IFirstStep> = [
   {
     id: "setup",
     title: "Set up SATD again",
-    hint: "The server, the theme, the background and what the game shows, then your game's files.",
+    hint: "How the editor looks and works, the server, the background and what the game shows, then your game's files.",
     label: "Start the setup again",
     words: "setup, wizard, first use, welcome, onboarding, start",
     start: startSetup,

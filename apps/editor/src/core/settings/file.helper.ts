@@ -1,6 +1,7 @@
 import type { ISettings } from "../types/settings.type.ts";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { keepNewPicture, takeNewPicture } from "../background/new-picture.helper.ts";
 import { SETTINGS_FILE } from "../consts/file.const.ts";
 import { RESET_SETTINGS_QUESTION, RESET_SHORTCUTS_QUESTION } from "../consts/question.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_FILE_NAME } from "../consts/settings.const.ts";
@@ -21,13 +22,22 @@ import { parseSettings, serializeSettings, toLeftSettings } from "./settings.hel
  *
  * @param settings - The settings to take
  * @param message - What the toast says
+ * @param putBack - Brings back what went with the current ones, nothing unless given
  */
-function swap(settings: ISettings, message: string): void {
+function swap(settings: ISettings, message: string, putBack: () => void = () => {}): void {
   const { displaced, replace, settings: current } = useSettingsStore.getState();
   const previous = toLeftSettings(current, displaced);
 
   replace(settings);
-  notify(message, { action: { label: "Undo", run: () => replace(previous) } });
+  notify(message, {
+    action: {
+      label: "Undo",
+      run: () => {
+        replace(previous);
+        putBack();
+      },
+    },
+  });
 }
 
 /**
@@ -83,13 +93,15 @@ export async function importSettings(): Promise<void> {
 /**
  * @description
  * Put every setting back to its default, once the user has agreed to it where the settings have the editor ask.
- * The settings that were can be brought back from the toast that says so.
+ * The settings that were can be brought back from the toast that says so, with the user's own picture for new projects, which the browser lets go of.
  *
  * @returns A promise that settles once the settings are reset, or the user said no
  */
 export async function resetSettings(): Promise<void> {
   if (await askFirst(EConfirmation.RESET_SETTINGS, RESET_SETTINGS_QUESTION) === EAnswer.CONFIRM) {
-    swap(DEFAULT_SETTINGS, "Settings reset");
+    const picture = await takeNewPicture();
+
+    swap(DEFAULT_SETTINGS, "Settings reset", () => picture !== null && void keepNewPicture(picture));
   }
 }
 
