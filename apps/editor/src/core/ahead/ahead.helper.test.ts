@@ -126,7 +126,7 @@ describe("the keys that come before what they are for is there", () => {
     document.querySelector("button")?.focus();
     await playKeys(pressAhead("Tab", "Tab"));
     expect(document.activeElement?.textContent).toBe("Second");
-    await playKeys(pressAhead("Tab").map(key => ({ ...key, shiftKey: true })));
+    await playKeys(pressAhead("Tab").map(key => ({ ...key, key: "Unidentified", shiftKey: true })));
     expect(document.activeElement?.textContent).toBe("First");
   });
 

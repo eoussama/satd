@@ -231,7 +231,8 @@ function pressKey(press: IAheadKey): void {
         target.click();
       }
     }
-    else if (press.key === "Tab") {
+    // With Shift some browsers have no name for it, and only its place tells.
+    else if (press.key === "Tab" || press.code === "Tab") {
       goOn(press.shiftKey);
     }
     else {
