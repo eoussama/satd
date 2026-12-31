@@ -18,6 +18,7 @@ import { useExportStore } from "../../state/export.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { fillDocument, readTextDraw, toRows } from "../../test/menu.ts";
+import { keepPalettes, SHOP } from "../../test/palettes.ts";
 import { REFERENCE_LINKS } from "../consts/about.const.ts";
 import { BACKGROUND_OPTIONS } from "../consts/background.const.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
@@ -206,6 +207,14 @@ describe("everything the editor does and sets, in the command menu", () => {
 
     expect(labels.length).toBeGreaterThan(8);
     expect(labels.filter(label => !said.includes(label)).filter(label => !words.some(word => word.includes(label.toLowerCase())))).toEqual([]);
+  });
+
+  it("should have every color of the palettes there are, by its name", () => {
+    keepPalettes(SHOP);
+
+    const found = SHOP.colors.map(({ name }) => toRows(ROOT_PAGE.list(name)).some(row => row.title === name && row.place === SHOP.name));
+
+    expect(found, "the colors of the palettes are listed in core/command-menu/palette.helper.ts").toEqual([true, true]);
   });
 
   it("should have every page the editor leads to", () => {
