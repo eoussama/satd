@@ -41,7 +41,7 @@ export function snapshotProject(aside: TNullable<ITabWork> = null): IProject {
   // The text of the one being edited is brought to its document in the stores, before anything is read from them.
   const sheet = readKeptText(aside);
   const work = aside ?? readWork();
-  const { customs: { customs }, document: { history, hidden, locked }, exported: { settings }, view: { screen, camera, background, hoverColor } } = work;
+  const { customs: { customs }, document: { history, hidden, locked }, exported: { settings }, view: { screen, camera, background, hoverColor, hoverNamed } } = work;
 
   return createProject(history.present.state, {
     hidden,
@@ -50,6 +50,7 @@ export function snapshotProject(aside: TNullable<ITabWork> = null): IProject {
     camera,
     background,
     hoverColor,
+    hoverNamed,
     customs,
     export: settings,
     sheet,

@@ -36,11 +36,11 @@ const UNASKED: ReadonlyMap<string, unknown> = new Map();
  * @returns What the stores hold of it
  */
 export function readWork(): ITabWork {
-  const { background, camera, hoverColor, screen, stage } = useViewStore.getState();
+  const { background, camera, hoverColor, hoverNamed, screen, stage } = useViewStore.getState();
 
   return {
     document: useDocumentStore.getState(),
-    view: { background, camera, hoverColor, isFitted: false, screen, stage },
+    view: { background, camera, hoverColor, hoverNamed, isFitted: false, screen, stage },
     customs: useCustomStore.getState(),
     exported: useExportStore.getState(),
     sheet: useSheetStore.getState(),
@@ -194,14 +194,14 @@ export function takeWork(): ITabWork {
  * @param work - What the window has of it
  */
 export function giveWork(work: ITabWork): void {
-  const { background, camera, hoverColor, isFitted, screen, stage: before } = work.view;
+  const { background, camera, hoverColor, hoverNamed, isFitted, screen, stage: before } = work.view;
   const { restore, stage } = useViewStore.getState();
 
   useCustomStore.setState(work.customs);
   // The text is there before the document, which is told of as soon as it is another.
   useSheetStore.setState(work.sheet);
   useDocumentStore.setState(work.document);
-  restore(screen, isFitted ? null : panBy(camera, { x: before.x - stage.x, y: before.y - stage.y }), background, hoverColor);
+  restore(screen, isFitted ? null : panBy(camera, { x: before.x - stage.x, y: before.y - stage.y }), background, hoverColor, hoverNamed);
   useExportStore.setState(work.exported);
   usePictureStore.getState().show(work.picture);
   useLayersStore.setState({ ...work.layers, renaming: null });

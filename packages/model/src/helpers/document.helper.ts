@@ -544,12 +544,12 @@ export function readPalette(value: unknown): TNullable<IPalette> {
 
 /**
  * @description
- * Read which color of a palette a color follows
+ * Read which color of a palette a color follows, from a value that is not trusted. Whether there is such a color is for whoever knows the palettes.
  *
  * @param value - The value to read
  * @returns What it follows, or undefined when the value does not say one
  */
-function readFollowed(value: unknown): INamedColor | undefined {
+export function readNamedColor(value: unknown): INamedColor | undefined {
   if (!isObject(value) || typeof value.palette !== "string" || typeof value.color !== "string") {
     return undefined;
   }
@@ -572,7 +572,7 @@ function readFollowed(value: unknown): INamedColor | undefined {
  * @returns What each follows, or undefined where none does
  */
 function readNamed(value: unknown): TNamedColors | undefined {
-  return isObject(value) ? Object.fromEntries(Object.values(EColorField).map(field => [field, readFollowed(value[field])])) : undefined;
+  return isObject(value) ? Object.fromEntries(Object.values(EColorField).map(field => [field, readNamedColor(value[field])])) : undefined;
 }
 
 /**
