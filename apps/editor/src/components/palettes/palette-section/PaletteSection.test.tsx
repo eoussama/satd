@@ -1,6 +1,7 @@
 import type { IPalette } from "@satd/model";
 
 import { undoLabel } from "@satd/history";
+import { MAX_PALETTE_COLORS } from "@satd/model";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -166,6 +167,20 @@ describe("the section of the palettes", () => {
 
     expect(steps()).toEqual(["Add color", 1]);
     expect(readShared()).toEqual([["Police", "navy", "siren", "badge", "chalk", "sky", "night", "mint", "paper"], ["Los Santos", "gold", "ink"]]);
+  });
+
+  it("should add no color to one that has as many as it can, and say why", async () => {
+    act(() => keepPalettes(makePalette("full", Object.fromEntries(Array.from({ length: MAX_PALETTE_COLORS }, (_, index) => [`c${index}`, index])), "Full")));
+    mount();
+
+    const add = button("Add a color to Full");
+
+    expect(add.getAttribute("aria-disabled")).toBe("true");
+    expect(button("Add a color to Police").getAttribute("aria-disabled")).not.toBe("true");
+    act(() => add.focus());
+    expect(await screen.findByText("A palette has 256 colors at most")).not.toBeNull();
+    fireEvent.click(add);
+    expect(steps()).toEqual([null, 0]);
   });
 
   it("should rename one from its menu, with F2 and with a double click, and have its row take the keys again", async () => {

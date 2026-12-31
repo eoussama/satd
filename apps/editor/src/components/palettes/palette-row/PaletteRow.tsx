@@ -2,6 +2,7 @@ import type { JSX, KeyboardEvent } from "react";
 
 import type { IPaletteRowProps } from "../../../core/types/props/palette-row.props.type.ts";
 
+import { MAX_PALETTE_COLORS } from "@satd/model";
 import { AppWindow, ChevronRight, Ellipsis, PencilLine, Plus, Trash2 } from "lucide-react";
 import { memo, useId, useLayoutEffect, useRef, useState } from "react";
 import { EPaletteStanding } from "../../../core/enums/palette-standing.enum.ts";
@@ -46,6 +47,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
   const isNamedRef = useRef(false);
   const stop = [gone, shown].find(known => colors.some(color => color.id === known)) ?? colors[0]?.id;
   const [add, more] = [`Add a color to ${name}`, `More of ${name}`];
+  const isFull = colors.length >= MAX_PALETTE_COLORS;
 
   /**
    * @description
@@ -134,11 +136,11 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
 
         <div className="flex shrink-0">
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={add} onClick={() => addShownColor(palette)} />}>
+            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={add} disabled={isFull} focusableWhenDisabled onClick={() => addShownColor(palette)} />}>
               <Plus />
             </TooltipTrigger>
 
-            <TooltipContent align="end">{add}</TooltipContent>
+            <TooltipContent align="end">{isFull ? `A palette has ${MAX_PALETTE_COLORS} colors at most` : add}</TooltipContent>
           </Tooltip>
 
           <DropdownMenu>
