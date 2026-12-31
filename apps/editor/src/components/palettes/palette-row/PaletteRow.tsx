@@ -101,7 +101,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
                 aria-expanded={isOpen}
                 aria-describedby={standing === EPaletteStanding.SHARED ? undefined : standingId}
                 aria-label={`${name}, ${colors.length} ${colors.length === 1 ? "color" : "colors"}`}
-                className="group/fold flex h-7 min-w-0 flex-1 items-center gap-1 rounded-md text-left text-xs focus-frame [--frame-offset:-2px]"
+                className="group/fold flex h-7 min-w-0 flex-1 items-center gap-1 rounded-md text-start text-xs focus-frame [--frame-offset:-2px]"
                 onClick={() => fold(id, !isOpen)}
                 onDoubleClick={() => rename({ id, mergeKey: null })}
                 onKeyDown={(event) => {
@@ -119,9 +119,9 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
                 <span title={name} className="min-w-0 truncate font-medium">{name}</span>
 
                 {!isOpen && colors.length > 0 && (
-                  <span data-slot="palette-dots" className="ml-1 flex shrink-0 items-center gap-0.5 @max-[14rem]:hidden">
+                  <span data-slot="palette-dots" className="ms-1 flex shrink-0 items-center gap-0.5 @max-[14rem]:hidden">
                     {colors.slice(0, DOTS).map(color => <ColorDot key={color.id} color={color.color} className="size-2.25" />)}
-                    {colors.length > DOTS && <span className="pl-0.5 text-muted-foreground tabular-nums">{`+${colors.length - DOTS}`}</span>}
+                    {colors.length > DOTS && <span className="ps-0.5 text-muted-foreground tabular-nums">{`+${colors.length - DOTS}`}</span>}
                   </span>
                 )}
               </button>
