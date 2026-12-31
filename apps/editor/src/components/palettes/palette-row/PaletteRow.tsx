@@ -3,10 +3,11 @@ import type { JSX, KeyboardEvent } from "react";
 import type { IPaletteRowProps } from "../../../core/types/props/palette-row.props.type.ts";
 
 import { MAX_PALETTE_COLORS } from "@satd/model";
-import { AppWindow, ChevronRight, Ellipsis, PencilLine, Plus, Trash2 } from "lucide-react";
+import { AppWindow, ChevronRight, ClipboardCopy, Ellipsis, PencilLine, Plus, Trash2 } from "lucide-react";
 import { memo, useId, useLayoutEffect, useRef, useState } from "react";
 import { EPaletteStanding } from "../../../core/enums/palette-standing.enum.ts";
 import { readPalettesPart } from "../../../core/palette/add.helper.ts";
+import { copyPalette } from "../../../core/palette/copy.helper.ts";
 import { toPaletteId } from "../../../core/palette/entry.helper.ts";
 import { addShownColor } from "../../../core/palette/section.helper.ts";
 import { usePaletteListStore } from "../../../state/palette-list.state.ts";
@@ -157,6 +158,11 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
               <DropdownMenuItem onClick={() => rename({ id, mergeKey: null })}>
                 <PencilLine />
                 Rename
+              </DropdownMenuItem>
+
+              <DropdownMenuItem onClick={() => void copyPalette(palette)}>
+                <ClipboardCopy />
+                Copy as text
               </DropdownMenuItem>
 
               {standing === EPaletteStanding.OTHER && (

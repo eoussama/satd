@@ -15,6 +15,7 @@ import { usePaletteListStore } from "../../../state/palette-list.state.ts";
 import { usePaletteStore } from "../../../state/palette.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { usePropertiesStore } from "../../../state/properties.state.ts";
+import { giveClipboard } from "../../../test/clipboard.ts";
 import { follow, GILDED, keepPalettes, makePalette, openPainted, regild, SHOP } from "../../../test/palettes.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import PaletteSection from "./PaletteSection.tsx";
@@ -220,6 +221,21 @@ describe("the section of the palettes", () => {
     fireEvent.change(field(), { target: { value: "Los Santos 2" } });
     fireEvent.keyDown(field(), { key: "Enter" });
     expect(steps()).toEqual(["Rename Police", 1]);
+  });
+
+  it("should copy one as text from its menu, as the project has it, right under the way to rename it", async () => {
+    const clipboard = giveClipboard();
+
+    keepPalettes(regild(0x00FF00FF));
+    mount();
+    fireEvent.click(button("More of Los Santos"));
+    expect((await screen.findAllByRole("menuitem")).map(item => item.textContent)).toEqual(["Rename", "Copy as text", "Use this one in this browser", "Delete"]);
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy as text" }));
+    await waitFor(() => expect(clipboard.text).toBe("@palette \"Los Santos\" {\n  $gold: #F2C14EFF;\n  $ink: #10141FFF;\n}\n"));
+    await waitFor(() => expect(document.activeElement).toBe(button("More of Los Santos")));
+    expect(steps()).toEqual([null, 0]);
+    vi.unstubAllGlobals();
   });
 
   it("should take one out at once and say that its colors stay, with the keys at the one after it", async () => {

@@ -346,14 +346,21 @@ test.describe("palettes", () => {
     await expect.poll(async () => page.evaluate("window.__SATD__.document.getState().history.present.state.palettes.length")).toBe(0);
   });
 
-  test("are copied as text from the command menu, and pasted on the canvas in another browser are among its palettes", async ({ page, browser, context }) => {
+  test("are copied as text from their menu and from the command menu, and pasted on the canvas in another browser are among its palettes", async ({ page, browser, context }) => {
+    const text = "@palette \"Los Santos\" {\n  $gold: #F2C14EFF;\n  $ink: #10141FFF;\n}\n";
+    const readClipboard = async (): Promise<string> => page.evaluate<string>("navigator.clipboard.readText()");
+
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await command(page, "copy los santos", /^Copy Los Santos as text/);
     await expect(toast(page, "Copied Los Santos as text. Pasted in SATD, it is among the palettes there.")).toBeVisible();
+    await expect.poll(readClipboard).toBe(text);
 
-    const text = await page.evaluate<string>("navigator.clipboard.readText()");
-
-    expect(text).toBe("@palette \"Los Santos\" {\n  $gold: #F2C14EFF;\n  $ink: #10141FFF;\n}\n");
+    await page.evaluate("navigator.clipboard.writeText('')");
+    await page.keyboard.press("Escape");
+    await section(page).getByRole("button", { name: "More of Los Santos" }).click();
+    await page.getByRole("menuitem", { name: "Copy as text" }).click();
+    await expect.poll(readClipboard).toBe(text);
+    await expect(section(page).getByRole("button", { name: "More of Los Santos" })).toBeFocused();
 
     const elsewhere = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
     const other = await elsewhere.newPage();

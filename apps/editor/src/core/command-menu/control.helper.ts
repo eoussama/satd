@@ -5,13 +5,13 @@ import type { IMenuChoice, IMenuColor, IMenuFollowing, IMenuItem, IMenuListing, 
 
 import { isDefined } from "@eoussama/core";
 import { COLOR_NAMES } from "@satd/dsl";
-import { formatHexColor, getNamedColor, toNamedColor } from "@satd/model";
+import { findPaletteColor, formatHexColor, getNamedColor, toNamedColor } from "@satd/model";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { isBareColor } from "../color/color.helper.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuMark } from "../enums/menu-mark.enum.ts";
-import { readNamed, writeNamed } from "../palette/name.helper.ts";
+import { readNamed, readPlainNames, writeAlone, writeNamed } from "../palette/name.helper.ts";
 import { clampNumber, formatNumber } from "../properties/number.helper.ts";
 import { toSearch } from "./match.helper.ts";
 import { filterSections, groupBy, scoreItems, sortItems } from "./search.helper.ts";
@@ -114,8 +114,9 @@ export function describeControl(control: TMenuControl): string {
 
     case EMenuControl.COLOR: {
       const [color, named] = [control.read(), control.following?.read() ?? null];
+      const own = readPalettes().filter(({ isUsed }) => isUsed).map(({ palette }) => palette);
 
-      return color === null ? MIXED : (named === null ? null : writeNamed(readPalettes().map(({ palette }) => palette), named)) ?? formatHexColor(color);
+      return color === null ? MIXED : (named === null ? null : writeNamed(own, named, readPlainNames())) ?? formatHexColor(color);
     }
 
     case EMenuControl.TEXT: {
@@ -323,20 +324,24 @@ function toNamedKey(named: INamedColor): string {
  */
 function toNamedItem(control: IMenuColor, following: IMenuFollowing, palette: IPalette, named: INamedColor, isWhole: boolean): TNullable<IMenuItem> {
   const color = getNamedColor([palette], named);
-  const name = writeNamed([palette], named);
+  const followed = findPaletteColor([palette], named);
 
-  return color === null || name === null
-    ? null
-    : {
-        ...toValueItem(control, toNamedKey(named), isWhole ? `${control.title}: ${name}` : name, name, {
-          value: formatHexColor(color),
-          mark: { kind: EMenuMark.COLOR, color, isNamed: true },
-          problem: control.problem?.() ?? null,
-          run: () => following.write(named),
-          show: () => following.show(named),
-        }),
-        place: palette.name,
-      };
+  if (color === null || followed === undefined) {
+    return null;
+  }
+
+  const name = writeAlone(followed.name, named);
+
+  return {
+    ...toValueItem(control, toNamedKey(named), isWhole ? `${control.title}: ${name}` : name, name, {
+      value: formatHexColor(color),
+      mark: { kind: EMenuMark.COLOR, color, isNamed: true },
+      problem: control.problem?.() ?? null,
+      run: () => following.write(named),
+      show: () => following.show(named),
+    }),
+    place: palette.name,
+  };
 }
 
 /**
