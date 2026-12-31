@@ -1,4 +1,4 @@
-import type { IColorChannels, IColored, ICopy, IDocument, IGroup, IGroupMember, IIssue, IMemberKey, IMemberPlace, INamedChange, INamedColor, INamedPlace, IPalette, IPaletteColor, IParseProblem, IPicked, IPreview, ISpriteText, ITextDraw, ITextDrawMember, IVector2, IVector3, TAlignment, TArrange, TColor, TColorField, TDocumentInit, TFont, TIssueCode, TKeyAction, TMember, TMemberKind, TNamedColors, TOwnField, TPreviewFont, TScope, TSeverity, TSpriteFont, TSpriteLibrary, TTextDrawInit, TTextFont } from "../src/index.ts";
+import type { IColorChannels, IColored, ICopy, IDocument, IGroup, IGroupMember, IIssue, IMemberKey, IMemberPlace, INamedChange, INamedColor, INamedPlace, IPalette, IPaletteColor, IParseProblem, IPicked, IPiece, IPieceChoiceSetting, IPieceColorSetting, IPieceNumberSetting, IPieceScreen, IPieceShape, IPieceTextSetting, IPreview, ISpriteText, ITextDraw, ITextDrawMember, IVector2, IVector3, TAlignment, TArrange, TColor, TColorField, TDocumentInit, TFont, TIssueCode, TKeyAction, TMember, TMemberKind, TNamedColors, TOwnField, TPieceDirection, TPieceKind, TPieceSetting, TPieceSettingInfo, TPieceText, TPieceValue, TPieceValueKind, TPieceValues, TPreviewFont, TScope, TSeverity, TSpriteFont, TSpriteLibrary, TTextDrawInit, TTextFont } from "../src/index.ts";
 
 import { isObject } from "@eoussama/core";
 import { describe, expect, it } from "vitest";
@@ -37,6 +37,7 @@ describe("the model", () => {
       "CANVAS_WIDTH",
       "DEFAULT_TEXTDRAW",
       "DOCUMENT_VERSION",
+      "DOT_STOPS",
       "DocumentError",
       "EAlignment",
       "EColorField",
@@ -45,6 +46,11 @@ describe("the model", () => {
       "EKeyAction",
       "EMemberKind",
       "EOwnField",
+      "EPieceDirection",
+      "EPieceKind",
+      "EPieceSetting",
+      "EPieceText",
+      "EPieceValue",
       "EScope",
       "ESeverity",
       "ESpriteLibrary",
@@ -60,17 +66,22 @@ describe("the model", () => {
       "MAX_TEXTURES",
       "MAX_TEXT_LENGTH",
       "MAX_TILDE_CODE_LENGTH",
+      "PIECE_SETTINGS",
+      "PIECE_VERSION",
       "RESERVED_NAMES",
+      "SMOOTH_DOTS",
       "bringPalettes",
       "canGroup",
       "changeInside",
       "createDocument",
+      "createPieceValues",
       "createTextDraw",
       "dropLooseColors",
       "dropUnusedPalettes",
       "findFreeColorName",
       "findPaletteColor",
       "findPickedMembers",
+      "findPieceSetting",
       "followAgain",
       "formatDecimalColor",
       "formatFloat32",
@@ -81,6 +92,7 @@ describe("the model", () => {
       "groupMembers",
       "isColorName",
       "isDrawnWith",
+      "isPieceValue",
       "isPreviewFont",
       "isSameNamed",
       "isSamePalette",
@@ -150,6 +162,13 @@ describe("the model", () => {
     expectType<IPaletteColor>();
     expectType<IParseProblem>();
     expectType<IPicked>();
+    expectType<IPiece>();
+    expectType<IPieceChoiceSetting>();
+    expectType<IPieceColorSetting>();
+    expectType<IPieceNumberSetting>();
+    expectType<IPieceScreen>();
+    expectType<IPieceShape>();
+    expectType<IPieceTextSetting>();
     expectType<IPreview>();
     expectType<ISpriteText>();
     expectType<ITextDraw>();
@@ -168,6 +187,14 @@ describe("the model", () => {
     expectType<TMemberKind>();
     expectType<TNamedColors>();
     expectType<TOwnField>();
+    expectType<TPieceDirection>();
+    expectType<TPieceKind>();
+    expectType<TPieceSetting>();
+    expectType<TPieceSettingInfo>();
+    expectType<TPieceText>();
+    expectType<TPieceValue>();
+    expectType<TPieceValueKind>();
+    expectType<TPieceValues>();
     expectType<TPreviewFont>();
     expectType<TScope>();
     expectType<TSeverity>();
