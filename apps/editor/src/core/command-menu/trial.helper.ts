@@ -2,13 +2,16 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw } from "@satd/model";
 
 import type { TMenuTrial } from "../types/menu.type.ts";
+import type { IListedPalette } from "../types/palette.type.ts";
 import type { ISettings } from "../types/settings.type.ts";
 import type { IViewState } from "../types/state/view-state.type.ts";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
+import { listPalettes } from "../palette/list.helper.ts";
 import { setOnlyShown, showOnly } from "../project/shown.helper.ts";
 
 
@@ -175,6 +178,18 @@ export function readSelected(): ReadonlyArray<ITextDraw> {
   const { history, selection } = useDocumentStore.getState();
 
   return getSelectedTextDraws({ history: history.gesture?.origin ?? history, selection });
+}
+
+/**
+ * @description
+ * Read the palettes there are for the project as it is set, whatever only shows on the canvas
+ *
+ * @returns Each, those of the project first
+ */
+export function readPalettes(): ReadonlyArray<IListedPalette> {
+  const { history } = useDocumentStore.getState();
+
+  return listPalettes((history.gesture?.origin ?? history).present.state, usePaletteStore.getState().palettes);
 }
 
 /**

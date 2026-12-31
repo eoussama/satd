@@ -2,14 +2,13 @@ import type { TNullable } from "@eoussama/core";
 import type { TColor } from "@satd/model";
 import type { JSX } from "react";
 
-import type { IPaletteDrag, TPaletteMaker } from "../../../core/types/palette.type.ts";
+import type { IPaletteDrag } from "../../../core/types/palette.type.ts";
 import type { IPaletteColorProps } from "../../../core/types/props/palette-color.props.type.ts";
 import type { IColorGoal } from "../../../core/types/sample.type.ts";
 
-import { withPaletteColor } from "@satd/model";
 import { ChevronLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { readPalettesPart } from "../../../core/palette/add.helper.ts";
+import { readPalettesPart, toValueChange } from "../../../core/palette/add.helper.ts";
 import { describeUse } from "../../../core/palette/use.helper.ts";
 import { toGivenColor } from "../../../core/sample/give.helper.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
@@ -37,20 +36,7 @@ function PaletteColor(props: IPaletteColorProps): JSX.Element {
   const use = useSettledDocument(({ history }) => describeUse(history.present.state, { palette: palette.id, color: id }));
   const dragRef = useRef<TNullable<IPaletteDrag>>(null);
 
-  /**
-   * @description
-   * Make the change that gives the color another value, whatever became of its name meanwhile
-   *
-   * @param next - The value
-   * @returns The change of the palette
-   */
-  const toChanged = (next: TColor): TPaletteMaker => (current) => {
-    const known = current.colors.find(other => other.id === id);
-
-    return known === undefined || known.color === next ? current : withPaletteColor(current, { ...known, color: next });
-  };
-
-  const onSet = (next: TColor): void => void readPalettesPart().changePalette(palette.id, toChanged(next));
+  const onSet = (next: TColor): void => void readPalettesPart().changePalette(palette.id, toValueChange(id, next));
 
   /**
    * @description
@@ -99,7 +85,7 @@ function PaletteColor(props: IPaletteColorProps): JSX.Element {
         onStart={() => {
           dragRef.current = readPalettesPart().dragPalette(palette.id, `Change ${name}`);
         }}
-        onChange={next => dragRef.current?.move(toChanged(next))}
+        onChange={next => dragRef.current?.move(toValueChange(id, next))}
         onEnd={(keep) => {
           dragRef.current?.end(keep);
           dragRef.current = null;

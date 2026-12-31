@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IPalette, IPaletteColor, TColor } from "@satd/model";
 
-import type { IColorFollowing, IFreshColor, IPaletteStep, TPalettesPart } from "../types/palette.type.ts";
+import type { IColorFollowing, IFreshColor, IPaletteStep, TPaletteMaker, TPalettesPart } from "../types/palette.type.ts";
 
 import { invariant } from "@eoussama/core";
 import { toDerivedId } from "@satd/dsl";
@@ -62,6 +62,22 @@ function toPaletteColor(color: TColor, known: ReadonlyArray<IPaletteColor>): IPa
   const name = findFreeColorName(nameColor(color), known.map(other => other.name));
 
   return { id: toDerivedId(name, new Set(known.map(({ id }) => id))), name, color };
+}
+
+/**
+ * @description
+ * Make the change of a palette that gives a color of it another value, whatever became of its name meanwhile
+ *
+ * @param id - The id of the color
+ * @param value - The value
+ * @returns The change
+ */
+export function toValueChange(id: string, value: TColor): TPaletteMaker {
+  return (palette) => {
+    const known = palette.colors.find(color => color.id === id);
+
+    return known === undefined || known.color === value ? palette : withPaletteColor(palette, { ...known, color: value });
+  };
 }
 
 /**

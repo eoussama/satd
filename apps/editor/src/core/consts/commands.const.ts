@@ -43,6 +43,8 @@ import { newTextDrawCommand } from "../commands/new-textdraw.command.ts";
 import { NUDGE_COMMANDS } from "../commands/nudge.command.ts";
 import { openFileCommand } from "../commands/open-file.command.ts";
 import { PAN_COMMANDS } from "../commands/pan.command.ts";
+import { PALETTE_COMMANDS } from "../commands/palette.command.ts";
+import { palettesCommand } from "../commands/palettes.command.ts";
 import { pasteCommand } from "../commands/paste.command.ts";
 import { pinTabCommand } from "../commands/pin-tab.command.ts";
 import { previewCommand } from "../commands/preview.command.ts";
@@ -124,6 +126,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   newSpriteCommand,
   newPreviewCommand,
   newPrefabCommand,
+  ...PALETTE_COMMANDS,
   undoCommand,
   redoCommand,
   selectAllCommand,
@@ -162,6 +165,7 @@ export const COMMANDS: ReadonlyArray<ICommand> = [
   ...FLIP_COMMANDS,
   ...NUDGE_COMMANDS,
   ...RESIZE_COMMANDS,
+  palettesCommand,
   toggleSideCommand,
   togglePropertiesCommand,
   toggleLayersCommand,
