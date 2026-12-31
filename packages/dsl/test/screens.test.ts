@@ -43,12 +43,12 @@ describe("the six screens of the reference", () => {
   it("should print screens A and E as they are written, which use nothing but plain rules", () => {
     const [welcome, , , , button] = SCREENS;
 
-    expect(printSheet(welcome?.document ?? { version: 1, name: "", textdraws: [], groups: [] })).toBe(welcome?.source);
-    expect(printSheet(button?.document ?? { version: 1, name: "", textdraws: [], groups: [] })).toBe(button?.source);
+    expect(printSheet(welcome?.document ?? { version: 1, name: "", textdraws: [], groups: [], palettes: [] })).toBe(welcome?.source);
+    expect(printSheet(button?.document ?? { version: 1, name: "", textdraws: [], groups: [], palettes: [] })).toBe(button?.source);
   });
 
   it("should print screen B as the reference shows it: plain rules, in the groups they stand in", () => {
-    expect(printSheet(SCREENS[1]?.document ?? { version: 1, name: "", textdraws: [], groups: [] })).toBe(`@name "Bank";
+    expect(printSheet(SCREENS[1]?.document ?? { version: 1, name: "", textdraws: [], groups: [], palettes: [] })).toBe(`@name "Bank";
 
 @group panel {
   back {

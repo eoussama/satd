@@ -37,9 +37,10 @@ const colorsOf = new WeakMap<IPalette, ReadonlyMap<string, IPaletteColor>>();
 
 /**
  * @description
- * What in each document has colors that follow one, by what tells it from the rest. It is asked for with every move of a drag, for the document that began at.
+ * What had colors that follow one in the document that was changed last, by what tells it from the rest. Every move of a drag asks for it,
+ * and each time for the document the drag began at.
  */
-const coloredOf = new WeakMap<IDocument, ReadonlyMap<string, IColored>>();
+let last: TNullable<readonly [document: IDocument, colored: ReadonlyMap<string, IColored>]> = null;
 
 /**
  * @description
@@ -166,12 +167,24 @@ export function findPaletteColor(palettes: ReadonlyArray<IPalette>, named: Pick<
  * @description
  * Tell what color something that follows a color of a palette has
  *
- * @param color - The color of the palette
+ * @param followed - The color of the palette
  * @param alpha - The alpha of its own, or undefined where it has none
  * @returns The number
  */
-function toNumber({ color }: IPaletteColor, alpha: number | undefined): TColor {
-  return alpha === undefined ? color : withAlpha(color, alpha);
+function toNumber(followed: IPaletteColor, alpha: number | undefined): TColor {
+  return alpha === undefined ? followed.color : withAlpha(followed.color, alpha);
+}
+
+/**
+ * @description
+ * Read a color of something
+ *
+ * @param colored - What has it
+ * @param field - What it goes by there
+ * @returns The number that is drawn
+ */
+function getColor(colored: IColored, field: string): TColor {
+  return Reflect.get(colored.colors, field) as TColor;
 }
 
 /**
@@ -182,7 +195,7 @@ function toNumber({ color }: IPaletteColor, alpha: number | undefined): TColor {
  * @param named - What it follows
  * @returns The color, or null when what it follows is not there
  */
-export function readNamedColor(palettes: ReadonlyArray<IPalette>, named: INamedColor): TNullable<TColor> {
+export function getNamedColor(palettes: ReadonlyArray<IPalette>, named: INamedColor): TNullable<TColor> {
   const found = findPaletteColor(palettes, named);
 
   return found === undefined ? null : toNumber(found, named.alpha);
@@ -211,47 +224,55 @@ export function toNamedColor(palette: Pick<IPalette, "id">, color: IPaletteColor
  * @returns What is other about it then, or null where nothing is
  */
 export function settleNamed(now: IColored, before: IColored | undefined, palettes: ReadonlyArray<IPalette>): TNullable<INamedChange> {
+  const { named: links = {} } = now;
   const colors: Record<string, TColor> = {};
-  const named: Record<string, INamedColor> = {};
+  const others = new Map<string, INamedColor | undefined>();
   let isChanged = false;
 
-  for (const [field, link] of Object.entries(now.named ?? {})) {
+  for (const field in links) {
+    const link = links[field];
     const found = link === undefined ? undefined : findPaletteColor(palettes, link);
 
     if (link === undefined || found === undefined) {
-      isChanged = true;
+      others.set(field, undefined);
 
       continue;
     }
 
-    const color = now.colors[field] as TColor;
+    const color = getColor(now, field);
     const meant = toNumber(found, link.alpha);
-    const isGiven = before !== undefined && before.colors[field] !== color && isSameNamed(before.named?.[field], link);
 
     if (color === meant) {
-      named[field] = link;
+      continue;
     }
-    else if (!isGiven) {
+
+    if (before === undefined || getColor(before, field) === color || !isSameNamed(before.named?.[field], link)) {
       isChanged = true;
       colors[field] = meant;
-      named[field] = link;
     }
     else {
-      isChanged = true;
-
-      if (withAlpha(color, 0) === withAlpha(found.color, 0)) {
-        named[field] = toNamedColor({ id: link.palette }, found, toChannels(color).alpha);
-      }
+      others.set(field, withAlpha(color, 0) === withAlpha(found.color, 0) ? toNamedColor({ id: link.palette }, found, toChannels(color).alpha) : undefined);
     }
   }
 
-  return isChanged ? { colors, named: Object.keys(named).length === 0 ? null : named } : null;
+  if (others.size === 0) {
+    return isChanged ? { colors, named: links } : null;
+  }
+
+  const named = Object.entries(links).flatMap(([field, link]) => {
+    const kept = others.has(field) ? others.get(field) : link;
+
+    return kept === undefined ? [] : [[field, kept] as const];
+  });
+
+  return { colors, named: named.length === 0 ? null : Object.fromEntries(named) };
 }
 
 /**
  * @description
  * Go through what in a document has colors that follow one of a palette, and change them. This is the one place that says what in a document has such colors:
  * whatever else comes to have some, beside its number and in the same way, is gone through here, and is right everywhere with that.
+ * What tells a TextDraw from the rest is its id, as it is, since thousands are looked up with every move of a drag.
  *
  * @param document - The document
  * @param change - Tells of something, with what tells it from the rest of the document, what is to be other about its colors, or null for nothing
@@ -266,15 +287,19 @@ function changeColored(document: IDocument, change: (colored: IColored, key: str
       return textdraw;
     }
 
-    const changed = change({ colors: textdraw as Partial<Record<string, unknown>>, named: textdraw.named }, `textdraw ${textdraw.id}`);
+    const changed = change({ colors: textdraw, named: textdraw.named }, textdraw.id);
 
     if (changed === null) {
       return textdraw;
     }
 
-    const { named: _named, ...free } = textdraw;
-
     isChanged = true;
+
+    if (changed.named === textdraw.named) {
+      return { ...textdraw, ...changed.colors };
+    }
+
+    const { named: _named, ...free } = textdraw;
 
     return { ...free, ...changed.colors, ...changed.named === null ? null : { named: changed.named } };
   });
@@ -289,13 +314,7 @@ function changeColored(document: IDocument, change: (colored: IColored, key: str
  * @param document - The document
  * @returns Each, by what tells it from the rest
  */
-function readColored(document: IDocument): ReadonlyMap<string, IColored> {
-  const known = coloredOf.get(document);
-
-  if (known !== undefined) {
-    return known;
-  }
-
+function findColored(document: IDocument): ReadonlyMap<string, IColored> {
   const found = new Map<string, IColored>();
 
   changeColored(document, (colored, key) => {
@@ -303,9 +322,34 @@ function readColored(document: IDocument): ReadonlyMap<string, IColored> {
 
     return null;
   });
-  coloredOf.set(document, found);
 
   return found;
+}
+
+/**
+ * @description
+ * Check if something has the numbers it had, and says it follows what it did, as nearly all of what a drag moves does
+ *
+ * @param now - The colors as they are
+ * @param before - The colors as they were
+ * @returns True if it does, false otherwise
+ */
+function isUntouched(now: IColored, before: IColored): boolean {
+  if (now.colors === before.colors) {
+    return true;
+  }
+
+  if (now.named !== before.named) {
+    return false;
+  }
+
+  for (const field in now.named) {
+    if (getColor(now, field) !== getColor(before, field)) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 /**
@@ -322,11 +366,14 @@ export function settleColors(before: IDocument, after: IDocument): IDocument {
   }
 
   const isSamePalettes = before.palettes === after.palettes;
+  const known = last?.[0] === before ? last[1] : findColored(before);
+
+  last = [before, known];
 
   return changeColored(after, (colored, key) => {
-    const was = readColored(before).get(key);
+    const was = known.get(key);
 
-    return isSamePalettes && was?.colors === colored.colors ? null : settleNamed(colored, was, after.palettes);
+    return isSamePalettes && was !== undefined && isUntouched(colored, was) ? null : settleNamed(colored, was, after.palettes);
   });
 }
 
@@ -339,8 +386,9 @@ export function settleColors(before: IDocument, after: IDocument): IDocument {
  * @returns The document, which is the very one it was where all of it is so
  */
 export function dropLooseColors(document: IDocument): IDocument {
-  return changeColored(document, ({ colors, named = {} }) => {
-    const kept = Object.entries(named).filter(([field, link]) => link !== undefined && readNamedColor(document.palettes, link) === colors[field]);
+  return changeColored(document, (colored) => {
+    const { named = {} } = colored;
+    const kept = Object.entries(named).filter(([field, link]) => link !== undefined && getNamedColor(document.palettes, link) === getColor(colored, field));
 
     return kept.length === Object.keys(named).length ? null : { colors: {}, named: kept.length === 0 ? null : Object.fromEntries(kept) };
   });
@@ -354,7 +402,7 @@ export function dropLooseColors(document: IDocument): IDocument {
  * @returns Each, and where it is, in the order of the document
  */
 export function listNamed(document: IDocument): Array<INamedPlace> {
-  return [...readColored(document)].flatMap(([holder, { colors, named = {} }]) => Object.entries(named).flatMap(([field, link]) => link === undefined ? [] : [{ holder, field, named: link, color: colors[field] as TColor }]));
+  return [...findColored(document)].flatMap(([holder, colored]) => Object.entries(colored.named ?? {}).flatMap(([field, named]) => named === undefined ? [] : [{ holder, field, named, color: getColor(colored, field) }]));
 }
 
 /**
@@ -367,12 +415,19 @@ export function listNamed(document: IDocument): Array<INamedPlace> {
  * @returns The document, which is the very one it was where none does
  */
 export function followAgain(document: IDocument, places: ReadonlyArray<INamedPlace>): IDocument {
-  const meant = Map.groupBy(places.filter(({ color, named }) => readNamedColor(document.palettes, named) === color), ({ holder }) => holder);
+  const meant = new Map<string, Array<INamedPlace>>();
+
+  for (const place of places) {
+    if (getNamedColor(document.palettes, place.named) === place.color) {
+      meant.set(place.holder, [...meant.get(place.holder) ?? [], place]);
+    }
+  }
 
   return meant.size === 0
     ? document
-    : changeColored(document, ({ colors, named = {} }, key) => {
-        const again = (meant.get(key) ?? []).filter(({ color, field }) => colors[field] === color && named[field] === undefined);
+    : changeColored(document, (colored, key) => {
+        const { named = {} } = colored;
+        const again = (meant.get(key) ?? []).filter(({ color, field }) => getColor(colored, field) === color && named[field] === undefined);
 
         return again.length === 0 ? null : { colors: {}, named: { ...named, ...Object.fromEntries(again.map(place => [place.field, place.named])) } };
       }, true);
@@ -386,7 +441,7 @@ export function followAgain(document: IDocument, places: ReadonlyArray<INamedPla
  * @returns Their ids
  */
 export function readUsedPalettes(document: IDocument): ReadonlySet<string> {
-  return new Set([...readColored(document).values()].flatMap(({ named = {} }) => Object.values(named).flatMap(link => link?.palette ?? [])));
+  return new Set([...findColored(document).values()].flatMap(({ named = {} }) => Object.values(named).flatMap(link => link?.palette ?? [])));
 }
 
 /**

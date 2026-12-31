@@ -12,7 +12,7 @@ Its files are those of one of the unfinished parts. The others are in its histor
 - **Tools**: a color picker, a zoom tool, distances, and repeating in a grid
 - **Ready-made pieces**: a rounded rectangle, a rounded button, a frame, a gradient, a progress bar and a window with a title, and settings for prefabs
 - **Setting up**: a short setup on the first visit, and a tour
-- **Languages**, last of all: English, French, Spanish, Portuguese, Russian, Arabic, Italian and German
+- **Languages**, last of all: English, French, Spanish, Portuguese, Russian, Arabic, Italian, German and Indonesian
 
 ## Where it stands
 

@@ -94,9 +94,9 @@ export interface IColored {
 
   /**
    * @description
-   * Its colors. What else it has under other names does not matter.
+   * What holds the colors, each as a number under its name. What else is in there does not matter.
    */
-  readonly colors: Readonly<Partial<Record<string, unknown>>>;
+  readonly colors: object;
 
   /**
    * @description
