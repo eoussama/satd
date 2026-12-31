@@ -1,4 +1,4 @@
-import type { TMenuControl } from "../types/menu.type.ts";
+import type { IMenuColor, TMenuControl } from "../types/menu.type.ts";
 
 import { undoLabel } from "@satd/history";
 import { EPieceKind } from "@satd/model";
@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { editNest } from "../../test/groups.ts";
-import { editPiece, readSaid } from "../../test/pieces.ts";
+import { follow, keepPalettes, SHOP } from "../../test/palettes.ts";
+import { editPiece, readSaid, readTextDraw } from "../../test/pieces.ts";
 import { readTypedValue } from "./control.helper.ts";
 import { toPieceControls } from "./piece.helper.ts";
 import { listPropertyControls } from "./property.helper.ts";
@@ -68,6 +69,21 @@ describe("what the command menu sets on something ready-made", () => {
     expect([set("Dots", "12"), readSaid().values.dots]).toEqual(["Change dots", 12]);
     expect([set("Text in the middle", "own"), readSaid().values["text-kind"]]).toEqual(["Change text", "own"]);
     expect([set("Own text", "Fuel"), readSaid().values.text]).toEqual(["Edit text", "Fuel"]);
+  });
+
+  it("should have a color follow one of a palette by its name, and show what it would be without keeping it", () => {
+    keepPalettes(SHOP);
+    editPiece(EPieceKind.BAR);
+
+    expect([set("Background", "gold 50%"), readSaid().named, readSaid().values.background]).toEqual(["Change background", { background: follow("gold", 0x80) }, 0xF2C14E80]);
+
+    const control = toPieceControls().find(({ title }) => title === "Background")! as IMenuColor;
+    const putBack = control.trial!();
+
+    control.following?.show(follow("ink"));
+    expect([readTextDraw("bar_back").color, control.read(), control.following?.read()]).toEqual([0x10141FFF, 0xF2C14E80, follow("gold", 0x80)]);
+    putBack();
+    expect([readTextDraw("bar_back").color, useDocumentStore.getState().history.past.length]).toEqual([0xF2C14E80, 1]);
   });
 
   it("should tell why nothing can be set while all of it is locked", () => {

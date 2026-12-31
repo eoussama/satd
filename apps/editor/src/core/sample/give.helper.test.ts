@@ -116,6 +116,22 @@ describe("what a taken color is given to", () => {
     expect([readSaid().values["bar-color"], readStep()]).toEqual([0x4C8373FF, ["Change bar color", 1]]);
   });
 
+  it("should bring what it follows to what is ready-made too, as its main color and as the one it was taken for", () => {
+    const taken = { color: 0xF2C14E80, isGiven: true, named: follow("gold", 0x80) };
+
+    keepPalettes(SHOP);
+    editPiece(EPieceKind.WINDOW);
+    giveColor(taken);
+    expect([readSaid().named, read("window_body").named, read("window_bar").named, readStep()]).toEqual([{ color: taken.named }, { color: taken.named }, undefined, ["Change color", 1]]);
+
+    toPieceGoal(PIECE_FIELDS.window.find(({ setting }) => setting.key === "bar-color")!, null).give({ ...taken, color: 0xF2C14EFF, named: follow("gold") });
+    expect([readSaid().named, read("window_bar").named]).toEqual([{ "color": taken.named, "bar-color": follow("gold") }, { color: follow("gold") }]);
+
+    // One that follows none is a color like any other.
+    toPieceGoal(PIECE_FIELDS.window.find(({ setting }) => setting.key === "bar-color")!, null).give(WALL);
+    expect([readSaid().named, readSaid().values["bar-color"]]).toEqual([{ color: taken.named }, 0x4C8373FF]);
+  });
+
   it("should be all of a group, and no step where nothing changes", () => {
     editNest({ Card: ["a", "b"] });
     selectUnits([toGroupUnit("Card")]);

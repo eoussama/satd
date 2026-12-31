@@ -8,7 +8,7 @@ import { editPiece, putPiece, readSaid, readTextDraw } from "../../test/pieces.t
 import { PIECE_FIELDS } from "../consts/piece-fields.const.ts";
 import { isMixed } from "../properties/mixed.helper.ts";
 import { readPieces } from "./read.helper.ts";
-import { changePieces, getChoiceTitle, getMainColorKey, getSharedValue, listPieceFields, setPieces, toStepped, updatePieces } from "./value.helper.ts";
+import { changePieces, editPieces, getChoiceTitle, getMainColorKey, getSharedValue, listPieceFields, toStepped, toValueEdit, updatePieces } from "./value.helper.ts";
 
 
 
@@ -87,8 +87,8 @@ describe("what is set on something ready-made", () => {
 
     changePieces(field(EPieceKind.FRAME, "thickness"), () => 1);
     expect(useDocumentStore.getState().history.present.state).toBe(state);
-    expect(setPieces(state, ["frame"], () => "corner", () => 3)).toBe(state);
-    expect(setPieces(state, ["none"], () => "color", () => 3)).toBe(state);
+    expect(editPieces(state, ["frame"], toValueEdit(() => "corner", () => 3))).toBe(state);
+    expect(editPieces(state, ["none"], toValueEdit(() => "color", () => 3))).toBe(state);
   });
 
   it("should be counted from where a gesture began, with a corner that goes and comes back as it was", () => {
