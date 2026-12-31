@@ -3,9 +3,10 @@ import type { ISettings } from "../types/settings.type.ts";
 import { EHudClient } from "@satd/hud";
 import { createDocument, EScope } from "@satd/model";
 import { EPawnTarget } from "@satd/pawn";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { HALF_DEFAULT_SHARE, PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
+import { SCENES } from "../consts/scene.const.ts";
 import { DEFAULT_SCREEN, SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { DEFAULT_CANVAS_SETTINGS, DEFAULT_EDITOR_SETTINGS, DEFAULT_SETTINGS, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { DEFAULT_VIEW_OPTIONS, GRID_SIZE_MAX, GRID_SIZE_MIN } from "../consts/view.const.ts";
@@ -38,10 +39,11 @@ import {
 
 
 
-vi.mock("../consts/scene.const.ts", async original => ({
-  ...await original<typeof import("../consts/scene.const.ts")>(),
-  SCENES: (await import("../../test/scenes.ts")).TEST_SCENES,
-}));
+/**
+ * @description
+ * A picture of San Andreas the editor comes with, or null for a version it was taken out of
+ */
+const SCENE = SCENES[0]?.name ?? null;
 
 /**
  * @description
@@ -70,7 +72,7 @@ const KEPT = {
     theme: "light",
     screen: { width: 1024, height: 768 },
     server: "samp",
-    scene: "desert",
+    scene: SCENE,
     scope: 1,
     showIgnored: true,
     sheetTab: "pawn",
@@ -349,9 +351,9 @@ describe("the settings", () => {
       };
 
       expect(read({ scope: 1 })).toEqual([EPawnTarget.OPEN_MP, null]);
-      expect(read({ server: "samp", scene: "base" })).toEqual([EPawnTarget.SAMP, "base"]);
+      expect(read({ server: "samp", scene: SCENE })).toEqual([EPawnTarget.SAMP, SCENE]);
       expect(read({ server: "mta", scene: "vice-city" })).toEqual([EPawnTarget.OPEN_MP, null]);
-      expect(read({ server: 1, scene: { name: "base" } })).toEqual([EPawnTarget.OPEN_MP, null]);
+      expect(read({ server: 1, scene: { name: SCENE } })).toEqual([EPawnTarget.OPEN_MP, null]);
       expect(read({ server: null, scene: "" })).toEqual([EPawnTarget.OPEN_MP, null]);
     });
 

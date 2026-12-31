@@ -12,8 +12,8 @@ import { clampChatPage, EHudClient, EHudPart } from "@satd/hud";
 import { isSameShortcut, parseOverrides, serializeOverrides } from "@satd/keymap";
 import { EScope } from "@satd/model";
 import { EPawnTarget } from "@satd/pawn";
-import { findScene } from "../background/scene.helper.ts";
 import { PANELS, SIDE_PANEL_WIDTHS } from "../consts/panel.const.ts";
+import { SCENES } from "../consts/scene.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_VERSION, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { MADE_NEWER } from "../consts/version.const.ts";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
@@ -238,7 +238,7 @@ function readScreen(value: unknown, fallback: ISize): ISize {
  * @returns The name of the picture, or null for black
  */
 function readScene(value: unknown): TNullable<string> {
-  return typeof value === "string" ? findScene(value)?.name ?? null : null;
+  return SCENES.find(({ name }) => name === value)?.name ?? null;
 }
 
 /**
