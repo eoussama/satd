@@ -69,7 +69,7 @@ export function describeLook(color: TColor): string {
  *
  * @returns The names, by their colors, none where nobody wrote the document as a text
  */
-function readTextNames(): ReadonlyMap<TColor, string> {
+export function readTextNames(): ReadonlyMap<TColor, string> {
   const { kept, said, typed } = useSheetStore.getState();
   const names = new Map<TColor, string>();
 
