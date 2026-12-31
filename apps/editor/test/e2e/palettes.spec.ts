@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
@@ -127,5 +127,62 @@ test.describe("palettes", () => {
     await page.keyboard.type("outline: 1;");
     await expect.poll(async () => readText(page)).toContain("outline: 1;");
     expect(await readColors(page)).toEqual([RED]);
+  });
+
+  test("are typed in the text, where a name that is typed over is taken with all that has it once the caret leaves its line", async ({ page }) => {
+    const content = await openText(page);
+    const line = (text: string): Locator => content.locator(".cm-line").filter({ hasText: text });
+
+    // The browser's palette came into the text with the color that follows it.
+    await expect.poll(async () => readText(page)).toContain("@palette \"Los Santos\" {\n  $gold: #F2C14EFF;");
+
+    await line("$gold: #F2C14EFF").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("$mint: #5FD3A1;");
+    await line("text:").click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("box-color: $mi");
+    await page.getByRole("option", { name: /^\$mint/ }).click();
+    await page.keyboard.type(" 128;");
+    await expect.poll(async () => readText(page)).toContain("  box-color: $mint 128;\n");
+    await expect.poll(async () => page.evaluate("window.__SATD__.document.getState().history.present.state.textdraws[0].boxColor")).toBe(0x5FD3A180);
+
+    // Half a name is no name yet: what follows the color is as it was, and so is its line.
+    await line("$gold: #F2C14EFF").locator("span").first().dblclick();
+    await page.keyboard.type("$am");
+    await expect.poll(async () => readText(page)).toContain("  $am: #F2C14EFF;");
+    await page.waitForTimeout(300);
+    expect(await readText(page)).toContain("  color: $gold;");
+    expect(await readColors(page)).toEqual([GOLD]);
+    await page.keyboard.type("ber");
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(async () => readText(page)).toContain("  color: $amber;");
+    expect(await readColors(page)).toEqual([GOLD]);
+  });
+
+  test("have what is typed in one come to the other tabs once the caret has left it, and go back with one undo", async ({ page }) => {
+    await openBeside(page, "Bank");
+
+    const content = await openText(page);
+    const readKept = async (): Promise<unknown> => page.evaluate("window.__SATD__.palette.getState().palettes[0].colors[0].color.toString(16)");
+
+    await content.locator(".cm-line").filter({ hasText: "$gold: #F2C14EFF" }).click();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Shift+End");
+    await page.keyboard.type("$gold: #FF0000FF;");
+    await expect.poll(async () => readColors(page)).toEqual([RED]);
+    expect(await readKept()).toBe("f2c14eff");
+
+    await content.locator(".cm-line").filter({ hasText: "text:" }).click();
+    await expect.poll(readKept).toBe("ff0000ff");
+    await tab(page, "Shop").click();
+    await expect.poll(async () => readColors(page)).toEqual([RED]);
+    await tab(page, "Bank").click();
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(async () => readColors(page)).toEqual([GOLD]);
+    expect(await readKept()).toBe("f2c14eff");
   });
 });

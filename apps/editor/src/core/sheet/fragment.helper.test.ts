@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { WRITTEN_SHEET } from "../../test/sheet.ts";
+import { PAINTED_SHEET, WRITTEN_SHEET } from "../../test/sheet.ts";
 import { createFragment, listGroupsAround } from "./fragment.helper.ts";
 import { readSheet } from "./reading.helper.ts";
 
@@ -26,6 +26,16 @@ describe("a part of a text as a text of its own", () => {
     const held = readSheet("$text: \"a\\\"b\"; $word: left; $low: -0.5; a { }");
 
     expect(createFragment(held, null, "$text $word $low").source).toBe("  //\n$text: \"a\\\"b\";\n$word: left;\n$low: -0.5;\n$text $word $low\n");
+  });
+
+  it("should have all the palettes where it uses a color of one, or is to be given one, with the named values that take a name from them", () => {
+    const painted = readSheet(`${PAINTED_SHEET}\n$mint: 3;\n`);
+    const palettes = "@palette \"Los Santos\" {\n$amber: #F2C14EFF;\n$ink: #10141FE0;\n$half:;\n}\n@palette Shop {\n$ink: #FF0000FF;\n$mint: #5FD3A1FF;\n}\n";
+
+    expect(createFragment(painted, null, "a { color: $amber 5; }").source).toBe(`  //\n${palettes}$mint: 3;\na { color: $amber 5; }\n`);
+    expect(createFragment(painted, null, "a { color: $gold; }").source).toBe(`  //\n${palettes}$gold: $amber;\n$mint: 3;\na { color: $gold; }\n`);
+    expect(createFragment(painted, null, "a { }", { isFollowing: true }).source).toBe(`  //\n${palettes}$mint: 3;\na { }\n`);
+    expect(createFragment(painted, null, "a { shadow: $row; }").source).toBe("  //\n$row: 18;\na { shadow: $row; }\n");
   });
 
   it("should have around it what it is to be written into with", () => {
