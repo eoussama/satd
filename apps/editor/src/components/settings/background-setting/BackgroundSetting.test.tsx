@@ -91,6 +91,15 @@ describe("what lies behind new projects, in the settings", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
+  it("should not ask in the picker of the color how opaque it is", async () => {
+    useSettingsStore.getState().setEditor({ background: { kind: EBackground.COLOR, color: 0x3F6B4FFF } });
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Pick the background color of new projects" }));
+
+    expect(await screen.findByRole("slider", { name: "Hue" })).toBeDefined();
+    expect(screen.queryByRole("slider", { name: "Alpha" })).toBeNull();
+  });
+
   it("should ask for a picture of the user's own where the browser has none, and say that black shows until then and where it stays", async () => {
     mount();
     pickOption("Background", "Your own picture");

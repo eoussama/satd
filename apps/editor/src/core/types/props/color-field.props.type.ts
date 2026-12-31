@@ -33,6 +33,12 @@ export interface IColorFieldProps {
 
   /**
    * @description
+   * Whether the color is solid whatever is picked, as what a screen is filled with is, so that nothing asks how opaque it is
+   */
+  isSolid?: boolean | undefined;
+
+  /**
+   * @description
    * What the properties are asked for to open the picker from elsewhere, nothing unless given
    */
   asks?: TAsk | undefined;

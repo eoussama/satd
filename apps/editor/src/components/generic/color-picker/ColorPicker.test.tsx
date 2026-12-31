@@ -62,6 +62,12 @@ describe("the color picker", () => {
       expect(track("Alpha").getAttribute("aria-valuenow")).toBe("255");
     });
 
+    it("should not ask how opaque a color is that is solid whatever is picked", () => {
+      render(<ColorPicker color={0xE1E1E1FF} isSolid onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} />);
+
+      expect(screen.getAllByRole("slider").map(slider => slider.getAttribute("aria-label"))).toEqual(["Saturation and brightness", "Hue"]);
+    });
+
     it("should offer the game's own colors, each under what it is and as Pawn writes it", () => {
       picker(0xE1E1E1FF);
 

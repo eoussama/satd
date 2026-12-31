@@ -123,6 +123,7 @@ function BackgroundTiles(): JSX.Element {
         <PopoverContent aria-label="Background color" align="center" sideOffset={8}>
           <ColorPicker
             color={solid}
+            isSolid
             onStart={() => {
               originRef.current = background;
             }}

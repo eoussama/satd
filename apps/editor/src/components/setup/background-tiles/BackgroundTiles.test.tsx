@@ -130,8 +130,7 @@ describe("the backgrounds in the setup", () => {
     expect(read()).toEqual({ kind: EBackground.COLOR, color: DEFAULT_BACKGROUND.color });
     expect(await screen.findByRole("dialog", { name: "Background color" })).toBeDefined();
 
-    fireEvent.keyDown(screen.getByRole("slider", { name: "Alpha" }), { key: "ArrowLeft" });
-    expect(read()).toEqual({ kind: EBackground.COLOR, color: DEFAULT_BACKGROUND.color });
+    expect(screen.queryByRole("slider", { name: "Alpha" })).toBeNull();
 
     fireEvent.click(screen.getAllByRole("button", { name: /0x[0-9A-F]{8}$/ }).at(-1)!);
 

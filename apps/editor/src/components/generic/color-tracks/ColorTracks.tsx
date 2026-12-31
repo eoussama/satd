@@ -53,7 +53,7 @@ const KEY_STEPS: Readonly<Record<string, ITrackPoint>> = {
 /**
  * @description
  * What a color is made with, alpha included, as the game's colors have one: an area for how saturated and how bright it is,
- * a slider for its hue and one for how opaque it is.
+ * a slider for its hue and one for how opaque it is, but for a color that is solid whatever is picked.
  *
  * A drag over the area or a slider is told as one gesture, so that one undo takes it back.
  * The arrow keys move a track by one step, ten with Shift, Home and End go to its ends, and each is told as a color picked in one go, as a click on a color is.
@@ -67,7 +67,7 @@ const KEY_STEPS: Readonly<Record<string, ITrackPoint>> = {
  * @returns The rendered tracks
  */
 function ColorTracks(props: IColorTracksProps): JSX.Element {
-  const { color, onStart, onChange, onEnd, onPick, onPipette } = props;
+  const { color, isSolid = false, onStart, onChange, onEnd, onPick, onPipette } = props;
   const [kept, setKept] = useState<TNullable<IHsvColor>>(null);
   const read = toHsv(color);
   const hsv: IHsvColor = kept !== null && fromHsv(kept) === color
@@ -216,21 +216,23 @@ function ColorTracks(props: IColorTracksProps): JSX.Element {
             <span className={cn(THUMB_CLASS, "top-1/2")} style={{ left: `${hsv.hue / 360 * 100}%`, backgroundColor: pure }} />
           </div>
 
-          <div
-            role="slider"
-            tabIndex={0}
-            aria-label="Alpha"
-            aria-valuemin={0}
-            aria-valuemax={255}
-            aria-valuenow={hsv.alpha}
-            aria-valuetext={`${Math.round(hsv.alpha / 255 * 100)}%`}
-            className={cn("relative h-4 cursor-ew-resize touch-none rounded-full bg-checker", FOCUS_CLASS)}
-            onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, alpha: Math.min(255, Math.max(0, Math.round(hsv.alpha + (x + y) * 100))) }))}
-            {...alpha}
-          >
-            <span className="absolute inset-0 rounded-full" style={{ backgroundImage: `linear-gradient(to right, transparent, ${solid})` }} />
-            <span className={cn(THUMB_CLASS, "top-1/2")} style={{ left: `${hsv.alpha / 255 * 100}%`, backgroundColor: solid }} />
-          </div>
+          {!isSolid && (
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label="Alpha"
+              aria-valuemin={0}
+              aria-valuemax={255}
+              aria-valuenow={hsv.alpha}
+              aria-valuetext={`${Math.round(hsv.alpha / 255 * 100)}%`}
+              className={cn("relative h-4 cursor-ew-resize touch-none rounded-full bg-checker", FOCUS_CLASS)}
+              onKeyDown={event => onKey(event, (x, y) => ({ ...hsv, alpha: Math.min(255, Math.max(0, Math.round(hsv.alpha + (x + y) * 100))) }))}
+              {...alpha}
+            >
+              <span className="absolute inset-0 rounded-full" style={{ backgroundImage: `linear-gradient(to right, transparent, ${solid})` }} />
+              <span className={cn(THUMB_CLASS, "top-1/2")} style={{ left: `${hsv.alpha / 255 * 100}%`, backgroundColor: solid }} />
+            </div>
+          )}
         </div>
       </div>
     </div>
