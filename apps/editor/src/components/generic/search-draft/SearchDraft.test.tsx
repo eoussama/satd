@@ -80,23 +80,36 @@ describe("the search of a picker that is on its way", () => {
     expect(told()).toEqual(["560", "Enter", "b", "Enter"]);
   });
 
-  it("should hold the keys that go through what is found from the first arrow down on, and start over with another letter", () => {
+  it("should hold all that comes after the arrow down or the Tab key, since the search has no keys then, until it is pressed with the pointer", () => {
     render(<Draft onAhead={onAhead} />);
 
     const field = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search models" });
 
-    for (const key of ["ArrowUp", "ArrowDown", "ArrowDown", "ArrowRight", "ArrowUp"]) {
+    for (const key of ["ArrowUp", "ArrowDown", "ArrowDown", "s", "Tab"]) {
       fireEvent.keyDown(field, { key });
     }
 
-    expect(told()).toEqual(["", "ArrowDown", "ArrowDown", "ArrowRight", "ArrowUp"]);
-    fireEvent.change(field, { target: { value: "s" } });
-    expect(told()).toEqual(["s"]);
+    expect(told()).toEqual(["", "ArrowDown", "ArrowDown", "s", "Tab"]);
+    expect(field.readOnly).toBe(true);
+    fireEvent.pointerDown(field);
+    expect(told()).toEqual([""]);
+    expect(field.readOnly).toBe(false);
+
+    expect(fireEvent.keyDown(field, { key: "Tab", shiftKey: true })).toBe(true);
+    expect(fireEvent.keyDown(field, { key: "Tab" })).toBe(false);
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(told()).toEqual(["", "Tab", "Enter"]);
   });
 
   it("should forget the keys once the picker could not be loaded, those before it and those after, and keep what was typed", () => {
     render(<SearchDraft {...MODEL_SEARCH} ahead={{ text: "sultan", keys: pressAhead("Enter", "Enter") }} isFailed onChange={onAhead} />);
     expect(onAhead.mock.calls).toEqual([[{ text: "sultan", keys: [] }]]);
+  });
+
+  it("should leave the Tab key to the browser once the picker could not be loaded, for the way to try again", () => {
+    render(<SearchDraft {...MODEL_SEARCH} ahead={{ text: "sultan", keys: [] }} isFailed onChange={onAhead} />);
+    expect(fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Tab" })).toBe(true);
+    expect(onAhead).not.toHaveBeenCalled();
   });
 
   it("should be cleared by one Escape, and leave the next to what it is in", () => {
@@ -112,5 +125,27 @@ describe("the search of a picker that is on its way", () => {
     expect(onEscape).not.toHaveBeenCalled();
     fireEvent.keyDown(field, { key: "Escape" });
     expect(onEscape).toHaveBeenCalledOnce();
+  });
+
+  it("should be closed by Escape with what it is in once keys are held, and only by the second one after something was picked", () => {
+    const onEscape = vi.fn();
+
+    render(<div onKeyDown={({ key }) => key === "Escape" && onEscape()}><Draft onAhead={onAhead} /></div>);
+
+    const field = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search models" });
+
+    fireEvent.change(field, { target: { value: "sul" } });
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(onEscape).toHaveBeenCalledOnce();
+
+    fireEvent.change(field, { target: { value: "sul" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(told()).toEqual(["sul", "Enter", "Escape"]);
+    expect(onEscape).toHaveBeenCalledOnce();
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(told()).toEqual([""]);
+    expect(onEscape).toHaveBeenCalledTimes(2);
   });
 });
