@@ -29,7 +29,8 @@ import { findCommonMove } from "./version.helper.ts";
  * - What all the parts of a setting were given together is what it is set to from then on.
  * - Whatever else is other about a part was changed by hand. It stays as it is however the thing is set and resized, until it is put back.
  * - A part that is gone was taken out and stays away, and parts in another order or in other groups stay where they were put.
- * - A part that is locked stays as it is, and what it would have become is by hand from then on.
+ * - A part that is locked stays as it is, and what it would have become is by hand from then on. Where all of them are locked, whatever reaches it was meant
+ *   for all of it, as its numbers in the properties are, and it goes along whole.
  */
 
 /**
@@ -155,6 +156,20 @@ function readLetters(parts: Iterable<ITextDraw>): Partial<TPieceLetters> {
 
 /**
  * @description
+ * Tell which parts of something stay as they are though the rest of it changes: those that are locked, unless all of them are
+ *
+ * @param parts - Its TextDraws
+ * @param settling - What tells what is locked
+ * @returns Tells of a TextDraw, by its id, whether it stays
+ */
+function readKept(parts: ReadonlyMap<string, ITextDraw>, settling: IPieceSettling): (id: string) => boolean {
+  const { isLocked = () => false } = settling;
+
+  return [...parts.values()].every(({ id }) => isLocked(id)) ? () => false : isLocked;
+}
+
+/**
+ * @description
  * Set something ready-made to what all the parts of one of its settings were given together, and tell what is other about each part by itself
  *
  * @param piece - What its group says
@@ -223,10 +238,11 @@ function withOwn(textdraw: ITextDraw, fields: ReadonlyArray<TOwnField>): ITextDr
  * @returns The group with what stands in it then
  */
 function layAnew(member: IGroupMember, piece: IPiece, parts: ReadonlyMap<string, ITextDraw>, settling: IPieceSettling): IGroupMember {
-  const { isLocked = () => false, toNames } = settling;
+  const { toNames } = settling;
+  const isKept = readKept(parts, settling);
   const shape = fitPiece(piece);
   const [first] = parts.values();
-  const stays = new Map([...parts].filter(([, { id }]) => isLocked(id)));
+  const stays = new Map([...parts].filter(([, { id }]) => isKept(id)));
   const recipe = layPiece(shape, readLetters(parts.values()));
   const wanted = recipe.map((textdraw): ITextDraw => {
     const locked = stays.get(textdraw.id);
@@ -398,7 +414,6 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
     return after;
   }
 
-  const { isLocked = () => false } = settling;
   const [olds, holders] = [readHolders(before.groups), readHolders(after.groups)];
   const touched = findTouched(before, after, olds, holders);
   const standing = readStanding(after, holders, id => touched.has(id));
@@ -435,7 +450,7 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
     const isOther = isRearranged(pairs);
 
     if (isOther || old.piece !== now.piece || old.parts.size !== now.parts.size || pairs.some(([first, second]) => first !== second)) {
-      changes.set(id, readChange(old, now, pairs, after, isOther, isLocked));
+      changes.set(id, readChange(old, now, pairs, after, isOther, readKept(now.parts, settling)));
     }
   }
 
