@@ -138,6 +138,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
       <div
         role="slider"
         tabIndex={0}
+        data-first-focus
         aria-label="Saturation and brightness"
         aria-roledescription="2D slider"
         aria-valuemin={0}
