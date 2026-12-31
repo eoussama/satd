@@ -1,7 +1,9 @@
 import type { TStageTool } from "../enums/stage-tool.enum.ts";
 import type { IStageToolHint } from "../types/tool.type.ts";
 
+import { SAMPLE_KEYS_HINT } from "../consts/sample.const.ts";
 import { EStageTool } from "../enums/stage-tool.enum.ts";
+import { describeColorGoal } from "../sample/give.helper.ts";
 import { getAltName } from "../utils/key-name.ts";
 
 
@@ -11,6 +13,7 @@ import { getAltName } from "../utils/key-name.ts";
  * What each tool that draws nothing says of itself
  */
 const HINTS: Readonly<Record<TStageTool, () => IStageToolHint>> = {
+  [EStageTool.COLOR]: () => ({ click: describeColorGoal(), more: SAMPLE_KEYS_HINT }),
   [EStageTool.ZOOM]: () => ({ click: "Click to zoom in there", more: `${getAltName()} and click to zoom out, drag to fill the view with a frame` }),
 };
 
