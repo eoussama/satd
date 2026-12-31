@@ -10,6 +10,7 @@ import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EPanel } from "../../../core/enums/panel.enum.ts";
 import { ESheetTab } from "../../../core/enums/sheet-tab.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
+import { getPanelCommand } from "../../../core/panel/panel.helper.ts";
 import { showSheet } from "../../../core/panel/sheet.helper.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import PawnSettingsButton from "../../export/pawn-settings-button/PawnSettingsButton.tsx";
@@ -34,6 +35,7 @@ import SheetTabs from "../sheet-tabs/SheetTabs.tsx";
  */
 function SheetPanel(): JSX.Element {
   const tab = useSettingsStore(state => state.settings.editor.sheetTab);
+  const closes = useSettingsStore(state => getPanelCommand(state.settings, EPanel.SHEET));
   const id = useId();
   const [copies, saves] = tab === ESheetTab.PAWN ? [ECommand.COPY_AS_PAWN, ECommand.DOWNLOAD_AS_PAWN] : [ECommand.COPY_AS_TEXT, ECommand.SAVE_AS_TEXT];
 
@@ -72,7 +74,7 @@ function SheetPanel(): JSX.Element {
               <Download />
             </CommandButton>
 
-            <CommandButton command={ECommand.TOGGLE_SHEET} small toggles={false} align={ESide.RIGHT}>
+            <CommandButton command={closes} small toggles={false} align={ESide.RIGHT}>
               <X />
             </CommandButton>
           </>
