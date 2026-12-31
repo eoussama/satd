@@ -4,6 +4,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
+import { chooseNewPicture } from "../background/new-picture.helper.ts";
 import { FIRST_STEPS } from "../consts/first-steps.const.ts";
 import { SCRIPT_ACCEPT } from "../consts/import.const.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
@@ -140,7 +141,7 @@ export const listProjectItems: () => ReadonlyArray<IMenuItem> = remember(
 
 /**
  * @description
- * List what is done with all of the settings: taking them from a file, saving them to one, putting them back to their defaults,
+ * List what is done with all of the settings: taking them from a file, saving them to one, putting them back to their defaults, choosing the picture for new projects,
  * and going through the first of them again as on the first use, with the tour that comes after it there
  *
  * @returns The items
@@ -154,6 +155,7 @@ export function listSettingsActions(): ReadonlyArray<IMenuItem> {
     { ...base, id: "settings:export", title: "Export settings", words: "save, back up, file", run: () => void exportSettings() },
     { ...base, id: "settings:reset", title: "Reset settings", words: "defaults, restore", run: () => void resetSettings() },
     { ...base, id: "settings:reset-shortcuts", title: "Reset all shortcuts", place: "Settings, Shortcuts", words: "defaults, restore, keys", problem: isChanged ? null : "No shortcut was changed", run: () => void resetShortcuts() },
+    { ...base, id: "settings:new-picture", title: "Choose a picture for new projects…", place: "Settings, Editor, New projects", words: "default background, your own picture, image, wallpaper, screenshot", run: () => void chooseNewPicture(background => useSettingsStore.getState().setEditor({ background })) },
     ...FIRST_STEPS.map(({ id, start, title, words }): IMenuItem => ({ ...base, id: `settings:${id}`, title, place: "Settings, Editor", words, run: () => void start() })),
   ];
 }

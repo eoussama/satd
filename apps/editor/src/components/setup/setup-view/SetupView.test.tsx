@@ -48,16 +48,57 @@ function listSaid(): ReadonlyArray<string> {
   return useAnnounceStore.getState().said.map(({ message }) => message);
 }
 
+/**
+ * @description
+ * List what the step asks
+ *
+ * @returns The names of its rows
+ */
+function listRows(): ReadonlyArray<string | null | undefined> {
+  return Array.from(document.querySelectorAll("[data-slot=setup-row]"), row => row.querySelector("span")?.textContent);
+}
+
+/**
+ * @description
+ * Go to the last step, with the steps on top
+ */
+function goToAssets(): void {
+  fireEvent.click(screen.getByRole("button", { name: "Assets" }));
+}
+
 describe("what the setup shows", () => {
   beforeEach(() => useDialogStore.getState().openDialog(EDialog.SETUP));
 
-  it("should begin with the server, the theme, the background and what the game shows", () => {
+  it("should ask how the editor looks and works first, then what the game's screen is, and for its files last", () => {
     mount();
 
-    expect(screen.getByRole("dialog", { name: "Set up SATD" }).querySelectorAll("[data-slot=setup-row]")).toHaveLength(4);
-    expect(screen.getByText("1 of 2")).toBeDefined();
-    expect(screen.getByText("Step 1 of 2")).toBeDefined();
-    expect(screen.queryByText("Drop the folder here")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Set up SATD", description: "It is filled in already, and you can change all of it later." })).toBeDefined();
+    expect(listRows()).toEqual(["Theme", "Mouse wheel", "On the canvas"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(screen.getByRole("dialog", { name: "Your game's screen", description: "What you write for, and what you see around your TextDraws." })).toBeDefined();
+    expect(listRows()).toEqual(["Server", "Background", "What the game shows", "Client"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(screen.getByRole("dialog", { name: "Your game's assets", description: "SATD draws as the game does once it has them." })).toBeDefined();
+    expect(listRows()).toEqual([]);
+    expect(screen.getByText("Drop the folder here")).toBeDefined();
+  });
+
+  it("should have the way out at the first two steps, the way back at the last two, and what ends it at the last", () => {
+    mount();
+
+    const list = (): ReadonlyArray<string> => ["Skip", "Back", "Next", "Later"].filter(name => screen.queryByRole("button", { name }) !== null);
+
+    expect(list()).toEqual(["Skip", "Next"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(list()).toEqual(["Skip", "Back", "Next"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(list()).toEqual(["Back", "Later"]);
   });
 
   it("should close with Skip, with every setting as it was when nothing was touched", () => {
@@ -68,36 +109,43 @@ describe("what the setup shows", () => {
     expect(useSettingsStore.getState().settings).toBe(DEFAULT_SETTINGS);
   });
 
-  it("should go on to the game's files and back, with the focus on what goes on and the page told", () => {
+  it("should go on and back with the focus on what goes on, and the step told", () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
-    expect(screen.getByRole("dialog", { name: "Your game's files" })).toBeDefined();
-    expect(focused()).toMatch(/^(?:Pick|Choose) (?:folder|files)$/);
-    expect(document.querySelector("[data-slot=setup-row]")?.closest("[inert]")).not.toBeNull();
-    expect(listSaid()).toEqual(["Your game's files, step 2 of 2"]);
+    expect(focused()).toBe("Next");
+    expect(listSaid()).toEqual(["Your game's screen, step 2 of 3"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(focused()).toMatch(/^Choose (?:folder|files)$/);
+    expect(listSaid().at(-1)).toBe("Your game's assets, step 3 of 3");
 
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
 
-    expect(screen.getByRole("dialog", { name: "Set up SATD" })).toBeDefined();
-    expect(document.querySelector("[data-slot=setup-row]")?.closest("[inert]")).toBeNull();
     expect(focused()).toBe("Next");
-    expect(listSaid().at(-1)).toBe("Set up SATD, step 1 of 2");
+    expect(listSaid().at(-1)).toBe("Set up SATD, step 1 of 3");
   });
 
-  it("should not take the second click of a double click on Next for one on the button that comes in its place", () => {
+  it("should not take the second click of a double click for one on the button that comes in its place", () => {
     mount();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }), { detail: 1 });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }), { detail: 2 });
+
+    expect(useDialogStore.getState().setupPage).toBe(ESetupPage.GAME);
+
     fireEvent.click(screen.getByRole("button", { name: "Next" }), { detail: 1 });
     fireEvent.click(screen.getByRole("button", { name: "Later" }), { detail: 2 });
 
-    expect(useDialogStore.getState()).toMatchObject({ dialog: EDialog.SETUP, setupPage: ESetupPage.GAME });
+    expect(useDialogStore.getState()).toMatchObject({ dialog: EDialog.SETUP, setupPage: ESetupPage.ASSETS });
 
     fireEvent.click(screen.getByRole("button", { name: "Later" }), { detail: 1 });
 
     expect(useDialogStore.getState().dialog).toBeNull();
   });
 
-  it("should not go through its pages while Enter is held", () => {
+  it("should not go through its steps while Enter is held", () => {
     mount();
 
     const button = screen.getByRole("button", { name: "Next" });
@@ -109,7 +157,7 @@ describe("what the setup shows", () => {
     expect([press?.defaultPrevented, held?.defaultPrevented]).toEqual([false, true]);
   });
 
-  it("should turn to the game's files as a folder is read that was dropped on the first page, and stay on that when it is gone back to", () => {
+  it("should turn to the game's files as a folder is read that was dropped at another step, and stay on that when it is gone back to", () => {
     mount();
     act(() => useGameStore.getState().begin());
 
@@ -124,7 +172,7 @@ describe("what the setup shows", () => {
 
   it("should have the focus on what ends it while files are read and after, and on what asks for a folder again where they gave nothing", async () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    goToAssets();
     act(() => useGameStore.getState().begin());
     await waitFor(() => expect(focused()).toBe("Later"));
 
@@ -145,7 +193,7 @@ describe("what the setup shows", () => {
 
   it("should leave the focus where it is while files are read, once it was taken somewhere else", () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    goToAssets();
     act(() => useGameStore.getState().begin());
     act(() => screen.getByRole("button", { name: "Back" }).focus());
     act(() => useGameStore.getState().take(TEST_REPORT));
@@ -156,7 +204,7 @@ describe("what the setup shows", () => {
   it("should show at once that the editor has the game where it has it already", () => {
     useGameStore.getState().take(TEST_REPORT);
     mount();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    goToAssets();
 
     expect(screen.getByText("SATD draws with your game now")).toBeDefined();
     expect(focused()).toBe("Done");

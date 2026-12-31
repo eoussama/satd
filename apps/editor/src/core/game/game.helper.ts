@@ -36,14 +36,14 @@ const MAIN_ARCHIVE_PLACE = "models/gta3.img";
 
 /**
  * @description
- * Check if the setup shows its page for the game's files, which says by itself what comes of them
+ * Check if the setup shows its step for the game's files, which says by itself what comes of them
  *
  * @returns True if it does, false otherwise
  */
 function isSetUp(): boolean {
   const { dialog, setupPage } = useDialogStore.getState();
 
-  return dialog === EDialog.SETUP && setupPage === ESetupPage.GAME;
+  return dialog === EDialog.SETUP && setupPage === ESetupPage.ASSETS;
 }
 
 /**
@@ -87,7 +87,7 @@ function describeChanges(read: IGameRead): string {
 
 /**
  * @description
- * Say what a reading gave, in a toast. The setup says itself that the files were read, and whether the browser keeps them, while it shows its page for them.
+ * Say what a reading gave, in a toast. The setup says itself that the files were read, and whether the browser keeps them, while it shows its step for them.
  *
  * @param read - What the reading gave
  * @param reading - What the files were read for

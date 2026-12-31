@@ -53,7 +53,7 @@ function SetupDialog(): JSX.Element {
         showCloseButton={false}
         overlayClassName="bg-veil/[50%]"
         overlayProps={{ onMouseDown: keepFocus }}
-        className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-[35rem]"
+        className="flex h-145 flex-col gap-0 overflow-hidden p-0 sm:max-w-[35rem]"
       >
         <LoadedPart part={SETUP_PART} what="The setup" props={{}} />
       </DialogContent>

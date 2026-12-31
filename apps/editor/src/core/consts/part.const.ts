@@ -167,6 +167,12 @@ export const MENU_PART = createPart(async () => {
 
 /**
  * @description
+ * What takes in prefabs that come as a file or as text
+ */
+export const PREFAB_IMPORT_PART = createPart(async () => import("../prefab/import.helper.ts"));
+
+/**
+ * @description
  * What the dialog shows that asks how the editor is to start
  */
 export const SETUP_PART = createPart(async () => import("../../components/setup/setup-view/SetupView.tsx"));
@@ -194,6 +200,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   MODELS_PART,
   SPRITES_PART,
   PREFABS_PART,
+  PREFAB_IMPORT_PART,
   PAWN_EXPORT_PART,
   PAWN_SETTINGS_PART,
   PLAY_PART,
