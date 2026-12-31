@@ -16,7 +16,7 @@ import { SCENE_NAME_MAX } from "../consts/scene.const.ts";
 import { MADE_NEWER } from "../consts/version.const.ts";
 import { readCustomEntries } from "../custom/entry.helper.ts";
 import { EBackground } from "../enums/background.enum.ts";
-import { isDefaultExportSettings, readExportSettings } from "../export/settings.helper.ts";
+import { isDefaultExportSettings, readExportSettings, toWrittenExport } from "../export/settings.helper.ts";
 import { parseJson } from "../file/json.helper.ts";
 import { readGuides, setGuides, toSavedGuides } from "../guide/keep.helper.ts";
 import { isNewer } from "../utils/version.ts";
@@ -205,13 +205,24 @@ export function createProject(document: IDocument, editor: IEditorInit = {}): IP
 
 /**
  * @description
+ * Tell what is written of what the editor keeps beside a document
+ *
+ * @param editor - What it keeps
+ * @returns What is written of it, in the same order
+ */
+export function toWrittenEditor(editor: IProject["editor"]): object {
+  return { ...editor, export: toWrittenExport(editor.export) };
+}
+
+/**
+ * @description
  * Write a project as the JSON text the editor saves, indented by two spaces
  *
  * @param project - The project to write
  * @returns The JSON text of the project
  */
 export function serializeProject(project: IProject): string {
-  return JSON.stringify({ ...project, document: toWrittenDocument(project.document) }, null, 2);
+  return JSON.stringify({ ...project, document: toWrittenDocument(project.document), editor: toWrittenEditor(project.editor) }, null, 2);
 }
 
 /**
