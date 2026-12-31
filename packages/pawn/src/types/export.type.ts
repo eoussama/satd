@@ -258,6 +258,12 @@ export interface IPawnExport {
 
   /**
    * @description
+   * The name each color has in its #define line, by its key, for what is written beside the code. A color the code does not use has no line, and is not among them.
+   */
+  readonly defined: ReadonlyMap<string, string>;
+
+  /**
+   * @description
    * What could not be written as the TextDraws have it, none if the code is the TextDraws exactly.
    * With the names of a script it also tells what is not as in the script.
    */

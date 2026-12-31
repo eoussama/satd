@@ -1083,5 +1083,5 @@ export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExpor
     }
   }
 
-  return { code: output.code, places: output.places, names: [...new Set(names)], issues };
+  return { code: output.code, places: output.places, names: [...new Set(names)], defined: colors.names, issues };
 }
