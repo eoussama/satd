@@ -1,7 +1,7 @@
 import type { TSheetPropertyKind } from "../enums/index.ts";
 import type { TSheetScalar } from "../types/index.ts";
 
-import { EAlignment, EScope } from "@satd/model";
+import { EAlignment, EPieceKind, EScope } from "@satd/model";
 
 import { ESheetPropertyKind } from "../enums/index.ts";
 
@@ -24,4 +24,6 @@ export const SHEET_KEYWORDS: Readonly<Record<TSheetPropertyKind, Readonly<Record
   [ESheetPropertyKind.FONT]: {},
   [ESheetPropertyKind.PROPERTIES]: {},
   [ESheetPropertyKind.PARTS]: {},
+  [ESheetPropertyKind.PIECE]: Object.fromEntries(Object.values(EPieceKind).map(kind => [kind, kind])),
+  [ESheetPropertyKind.SETTINGS]: {},
 };

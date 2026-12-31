@@ -434,7 +434,7 @@ function readPiece(value: unknown): TNullable<IPiece> {
   const settings = PIECE_SETTINGS[kind];
   const said = settings.filter(({ key }) => !isNil(values[key]));
   const links = settings.flatMap(({ key, kind: takes }) => {
-    const link = isObject(named) && takes === EPieceValue.COLOR ? readFollowed(named[key]) : undefined;
+    const link = isObject(named) && takes === EPieceValue.COLOR ? readNamedColor(named[key]) : undefined;
 
     return link === undefined ? [] : [[key, link] as const];
   });

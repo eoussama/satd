@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { ISheet, ISheetChange, ISheetOutline, ISheetPalette, ISheetRange, ISheetRule, TSheetProblemCode, TSheetProperty } from "@satd/dsl";
+import type { ISheet, ISheetChange, ISheetDeclaration, ISheetOutline, ISheetPalette, ISheetRange, ISheetRule, TSheetProblemCode, TSheetProperty } from "@satd/dsl";
 import type { ITextDraw, TColor, TColorField } from "@satd/model";
 
 import type { ISheetCluster, ISheetFault, ISheetFragment, ISheetHeld, ISheetPart, ISheetPatch, ISheetPlace, ISheetReading } from "../types/sheet.type.ts";
@@ -243,6 +243,20 @@ function toPlaces(source: string, sheet: ISheet): Array<ISheetPlace> {
 
 /**
  * @description
+ * Check if a line says something of what is ready-made that cannot be read, or not all that it is to say
+ *
+ * @param declaration - The declaration
+ * @returns Whether what it is of is what it was before
+ */
+function isUnread(declaration: ISheetDeclaration): boolean {
+  const { property, values } = declaration;
+  const isOfPiece = property !== null && property.startsWith(ESheetProperty.PIECE);
+
+  return isOfPiece && (values.some(({ value }) => value === null) || values.length < SHEET_PROPERTY_SPECS[property].count || (property === ESheetProperty.PIECE_SETTINGS && values.length % 2 === 1));
+}
+
+/**
+ * @description
  * Take the groups of a text
  *
  * @param source - The text
@@ -252,9 +266,11 @@ function toPlaces(source: string, sheet: ISheet): Array<ISheetPlace> {
 function toClusters(source: string, sheet: ISheet): Array<ISheetCluster> {
   const refused = listRefused(sheet);
 
-  return sheet.outline.groups.map(({ copy, id, name, head, open, closed, parent, part, declarations, start, end }) => ({
+  return sheet.outline.groups.map(({ copy, id, name, head, open, closed, parent, part, piece, declarations, start, end }) => ({
     ...copy === undefined ? null : { copy },
     ...part === undefined ? null : { part },
+    ...piece === undefined ? null : { piece },
+    ...declarations.some(isUnread) ? { isUnread: true as const } : null,
     id,
     claim: readClaim(source, declarations, refused),
     name,

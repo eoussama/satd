@@ -42,6 +42,12 @@ export const SHEET_PROPERTY_SPECS: Readonly<Record<TSheetProperty, ISheetPropert
   [ESheetProperty.PREFAB_SCALE]: { name: ESheetProperty.PREFAB_SCALE, kind: ESheetPropertyKind.FLOAT, count: 2, rule: false, group: true, shared: false },
   [ESheetProperty.PREFAB_WITHOUT]: { name: ESheetProperty.PREFAB_WITHOUT, kind: ESheetPropertyKind.PARTS, count: 1, rule: false, group: true, shared: false },
   [ESheetProperty.PREFAB_ARRANGED]: { name: ESheetProperty.PREFAB_ARRANGED, kind: ESheetPropertyKind.SWITCH, count: 1, rule: false, group: true, shared: false },
+  [ESheetProperty.PIECE]: { name: ESheetProperty.PIECE, kind: ESheetPropertyKind.PIECE, count: 2, rule: false, group: true, shared: false },
+  [ESheetProperty.PIECE_PLACE]: { name: ESheetProperty.PIECE_PLACE, kind: ESheetPropertyKind.FLOAT, count: 4, rule: false, group: true, shared: false },
+  [ESheetProperty.PIECE_SCREEN]: { name: ESheetProperty.PIECE_SCREEN, kind: ESheetPropertyKind.NUMBER, count: 2, rule: false, group: true, shared: false },
+  [ESheetProperty.PIECE_SETTINGS]: { name: ESheetProperty.PIECE_SETTINGS, kind: ESheetPropertyKind.SETTINGS, count: 0, rule: false, group: true, shared: false },
+  [ESheetProperty.PIECE_WITHOUT]: { name: ESheetProperty.PIECE_WITHOUT, kind: ESheetPropertyKind.PARTS, count: 1, rule: false, group: true, shared: false },
+  [ESheetProperty.PIECE_ARRANGED]: { name: ESheetProperty.PIECE_ARRANGED, kind: ESheetPropertyKind.SWITCH, count: 1, rule: false, group: true, shared: false },
 };
 
 /**
@@ -52,7 +58,7 @@ export const SHEET_PROPERTIES: ReadonlyArray<ISheetPropertySpec> = Object.values
 
 /**
  * @description
- * The properties that say how a copy stands to its prefab. The editor writes them, and they are first in their block.
+ * The properties that say how a copy stands to its prefab, and what is ready-made to its recipe. The editor writes them, and they are first in their block.
  */
 export const SHEET_COPY_PROPERTIES: ReadonlySet<TSheetProperty> = new Set<TSheetProperty>([
   ESheetProperty.PART,
@@ -63,4 +69,10 @@ export const SHEET_COPY_PROPERTIES: ReadonlySet<TSheetProperty> = new Set<TSheet
   ESheetProperty.PREFAB_SCALE,
   ESheetProperty.PREFAB_WITHOUT,
   ESheetProperty.PREFAB_ARRANGED,
+  ESheetProperty.PIECE,
+  ESheetProperty.PIECE_PLACE,
+  ESheetProperty.PIECE_SCREEN,
+  ESheetProperty.PIECE_SETTINGS,
+  ESheetProperty.PIECE_WITHOUT,
+  ESheetProperty.PIECE_ARRANGED,
 ]);

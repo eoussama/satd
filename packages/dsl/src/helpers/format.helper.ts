@@ -39,6 +39,12 @@ export function formatSheetValue(kind: TSheetPropertyKind, value: TSheetScalar):
       return formatFloat32(Number(value));
     }
 
+    case ESheetPropertyKind.PIECE:
+
+    case ESheetPropertyKind.SETTINGS: {
+      return typeof value === "number" ? formatSheetNumber(value) : kind === ESheetPropertyKind.PIECE ? String(value) : formatSheetText(String(value));
+    }
+
     case ESheetPropertyKind.COLOR: {
       return isSheetColor(Number(value)) ? formatSheetColor(Number(value)) : formatSheetNumber(Number(value));
     }

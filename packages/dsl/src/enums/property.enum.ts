@@ -1,7 +1,8 @@
 /**
  * @description
  * The properties a sheet has, each named after its field of a TextDraw, in lower case with hyphens.
- * The origin is no field: it places a group. Nor are those of a copy of a prefab, which say which one it is of and how it stands to it.
+ * The origin is no field: it places a group. Nor are those of a copy of a prefab, which say which one it is of and how it stands to it,
+ * and those of what is ready-made, which say what that is laid out from.
  * See "Properties" in docs/dsl.md.
  */
 export const ESheetProperty = {
@@ -34,6 +35,12 @@ export const ESheetProperty = {
   PREFAB_SCALE: "prefab-scale",
   PREFAB_WITHOUT: "prefab-without",
   PREFAB_ARRANGED: "prefab-arranged",
+  PIECE: "piece",
+  PIECE_PLACE: "piece-place",
+  PIECE_SCREEN: "piece-screen",
+  PIECE_SETTINGS: "piece-settings",
+  PIECE_WITHOUT: "piece-without",
+  PIECE_ARRANGED: "piece-arranged",
 } as const;
 
 export type TSheetProperty = (typeof ESheetProperty)[keyof typeof ESheetProperty];
