@@ -17,7 +17,7 @@ import { EAnswer } from "../enums/answer.enum.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
-import { deleteProject, readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
+import { readProjectRecord, toProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { deleteTie } from "../storage/ties.helper.ts";
 import { openClosed, takeTabOut } from "../tabs/closing.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
@@ -28,7 +28,7 @@ import { notify } from "../toast/toast.helper.ts";
 import { createId, createPrefabId } from "../utils/id.ts";
 import { claimProject } from "../window/claim.helper.ts";
 import { holdProject, releaseProject } from "../window/hold.helper.ts";
-import { keepEveryChange } from "./autosave.helper.ts";
+import { deleteInTurn, keepEveryChange } from "./autosave.helper.ts";
 import { announceUnkept } from "./failure.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { parseProject } from "./project.helper.ts";
@@ -271,7 +271,7 @@ export async function removeProject(id: string = useProjectStore.getState().id):
   // From here on nothing of the project is kept, whatever changes.
   changeKeeping(id, { away: null, file: null, kept: null });
 
-  const [error] = kept ? await deleteProject(id) : [null];
+  const error = kept ? await deleteInTurn(id) : null;
 
   if (error !== null) {
     changeKeeping(id, { file, kept: mark ?? readProjectMark(work) });
@@ -283,8 +283,6 @@ export async function removeProject(id: string = useProjectStore.getState().id):
   const picture = await takePicture(id);
 
   await deleteTie(id);
-  useProjectStore.getState().forget(id);
-
   await takeTabOut(id, false);
 
   if (kept || project.document.textdraws.length > 0) {

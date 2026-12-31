@@ -3,6 +3,7 @@ import type { IPrefabMark } from "@satd/prefab";
 
 import type { TSaveStatus } from "../enums/save-status.enum.ts";
 import type { TStorageFailure } from "../enums/storage-failure.enum.ts";
+import type { StorageError } from "../errors/storage.error.ts";
 import type { IProjectMark } from "../types/project.type.ts";
 import type { IProjectSummary } from "../types/storage.type.ts";
 
@@ -22,7 +23,7 @@ import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { settleKeptText } from "../sheet/engine.helper.ts";
 import { stopDatabase } from "../storage/database.helper.ts";
-import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
+import { deleteProject, toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { removeStorage, writeStorage } from "../storage/storage.helper.ts";
 import { keepTabs } from "../tabs/record.helper.ts";
 import { changeKeeping, findWork, listLoaded, noteKept } from "../tabs/work.helper.ts";
@@ -325,6 +326,26 @@ export async function inTurn<T>(act: () => Promise<T>): Promise<T> {
   writings = done.then(() => {}, () => {});
 
   return done;
+}
+
+/**
+ * @description
+ * Take a project out of the browser and out of the list, both before anything else is kept: whoever finds it gone finds it listed no longer,
+ * and does not take it for one that was cleared.
+ *
+ * @param id - The id of the project
+ * @returns A promise that settles with nothing once it is gone, or with the error that says why it is not
+ */
+export async function deleteInTurn(id: string): Promise<TNullable<StorageError>> {
+  return inTurn(async () => {
+    const [error] = await deleteProject(id);
+
+    if (error === null) {
+      useProjectStore.getState().forget(id);
+    }
+
+    return error;
+  });
 }
 
 /**
