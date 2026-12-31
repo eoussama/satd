@@ -1,42 +1,54 @@
 import type { JSX, MouseEvent } from "react";
 
+import type { TSetupPage } from "../../../core/enums/setup-page.enum.ts";
+
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { GAME_TAKEN, SETUP_PAGES } from "../../../core/consts/setup.const.ts";
+import { GAME_TAKEN, SETUP_ORDER, SETUP_PAGES } from "../../../core/consts/setup.const.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { ESetupPage } from "../../../core/enums/setup-page.enum.ts";
 import { hasFonts } from "../../../core/game/summary.helper.ts";
 import { endSetup, watchSetup } from "../../../core/setup/end.helper.ts";
 import { pressOnce } from "../../../core/setup/press.helper.ts";
-import { cn } from "../../../core/utils/cn.ts";
 import { useAnnounceStore } from "../../../state/announce.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useGameStore } from "../../../state/game.state.ts";
 import { Button } from "../../ui/button.tsx";
 import { DialogDescription, DialogTitle } from "../../ui/dialog.tsx";
-import SetupChoices from "../setup-choices/SetupChoices.tsx";
+import SetupAssets from "../setup-assets/SetupAssets.tsx";
+import SetupEditor from "../setup-editor/SetupEditor.tsx";
 import SetupGame from "../setup-game/SetupGame.tsx";
+import SetupStepper from "../setup-stepper/SetupStepper.tsx";
 
 
 
 /**
  * @description
- * End the setup with the button at the end of its last page. The second click of a double click on the button of the first page lands on that one, and is none of its own.
- *
- * @param event - The click
+ * What each step asks
  */
-function end(event: MouseEvent): void {
-  if (event.detail < 2) {
-    endSetup(true);
-  }
+const STEPS: Readonly<Record<TSetupPage, () => JSX.Element>> = {
+  [ESetupPage.EDITOR]: SetupEditor,
+  [ESetupPage.GAME]: SetupGame,
+  [ESetupPage.ASSETS]: SetupAssets,
+};
+
+/**
+ * @description
+ * Make what a button does that goes on: nothing at the second click of a double click, which lands on the button that comes in its place, and is none of its own.
+ *
+ * @param act - What it does
+ * @returns What to do at a click
+ */
+function onSingle(act: () => void): (event: MouseEvent) => void {
+  return event => event.detail < 2 && act();
 }
 
 /**
  * @description
- * What the setup shows: what the editor asks on its first page, and the game's folder on the second, each under its title and with the ways on, back and out of it.
- * The two are as tall as each other, so the buttons stay where they are, and what each asks scrolls where the window is low.
- * A folder that is dropped while the first shows turns the page, which says how far it is read.
+ * What the setup shows: its steps on top, what the one it is on is about and asks, and the ways on, back and out of it.
+ * All of them are as tall as each other, so the buttons stay where they are, and what is between the two scrolls where the window is low.
+ * A folder that is dropped at any other step brings up the one for the game's files, which says how far it is read.
  *
- * What goes on has the focus first, so Enter alone goes through all of it: on the second page that is what picks the folder, and what ends the setup once the files are read.
+ * What goes on has the focus first, so Enter alone goes through all of it: at the last step that is what asks for the folder, and what ends the setup once the files are read.
  * It has the focus again whenever what had it goes away with what it was pressed for.
  *
  * @returns The rendered setup
@@ -45,36 +57,48 @@ function SetupView(): JSX.Element {
   const page = useDialogStore(state => state.setupPage);
   const isReading = useGameStore(state => state.reading !== null);
   const isTaken = useGameStore(state => state.reading === null && hasFonts(state.game));
-  const headRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLButtonElement>(null);
-  const isGame = page === ESetupPage.GAME;
-  const { hint, place, spokenPlace, title } = SETUP_PAGES[page];
-  const shown = !isGame ? "asked" : isReading ? "read" : isTaken ? "taken" : "wanted";
-  const shownRef = useRef(shown);
+  const isLast = page === ESetupPage.ASSETS;
+  const { hint, title } = SETUP_PAGES[page];
+  const Step = STEPS[page];
+  const at = SETUP_ORDER.indexOf(page);
+  const shown = !isLast ? page : isReading ? "read" : isTaken ? "taken" : page;
+  const shownRef = useRef({ page, shown });
+
+  /**
+   * @description
+   * Go to the step so many further on
+   *
+   * @param by - How many, less than nothing for back
+   */
+  const go = (by: number): void => {
+    useDialogStore.getState().turnSetup(SETUP_ORDER[at + by] ?? page);
+  };
 
   useEffect(() => watchSetup(), []);
 
   useEffect(() => useGameStore.subscribe(({ reading }, { reading: last }) => {
     if (reading !== null && last === null) {
-      useDialogStore.getState().turnSetup(ESetupPage.GAME);
+      useDialogStore.getState().turnSetup(ESetupPage.ASSETS);
     }
   }), []);
 
   useLayoutEffect(() => {
     const last = shownRef.current;
 
-    if (shown === last) {
+    if (shown === last.shown) {
       return;
     }
 
-    shownRef.current = shown;
+    shownRef.current = { page, shown };
 
     const { activeElement } = document;
-    const isTurned = (shown === "asked") !== (last === "asked");
+    const isTurned = page !== last.page;
     // The page itself or the dialog has it once what had it is gone.
-    const isLost = activeElement === null || activeElement.contains(headRef.current) || activeElement === endRef.current;
+    const isLost = activeElement === null || activeElement.contains(bodyRef.current) || activeElement === endRef.current;
     // The command menu can lie over the setup, and keeps it then.
-    const isLeft = isTurned && headRef.current?.closest("[role=dialog]")?.contains(activeElement) === true;
+    const isLeft = isTurned && bodyRef.current?.closest("[role=dialog]")?.contains(activeElement) === true;
     const first = findFirstFocus();
 
     if ((isLost || isLeft) && first instanceof HTMLElement) {
@@ -85,36 +109,32 @@ function SetupView(): JSX.Element {
       useAnnounceStore.getState().say(SETUP_PAGES[page].said);
     }
 
-    if (shown === "taken" && last === "read") {
+    if (shown === "taken" && last.shown === "read") {
       useAnnounceStore.getState().say(GAME_TAKEN);
     }
   }, [page, shown]);
 
   return (
     <div className="contents" onKeyDownCapture={pressOnce}>
-      <div ref={headRef} className="flex min-h-12 shrink-0 items-center gap-2 border-b px-5 py-2">
-        <div className="flex min-w-0 flex-1 flex-col">
+      <SetupStepper />
+
+      <div key={page} ref={bodyRef} data-slot="setup-body" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pt-4 pb-2.5 *:shrink-0">
+        <div className="flex flex-col">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="text-xs text-pretty">{hint}</DialogDescription>
         </div>
 
-        <span aria-hidden="true" className="shrink-0 text-xs text-muted-foreground tabular-nums">{place}</span>
-        <span className="sr-only">{spokenPlace}</span>
+        <Step />
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] *:col-start-1 *:row-start-1 *:overflow-y-auto">
-        <div inert={isGame} className={cn(isGame && "invisible")}><SetupChoices /></div>
-        {isGame && <div><SetupGame /></div>}
-      </div>
+      <div className="flex shrink-0 items-center gap-2 border-t px-5 py-3">
+        {!isLast && <Button key="skip" variant="ghost" className="-ms-2.75" onClick={() => endSetup(false)}>Skip</Button>}
+        <span className="flex-1" />
+        {at > 0 && <Button key="back" variant="ghost" onClick={() => go(-1)}>Back</Button>}
 
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t px-4 py-3">
-        {isGame
-          ? <Button key="back" variant="ghost" className="-ms-1" onClick={() => useDialogStore.getState().turnSetup(ESetupPage.CHOICES)}>Back</Button>
-          : <Button key="skip" variant="ghost" className="-ms-1" onClick={() => endSetup(false)}>Skip</Button>}
-
-        {isGame
-          ? <Button key="end" ref={endRef} data-first-focus={isReading || isTaken || undefined} variant={isTaken ? "default" : "outline"} onClick={end}>{isTaken ? "Done" : "Later"}</Button>
-          : <Button key="next" data-first-focus onClick={() => useDialogStore.getState().turnSetup(ESetupPage.GAME)}>Next</Button>}
+        {isLast
+          ? <Button key="end" ref={endRef} data-first-focus={isReading || isTaken || undefined} variant={isTaken ? "default" : "outline"} onClick={onSingle(() => endSetup(true))}>{isTaken ? "Done" : "Later"}</Button>
+          : <Button key="next" data-first-focus onClick={onSingle(() => go(1))}>Next</Button>}
       </div>
     </div>
   );
