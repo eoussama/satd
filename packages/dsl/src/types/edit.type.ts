@@ -1,5 +1,5 @@
 import type { TNullable, TPrettify } from "@eoussama/core";
-import type { IGroup, IPicked, ITextDraw, TTextDrawInit } from "@satd/model";
+import type { IGroup, IPalette, IPicked, ITextDraw, TTextDrawInit } from "@satd/model";
 
 import type { ESheetEditKind, TSheetEffectKind, TSheetProperty } from "../enums/index.ts";
 import type { ISheetRange } from "./range.type.ts";
@@ -10,7 +10,8 @@ import type { ISheet } from "./sheet.type.ts";
 /**
  * @description
  * The fields of a TextDraw an edit can set: any of them but its id, its name and the group it is in.
- * A model preview can be given in part.
+ * A model preview can be given in part. A color that is given another number follows nothing from then on, by the rules of the model,
+ * and what its colors follow is given whole.
  */
 export type TSheetSetFields = TPrettify<Omit<TTextDrawInit, "group" | "id" | "name">>;
 
@@ -206,9 +207,29 @@ export interface ISheetRenameGroupEdit {
 
 /**
  * @description
- * Something done to a TextDraw or to a group on the canvas, to be written back into a sheet
+ * The edit that gives a sheet other palettes. What follows a color of one changes with it, and is free where the color is gone.
  */
-export type TSheetEdit = ISheetSetEdit | ISheetAddEdit | ISheetRemoveEdit | ISheetRenameEdit | ISheetMoveEdit | ISheetGroupEdit | ISheetUngroupEdit | ISheetRenameGroupEdit;
+export interface ISheetPalettesEdit {
+
+  /**
+   * @description
+   * What tells it from the other edits
+   */
+  readonly kind: typeof ESheetEditKind.PALETTES;
+
+  /**
+   * @description
+   * The palettes the sheet is to have. One it has already is given under the id the sheet gives it, whatever it is called now, and so is each of its colors:
+   * those ids are the ones the edits after this one go by. The ones that stay keep their places in the text, and a new one goes behind the one before it.
+   */
+  readonly palettes: ReadonlyArray<IPalette>;
+}
+
+/**
+ * @description
+ * Something done to a TextDraw, to a group or to the palettes on the canvas, to be written back into a sheet
+ */
+export type TSheetEdit = ISheetSetEdit | ISheetAddEdit | ISheetRemoveEdit | ISheetRenameEdit | ISheetMoveEdit | ISheetGroupEdit | ISheetUngroupEdit | ISheetRenameGroupEdit | ISheetPalettesEdit;
 
 /**
  * @description
