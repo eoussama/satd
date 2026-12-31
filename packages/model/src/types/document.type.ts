@@ -1,6 +1,7 @@
 import type { TPrettify } from "@eoussama/core";
 
 import type { IGroup } from "./group.type.ts";
+import type { IPalette } from "./palette.type.ts";
 import type { ITextDraw } from "./textdraw.type.ts";
 
 
@@ -36,13 +37,20 @@ export interface IDocument {
    * Its groups in the order the first TextDraw of each is made in, a group before the ones in it
    */
   readonly groups: ReadonlyArray<IGroup>;
+
+  /**
+   * @description
+   * The palettes its colors can follow, in the order they came into it. A color that follows one has the number that comes to,
+   * by the rules of palette.helper.ts: whatever changes either goes through there.
+   */
+  readonly palettes: ReadonlyArray<IPalette>;
 }
 
 /**
  * @description
- * What a document is created from: its name, and its TextDraws and their groups if it has any
+ * What a document is created from: its name, and its TextDraws, their groups and the palettes their colors follow if it has any
  */
 export type TDocumentInit = TPrettify<
   & Pick<IDocument, "name">
-  & Partial<Pick<IDocument, "groups" | "textdraws">>
+  & Partial<Pick<IDocument, "groups" | "palettes" | "textdraws">>
 >;

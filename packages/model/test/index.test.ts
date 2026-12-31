@@ -1,4 +1,4 @@
-import type { IColorChannels, ICopy, IDocument, IGroup, IGroupMember, IIssue, IMemberKey, IMemberPlace, IParseProblem, IPicked, IPreview, ISpriteText, ITextDraw, ITextDrawMember, IVector2, IVector3, TAlignment, TArrange, TColor, TDocumentInit, TFont, TIssueCode, TKeyAction, TMember, TMemberKind, TOwnField, TPreviewFont, TScope, TSeverity, TSpriteFont, TSpriteLibrary, TTextDrawInit, TTextFont } from "../src/index.ts";
+import type { IColorChannels, IColored, ICopy, IDocument, IGroup, IGroupMember, IIssue, IMemberKey, IMemberPlace, INamedChange, INamedColor, INamedPlace, IPalette, IPaletteColor, IParseProblem, IPicked, IPreview, ISpriteText, ITextDraw, ITextDrawMember, IVector2, IVector3, TAlignment, TArrange, TColor, TColorField, TDocumentInit, TFont, TIssueCode, TKeyAction, TMember, TMemberKind, TNamedColors, TOwnField, TPreviewFont, TScope, TSeverity, TSpriteFont, TSpriteLibrary, TTextDrawInit, TTextFont } from "../src/index.ts";
 
 import { isObject } from "@eoussama/core";
 import { describe, expect, it } from "vitest";
@@ -39,6 +39,7 @@ describe("the model", () => {
       "DOCUMENT_VERSION",
       "DocumentError",
       "EAlignment",
+      "EColorField",
       "EFont",
       "EIssueCode",
       "EKeyAction",
@@ -51,6 +52,8 @@ describe("the model", () => {
       "MAX_GROUP_DEPTH",
       "MAX_KEY_TOKEN_TEXT_LENGTH",
       "MAX_NAME_LENGTH",
+      "MAX_PALETTES",
+      "MAX_PALETTE_COLORS",
       "MAX_PLAYER_TEXTDRAWS",
       "MAX_SPRITE_LIBRARY_LENGTH",
       "MAX_SPRITE_TEXT_LENGTH",
@@ -58,19 +61,29 @@ describe("the model", () => {
       "MAX_TEXT_LENGTH",
       "MAX_TILDE_CODE_LENGTH",
       "RESERVED_NAMES",
+      "bringPalettes",
       "canGroup",
       "changeInside",
       "createDocument",
       "createTextDraw",
+      "dropLooseColors",
+      "dropUnusedPalettes",
+      "findFreeColorName",
+      "findPaletteColor",
       "findPickedMembers",
+      "followAgain",
       "formatDecimalColor",
       "formatFloat32",
       "formatHexColor",
       "getGroupDepth",
       "getMemberDepth",
+      "getNamedColor",
       "groupMembers",
+      "isColorName",
       "isDrawnWith",
       "isPreviewFont",
+      "isSameNamed",
+      "isSamePalette",
       "isSpriteFont",
       "isTextFont",
       "isTextSizePlace",
@@ -78,6 +91,7 @@ describe("the model", () => {
       "listGroupTextDraws",
       "listGroupsAround",
       "listMemberTextDraws",
+      "listNamed",
       "lowerMembers",
       "lowerToBottom",
       "moveMembers",
@@ -89,16 +103,23 @@ describe("the model", () => {
       "raiseToTop",
       "readDocument",
       "readHolders",
+      "readPalette",
+      "readUsedPalettes",
       "renameGroup",
       "serializeDocument",
+      "settleColors",
       "settleGroups",
+      "settleNamed",
       "splitSpriteText",
       "takeOut",
+      "tidyColorName",
       "toChannels",
       "toColor",
+      "toColorName",
       "toFloat32",
       "toGroupMember",
       "toMembers",
+      "toNamedColor",
       "toWrittenDocument",
       "ungroupMembers",
       "validateDocument",
@@ -106,11 +127,15 @@ describe("the model", () => {
       "validateTextDraw",
       "withAlpha",
       "withMembers",
+      "withNamedColor",
+      "withPalette",
+      "withPaletteColor",
     ]);
   });
 
   it("should export its types", () => {
     expectType<IColorChannels>();
+    expectType<IColored>();
     expectType<ICopy>();
     expectType<IDocument>();
     expectType<IGroup>();
@@ -118,6 +143,11 @@ describe("the model", () => {
     expectType<IIssue>();
     expectType<IMemberKey>();
     expectType<IMemberPlace>();
+    expectType<INamedChange>();
+    expectType<INamedColor>();
+    expectType<INamedPlace>();
+    expectType<IPalette>();
+    expectType<IPaletteColor>();
     expectType<IParseProblem>();
     expectType<IPicked>();
     expectType<IPreview>();
@@ -129,12 +159,14 @@ describe("the model", () => {
     expectType<TAlignment>();
     expectType<TArrange>();
     expectType<TColor>();
+    expectType<TColorField>();
     expectType<TDocumentInit>();
     expectType<TFont>();
     expectType<TIssueCode>();
     expectType<TKeyAction>();
     expectType<TMember>();
     expectType<TMemberKind>();
+    expectType<TNamedColors>();
     expectType<TOwnField>();
     expectType<TPreviewFont>();
     expectType<TScope>();

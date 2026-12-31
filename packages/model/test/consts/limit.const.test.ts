@@ -4,6 +4,8 @@ import {
   MAX_GLOBAL_TEXTDRAWS,
   MAX_KEY_TOKEN_TEXT_LENGTH,
   MAX_NAME_LENGTH,
+  MAX_PALETTE_COLORS,
+  MAX_PALETTES,
   MAX_PLAYER_TEXTDRAWS,
   MAX_SPRITE_LIBRARY_LENGTH,
   MAX_SPRITE_TEXT_LENGTH,
@@ -40,5 +42,10 @@ describe("the limits", () => {
 
   it("should hold as many textures as the game does for sprites and model previews", () => {
     expect(MAX_TEXTURES).toBe(200);
+  });
+
+  it("should hold more palettes and colors than a screen needs, and no more than are looked through at once", () => {
+    expect(MAX_PALETTES).toBe(64);
+    expect(MAX_PALETTE_COLORS).toBe(256);
   });
 });

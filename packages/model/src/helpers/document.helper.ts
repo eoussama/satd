@@ -1,14 +1,15 @@
 import type { TNonEmptyArray, TNullable, TResult, TValueOf } from "@eoussama/core";
 
 import type { TOwnField } from "../enums/index.ts";
-import type { ICopy, IDocument, IGroup, IParseProblem, IPreview, ITextDraw, IVector2, IVector3, TColor, TDocumentInit } from "../types/index.ts";
+import type { ICopy, IDocument, IGroup, INamedColor, IPalette, IPaletteColor, IParseProblem, IPreview, ITextDraw, IVector2, IVector3, TColor, TDocumentInit, TNamedColors } from "../types/index.ts";
 
 import { isNil, isObject, tryCatchSync } from "@eoussama/core";
 
-import { DEFAULT_TEXTDRAW, DOCUMENT_VERSION, MAX_GROUP_DEPTH } from "../consts/index.ts";
-import { EAlignment, EFont, EOwnField, EScope } from "../enums/index.ts";
+import { DEFAULT_TEXTDRAW, DOCUMENT_VERSION, MAX_GROUP_DEPTH, MAX_PALETTE_COLORS, MAX_PALETTES } from "../consts/index.ts";
+import { EAlignment, EColorField, EFont, EOwnField, EScope } from "../enums/index.ts";
 import { DocumentError } from "../errors/index.ts";
 import { formatFloat32, toFloat32 } from "./float.helper.ts";
+import { dropLooseColors, findFreeColorName, isColorName, toColorName } from "./palette.helper.ts";
 import { createTextDraw } from "./textdraw.helper.ts";
 import { settleGroups } from "./tree.helper.ts";
 
@@ -20,7 +21,7 @@ import { settleGroups } from "./tree.helper.ts";
  * The document keeps its own lists, so adding to the ones it is created from leaves it alone.
  * Its groups are brought to the rules groups keep, as settleGroups does it.
  *
- * @param init - The name of the document, and its TextDraws and their groups if it has any
+ * @param init - The name of the document, and its TextDraws, their groups and the palettes their colors follow if it has any
  * @returns The document
  */
 export function createDocument(init: TDocumentInit): IDocument {
@@ -29,6 +30,7 @@ export function createDocument(init: TDocumentInit): IDocument {
     name: init.name,
     textdraws: [...(init.textdraws ?? [])],
     groups: [...(init.groups ?? [])],
+    palettes: [...(init.palettes ?? [])],
   });
 }
 
@@ -58,17 +60,22 @@ function toWrittenMember<T extends IGroup | ITextDraw>(member: T): Omit<T, "grou
 
 /**
  * @description
- * Give a document as a value to write as JSON: what it says of groups is left out where there is nothing to say.
- * So a document without groups is written as it was before there were any, and what reads documents and knows nothing of groups
+ * Give a document as a value to write as JSON: what it says of groups and of palettes is left out where there is nothing to say.
+ * So a document without them is written as it was before there were any, and what reads documents and knows nothing of them
  * leaves out what is written of them and reads all the rest. The numbers are as the document holds them.
  *
  * @param document - The document to write
  * @returns The value, which readDocument reads the document from again
  */
 export function toWrittenDocument(document: IDocument): object {
-  const { groups, textdraws, ...fields } = document;
+  const { groups, palettes, textdraws, ...fields } = document;
 
-  return { ...fields, textdraws: textdraws.map(toWrittenMember), ...(groups.length === 0 ? {} : { groups: groups.map(toWrittenMember) }) };
+  return {
+    ...fields,
+    textdraws: textdraws.map(toWrittenMember),
+    ...groups.length === 0 ? null : { groups: groups.map(toWrittenMember) },
+    ...palettes.length === 0 ? null : { palettes },
+  };
 }
 
 /**
@@ -115,7 +122,7 @@ function toSavedGroup(group: IGroup): IGroup {
  * Write a document as the JSON text the editor saves, indented by two spaces.
  * A float32 is written as the shortest decimal that reads back as it: a letter size of 0.48 is saved as 0.48,
  * not as the 0.47999998927116394 a float32 holds of it, and parseDocument reads the same float32 from it.
- * The whole numbers are written as they are, and the groups as toWrittenDocument gives them.
+ * The whole numbers are written as they are, and the groups and the palettes as toWrittenDocument gives them.
  *
  * @param document - The document to write
  * @returns The JSON text of the document
@@ -454,6 +461,122 @@ function readGroups(value: unknown, problems: Array<IParseProblem>): readonly [g
 
 /**
  * @description
+ * Read the colors of a palette. A name no color can have is made one, and so is one that another color has: nothing goes by it but the user.
+ * What is there beyond the most a palette holds is left out.
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @returns The colors, with a stand-in for whatever in them is not what the format expects
+ */
+function readPaletteColors(value: unknown, path: string, problems: Array<IParseProblem>): Array<IPaletteColor> {
+  const ids = new Set<string>();
+  const names = new Set<string>();
+
+  if (!Array.isArray(value)) {
+    return reject(problems, path, "a list", []);
+  }
+
+  return Array.from(value.slice(0, MAX_PALETTE_COLORS), (entry: unknown, index): IPaletteColor => {
+    const { color, id, name } = isObject(entry) ? entry : reject<Partial<Record<keyof IPaletteColor, unknown>>>(problems, `${path}[${index}]`, "an object", {});
+    const said = readString(name, `${path}[${index}].name`, problems);
+    const free = findFreeColorName(isColorName(said) ? said : toColorName(said), names);
+
+    names.add(free);
+
+    return { id: readId(id, `${path}[${index}].id`, problems, ids, "color of the palette"), name: free, color: readColor(color, `${path}[${index}].color`, problems) + 0 };
+  });
+}
+
+/**
+ * @description
+ * Read the palettes of a document. A document from before there were any has no such list. What is there beyond the most a document holds is left out.
+ *
+ * @param value - The value to read
+ * @param problems - The problems found so far
+ * @returns The palettes, with a stand-in for whatever in them is not what the format expects
+ */
+function readPalettes(value: unknown, problems: Array<IParseProblem>): Array<IPalette> {
+  const ids = new Set<string>();
+
+  if (value === undefined) {
+    return [];
+  }
+
+  return Array.isArray(value)
+    ? Array.from(value.slice(0, MAX_PALETTES), (entry: unknown, index) => readPaletteFields(entry, `palettes[${index}]`, problems, ids))
+    : reject(problems, "palettes", "a list", []);
+}
+
+/**
+ * @description
+ * Read a palette
+ *
+ * @param value - The value to read
+ * @param path - Where the value is in the document
+ * @param problems - The problems found so far
+ * @param ids - The ids of the palettes read so far
+ * @returns The palette, with a stand-in for whatever in it is not what the format expects
+ */
+function readPaletteFields(value: unknown, path: string, problems: Array<IParseProblem>, ids: Set<string>): IPalette {
+  const { colors, id, name } = isObject(value) ? value : reject<Partial<Record<keyof IPalette, unknown>>>(problems, path, "an object", {});
+
+  return {
+    id: readId(id, `${path}.id`, problems, ids, "palette"),
+    name: readString(name, `${path}.name`, problems),
+    colors: readPaletteColors(colors, `${path}.colors`, problems),
+  };
+}
+
+/**
+ * @description
+ * Read a palette from a value that stands by itself, such as one the browser keeps. It is read as one of a document is.
+ *
+ * @param value - The value to read
+ * @returns The palette, or null when something of it is not what the format expects
+ */
+export function readPalette(value: unknown): TNullable<IPalette> {
+  const problems: Array<IParseProblem> = [];
+  const palette = readPaletteFields(value, "", problems, new Set());
+
+  return problems.length === 0 ? palette : null;
+}
+
+/**
+ * @description
+ * Read which color of a palette a color follows
+ *
+ * @param value - The value to read
+ * @returns What it follows, or undefined when the value does not say one
+ */
+function readFollowed(value: unknown): INamedColor | undefined {
+  if (!isObject(value) || typeof value.palette !== "string" || typeof value.color !== "string") {
+    return undefined;
+  }
+
+  const { alpha, color, palette } = value;
+
+  if (isNil(alpha)) {
+    return { palette, color };
+  }
+
+  return typeof alpha === "number" && Number.isInteger(alpha) && alpha >= 0 && alpha <= 0xFF ? { palette, color, alpha: alpha + 0 } : undefined;
+}
+
+/**
+ * @description
+ * Read which colors of a TextDraw follow one of a palette. Nothing of it is worth refusing a document for: the colors themselves are there without it.
+ * So what is no such thing is left out, and what is not so once all of the document is read is as well.
+ *
+ * @param value - The value to read
+ * @returns What each follows, or undefined where none does
+ */
+function readNamed(value: unknown): TNamedColors | undefined {
+  return isObject(value) ? Object.fromEntries(Object.values(EColorField).map(field => [field, readFollowed(value[field])])) : undefined;
+}
+
+/**
+ * @description
  * Read a TextDraw, keeping the fields of the record and nothing else.
  * What is read is handed to createTextDraw, which brings every number to what a TextDraw holds.
  *
@@ -491,6 +614,7 @@ function readTextDraw(value: unknown, path: string, problems: Array<IParseProble
     proportional: readBoolean(value.proportional, `${path}.proportional`, problems),
     selectable: readBoolean(value.selectable, `${path}.selectable`, problems),
     preview: readPreview(value.preview, `${path}.preview`, problems),
+    named: readNamed(value.named),
   });
 }
 
@@ -522,7 +646,7 @@ function readFields(value: unknown, problems: Array<IParseProblem>): IDocument {
     ? Array.from(value.textdraws, (textdraw: unknown, index) => readTextDraw(textdraw, `textdraws[${index}]`, problems, ids, depths))
     : reject(problems, "textdraws", "a list", []);
 
-  return createDocument({ name, textdraws, groups });
+  return dropLooseColors(createDocument({ name, textdraws, groups, palettes: readPalettes(value.palettes, problems) }));
 }
 
 /**
@@ -546,6 +670,7 @@ function isNonEmpty<T>(items: Array<T>): items is TNonEmptyArray<T> {
  * The groups are optional: a document from before there were any has none.
  * What a group holds is brought together, and a group that holds nothing left out, as settleGroups does it.
  * Which prefab a group is a copy of, which part of it something is and what of it is its own are optional as well.
+ * So are the palettes, and which color of them a color follows. The number of the color counts: what it is said to follow and does not is left out.
  * A position, a letter size, a text size, a rotation and a zoom are brought to the float32 nearest to what is
  * given, which is how the game holds them, so 0.48 is read as the same number a TextDraw is created with.
  * One too large for a float32 is refused. The whole numbers are read as they are given: the shadow, the outline,

@@ -5,6 +5,7 @@ export * from "./font.type.ts";
 export * from "./group.type.ts";
 export * from "./issue.type.ts";
 export * from "./member.type.ts";
+export * from "./palette.type.ts";
 export * from "./parse-problem.type.ts";
 export * from "./picked.type.ts";
 export * from "./place.type.ts";

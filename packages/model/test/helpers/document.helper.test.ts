@@ -3,12 +3,14 @@ import type { IDocument } from "../../src/types/document.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { MAX_GROUP_DEPTH } from "../../src/consts/group.const.ts";
+import { MAX_PALETTE_COLORS, MAX_PALETTES } from "../../src/consts/limit.const.ts";
 import { EAlignment } from "../../src/enums/alignment.enum.ts";
 import { EFont } from "../../src/enums/font.enum.ts";
 import { EScope } from "../../src/enums/scope.enum.ts";
 import { DocumentError } from "../../src/errors/document.error.ts";
-import { createDocument, parseDocument, readDocument, serializeDocument, toWrittenDocument } from "../../src/helpers/document.helper.ts";
+import { createDocument, parseDocument, readDocument, readPalette, serializeDocument, toWrittenDocument } from "../../src/helpers/document.helper.ts";
 import { createTextDraw } from "../../src/helpers/textdraw.helper.ts";
+import { follow, paint, SHOP, toPalette } from "../fixtures/palette.fixture.ts";
 
 
 
@@ -102,7 +104,7 @@ function writeWithout(path: string): string {
 
 describe("createDocument", () => {
   it("should create an empty document in the current version of the format", () => {
-    expect(createDocument({ name: "Speedometer" })).toEqual({ version: 1, name: "Speedometer", textdraws: [], groups: [] });
+    expect(createDocument({ name: "Speedometer" })).toEqual({ version: 1, name: "Speedometer", textdraws: [], groups: [], palettes: [] });
   });
 
   it("should keep its TextDraws in the order they are given", () => {
@@ -235,7 +237,7 @@ describe("parseDocument", () => {
   });
 
   it("should read an empty document", () => {
-    expect(parseDocument("{\"version\":1,\"name\":\"\",\"textdraws\":[]}")).toEqual([null, { version: 1, name: "", textdraws: [], groups: [] }]);
+    expect(parseDocument("{\"version\":1,\"name\":\"\",\"textdraws\":[]}")).toEqual([null, { version: 1, name: "", textdraws: [], groups: [], palettes: [] }]);
   });
 
   it("should keep the white whose red would turn a signed number negative", () => {
@@ -879,5 +881,99 @@ describe("the copies of a document", () => {
       { path: "textdraws[1].part", message: "expected a string" },
       { path: "textdraws[1].own", message: "expected a list" },
     ]);
+  });
+});
+
+describe("the palettes of a document", () => {
+  const PAINTED = paint([SHOP], { id: "title", color: 0xF2C14EFF, named: { color: follow("gold") } }, { id: "back", boxColor: 0x10141FE0, named: { boxColor: follow("ink", 0xE0) } }, { id: "free", color: 0xF2C14EFF });
+
+  /**
+   * @description
+   * Read the document with something of it replaced
+   *
+   * @param change - Changes the document as it is saved
+   * @returns What is wrong with it, or the document
+   */
+  const read = (change: (saved: { palettes: Array<Record<string, unknown>>; textdraws: Array<Record<string, unknown>> }) => void) => {
+    const saved = JSON.parse(serializeDocument(PAINTED)) as Parameters<typeof change>[0];
+
+    change(saved);
+
+    return readDocument(saved);
+  };
+
+  it("should be read back as they were written, with what follows them", () => {
+    expect(parseDocument(serializeDocument(PAINTED))).toEqual([null, PAINTED]);
+    expect(readDocument(JSON.parse(JSON.stringify(toWrittenDocument(PAINTED))))).toEqual([null, PAINTED]);
+  });
+
+  it("should be written behind everything else, and what a color follows only where it follows one", () => {
+    const saved = JSON.parse(serializeDocument(PAINTED)) as { palettes: unknown; textdraws: ReadonlyArray<object> };
+
+    expect(Object.keys(saved)).toEqual(["version", "name", "textdraws", "palettes"]);
+    expect(saved.palettes).toEqual([{ id: "shop", name: "shop", colors: [{ id: "gold", name: "gold", color: 0xF2C14EFF }, { id: "ink", name: "ink", color: 0x10141FFF }] }]);
+    expect(saved.textdraws.map(textdraw => Object.keys(textdraw).at(-1))).toEqual(["named", "named", "preview"]);
+    expect(saved.textdraws[1]).toMatchObject({ named: { boxColor: { palette: "shop", color: "ink", alpha: 224 } } });
+  });
+
+  it("should not be written where there are none, so that such a document is the text it always was", () => {
+    expect(serializeDocument(DOCUMENT)).not.toMatch(/palette|named/);
+    expect(Object.keys(toWrittenDocument(DOCUMENT))).toEqual(["version", "name", "textdraws"]);
+  });
+
+  it("should be left out by whoever does not know them, with every color in place", () => {
+    const { palettes: _palettes, ...rest } = JSON.parse(serializeDocument(PAINTED)) as { palettes: unknown; textdraws: ReadonlyArray<Record<string, unknown>> };
+    const [error, older] = readDocument({ ...rest, textdraws: rest.textdraws.map(({ named: _named, ...textdraw }) => textdraw) });
+
+    expect(error).toBeNull();
+    expect(older?.textdraws.map(({ boxColor, color }) => [color, boxColor])).toEqual(PAINTED.textdraws.map(({ boxColor, color }) => [color, boxColor]));
+  });
+
+  it("should never have a color look other than it was saved: what it follows goes where it is not there or comes to another number", () => {
+    const said = (change: Parameters<typeof read>[0]) => read(change)[1]?.textdraws.map(({ color, named }) => [color, named]).slice(0, 1);
+
+    expect(said(({ textdraws }) => Object.assign(textdraws[0] ?? {}, { color: 1 }))).toEqual([[1, undefined]]);
+    expect(said(saved => Object.assign(saved, { palettes: [] }))).toEqual([[0xF2C14EFF, undefined]]);
+    expect(said(({ palettes }) => (palettes[0]!.colors as Array<unknown>).shift())).toEqual([[0xF2C14EFF, undefined]]);
+
+    for (const named of [4, null, [], { color: 4 }, { color: { palette: "shop" } }, { color: { palette: "shop", color: "gold", alpha: 256 } }, { color: { palette: "shop", color: "gold", alpha: 1.5 } }, { text: follow("gold") }]) {
+      expect(said(({ textdraws }) => Object.assign(textdraws[0] ?? {}, { named })), JSON.stringify(named)).toEqual([[0xF2C14EFF, undefined]]);
+    }
+  });
+
+  it("should tell of an id that is there twice, and of what is no palette", () => {
+    const problems = (change: Parameters<typeof read>[0]) => read(change)[0]?.problems.map(({ message, path }) => `${path}: ${message}`);
+
+    expect(problems(({ palettes }) => palettes.push({ ...palettes[0] }))).toEqual(["palettes[1].id: expected an id that no palette before it has"]);
+    expect(problems(({ palettes }) => (palettes[0]!.colors as Array<unknown>).push({ id: "gold", name: "other", color: 1 }))).toEqual(["palettes[0].colors[2].id: expected an id that no color of the palette before it has"]);
+    expect(problems(saved => Object.assign(saved, { palettes: 4 }))).toEqual(["palettes: expected a list"]);
+    expect(problems(({ palettes }) => palettes.push({ id: "b", name: "b", colors: [{ id: "c", name: 4, color: -1 }] }))).toEqual(["palettes[1].colors[0].name: expected a string", "palettes[1].colors[0].color: expected a color, a whole number from 0 to 4294967295"]);
+    expect(problems(({ palettes }) => palettes.push(null as never))?.[0]).toBe("palettes[1]: expected an object");
+  });
+
+  it("should have a name a color cannot have made one, and one that is there already told apart", () => {
+    const [, document] = read(({ palettes }) => Object.assign(palettes[0]!, { colors: [["a", "my gold!"], ["b", "GOLD"], ["c", "gold"], ["d", "9mm"], ["e", ""]].map(([id, name]) => ({ id, name, color: 1 })) }));
+
+    expect(document?.palettes[0]?.colors.map(({ name }) => name)).toEqual(["my_gold_", "GOLD", "gold_2", "_9mm", "color"]);
+  });
+
+  it("should be no more than a document holds, with what follows the rest free", () => {
+    const many = Array.from({ length: MAX_PALETTES + 3 }, (_, index) => toPalette(`p${index}`, { a: 1 }));
+    const [error, document] = readDocument({ version: 1, name: "", textdraws: [createTextDraw({ id: "x", name: "x", color: 1, named: { color: { palette: `p${MAX_PALETTES}`, color: "a" } } })], palettes: many });
+    const colors = Object.fromEntries(Array.from({ length: MAX_PALETTE_COLORS + 3 }, (_, index) => [`c${index}`, index]));
+
+    expect(error).toBeNull();
+    expect(document?.palettes).toHaveLength(MAX_PALETTES);
+    expect(document?.textdraws[0]).toMatchObject({ color: 1 });
+    expect(document?.textdraws[0]).not.toHaveProperty("named");
+    expect(readPalette(toPalette("p", colors))?.colors).toHaveLength(MAX_PALETTE_COLORS);
+  });
+
+  it("should each be read by itself as well, and be none where something of it is not one", () => {
+    expect(readPalette(JSON.parse(JSON.stringify(SHOP)))).toEqual(SHOP);
+
+    for (const value of [null, 4, [], {}, { id: "a", name: "a" }, { ...SHOP, id: 4 }, { ...SHOP, colors: [{ id: "a", name: "a", color: "red" }] }]) {
+      expect(readPalette(value)).toBeNull();
+    }
   });
 });
