@@ -562,7 +562,7 @@ test.describe("the section of the palettes", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.press("End");
     await page.keyboard.press("Enter");
-    await expect(toast(page)).toContainText("Deleted Shop. Where it was used the colors stay.");
+    await expect(toast(page, "Deleted Shop. Where it was used the colors stay.")).toBeVisible();
     await expect(section(page).getByRole("button", { name: "New palette" })).toBeFocused();
     expect(await readPalettes(page)).toEqual([]);
 
