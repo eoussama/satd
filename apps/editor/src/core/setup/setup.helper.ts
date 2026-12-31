@@ -56,17 +56,3 @@ export async function offerSetup(isLate: () => boolean): Promise<void> {
     void TOUR_PART.load();
   }
 }
-
-/**
- * @description
- * Take note of it as the setup closes, whatever closes it, as the command menu, the settings and the preview do too: it was answered, and a reload asks nothing any more
- *
- * @returns Stops watching for it
- */
-export function watchSetup(): () => void {
-  return useDialogStore.subscribe(({ dialog }, before) => {
-    if (before.dialog === EDialog.SETUP && dialog !== EDialog.SETUP) {
-      removeStorage(SETUP_STORAGE_KEY, EStorageArea.WINDOW);
-    }
-  });
-}

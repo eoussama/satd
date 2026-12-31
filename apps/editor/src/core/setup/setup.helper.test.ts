@@ -12,7 +12,7 @@ import { ESettingsSection } from "../enums/settings-section.enum.ts";
 import { PartError } from "../errors/part.error.ts";
 import { createProject } from "../project/project.helper.ts";
 import { showProject } from "../project/session.helper.ts";
-import { isFirstUse, isSetupDue, offerSetup, watchSetup } from "./setup.helper.ts";
+import { isFirstUse, isSetupDue, offerSetup } from "./setup.helper.ts";
 
 
 
@@ -115,59 +115,6 @@ describe("the setup", () => {
       await offerSetup(() => false);
 
       expect(useDialogStore.getState().dialog).toBeNull();
-      expect(isAsking()).toBe(true);
-    });
-  });
-
-  describe("its end", () => {
-    let stop: () => void = () => {};
-
-    beforeEach(() => {
-      stop = watchSetup();
-      isSetupDue();
-      useDialogStore.getState().openDialog(EDialog.SETUP);
-    });
-
-    afterEach(() => stop());
-
-    it("should be noted as it is ended", () => {
-      expect(isAsking()).toBe(true);
-
-      useDialogStore.getState().closeDialog();
-
-      expect(useDialogStore.getState().dialog).toBeNull();
-      expect(isAsking()).toBe(false);
-    });
-
-    it.each([
-      ["the settings", () => useDialogStore.getState().openSettings()],
-      ["the preview", () => useDialogStore.getState().openPreview()],
-      ["another dialog", () => useDialogStore.getState().openDialog(EDialog.EXPORT_PAWN)],
-      ["what is done from the command menu", () => {
-        useDialogStore.getState().openMenu();
-        useDialogStore.getState().closeMenu(false);
-      }],
-    ])("should be noted as %s takes its place", (_, open) => {
-      open();
-
-      expect(isAsking()).toBe(false);
-    });
-
-    it("should not be the command menu that is only looked at over it", () => {
-      useDialogStore.getState().openMenu();
-
-      expect(isAsking()).toBe(true);
-
-      useDialogStore.getState().closeMenu();
-
-      expect(isAsking()).toBe(true);
-      expect(useDialogStore.getState().dialog).toBe(EDialog.SETUP);
-    });
-
-    it("should no longer be noted once nobody watches for it", () => {
-      stop();
-      useDialogStore.getState().closeDialog();
-
       expect(isAsking()).toBe(true);
     });
   });

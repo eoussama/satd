@@ -5,7 +5,7 @@ import { GAME_TAKEN, SETUP_PAGES } from "../../../core/consts/setup.const.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { ESetupPage } from "../../../core/enums/setup-page.enum.ts";
 import { hasFonts } from "../../../core/game/summary.helper.ts";
-import { endSetup } from "../../../core/setup/end.helper.ts";
+import { endSetup, watchSetup } from "../../../core/setup/end.helper.ts";
 import { pressOnce } from "../../../core/setup/press.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { useAnnounceStore } from "../../../state/announce.state.ts";
@@ -51,6 +51,8 @@ function SetupView(): JSX.Element {
   const { hint, place, spokenPlace, title } = SETUP_PAGES[page];
   const shown = !isGame ? "asked" : isReading ? "read" : isTaken ? "taken" : "wanted";
   const shownRef = useRef(shown);
+
+  useEffect(() => watchSetup(), []);
 
   useEffect(() => useGameStore.subscribe(({ reading }, { reading: last }) => {
     if (reading !== null && last === null) {
