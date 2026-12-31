@@ -367,12 +367,13 @@ function findColored(document: IDocument): ReadonlyMap<string, IColored> {
  * @returns True if it does, false otherwise
  */
 function isUntouched(now: IColored, before: IColored): boolean {
-  if (now.colors === before.colors) {
-    return true;
-  }
-
+  // What is ready-made holds its colors apart from what they follow, and can have the very same ones and follow others.
   if (now.named !== before.named) {
     return false;
+  }
+
+  if (now.colors === before.colors) {
+    return true;
   }
 
   for (const field in now.named) {
