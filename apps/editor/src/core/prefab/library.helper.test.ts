@@ -16,10 +16,11 @@ import { openTabs } from "../../test/tabs.ts";
 import { DATABASE_NAME, PROJECTS_STORE } from "../consts/storage.const.ts";
 import { insertTextDraws } from "../document/document.helper.ts";
 import { EAway } from "../enums/away.enum.ts";
+import { ESaveStatus } from "../enums/save-status.enum.ts";
 import { getSelectedUnits, selectUnits, toGroupUnit } from "../group/unit.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { saveProjectFile } from "../project/file.helper.ts";
-import { lookAtStorage } from "../project/loss.helper.ts";
+import { lookAtStorage, watchStorage } from "../project/loss.helper.ts";
 import { createProject } from "../project/project.helper.ts";
 import { showProject } from "../project/session.helper.ts";
 import { isFileBehind } from "../project/snapshot.helper.ts";
@@ -320,5 +321,54 @@ describe("the prefabs of the browser", () => {
 
     expect((await readProject("p1"))[1]?.project).toMatchObject({ document: { name: "Button" }, editor: { screen: seen.screen } });
     await vi.waitFor(() => expect(readPrefabs().get("p1")).toEqual(seen));
+  });
+
+  describe("in a storage that is cleared bit by bit", () => {
+    const names = (): Array<string> => Array.from(fake.databases.get(DATABASE_NAME)?.get(PROJECTS_STORE)?.keys() ?? []).map(String).toSorted();
+
+    beforeEach(() => {
+      stops = [...stops, watchStorage()];
+    });
+
+    it("should be kept again though it was cleared once more as that was done", async () => {
+      fake.onWrite = () => {
+        fake.onWrite = null;
+        fake.clear();
+      };
+      fake.clear();
+
+      await vi.waitFor(() => expect(names()).toEqual(["one", "p1"]));
+      expect(readPrefabs().get("p1")).toEqual(BUTTON);
+    });
+
+    it("should be kept again though a project that is open was kept there before anyone looked, and not be taken for one another window deleted", async () => {
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      fake.clear();
+      putButton();
+      await keepProjects();
+      expect(names()).toEqual(["one"]);
+
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+      window.dispatchEvent(new Event("focus"));
+
+      await vi.waitFor(() => expect(names()).toContain("p1"));
+      expect(readPrefabs().get("p1")).toEqual(BUTTON);
+      vi.restoreAllMocks();
+    });
+
+    it("should have the browser said to keep a project that was changed meanwhile, which it does", async () => {
+      putButton();
+
+      const keeping = keepProjects();
+
+      fake.clear();
+      await keeping;
+      await lookAtStorage();
+      await keepProjects();
+
+      expect(names()).toEqual(expect.arrayContaining(["one", "p1"]));
+      expect(useProjectStore.getState()).toMatchObject({ status: ESaveStatus.SAVED, failure: null });
+      expect((await readProject("one"))[1]?.project.document.groups).toHaveLength(2);
+    });
   });
 });

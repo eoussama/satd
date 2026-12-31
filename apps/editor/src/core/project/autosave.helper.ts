@@ -1,7 +1,10 @@
 import type { TNullable } from "@eoussama/core";
+import type { IPrefabMark } from "@satd/prefab";
 
 import type { TSaveStatus } from "../enums/save-status.enum.ts";
 import type { TStorageFailure } from "../enums/storage-failure.enum.ts";
+import type { IProjectMark } from "../types/project.type.ts";
+import type { IProjectSummary } from "../types/storage.type.ts";
 
 import { wait as pause } from "@eoussama/core";
 import { useCustomStore } from "../../state/custom.state.ts";
@@ -276,15 +279,12 @@ async function write(id: string): Promise<void> {
     return;
   }
 
-  noteKept(summary, mark, project.editor.prefab);
+  settleKept(summary, mark, project.editor.prefab);
 
   // What was put aside as the window was left is in the database now, and need not wait for the editor to open again.
   if (aside.delete(id)) {
     removeStorage(`${PENDING_STORAGE_PREFIX}${id}`);
   }
-
-  withdrawFailure(id);
-  report(id, hasUnkeptEdits(id) ? ESaveStatus.SAVING : ESaveStatus.SAVED);
 
   if (id === readOn()) {
     follow();
@@ -309,6 +309,37 @@ export async function keepProject(id: string = readOn()): Promise<void> {
   writings = writings.then(async () => write(id));
 
   return writings;
+}
+
+/**
+ * @description
+ * Do something with what the browser keeps after whatever is being kept already, and have what is asked for from then on wait for it
+ *
+ * @param act - What is done
+ * @returns A promise that settles with what that gives
+ */
+export async function inTurn<T>(act: () => Promise<T>): Promise<T> {
+  const done = writings.then(act);
+
+  writings = done.then(() => {}, () => {});
+
+  return done;
+}
+
+/**
+ * @description
+ * Take note that the browser has a project as it was at a moment, and say so, unless it was changed since
+ *
+ * @param summary - What the lists show of the project as it was kept
+ * @param mark - What the project held when it was kept
+ * @param prefab - What was kept of the prefab the project is, nothing unless given
+ */
+export function settleKept(summary: IProjectSummary, mark: IProjectMark, prefab?: IPrefabMark): void {
+  const { id } = summary;
+
+  noteKept(summary, mark, prefab);
+  withdrawFailure(id);
+  report(id, hasUnkeptEdits(id) ? ESaveStatus.SAVING : ESaveStatus.SAVED);
 }
 
 /**
