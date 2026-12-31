@@ -1,3 +1,7 @@
+import type { IToldPress } from "../shortcuts/press.helper.ts";
+
+
+
 /**
  * @description
  * A key that was pressed before what it is for was there, as the browser told of it
@@ -24,10 +28,46 @@ export interface IAheadKey {
 
   /**
    * @description
+   * Whether Control was held with it
+   */
+  readonly ctrlKey: boolean;
+
+  /**
+   * @description
+   * Whether Command was held with it
+   */
+  readonly metaKey: boolean;
+
+  /**
+   * @description
+   * Whether Alt was held with it
+   */
+  readonly altKey: boolean;
+
+  /**
+   * @description
+   * Whether AltGr was held with it, with which many keyboards type a tilde and the brackets
+   */
+  readonly modifierAltGraph: boolean;
+
+  /**
+   * @description
    * Whether it was held down, and is told of once more for that
    */
   readonly repeat: boolean;
 }
+
+/**
+ * @description
+ * What is asked of a key press, as the browser and React tell of one
+ */
+export type TKeyPress = IToldPress & Pick<IAheadKey, "repeat">;
+
+/**
+ * @description
+ * Tells whether a key press is a shortcut the editor has something to do for
+ */
+export type TTellShortcut = (press: TKeyPress) => boolean;
 
 /**
  * @description

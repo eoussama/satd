@@ -4,7 +4,7 @@ import type { ISearchDraftProps } from "../../../core/types/props/search-draft.p
 
 import { Search } from "lucide-react";
 import { useEffect, useEffectEvent } from "react";
-import { holdKey, isPicked, isPickerKey, NOTHING_AHEAD } from "../../../core/ahead/ahead.helper.ts";
+import { holdKey, isGivingUp, isPickerKey, NOTHING_AHEAD } from "../../../core/ahead/ahead.helper.ts";
 import { Input } from "../../ui/input.tsx";
 
 
@@ -13,8 +13,9 @@ import { Input } from "../../ui/input.tsx";
  * @description
  * The field that stands where a picker is searched while the picker is on its way, so that nothing that is typed meanwhile is lost or runs a shortcut.
  * It looks as that one does, stands where it will, and has the focus. Escape clears what was typed before it closes anything.
- * The arrow down and the keys that go on from there, and Enter, are held: they go to what is found and pick it once the picker is there.
- * What is pressed after Enter is held as well, for what has the keys once something was picked, as the canvas on which the next Enter puts it.
+ * The arrow down and Enter are held, for what is found once the picker is there, and so is the Tab key, since what it goes to is not there yet.
+ * Whatever comes after one of them waits behind it, for what has the keys by then, as the canvas on which the next Enter puts what was picked.
+ * A press of the pointer in the field gives the keys back to it.
  * Once the picker could not be loaded all of them are forgotten: whoever pressed them was told that it is not there. What was typed stays.
  *
  * @param props - The search draft props
@@ -34,7 +35,7 @@ function SearchDraft(props: ISearchDraftProps): JSX.Element {
 
   /**
    * @description
-   * Clear what was typed on Escape, and hold what is for the picker
+   * Clear what was typed on Escape, or leave what is held to be closed with the picker, and hold what is for that
    *
    * @param event - The key press
    */
@@ -43,18 +44,23 @@ function SearchDraft(props: ISearchDraftProps): JSX.Element {
       return;
     }
 
-    if (event.key === "Escape" && text !== "") {
-      event.preventDefault();
-      event.stopPropagation();
+    if (isGivingUp(event.key, keys)) {
+      if (text !== "" && keys.length === 0) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+
       onChange(NOTHING_AHEAD);
 
       return;
     }
 
-    const held = holdKey(event, keys, isPickerKey(event.key, text, keys));
+    const isNext = event.key === "Tab" && !event.shiftKey;
+    const held = isFailed ? null : holdKey(event, keys, isNext || isPickerKey(event, text, keys));
 
     if (held !== null) {
       event.preventDefault();
+      event.stopPropagation();
       onChange({ text, keys: held });
     }
   };
@@ -71,9 +77,10 @@ function SearchDraft(props: ISearchDraftProps): JSX.Element {
         placeholder={placeholder}
         spellCheck={false}
         autoComplete="off"
-        readOnly={isPicked(keys)}
+        readOnly={keys.length > 0}
         value={text}
         className="px-7 [&::-webkit-search-cancel-button]:hidden"
+        onPointerDown={() => keys.length > 0 && onChange({ text, keys: [] })}
         onChange={event => onChange({ text: event.target.value, keys: [] })}
         onKeyDown={onKeyDown}
       />
