@@ -61,14 +61,14 @@ export function toTextDrawPart(textdraw: ITextDraw): ITextDraw {
 
 /**
  * @description
- * Have a group be the part of a prefab it is there. A copy of another prefab that is in the prefab is a plain group in the copies of that:
- * all that is in one of those follows the one it is of, and the prefab itself follows the other.
+ * Have a group be the part of a prefab it is there. A copy of another prefab that is in the prefab is a plain group in the copies of that, and so is
+ * what is ready-made: all that is in one of those follows the one it is of, and the prefab itself follows the other.
  *
  * @param group - The group, as the prefab has it
  * @returns The part
  */
 function toGroupPart(group: IGroup): IGroup {
-  const { copy: _copy, ...rest } = group;
+  const { copy: _copy, piece: _piece, ...rest } = group;
 
   return { ...rest, part: group.id };
 }
@@ -104,11 +104,12 @@ export function becomeCopy(document: IDocument, group: string, prefab: IPrefab):
   const inside = new Set([group, ...prefab.document.groups.map(({ id }) => id)]);
   const loose = dropCopies(document, (_, id) => inside.has(id));
   const textdraws = new Set(prefab.document.textdraws.map(({ id }) => id));
+  const toCopy = ({ piece: _piece, ...other }: IGroup): IGroup => ({ ...other, copy: createCopy(prefab) });
 
   return settleGroups({
     ...loose,
     textdraws: loose.textdraws.map(textdraw => textdraws.has(textdraw.id) ? toTextDrawPart(textdraw) : textdraw),
-    groups: loose.groups.map(other => other.id === group ? { ...other, copy: createCopy(prefab) } : inside.has(other.id) ? toGroupPart(other) : other),
+    groups: loose.groups.map(other => other.id === group ? toCopy(other) : inside.has(other.id) ? toGroupPart(other) : other),
   });
 }
 

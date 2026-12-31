@@ -514,6 +514,9 @@ importers:
       '@satd/model':
         specifier: workspace:*
         version: link:../model
+      '@satd/piece':
+        specifier: workspace:*
+        version: link:../piece
 
   packages/preview:
     dependencies:

@@ -46,7 +46,7 @@ function findRecipe(shape: Pick<IPieceShape, "version">): IRecipe {
  * @param letters - How the letters of its text look, where those were changed: their middle is where it was, however large they are
  * @returns Its TextDraws, in the order they are drawn. Each has the part it is as its id and as its name, and is in no group.
  */
-export function layPiece(shape: IPieceShape, letters?: TPieceLetters): ReadonlyArray<ITextDraw> {
+export function layPiece(shape: IPieceShape, letters?: Partial<TPieceLetters>): ReadonlyArray<ITextDraw> {
   return findRecipe(shape).lay(shape, letters);
 }
 
