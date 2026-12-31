@@ -20,6 +20,7 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { EToolKind } from "../enums/tool-kind.enum.ts";
 import { askForFiles, readHandedFile } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
+import { carryGuides } from "../guide/keep.helper.ts";
 import { keepProject } from "../project/autosave.helper.ts";
 import { isSameProject } from "../project/content.helper.ts";
 import { createProject } from "../project/project.helper.ts";
@@ -266,8 +267,11 @@ function renumber(prefab: IKnownPrefab, ids: ReadonlyMap<string, string>): IKnow
   const groups = prefab.document.groups.map(group => group.copy !== undefined && ids.has(group.copy.prefab)
     ? { ...group, copy: { ...group.copy, prefab: ids.get(group.copy.prefab) ?? group.copy.prefab } }
     : group);
+  const document = { ...prefab.document, groups };
 
-  return { ...prefab, id: ids.get(prefab.id) ?? prefab.id, document: { ...prefab.document, groups } };
+  carryGuides(prefab.document, document);
+
+  return { ...prefab, id: ids.get(prefab.id) ?? prefab.id, document };
 }
 
 /**
@@ -281,7 +285,13 @@ function renumber(prefab: IKnownPrefab, ids: ReadonlyMap<string, string>): IKnow
 function endWithin(prefab: IKnownPrefab): IKnownPrefab {
   const document = dropCopies(prefab.document, copy => !canHold(readPrefabs(), prefab.id, copy.prefab));
 
-  return document === prefab.document ? prefab : { ...prefab, document };
+  if (document === prefab.document) {
+    return prefab;
+  }
+
+  carryGuides(prefab.document, document);
+
+  return { ...prefab, document };
 }
 
 /**

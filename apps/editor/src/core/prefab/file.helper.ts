@@ -10,6 +10,7 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { saveFile, toFileName } from "../file/file.helper.ts";
 import { parseJson } from "../file/json.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
+import { carryGuides } from "../guide/keep.helper.ts";
 import { parseFileValue, toFileValue } from "../project/content.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { toPrefab, toPrefabProject } from "./library.helper.ts";
@@ -103,7 +104,10 @@ export function parsePrefabs(text: string): TResult<Error, ReadonlyArray<IKnownP
       return [new Error("One of its prefabs says neither which it is nor in what version."), null];
     }
 
-    prefabs.set(prefab.id, { ...prefab, document: dropCopies(prefab.document, copy => copy.prefab === prefab.id) });
+    const document = dropCopies(prefab.document, copy => copy.prefab === prefab.id);
+
+    carryGuides(prefab.document, document);
+    prefabs.set(prefab.id, { ...prefab, document });
   }
 
   return prefabs.size === 0 ? [new Error("There is no prefab in it."), null] : [null, [...prefabs.values()]];
