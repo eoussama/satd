@@ -6,6 +6,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { SHOP } from "../../test/palettes.ts";
 import { createCompletionSource } from "./completion.helper.ts";
 import { readingField, setReading } from "./field-state.helper.ts";
 import { readSheet } from "./reading.helper.ts";
@@ -23,7 +24,7 @@ let view: TNullable<EditorView> = null;
  */
 function list(text: string): TNullable<CompletionResult> {
   const [caret, source] = [text.indexOf("|"), text.replace("|", "")];
-  const ask = createCompletionSource(() => ({ models: [{ id: 411, name: "Infernus" }], sprites: ["ld_beat:chit"] }), () => null);
+  const ask = createCompletionSource(() => ({ models: [{ id: 411, name: "Infernus" }], sprites: ["ld_beat:chit"], palettes: [SHOP] }), () => null);
 
   view = new EditorView({ state: EditorState.create({ doc: source, selection: { anchor: caret }, extensions: [readingField] }) });
   view.dispatch({ effects: setReading.of(readSheet(source)) });
