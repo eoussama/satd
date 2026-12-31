@@ -5,7 +5,7 @@ import type { IAheadKey, ITypedAhead } from "../types/ahead.type.ts";
 import { flushSync } from "react-dom";
 import { typeKey } from "../character/typing.helper.ts";
 import { isReachable, listStops } from "../focus/stops.helper.ts";
-import { isPressable } from "../utils/keyboard.ts";
+import { isPressable, isShortcutPress } from "../utils/keyboard.ts";
 
 
 
@@ -92,7 +92,7 @@ export function isPickerKey(key: string, text: string, keys: ReadonlyArray<IAhea
 /**
  * @description
  * Hold a key that came too early, if it is one to hold: one that is for more than the text, and once something was picked any that comes after that.
- * Escape gives up on what was asked for and waits for nothing, and a shortcut with Control, Command or Alt is the editor's.
+ * Escape gives up on what was asked for and waits for nothing, and a shortcut with Control, Command or Alt and a function key are the editor's or the browser's.
  *
  * @param press - The key press
  * @param keys - The keys that are held already
@@ -102,7 +102,7 @@ export function isPickerKey(key: string, text: string, keys: ReadonlyArray<IAhea
 export function holdKey(press: IPress, keys: ReadonlyArray<IAheadKey>, isMeant: boolean): TNullable<ReadonlyArray<IAheadKey>> {
   const { key, code, shiftKey, repeat } = press;
 
-  if (press.ctrlKey || press.metaKey || press.altKey || key === "Escape" || HELD_WITH.includes(key)) {
+  if (isShortcutPress(press) || press.altKey || key === "Escape" || HELD_WITH.includes(key)) {
     return null;
   }
 
