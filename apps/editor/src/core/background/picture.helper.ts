@@ -300,6 +300,25 @@ export async function choosePicture(): Promise<void> {
 
 /**
  * @description
+ * Put something behind the TextDraws of a project that is open, whether its tab is on or not. A picture shows once it is there.
+ *
+ * @param id - The id of the project
+ * @param background - What lies there from now on
+ * @returns A promise that settles once it shows, or the project is known to have no such picture
+ */
+export async function putBackground(id: string, background: IBackground): Promise<void> {
+  if (useProjectStore.getState().id === id) {
+    useViewStore.getState().setBackground(background);
+  }
+  else {
+    changeWork(id, work => ({ ...work, view: { ...work.view, background } }));
+  }
+
+  await loadPicture(id);
+}
+
+/**
+ * @description
  * Lay the project over a picture that was dropped on the window, and say so. A drop may be a slip of the hand,
  * so the toast offers to put back what lay behind the TextDraws before, a picture that was kept included.
  *
@@ -323,15 +342,7 @@ export async function dropPicture(file: File): Promise<boolean> {
    */
   const putBack = async (): Promise<void> => {
     await (before === null ? deletePicture(id) : writePicture(id, before));
-
-    if (useProjectStore.getState().id === id) {
-      useViewStore.getState().setBackground(background);
-    }
-    else {
-      changeWork(id, work => ({ ...work, view: { ...work.view, background } }));
-    }
-
-    await loadPicture(id);
+    await putBackground(id, background);
   };
 
   notify(`${file.name} lies behind the TextDraws now`, { action: { label: "Undo", run: () => void putBack() } });
