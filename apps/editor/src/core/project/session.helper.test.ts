@@ -1,6 +1,7 @@
 import type { IFakeIndexedDb } from "../../test/indexeddb.ts";
 import type { IAskedToast } from "../../test/toasts.ts";
 import type { IKnownPrefab } from "../types/prefab.type.ts";
+import type { IProject } from "../types/project.type.ts";
 import type { IProjectRecord } from "../types/storage.type.ts";
 
 import { canUndo } from "@satd/history";
@@ -23,7 +24,7 @@ import { makePrefab, revisePrefab } from "../../test/prefabs.ts";
 import { openTabs, readOnTab, readTabNames } from "../../test/tabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { FakeChannel, openOtherWindow } from "../../test/windows.ts";
-import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
+import { DEFAULT_BACKGROUND, NEW_PICTURE_ID } from "../consts/background.const.ts";
 import { DEFAULT_EXPORT_SETTINGS, DEFAULT_PAWN_SETTINGS } from "../consts/export.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
@@ -38,7 +39,7 @@ import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { toPrefabProject } from "../prefab/library.helper.ts";
 import { closeDatabase, openDatabase } from "../storage/database.helper.ts";
-import { writePicture } from "../storage/pictures.helper.ts";
+import { readPicture, writePicture } from "../storage/pictures.helper.ts";
 import { toProjectRecord, writeProject } from "../storage/projects.helper.ts";
 import { listStorage } from "../storage/storage.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
@@ -60,6 +61,12 @@ const SPEEDOMETER = createProject(
   createDocument({ name: "Speedometer", textdraws: [createTextDraw({ id: "a", name: "Frame" }), createTextDraw({ id: "b", name: "Needle" })] }),
   { hidden: ["b"], locked: ["a"], screen: { width: 1280, height: 720 }, camera: { x: -40, y: 12, zoom: 2 } },
 );
+
+/**
+ * @description
+ * A picture of San Andreas behind new projects
+ */
+const DESERT = { ...DEFAULT_BACKGROUND, kind: EBackground.PICTURE, scene: "desert" };
 
 const PICTURE = { name: "server.png", type: "image/png", bytes: Uint8Array.from([137, 80, 78, 71]) };
 
@@ -274,7 +281,7 @@ describe("the session of the editor", () => {
     });
 
     it("should start a new project for the server and over the picture the settings say, untouched, so that it gives its tab away", () => {
-      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, scene: "desert" });
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, background: DESERT });
       startProject();
 
       expect(useExportStore.getState().settings.pawn).toEqual({ ...DEFAULT_PAWN_SETTINGS, target: EPawnTarget.SAMP });
@@ -288,7 +295,7 @@ describe("the session of the editor", () => {
     });
 
     it("should show a project that says nothing of its export or its background for open.mp and over black, whatever new ones are", () => {
-      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, scene: "desert" });
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, background: DESERT });
       showProject("one", SPEEDOMETER);
 
       expect(SPEEDOMETER.editor).toMatchObject({ background: null, export: null });
@@ -298,7 +305,7 @@ describe("the session of the editor", () => {
 
     it("should leave the project that is open its server and its background as the settings of new ones change", () => {
       startProject();
-      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, scene: "desert" });
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, background: DESERT });
 
       expect(useExportStore.getState().settings.pawn.target).toBe(EPawnTarget.OPEN_MP);
       expect(useViewStore.getState().background).toEqual(DEFAULT_BACKGROUND);
@@ -366,7 +373,7 @@ describe("the session of the editor", () => {
 
     it("should have the empty project of a browser that keeps nothing be as the settings start one", async () => {
       fake.refused = new DOMException("The operation is insecure.", "SecurityError");
-      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, scene: "desert" });
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, background: DESERT });
 
       await restoreSession();
 
@@ -433,6 +440,21 @@ describe("the session of the editor", () => {
       expect(useProjectStore.getState().id).toBe("three");
       expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(3);
       expect(useProjectStore.getState().projects).toHaveLength(3);
+    });
+
+    it("should give one that was new, and left before the browser had the picture it began with, that picture, and no other one any", async () => {
+      const over = (scene?: string): IProject => createProject(LEFT.document, { background: { kind: EBackground.PICTURE, color: 0xFF, ...scene === undefined ? null : { scene } } });
+      const put = (id: string, project: IProject, since: number): void => localStorage.setItem(`${PENDING_STORAGE_PREFIX}${id}`, JSON.stringify({ record: toProjectRecord(id, project, 5000), since }));
+
+      await writePicture(NEW_PICTURE_ID, PICTURE);
+      await writePicture("own", { ...PICTURE, name: "own.png" });
+      put("new", over(), 0);
+      put("own", over(), 0);
+      put("desert", over("desert"), 0);
+      put("black", LEFT, 0);
+      await restoreSession();
+
+      expect(await Promise.all(["new", "own", "desert", "black"].map(async id => (await readPicture(id))[1]?.name))).toEqual([PICTURE.name, "own.png", undefined, undefined]);
     });
 
     it("should not move what was put aside over a version the database keeps later, and keep it as a project of its own", async () => {

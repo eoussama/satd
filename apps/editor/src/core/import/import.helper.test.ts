@@ -250,7 +250,7 @@ describe("importing from Pawn", () => {
     });
 
     it("should be laid over what the settings lay a new project over, for the server they say", () => {
-      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, scene: "desert" });
+      useSettingsStore.getState().setEditor({ server: EPawnTarget.SAMP, background: { kind: EBackground.PICTURE, color: 0x112233FF, scene: "desert" } });
 
       for (const file of ["bank.pwn", null]) {
         useImportStore.getState().take("x;", file);
