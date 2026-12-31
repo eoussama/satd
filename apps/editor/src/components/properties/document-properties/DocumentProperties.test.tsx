@@ -63,7 +63,7 @@ describe("the document properties", () => {
       fireEvent.keyDown(input, { key: "Enter" });
 
       expect(useDocumentStore.getState().history.present.state.name).toBe("Speedometer");
-      expect(undoLabel(useDocumentStore.getState().history)).toBe("Rename document");
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Rename project");
       expect(input.value).toBe("Speedometer");
       expect(document.activeElement).not.toBe(input);
     });
