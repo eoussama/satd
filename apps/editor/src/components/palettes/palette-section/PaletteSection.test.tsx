@@ -1,0 +1,228 @@
+import type { IPalette } from "@satd/model";
+
+import { undoLabel } from "@satd/history";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { PALETTE_SECTION_PART } from "../../../core/consts/part.const.ts";
+import * as toast from "../../../core/toast/toast.helper.ts";
+import { useDocumentStore } from "../../../state/document.state.ts";
+import { usePaletteListStore } from "../../../state/palette-list.state.ts";
+import { usePaletteStore } from "../../../state/palette.state.ts";
+import { follow, GILDED, keepPalettes, makePalette, openPainted, SHOP } from "../../../test/palettes.ts";
+import { TooltipProvider } from "../../ui/tooltip.tsx";
+import PaletteSection from "./PaletteSection.tsx";
+
+
+
+const POLICE = makePalette("police", { navy: 0x1B2B5EFF, siren: 0xE5484DFF, badge: 0xD9B44AFF, chalk: 0xF4F6FBFF, sky: 0x6FB7E9FF, night: 0x0A0E17C8, mint: 0x5FD3A1FF }, "Police");
+
+/**
+ * @description
+ * Render the section
+ */
+function mount(): void {
+  render(<TooltipProvider><PaletteSection /></TooltipProvider>);
+}
+
+/**
+ * @description
+ * Find a button by what it is called, or by the start of that
+ *
+ * @param name - The name, whole or as a pattern
+ * @returns The button
+ */
+const button = (name: RegExp | string): HTMLElement => screen.getByRole("button", { name });
+
+/**
+ * @description
+ * Pick an item of the menu a button opens
+ *
+ * @param opener - What the button is called
+ * @param item - What the item says first
+ * @returns A promise that settles once it was picked
+ */
+async function pick(opener: string, item: RegExp): Promise<void> {
+  fireEvent.click(button(opener));
+  fireEvent.click(await screen.findByRole("menuitem", { name: item }));
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+}
+
+/**
+ * @description
+ * Read the palettes of the browser
+ *
+ * @returns Each by its name, with the names of its colors
+ */
+const readShared = (): unknown => usePaletteStore.getState().palettes.map(({ colors, name }: IPalette) => [name, ...colors.map(color => color.name)]);
+
+/**
+ * @description
+ * Tell what the last step is called, and how many there are
+ *
+ * @returns The two
+ */
+const steps = (): unknown => [undoLabel(useDocumentStore.getState().history), useDocumentStore.getState().history.past.length];
+
+describe("the section of the palettes", () => {
+  beforeAll(async () => {
+    await PALETTE_SECTION_PART.load();
+  });
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    usePaletteListStore.setState({ opened: new Set(), renaming: null, page: null });
+    keepPalettes(POLICE);
+    openPainted([{ id: "Title", ...GILDED }]);
+  });
+
+  it("should be its heading and the way to make one where there is none, and nothing else", () => {
+    localStorage.clear();
+    openPainted([], []);
+    usePaletteStore.setState({ palettes: [] });
+    mount();
+
+    expect(screen.getByRole("region", { name: "Palettes" }).textContent).toBe("Palettes");
+    expect(screen.getAllByRole("button")).toEqual([button("New palette")]);
+  });
+
+  it("should list those of the project before the others, closed, with the first five of their colors and how many more there are", () => {
+    mount();
+
+    const [shop, police] = screen.getAllByRole("group");
+
+    expect([shop, police].map(group => group?.getAttribute("aria-label"))).toEqual(["Los Santos", "Police"]);
+    expect([button("Los Santos, 2 colors"), button("Police, 7 colors")].map(row => row.getAttribute("aria-expanded"))).toEqual(["false", "false"]);
+    expect(police?.querySelectorAll("[data-slot=color-dot]")).toHaveLength(5);
+    expect(police?.textContent).toBe("Police+2");
+  });
+
+  it("should open one with a click, whose colors are one stop of the Tab key and gone through with the arrow keys", () => {
+    mount();
+    fireEvent.click(button("Los Santos, 2 colors"));
+
+    const rows = within(screen.getByRole("toolbar", { name: "Colors of Los Santos" })).getAllByRole("button");
+
+    expect(rows.map(row => row.textContent)).toEqual(["gold 0xF2C14EFF", "ink 0x10141FFF"]);
+    expect(rows.map(row => row.tabIndex)).toEqual([0, -1]);
+    act(() => rows[0]!.focus());
+    fireEvent.keyDown(rows[0]!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rows[1]);
+    expect(rows.map(row => row.tabIndex)).toEqual([-1, 0]);
+    fireEvent.keyDown(rows[1]!, { key: "Home" });
+    expect(document.activeElement).toBe(rows[0]);
+  });
+
+  it("should open the page of a color with its value first, and close it with the same row", async () => {
+    mount();
+    fireEvent.click(button("Los Santos, 2 colors"));
+    fireEvent.click(button(/^gold/));
+
+    expect(await screen.findByRole("dialog", { name: "gold" })).toBeDefined();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Value" })));
+
+    fireEvent.click(button(/^gold/));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("should give the keys to the color after one that is taken out, to the one before the last, and to the palette after the only one", async () => {
+    mount();
+    fireEvent.click(button("Los Santos, 2 colors"));
+    fireEvent.click(button(/^gold/));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete gold" }));
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("ink 0x10141FFF"));
+
+    fireEvent.click(button(/^ink/));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete ink" }));
+    await waitFor(() => expect(document.activeElement).toBe(button("Los Santos, 0 colors")));
+    expect(steps()).toEqual(["Delete ink", 2]);
+  });
+
+  it("should put a white color into one, which opens for it, and ask for its name, which is of the same step", async () => {
+    mount();
+    fireEvent.click(button("Add a color to Police"));
+
+    const name = await screen.findByRole<HTMLInputElement>("textbox", { name: "Name of the color" });
+
+    await waitFor(() => expect(document.activeElement).toBe(name));
+    expect(name.value).toBe("white");
+    expect(button(/^Police/).getAttribute("aria-expanded")).toBe("true");
+    fireEvent.change(name, { target: { value: "paper" } });
+    fireEvent.keyDown(name, { key: "Enter" });
+
+    expect(steps()).toEqual(["Add color", 1]);
+    expect(readShared()).toEqual([["Police", "navy", "siren", "badge", "chalk", "sky", "night", "mint", "paper"], ["Los Santos", "gold", "ink"]]);
+  });
+
+  it("should rename one from its menu, with F2 and with a double click, and have its row take the keys again", async () => {
+    mount();
+    await pick("More of Los Santos", /^Rename/);
+
+    const field = (): HTMLInputElement => screen.getByRole<HTMLInputElement>("textbox", { name: "Name of the palette" });
+
+    await waitFor(() => expect(document.activeElement).toBe(field()));
+    expect([field().value, field().selectionEnd]).toEqual(["Los Santos", 10]);
+    fireEvent.change(field(), { target: { value: "  San   Fierro " } });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(steps()).toEqual(["Rename Los Santos", 1]);
+    expect(document.activeElement).toBe(button(/^San Fierro|^San {3}Fierro/));
+
+    fireEvent.keyDown(document.activeElement!, { key: "F2" });
+    fireEvent.change(field(), { target: { value: " " } });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    fireEvent.doubleClick(button(/^Police/));
+    fireEvent.change(field(), { target: { value: "Army" } });
+    fireEvent.keyDown(field(), { key: "Escape" });
+    expect(steps()).toEqual(["Rename Los Santos", 1]);
+  });
+
+  it("should take one out at once and say that its colors stay, with the keys at the one after it", async () => {
+    const notify = vi.spyOn(toast, "notify");
+
+    mount();
+    await pick("More of Los Santos", /^Delete/);
+
+    expect(notify).toHaveBeenCalledExactlyOnceWith("Deleted Los Santos. Where it was used the colors stay.");
+    expect(readShared()).toEqual([["Police", "navy", "siren", "badge", "chalk", "sky", "night", "mint"]]);
+    expect(useDocumentStore.getState().history.present.state.textdraws[0]).toMatchObject({ color: 0xF2C14EFF });
+    expect(useDocumentStore.getState().history.present.state.textdraws[0]?.named).toBeUndefined();
+    await waitFor(() => expect(document.activeElement).toBe(button(/^Police/)));
+
+    act(() => useDocumentStore.getState().undo());
+    expect(useDocumentStore.getState().history.present.state.textdraws[0]?.named).toEqual({ color: follow("gold") });
+  });
+
+  it("should make an empty one that is open, whose name is asked for and is of the same step", async () => {
+    mount();
+    await pick("New palette", /^Empty/);
+
+    const field = screen.getByRole<HTMLInputElement>("textbox", { name: "Name of the palette" });
+
+    expect(field.value).toBe("Palette 1");
+    fireEvent.change(field, { target: { value: "Bank" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(readShared()).toEqual([["Police", "navy", "siren", "badge", "chalk", "sky", "night", "mint"], ["Los Santos", "gold", "ink"], ["Bank"]]);
+    expect(steps()).toEqual(["Add Bank", 1]);
+    expect(button("Bank, 0 colors").getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("should make one of the colors of the project, called as that is, unless it has none of its own, which it says", async () => {
+    mount();
+    fireEvent.click(button("New palette"));
+
+    const item = await screen.findByRole("menuitem", { name: /^From this project's colors/ });
+
+    expect(item.textContent).toBe("From this project's colorsNo colors of its own yet");
+    expect(item.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.keyDown(item, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+    act(() => openPainted([{ id: "Title", color: 0xFF0000FF }, { id: "Price", color: 0xFF000080 }], [SHOP]));
+    await pick("New palette", /^From this/);
+
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name of the palette" }).value).toBe("Weapon shop");
+    expect(steps()).toEqual(["Make a palette", 1]);
+    expect(useDocumentStore.getState().history.present.state.textdraws.map(({ color, named }) => [color, named?.color?.color, named?.color?.alpha])).toEqual([[0xFF0000FF, "red", undefined], [0xFF000080, "red", 0x80]]);
+  });
+});

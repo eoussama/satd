@@ -194,14 +194,14 @@ export const READER_PART = createPart(async () => import("../import/reading.help
 
 /**
  * @description
- * What changes the palettes of the browser, and keeps them and the projects that are open one. Until it arrives nothing is changed here,
+ * What changes the palettes of the browser, says what became of them, and keeps them and the projects that are open one. Until it arrives nothing is changed here,
  * and what another window changed meanwhile is taken in as it does. Whatever changes a palette has the function from here, though it be of a part itself:
  * the watching begins as this arrives, and without it an undo would be of the project alone.
  */
 export const PALETTES_PART = createPart(async () => {
-  const [change, { watchPalettes }] = await Promise.all([import("../palette/change.helper.ts"), import("../palette/watch.helper.ts")]);
+  const [change, { describePalettes }, { watchPalettes }] = await Promise.all([import("../palette/change.helper.ts"), import("../palette/say.helper.ts"), import("../palette/watch.helper.ts")]);
 
-  return { ...change, watchPalettes };
+  return { ...change, describePalettes, watchPalettes };
 });
 
 /**
@@ -217,6 +217,20 @@ export const COLORS_PART = createPart(async () => {
   }
 
   return import("../../components/generic/color-picker/ColorPicker.tsx");
+});
+
+/**
+ * @description
+ * The palettes among the properties, while nothing is selected. What changes them is there first.
+ */
+export const PALETTE_SECTION_PART = createPart(async () => {
+  const [error] = await PALETTES_PART.load();
+
+  if (error !== null) {
+    throw error;
+  }
+
+  return import("../../components/palettes/palette-section/PaletteSection.tsx");
 });
 
 /**
@@ -242,6 +256,7 @@ export const MENU_PART = createPart(async () => {
 export const PARTS: ReadonlyArray<IPart<object>> = [
   CATALOG_PART,
   PALETTES_PART,
+  PALETTE_SECTION_PART,
   NAMES_PART,
   SETTINGS_PART,
   MENU_PART,
