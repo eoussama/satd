@@ -27,15 +27,15 @@ describe("prefabs as a file and as text", () => {
     expect(listWithHeld("p1")).toEqual([BUTTON]);
   });
 
-  it("should say on which screen the original is and over what, and be read where it says neither or none that is one", () => {
-    const seen = { ...BUTTON, screen: { width: 1280, height: 960 }, background: { kind: EBackground.COLOR, color: 0x336699FF } };
+  it("should say how the original is looked at, as the file of a project does, and be read where it says none of it or none that is one", () => {
+    const seen = { ...BUTTON, screen: { width: 1280, height: 960 }, background: { kind: EBackground.COLOR, color: 0x336699FF }, hoverColor: 0x00FF00FF, hidden: ["label"], locked: ["back", "icon"] };
     const [entry] = (JSON.parse(serializePrefabs([seen])) as { prefabs: ReadonlyArray<{ readonly editor: object }> }).prefabs;
-    const { background: _background, screen: _screen, ...editor } = entry!.editor as Record<string, unknown>;
+    const { background: _background, hidden: _hidden, hoverColor: _hoverColor, locked: _locked, screen: _screen, ...editor } = entry!.editor as Record<string, unknown>;
     const read = (said: object): unknown => parsePrefabs(JSON.stringify({ version: 1, prefabs: [{ ...entry, editor: { ...editor, ...said } }] }))[1];
 
     expect(parsePrefabs(serializePrefabs([seen]))[1]).toEqual([seen]);
     expect(read({})).toEqual([BUTTON]);
-    expect(read({ screen: { width: "wide", height: 4 }, background: { kind: "sky", color: -1 } })).toEqual([BUTTON]);
+    expect(read({ screen: { width: "wide", height: 4 }, background: { kind: "sky", color: -1 }, hoverColor: "red", hidden: "label", locked: [1, "gone"] })).toEqual([BUTTON]);
     expect(read({ screen: { width: 1e300, height: -4 } })).toMatchObject([{ screen: { width: SCREEN_MAX.width, height: SCREEN_MIN.height } }]);
   });
 

@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
-import type { ICopy } from "@satd/model";
+import type { IFontData } from "@satd/fonts";
+import type { ICopy, TColor } from "@satd/model";
 import type { IPrefab, TCopyChanged } from "@satd/prefab";
 import type { ISize } from "@satd/viewport";
 
@@ -32,6 +33,24 @@ export interface IKnownPrefab extends IPrefab {
    * What the game's screen shows behind the original, or null for one that does not say, which is then shown over black
    */
   readonly background: TNullable<IBackground>;
+
+  /**
+   * @description
+   * The color what a player points at takes on the original, or null for one that does not say, which then has the one a new project has
+   */
+  readonly hoverColor: TNullable<TColor>;
+
+  /**
+   * @description
+   * The ids of the TextDraws of the original that are hidden in the editor. In a copy each is shown.
+   */
+  readonly hidden: ReadonlyArray<string>;
+
+  /**
+   * @description
+   * The ids of the TextDraws of the original that are locked in the editor. In a copy each is free.
+   */
+  readonly locked: ReadonlyArray<string>;
 }
 
 /**
@@ -106,4 +125,23 @@ export interface ICopyDifference {
    * The change
    */
   readonly change: TCopyChanged;
+}
+
+/**
+ * @description
+ * What copies are laid out by that are larger or smaller than their prefab
+ */
+export interface ILaidBy {
+
+  /**
+   * @description
+   * The widths of the glyphs in force
+   */
+  readonly data: IFontData;
+
+  /**
+   * @description
+   * The target screen, in pixels
+   */
+  readonly screen: ISize;
 }

@@ -108,6 +108,27 @@ describe("what is done with a prefab from outside of its tab", () => {
     expect(findWork("p1")?.document.history.present.state.name).toBe("Button");
   });
 
+  it("should not delete one that another window took over, which would keep it again", async () => {
+    await switchProject("p1");
+    await goToTab("one");
+    changeKeeping("p1", { away: EAway.TAKEN });
+    await removePrefab("p1");
+
+    expect(await kept()).toBe("Button");
+    expect(readTabNames()).toContain("Button");
+    expect(toasts.at(-1)?.description).toBe("Button is open in another window. Change it there.");
+  });
+
+  it("should say so where one cannot be deleted, as in a browser whose storage failed", async () => {
+    closeDatabase();
+    fake.refused = new DOMException("It is no longer there.", "NotAllowedError");
+    await removePrefab("p1");
+    fake.refused = null;
+
+    expect(toasts.at(-1)?.description).toMatch(/^The prefab could not be deleted\. ./);
+    expect(await kept()).toBe("Button");
+  });
+
   it("should delete one, whose copies are plain groups until it is brought back", async () => {
     const { groups, textdraws } = createCopyContent(BUTTON);
 

@@ -16,7 +16,7 @@ import { EStorageFailure } from "../enums/storage-failure.enum.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { EWindowMessage } from "../enums/window-message.enum.ts";
 import { followGame } from "../game/game.helper.ts";
-import { readProjectRecord } from "../storage/projects.helper.ts";
+import { hasProject, readProjectRecord } from "../storage/projects.helper.ts";
 import { readTie } from "../storage/ties.helper.ts";
 import { takeTabOut } from "../tabs/closing.helper.ts";
 import { keepTabs } from "../tabs/record.helper.ts";
@@ -28,9 +28,11 @@ import { takeProject } from "../window/claim.helper.ts";
 import { holdProject, isHeld, releaseProject, watchLosses } from "../window/hold.helper.ts";
 import { hasOnlyHere, keepEveryChange, leaveField } from "./autosave.helper.ts";
 import { saveProjectFile } from "./file.helper.ts";
+import { lookAtStorage } from "./loss.helper.ts";
 import { readProjectMark } from "./mark.helper.ts";
 import { showKept } from "./session.helper.ts";
 import { putShownBack } from "./shown.helper.ts";
+import { isProjectKept } from "./snapshot.helper.ts";
 import { toProjectFile } from "./tie.helper.ts";
 
 
@@ -120,7 +122,7 @@ function giveUp(id: string): void {
 /**
  * @description
  * Answer a window that is about to take a project of this one over. What is being typed in a field is taken as typed,
- * and everything the browser has yet to keep is kept first. When that fails the project stays here.
+ * and everything the browser has yet to keep is kept first, all of it where the browser cleared it. When that fails the project stays here.
  *
  * @param id - The id of the project
  * @param to - What the other window is called
@@ -138,6 +140,13 @@ async function handOver(id: string, to: string): Promise<void> {
 
     await keepEveryChange(id);
 
+    const [, isThere] = await hasProject(id);
+
+    // One the browser cleared is kept again as this window is come back to, which is too late for the other.
+    if (isThere === false && isProjectKept(id)) {
+      await lookAtStorage();
+    }
+
     if (hasOnlyHere(id)) {
       tellWindows({ kind: EWindowMessage.ANSWER, project: id, to, isKept: false });
 
@@ -154,7 +163,8 @@ async function handOver(id: string, to: string): Promise<void> {
  * @description
  * Go on with a project that is open here, now that this window is the one that has it: as it is here when no other window
  * changed it since, with its history and the file it was last saved to, and as the browser keeps it otherwise.
- * One whose tab is not on is then read anew as it is gone to. A project that is gone goes with its tab, and that is said.
+ * One whose tab is not on is then read anew as it is gone to. A project that is gone goes with its tab, and that is said,
+ * unless the browser cleared it: it is kept again as it is here.
  *
  * @param id - The id of the project
  * @returns A promise that settles once the window edits the project again, or could not read it
@@ -168,6 +178,11 @@ async function goOn(id: string): Promise<void> {
 
   if (work === null) {
     useTabsStore.getState().change(id, { isAway: false });
+  }
+  else if (error === null && record === null && isProjectKept(id)) {
+    // Nobody deleted one that is still listed: the browser cleared it, and this window has it.
+    changeKeeping(id, { away: null, kept: readProjectMark(work) });
+    await lookAtStorage();
   }
   else if (error === null && record === null) {
     const { name } = work.document.history.present.state;
@@ -346,10 +361,8 @@ export function watchWindows(): () => void {
         return;
       }
 
-      const ids = new Set(projects.map(project => project.id));
-
+      // One that is off the list was not deleted for that: the browser can have cleared it, and another window can have it. Whoever deletes one says so.
       projects.filter(project => !before.includes(project)).forEach(summary => tellWindows({ kind: EWindowMessage.KEPT, summary }));
-      before.filter(project => !ids.has(project.id)).forEach(project => tellWindows({ kind: EWindowMessage.GONE, project: project.id }));
     }),
   ];
 

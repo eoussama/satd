@@ -13,8 +13,9 @@ import { renameDocument } from "../document/document.helper.ts";
 import { repairSelection } from "../document/selection.helper.ts";
 import { EToastTone } from "../enums/toast-tone.enum.ts";
 import { carryGuides } from "../guide/keep.helper.ts";
+import { deleteInTurn } from "../project/autosave.helper.ts";
 import { askToDelete, removeProject } from "../project/manage.helper.ts";
-import { deleteProject, readProject, readProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
+import { readProject, readProjectRecord, writeProject, writeProjectRecord } from "../storage/projects.helper.ts";
 import { deleteTie } from "../storage/ties.helper.ts";
 import { takeTabOut } from "../tabs/closing.helper.ts";
 import { keepTabs } from "../tabs/record.helper.ts";
@@ -169,14 +170,20 @@ async function bringBack(kept: IProjectRecord): Promise<void> {
  * @returns A promise that settles with whether it is gone
  */
 async function takeOut(id: string): Promise<boolean> {
-  const [, kept] = await readProject(id);
+  const [unread, kept] = await readProject(id);
   const [, raw] = await readProjectRecord(id);
 
-  if (kept === null || raw === null || !await askToDelete(kept.project)) {
+  if (kept === null || raw === null) {
+    notify(`The prefab could not be deleted. ${unread?.message ?? "It is not in this browser anymore."}`, { tone: EToastTone.ERROR });
+
     return false;
   }
 
-  const [error] = await deleteProject(id);
+  if (!await askToDelete(kept.project)) {
+    return false;
+  }
+
+  const error = await deleteInTurn(id);
 
   if (error !== null) {
     notify(`${raw.name} could not be deleted. ${error.message}`, { tone: EToastTone.ERROR });
@@ -185,7 +192,6 @@ async function takeOut(id: string): Promise<boolean> {
   }
 
   await deleteTie(id);
-  useProjectStore.getState().forget(id);
 
   // Its tab may be there without having been gone to since the window opened, and one that was closed is not to be opened again.
   if (useTabsStore.getState().tabs.some(tab => tab.id === id)) {
@@ -205,15 +211,21 @@ async function takeOut(id: string): Promise<boolean> {
 /**
  * @description
  * Delete a prefab. Its copies stay where they are and follow nothing: each is a plain group, until the prefab is brought back or comes from a file again.
+ * One that another window has is left to that, which would keep it again.
  *
  * @param id - The id of the prefab
  * @returns A promise that settles once it is deleted, or was not
  */
 export async function removePrefab(id: string): Promise<void> {
-  if (findWork(id) === null) {
+  const work = findWork(id);
+
+  if (work === null) {
     await withHeld(id, async () => takeOut(id));
   }
-  else {
+  else if (work.project.away === null) {
     await removeProject(id);
+  }
+  else {
+    leaveToOther(id);
   }
 }

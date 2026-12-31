@@ -300,6 +300,34 @@ test.describe("prefabs", () => {
     await other.close();
   });
 
+  test("are as they were again right after another version was taken, with the copies that followed it, open or not", async ({ page }) => {
+    await makePrefab(page, "Card");
+    await waitUntilSaved(page);
+
+    const other = (await savePrefab(page, "Card")).replaceAll("hud:radardisc", "hud:arrow");
+
+    for (const isOpen of [false, true]) {
+      if (isOpen) {
+        await editOriginal(page, "Card");
+        await tab(page, "Untitled").click();
+      }
+
+      await dropText(page, "Card.tdp", other);
+      await expect(page.getByRole("alertdialog")).toContainText("You can undo that right after.");
+      await page.getByRole("button", { name: "Take the other" }).click();
+      await expect.poll(async () => readParts(page)).toEqual(["B: hud:arrow", "C: hud:arrow"]);
+
+      await toast(page, "Card is now as Card.tdp has it.").getByRole("button", { name: "Undo" }).click();
+      await expect.poll(async () => readParts(page)).toEqual(["B: hud:radardisc", "C: hud:radardisc"]);
+      await expect(toast(page, "Card is now as Card.tdp has it.")).toHaveCount(0);
+      await expect(prefabNotice(page)).toHaveCount(0);
+    }
+
+    await waitUntilSaved(page);
+    await openEditor(page);
+    await expect.poll(async () => readParts(page)).toEqual(["B: hud:radardisc", "C: hud:radardisc"]);
+  });
+
   test("are refused from a file that is odd, and leave what is said of them in the window whatever they are called", async ({ page }) => {
     await makePrefab(page, "Card");
 
