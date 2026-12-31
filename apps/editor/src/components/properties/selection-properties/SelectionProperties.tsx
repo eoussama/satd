@@ -4,13 +4,15 @@ import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.
 
 import { EMemberKind, isPreviewFont, isSpriteFont, isTextFont } from "@satd/model";
 import { useState } from "react";
+import { MODEL_PROPERTIES_PART } from "../../../core/consts/part.const.ts";
 import { ETextDrawKind } from "../../../core/enums/textdraw-kind.enum.ts";
 import { findPrefab } from "../../../core/prefab/follow.helper.ts";
 import { getTextDrawKind } from "../../../core/textdraw/kind.helper.ts";
 import { useSelectedGroup } from "../../../hooks/selected-group.hook.ts";
 import { useSelectedUnits } from "../../../hooks/selected-units.hook.ts";
 import { usePrefabStore } from "../../../state/prefab.state.ts";
-import ModelProperties from "../../models/model-properties/ModelProperties.tsx";
+import { useSettingsStore } from "../../../state/settings.state.ts";
+import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 import PrefabSection from "../../prefabs/prefab-section/PrefabSection.tsx";
 import ArrangeSection from "../arrange-section/ArrangeSection.tsx";
 import BehindSection from "../behind-section/BehindSection.tsx";
@@ -64,11 +66,12 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
     setLaid({ what, isBox: areBoxes });
   }
 
+  const showsIgnored = useSettingsStore(({ settings }) => settings.editor.showIgnored);
   const isBox = laid.what === what ? laid.isBox : areBoxes;
   const text = <TextSection key="text" textdraws={textdraws} hasFont={hasTexts} isBox={isBox} />;
   const box = <BoxSection key="box" textdraws={textdraws} />;
   const edge = <EdgeSection key="edge" textdraws={textdraws} />;
-  const model = <ModelProperties key="model" textdraws={textdraws} hasFont={hasModels && !hasTexts && !hasSprites} />;
+  const model = <LoadedPart key="model" part={MODEL_PROPERTIES_PART} what="What the model has" props={{ textdraws, hasFont: hasModels && !hasTexts && !hasSprites }} />;
   const place = <PlaceSection key="place" textdraws={textdraws} isBox={isBox} hasFrame={hasGroup} />;
   const game = <GameSection key="game" textdraws={textdraws} isBox={isBox} />;
   const shown = [
@@ -91,7 +94,7 @@ function SelectionProperties(props: ITextDrawsProps): JSX.Element {
           ? [text, ...shown, place, box, edge, behind, game]
           : [...shown, place, behind, game, text, box, edge]}
 
-      {!hasModels && model}
+      {!hasModels && showsIgnored && model}
     </div>
   );
 }
