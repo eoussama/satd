@@ -91,7 +91,7 @@ function adopt(source: string, palettes: ReadonlyArray<IPalette>, links: Readonl
   const { document, outline } = parseSheet(source);
   const textdraws: IDocument["textdraws"] = document.textdraws.map((textdraw, index) => links[index] === undefined ? textdraw : { ...textdraw, named: { color: links[index] } });
 
-  return applySheetChanges(source, writeSheetPalettes(source, outline, outline.palettes.map(({ id }) => document.palettes.find(palette => palette.id === id) ?? null), { palettes: [...document.palettes, ...palettes], textdraws }));
+  return applySheetChanges(source, writeSheetPalettes(source, outline, outline.palettes.map(({ id }) => document.palettes.find(palette => palette.id === id) ?? null), { palettes: [...document.palettes, ...palettes], textdraws, groups: document.groups }));
 }
 
 describe("a palette that is changed", () => {
@@ -269,7 +269,7 @@ describe("a named value that moves into a palette", () => {
     const source = "@palette a {\n  $x: red;\n}\n\n@palette b {\n  $gold: blue;\n}\n\n$gold: #F2C14E; // warm\nc { color: $gold; }\n";
     const { document, outline } = parseSheet(source);
     const palettes = document.palettes.map(palette => palette.id === "a" ? { ...palette, colors: [...palette.colors, { id: "g", name: "gold", color: 0xF2C14EFF }] } : palette);
-    const changes = writeSheetPalettes(source, outline, document.palettes, { palettes, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, named: { color: { palette: "a", color: "g" } } })) });
+    const changes = writeSheetPalettes(source, outline, document.palettes, { palettes, groups: [], textdraws: document.textdraws.map(textdraw => ({ ...textdraw, named: { color: { palette: "a", color: "g" } } })) });
 
     expect(applySheetChanges(source, changes)).toBe("@palette a {\n  $x: red;\n  $gold: #F2C14E; // warm\n}\n\n@palette b {\n  $gold: blue;\n}\n\nc { color: $a.gold; }\n");
   });
