@@ -22,18 +22,19 @@ import { isSetupDue, offerSetup } from "../setup/setup.helper.ts";
  * List the parts of the editor that show as soon as it does, as the user left it: what finds the issues, whose number shows,
  * what tells a screen reader of changes, for the first of them to be told of, the properties of what is selected next,
  * the game view once there is a game to draw with, what paints the HUD while any of it shows, the palettes where there are any,
- * the names of the models of a document that has a preview, and the field of the panel of the text when that is open
+ * the names of the models of a document that has a preview, and the field of the panel of the text when that is open.
+ * On a first use the setup is over the editor, and nobody gets to the first three before it is answered: it does not wait for them,
+ * and they are the first that is loaded once it shows.
  *
+ * @param isFirst - Whether the editor asks how it is to start
  * @returns The parts
  */
-function listShown(): ReadonlyArray<IPart<object>> {
+function listShown(isFirst: boolean): ReadonlyArray<IPart<object>> {
   const { settings } = useSettingsStore.getState();
   const { state: document } = useDocumentStore.getState().history.present;
 
   return [
-    ISSUES_PART,
-    ANNOUNCE_PART,
-    SELECTION_PART,
+    ...isFirst ? [] : [ISSUES_PART, ANNOUNCE_PART, SELECTION_PART],
     ...useGameStore.getState().game === null ? [] : [GAME_VIEW_PART],
     ...isAnyHudShown(settings.hud) ? [HUD_PART] : [],
     ...document.textdraws.some(textdraw => isPreviewFont(textdraw.font)) ? [CATALOG_PART] : [],
@@ -67,7 +68,7 @@ export async function prepareEditor(): Promise<void> {
 
   await restoreSession();
 
-  const shown = game.then(async () => Promise.all(listShown().map(async part => part.load())));
+  const shown = game.then(async () => Promise.all(listShown(isFirst).map(async part => part.load())));
 
   await Promise.race([Promise.all([shown, isFirst ? offerSetup(() => isLate) : null]), late]);
 }
