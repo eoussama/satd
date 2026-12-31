@@ -30,6 +30,12 @@ export interface IImportState {
 
   /**
    * @description
+   * Whether the names the code has for its colors are kept, as a palette of the project. Each code is asked about anew.
+   */
+  asPalette: boolean;
+
+  /**
+   * @description
    * Take code to import, in place of the code there was
    *
    * @param source - The code
@@ -45,6 +51,14 @@ export interface IImportState {
    * @param caret - Where the caret is in it, given by a field that another one takes the place of
    */
   edit: (source: string, caret?: number) => void;
+
+  /**
+   * @description
+   * Keep the names the code has for its colors, or take their values alone
+   *
+   * @param asPalette - Whether the names are kept
+   */
+  setAsPalette: (asPalette: boolean) => void;
 
   /**
    * @description

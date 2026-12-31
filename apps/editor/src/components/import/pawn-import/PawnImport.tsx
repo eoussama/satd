@@ -19,6 +19,7 @@ import NoteList from "../../generic/note-list/NoteList.tsx";
 import { Button } from "../../ui/button.tsx";
 import { DialogFooter } from "../../ui/dialog.tsx";
 import FoundList from "../found-list/FoundList.tsx";
+import NamedColors from "../named-colors/NamedColors.tsx";
 
 
 
@@ -62,7 +63,7 @@ interface IPicked {
 /**
  * @description
  * What the import dialog holds: a field the code is pasted in or opened from a file, and beside it what was read of the code
- * before anything changes. That is the TextDraws the code creates, what could not be read with why, and what was guessed.
+ * before anything changes. That is the TextDraws the code creates, the colors it has a name for, what could not be read with why, and what was guessed.
  * How many there are of each is told to a screen reader, whose focus is in the code. A click on any of them brings its lines into view. Under them all are the ways in: added over what the document has,
  * or in its place, either as one step, or as a project of their own on another tab. While the document has nothing there is only the first.
  *
@@ -75,13 +76,13 @@ function PawnImport(): JSX.Element {
   const document = useSettledDocument(state => state.history.present.state);
   const reading = useReading(source);
   const [picked, setPicked] = useState<TNullable<IPicked>>(null);
-  const { textdraws, unread, guessed } = reading;
+  const { textdraws, colors, unread, guessed } = reading;
   const marks = useMemo(() => mergeMarks([...unread, ...guessed].map(note => ({ line: note.range.start, severity: note.severity, title: note.message }))), [unread, guessed]);
   const taken = useMemo(() => countTakenNames(reading, document), [reading, document]);
   const shown = picked !== null && picked.source === source ? picked : null;
   const lists: ReadonlyArray<readonly [title: string, notes: ReadonlyArray<IReadNote>]> = [["Could not be read", unread], ["Guessed", guessed]];
   const isEmpty = reading.source.trim() === "";
-  const told = [textdraws.length > 0 ? `TextDraws: ${textdraws.length}` : "No TextDraw found", ...lists.flatMap(([title, notes]) => notes.length > 0 ? [`${title}: ${notes.length}`] : [])].join(". ");
+  const told = [textdraws.length > 0 ? `TextDraws: ${textdraws.length}` : "No TextDraw found", ...colors.length > 0 ? [`Named colors: ${colors.length}`] : [], ...lists.flatMap(([title, notes]) => notes.length > 0 ? [`${title}: ${notes.length}`] : [])].join(". ");
 
   /**
    * @description
@@ -138,6 +139,8 @@ function PawnImport(): JSX.Element {
                   </p>
                 )}
           </div>
+
+          {colors.length > 0 && <NamedColors colors={colors} />}
 
           {lists.map(([title, notes]) => notes.length > 0 && (
             <section key={title} aria-label={title} className="flex shrink-0 flex-col">

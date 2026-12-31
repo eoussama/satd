@@ -13,6 +13,7 @@ import type {
   IPawnInvocation,
   IPawnKept,
   IPawnLocatedIssue,
+  IPawnNamed,
   IPawnNumber,
   IPawnParameter,
   IPawnRange,
@@ -32,6 +33,7 @@ import { EPawnArgument, EPawnCall, EPawnIssueCode, EPawnTokenKind, EPawnType, EP
 import { findCalls } from "./call.helper.ts";
 import { cellToFloat, floatToCell } from "./cell.helper.ts";
 import { readConstants } from "./constant.helper.ts";
+import { readDefined } from "./define.helper.ts";
 import { evaluateExpression } from "./expression.helper.ts";
 import { readHomes, toPawnLine } from "./home.helper.ts";
 import { createLocatedIssue } from "./issue.helper.ts";
@@ -136,6 +138,12 @@ interface IAssignment {
    * The argument as it was written, or null if the call leaves it to the value the includes give it
    */
   readonly written: TNullable<IPawnArgument>;
+
+  /**
+   * @description
+   * The name of the code the argument is given a color by, or null for one that is given otherwise and for whatever is no color
+   */
+  readonly named: TNullable<IPawnNamed>;
 }
 
 /**
@@ -345,7 +353,7 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
   const source = code.source.slice(range.start, range.end);
   const result = evaluateExpression(tokens, code.source, code.constants);
   const tell = (issue: TPawnIssueCode, message: string): number => issues.push(createLocatedIssue(issue, message, range, textdrawId));
-  const give = (value: TNullable<TPawnArgumentValue>, isLocked: boolean = false): IAssignment => ({ argument, value, written: { argument, source, range, isLocked } });
+  const give = (value: TNullable<TPawnArgumentValue>, isLocked: boolean = false): IAssignment => ({ argument, value, written: { argument, source, range, isLocked }, named: null });
 
   if (result === null || (result.kind === EPawnValue.STRING) !== (type === EPawnType.STRING)) {
     tell(EPawnIssueCode.COMPUTED_ARGUMENT, `The value of ${ARGUMENT_NAMES[argument]} is not in the code: it is given as ${source}. It is kept as written.`);
@@ -384,7 +392,7 @@ function readArgument(code: ICode, parameter: IPawnParameter, tokens: ReadonlyAr
       return give(value !== 0);
 
     case EPawnType.COLOR:
-      return give(value >>> 0);
+      return { ...give(value >>> 0), named: readDefined(tokens, code.source, code.constants) };
 
     case EPawnType.FONT:
       if (!Object.values<number>(EFont).includes(value)) {
@@ -436,7 +444,7 @@ function readFormat(code: ICode, parameter: IPawnParameter, passed: ReadonlyArra
 
   issues.push(createLocatedIssue(EPawnIssueCode.COMPUTED_ARGUMENT, `The text is followed by format arguments, which the server fills in while it runs: ${source}. It is kept as written.`, range, textdrawId));
 
-  return { argument: parameter.argument, value: shown, written: { argument: parameter.argument, source, range, isLocked: true } };
+  return { argument: parameter.argument, value: shown, written: { argument: parameter.argument, source, range, isLocked: true }, named: null };
 }
 
 /**
@@ -490,7 +498,7 @@ function readAssignments(code: ICode, invocation: IPawnInvocation, textdrawId: T
       return [];
     }
 
-    return [{ argument: parameter.argument, value: parameter.fallback, written: null }];
+    return [{ argument: parameter.argument, value: parameter.fallback, written: null, named: null }];
   });
 }
 
@@ -611,11 +619,17 @@ function readTextDraw(code: ICode, draft: IDraft, name: string, home: IPawnHome,
   const { handle, id, invocation } = draft;
   const applied = findApplied(draft);
   const written = new Map<TPawnArgument, IPawnArgument>();
+  const named = new Map<TPawnArgument, IPawnNamed>();
   const explicit: Array<TPawnProperty> = [];
   let textdraw = createTextDraw({ id, name, scope: invocation.native.scope });
   const apply = (assignments: ReadonlyArray<IAssignment>): void => {
     for (const assignment of assignments) {
       textdraw = assignment.value === null ? textdraw : ARGUMENT_WRITERS[assignment.argument](textdraw, assignment.value);
+      named.delete(assignment.argument);
+
+      if (assignment.named !== null) {
+        named.set(assignment.argument, assignment.named);
+      }
 
       if (assignment.written === null) {
         written.delete(assignment.argument);
@@ -661,6 +675,7 @@ function readTextDraw(code: ICode, draft: IDraft, name: string, home: IPawnHome,
     calls,
     explicit,
     verbatim: Object.fromEntries([...written].filter(([, argument]) => argument.isLocked).map(([argument, { source }]) => [argument, source])),
+    named: Object.fromEntries(named),
   };
 }
 
@@ -728,7 +743,7 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
   const escape = findEscapeChange(tokens);
 
   if (escape !== null) {
-    return { textdraws: [], unattributed: [], issues: [createLocatedIssue(EPawnIssueCode.ESCAPE_CHARACTER_CHANGED, "The code changes the compiler's escape character with #pragma ctrlchar, so its strings cannot be told apart without guessing. Nothing of it is read.", escape)] };
+    return { textdraws: [], defines: [], unattributed: [], issues: [createLocatedIssue(EPawnIssueCode.ESCAPE_CHARACTER_CHANGED, "The code changes the compiler's escape character with #pragma ctrlchar, so its strings cannot be told apart without guessing. Nothing of it is read.", escape)] };
   }
 
   const constants = readConstants(tokens, source);
@@ -862,5 +877,8 @@ export function importPawn(source: string, init: TPawnImportInit = {}): IPawnImp
   const homes = readHomes(source, tokens, code.constants, drafts.map(draft => toKept(code, draft)));
   const textdraws = withPawnNames(drafts, ({ id }) => names.get(id) ?? "").flatMap(([draft, name], index) => homes.slice(index, index + 1).map(([home, declaration]) => readTextDraw(code, draft, name, home, declaration, issues)));
 
-  return { textdraws, unattributed, issues: issues.toSorted((left, right) => left.range.start - right.range.start) };
+  const used = new Set(textdraws.flatMap(({ named }) => Object.values(named).map(({ define }) => define)));
+  const defines = [...constants.keys()].filter(name => used.has(name)).map(name => ({ key: name, name, value: (code.readNumber(name) ?? 0) >>> 0, heading: "" }));
+
+  return { textdraws, defines, unattributed, issues: issues.toSorted((left, right) => left.range.start - right.range.start) };
 }
