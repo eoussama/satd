@@ -444,6 +444,39 @@ describe("the palettes of the text", () => {
       expect(shared()).toEqual([regild(0x112233FF)]);
     });
 
+    it("should have its palettes as they are once another text is pasted over all there is, or a block over another one", () => {
+      const paste = (before: string, after: string): void => {
+        type(before, after);
+        goTo("// Mine");
+      };
+
+      paste(text(), "@palette Bank {\n  $blue: #0044FF;\n  $snow: #FFF;\n}\n\n// Mine\na {\n  color: $blue;\n}\n");
+
+      expect(shared()).toEqual([SHOP]);
+      expect(present().palettes).toMatchObject([{ name: "Bank", colors: [{ id: "blue" }, { id: "snow" }] }]);
+      expect(present().palettes[0]?.id).not.toBe("shop");
+      expect(draw()).toMatchObject({ color: 0x0044FFFF, named: { color: { palette: present().palettes[0]?.id, color: "blue" } } });
+
+      useDocumentStore.getState().undo();
+
+      expect(present().palettes).toEqual([SHOP]);
+
+      type("@palette \"Los Santos\" {\n  $gold: #F2C14EFF;\n  $ink: #10141FFF;\n}", "@palette \"Los Santos\" { $gold: #F2C14EFF; $ink: #10141FFF; }");
+      paste("@palette \"Los Santos\" { $gold: #F2C14EFF; $ink: #10141FFF; }", "@palette Bank { $blue: #0044FF; $snow: #FFF; }");
+
+      expect(shared()).toEqual([SHOP]);
+      expect(present().palettes[0]?.id).not.toBe("shop");
+    });
+
+    it("should have a name that is pasted over another one be that one's, as one that is typed", () => {
+      type("\"Los Santos\"", "Bank");
+      goTo("$gold: ");
+      type("$gold: #F2C14EFF", "$amber: #112233");
+      goTo("// Mine");
+
+      expect(shared()).toEqual([{ id: "shop", name: "Bank", colors: [{ id: "gold", name: "amber", color: 0x112233FF }, SHOP.colors[1]] }]);
+    });
+
     it("should not hear of what is typed in a palette the project has otherwise, nor lose what another tab did meanwhile", () => {
       usePaletteStore.getState().put("shop", regild(5));
       type("#F2C14EFF", "#112233");
