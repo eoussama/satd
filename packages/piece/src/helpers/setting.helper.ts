@@ -1,9 +1,16 @@
+import type { TNullable } from "@eoussama/core";
 import type { IPieceShape, TOwnField, TPieceSetting, TPieceValue, TPieceValues } from "@satd/model";
 
-import { EOwnField, EPieceSetting, EPieceText, EPieceValue, isTextFont, PIECE_SETTINGS } from "@satd/model";
+import { EOwnField, EPieceSetting, EPieceText, EPieceValue, findPieceSetting, isTextFont, PIECE_SETTINGS } from "@satd/model";
 import { layPiece } from "./lay.helper.ts";
 
 
+
+/**
+ * @description
+ * The part that is the first dot of a ring, which is as large as all others
+ */
+const FIRST_DOT = "radial_step_1";
 
 /**
  * @description
@@ -35,6 +42,32 @@ export function readPartSettings(shape: IPieceShape): ReadonlyMap<string, TPartS
   }
 
   return settings;
+}
+
+/**
+ * @description
+ * How much of the height of its picture a disc has, which is in the middle of that
+ */
+const DISC_PART = 2 / 3;
+
+/**
+ * @description
+ * Tell how thick the dots of a ring are at most, whatever it is set to: with more than that no gap would stay between them
+ *
+ * @param shape - What it is laid out from
+ * @returns The thickness, in canvas units, or null for a ring without gaps, and for what has no dots
+ */
+export function getMostThickness(shape: IPieceShape): TNullable<number> {
+  const { kind, values } = shape;
+  const setting = findPieceSetting(kind, EPieceSetting.THICKNESS);
+
+  if (setting?.kind !== EPieceValue.NUMBER || typeof values[EPieceSetting.DOTS] !== "number") {
+    return null;
+  }
+
+  const dot = layPiece({ ...shape, values: { ...values, [EPieceSetting.THICKNESS]: setting.most } }).find(({ id }) => id === FIRST_DOT);
+
+  return dot === undefined ? null : dot.textSize.y * DISC_PART;
 }
 
 /**

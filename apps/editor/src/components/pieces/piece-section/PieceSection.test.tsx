@@ -146,6 +146,7 @@ describe("the properties of what is ready-made", () => {
 
     expect(rows()).toEqual(["Full", "Dots", "Thickness", "Color", "Background", "Middle", "Text", "Text color"]);
     expect(screen.getByText("Takes 25 of the game's 200 sprites.")).toBeDefined();
+    expect(screen.getByText("At most 4.9 with 24 dots, so that a gap stays between them.")).toBeDefined();
     fireEvent.keyDown(screen.getByRole("slider", { name: "Dots" }), { key: "Home" });
     expect([step(), readSaid().values.dots]).toEqual(["Change dots", 8]);
     expect(screen.getByText("Takes 9 of the game's 200 sprites.")).toBeDefined();

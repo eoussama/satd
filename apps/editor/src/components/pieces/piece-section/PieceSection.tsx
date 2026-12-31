@@ -8,6 +8,7 @@ import { PIECE_TITLES } from "../../../core/consts/piece.const.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESpriteIssue } from "../../../core/enums/sprite-issue.enum.ts";
 import { getGroupPreview } from "../../../core/layers/preview.helper.ts";
+import { explainThin } from "../../../core/piece/dots.helper.ts";
 import { explainClear, fitSelected, listUnfit } from "../../../core/piece/screen.helper.ts";
 import { listPieceFields } from "../../../core/piece/value.helper.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
@@ -53,6 +54,7 @@ function PieceSection(props: IPiecesProps): JSX.Element {
   const sprites = document.textdraws.filter(({ font, id }) => inside.has(id) && isSpriteFont(font)).length;
   const isLocked = locked.size > 0 && [...inside].every(id => locked.has(id));
   const clear = explainClear(pieces);
+  const thin = explainThin(pieces);
   const unfit = listUnfit(pieces, screen);
   const solid = useIssuesStore(state => state.issues.find(({ code, textdrawId }) => code === ESpriteIssue.SOLID && inside.has(textdrawId ?? ""))?.message);
   const shapes = new Set(unfit.map(({ piece }) => getScreenShape(piece.screen)));
@@ -79,6 +81,7 @@ function PieceSection(props: IPiecesProps): JSX.Element {
             </PropertyRow>
 
             {field.setting.key === EPieceSetting.DOTS && <p className={`-mt-0.5 ${NOTE_CLASS}`}>{`Takes ${sprites} of the game's ${MAX_TEXTURES} sprites.`}</p>}
+            {field.setting.key === EPieceSetting.THICKNESS && thin !== null && <p className={`-mt-0.5 ${NOTE_CLASS}`}>{thin}</p>}
           </Fragment>
         ))}
       </fieldset>
