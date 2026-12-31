@@ -99,14 +99,14 @@ describe("createKeymap", () => {
     expect(findShortcuts(keymap, "selection.delete")).toEqual([shortcut("delete"), shortcut("backspace")]);
   });
 
-  it("should keep a command in its place and in its context when the user changes its shortcuts", () => {
+  it("should have the commands the user changed first, each in its context", () => {
     expect(createKeymap(DEFAULTS, { "edit.redo": [shortcut("f4")], "help.shortcuts": [shortcut("f1")] })).toEqual([
-      { command: "edit.undo", shortcut: shortcut("mod+z"), context: "canvas" },
       { command: "edit.redo", shortcut: shortcut("f4"), context: "canvas" },
+      { command: "help.shortcuts", shortcut: shortcut("f1"), context: null },
+      { command: "edit.undo", shortcut: shortcut("mod+z"), context: "canvas" },
       { command: "selection.delete", shortcut: shortcut("delete"), context: "canvas" },
       { command: "selection.delete", shortcut: shortcut("backspace"), context: "canvas" },
       { command: "text.commit", shortcut: shortcut("enter"), context: "text" },
-      { command: "help.shortcuts", shortcut: shortcut("f1"), context: null },
     ]);
   });
 
@@ -230,6 +230,13 @@ describe("resolveCommand", () => {
     ]);
 
     expect(resolveCommand(keymap, shortcut("mod+d"), "canvas")).toBe("edit.duplicate");
+  });
+
+  it("should find the command the user gave a shortcut to before one that has it by default, wherever each is listed", () => {
+    const defaults = [{ command: "edit.group", shortcuts: [shortcut("mod+g")] }, { command: "view.grid", shortcuts: [shortcut("g")] }];
+
+    expect(resolveCommand(createKeymap(defaults, { "view.grid": [shortcut("mod+g")] }), shortcut("mod+g"))).toBe("view.grid");
+    expect(resolveCommand(createKeymap(defaults, { "edit.group": [shortcut("g")] }), shortcut("g"))).toBe("edit.group");
   });
 
   it("should follow the user's overrides", () => {

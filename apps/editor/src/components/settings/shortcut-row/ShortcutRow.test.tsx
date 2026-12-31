@@ -129,7 +129,7 @@ describe("a row of the list of shortcuts", () => {
     useSettingsStore.getState().setShortcuts({ [ECommand.DUPLICATE]: [MOD_D, { mod: true, alt: false, shift: false, key: "z" }] });
     mount(ECommand.DUPLICATE);
 
-    expect(document.querySelector("[data-slot=shortcut-conflict]")?.textContent).toContain("Ctrl+Z is also a shortcut of Undo. It runs Undo.");
+    expect(document.querySelector("[data-slot=shortcut-conflict]")?.textContent).toContain("Ctrl+Z is also a shortcut of Undo. It runs Duplicate.");
 
     fireEvent.click(screen.getByRole("button", { name: "Take over Ctrl+Z for Duplicate" }));
 
