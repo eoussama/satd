@@ -10,7 +10,7 @@ import { hasRoomForBoth } from "./panel.helper.ts";
  * the text takes the place of the side panel, which comes back once the text closes, or the window has the room again.
  * That it gives way is of this window: the browser keeps it as open, so it comes back as well where the page was loaded again meanwhile,
  * and stays in another window that has the room.
- * A side panel that is opened beside the text there takes the place of the text, for it was asked for last.
+ * A side panel that is opened beside the text there takes the place of the text, for it was asked for last. One that another window opens does not.
  *
  * @returns Stops keeping it
  */
@@ -47,10 +47,10 @@ export function watchRoom(): () => void {
   };
 
   const onResize = (): void => arrange(false);
-  const unsubscribe = useSettingsStore.subscribe(({ settings: { panels } }, { settings: { panels: before } }) => {
+  const unsubscribe = useSettingsStore.subscribe(({ displaced, settings: { panels } }, { displaced: wasDisplaced, settings: { panels: before } }) => {
     const [isSide, isSheet] = [EPanel.SIDE, EPanel.SHEET].map(panel => panels[panel].collapsed !== before[panel].collapsed);
 
-    if (!isArranging && (isSide === true || isSheet === true)) {
+    if (!isArranging && (isSide === true || isSheet === true || displaced !== wasDisplaced)) {
       arrange(isSide === true && !panels[EPanel.SIDE].collapsed);
     }
   });
