@@ -104,9 +104,9 @@ export function followPalettes(document: IDocument, changes: ReadonlyArray<IPale
     const id = (after ?? before)?.id;
     const own = document.palettes.find(palette => palette.id === id);
     // A palette went from here with the last thing that followed it, and is back for that.
-    const isBack = own === undefined && after !== null && lost.some(({ color, named }) => getNamedColor([after], named) === color);
+    const isWanted = own === undefined && after !== null && lost.some(({ color, named }) => getNamedColor([after], named) === color);
 
-    if (isBack || (own !== undefined && before !== null && isSamePalette(own, before))) {
+    if (isWanted || (own !== undefined && before !== null && isSamePalette(own, before))) {
       palettes = after === null ? palettes.filter(palette => palette.id !== id) : withPalette(palettes, after);
     }
   }
