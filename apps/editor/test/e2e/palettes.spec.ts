@@ -187,6 +187,56 @@ test.describe("palettes", () => {
     expect(await readKept()).toBe("f2c14eff");
   });
 
+  test("stay as they are in the browser and in the other tabs once the answer of a chat is pasted over all of the text", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openBeside(page, "Bank");
+
+    const content = await openText(page);
+    const answer = "@name \"Vault\";\n\n@palette Vault {\n  $blue: #0044FF;\n  $snow: #FFFFFF;\n}\n\ndoor {\n  text: \"Vault\";\n  color: $blue;\n}\n";
+    const readKept = async (): Promise<unknown> => page.evaluate("window.__SATD__.palette.getState().palettes.map(({ name, colors }) => [name, ...colors.map(color => color.name)].join(' '))");
+
+    await expect.poll(async () => readText(page)).toContain("$gold: #F2C14EFF;");
+    await page.evaluate(`navigator.clipboard.writeText(${JSON.stringify(answer)})`);
+    await content.click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect.poll(async () => readColors(page)).toEqual(["0044ffff blue"]);
+    await tab(page, "Shop").click();
+    await expect.poll(async () => readColors(page)).toEqual([GOLD]);
+    expect(await readKept()).toEqual(["Los Santos gold ink"]);
+  });
+
+  test("have a color that is picked in the text, and one typed after an undo, come to the browser too", async ({ page }) => {
+    const content = await openText(page);
+    const readKept = async (): Promise<unknown> => page.evaluate("window.__SATD__.palette.getState().palettes[0].colors[0].color.toString(16)");
+    const gold = content.locator(".cm-line").filter({ hasText: "$gold: " });
+
+    // The caret is somewhere else, and stays there.
+    await content.locator(".cm-line").filter({ hasText: "text:" }).click();
+    await gold.getByRole("button", { name: "Pick this color" }).click();
+    await page.getByRole("button", { name: /^White/ }).click();
+    await page.keyboard.press("Escape");
+    await expect.poll(readKept).toBe("ffffffff");
+    expect(await readColors(page)).toEqual(["ffffffff gold"]);
+
+    await gold.click();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Shift+End");
+    await page.keyboard.type("$gold: #FF0000FF;");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(async () => readColors(page)).toEqual(["ffffffff gold"]);
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect.poll(async () => readColors(page)).toEqual([RED]);
+    await page.keyboard.press("Home");
+    await page.keyboard.press("Shift+End");
+    await page.keyboard.type("$gold: #F2C14EFF;");
+    await expect.poll(async () => readColors(page)).toEqual([GOLD]);
+
+    // Closing the panel takes the caret out of the block as well.
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect.poll(readKept).toBe("f2c14eff");
+  });
+
   test("are in the code by their names once that is asked for, the same beside the canvas, in the dialog and on the clipboard", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 
