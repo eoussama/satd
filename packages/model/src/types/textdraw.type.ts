@@ -2,6 +2,7 @@ import type { TNullable, TPrettify } from "@eoussama/core";
 
 import type { TAlignment, TFont, TOwnField, TScope } from "../enums/index.ts";
 import type { TColor } from "./color.type.ts";
+import type { TNamedColors } from "./palette.type.ts";
 import type { IPreview } from "./preview.type.ts";
 import type { IVector2 } from "./vector.type.ts";
 
@@ -150,6 +151,13 @@ export interface ITextDraw {
    * What it shows as a model preview
    */
   readonly preview: IPreview;
+
+  /**
+   * @description
+   * Which of its colors follow a color of a palette of the document. The color itself is always the number that is drawn, so whatever draws, measures
+   * or exports it has nothing to know of this. It is left out where all of them are free.
+   */
+  readonly named?: TNamedColors;
 }
 
 /**
