@@ -1,8 +1,13 @@
-import type { IPawnDefine, IPawnIssue, IPawnNamed } from "../types/index.ts";
+import type { TNullable } from "@eoussama/core";
 
+import type { IPawnDefine, IPawnIssue, IPawnNamed, IPawnToken, TPawnConstants } from "../types/index.ts";
+
+import { findFreeColorName, isColorName, toColorName } from "@satd/model";
 import { RESERVED_WORDS } from "../consts/index.ts";
-import { EPawnIssueCode } from "../enums/index.ts";
+import { EPawnIssueCode, EPawnTokenKind, EPawnValue } from "../enums/index.ts";
+import { evaluateExpression } from "./expression.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
+import { findPartners, partnerAt, tokenAt } from "./syntax.helper.ts";
 
 
 
@@ -11,8 +16,15 @@ import { createPawnIssue } from "./issue.helper.ts";
  *
  * A #define puts its value in the place of every word of the script that is called so. One in small letters, such as gold, breaks each script that has
  * a variable of that name, so what is defined here is in capitals and starts with COLOR_. The compiler keeps the whole of such a name, however long it is:
- * the 31 characters of a variable do not go for it. See "Colors by their names" in docs/scripting.md.
+ * the 31 characters of a variable do not go for it. What a script defines is read the other way around, so that it goes out as it came in.
+ * See "Colors by their names" in docs/scripting.md.
  */
+
+/**
+ * @description
+ * What takes the alpha out of a color, as the signed number a cell holds
+ */
+const COLOR_MASK = 0xFFFFFF00 | 0;
 
 /**
  * @description
@@ -150,4 +162,126 @@ export function writeDefined(name: string, named: IPawnNamed): string {
   const { alpha } = named;
 
   return alpha === undefined ? name : `(${name} & 0xFFFFFF00) | 0x${(alpha & 0xFF).toString(16).toUpperCase().padStart(2, "0")}`;
+}
+
+/**
+ * @description
+ * Take the parentheses off that stand around all of an expression
+ *
+ * @param tokens - The pieces of the expression
+ * @returns The pieces inside
+ */
+function takeBare(tokens: ReadonlyArray<IPawnToken>): ReadonlyArray<IPawnToken> {
+  let bare = tokens;
+
+  while (bare.length > 2 && tokenAt(bare, 0).text === "(" && partnerAt(findPartners(bare), 0) === bare.length - 1) {
+    bare = bare.slice(1, -1);
+  }
+
+  return bare;
+}
+
+/**
+ * @description
+ * Take an expression apart at an operator that stands in it once, outside of every bracket
+ *
+ * @param tokens - The pieces of the expression
+ * @param operator - The operator
+ * @returns What stands before it and what stands behind it, or null where it does not stand there once
+ */
+function splitAtOperator(tokens: ReadonlyArray<IPawnToken>, operator: string): TNullable<readonly [before: ReadonlyArray<IPawnToken>, after: ReadonlyArray<IPawnToken>]> {
+  const bare = takeBare(tokens);
+  const partners = findPartners(bare);
+  const places: Array<number> = [];
+
+  for (let index = 0; index < bare.length; index = Math.max(partnerAt(partners, index), index) + 1) {
+    if (tokenAt(bare, index).text === operator) {
+      places.push(index);
+    }
+  }
+
+  const [place = -1] = places;
+
+  return places.length === 1 ? [bare.slice(0, place), bare.slice(place + 1)] : null;
+}
+
+/**
+ * @description
+ * Tell by which name of a script an argument is given its color, and whether it has an alpha of its own: COLOR_GOLD alone,
+ * or (COLOR_GOLD & 0xFFFFFF00) | 0x80 in whichever order and with whatever spaces and parentheses.
+ *
+ * @param tokens - The pieces of the argument
+ * @param source - The code
+ * @param constants - The names the code gives values to
+ * @returns The name and the alpha, or null where the argument is anything else, such as a number, or a name the code does not define or defines twice
+ */
+export function readDefined(tokens: ReadonlyArray<IPawnToken>, source: string, constants: TPawnConstants): TNullable<IPawnNamed> {
+  const read = (part: ReadonlyArray<IPawnToken>): TNullable<number> => {
+    const result = evaluateExpression(part, source, constants);
+
+    return result?.kind === EPawnValue.CELL ? result.value : null;
+  };
+
+  const readName = (part: ReadonlyArray<IPawnToken>): TNullable<string> => {
+    const [name, ...rest] = takeBare(part);
+
+    return name?.kind === EPawnTokenKind.IDENTIFIER && rest.length === 0 && constants.has(name.text) && read([name]) !== null ? name.text : null;
+  };
+
+  const alone = readName(tokens);
+
+  if (alone !== null) {
+    return { define: alone };
+  }
+
+  const [one, other] = splitAtOperator(tokens, "|") ?? [[], []];
+
+  for (const [color, alpha] of [[one, read(other)], [other, read(one)]] as const) {
+    const [first, second] = splitAtOperator(color, "&") ?? [[], []];
+    const name = read(second) === COLOR_MASK ? readName(first) : read(first) === COLOR_MASK ? readName(second) : null;
+
+    if (name !== null && alpha !== null && alpha >= 0 && alpha <= 0xFF) {
+      return { define: name, alpha };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * @description
+ * Take what is before the name of a color off the name a script defines it by, where the name that is left goes out as the one that came in
+ *
+ * @param define - The name in the script
+ * @returns The name of the color, such as gold for COLOR_GOLD, or the name of the script
+ */
+function toShortName(define: string): string {
+  const short = define.slice(START.length).toLowerCase();
+
+  return define.startsWith(START) && isColorName(short) && toDefineName(short) === define ? short : define;
+}
+
+/**
+ * @description
+ * Name colors after the names a script defines them by: COLOR_GOLD is gold, which is written as COLOR_GOLD again. Any other name stays as it is,
+ * and so does one that would be called as another of them is. No two are called the same, in capitals or not.
+ *
+ * @param defines - The names in the script, no two of them the same
+ * @returns What each color is called, in the same order
+ */
+export function toColorNames(defines: ReadonlyArray<string>): Array<string> {
+  const short = defines.map(toShortName);
+  const counts = new Map<string, number>();
+  const taken: Array<string> = [];
+
+  short.forEach(name => counts.set(name.toLowerCase(), (counts.get(name.toLowerCase()) ?? 0) + 1));
+
+  return defines.map((define, index) => {
+    const wished = short[index] ?? define;
+    const free = findFreeColorName(toColorName((counts.get(wished.toLowerCase()) ?? 0) > 1 ? define : wished), taken);
+
+    taken.push(free);
+
+    return free;
+  });
 }

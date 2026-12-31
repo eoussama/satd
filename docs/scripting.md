@@ -568,6 +568,8 @@ So the exporter writes these names:
 
 Only the colors the code uses have a line. An alpha of its own is put in where the color is passed, so that the script can still change the color in one place. The setter of such a color is written also where the color is the default of the engine, since it would not follow the line otherwise.
 
+Read back, a color that is given by a name is told with that name, and so is one that is given with an alpha put into it, `(COLOR_INK & 0xFFFFFF00) | 0xE0`, in whichever order and with whatever spaces. The name is a `#define`, a `const` or a member of an enum of the code that is read. One the code does not define is computed, as any other is, and so is one it gives two meanings. `COLOR_GOLD` becomes gold, since that goes out as `COLOR_GOLD` again, and every other name stays as it is.
+
 ### Switches, fonts and alignments
 
 `UseBox`, `SetProportional` and `SetSelectable` take `1` and `0` in the SA-MP style and `true` and `false` in the open.mp style. Fonts and alignments are plain numbers in the SA-MP style and named constants in the open.mp style. For the names, the numbered font names (`TEXT_DRAW_FONT_0`) are the ones other tools and the documentation use most.
