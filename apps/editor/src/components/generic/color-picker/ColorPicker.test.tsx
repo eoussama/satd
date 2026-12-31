@@ -1,8 +1,11 @@
 import type { TColor } from "@satd/model";
 
+import type { IColorFollowing } from "../../../core/types/palette.type.ts";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { follow as followShop, GILDED, keepPalettes, makePalette, openPainted } from "../../../test/palettes.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import ColorPicker from "./ColorPicker.tsx";
 
@@ -255,6 +258,59 @@ describe("the color picker", () => {
       mount();
       fireEvent.click(screen.getByRole("button", { name: "Take a color from the canvas" }));
       expect(onPipette).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("of a color that can follow one of a palette", () => {
+    const follow = vi.fn<IColorFollowing["follow"]>();
+
+    /**
+     * @description
+     * Render the picker of such a color
+     *
+     * @param named - What it follows
+     * @param color - The color
+     */
+    const nameable = (named: IColorFollowing["named"], color: TColor = 0xF2C14EFF): void => {
+      render(<TooltipProvider><ColorPicker color={color} following={{ named, follow, followNew: vi.fn() }} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} /></TooltipProvider>);
+    };
+    const list = (): ReadonlyArray<string | null> => screen.getAllByRole("button").map(button => button.getAttribute("aria-label"));
+
+    it("should show nothing of palettes while there are none", () => {
+      nameable(null);
+
+      expect(list()).toHaveLength(9);
+      expect(document.querySelector("[data-slot=palette-line], [data-slot=palettes]")).toBeNull();
+      expect(screen.queryByText("Game")).toBeNull();
+    });
+
+    it("should have what it follows over it, and the palettes before the colors of the game, those of the project first", () => {
+      keepPalettes(makePalette("bank", { mint: 0x5FD3A1FF }, "Bank"));
+      openPainted([{ id: "Title", ...GILDED }]);
+      nameable(followShop("gold"));
+
+      expect(list().slice(0, 4)).toEqual(["Let go of gold, and keep the color", "gold, 0xF2C14EFF", "ink, 0x10141FFF", "mint, 0x5FD3A1FF"]);
+      expect(list()).toHaveLength(13);
+      expect(screen.getByText("Game")).toBeDefined();
+      expect(screen.getByRole("button", { name: /^gold/ }).getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("should have the color follow the one that is clicked, as its palette has it, and let go of it under a name of its own", () => {
+      openPainted([{ id: "Title", ...GILDED }]);
+      nameable(followShop("gold", 9));
+      fireEvent.click(screen.getByRole("button", { name: /^ink/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^Let go/ }));
+
+      expect(follow.mock.calls).toEqual([[followShop("ink")], [null, "Let go of gold"]]);
+      expect(onPick).not.toHaveBeenCalled();
+    });
+
+    it("should mark no color of a palette for one that is free and happens to be the same", () => {
+      openPainted([{ id: "Title", ...GILDED }]);
+      nameable(null);
+
+      expect(screen.getByRole("button", { name: /^gold/ }).getAttribute("aria-pressed")).toBe("false");
+      expect(screen.getByText("Not from a palette")).toBeDefined();
     });
   });
 });

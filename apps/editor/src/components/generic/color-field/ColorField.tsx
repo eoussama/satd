@@ -287,6 +287,8 @@ function ColorField(props: IColorFieldProps): JSX.Element {
             what="The colors"
             props={{
               color: mixed ? PICKER_START : value,
+              isMixed: mixed,
+              following,
               onStart: onDragStart,
               onChange: onDrag,
               onEnd: onDragEnd,
