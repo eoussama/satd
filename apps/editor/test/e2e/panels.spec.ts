@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
+import { codeField, openText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, setTextDraws } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 
@@ -147,6 +148,15 @@ test.describe("the side panel", () => {
 
     await expect(side(page)).toBeVisible();
     await expect(button).toBeFocused();
+
+    // In the text, where a browser would have the letters bold, it leaves the caret and the text as they are.
+    await openText(page);
+    await codeField(page, "Text of the document").click();
+    await page.keyboard.press("ControlOrMeta+b");
+
+    await expect(side(page)).toHaveCount(0);
+    await expect(codeField(page, "Text of the document")).toBeFocused();
+    await expect(codeField(page, "Text of the document").locator("b, strong")).toHaveCount(0);
   });
 
   test("resizes by dragging its edge, the stage taking what is left, and stops at the narrowest and the widest it can be", async ({ page }) => {
