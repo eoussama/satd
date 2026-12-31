@@ -553,6 +553,7 @@ A `#define` is no variable. The compiler puts the value in the place of the name
 | Case                                                           | What the compiler says                                                       |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | The same line twice, with the same value, however it is spaced | Nothing. Code that goes back into its script repeats its lines without harm  |
+| The same value written otherwise, as `255` for `0x000000FF`    | Warning 201, a redefinition. It is the same color all the same               |
 | The same name with another value                               | Warning 201, a redefinition. The later value counts from there on            |
 | A variable or a `const` of the name below the line             | Error 020, an invalid symbol name                                            |
 | A `const` of the name above the line                           | Nothing                                                                      |
