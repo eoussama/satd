@@ -11,7 +11,7 @@ import { worldToDevicePixel } from "@satd/viewport";
 import { EViewMode } from "../enums/view-mode.enum.ts";
 import { formatDistance } from "../view/distance.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
-import { paintLabel } from "./label-painter.helper.ts";
+import { getLabelSize, paintLabel } from "./label-painter.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 
 
@@ -25,6 +25,12 @@ import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
  * How long the ends of a gap are, across the gap, in CSS pixels
  */
 const GAP_END = 7;
+
+/**
+ * @description
+ * How far the number of a line is from it where it stands beside it, in CSS pixels
+ */
+const LABEL_GAP = 8;
 
 /**
  * @description
@@ -109,16 +115,21 @@ export function paintGap(context: CanvasRenderingContext2D, gap: ISnapGap, ends:
 
 /**
  * @description
- * Draw how wide a gap is, in canvas units, on a label under a place of its line
+ * Draw how wide a gap is, in canvas units, on a label under a place of its line, or at the right of it
  *
  * @param context - The context to draw on
  * @param gap - The gap, in world units
  * @param place - The place, in device pixels
  * @param frame - The frame being drawn
  * @param theme - The theme of the stage
+ * @param isBeside - Whether the label is at the right of the place, where it does not cover a line that goes down. It is under it unless given.
  */
-export function paintDistance(context: CanvasRenderingContext2D, gap: ISnapGap, place: IPoint, frame: IFrame, theme: IStageTheme): void {
-  const label = formatDistance(gap.end - gap.start, getUnitSize(frame.screen)[gap.axis]);
+export function paintDistance(context: CanvasRenderingContext2D, gap: ISnapGap, place: IPoint, frame: IFrame, theme: IStageTheme, isBeside: boolean = false): void {
+  const { ratio, screen } = frame;
+  const label = formatDistance(gap.end - gap.start, getUnitSize(screen)[gap.axis]);
+  const { width, height } = getLabelSize(context, label, ratio, theme.font);
+  const middle = isBeside ? place.x + toDevicePixels(LABEL_GAP, ratio) + width / 2 : place.x;
+  const top = isBeside ? place.y - height / 2 : place.y + toDevicePixels(GAP_END, ratio);
 
-  paintLabel(context, label, place.x, place.y + toDevicePixels(GAP_END, frame.ratio), frame, [theme.guide, theme.onGuide], theme.font);
+  paintLabel(context, label, middle, top, frame, [theme.guide, theme.onGuide], theme.font);
 }

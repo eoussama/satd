@@ -67,7 +67,7 @@ function paintLead(context: CanvasRenderingContext2D, lead: ISnapGap, frame: IFr
 /**
  * @description
  * Draw how far what is selected is from what is pointed at, while Alt is held: a line for each distance, with its number in canvas units
- * in the middle of what of it is in view, and dashes where one leads on to a corner. A distance of nothing is a number alone.
+ * by the middle of what of it is in view, under one that goes across and beside one that goes down, and dashes where one leads on to a corner. A distance of nothing is a number alone.
  * What is pointed at has a frame of one line in their color, and the game's screen has the one it always has.
  *
  * @param context - The context to draw on
@@ -104,7 +104,7 @@ export function paintDistances(context: CanvasRenderingContext2D, frame: IFrame,
     const middle = findMiddle(ends, frame);
 
     if (middle !== null) {
-      paintDistance(context, gap, middle, frame, theme);
+      paintDistance(context, gap, middle, frame, theme, gap.axis === EAxis.Y);
     }
   }
 }
