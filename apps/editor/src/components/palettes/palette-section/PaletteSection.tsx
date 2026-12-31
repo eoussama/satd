@@ -6,6 +6,7 @@ import type { TGoalMaker } from "../../../core/types/sample.type.ts";
 
 import { useId, useLayoutEffect, useRef } from "react";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
+import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { findEntryAfter, findPaletteAfter, toEntryId } from "../../../core/palette/entry.helper.ts";
 import { removePalette } from "../../../core/palette/section.helper.ts";
 import { getBesideOffset } from "../../../core/panel/beside.helper.ts";
@@ -13,6 +14,7 @@ import { takeColorTool } from "../../../core/sample/tool.helper.ts";
 import { findCanvas } from "../../../core/utils/focus.ts";
 import { useListedPalettes } from "../../../hooks/listed-palettes.hook.ts";
 import { usePaletteListStore } from "../../../state/palette-list.state.ts";
+import { usePropertiesStore } from "../../../state/properties.state.ts";
 import { Popover, PopoverContent } from "../../ui/popover.tsx";
 import PaletteColor from "../palette-color/PaletteColor.tsx";
 import PaletteNew from "../palette-new/PaletteNew.tsx";
@@ -40,6 +42,7 @@ function PaletteSection(): JSX.Element {
   const rowRef = useRef<TNullable<string>>(null);
   const palette = listed.find(({ palette: { id } }) => id === page?.palette)?.palette;
   const color = palette?.colors.find(({ id }) => id === page?.color);
+  const asked = usePropertiesStore(({ asked, count }) => asked === EAsk.PALETTES ? count : 0);
   const trigger = page === null || color === undefined ? null : toEntryId(page.palette, color.id);
 
   /**
@@ -79,6 +82,21 @@ function PaletteSection(): JSX.Element {
 
     return isTaking ? findCanvas() ?? false : document.getElementById(rowRef.current ?? "") ?? true;
   };
+
+  // Whoever goes to the palettes from elsewhere has the keys at the first of them, or at the way to make one, unless a name is asked for already.
+  useLayoutEffect(() => {
+    const section = sectionRef.current;
+
+    if (asked > 0 && section !== null) {
+      section.scrollIntoView({ block: "nearest" });
+
+      if (!section.contains(document.activeElement)) {
+        (section.querySelector<HTMLElement>("[data-slot=palette-row] button") ?? section.querySelector<HTMLElement>("button"))?.focus();
+      }
+
+      usePropertiesStore.getState().answer();
+    }
+  }, [asked]);
 
   useLayoutEffect(() => {
     rowRef.current = trigger ?? rowRef.current;
