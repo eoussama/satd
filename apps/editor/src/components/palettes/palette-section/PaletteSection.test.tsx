@@ -189,6 +189,21 @@ describe("the section of the palettes", () => {
     expect(steps()).toEqual(["Rename Los Santos", 1]);
   });
 
+  it("should have a name another palette has get a number behind it, and leave one that is typed as it was", () => {
+    mount();
+    fireEvent.doubleClick(button(/^Police/));
+
+    const field = (): HTMLElement => screen.getByRole("textbox", { name: "Name of the palette" });
+
+    fireEvent.change(field(), { target: { value: "Los Santos" } });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(steps()).toEqual(["Rename Police", 1]);
+    fireEvent.doubleClick(button(/^Los Santos 2/));
+    fireEvent.change(field(), { target: { value: "Los Santos 2" } });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(steps()).toEqual(["Rename Police", 1]);
+  });
+
   it("should take one out at once and say that its colors stay, with the keys at the one after it", async () => {
     const notify = vi.spyOn(toast, "notify");
 
