@@ -764,32 +764,42 @@ function findUnnamed(source: string, planned: ReadonlyArray<TSheetPlanned>, outl
 
 /**
  * @description
- * List what stands outside every block and says nothing, line by line, as a closing brace too many and what is left of a rule after it.
+ * List what stands in a part of the text outside every block and says nothing, line by line, as a closing brace too many and what is left of a rule after it.
  * In a group it would say something: the brace would close it, and a declaration would be one it shares.
+ * Only what is between the blocks there is looked at, which is next to nothing however long the text is.
  *
  * @param work - The text that is arranged, in which everything is found
+ * @param part - The part of the text
  * @param statements - What stands outside every block and does say something
  * @returns Where it stands, in the order of the text
  */
-function listLoose(work: IArranging, statements: ReadonlyArray<ISheetRange>): Array<ISheetRange> {
+function listLoose(work: IArranging, part: ISheetRange, statements: ReadonlyArray<ISheetRange>): Array<ISheetRange> {
   const { root, text: source } = work;
-  const known = [...statements, ...root.members.map(({ at }) => at)];
-  const loose: Array<{ readonly start: number; end: number }> = [];
+  const known = [...statements, ...root.members.map(({ at }) => at)].filter(({ end, start }) => end > part.start && start < part.end).toSorted((first, second) => first.start - second.start);
+  const loose: Array<ISheetRange> = [];
+  let from = part.start;
 
-  for (const { end, kind, start } of tokenizeSheet(source).tokens) {
-    const last = loose.at(-1);
+  for (const next of [...known, { start: part.end, end: part.end }]) {
+    let last: TNullable<{ readonly start: number; end: number }> = null;
 
-    if (kind === ESheetTokenKind.COMMENT || known.some(range => start >= range.start && start < range.end)) {
-      continue;
+    for (const token of tokenizeSheet(source.slice(from, next.start)).tokens) {
+      const [start, end] = [from + token.start, from + token.end];
+
+      if (token.kind === ESheetTokenKind.COMMENT) {
+        continue;
+      }
+
+      if (last !== null && start <= findLineEnd(source, last.end)) {
+        last.end = end;
+      }
+      // A semicolon by itself is nothing wherever it stands.
+      else if (source.slice(start, end) !== ";") {
+        last = { start, end };
+        loose.push(last);
+      }
     }
 
-    if (last !== undefined && start <= findLineEnd(source, last.end) && !known.some(range => range.start >= last.end && range.start < start)) {
-      last.end = end;
-    }
-    // A semicolon by itself is nothing wherever it stands.
-    else if (source.slice(start, end) !== ";") {
-      loose.push({ start, end });
-    }
+    from = Math.max(from, next.end);
   }
 
   return loose;
@@ -837,17 +847,17 @@ function makeRoom(work: IArranging, wraps: ReadonlyArray<IWrap>): TNullable<bool
   }
 
   const changes = [...breaks.values()];
-  // One goes with the comment behind it.
-  const statements = changes.length > 0 ? [] : [...said, ...listLoose(work, said)].map(({ end, start }) => ({ start, end: isFree(source.slice(end, findLineEnd(source, end))) ? findLineEnd(source, end) : end }));
 
-  for (const { first, last } of wraps.filter(({ depth }) => depth === 0)) {
-    const top = findLineStart(source, findAttachedStart(source, comments, first.at.start));
-    const inside = statements.filter(({ start }) => start >= top && start < last.at.end);
+  for (const { first, last } of changes.length > 0 ? [] : wraps.filter(({ depth }) => depth === 0)) {
+    const part = { start: findLineStart(source, findAttachedStart(source, comments, first.at.start)), end: last.at.end };
+    // One goes with the comment behind it.
+    const inside = [...said.filter(({ start }) => start >= part.start && start < part.end), ...listLoose(work, part, said)]
+      .map(({ end, start }) => ({ start, end: isFree(source.slice(end, findLineEnd(source, end))) ? findLineEnd(source, end) : end }));
 
     if (inside.length > 0) {
       const [gaps, texts] = takeRanges(work, inside);
 
-      changes.push({ start: top, end: top, text: `${texts.join(ending)}${ending}${ending}` }, ...gaps);
+      changes.push({ start: part.start, end: part.start, text: `${texts.join(ending)}${ending}${ending}` }, ...gaps);
     }
   }
 
