@@ -109,7 +109,7 @@ function getSubject(frame: IFrame): TNullable<IRect> {
     return drag.marquee.rect;
   }
 
-  const handled = getHandled(document.textdraws, frame, layout);
+  const handled = getHandled(document, frame, layout);
 
   return handled === null ? null : getShownRect(handled.rect, mode);
 }

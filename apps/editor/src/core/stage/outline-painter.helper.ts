@@ -4,6 +4,8 @@ import type { ITextDraw, TAlignment } from "@satd/model";
 import type { IRect } from "@satd/viewport";
 
 import type { IContentFrame } from "../types/frame.type.ts";
+import type { TContourKind } from "../enums/contour-kind.enum.ts";
+import type { TContourLine } from "../types/contour.type.ts";
 import type { IOutlinePainter } from "../types/painter.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
@@ -19,8 +21,10 @@ import { formatModel } from "../model/number.helper.ts";
 import { isTouching } from "../move/snapping.helper.ts";
 import { getLayoutBounds, toPaintedRect, toRect } from "../textdraw/bounds.helper.ts";
 import { getTextExtent } from "../textdraw/extent.helper.ts";
+import { DISC_REACH } from "../textdraw/joint.helper.ts";
 import { labelScreen } from "../view/screen.helper.ts";
-import { getScreenRect } from "../view/units.helper.ts";
+import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
+import { CONTOUR_MOST, readShape, traceContours, traceLines } from "./contour.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 import { createTaken } from "./taken.helper.ts";
 
@@ -165,10 +169,59 @@ interface IOutline {
 
   /**
    * @description
+   * Which of the shapes it is that are drawn as one line around all that go together, or null for anything else and for one that is in no group
+   */
+  readonly shape: TNullable<TContourKind>;
+
+  /**
+   * @description
+   * The group it is right in, or null for none
+   */
+  readonly group: TNullable<string>;
+
+  /**
+   * @description
+   * Its color, which tells what goes together
+   */
+  readonly color: number;
+
+  /**
+   * @description
+   * How large its picture is in canvas units, as one text, which those that are as large have in common
+   */
+  readonly size: string;
+
+  /**
+   * @description
+   * Whether it is a part of the group it is in, as in a copy of a prefab and in what is ready-made
+   */
+  readonly isPart: boolean;
+
+  /**
+   * @description
    * What the model of a preview was called when the caption was written, which can be known only after the document is.
    * It is empty for anything else.
    */
   readonly title: string;
+}
+
+/**
+ * @description
+ * What of a group is drawn as one, with the lines around it
+ */
+interface IJoined {
+
+  /**
+   * @description
+   * Which of the TextDraws that show it is made of, by their places among them
+   */
+  readonly members: ReadonlyArray<number>;
+
+  /**
+   * @description
+   * The lines, in device pixels
+   */
+  readonly lines: ReadonlyArray<TContourLine>;
 }
 
 /**
@@ -305,6 +358,8 @@ function splitAtButtons(text: string, isOwn: boolean): readonly [parts: Readonly
  *   set inside it in the interface font, as wide as the game makes the line: its letters are stretched or squeezed to that.
  *   Tokens are left out, as they take no room, and the place of a button is left free.
  * - A sprite or a model preview, as its rectangle with its two diagonals and, where there is room, what it is a picture of.
+ * - The plain rectangles and the discs of a group, as one line around those that have one color, with nothing written in it or over it:
+ *   a window that is made of nine of them looks like a window then (core/stage/contour.helper.ts).
  * - A TextDraw the game draws nothing of, as a dot where it is.
  * - Its name, over the corner of the rectangle it takes. One that would lie on the words of another TextDraw, or on another name,
  *   is left out: neither could be read.
@@ -336,6 +391,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
   const shown: Array<IOutline> = [];
   const places: Array<IRect> = [];
   const beyond: Array<boolean> = [];
+  // Which of them are drawn as one with others of their group.
+  const isJoined: Array<boolean> = [];
 
   // Where the words of the frame are.
   const taken = createTaken();
@@ -504,6 +561,11 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       nameWidth: measure(context, textdraw.name, nameFont, nameAdvances),
       shortenedFor: -1,
       shortened: "",
+      shape: isPicture && textdraw.group !== null ? readShape(textdraw) : null,
+      group: textdraw.group,
+      color: textdraw.color,
+      size: `${textdraw.textSize.x.toFixed(2)} ${textdraw.textSize.y.toFixed(2)}`,
+      isPart: textdraw.part !== undefined,
       title,
     };
 
@@ -622,7 +684,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
    * @param line - How thick the lines are, in device pixels
    * @param isDrawn - Tells whether a TextDraw is drawn, by its place among those that show
    */
-  const shade = (context: CanvasRenderingContext2D, locate: (rect: IRect) => IRect, line: number, isDrawn: (index: number) => boolean): void => {
+  const shade = (context: CanvasRenderingContext2D, locate: (rect: IRect) => IRect, line: number, joined: ReadonlyArray<IJoined>, isDrawn: (index: number) => boolean): void => {
     const add = (rect: IRect): void => {
       context.rect(rect.x + line / 2, rect.y + line / 2, Math.max(rect.width - line, 0), Math.max(rect.height - line, 0));
     };
@@ -637,7 +699,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         continue;
       }
 
-      if (outline.frame !== null) {
+      if (outline.frame !== null && !isJoined[index]) {
         const rect = locate(outline.frame);
 
         add(rect);
@@ -652,7 +714,50 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       }
     }
 
+    joined.filter(({ members }) => members.some(isDrawn)).forEach(({ lines }) => traceLines(context, lines, line));
     context.stroke();
+  };
+
+  /**
+   * @description
+   * Find what of the groups that show is drawn as one
+   *
+   * @param reach - How far off the edge of a rectangle a disc can be that goes with it, in device pixels
+   * @returns What of each group is, with the lines around it
+   */
+  const join = (reach: Readonly<Record<"x" | "y", number>>): ReadonlyArray<IJoined> => {
+    const groups = new Map<string, Array<number>>();
+
+    isJoined.length = shown.length;
+    isJoined.fill(false);
+
+    for (const [index, { group, shape }] of shown.entries()) {
+      if (group !== null && shape !== null) {
+        const members = groups.get(group);
+
+        if (members === undefined) {
+          groups.set(group, [index]);
+        }
+        else {
+          members.push(index);
+        }
+      }
+    }
+
+    return [...groups.values()].filter(({ length }) => length <= CONTOUR_MOST).map((members) => {
+      members.forEach((index) => {
+        isJoined[index] = true;
+      });
+
+      return {
+        members,
+        lines: traceContours(members.flatMap((index) => {
+          const [outline, rect] = [shown[index], places[index]];
+
+          return outline === undefined || rect === undefined || outline.shape === null ? [] : [{ kind: outline.shape, rect, color: outline.color, size: outline.size }];
+        }), reach),
+      };
+    });
   };
 
   return {
@@ -701,6 +806,10 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         return;
       }
 
+      const unit = getUnitSize(frame.screen);
+      const joined = join({ x: Math.max(1, unit.x * camera.zoom * ratio * DISC_REACH), y: Math.max(1, unit.y * camera.zoom * ratio * DISC_REACH) });
+      const joinedGroups = new Set(joined.map(({ members: [first = 0] }) => shown[first]?.group));
+
       /**
        * @description
        * Draw what the frame shows of the TextDraws in some colors. Which words are left out is worked out with all of them,
@@ -712,7 +821,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
        */
       const draw = (colors: IOutlineColors, isShaded: boolean, isDrawn: (index: number) => boolean = () => true): void => {
         if (isShaded) {
-          shade(context, locate, line, isDrawn);
+          shade(context, locate, line, joined, isDrawn);
         }
 
         const lines = isShaded ? colors.text : colors.outline;
@@ -721,13 +830,21 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         context.fillStyle = lines;
 
         for (const [index, outline] of shown.entries()) {
-          if (outline.frame !== null && isDrawn(index)) {
+          if (outline.frame !== null && isDrawn(index) && !isJoined[index]) {
             if (tint !== undefined) {
               context.fillStyle = outline.isPicture ? tint : lines;
             }
 
             strokeRect(context, locate(outline.frame), line);
           }
+        }
+
+        if (joined.length > 0) {
+          context.strokeStyle = tint ?? lines;
+          context.lineWidth = line;
+          context.beginPath();
+          joined.filter(({ members }) => members.some(isDrawn)).forEach(contour => traceLines(context, contour.lines, line));
+          context.stroke();
         }
 
         // The rectangle around a line of text is quieter than a box, and so are the diagonals of a picture.
@@ -746,7 +863,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
             strokeRect(context, locate(rect), line);
           }
 
-          if (outline.isPicture && outline.frame !== null) {
+          if (outline.isPicture && outline.frame !== null && !isJoined[index]) {
             crossRect(context, locate(outline.frame));
           }
         }
@@ -834,7 +951,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
           const place = places[index];
 
           // A picture says what it is of where it has the room to, and as much of it as it has the room for.
-          if (place === undefined || outline.caption === "" || small + margin * 2 > place.height) {
+          if (place === undefined || outline.caption === "" || isJoined[index] || small + margin * 2 > place.height) {
             continue;
           }
 
@@ -867,8 +984,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         for (const [index, outline] of shown.entries()) {
           const place = places[index];
 
-          // One too narrow for its name to say anything is not named.
-          if (place === undefined || place.width < OUTLINE_MIN_NAME_ROOM * ratio) {
+          // One too narrow for its name to say anything is not named, nor is a part of what is drawn as one.
+          if (place === undefined || place.width < OUTLINE_MIN_NAME_ROOM * ratio || isJoined[index] || (outline.isPart && joinedGroups.has(outline.group))) {
             continue;
           }
 

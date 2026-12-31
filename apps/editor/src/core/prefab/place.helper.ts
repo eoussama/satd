@@ -8,7 +8,6 @@ import type { IToolDrag } from "../types/tool.type.ts";
 
 import { getMemberDepth, toMembers } from "@satd/model";
 import { createCopyContent, shiftCopies } from "@satd/prefab";
-import { getBounds } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { useCustomStore } from "../../state/custom.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -27,7 +26,8 @@ import { readScreenLayout } from "../layout/screen.helper.ts";
 import { centerOn } from "../move/center.helper.ts";
 import { findMove, shiftTextDraw } from "../move/move.helper.ts";
 import { tidyRect } from "../move/snapping.helper.ts";
-import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
+import { toLead } from "../piece/lead.helper.ts";
+import { getJointBounds } from "../textdraw/joint.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { describePlace } from "../tool/readout.helper.ts";
 import { createSnapping, readStep } from "../tool/subject.helper.ts";
@@ -128,9 +128,9 @@ export function addPrefab(prefab: IKnownPrefab): void {
   const { change, history } = useDocumentStore.getState();
   const { camera, options, screen, stage } = useViewStore.getState();
   const { menu, take } = useToolStore.getState();
-  const { textdraws } = prefab.document;
+  const { groups: held, textdraws } = prefab.document;
   const place = menu === null ? getCanvasCenter(camera, stage, screen, options) : worldToCanvas(screenToWorld(camera, menu), screen);
-  const center = centerOn(textdraws, place);
+  const center = centerOn(textdraws, place, held);
   const free = findFreeOffset(history.present.state.textdraws.map(({ position }) => position), textdraws.map(textdraw => shiftTextDraw(textdraw, center).position), 0);
   const [next, ids, groups] = createInsertion(prefab)({ x: center.x + free.x, y: center.y + free.y });
 
@@ -150,9 +150,10 @@ export function addPrefab(prefab: IKnownPrefab): void {
  */
 export function createPrefabDrag(prefab: IKnownPrefab): TNullable<IToolDrag> {
   const layout = readScreenLayout();
-  const { textdraws } = prefab.document;
-  const [lead] = textdraws;
-  const bounds = getBounds(textdraws.map(textdraw => getTextDrawBounds(textdraw, layout)));
+  const { groups, textdraws } = prefab.document;
+  const [first] = textdraws;
+  const lead = first === undefined ? undefined : toLead(textdraws, first, groups);
+  const bounds = getJointBounds(textdraws, layout, groups);
 
   if (!checkPlaceable(prefab) || lead === undefined || bounds === null) {
     return null;
