@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IShortcut, TKeymap, TPlatform } from "@satd/keymap";
 
+import type { TCommand } from "../enums/command.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
 import { ENamedKey, readShortcut, resolveCommand, serializeShortcut } from "@satd/keymap";
@@ -210,6 +211,23 @@ function findBound(keymap: TKeymap, shortcut: IShortcut): TNullable<ICommand> {
   const bound = readContexts().map(context => resolveCommand(keymap, shortcut, context)).find(command => command !== usual);
 
   return findCommand(bound ?? usual ?? "");
+}
+
+/**
+ * @description
+ * Check if a key press is the shortcut of a command, for something that keeps the keys to itself and does what the command does.
+ * A key that is typed in a field is none.
+ *
+ * @param event - The key press
+ * @param command - The id of the command
+ * @param keymap - The keymap in force
+ * @param platform - The kind of platform the key is pressed on
+ * @returns True if the command would run with it, false otherwise
+ */
+export function isPressOf(event: KeyboardEvent, command: TCommand, keymap: TKeymap, platform: TPlatform): boolean {
+  const shortcut = event.isComposing || isField(event.target) ? null : readShortcut(toKeyPress(event, platform), platform);
+
+  return shortcut !== null && resolveCommand(keymap, shortcut) === command;
 }
 
 /**
