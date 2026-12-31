@@ -1,18 +1,18 @@
 /**
  * @description
- * The two sides of the stage a panel can stand at
+ * The two sides something stands at in the window, or that a tooltip is aligned to
  */
 export const ESide = {
 
   /**
    * @description
-   * Left of the stage
+   * The left one
    */
   LEFT: "left",
 
   /**
    * @description
-   * Right of the stage
+   * The right one
    */
   RIGHT: "right",
 } as const;
