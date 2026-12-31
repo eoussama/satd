@@ -512,6 +512,23 @@ test.describe("the tools of the canvas", () => {
     expect((await readTextDraws(page)).map(textdraw => textdraw.text)).toEqual(["Hello there", "Goodbye"]);
   });
 
+  test("brings the text of what is double clicked into view, however far down the properties are scrolled", async ({ page }) => {
+    await setTextDraws(page, [{ name: "Title", text: "Hello", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 } }]);
+
+    const { x, y } = await canvasToWindow(page, { x: 110, y: 115 });
+
+    await page.mouse.click(x, y);
+    await property(page, "Outline size").scrollIntoViewIfNeeded();
+    await page.getByRole("switch", { name: "Even letter widths" }).scrollIntoViewIfNeeded();
+
+    await expect(property(page, "Text")).not.toBeInViewport();
+
+    await page.mouse.dblclick(x, y);
+
+    await expect(property(page, "Text")).toBeFocused();
+    await expect(property(page, "Text")).toBeInViewport({ ratio: 1 });
+  });
+
   test("opens what picks a model or the color of a box with a double click and with Enter, and has the keys back once it closes", async ({ page }) => {
     await setTextDraws(page, [
       { name: "Car", font: EFont.PREVIEW, position: { x: 100, y: 100 }, textSize: { x: 100, y: 100 }, preview: { model: 411, rotation: { x: 0, y: 0, z: 0 }, zoom: 1, vehicleColors: [-1, -1] } },
