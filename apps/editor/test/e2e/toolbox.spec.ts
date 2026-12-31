@@ -294,8 +294,8 @@ test.describe("the toolbox", () => {
     expect((await models.boundingBox())!.height).toBeGreaterThan(80);
     expect((await customs.boundingBox())!.y + 24).toBeLessThanOrEqual((await models.boundingBox())!.y);
 
+    // The arrow comes before what was typed is looked for, and waits for that.
     await page.keyboard.type("sultan");
-    await expect(picker.getByRole("button", { name: "Sultan 560" })).toBeAttached();
     await page.keyboard.press("ArrowDown");
     await expect(picker.getByRole("button", { name: "Sultan 560" })).toBeFocused();
     await expect(picker.getByRole("button", { name: "Sultan 560" })).toBeInViewport({ ratio: 1 });
