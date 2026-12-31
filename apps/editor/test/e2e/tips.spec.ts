@@ -12,6 +12,7 @@ import { layer, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { pullGuide } from "./helpers/guide.helper.ts";
 import { openMenu } from "./helpers/menu.helper.ts";
+import { followGold } from "./helpers/palette.helper.ts";
 import { prefabSection, sayText } from "./helpers/prefab.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromMenu, toast } from "./helpers/project.helper.ts";
 import { checkTips } from "./helpers/tip.helper.ts";
@@ -153,6 +154,32 @@ test.describe("every button that shows an icon alone", () => {
     await page.setViewportSize({ width: 400, height: 800 });
     await tips.look("a narrow window");
     expect(tips.list()).toEqual(expect.arrayContaining([expect.stringMatching(/^Search or do anything/), "Preview", "Code", expect.stringMatching(/^Target screen/)]));
+  });
+
+  test("does so where there are palettes: in their section, in the picker of a color and on the page one of them is changed on", async ({ page }) => {
+    const tips = await checkTips(page);
+    const section = page.getByRole("region", { name: "Palettes" });
+
+    await followGold(page);
+    await section.getByRole("button", { name: /^Los Santos, / }).click();
+    await tips.look("the section of the palettes");
+    await section.getByRole("button", { name: /^gold/ }).click();
+    await expect(page.getByRole("dialog", { name: "gold" })).toBeVisible();
+    await tips.look("the page of a color");
+    await page.keyboard.press("Escape");
+
+    await layer(page, "Panel").click();
+    await page.getByRole("button", { name: "Pick the box color", exact: true }).click();
+    await tips.look("the picker of a color that is free");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await layer(page, "Title").click();
+    await page.getByRole("button", { name: "Pick the color", exact: true }).click();
+    await tips.look("the picker of a color that follows one");
+    await page.getByRole("button", { name: "Change gold wherever it is used" }).click();
+    await tips.look("the page of a color in the picker");
+
+    expect(tips.list()).toEqual(expect.arrayContaining(["New palette", "Add a color to Los Santos", "More of Los Santos", "Add this color to Los Santos", "ink, 0x10141FFF", "Change gold wherever it is used", "Let go of gold, and keep the color", "Back", "Take a color from the canvas"]));
   });
 
   test("does so in every dialog", async ({ page }) => {
