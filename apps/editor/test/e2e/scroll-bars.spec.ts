@@ -52,6 +52,30 @@ test.describe("scroll bars that take room", () => {
     }
   });
 
+  test("cut nothing off the colors of the palettes in the picker of a color", async ({ page }) => {
+    await openEditor(page);
+    await addTextDraw(page, "Text");
+    await page.evaluate(`Array.from({ length: 6 }, (_, index) => window.__SATD__.palette.getState().put("palette" + index, {
+      id: "palette" + index, name: "Palette " + index, colors: Array.from({ length: 12 }, (_, color) => ({ id: "c" + color, name: "c" + color, color: 0xF2C14EFF + color * 0x10000 })),
+    }))`);
+    await page.getByRole("button", { name: "Pick the color", exact: true }).click();
+
+    const palettes = page.locator("[data-slot=palettes]");
+
+    await expect(palettes.getByRole("button", { name: /^c8,/ }).first()).toBeVisible();
+
+    // How much of the part there is before its bar, how much the bar takes, and where the last of the colors in a row ends.
+    const [room, taken, end] = await page.evaluate<[number, number, number]>(`(() => {
+      const area = document.querySelector("[data-slot=palettes]");
+      const ends = Array.from(area.querySelectorAll("[role=toolbar] button"), button => button.getBoundingClientRect().right);
+
+      return [area.clientWidth, area.offsetWidth - area.clientWidth, Math.max(...ends) - area.getBoundingClientRect().left];
+    })()`);
+
+    expect(taken).toBeGreaterThan(0);
+    expect(end).toBeLessThanOrEqual(room);
+  });
+
   test("are thin and slate wherever something scrolls", async ({ page }) => {
     await openEditor(page);
     await openSettings(page, "Shortcuts");
