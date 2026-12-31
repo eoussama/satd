@@ -46,7 +46,7 @@ SATD, the San Andreas Textdraw Editor, is a browser editor for them. Lay a scree
 
 SATD ships no file of the game. The pictures here show it with the game's files picked. Until it knows your copy of the game it draws in outline, with letters that are not the game's.
 
-To see a screen as players do, open the settings, pick **Game files**, and give it the folder GTA San Andreas is installed in, or drop that folder on the window. It reads the fonts, the sprites and the models from there, in the browser. The [reference on the game files](docs/assets.md) says which files those are.
+To see a screen as players do, give it the folder GTA San Andreas is installed in. It asks for that on the first use, and takes it later in the settings, under **Game files**, or as you drop it on the window. It reads the fonts, the sprites and the models from there, in the browser. The [reference on the game files](docs/assets.md) says which files those are.
 
 ## What it never does
 
