@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IFontData } from "@satd/fonts";
-import type { ICopy, TColor } from "@satd/model";
+import type { ICopy, TColor, TPieceKind } from "@satd/model";
 import type { IPrefab, TCopyChanged } from "@satd/prefab";
 import type { ISize } from "@satd/viewport";
 
@@ -52,6 +52,12 @@ export interface IKnownPrefab extends IPrefab {
    */
   readonly locked: ReadonlyArray<string>;
 }
+
+/**
+ * @description
+ * What the tool for prefabs puts on the canvas: something that comes ready-made, by what it is, or a prefab of the user's own
+ */
+export type TPut = IKnownPrefab | TPieceKind;
 
 /**
  * @description
