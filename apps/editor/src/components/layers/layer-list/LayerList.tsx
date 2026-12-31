@@ -277,23 +277,24 @@ function LayerList(): JSX.Element {
   const renamed = rows.slice(window.start, window.end).find(row => row.type !== "scope" && row.key === renaming);
   const crossing = drag?.place != null && isCrossing(design, drag.units, drag.place);
 
-  // Something that is selected elsewhere shows here, in whatever groups it is. Where the project is another one, it was selected there before.
+  // Something that is selected elsewhere shows here, in whatever groups it is. Where the project is another one, it was selected there before,
+  // and so it was where the list was only away for a while.
   useLayoutEffect(() => {
     const before = pickedRef.current;
 
     pickedRef.current = { project, units };
 
-    if (before === null || (before.project === project && before.units !== units && !isSameSelection(before.units.map(toUnitText), units.map(toUnitText)))) {
+    if (before === null ? useLayersStore.getState().places.get(project)?.selection !== selection : (before.project === project && before.units !== units && !isSameSelection(before.units.map(toUnitText), units.map(toUnitText)))) {
       openAroundSelection();
     }
-  }, [project, units]);
+  }, [project, selection, units]);
 
   // Where the list is scrolled to goes with the tab of the project, and is had back in the render that has the rows of that again.
   // It is kept as well while the half of the panel the list is in is collapsed, or the panel is closed.
   // The row the keyboard is on is where it was left then, in view or not, unless it became another meanwhile.
   useLayoutEffect(() => {
     const leave = (): ILayerListPlace => {
-      const place = { top: ref.current?.scrollTop ?? 0, row: revealedRef.current };
+      const place = { top: ref.current?.scrollTop ?? 0, row: revealedRef.current, selection: useDocumentStore.getState().selection };
 
       useLayersStore.getState().leave(useProjectStore.getState().id, place);
 
@@ -303,7 +304,7 @@ function LayerList(): JSX.Element {
     const stopKeeping = keepWithTab<ILayerListPlace>("layers", {
       read: leave,
       take: (kept) => {
-        keptRef.current = kept ?? { top: 0, row: null };
+        keptRef.current = kept ?? { top: 0, row: null, selection: [] };
       },
     });
 
