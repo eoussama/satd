@@ -1,6 +1,7 @@
-import type { IPreview, ITextDraw, IVector2, IVector3, TTextDrawInit } from "../types/index.ts";
+import type { IPreview, ITextDraw, IVector2, IVector3, TNamedColors, TTextDrawInit } from "../types/index.ts";
 
 import { DEFAULT_TEXTDRAW } from "../consts/index.ts";
+import { EColorField } from "../enums/index.ts";
 import { toFloat32 } from "./float.helper.ts";
 import { isTextSizePlace } from "./font.helper.ts";
 
@@ -65,6 +66,23 @@ function createPreview(init: Partial<IPreview> = {}): IPreview {
 
 /**
  * @description
+ * Take which colors of a TextDraw follow one of a palette, each as a value of its own
+ *
+ * @param init - What each follows
+ * @returns The same, or undefined where all of them are free
+ */
+function createNamed(init: TNamedColors = {}): TNamedColors | undefined {
+  const links = Object.values(EColorField).flatMap((field) => {
+    const named = init[field];
+
+    return named === undefined ? [] : [[field, { ...named }] as const];
+  });
+
+  return links.length === 0 ? undefined : Object.fromEntries(links);
+}
+
+/**
+ * @description
  * Create a TextDraw, filling whatever it is not given from the defaults.
  * The TextDraw shares nothing with what it is created from, so changing one later leaves the other alone.
  * The game holds a position, a letter size, a text size, a rotation and a zoom as 32-bit floats.
@@ -77,11 +95,14 @@ function createPreview(init: Partial<IPreview> = {}): IPreview {
  * No number is held as a zero with a sign, a float or a whole one: a saved document, a sheet and Pawn code all
  * write that zero as 0, so a TextDraw that kept the sign would not read back as it was written.
  * This is the one place a TextDraw's numbers are brought to what it holds, and parseDocument reads through it.
+ * Which palette a color follows is taken as it is given: whoever puts the TextDraw into a document brings the two together, as settleColors does.
  *
  * @param init - The id and name of the TextDraw, and whatever differs from the defaults
  * @returns The whole TextDraw
  */
 export function createTextDraw(init: TTextDrawInit): ITextDraw {
+  const named = createNamed(init.named);
+
   return {
     id: init.id,
     name: init.name,
@@ -103,6 +124,7 @@ export function createTextDraw(init: TTextDrawInit): ITextDraw {
     proportional: init.proportional ?? DEFAULT_TEXTDRAW.proportional,
     selectable: init.selectable ?? DEFAULT_TEXTDRAW.selectable,
     preview: createPreview(init.preview),
+    ...named === undefined ? null : { named },
   };
 }
 
