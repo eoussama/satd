@@ -55,6 +55,14 @@ describe("the file menu", () => {
     ]);
   });
 
+  it("should call a prefab that is open one in everything that is done with it", () => {
+    useProjectStore.setState({ prefab: { version: 1, shaped: 1, origin: { x: 0, y: 0 } } });
+    render(<FileMenu />);
+    open();
+
+    expect(screen.getAllByRole("menuitem", { name: /prefab/ }).map(item => item.textContent)).toEqual(["Rename prefab", "Duplicate prefab", "Close prefabAlt+Shift+W", "Delete prefab"]);
+  });
+
   it("should offer to install the editor only where the browser offers to, and have the browser ask when it is picked", async () => {
     const prompt = vi.fn(async () => ({ outcome: "accepted" }));
     const stop = watchInstall();
