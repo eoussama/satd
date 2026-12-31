@@ -129,6 +129,7 @@ function toShown(value: TShared<number>): string {
  *   What is typed is given up when the number changes under it, as it does when something else is selected.
  *   While nothing is typed in it the field says so, and undo and redo then act on the document from it.
  *   Entering the field selects the whole number, and so does a double click, where Firefox takes the point in it for the end of a word.
+ *   It is selected again once it was set or stepped, so that what is typed next takes its place.
  * - Arrow keys: up and down add and take away a step, ten steps with Shift and a tenth of one with Alt.
  * - Wheel: while the field has the focus, a notch of the wheel is a step.
  *   The panel the field is in does not scroll then. Without the focus the wheel is left alone.
@@ -192,6 +193,21 @@ function NumberField(props: INumberFieldProps): JSX.Element {
 
   /**
    * @description
+   * Select the whole number once the field shows the one it comes to, for what is typed next to take its place. One that is put in it later,
+   * as a step makes one, or the limit where another was typed, has nothing selected.
+   */
+  const selectSettled = (): void => {
+    queueMicrotask(() => {
+      const input = inputRef.current;
+
+      if (input !== null && draftRef.current === null && document.activeElement === input) {
+        input.select();
+      }
+    });
+  };
+
+  /**
+   * @description
    * Tell which burst a step belongs to: the burst of the step before it when that one was a moment ago,
    * or when the step is one more of a key that is held, and a new burst otherwise
    *
@@ -231,7 +247,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
       }
       else {
         commit();
-        event.currentTarget.select();
+        selectSettled();
       }
     }
     else if (event.key === "Escape") {
@@ -250,6 +266,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
       event.preventDefault();
       commit();
       onStep((event.key === "ArrowUp" ? 1 : -1) * tidy(step * getStepScale(event, limits)), toBurst(event.timeStamp, event.repeat));
+      selectSettled();
     }
   };
 
@@ -292,6 +309,7 @@ function NumberField(props: INumberFieldProps): JSX.Element {
       if (notches !== 0) {
         commit();
         onStep(-notches * tidy(step * getStepScale(event, limits)), toBurst(event.timeStamp, false));
+        selectSettled();
       }
     };
 
