@@ -707,8 +707,8 @@ function isTypingOfName(said: ISheetSaid, source: string, place: number): boolea
 /**
  * @description
  * Check if a name that stands in the palettes of a text where another one stood was typed over that. It was where nothing but that name and its line is another,
- * and so are several that are typed over at once. A text that is pasted over all there was, as the answer of an AI chat is, or a block over another one,
- * brings palettes of its own: those that were there go, and the browser and the other projects have them as they are.
+ * and where letters are typed at several places at once, or a new line behind it. A text that is pasted over all there was, as the answer of an AI chat is,
+ * or a block over another one, brings palettes of its own: those that were there go, and the browser and the other projects have them as they are.
  *
  * @param said - What the text said last that the document says as well
  * @param source - The text as it is now
@@ -716,10 +716,17 @@ function isTypingOfName(said: ISheetSaid, source: string, place: number): boolea
  */
 function isTypedOver(said: ISheetSaid, source: string): boolean {
   const { palettes, source: before } = said.reading;
-  const change = palettes.length === 0 || typing?.joins === true ? null : findChange(before, source);
+  const change = palettes.length === 0 ? null : findChange(before, source);
 
-  return change === null
-    || (!`${before.slice(change.start, change.end)}${change.text}`.includes("\n") && listNames(said.reading).filter(({ end, start }) => change.start < end && change.end > start).length < 2);
+  if (change === null) {
+    return true;
+  }
+
+  const [replaced, written] = [before.slice(change.start, change.end), change.text].map(text => text.split("\n").length) as [number, number];
+
+  return typing?.joins === true
+    ? Math.abs(written - replaced) < 2
+    : replaced + written === 2 && listNames(said.reading).filter(({ end, start }) => change.start < end && change.end > start).length < 2;
 }
 
 /**
