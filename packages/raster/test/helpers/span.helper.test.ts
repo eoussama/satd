@@ -57,6 +57,13 @@ describe("getPixelSpan", () => {
     expect(getPixelSpan(10, 15, 10)).toEqual({ start: 10, end: 10 });
   });
 
+  it("should count from the first pixel of the screen where the surface is a part of it", () => {
+    expect(getPixelSpan(3.5, 12.5, 5, 6)).toEqual({ start: 6, end: 11 });
+    expect(getPixelSpan(7.5, 9, 5, 6)).toEqual({ start: 8, end: 9 });
+    expect(getPixelSpan(0, 5, 5, 6)).toEqual({ start: 6, end: 6 });
+    expect(getPixelSpan(Number.NaN, 9, 5, 6)).toEqual({ start: 6, end: 6 });
+  });
+
   it("should cover the last pixel of the surface up to its far edge", () => {
     expect(getPixelSpan(9, 10, 10)).toEqual({ start: 9, end: 10 });
     expect(getPixelSpan(8.5, 9.5, 10)).toEqual({ start: 9, end: 10 });

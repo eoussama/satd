@@ -19,18 +19,19 @@ import { PIXEL_CENTER } from "../consts/index.ts";
  * @param from - Where one edge is, in pixels
  * @param to - Where the edge across from it is, in pixels
  * @param size - How many pixels the surface has along the axis
- * @returns The first pixel that is covered and the one right after the last, which are the same when none is
+ * @param first - Which pixel of the screen the surface starts at along the axis, which is the first unless given
+ * @returns The first pixel of the screen that is covered and the one right after the last, which are the same when none is
  */
-export function getPixelSpan(from: number, to: number, size: number): IPixelSpan {
+export function getPixelSpan(from: number, to: number, size: number, first: number = 0): IPixelSpan {
   const low = Math.min(from, to);
   const high = Math.max(from, to);
 
   if (!Number.isFinite(low) || !Number.isFinite(high)) {
-    return { start: 0, end: 0 };
+    return { start: first, end: first };
   }
 
   return {
-    start: Math.min(Math.max(Math.ceil(low - PIXEL_CENTER), 0), size),
-    end: Math.min(Math.max(Math.ceil(high - PIXEL_CENTER), 0), size),
+    start: Math.min(Math.max(Math.ceil(low - PIXEL_CENTER), first), first + size),
+    end: Math.min(Math.max(Math.ceil(high - PIXEL_CENTER), first), first + size),
   };
 }
