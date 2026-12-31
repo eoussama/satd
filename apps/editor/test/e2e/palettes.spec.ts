@@ -151,7 +151,7 @@ test.describe("palettes", () => {
 
     // Half a name is no name yet: what follows the color is as it was, and so is its line.
     await line("$gold: #F2C14EFF").locator("span").first().dblclick();
-    await page.keyboard.type("$am");
+    await page.keyboard.type("am");
     await expect.poll(async () => readText(page)).toContain("  $am: #F2C14EFF;");
     await page.waitForTimeout(300);
     expect(await readText(page)).toContain("  color: $gold;");
