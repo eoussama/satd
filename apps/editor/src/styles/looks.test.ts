@@ -109,6 +109,11 @@ function expectSeen(look: TLookName, measureAll: (measure: TMeasure) => void): v
 }
 
 describe("the tokens of the style sheet", () => {
+  it("should draw over the screen as beyond its edge in the dark look, where the canvas draws what crosses the edge once for that and not twice", () => {
+    expect(readToken("dark", "wire")).toBe(readToken("dark", "muted-foreground"));
+    expect(readToken("dark", "wire-text")).toBe(readToken("dark", "foreground"));
+  });
+
   it("should be set in the light look too, but for those that are the same in both", () => {
     const [dark, light] = LOOKS.map(look => [...readBlock(look).keys()]);
 
