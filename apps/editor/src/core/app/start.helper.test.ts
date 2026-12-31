@@ -122,7 +122,8 @@ describe("the editor before it shows", () => {
       vi.mocked(restoreSession).mockImplementationOnce(async () => localStorage.setItem(PROJECT_STORAGE_KEY, "\"one\""));
       await prepareEditor();
 
-      expect(loaded).toEqual(["SETUP_PART"]);
+      // The tour comes right after it.
+      expect(loaded).toEqual(["SETUP_PART", "TOUR_PART"]);
       expect(useDialogStore.getState().dialog).toBe(EDialog.SETUP);
     });
 
