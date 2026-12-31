@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IPalette } from "@satd/model";
 import type { JSX } from "react";
 
-import type { IFreshColor } from "../../../core/types/palette.type.ts";
+import type { IFreshColor, IListedPalette } from "../../../core/types/palette.type.ts";
 import type { IColorPickerProps } from "../../../core/types/props/color-picker.props.type.ts";
 
 import { findPaletteColor, MAX_PALETTE_COLORS, toNamedColor } from "@satd/model";
@@ -27,6 +27,21 @@ const FIRST = "[data-first-focus]";
 
 /**
  * @description
+ * Keep palettes in the order they were in as the picker opened: with the first color that is picked from one the project comes to use it, and would have it
+ * go before the others from under the pointer
+ *
+ * @param listed - The palettes
+ * @param order - The ids of those there were, in their order
+ * @returns The palettes, one that is new behind the others
+ */
+function keepOrder(listed: ReadonlyArray<IListedPalette>, order: ReadonlyArray<string>): ReadonlyArray<IListedPalette> {
+  const toPlace = ({ palette: { id } }: IListedPalette): number => order.includes(id) ? order.indexOf(id) : order.length;
+
+  return listed.toSorted((first, second) => toPlace(first) - toPlace(second));
+}
+
+/**
+ * @description
  * A color picker: what any color is made with, and under it the game's own colors to pick at a click.
  *
  * For a color that can follow one of a palette it has the palettes between the two, once there are any, those of the project first,
@@ -42,7 +57,8 @@ const FIRST = "[data-first-focus]";
 function ColorPicker(props: IColorPickerProps): JSX.Element {
   const { color, following, isMixed = false, toGoal, onChange, onEnd, onPick, onStart, onTake } = props;
   const listed = useListedPalettes();
-  const palettes = following === undefined ? [] : listed;
+  const [order] = useState(() => listed.map(({ palette: { id } }) => id));
+  const palettes = following === undefined ? [] : keepOrder(listed, order);
   const [isChanging, setIsChanging] = useState(false);
   const [fresh, setFresh] = useState<TNullable<IFreshColor>>(null);
   const rootRef = useRef<HTMLDivElement>(null);
