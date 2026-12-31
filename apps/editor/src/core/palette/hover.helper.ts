@@ -1,4 +1,5 @@
 import type { TNullable } from "@eoussama/core";
+import type { IHistory } from "@satd/history";
 import type { IDocument, INamedColor, IPalette, TColor } from "@satd/model";
 
 import type { IColorFollowing } from "../types/palette.type.ts";
@@ -14,6 +15,7 @@ import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { amendDocument } from "../document/amend.helper.ts";
 import { isOnlyShown } from "../project/shown.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
+import { isWritten } from "./settle.helper.ts";
 
 
 
@@ -24,6 +26,8 @@ import { onceChanged } from "../utils/at-once.ts";
  * either, for the file to have it, and goes from there as any palette does: once nothing follows it anymore, and the browser has it.
  * The number is worked out again whenever a palette is another, by an undo too: from the palette of the project, or that of the browser where the project has none.
  * Where neither has the color it stays as it was, and is free, until an undo brings that back.
+ * Whoever takes the palette out of the text of the project takes it from the hover color too, as from everything in the document. The browser has it still,
+ * and it is not brought from there: its block would be in the text again under the hands of whoever deletes it, and twice once it is pasted somewhere else.
  */
 
 /**
@@ -51,10 +55,23 @@ export function settleHover(hover: THover, palettes: ReadonlyArray<IPalette>, be
 
 /**
  * @description
+ * What the hover color of a project followed that is gone since
+ */
+interface ILostHover extends THover {
+
+  /**
+   * @description
+   * Whether its palette was taken out of the text of the project. It is back only once the project has it again then, whatever the browser has.
+   */
+  readonly isTakenOut: boolean;
+}
+
+/**
+ * @description
  * What the hover color of a project followed that is gone since, by the id of the project, with the number it has kept.
  * As that color is in no step of the history, it is noted here for an undo to have it follow again.
  */
-const lost = new Map<string, THover>();
+const lost = new Map<string, ILostHover>();
 
 /**
  * @description
@@ -70,13 +87,15 @@ export function settleOpenHover(project: string, hover: THover, palettes: Readon
   const known = lost.get(project);
 
   if (hover.hoverNamed === null) {
-    return known !== undefined && known.hoverColor === hover.hoverColor && known.hoverNamed !== null && getNamedColor(palettes, known.hoverNamed) === hover.hoverColor ? known : hover;
+    return known !== undefined && known.hoverColor === hover.hoverColor && known.hoverNamed !== null && getNamedColor(palettes, known.hoverNamed) === hover.hoverColor
+      ? { hoverColor: known.hoverColor, hoverNamed: known.hoverNamed }
+      : hover;
   }
 
   const next = settleHover(hover, palettes);
 
   if (next.hoverNamed === null) {
-    lost.set(project, { hoverColor: next.hoverColor, hoverNamed: hover.hoverNamed });
+    lost.set(project, { hoverColor: next.hoverColor, hoverNamed: hover.hoverNamed, isTakenOut: false });
   }
   else {
     lost.delete(project);
@@ -142,7 +161,7 @@ export function bringHover(): void {
   }
 
   const document = readPresent();
-  const palettes = listFollowed(document);
+  const palettes = hoverNamed === null && lost.get(project)?.isTakenOut === true ? document.palettes : listFollowed(document);
   const next = settleOpenHover(project, { hoverColor, hoverNamed }, palettes);
   const lacking = palettes.slice(document.palettes.length).find(({ id }) => id === next.hoverNamed?.palette);
 
@@ -151,6 +170,26 @@ export function bringHover(): void {
   // A document that is dragged is made of the one it was before, which has the palette once that is over.
   if (lacking !== undefined && useDocumentStore.getState().history.gesture === null) {
     amendDocument({ ...document, palettes: [...document.palettes, lacking] });
+  }
+}
+
+/**
+ * @description
+ * Let go of what the hover color follows where the last step of the typing took its palette out of the text, or a redo of that step
+ *
+ * @param history - The history by now
+ * @param before - The history before that
+ */
+function leaveTakenOut(history: IHistory<IDocument>, before: IHistory<IDocument>): void {
+  const { hoverColor, hoverNamed, setHoverColor } = useViewStore.getState();
+  const [origin, { state }] = [history.past.at(-1), history.present];
+  const has = (document: IDocument | undefined): boolean => document?.palettes.some(({ id }) => id === hoverNamed?.palette) === true;
+  // Another project is gone to with a history that has nothing to do with the one before.
+  const isStep = origin !== undefined && (origin.state === before.present.state || origin === before.past.at(-1));
+
+  if (isStep && isWritten(state) && !has(state) && has(before.present.state) && has(origin.state)) {
+    lost.set(useProjectStore.getState().id, { hoverColor, hoverNamed, isTakenOut: true });
+    setHoverColor(hoverColor, null);
   }
 }
 
@@ -275,7 +314,12 @@ export function toHoverFollowing(named: TNullable<INamedColor>): IColorFollowing
 export function watchHover(): () => void {
   const bring = onceChanged(bringHover);
   const unsubscribes = [
-    useDocumentStore.subscribe(({ history }, { history: before }) => history.present.state.palettes !== before.present.state.palettes && bring()),
+    useDocumentStore.subscribe(({ history }, { history: before }) => {
+      if (history.present.state.palettes !== before.present.state.palettes) {
+        leaveTakenOut(history, before);
+        bring();
+      }
+    }),
     usePaletteStore.subscribe(bring),
     useViewStore.subscribe(({ hoverNamed }, before) => hoverNamed !== before.hoverNamed && bring()),
     useProjectStore.subscribe(({ id }, before) => id !== before.id && bring()),
