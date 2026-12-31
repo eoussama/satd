@@ -25,7 +25,7 @@ import { createSheetField } from "./field.helper.ts";
 import { findRuleAt } from "./hint.helper.ts";
 import { readIndentUnit } from "./indent.helper.ts";
 import { readKnowledge } from "./knowledge.helper.ts";
-import { isBesideTyping, pickFromSheet, settleSheet, typeSheet } from "./sync.helper.ts";
+import { isTraveled, pickFromSheet, settleSheet, typeSheet } from "./sync.helper.ts";
 
 
 
@@ -370,7 +370,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
   /**
    * @description
    * Show the text as it is now, changed where it changed, and what it says. That of another project takes the place of the one before.
-   * With the focus in the field the caret goes to what changed last: it is an undo or a redo that did it.
+   * With the focus in the field the caret goes to what changed last where an undo or a redo did it.
    */
   const onSheet = (): void => {
     const [source, reading] = readShown();
@@ -405,7 +405,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
 
     const changes = findChanges(shown, source).map(({ end, start, text }) => ({ from: start, to: end, insert: text }));
     const last = changes.at(-1);
-    const moves = view.hasFocus && last !== undefined && !isBesideTyping();
+    const moves = view.hasFocus && last !== undefined && isTraveled();
 
     shown = source;
     view.dispatch({

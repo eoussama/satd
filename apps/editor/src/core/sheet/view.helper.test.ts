@@ -175,11 +175,26 @@ describe("the field of the text of the document", () => {
     expect(useDocumentStore.getState().history.present.state.textdraws[1]).toMatchObject({ text: "Banksy", own: ["text"] });
     expect(useDocumentStore.getState().history.past).toHaveLength(past.length + 1);
 
-    // An undo goes to where the text changes, as it does anywhere else.
     useDocumentStore.getState().undo();
 
     expect(shown()).toContain("text: \"Bank\";");
     expect(shown()).not.toContain("own:");
+  });
+
+  it("should leave the caret where somebody types as something else changes, as a prefab does that is edited in another window, and take it to what an undo changes", () => {
+    Object.defineProperty(view(), "hasFocus", { value: true });
+    type("text: \"Bank", "s");
+    useDocumentStore.getState().change("Update Card", document => ({ ...document, textdraws: document.textdraws.map((textdraw, index) => index === 0 ? { ...textdraw, outline: 2 } : textdraw) }));
+    vi.runAllTimers();
+
+    expect(view().state.selection.main.head).toBe(shown().indexOf("Banks") + "Banks".length);
+
+    useDocumentStore.getState().undo();
+    useDocumentStore.getState().redo();
+    vi.runAllTimers();
+
+    expect(shown()).toContain("outline: 2;");
+    expect(view().state.selection.main.head).toBeLessThan(shown().indexOf("title"));
   });
 
   it("should show what is done on the canvas where it changed, and nothing of it as typed", () => {
