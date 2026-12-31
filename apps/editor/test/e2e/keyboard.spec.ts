@@ -11,6 +11,7 @@ import { codeField, openText, readText } from "./helpers/code.helper.ts";
 import { addTextDraw, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { menuField } from "./helpers/menu.helper.ts";
+import { keepShop } from "./helpers/palette.helper.ts";
 import { prefabPicker, prefabSection, readParts } from "./helpers/prefab.helper.ts";
 import { onTab, openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera } from "./helpers/stores.helper.ts";
@@ -127,6 +128,26 @@ test.describe("the editor without a mouse", () => {
     expect(places).toEqual([...places].sort((first, second) => first - second));
     expect(stops.filter(stop => !stop.isFramed).map(stop => stop.name)).toEqual([]);
     expect(stops.filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
+  });
+
+  test("stops at the palettes with the Tab key: at the way to make one, at each with what is done to it, and once at the colors of one that is open", async ({ page }) => {
+    await keepShop(page);
+
+    const section = page.getByRole("region", { name: "Palettes" });
+
+    await section.getByRole("button", { name: /^Los Santos, / }).press("Enter");
+    await section.getByRole("button", { name: "New palette" }).focus();
+
+    const stops = await walk(page, 5);
+
+    expect(stops.map(stop => stop.name)).toEqual([
+      expect.stringMatching(/^button Los Santos, 2 colors/),
+      expect.stringMatching(/^button Add a color to Los Santos/),
+      expect.stringMatching(/^button More of Los Santos/),
+      expect.stringMatching(/^button gold/),
+      expect.not.stringMatching(/^button ink/),
+    ]);
+    expect(stops.filter(stop => !stop.isFramed || !stop.isInView).map(stop => stop.name)).toEqual([]);
   });
 
   test("stops at everything in the preview with the Tab key, each with a frame, and never leaves it for the editor under it", async ({ page }) => {
