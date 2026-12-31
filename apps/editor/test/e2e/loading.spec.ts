@@ -281,6 +281,36 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await expect(page.locator("[data-slot=tool-status]")).toHaveCount(0);
   });
 
+  test("have the numbers of a grid take what is typed for them before they are asked for, and give up on them with Escape", async ({ page }) => {
+    const arrive = await holdFile(page, "RepeatPopover");
+    const popover = page.getByRole("dialog", { name: "Repeat in a grid" });
+
+    await openEditor(page);
+    await addTextDraw(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("ControlOrMeta+Shift+d");
+    await page.keyboard.type("bv");
+    await page.keyboard.press("Escape");
+
+    // From here on the keys are the canvas's again.
+    await page.keyboard.press("b");
+    await expect(page.locator("[data-tool=box]")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("v");
+    await page.keyboard.press("ControlOrMeta+Shift+d");
+    await page.keyboard.type("2");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("5");
+    await page.keyboard.press("Enter");
+    await expect(popover).toHaveCount(0);
+    arrive();
+    await expect(popover.getByRole("spinbutton", { name: "Columns" })).toHaveValue("2");
+    await expect(popover.getByRole("spinbutton", { name: "Rows" })).toHaveValue("5");
+    await expect(popover.getByRole("spinbutton", { name: "Rows" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(popover).toHaveCount(0);
+    expect(await readTextDraws(page)).toHaveLength(10);
+  });
+
   test("leave the keys to the canvas as soon as a picker closes, on a computer far too slow for it to be gone by then", async ({ page }) => {
     await openEditor(page);
     await page.waitForLoadState("networkidle");

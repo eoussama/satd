@@ -4,6 +4,7 @@ import type { IAheadKey, ITypedAhead } from "../types/ahead.type.ts";
 
 import { flushSync } from "react-dom";
 import { typeKey } from "../character/typing.helper.ts";
+import { isReachable, listStops } from "../focus/stops.helper.ts";
 import { isPressable } from "../utils/keyboard.ts";
 
 
@@ -110,8 +111,21 @@ export function holdKey(press: IPress, keys: ReadonlyArray<IAheadKey>, isMeant: 
 
 /**
  * @description
+ * Give the focus to what the Tab key goes to from where it is, unless that is the last there is
+ *
+ * @param isBack - Whether it goes the other way, as with Shift
+ */
+function goOn(isBack: boolean): void {
+  const stops = listStops(document.body).filter(isReachable);
+  const index = stops.findIndex(stop => stop === document.activeElement);
+
+  stops[isBack ? index - 1 : index + 1]?.focus();
+}
+
+/**
+ * @description
  * Press a key on what has the focus, as the user would have. Where nothing takes it, it does what a browser does with it by itself:
- * Enter and the space bar press a button, and a letter is typed in a field.
+ * Enter and the space bar press a button, the Tab key goes to the next thing, and a letter is typed in a field.
  *
  * @param press - The key
  */
@@ -122,6 +136,9 @@ function pressKey(press: IAheadKey): void {
   if (target.dispatchEvent(new KeyboardEvent("keydown", told))) {
     if (target instanceof HTMLElement && PICKING.includes(press.key) && isPressable(target)) {
       target.click();
+    }
+    else if (press.key === "Tab") {
+      goOn(press.shiftKey);
     }
     else {
       typeKey(document.activeElement, press.key);
@@ -147,5 +164,55 @@ export async function playKeys(keys: ReadonlyArray<IAheadKey>): Promise<void> {
 
     // What closes for a key gives the keys to what is under it right after that.
     await Promise.resolve();
+  }
+}
+
+/**
+ * @description
+ * Show something that is on its way and takes the keys once it is there, and have the ones that are pressed until then go to it, and none of them to the canvas.
+ * Escape gives up on it, and on them. What is typed in a field meanwhile is that field's.
+ *
+ * @param arrival - Settles with what is on its way, or with null when it cannot be had, which whoever asked is told
+ * @param show - Shows it
+ * @returns A promise that settles once it shows and has the keys, or once it is known that it does not
+ */
+export async function showWithKeys<T>(arrival: Promise<TNullable<T>>, show: (arrived: T) => void): Promise<void> {
+  let keys: ReadonlyArray<IAheadKey> = [];
+  let isGivenUp = false;
+
+  /**
+   * @description
+   * Hold a key before anything else hears of it
+   *
+   * @param event - The key press
+   */
+  const onKeyDown = (event: KeyboardEvent): void => {
+    const isTyping = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || (event.target instanceof HTMLElement && event.target.isContentEditable);
+    const held = isTyping || event.isComposing ? null : holdKey(event, keys, true);
+
+    isGivenUp ||= event.key === "Escape" && !isTyping;
+
+    if (held !== null || isGivenUp) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      keys = held ?? [];
+    }
+
+    if (isGivenUp) {
+      window.removeEventListener("keydown", onKeyDown, true);
+    }
+  };
+
+  window.addEventListener("keydown", onKeyDown, true);
+
+  const arrived = await arrival;
+
+  window.removeEventListener("keydown", onKeyDown, true);
+
+  if (arrived !== null && !isGivenUp) {
+    // eslint-disable-next-line react/dom-no-flush-sync
+    flushSync(() => show(arrived));
+    await Promise.resolve();
+    await playKeys(keys);
   }
 }
