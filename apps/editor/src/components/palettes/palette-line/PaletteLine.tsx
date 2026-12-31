@@ -4,7 +4,7 @@ import type { IPaletteLineProps } from "../../../core/types/props/palette-line.p
 
 import { findPaletteColor } from "@satd/model";
 import { Pencil, Unlink } from "lucide-react";
-import { writeNamed } from "../../../core/palette/name.helper.ts";
+import { writeAlone } from "../../../core/palette/name.helper.ts";
 import { Button } from "../../ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
 import ColorDot from "../color-dot/ColorDot.tsx";
@@ -35,7 +35,7 @@ function PaletteLine(props: IPaletteLineProps): JSX.Element {
     );
   }
 
-  const name = writeNamed([palette], named) ?? followed.name;
+  const name = writeAlone(followed.name, named);
   const isNaming = fresh?.palette === palette.id && fresh.color === followed.id;
   const change = `Change ${followed.name} wherever it is used`;
   const letGo = `Let go of ${followed.name}, and keep the color`;

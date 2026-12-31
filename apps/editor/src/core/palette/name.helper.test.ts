@@ -1,9 +1,11 @@
 import type { INamedColor } from "@satd/model";
 
+import { printSheet } from "@satd/dsl";
+import { createDocument, createTextDraw, getNamedColor } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { follow, makePalette, SHOP } from "../../test/palettes.ts";
-import { readNamed, toPaletteWords, writeNamed } from "./name.helper.ts";
+import { readNamed, writeAlone, writeNamed } from "./name.helper.ts";
 
 
 
@@ -17,11 +19,16 @@ describe("the name of a color that follows one of a palette", () => {
       expect([128, 224, 0, 255].map(alpha => writeNamed([SHOP], follow("ink", alpha)))).toEqual(["ink 50%", "ink 88%", "ink 0%", "ink 100%"]);
     });
 
-    it("should have the palette before it where another one has a color of that name too, in capitals or not", () => {
+    it("should have the palette before it where another one has a color of that very name too, or the text a value", () => {
       expect(writeNamed([SHOP, BANK], follow("gold"))).toBe("Los_Santos.gold");
       expect(writeNamed([SHOP, BANK], ofBank("gold", 128))).toBe("Bank.gold 50%");
       expect(writeNamed([SHOP, BANK], ofBank("mint"))).toBe("mint");
-      expect(writeNamed([SHOP, makePalette("loud", { GOLD: 0xFF })], follow("gold"))).toBe("Los_Santos.gold");
+      expect(writeNamed([SHOP], follow("gold"), new Set(["$gold", "$row"]))).toBe("Los_Santos.gold");
+      expect(writeNamed([SHOP], follow("ink"), new Set(["$gold", "$row"]))).toBe("ink");
+    });
+
+    it("should be the name alone where its palette stands beside it", () => {
+      expect([writeAlone("gold", {}), writeAlone("gold", { alpha: 128 })]).toEqual(["gold", "gold 50%"]);
     });
 
     it("should be none where what is followed is not there", () => {
@@ -43,6 +50,12 @@ describe("the name of a color that follows one of a palette", () => {
       expect(readNamed("mint 100%", [BANK])).toEqual(ofBank("mint", 255));
     });
 
+    it("should be taken as a text has it too, with an alpha that is counted from 0 to 255", () => {
+      expect(readNamed("$ink 224", [SHOP])).toEqual(follow("ink", 224));
+      expect(readNamed("$Los_Santos.ink 255", [SHOP])).toEqual(follow("ink"));
+      expect(readNamed("$ink 256", [SHOP])).toBeNull();
+    });
+
     it("should be that of the palette the color follows now, or else of the first that has it, unless it says which", () => {
       expect(readNamed("gold", [SHOP, BANK])).toEqual(follow("gold"));
       expect(readNamed("gold", [SHOP, BANK], ofBank("mint"))).toEqual(ofBank("gold"));
@@ -55,10 +68,24 @@ describe("the name of a color that follows one of a palette", () => {
     });
   });
 
-  it("should have a word for each palette that can stand before a name, whatever that is called", () => {
-    const names = ["Los Santos", "los-santos", "24/7", "ميناء", "  ", "Los Santos", "Québec"];
-    const words = toPaletteWords(names.map((name, index) => ({ id: String(index), name })));
+  it("should be the one the text of the document has, whatever the palettes and their colors are called, and be understood as that", () => {
+    const names = ["Shop", "shop", "Los Santos", "los-santos", "24/7", "ميناء", "  ", "Los Santos", "Québec"];
+    const palettes = names.map((name, index) => makePalette(`p${index}`, { gold: index, [index % 2 === 0 ? "ink" : "INK"]: index, [`own_${index}`]: index }, name));
+    const links = palettes.flatMap(({ colors, id }) => colors.map((color): INamedColor => ({ palette: id, color: color.id })));
+    const textdraws = links.map((named, index) => createTextDraw({ id: `t${index}`, name: `t${index}`, color: getNamedColor(palettes, named) ?? 0, named: { color: named } }));
+    const written = Array.from(printSheet(createDocument({ name: "", palettes, textdraws })).matchAll(/ color: \$(\S+);/g), ([, name]) => name);
 
-    expect([...words.values()]).toEqual(["Los_Santos", "los_santos_2", "_24_7", "palette", "palette_2", "Los_Santos_3", "Quebec"]);
+    expect(links.map(named => writeNamed(palettes, named))).toEqual(written);
+    expect(written.slice(0, 6)).toEqual(["Shop.gold", "Shop.ink", "own_0", "shop.gold", "shop.INK", "own_1"]);
+    expect(written.flatMap(name => [name, `$${name}`]).map(name => readNamed(name ?? "", palettes, links[0]))).toEqual(links.flatMap(named => [named, named]));
+  });
+
+  it("should tell two names apart by their capitals where both are there, and take either where only one is", () => {
+    const loud = makePalette("loud", { GOLD: 0xFF }, "Loud");
+
+    expect(writeNamed([SHOP, loud], follow("gold"))).toBe("gold");
+    expect(readNamed("gold", [SHOP, loud], { palette: "loud", color: "GOLD" })).toEqual(follow("gold"));
+    expect(readNamed("Gold", [SHOP, loud], { palette: "loud", color: "GOLD" })).toEqual({ palette: "loud", color: "GOLD" });
+    expect(readNamed("LOUD.gold", [SHOP, loud])).toEqual({ palette: "loud", color: "GOLD" });
   });
 });

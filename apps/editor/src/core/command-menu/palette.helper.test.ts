@@ -107,7 +107,7 @@ describe("palettes in the command menu", () => {
 
     expect(listColor("").map(([title]) => title)).toEqual(["Los Santos", "Bank", "In the document", "By name"]);
     expect(page?.chosen?.()).toBe(listColor("")[0]?.[1][0]?.id);
-    expect(findRow(search("Color"), "property:color")).toMatchObject({ value: "Los_Santos.gold", swatch: 0xF2C14EFF, isNamed: true });
+    expect(findRow(search("Color"), "property:color")).toMatchObject({ value: "gold", swatch: 0xF2C14EFF, isNamed: true });
   });
 
   it("should have the gold of a palette before the one everybody knows, and what only has it in its name after both", () => {
