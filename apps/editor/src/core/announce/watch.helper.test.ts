@@ -1,4 +1,4 @@
-import { createTextDraw, EFont, EIssueCode, EScope, ESeverity } from "@satd/model";
+import { createDocument, createTextDraw, EFont, EIssueCode, EScope, ESeverity } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -266,6 +266,24 @@ describe("what a screen reader is told of what changes", () => {
     useDocumentStore.getState().open({ ...useDocumentStore.getState().history.present.state, name: "Speedometer", textdraws: [icon("Z", 1)] });
 
     expect(hear()).toBe("Speedometer opened, 1 TextDraw");
+  });
+
+  it("should be nothing as an empty project is started again with something that was chosen, which says so itself", () => {
+    const button = document.body.appendChild(document.createElement("button"));
+
+    useDocumentStore.getState().open(createDocument({ name: "Untitled" }));
+    hear();
+    button.setAttribute("aria-pressed", "true");
+    button.focus();
+    useDocumentStore.getState().open(createDocument({ name: "Untitled" }));
+
+    expect(hear()).toBeNull();
+
+    button.blur();
+    useDocumentStore.getState().open(createDocument({ name: "Untitled" }));
+
+    expect(hear()).toBe("Untitled opened, 0 TextDraws");
+    button.remove();
   });
 
   it("should be the project whose tab was gone to, and which of the tabs it is on, whatever the two have in common", () => {

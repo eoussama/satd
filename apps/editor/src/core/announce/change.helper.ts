@@ -359,6 +359,13 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
     return `${name}, ${count}, tab ${place} of ${tabs}`;
   }
 
+  const was = before.history.present.state;
+
+  // An empty one that is started again with what was chosen for it, as in the setup, is the same one. What was chosen says so itself.
+  if (after.project === before.project && elsewhere.edits && textdraws.length + was.textdraws.length === 0 && name === was.name) {
+    return "";
+  }
+
   // One that was opened in the place of another has a timeline of its own, which starts with it.
   if (after.project !== before.project || (isChanged && travel === null && after.history.past.length === 0)) {
     return `${name} opened, ${count}`;
