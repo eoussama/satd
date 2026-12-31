@@ -1,6 +1,7 @@
 import type { ITextDraw, TTextDrawInit } from "@satd/model";
 
 import type {
+  ICardState,
   IFrameState,
   IPainting,
   IPicture,
@@ -94,10 +95,12 @@ describe("the raster", () => {
       "tintChannel",
       "toPlainPixels",
       "toSpriteKey",
+      "walkCommands",
     ]);
   });
 
   it("should export its types", () => {
+    expectType<ICardState>();
     expectType<IFrameState>();
     expectType<IPainting>();
     expectType<IPicture>();

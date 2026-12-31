@@ -1,23 +1,24 @@
 import type { TNullable, TResult } from "@eoussama/core";
 import type { IGlyphQuad } from "@satd/fonts";
 import type { IDisplayList, IRectangle, TCommand } from "@satd/layout";
-import type { IColorChannels } from "@satd/model";
+import type { IColorChannels, IVector2 } from "@satd/model";
 
 import type { TSkipReason, TTextureAddress } from "../enums/index.ts";
-import type { RasterError } from "../errors/index.ts";
-import type { IFrameState, IPainting, IPicture, ISheet, ISkip, ISurface, ITextures } from "../types/index.ts";
+import type { ICardState, IFrameState, IPainting, IPicture, ISheet, ISkip, ISurface, ITextures } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { ECommandKind, EFlushCause } from "@satd/layout";
+import { ECommandKind } from "@satd/layout";
 import { toChannels } from "@satd/model";
 
 import { BYTES_PER_PIXEL, CHANNEL_MAX, DEFAULT_FRAME_STATE, PICTURE_SHIFT, PICTURED_BUTTONS, PIXEL_CENTER } from "../consts/index.ts";
-import { ESkipReason, ETextureAddress } from "../enums/index.ts";
+import { ERasterErrorCode, ESkipReason } from "../enums/index.ts";
+import { RasterError } from "../errors/index.ts";
 import { blendChannel, roundChannel, tintChannel } from "./blend.helper.ts";
 import { getPixelSpan } from "./span.helper.ts";
 import { checkSurface } from "./surface.helper.ts";
 import { addressTexel, filterTexels, getNearestTexel, getTexelPosition } from "./texel.helper.ts";
 import { toSpriteKey } from "./texture.helper.ts";
+import { walkCommands } from "./walk.helper.ts";
 
 
 
@@ -34,6 +35,12 @@ const PICTURE_QUAD: IGlyphQuad = {
   bottomLeft: 1 + PICTURE_SHIFT,
   bottomRight: 1 + PICTURE_SHIFT,
 };
+
+/**
+ * @description
+ * Where the surface lies on the screen when it is all of it
+ */
+const SCREEN_CORNER: IVector2 = { x: 0, y: 0 };
 
 /**
  * @description
@@ -55,13 +62,13 @@ interface ITarget {
 
   /**
    * @description
-   * Its pixels, 4 bytes each
+   * The place of its top left pixel on the screen: all of the screen is painted from its corner, and a part of it from the corner of that
    */
-  readonly pixels: Uint8Array<ArrayBuffer>;
+  readonly corner: IVector2;
 
   /**
    * @description
-   * The same pixels, to read and write them byte by byte
+   * Its pixels, to read and write them byte by byte
    */
   readonly view: DataView;
 }
@@ -225,27 +232,6 @@ interface IPass {
    * The texels of each texture it has read so far, or why it has none to read
    */
   readonly read: Map<ISheet | IPicture, ITexels | TSkipReason>;
-
-  /**
-   * @description
-   * How it reads a texture past the texture's own edge, as the frame leaves it set
-   * until the game sets it again after its screen fade
-   */
-  address: TTextureAddress;
-
-  /**
-   * @description
-   * Whether it reads a texture between its texels with the linear filter, or from the nearest texel alone.
-   * The game's 2D pass, the font code and the client all set the linear filter. The pass the game runs
-   * after its screen fade sets the other one, until the font code next draws glyphs.
-   */
-  linear: boolean;
-
-  /**
-   * @description
-   * Whether it blends by the alpha of a color, as the commands it has painted so far leave it
-   */
-  blending: boolean;
 }
 
 /**
@@ -302,12 +288,13 @@ function setPixel(view: DataView, offset: number, red: number, green: number, bl
  * @param blending - Whether the color is blended over what lies behind it by its alpha, or replaces it
  */
 function fillRectangle(target: ITarget, rectangle: IRectangle, color: IColorChannels, blending: boolean): void {
-  const columns = getPixelSpan(rectangle.left, rectangle.right, target.width);
-  const rows = getPixelSpan(rectangle.top, rectangle.bottom, target.height);
+  const { corner, width, height } = target;
+  const columns = getPixelSpan(rectangle.left, rectangle.right, width, corner.x);
+  const rows = getPixelSpan(rectangle.top, rectangle.bottom, height, corner.y);
 
   for (let y = rows.start; y < rows.end; y++) {
     for (let x = columns.start; x < columns.end; x++) {
-      const offset = (y * target.width + x) * BYTES_PER_PIXEL;
+      const offset = ((y - corner.y) * width + x - corner.x) * BYTES_PER_PIXEL;
 
       if (blending) {
         blendPixel(target.view, offset, color.red, color.green, color.blue, color.alpha);
@@ -504,14 +491,14 @@ function findInk(texels: ITexels, quad: IGlyphQuad, address: TTextureAddress): I
  */
 function paintTexture(target: ITarget, rectangle: IRectangle, quad: IGlyphQuad, texels: ITexels, tint: IColorChannels, blending: boolean, address: TTextureAddress, linear: boolean): void {
   const { view, width, height, channels } = texels;
-  const span = getPixelSpan(rectangle.left, rectangle.right, target.width);
-  const rows = getPixelSpan(rectangle.top, rectangle.bottom, target.height);
+  const { corner } = target;
+  const span = getPixelSpan(rectangle.left, rectangle.right, target.width, corner.x);
+  const rows = getPixelSpan(rectangle.top, rectangle.bottom, target.height, corner.y);
   const slant = quad.bottomRight - quad.bottomLeft;
   const isWhite = channels === 1;
 
   // Blended, a texel with no alpha changes nothing: the columns and the rows that read none with any are left out.
-  // A part whose bottom edge slants is gone through whole.
-  const ink = blending && slant === 0 ? findInk(texels, quad, address) : EVERYWHERE;
+  // A part whose bottom edge slants is gone through whole,   const ink = blending && slant === 0 ? findInk(texels, quad, address) : EVERYWHERE;
   const reads = (column: IColumn): boolean => touches(column, ink.left, ink.right);
   const covered = Array.from({ length: span.end - span.start }, (_, index): IColumn => {
     const across = getShare(span.start + index, rectangle.left, rectangle.right);
@@ -524,7 +511,7 @@ function paintTexture(target: ITarget, rectangle: IRectangle, quad: IGlyphQuad, 
   for (let y = rows.start; y < rows.end; y++) {
     const down = getShare(y, rectangle.top, rectangle.bottom);
     const level = locate(interpolate(quad.top, quad.bottomRight, down), height, width * channels, address, linear);
-    let offset = (y * target.width + span.start + first) * BYTES_PER_PIXEL;
+    let offset = ((y - corner.y) * target.width + span.start - corner.x + first) * BYTES_PER_PIXEL;
 
     if (!touches(level, ink.top, ink.bottom)) {
       continue;
@@ -626,16 +613,16 @@ function readPicture(pass: IPass, picture: IPicture | undefined): ITexels | TSki
  * @param quad - The part of the texture, as fractions of its width and its height
  * @param texels - The texels of the texture, or why there are none to read
  * @param tint - The color every texel is multiplied by, alpha included
- * @param blending - Whether what is drawn is blended over what lies behind it by its alpha, or replaces it
- * @param linear - Whether the texture is read with the linear filter, or from the nearest texel alone
+ * @param card - How the graphics card is set: whether what is drawn is blended over what lies behind it by its alpha or replaces it,
+ * and how the texture is read
  * @returns Null when it is painted, or why it is not
  */
-function paintTexels(pass: IPass, rectangle: IRectangle, quad: IGlyphQuad, texels: ITexels | TSkipReason, tint: IColorChannels, blending: boolean, linear: boolean): TNullable<TSkipReason> {
+function paintTexels(pass: IPass, rectangle: IRectangle, quad: IGlyphQuad, texels: ITexels | TSkipReason, tint: IColorChannels, card: ICardState): TNullable<TSkipReason> {
   if (typeof texels === "string") {
     return texels;
   }
 
-  paintTexture(pass.target, rectangle, quad, texels, tint, blending, pass.address, linear);
+  paintTexture(pass.target, rectangle, quad, texels, tint, card.blending, card.address, card.linear);
 
   return null;
 }
@@ -646,9 +633,10 @@ function paintTexels(pass: IPass, rectangle: IRectangle, quad: IGlyphQuad, texel
  *
  * @param pass - How far the game is into the list
  * @param command - The command to paint
+ * @param card - How the graphics card is set as the game reaches it
  * @returns Null when the command is painted, or why it is not
  */
-function paintCommand(pass: IPass, command: TCommand): TNullable<TSkipReason> {
+function paintCommand(pass: IPass, command: TCommand, card: ICardState): TNullable<TSkipReason> {
   const color = toChannels(command.color);
 
   switch (command.kind) {
@@ -656,19 +644,13 @@ function paintCommand(pass: IPass, command: TCommand): TNullable<TSkipReason> {
       // "Boxes" in docs/rendering/sampling.md: solid at an alpha of 255, blended by any other.
       fillRectangle(pass.target, command.rectangle, color, color.alpha !== CHANNEL_MAX);
 
-      // The routine that draws a box switches the blending by the alpha of a color off once it is done.
-      pass.blending = false;
-
       return null;
     }
 
     case ECommandKind.GLYPH: {
       // "Glyphs" in docs/rendering/sampling.md: the font code sets the linear filter each time it draws the glyphs
-      // it has gathered, and nothing in the font pass sets another one after it.
-      pass.linear = true;
-
-      // The font code switches the blending on before it draws its buffer.
-      return paintTexels(pass, command.rectangle, command.texture, readSheet(pass, pass.textures.sheets.get(command.sheet)), color, true, true);
+      // it has gathered, and switches the blending on before that.
+      return paintTexels(pass, command.rectangle, command.texture, readSheet(pass, pass.textures.sheets.get(command.sheet)), color, { ...card, blending: true, linear: true });
     }
 
     case ECommandKind.BUTTON: {
@@ -681,7 +663,7 @@ function paintCommand(pass: IPass, command: TCommand): TNullable<TSkipReason> {
       }
 
       // The routine that draws the picture sets no filter: it is read with the one that is set when it is reached.
-      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, pass.textures.buttons.get(command.button)), color, true, pass.linear);
+      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, pass.textures.buttons.get(command.button)), color, { ...card, blending: true });
     }
 
     case ECommandKind.SPRITE: {
@@ -690,14 +672,29 @@ function paintCommand(pass: IPass, command: TCommand): TNullable<TSkipReason> {
       const picture = pass.textures.sprites.get(toSpriteKey(command.name));
 
       // "Sprites and previews" in docs/rendering/sampling.md: the client sets the linear filter before each sprite.
-      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, picture), color, pass.blending || picture?.hasAlpha === true, true);
+      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, picture), color, { ...card, blending: card.blending || picture?.hasAlpha === true, linear: true });
     }
 
     case ECommandKind.PREVIEW: {
       // "How the result is drawn" in docs/rendering/previews.md: like a sprite, from a texture the client creates with alpha.
-      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, pass.textures.previews.get(command.textdrawId)), color, true, true);
+      return paintTexels(pass, command.rectangle, PICTURE_QUAD, readPicture(pass, pass.textures.previews.get(command.textdrawId)), color, { ...card, blending: true, linear: true });
     }
   }
+}
+
+/**
+ * @description
+ * Check that a part of the screen starts on a pixel of it
+ *
+ * @param corner - The place of its top left pixel, or null for all of the screen
+ * @returns Null if it does, or an error that says it does not
+ */
+function checkCorner(corner: TNullable<IVector2>): TNullable<RasterError> {
+  if (corner === null || (Number.isInteger(corner.x) && Number.isInteger(corner.y))) {
+    return null;
+  }
+
+  return new RasterError(ERasterErrorCode.INVALID_PLACE, `A part of the screen cannot start at ${corner.x}, ${corner.y}: the column and the row are whole numbers`);
 }
 
 /**
@@ -721,16 +718,20 @@ function paintCommand(pass: IPass, command: TCommand): TNullable<TSkipReason> {
  * A model preview is painted from the render that is handed in for it. Rendering the model is not done here.
  * A command whose texture is not handed in, or cannot be read, is skipped and reported, and the rest is painted.
  * The surface that is given is left as it was.
+ * A part of the screen alone is painted on a surface as large as the part, given where on the screen that lies: its pixels are the very ones
+ * the whole screen has there. What the game goes through is all of the list then too, since what it paints elsewhere can decide
+ * how it paints here, but only what reaches into the part is painted, or reported.
  * See docs/rendering/sampling.md, which this follows rule by rule, and docs/rendering/order.md for the order of the list.
  *
  * @param surface - The surface to paint on: the frame the game has drawn before the TextDraws, or an empty one
- * @param list - The display list of the screen, laid out at the size of the surface
+ * @param list - The display list of the screen, laid out at the size of the surface, or at the size of the screen the surface is a part of
  * @param textures - The textures the commands of the list name
  * @param state - What the game's own drawing leaves set when the TextDraws start. A frame that shows the HUD if not given.
- * @returns The painted surface with what was skipped, or an error if the surface is not one
+ * @param corner - Which pixel of the screen the top left one of the surface is, in whole numbers, for a surface that is a part of the screen. It is all of it if not given.
+ * @returns The painted surface with what was skipped, or an error if the surface is not one or its corner is not on a pixel
  */
-export function paintDisplayList(surface: ISurface, list: IDisplayList, textures: ITextures, state: IFrameState = DEFAULT_FRAME_STATE): TResult<RasterError, IPainting> {
-  const error = checkSurface(surface);
+export function paintDisplayList(surface: ISurface, list: IDisplayList, textures: ITextures, state: IFrameState = DEFAULT_FRAME_STATE, corner: TNullable<IVector2> = null): TResult<RasterError, IPainting> {
+  const error = checkSurface(surface) ?? checkCorner(corner);
 
   if (isDefined(error)) {
     return [error, null];
@@ -738,24 +739,11 @@ export function paintDisplayList(surface: ISurface, list: IDisplayList, textures
 
   const { width, height } = surface;
   const pixels = new Uint8Array(surface.pixels);
-  const pass: IPass = { target: { width, height, pixels, view: new DataView(pixels.buffer) }, textures, read: new Map(), address: state.address, linear: true, blending: state.blending };
-  const emptied = new Set(list.flushes.map(flush => flush.start));
-  const faded = new Set(list.flushes.filter(flush => flush.cause === EFlushCause.END).map(flush => flush.start));
+  const pass: IPass = { target: { width, height, corner: corner ?? SCREEN_CORNER, view: new DataView(pixels.buffer) }, textures, read: new Map() };
   const skipped: Array<ISkip> = [];
 
-  list.commands.forEach((command, index) => {
-    // The font code switches the blending by the alpha of a color on each time it empties a buffer that holds text.
-    if (emptied.has(index)) {
-      pass.blending = true;
-    }
-
-    // The text that is left at the end is emptied after the screen fade, once CHud::DrawAfterFade has run.
-    if (faded.has(index)) {
-      pass.address = ETextureAddress.CLAMP;
-      pass.linear = false;
-    }
-
-    const reason = paintCommand(pass, command);
+  walkCommands(list, state, corner === null ? null : { left: corner.x, top: corner.y, right: corner.x + width, bottom: corner.y + height }, (command, index, card) => {
+    const reason = paintCommand(pass, command, card);
 
     if (isDefined(reason)) {
       skipped.push({ index, reason });
