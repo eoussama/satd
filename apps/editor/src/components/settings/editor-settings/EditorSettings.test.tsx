@@ -1,10 +1,12 @@
 import { EScope } from "@satd/model";
+import { EPawnTarget } from "@satd/pawn";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { SCREEN_MIN } from "../../../core/consts/screen.const.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../../../core/consts/settings.const.ts";
 import { ETheme } from "../../../core/enums/theme.enum.ts";
+import { useExportStore } from "../../../state/export.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import { pickOption } from "../../../test/select.ts";
@@ -12,6 +14,11 @@ import { TooltipProvider } from "../../ui/tooltip.tsx";
 import EditorSettings from "./EditorSettings.tsx";
 
 
+
+vi.mock("../../../core/consts/scene.const.ts", async original => ({
+  ...await original<typeof import("../../../core/consts/scene.const.ts")>(),
+  SCENES: (await import("../../../test/scenes.ts")).TEST_SCENES,
+}));
 
 /**
  * @description
@@ -86,6 +93,36 @@ describe("the editor section of the settings", () => {
     type("Default screen width", "3");
 
     expect(useSettingsStore.getState().settings.editor.screen.width).toBe(SCREEN_MIN.width);
+  });
+
+  it("should set the server the code of a new project is for, and leave the one of the open project alone", () => {
+    mount();
+
+    const servers = within(screen.getByRole("group", { name: "Server" }));
+
+    expect(servers.getAllByRole("button").map(server => [server.textContent, server.getAttribute("aria-pressed")])).toEqual([["open.mp", "true"], ["SA-MP", "false"]]);
+
+    fireEvent.click(servers.getByRole("button", { name: "SA-MP" }));
+    fireEvent.click(servers.getByRole("button", { name: "SA-MP" }));
+
+    expect(useSettingsStore.getState().settings.editor.server).toBe(EPawnTarget.SAMP);
+    expect(servers.getByRole("button", { name: "SA-MP" }).getAttribute("aria-pressed")).toBe("true");
+    expect(useExportStore.getState().settings.pawn.target).toBe(EPawnTarget.OPEN_MP);
+  });
+
+  it("should set what lies behind a new project, and black again", () => {
+    mount();
+
+    expect(screen.getByRole("combobox", { name: "Background" }).textContent).toBe("Black");
+
+    pickOption("Background", "Desert base");
+
+    expect(useSettingsStore.getState().settings.editor.scene).toBe("base");
+    expect(screen.getByRole("combobox", { name: "Background" }).textContent).toBe("Desert base");
+
+    pickOption("Background", "Black");
+
+    expect(useSettingsStore.getState().settings.editor.scene).toBeNull();
   });
 
   it("should set the scope a new TextDraw starts with", () => {

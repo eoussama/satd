@@ -1,4 +1,4 @@
-import type { TResult } from "@eoussama/core";
+import type { TNullable, TResult } from "@eoussama/core";
 import type { TOverrides } from "@satd/keymap";
 import type { ISize } from "@satd/viewport";
 
@@ -11,6 +11,8 @@ import { isObject, tryCatchSync } from "@eoussama/core";
 import { clampChatPage, EHudClient, EHudPart } from "@satd/hud";
 import { isSameShortcut, parseOverrides, serializeOverrides } from "@satd/keymap";
 import { EScope } from "@satd/model";
+import { EPawnTarget } from "@satd/pawn";
+import { findScene } from "../background/scene.helper.ts";
 import { PANELS, SIDE_PANEL_WIDTHS } from "../consts/panel.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_VERSION, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { MADE_NEWER } from "../consts/version.const.ts";
@@ -230,6 +232,17 @@ function readScreen(value: unknown, fallback: ISize): ISize {
 
 /**
  * @description
+ * Read the picture of San Andreas a new project is laid over, which is none unless this version of the editor has one of the name
+ *
+ * @param value - The value to read
+ * @returns The name of the picture, or null for black
+ */
+function readScene(value: unknown): TNullable<string> {
+  return typeof value === "string" ? findScene(value)?.name ?? null : null;
+}
+
+/**
+ * @description
  * Read the view options, taking the fallback for whatever is not what the format expects
  *
  * @param value - The value to read
@@ -295,6 +308,8 @@ function readEditor(value: unknown, fallback: IEditorSettings): IEditorSettings 
   return {
     theme: readValueOf(ETheme, value.theme, fallback.theme),
     screen: readScreen(value.screen, fallback.screen),
+    server: readValueOf(EPawnTarget, value.server, fallback.server),
+    scene: readScene(value.scene),
     scope: readValueOf(EScope, value.scope, fallback.scope),
     showIgnored: readBoolean(value.showIgnored, fallback.showIgnored),
     sheetTab: readValueOf(ESheetTab, value.sheetTab, fallback.sheetTab),
