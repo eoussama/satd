@@ -256,11 +256,14 @@ describe("the picture of the user's own for new projects", () => {
       expect(readShown()).toBe("server.png");
     });
 
-    it("should be kept where the project is kept before it arrived", async () => {
+    it("should be kept with the project that is kept before it arrived, and not only once it is there", async () => {
+      vi.mocked(createImageBitmap).mockImplementation(async () => new Promise(() => {}));
       startProject("two");
       touch();
       await keepProject("two");
-      await vi.waitFor(async () => expect(await readKept("two")).toBe("server.png"));
+
+      expect(readShown()).toBeUndefined();
+      expect(await readKept("two")).toBe("server.png");
     });
 
     it("should be tried again where the browser had no room for it, each time the project is kept and once there is room, and be told of once", async () => {
