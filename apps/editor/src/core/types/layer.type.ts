@@ -45,6 +45,12 @@ export interface ILayerListPlace {
    * The key of the row that was brought into view last, or null when there was none
    */
   readonly row: TNullable<string>;
+
+  /**
+   * @description
+   * What was selected then, which was in view or in a group that somebody closed over it
+   */
+  readonly selection: ReadonlyArray<string>;
 }
 
 /**

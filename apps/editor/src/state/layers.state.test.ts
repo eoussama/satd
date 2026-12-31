@@ -1,3 +1,5 @@
+import type { ILayerListPlace } from "../core/types/layer.type.ts";
+
 import { describe, expect, it, vi } from "vitest";
 
 import { ELayersTab } from "../core/enums/layers-tab.enum.ts";
@@ -73,11 +75,14 @@ describe("the layers store", () => {
   });
 
   it("should take note of where the list of each project is left", () => {
-    useLayersStore.getState().leave("one", { top: 40, row: "a" });
-    useLayersStore.getState().leave("two", { top: 0, row: null });
-    useLayersStore.getState().leave("one", { top: 60, row: "b" });
+    const first: ILayerListPlace = { top: 60, row: "b", selection: ["b"] };
+    const second: ILayerListPlace = { top: 0, row: null, selection: [] };
 
-    expect(useLayersStore.getState().places).toEqual(new Map([["one", { top: 60, row: "b" }], ["two", { top: 0, row: null }]]));
+    useLayersStore.getState().leave("one", { top: 40, row: "a", selection: ["a"] });
+    useLayersStore.getState().leave("two", second);
+    useLayersStore.getState().leave("one", first);
+
+    expect(useLayersStore.getState().places).toEqual(new Map([["one", first], ["two", second]]));
   });
 
   it("should take the rows the keyboard and Shift count from", () => {

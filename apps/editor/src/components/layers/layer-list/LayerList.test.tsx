@@ -880,6 +880,22 @@ describe("the layer list", () => {
       expect(shownRows()).toHaveLength(9);
     });
 
+    it("should stay closed over what is selected in them as the panel is closed and opened, and open for what was selected meanwhile", () => {
+      grouped();
+      act(() => useDocumentStore.getState().select(["b"]));
+      fireEvent.click(groupRows("Card")[1]!.querySelector("[data-row-action=fold]")!);
+      cleanup();
+      render(<TooltipProvider><LayerList /></TooltipProvider>);
+
+      expect(shownRows()).toEqual(["Card", "d", "Card", "a"]);
+
+      cleanup();
+      useDocumentStore.getState().select(["c"]);
+      render(<TooltipProvider><LayerList /></TooltipProvider>);
+
+      expect(shownRows()).toContain("  c");
+    });
+
     it("should be gone through with the arrow keys as any tree is", () => {
       const tree = grouped();
       const press = (key: string): boolean => fireEvent.keyDown(tree, { key });
