@@ -1,0 +1,246 @@
+import type { TNullable } from "@eoussama/core";
+import type { IDocument, INamedColor, IPalette, TColor } from "@satd/model";
+
+import type { IColorFollowing } from "../types/palette.type.ts";
+import type { IProject } from "../types/project.type.ts";
+import type { IViewState } from "../types/state/view-state.type.ts";
+
+import { getNamedColor, readUsedPalettes, settleNamed } from "@satd/model";
+import { useDocumentStore } from "../../state/document.state.ts";
+import { usePaletteStore } from "../../state/palette.state.ts";
+import { useViewStore } from "../../state/view.state.ts";
+import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
+import { amendDocument } from "../document/amend.helper.ts";
+import { isOnlyShown } from "../project/shown.helper.ts";
+import { onceChanged } from "../utils/at-once.ts";
+
+
+
+/*
+ * How the color what a player points at takes follows a color of a palette.
+ *
+ * That color is in no document and in no step of the history, and neither is what it follows, which stands beside it. Its palette is put into the document as no step
+ * either, for the file to have it, and goes from there as any palette does: once nothing follows it anymore, and the browser has it.
+ * The number is worked out again whenever a palette is another, by an undo too: from the palette of the project, or that of the browser where the project has none.
+ * Where neither has the color it stays as it was, and is free.
+ */
+
+/**
+ * @description
+ * The color what a player points at takes, and what it follows
+ */
+export type THover = Pick<IViewState, "hoverColor" | "hoverNamed">;
+
+/**
+ * @description
+ * Bring the hover color together with the palettes, by the rules every color of a document goes by: a number it was given lets go of what it followed, but for one
+ * that only differs in its alpha, and a palette that is another brings the number along
+ *
+ * @param hover - The color, and what it is said to follow
+ * @param palettes - The palettes there are
+ * @param before - The two before it was given another number. Nobody gave it one unless given.
+ * @returns The two, which are the very ones they were where there is nothing to bring together
+ */
+export function settleHover(hover: THover, palettes: ReadonlyArray<IPalette>, before?: THover): THover {
+  const toColored = ({ hoverColor, hoverNamed }: THover): Parameters<typeof settleNamed>[0] => ({ colors: { hover: hoverColor }, named: hoverNamed === null ? undefined : { hover: hoverNamed } });
+  const change = settleNamed(toColored(hover), before === undefined ? undefined : toColored(before), palettes);
+
+  return change === null ? hover : { hoverColor: change.colors.hover ?? hover.hoverColor, hoverNamed: change.named?.hover ?? null };
+}
+
+/**
+ * @description
+ * Bring the hover color of a project the browser keeps together with the palettes of its document
+ *
+ * @param editor - What is kept beside the document
+ * @param palettes - The palettes of the document
+ * @returns What is to be kept
+ */
+export function settleKeptHover(editor: IProject["editor"], palettes: ReadonlyArray<IPalette>): IProject["editor"] {
+  const { hoverNamed, ...rest } = editor;
+
+  if (hoverNamed === undefined) {
+    return editor;
+  }
+
+  const settled = settleHover({ hoverColor: editor.hoverColor ?? DEFAULT_HOVER_COLOR, hoverNamed }, palettes);
+
+  return { ...rest, hoverColor: settled.hoverColor, ...settled.hoverNamed === null ? null : { hoverNamed: settled.hoverNamed } };
+}
+
+/**
+ * @description
+ * List the palettes the hover color of the project that is on can follow a color of: those of its document, and behind them those of the browser that it does not have
+ *
+ * @param document - The document
+ * @returns The palettes
+ */
+function listFollowed(document: IDocument): ReadonlyArray<IPalette> {
+  const own = new Set(document.palettes.map(({ id }) => id));
+
+  return [...document.palettes, ...usePaletteStore.getState().palettes.filter(({ id }) => !own.has(id))];
+}
+
+/**
+ * @description
+ * Read the document of the project that is on
+ *
+ * @returns The document
+ */
+function readPresent(): IDocument {
+  return useDocumentStore.getState().history.present.state;
+}
+
+/**
+ * @description
+ * Bring the hover color of the project that is on together with its palettes, and have the document have the one it follows.
+ * One that only shows, as it is gone through in the command menu, is left as it is.
+ */
+export function bringHover(): void {
+  const { hoverColor, hoverNamed, setHoverColor } = useViewStore.getState();
+
+  if (hoverNamed === null || isOnlyShown()) {
+    return;
+  }
+
+  const document = readPresent();
+  const palettes = listFollowed(document);
+  const next = settleHover({ hoverColor, hoverNamed }, palettes);
+  const lacking = palettes.slice(document.palettes.length).find(({ id }) => id === next.hoverNamed?.palette);
+
+  setHoverColor(next.hoverColor, next.hoverNamed);
+
+  // A document that is dragged is made of the one it was before, which has the palette once that is over.
+  if (lacking !== undefined && useDocumentStore.getState().history.gesture === null) {
+    amendDocument({ ...document, palettes: [...document.palettes, lacking] });
+  }
+}
+
+/**
+ * @description
+ * Have the palette go from the document that the hover color followed until now, unless something else follows it still, or the browser does not have it
+ *
+ * @param before - What it followed, or null where it followed nothing
+ */
+function letGo(before: TNullable<INamedColor>): void {
+  const document = readPresent();
+  const id = before?.palette;
+
+  if (id === undefined || id === useViewStore.getState().hoverNamed?.palette || readUsedPalettes(document).has(id) || usePaletteStore.getState().palettes.every(palette => palette.id !== id)) {
+    return;
+  }
+
+  const palettes = document.palettes.filter(palette => palette.id !== id);
+
+  if (palettes.length < document.palettes.length) {
+    amendDocument({ ...document, palettes });
+  }
+}
+
+/**
+ * @description
+ * Give the project that is on a hover color that is dragged, or that only shows. Nothing of the document is another before it is kept.
+ *
+ * @param color - The color
+ * @param before - The hover color before the drag, and what it followed
+ */
+export function showHover(color: TColor, before: THover = useViewStore.getState()): void {
+  const { hoverColor, hoverNamed } = settleHover({ hoverColor: color, hoverNamed: before.hoverNamed }, listFollowed(readPresent()), before);
+
+  useViewStore.getState().setHoverColor(hoverColor, hoverNamed);
+}
+
+/**
+ * @description
+ * Be done with a drag of the hover color
+ *
+ * @param before - The hover color before the drag, and what it followed
+ * @param isKept - Whether the color it has by now is kept, or it is as before
+ */
+export function endHover(before: THover, isKept: boolean): void {
+  if (isKept) {
+    letGo(before.hoverNamed);
+  }
+  else {
+    useViewStore.getState().setHoverColor(before.hoverColor, before.hoverNamed);
+  }
+}
+
+/**
+ * @description
+ * Give the project that is on another hover color. It lets go of the color of a palette it followed, but for one that only differs in its alpha.
+ *
+ * @param color - The color
+ */
+export function changeHover(color: TColor): void {
+  const { hoverColor, hoverNamed } = useViewStore.getState();
+
+  showHover(color);
+  endHover({ hoverColor, hoverNamed }, true);
+}
+
+/**
+ * @description
+ * Show what the hover color looks like once it follows a color of a palette, or have it follow that
+ *
+ * @param named - The color of a palette, or null to let go of the one it follows and keep the color
+ */
+export function setHoverNamed(named: TNullable<INamedColor>): void {
+  const { hoverColor, setHoverColor } = useViewStore.getState();
+  const color = named === null ? hoverColor : getNamedColor(listFollowed(readPresent()), named);
+
+  if (color !== null) {
+    setHoverColor(color, named);
+  }
+}
+
+/**
+ * @description
+ * Have the hover color of the project that is on follow a color of a palette, whose palette the document has from then on
+ *
+ * @param named - The color of a palette, or null to let go of the one it follows and keep the color
+ */
+export function followHover(named: TNullable<INamedColor>): void {
+  const { hoverNamed } = useViewStore.getState();
+
+  setHoverNamed(named);
+  bringHover();
+  letGo(hoverNamed);
+}
+
+/**
+ * @description
+ * Tell what the hover color has to do with palettes, for the field it is changed in
+ *
+ * @param named - What it follows, or null where it follows nothing
+ * @returns That, and what has it follow another color
+ */
+export function toHoverFollowing(named: TNullable<INamedColor>): IColorFollowing {
+  return {
+    named,
+    follow: followHover,
+    followNew: (fresh, make) => {
+      make();
+      followHover(fresh);
+    },
+  };
+}
+
+/**
+ * @description
+ * Keep the hover color of the project that is on as its palettes have it, whatever changes them
+ *
+ * @returns Stops the watching
+ */
+export function watchHover(): () => void {
+  const bring = onceChanged(bringHover);
+  const unsubscribes = [
+    useDocumentStore.subscribe(({ history }, { history: before }) => history.present.state.palettes !== before.present.state.palettes && bring()),
+    usePaletteStore.subscribe(bring),
+    useViewStore.subscribe(({ hoverNamed }, before) => hoverNamed !== before.hoverNamed && bring()),
+  ];
+
+  bringHover();
+
+  return () => unsubscribes.forEach(unsubscribe => unsubscribe());
+}

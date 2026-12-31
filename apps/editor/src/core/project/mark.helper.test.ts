@@ -24,6 +24,7 @@ const MARK: IProjectMark = {
   camera: { x: 10, y: 20, zoom: 2 },
   background: DEFAULT_BACKGROUND,
   hoverColor: DEFAULT_HOVER_COLOR,
+  hoverNamed: null,
   customs: [],
   export: DEFAULT_EXPORT_SETTINGS,
 };

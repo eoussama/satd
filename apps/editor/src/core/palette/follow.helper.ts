@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { IHistory } from "@satd/history";
-import type { IDocument, INamedPlace, IPalette, ITextDraw } from "@satd/model";
+import type { IDocument, INamedColor, INamedPlace, IPalette, ITextDraw } from "@satd/model";
 
 import type { IPaletteChange } from "../types/palette.type.ts";
 
@@ -17,8 +17,10 @@ import { toPrefab } from "../prefab/library.helper.ts";
 import { readPrefabs } from "../prefab/own.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { changeWork, findWork, listLoaded } from "../tabs/work.helper.ts";
+import { useViewStore } from "../../state/view.state.ts";
 import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
 import { describePaletteStep } from "./describe.helper.ts";
+import { settleHover, settleKeptHover } from "./hover.helper.ts";
 import { getLostColors, isLostNoted, setLostColors } from "./lost.helper.ts";
 import { dropSpentPalettes } from "./settle.helper.ts";
 
@@ -105,9 +107,10 @@ function toKey(place: INamedPlace): string {
  *
  * @param document - The document
  * @param changes - What became of each palette
+ * @param beside - What follows one beside the document, as the hover color of the project does. Nothing does unless given.
  * @returns The document, which is the very one it was where nothing of it changes
  */
-export function followPalettes(document: IDocument, changes: ReadonlyArray<IPaletteChange>): IDocument {
+export function followPalettes(document: IDocument, changes: ReadonlyArray<IPaletteChange>, beside: TNullable<INamedColor> = null): IDocument {
   const isReturned = ({ color, named }: INamedPlace): boolean => changes.some(({ after }) => after !== null && getNamedColor([after], named) === color);
   const lost = getLostColors(document);
   const [returned, left] = [lost.filter(isReturned), lost.filter(place => !isReturned(place))];
@@ -135,7 +138,7 @@ export function followPalettes(document: IDocument, changes: ReadonlyArray<IPale
     return document;
   }
 
-  const next = dropSpentPalettes(document, needed.length === again.palettes.length ? again : { ...again, palettes: needed });
+  const next = dropSpentPalettes(document, needed.length === again.palettes.length ? again : { ...again, palettes: needed }, undefined, beside);
   const followed = new Set(listNamed(next).map(toKey));
   const gone = new Map([...left, ...listNamed(document)].map(place => [toKey(place), place]));
 
@@ -192,11 +195,12 @@ function isBack(document: IDocument, before: IDocument): boolean {
  * @param history - The history
  * @param changes - What became of each palette
  * @param label - What the step is called
+ * @param beside - What follows one beside the document, as the hover color of the project does. Nothing does unless given.
  * @returns The history, which is the very one it was where nothing of the document changes
  */
-export function followInHistory(history: IHistory<IDocument>, changes: ReadonlyArray<IPaletteChange>, label: string): IHistory<IDocument> {
+export function followInHistory(history: IHistory<IDocument>, changes: ReadonlyArray<IPaletteChange>, label: string, beside: TNullable<INamedColor> = null): IHistory<IDocument> {
   const { state } = history.present;
-  const next = followPalettes(state, changes);
+  const next = followPalettes(state, changes, beside);
 
   if (next === state) {
     return history;
@@ -250,14 +254,16 @@ function followInProject(id: string, changes: ReadonlyArray<IPaletteChange>, lab
   if (id === useProjectStore.getState().id) {
     const { history, take } = useDocumentStore.getState();
 
-    take(followInHistory(history, changes, label));
+    take(followInHistory(history, changes, label, useViewStore.getState().hoverNamed));
   }
   else {
     changeWork(id, (work) => {
       const { history } = work.document;
-      const next = followInHistory(history, changes, label);
+      const next = followInHistory(history, changes, label, work.view.hoverNamed);
 
-      return next === history ? work : { ...work, document: { ...work.document, history: next } };
+      return next === history
+        ? work
+        : { ...work, document: { ...work.document, history: next }, view: { ...work.view, ...settleHover({ hoverColor: work.view.hoverColor, hoverNamed: work.view.hoverNamed }, next.present.state.palettes) } };
     });
   }
 
@@ -309,10 +315,10 @@ async function followInPrefab(id: string, changes: ReadonlyArray<IPaletteChange>
 
     setLostColors(document, lostIn.get(id) ?? []);
 
-    const next = followPalettes(document, changes);
+    const next = followPalettes(document, changes, editor.hoverNamed);
 
     if (next !== document) {
-      const project = { ...kept.project, document: next, editor: { ...editor, sheet: await bringSheet(editor.sheet ?? null, next) } };
+      const project = { ...kept.project, document: next, editor: { ...settleKeptHover(editor, next.palettes), sheet: await bringSheet(editor.sheet ?? null, next) } };
       const [, summary] = await writeProject(id, project, Date.now(), kept.summary.updatedAt);
       const known = toPrefab(id, project);
 

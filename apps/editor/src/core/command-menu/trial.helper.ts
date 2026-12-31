@@ -29,7 +29,7 @@ import { setOnlyShown, showOnly } from "../project/shown.helper.ts";
  * @description
  * What of the view is put back
  */
-type TViewBefore = Pick<IViewState, "background" | "camera" | "hoverColor" | "screen">;
+type TViewBefore = Pick<IViewState, "background" | "camera" | "hoverColor" | "hoverNamed" | "screen">;
 
 /**
  * @description
@@ -65,17 +65,17 @@ export function toDocumentTrial(action: string): TMenuTrial {
  * @returns Puts the view back as it was
  */
 export function beginViewTrial(): () => void {
-  const { background, camera, hoverColor, screen } = useViewStore.getState();
+  const { background, camera, hoverColor, hoverNamed, screen } = useViewStore.getState();
 
-  view = { background, camera, hoverColor, screen };
+  view = { background, camera, hoverColor, hoverNamed, screen };
 
   return () => {
     const now = useViewStore.getState();
 
     view = null;
 
-    if (now.background !== background || now.camera !== camera || now.hoverColor !== hoverColor || now.screen !== screen) {
-      now.restore(screen, camera, background, hoverColor);
+    if (now.background !== background || now.camera !== camera || now.hoverColor !== hoverColor || now.hoverNamed !== hoverNamed || now.screen !== screen) {
+      now.restore(screen, camera, background, hoverColor, hoverNamed);
     }
   };
 }

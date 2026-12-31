@@ -8,6 +8,7 @@ import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { isHudShown, showHud } from "../hud/parts.helper.ts";
 import { writeSelectCall } from "../play/select.helper.ts";
+import { changeHover, followHover, setHoverNamed, showHover } from "../palette/hover.helper.ts";
 import { beginViewTrial, readView } from "./trial.helper.ts";
 
 
@@ -58,7 +59,9 @@ export const PLAY_CONTROLS: ReadonlyArray<TMenuControl> = [
     weight: -20,
     kind: EMenuControl.COLOR,
     read: () => readView().hoverColor,
-    write: color => useViewStore.getState().setHoverColor(color),
+    write: changeHover,
+    show: color => showHover(color, readView()),
+    following: { read: () => readView().hoverNamed, write: followHover, show: setHoverNamed },
     trial: beginViewTrial,
   },
 ];

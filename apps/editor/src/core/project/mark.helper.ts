@@ -1,7 +1,7 @@
 import type { IProjectMark } from "../types/project.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
-import { createDocument } from "@satd/model";
+import { createDocument, isSameNamed } from "@satd/model";
 import { isSameDocument } from "../document/same.helper.ts";
 import { isSameExportSettings } from "../export/settings.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
@@ -26,7 +26,7 @@ const ELSE = createDocument({ name: "" });
  */
 export function readProjectMark(work: ITabWork = readWork()): IProjectMark {
   const { history, hidden, locked } = work.document;
-  const { screen, camera, background, hoverColor } = work.view;
+  const { screen, camera, background, hoverColor, hoverNamed } = work.view;
 
   return {
     document: history.present.state,
@@ -36,6 +36,7 @@ export function readProjectMark(work: ITabWork = readWork()): IProjectMark {
     camera,
     background,
     hoverColor,
+    hoverNamed,
     customs: work.customs.customs,
     export: work.exported.settings,
   };
@@ -72,7 +73,7 @@ function isSameIds(first: ReadonlySet<string>, second: ReadonlySet<string>): boo
  * @description
  * Check if a project holds what it held at another moment, apart from where it is looked at from:
  * the same document, the same TextDraws hidden and locked, the same target screen,
- * the same thing behind the TextDraws, the same hover color, the same custom models, and exported the same way.
+ * the same thing behind the TextDraws, the same hover color that follows the same, the same custom models, and exported the same way.
  * This is what a file is behind by, and what makes a project that was never kept worth keeping. Panning is not.
  * A document is told by which things are in it, since a change makes others and undoing it brings the first ones back. One in which nothing is other,
  * as after a step that only changed a palette of the browser, is the same.
@@ -89,6 +90,7 @@ export function isSameContent(first: IProjectMark, second: IProjectMark): boolea
     && isSameSize(first.screen, second.screen)
     && isSameBackground(first.background, second.background)
     && first.hoverColor === second.hoverColor
+    && isSameNamed(first.hoverNamed ?? undefined, second.hoverNamed ?? undefined)
     && first.customs === second.customs
     && isSameExportSettings(first.export, second.export, first.document);
 }
