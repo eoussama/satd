@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { ICopy } from "./copy.type.ts";
+import type { IPiece } from "./piece.type.ts";
 
 
 
@@ -34,6 +35,12 @@ export interface IGroup {
    * Which prefab it is a copy of. It is left out for a group that follows none.
    */
   readonly copy?: ICopy;
+
+  /**
+   * @description
+   * What it is of what comes ready-made, and how that is set. It is left out for any other group, and so for one that is a copy of a prefab.
+   */
+  readonly piece?: IPiece;
 
   /**
    * @description
