@@ -13,10 +13,10 @@ import { SCENES } from "../../src/core/consts/scene.const.ts";
 import { buildGameFiles } from "../../src/test/game.ts";
 import { openPawn } from "./helpers/code.helper.ts";
 import { addTextDraw, setTextDraws } from "./helpers/document.helper.ts";
-import { dropFolder, giveDirectoryPicker, removeFolder, viewStatus, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
+import { dropFolder, giveDirectoryPicker, playGame, removeFolder, viewStatus, writeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { paste } from "./helpers/keyboard.helper.ts";
-import { menuRow, openMenu } from "./helpers/menu.helper.ts";
-import { onTab, openEditor, readTabs, toast } from "./helpers/project.helper.ts";
+import { command, menuRow, openMenu } from "./helpers/menu.helper.ts";
+import { onTab, openEditor, openSettings, pickFromMenu, readTabs, toast } from "./helpers/project.helper.ts";
 import { NEVER_VISITED, setupDialog, visitFirst } from "./helpers/visit.helper.ts";
 
 
@@ -440,6 +440,68 @@ test.describe("the setup", () => {
       await expect(dialog).toHaveCount(0);
       await expect(viewStatus(page)).toHaveText(/^Game/);
     });
+  });
+
+  test("is started again from the settings, over a project with work in it, which keeps its own, and is not followed by the tour", async ({ page }) => {
+    await openEditor(page);
+    await addTextDraw(page);
+
+    const before = await page.evaluate("JSON.stringify(window.__SATD__.document.getState().history)");
+    const settings = await openSettings(page, "Editor");
+
+    await settings.getByRole("button", { name: "Start the setup again" }).click();
+
+    const dialog = setupDialog(page);
+
+    await expect(dialog).toBeVisible();
+    await expect(settings).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Next" })).toBeFocused();
+    await dialog.getByRole("button", { name: "SA-MP" }).click();
+
+    if (SCENES.length > 0) {
+      await dialog.getByRole("button", { name: SCENES[0]!.title, exact: true }).click();
+    }
+
+    expect((await readSettings(page)).editor).toMatchObject({ server: "samp", scene: SCENES[0]?.name ?? null });
+    expect(await page.evaluate("window.__SATD__.view.getState().background.kind")).toBe("black");
+    expect(await page.evaluate("JSON.stringify(window.__SATD__.document.getState().history)")).toBe(before);
+
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await dialog.getByRole("button", { name: "Later" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator("[data-area=tour]")).toHaveCount(0);
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+
+    // It was asked for once: a reload does not ask again.
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // The next project has what was chosen.
+    await pickFromMenu(page, /^New project/);
+    await openPawn(page);
+    await expect(page.getByRole("complementary", { name: "Text" }).getByRole("button", { name: "SA-MP" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("is started again from the command menu, filled in with what is set, with the game that is known", async ({ page }) => {
+    const folder = await writeGameFolder();
+
+    await openEditor(page);
+    await playGame(page, folder);
+    await page.evaluate("window.__SATD__.settings.getState().setEditor({ server: 'samp', theme: 'light' })");
+    await command(page, "wizard", /^Set up SATD again/);
+
+    const dialog = setupDialog(page);
+
+    await expect(dialog.getByRole("button", { pressed: true })).toHaveText(["SA-MP", "Light", ...SCENES.length > 0 ? [""] : []]);
+    await expect(dialog.getByRole("button", { name: "Next" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByText("SATD draws with your game now")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Done" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator("[data-area=tour]")).toHaveCount(0);
+    await removeFolder(folder);
   });
 
   test("is not there for whoever used the editor before, whatever of it their browser keeps", async ({ page }) => {

@@ -3,8 +3,9 @@ import type { IRect } from "@satd/viewport";
 
 import { expect, test } from "@playwright/test";
 
-import { readSelection, readTextDraws, tool } from "./helpers/document.helper.ts";
-import { closeSettings, openEditor } from "./helpers/project.helper.ts";
+import { readSelection, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
+import { activeRow, command } from "./helpers/menu.helper.ts";
+import { closeSettings, openEditor, openSettings, shortcut } from "./helpers/project.helper.ts";
 import { NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
@@ -290,7 +291,59 @@ test.describe("the tour", () => {
   }
 });
 
-test("nobody who was here before is shown around by itself", async ({ page }) => {
-  await openEditor(page);
-  await expect(card(page)).toHaveCount(0);
+test.describe("the tour, for whoever was here before", () => {
+  test.beforeEach(async ({ page }) => openEditor(page));
+
+  test("does not come by itself, and is started from the settings and from the command menu", async ({ page }) => {
+    await expect(card(page)).toHaveCount(0);
+
+    const settings = await openSettings(page, "Editor");
+
+    await settings.getByRole("button", { name: "Start the tour" }).click();
+    await expect(settings).toHaveCount(0);
+    await expect(card(page).getByRole("heading")).toHaveText(TITLES[0]);
+    await expect(card(page).getByRole("button", { name: "Next" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(card(page).getByRole("heading")).toHaveText(TITLES[2]);
+
+    // Started while it is under way it begins anew.
+    await command(page, "tutorial", /^Take the tour/);
+    await expect(card(page).getByRole("heading")).toHaveText(TITLES[0]);
+    await expect(card(page).getByRole("button", { name: "Next" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(card(page)).toHaveCount(0);
+
+    await command(page, "take the tour", /^Take the tour/);
+    await expect(card(page).getByRole("button", { name: "Next" })).toBeFocused();
+  });
+
+  test("shows the shortcut of the command menu as the user has it", async ({ page }) => {
+    await page.evaluate("window.__SATD__.settings.getState().setShortcuts({ 'file.command-menu': [{ mod: true, alt: false, shift: true, key: 'u' }] })");
+    await page.keyboard.press("ControlOrMeta+Shift+u");
+    await page.keyboard.type("take the tour");
+    await expect(activeRow(page)).toHaveAccessibleName(/^Take the tour/);
+    await page.keyboard.press("Enter");
+
+    for (let step = 1; step < 5; step++) {
+      await card(page).getByRole("button", { name: "Next" }).click();
+    }
+
+    await expect(card(page)).toContainText(`${shortcut("Ctrl+Shift+U", "⇧⌘U")} opens it from anywhere.`);
+  });
+
+  test("goes on among a thousand TextDraws, with the project left as it is", async ({ page }) => {
+    await setTextDraws(page, Array.from({ length: 1000 }, (_, index) => ({ id: `T${index}`, name: `T${index}`, text: "Hi", position: { x: index % 40 * 16, y: Math.floor(index / 40) * 17 } })));
+    await command(page, "take the tour", /^Take the tour/);
+
+    const before = await readRest(page);
+
+    for (const title of TITLES) {
+      await expect(card(page).getByRole("heading")).toHaveText(title);
+      await page.keyboard.press("Enter");
+    }
+
+    await expect(card(page)).toHaveCount(0);
+    expect(await readRest(page)).toBe(before);
+  });
 });
