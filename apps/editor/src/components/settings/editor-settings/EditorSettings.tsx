@@ -1,14 +1,18 @@
 import type { ISize } from "@satd/viewport";
 import type { JSX } from "react";
 
+import { FIRST_STEPS } from "../../../core/consts/first-steps.const.ts";
 import { SCOPE_OPTIONS } from "../../../core/consts/options.const.ts";
+import { TARGET_CHOICES } from "../../../core/consts/pawn-options.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../../../core/consts/screen.const.ts";
 import { CONFIRMATION_TITLES, THEME_OPTIONS } from "../../../core/consts/setting-options.const.ts";
 import { getScreenShape } from "../../../core/view/screen.helper.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import SelectProperty from "../../properties/select-property/SelectProperty.tsx";
+import { Button } from "../../ui/button.tsx";
 import { Switch } from "../../ui/switch.tsx";
 import { ToggleGroup, ToggleGroupItem } from "../../ui/toggle-group.tsx";
+import BackgroundSetting from "../background-setting/BackgroundSetting.tsx";
 import NumberSetting from "../number-setting/NumberSetting.tsx";
 import SettingGroup from "../setting-group/SettingGroup.tsx";
 import SettingRow from "../setting-row/SettingRow.tsx";
@@ -26,14 +30,15 @@ const SIDES: ReadonlyArray<readonly [side: keyof ISize, unit: string, title: str
 
 /**
  * @description
- * The editor section of the settings: what the editor looks like, what new things start with, what the panels show, and what it asks before doing.
+ * The editor section of the settings: what the editor looks like, what new things start with, what the panels show, what it asks before doing, and what it began with.
  *
  * - Appearance: the theme, with a button for each: Auto, which goes by the system, Dark and Light. The one it has is pressed.
- * - New projects: the target screen a new project is laid out at. A project keeps its own from then on,
- *   which the bar over the stage changes, so this changes nothing of the project that is open.
+ * - New projects: the target screen a new project is laid out at, the server its code is written for, and what lies behind its TextDraws.
+ *   A project keeps its own from then on, which are changed where it shows, so this changes nothing of the project that is open.
  * - New TextDraws: whether one is made for the server or for each player.
  * - Properties: whether the panel shows what the game ignores for what is selected, or leaves it out.
  * - Confirmations: each thing the editor can ask before doing, on or off.
+ * - First steps: the setup and the tour of the first use, each to start again. Either takes the place of the settings.
  *
  * Every change is kept in the settings as it is made.
  *
@@ -54,6 +59,20 @@ function EditorSettings(): JSX.Element {
 
     if (picked !== undefined) {
       setEditor({ theme: picked.value });
+    }
+  };
+
+  /**
+   * @description
+   * Start new projects for the server whose button was clicked. A click on the one they are for already changes nothing.
+   *
+   * @param pressed - The server whose button is pressed now, or nothing when none is
+   */
+  const pickServer = (pressed: string | undefined): void => {
+    const picked = TARGET_CHOICES.find(({ value }) => value === pressed);
+
+    if (picked !== undefined) {
+      setEditor({ server: picked.value });
     }
   };
 
@@ -83,6 +102,14 @@ function EditorSettings(): JSX.Element {
             />
           ))}
         </SettingRow>
+
+        <SettingRow label="Server" hint="What the code of a new project is written for. A project keeps its own from then on.">
+          <ToggleGroup value={[editor.server]} onValueChange={([pressed]) => pickServer(pressed)}>
+            {TARGET_CHOICES.map(({ value, label }) => <ToggleGroupItem key={value} value={value} className="min-w-16">{label}</ToggleGroupItem>)}
+          </ToggleGroup>
+        </SettingRow>
+
+        <BackgroundSetting />
       </SettingGroup>
 
       <SettingGroup title="New TextDraws">
@@ -111,6 +138,14 @@ function EditorSettings(): JSX.Element {
               checked={editor.confirmations[confirmation]}
               onCheckedChange={checked => setEditor({ confirmations: { ...editor.confirmations, [confirmation]: checked } })}
             />
+          </SettingRow>
+        ))}
+      </SettingGroup>
+
+      <SettingGroup title="First steps">
+        {FIRST_STEPS.map(({ id, hint, label, start, title }) => (
+          <SettingRow key={id} label={title} hint={hint}>
+            <Button variant="outline" className="min-w-16" aria-label={label} onClick={() => void start()}>Start</Button>
           </SettingRow>
         ))}
       </SettingGroup>

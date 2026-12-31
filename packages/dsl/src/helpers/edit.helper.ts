@@ -1,36 +1,18 @@
 import type { TNullable, TResult } from "@eoussama/core";
-import type { IDocument, IPalette, ITextDraw, TMember } from "@satd/model";
+import type { IDocument, ITextDraw, TMember } from "@satd/model";
 
 import type { TSheetEditErrorCode, TSheetEffectKind, TSheetProperty } from "../enums/index.ts";
-import type { ISheet, ISheetArranged, ISheetChange, ISheetEdited, ISheetEffect, ISheetOutline, ISheetRule, ISheetValue, TSheetEdit, TSheetNamer, TSheetPlanned, TSheetScalar } from "../types/index.ts";
+import type { ISheet, ISheetArranged, ISheetChange, ISheetEdited, ISheetEffect, ISheetOutline, ISheetRule, ISheetValue, TSheetEdit, TSheetPlanned, TSheetScalar } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import {
-  createDocument,
-  createTextDraw,
-  EColorField,
-  EMemberKind,
-  groupMembers,
-  isColorName,
-  isSameNamed,
-  isSamePalette,
-  listGroupsAround,
-  MAX_PALETTE_COLORS,
-  MAX_PALETTES,
-  renameGroup,
-  settleColors,
-  settleGroups,
-  toMembers,
-  ungroupMembers,
-} from "@satd/model";
+import { createDocument, createTextDraw, EMemberKind, groupMembers, listGroupsAround, renameGroup, settleGroups, toMembers, ungroupMembers } from "@satd/model";
 
-import { COLOR_FIELDS, DEFAULT_SHEET_FIELDS, FIELD_PROPERTIES, PREVIEW_FIELD_PROPERTIES, SHEET_COPY_PROPERTIES, SHEET_PROPERTIES } from "../consts/index.ts";
+import { DEFAULT_SHEET_FIELDS, FIELD_PROPERTIES, PREVIEW_FIELD_PROPERTIES, SHEET_COPY_PROPERTIES, SHEET_PROPERTIES } from "../consts/index.ts";
 import { ESheetEditErrorCode, ESheetEditKind, ESheetEffectKind, ESheetProperty, ESheetPropertyKind, ESheetValueKind } from "../enums/index.ts";
 import { SheetEditError } from "../errors/index.ts";
 import { arrangeSheet } from "./arrange.helper.ts";
 import { insertSheetDeclarations, insertSheetLead, removeSheetDeclaration } from "./block.helper.ts";
 import { applySheetChanges, composeSheetChanges } from "./change.helper.ts";
-import { isSheetColor } from "./color.helper.ts";
 import { isSameSheetCopy, writeSheetCopies } from "./copy.helper.ts";
 import { getSheetFields, toSheetField } from "./field.helper.ts";
 import { formatSheetValue } from "./format.helper.ts";
@@ -39,12 +21,10 @@ import { getIndentUnit, getLineEnding } from "./line.helper.ts";
 import { formatSheetName } from "./name.helper.ts";
 import { toLocalNumber } from "./number.helper.ts";
 import { findSheetValue } from "./outline.helper.ts";
-import { createOutlineNamer, formatSheetNamed, nameSheetPalettes, relinkPalettes } from "./palette.helper.ts";
 import { isPlaceTextSize } from "./place.helper.ts";
 import { printSheet } from "./print.helper.ts";
 import { parseSheet } from "./sheet.helper.ts";
 import { readSheetText } from "./text.helper.ts";
-import { orderSheetPalettes, writeSheetPalettes } from "./write-palette.helper.ts";
 
 
 
@@ -78,18 +58,6 @@ interface ILayout {
    * What the sheet indents by
    */
   readonly unit: string;
-
-  /**
-   * @description
-   * What writes the colors of its palettes
-   */
-  readonly namer: TSheetNamer;
-
-  /**
-   * @description
-   * The named values it defines outside every palette
-   */
-  readonly own: ReadonlySet<string>;
 }
 
 /**
@@ -144,20 +112,18 @@ interface IStep extends IReconciled {
  *
  * @param first - A TextDraw
  * @param second - Another TextDraw
- * @returns True if they have the same name, the same value in every field, and colors that follow the same ones, false otherwise
+ * @returns True if they have the same name and the same value in every field, false otherwise
  */
 function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
   const fields = getSheetFields(first);
   const others = getSheetFields(second);
 
-  return first.name === second.name
-    && Object.values(EColorField).every(field => isSameNamed(first.named?.[field], second.named?.[field]))
-    && SHEET_PROPERTIES.every(spec => fields[spec.name].every((value, component) => value === others[spec.name][component]));
+  return first.name === second.name && SHEET_PROPERTIES.every(spec => fields[spec.name].every((value, component) => value === others[spec.name][component]));
 }
 
 /**
  * @description
- * Check if two documents are the same: the same name, the same palettes, and the same TextDraws in the same order and in the same groups
+ * Check if two documents are the same: the same name, and the same TextDraws in the same order and in the same groups
  *
  * @param first - A document
  * @param second - Another document
@@ -167,8 +133,6 @@ function isSameDocument(first: IDocument, second: IDocument): boolean {
   return first.name === second.name
     && first.textdraws.length === second.textdraws.length
     && first.groups.length === second.groups.length
-    && first.palettes.length === second.palettes.length
-    && first.palettes.every((palette, index) => isSamePalette(palette, second.palettes[index]))
     && first.groups.every((group, index) => {
       const other = second.groups[index];
 
@@ -181,14 +145,14 @@ function isSameDocument(first: IDocument, second: IDocument): boolean {
  * @description
  * Check if a sheet can hold a TextDraw: printing it and reading the print gives it back.
  * It cannot when a number of it is not finite, a color no whole number of 32 bits, or a font, an alignment
- * or a scope none there is. Which part of a prefab it is, a text can always hold, and what its colors follow is not for it to say.
+ * or a scope none there is. Which part of a prefab it is, a text can always hold.
  *
  * @param textdraw - The TextDraw
  * @returns True if a sheet can hold it, false otherwise
  */
 function isHoldable(textdraw: ITextDraw): boolean {
-  // By itself it stands in no copy, and is a part of nothing, and there is no palette.
-  const { named: _named, own: _own, part: _part, ...loose } = textdraw;
+  // By itself it stands in no copy, and is a part of nothing.
+  const { own: _own, part: _part, ...loose } = textdraw;
   const [read] = parseSheet(printSheet(createDocument({ name: "", textdraws: [loose] }))).document.textdraws;
 
   return isDefined(read) && isSameTextDraw(read, loose);
@@ -266,27 +230,6 @@ function applyGroupEdit(document: IDocument, edit: Extract<TSheetEdit, { readonl
 
 /**
  * @description
- * Tell what is wrong with palettes that a sheet is to have, if anything is
- *
- * @param palettes - The palettes
- * @returns What is wrong, and that in words, or null where a sheet can hold them
- */
-function findPaletteFault(palettes: ReadonlyArray<IPalette>): TNullable<readonly [code: TSheetEditErrorCode, message: string]> {
-  const isTwice = (values: ReadonlyArray<string>): boolean => new Set(values).size < values.length;
-
-  if (isTwice(palettes.map(({ id }) => id)) || palettes.some(({ colors }) => isTwice(colors.map(({ id }) => id)))) {
-    return [ESheetEditErrorCode.DUPLICATE_ID, "Two palettes, or two colors of one, have the same id."];
-  }
-
-  const isHeld = palettes.length <= MAX_PALETTES && palettes.every(({ colors }) => colors.length <= MAX_PALETTE_COLORS
-    && colors.every(({ color, name }) => isSheetColor(color) && isColorName(name))
-    && !isTwice(colors.map(({ name }) => name.toLowerCase())));
-
-  return isHeld ? null : [ESheetEditErrorCode.INVALID_VALUE, "A sheet cannot hold these palettes: a color has a name none can have or that another has, or there are too many."];
-}
-
-/**
- * @description
  * Work out the document an edit asks for
  *
  * @param document - The document the sheet describes now
@@ -297,14 +240,6 @@ function findPaletteFault(palettes: ReadonlyArray<IPalette>): TNullable<readonly
 function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResult<SheetEditError, IDocument> {
   if (edit.kind === ESheetEditKind.GROUP || edit.kind === ESheetEditKind.UNGROUP || edit.kind === ESheetEditKind.RENAME_GROUP) {
     return applyGroupEdit(document, edit, place);
-  }
-
-  if (edit.kind === ESheetEditKind.PALETTES) {
-    const fault = findPaletteFault(edit.palettes);
-
-    return fault === null
-      ? [null, settleColors(document, { ...document, palettes: orderSheetPalettes(document.palettes, edit.palettes) })]
-      : [new SheetEditError(fault[0], place, fault[1]), null];
   }
 
   const { textdraws } = document;
@@ -335,7 +270,7 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
     }
 
     return isHoldable(textdraw)
-      ? [null, settleColors(document, added)]
+      ? [null, added]
       : fail(ESheetEditErrorCode.INVALID_VALUE, `The TextDraw "${id}" holds a value a sheet cannot hold.`);
   }
 
@@ -347,7 +282,7 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
     case ESheetEditKind.SET: {
       const textdraw = createTextDraw({ ...current, ...edit.fields, preview: { ...current.preview, ...edit.fields.preview } });
 
-      const next = settleColors(document, { ...document, textdraws: textdraws.with(index, textdraw) });
+      const next = { ...document, textdraws: textdraws.with(index, textdraw) };
 
       // A copy of a prefab is none anymore once the last part in it is none.
       return isHoldable(textdraw)
@@ -404,7 +339,6 @@ function toNamed(edit: TSheetEdit, target: IDocument): TNamed {
 
   const at = target.textdraws.findIndex(textdraw => textdraw.id === edit.id);
   const names = [
-    ...edit.fields.named === undefined ? [] : COLOR_FIELDS.keys(),
     ...Object.keys(edit.fields).map(field => FIELD_PROPERTIES[field]),
     ...Object.keys(edit.fields.preview ?? {}).map(field => PREVIEW_FIELD_PROPERTIES[field]),
   ];
@@ -414,16 +348,14 @@ function toNamed(edit: TSheetEdit, target: IDocument): TNamed {
 
 /**
  * @description
- * Check if a declaration was read whole: it has as many values as its property takes, and each of them set something.
- * A color can have an alpha of its own behind it.
+ * Check if a declaration was read whole: it has as many values as its property takes, and each of them set something
  *
  * @param values - The values of the declaration
  * @param count - How many values its property takes
- * @param isColor - Whether that is a color
  * @returns True if nothing of the declaration is to be mended, false otherwise
  */
-function isWhole(values: ReadonlyArray<ISheetValue>, count: number, isColor: boolean): boolean {
-  return (values.length === count || (isColor && values.length === count + 1)) && values.every(value => isDefined(value.value));
+function isWhole(values: ReadonlyArray<ISheetValue>, count: number): boolean {
+  return values.length === count && values.every(value => isDefined(value.value));
 }
 
 /**
@@ -444,7 +376,7 @@ function isWhole(values: ReadonlyArray<ISheetValue>, count: number, isColor: boo
  * @param derived - The id its name gives it there
  * @param isNamed - Tells whether the edit names a property of a TextDraw
  * @param typed - The properties the user wrote for each TextDraw, or null when everything in the text is the user's
- * @param layout - What ends a line of the sheet, what it indents by, and what it calls the colors of its palettes
+ * @param layout - What ends a line of the sheet, and what it indents by
  * @returns What to replace and what that changes beyond what was asked for, or null if a place cannot be written
  */
 function reconcileRule(source: string, sheet: ISheet, index: number, rule: ISheetRule, wanted: ITextDraw, taken: ReadonlySet<string>, derived: string, isNamed: TNamed, typed: TNullable<TTyped>, layout: ILayout): TNullable<IReconciled> {
@@ -462,8 +394,6 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
 
   for (const spec of SHEET_PROPERTIES.filter(candidate => candidate.rule)) {
     const { count, kind, name } = spec;
-    const field = COLOR_FIELDS.get(name);
-    const named = field === undefined ? undefined : wanted.named?.[field];
     const own = rule.declarations.filter(declaration => declaration.property === name);
     const last = own.at(-1);
     const components = Array.from({ length: count }, (_, component) => component);
@@ -485,19 +415,18 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
       return isNil(written) ? DEFAULT_SHEET_FIELDS[name][component] ?? 0 : toSheetField(name, component, written, rule.offset, isPlace);
     };
 
-    const isSaying = (value: TNullable<ISheetValue>, component: number): boolean => read(value, component) === fields[name][component] && isSameNamed(value?.named, named);
+    const now = components.map(component => read(findSheetValue(sheet.outline, index, name, component), component));
     const isUsers = isNil(typed) || (typed.get(wanted.id)?.has(name) ?? false);
-    const isGiven = (component: number) => isSaying(findSheetValue(sheet.outline, index, name, component, true), component);
-    const changed = components.filter(component => !isSaying(findSheetValue(sheet.outline, index, name, component), component));
+    const isGiven = (component: number) => read(findSheetValue(sheet.outline, index, name, component, true), component) === fields[name][component];
+    const changed = components.filter(component => now[component] !== fields[name][component]);
 
     // Most properties of most rules are what they should be already: only one that changed is spelled out.
     const spelled = changed.length === 0
       ? []
       : components.map((component) => {
           const value = fields[name][component] ?? 0;
-          const followed = named === undefined ? null : formatSheetNamed(layout.namer, named);
 
-          return followed !== null ? followed : isMoved(component) ? toLocalNumber(component === 0 ? rule.offset.x : rule.offset.y, Number(value)) : formatSheetValue(kind, value);
+          return isMoved(component) ? toLocalNumber(component === 0 ? rule.offset.x : rule.offset.y, Number(value)) : formatSheetValue(kind, value);
         });
 
     // What is a part of nothing, or has nothing of its own, says nothing of that, whoever wrote it.
@@ -524,17 +453,13 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
       // that replaces one written after 0x stays one written after 0x. One that could not be read whole is mended:
       // everything after its colon gives way to the values. Where it runs into what follows it, with neither
       // a semicolon nor a blank between the two, it is given its semicolon, so that the values end where they end.
-      // The alpha of its own behind a color goes with it.
-      const isColor = kind === ESheetPropertyKind.COLOR;
-      const isRead = isWhole(last.values, count, isColor);
       const isJoined = source.charAt(last.end - 1) !== ";" && /^[^ \t\r\n;}]/.test(source.charAt(last.end));
-      const replaced = isRead ? changed.map(component => last.values[component]).filter(isDefined) : last.values;
-      const isOwn = (value: ISheetValue): boolean => !isColor || (named === undefined && layout.own.has(source.slice(value.start, value.end)));
-      const written = isRead
+      const replaced = isWhole(last.values, count) ? changed.map(component => last.values[component]).filter(isDefined) : last.values;
+      const written = isWhole(last.values, count)
         ? changed.map(component => ({
             start: last.values[component]?.start ?? last.end,
-            end: (isColor ? last.values.at(-1) : last.values[component])?.end ?? last.end,
-            text: isColor && source.startsWith("0x", last.values[component]?.start) ? `${spelled[component]}`.replace("#", "0x") : `${spelled[component]}`,
+            end: last.values[component]?.end ?? last.end,
+            text: kind === ESheetPropertyKind.COLOR && source.startsWith("0x", last.values[component]?.start) ? `${spelled[component]}`.replace("#", "0x") : `${spelled[component]}`,
           }))
         : [{ start: source.indexOf(":", last.name.end) + 1, end: last.end - (source.charAt(last.end - 1) === ";" ? 1 : 0), text: ` ${spelled.join(" ")}${isJoined ? ";" : ""}` }];
       const differing = written.filter(change => source.slice(change.start, change.end) !== change.text);
@@ -545,8 +470,7 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
         note(ESheetEffectKind.ADJUSTED, name);
       }
 
-      // A name that is none of a palette, or a sum. A color that follows another, or nothing, was let go of by the user.
-      if (differing.length > 0 && replaced.some(value => (value.kind === ESheetValueKind.VARIABLE && isOwn(value)) || (value.kind === ESheetValueKind.ARITHMETIC && !isColor))) {
+      if (differing.length > 0 && replaced.some(value => value.kind === ESheetValueKind.VARIABLE || value.kind === ESheetValueKind.ARITHMETIC)) {
         note(ESheetEffectKind.DETACHED, name);
       }
     }
@@ -583,7 +507,7 @@ function reconcile(source: string, sheet: ISheet, before: Pick<IDocument, "group
   const effects: Array<ISheetEffect> = [];
   const taken = new Set<string>();
   const cursors = new Map<string, number>();
-  const layout: ILayout = { ending: getLineEnding(source), unit: getIndentUnit(source), namer: createOutlineNamer(sheet.outline), own: new Set(sheet.outline.definitions.map(({ name }) => name)) };
+  const layout = { ending: getLineEnding(source), unit: getIndentUnit(source) };
 
   // A group that says what means nothing, as that it is a copy with no part in it, is left to say it: the edit is of something else.
   const said = new Map(before.groups.map(group => [group.id, group]));
@@ -651,7 +575,7 @@ function toPlan(document: IDocument, outline: ISheetOutline): Array<TSheetPlanne
  * @param target - The document the edit asks for
  * @returns The text after that, or null when it cannot be brought there in place
  */
-function reshape(source: string, sheet: ISheet, edit: Exclude<TSheetEdit, { readonly kind: typeof ESheetEditKind.PALETTES }>, target: IDocument): TNullable<ISheetArranged> {
+function reshape(source: string, sheet: ISheet, edit: TSheetEdit, target: IDocument): TNullable<ISheetArranged> {
   // A set and a rename leave every rule where it is, and the sheet is not gone through for its comments.
   if (edit.kind === ESheetEditKind.SET || edit.kind === ESheetEditKind.RENAME) {
     return { source, changes: [], identified: [] };
@@ -670,39 +594,20 @@ function reshape(source: string, sheet: ISheet, edit: Exclude<TSheetEdit, { read
 
 /**
  * @description
- * Bring the palettes of a sheet to those of a document, before its rules are looked at
- *
- * @param source - The text of the sheet
- * @param sheet - The text as it parses
- * @param known - The palettes of the sheet under the ids the document has them by, in the order of the text
- * @param document - The document
- * @returns The text after that
- */
-function repaint(source: string, sheet: ISheet, known: ReadonlyArray<IPalette>, document: IDocument): ISheetArranged {
-  const { palettes } = sheet.document;
-  const changes = writeSheetPalettes(source, sheet.outline, sheet.outline.palettes.map(({ id }) => known[palettes.findIndex(palette => palette.id === id)] ?? null), document);
-
-  return { source: applySheetChanges(source, changes), changes, identified: [] };
-}
-
-/**
- * @description
  * Write one edit into a sheet.
- * The palettes are first brought to what the edit wants, or the rules put where it wants them, and each rule is then brought to the TextDraw that is asked
+ * The rules are first put where the edit wants them, and each rule is then brought to the TextDraw that is asked
  * for, by its own declarations. What was written is read back and compared with the document that is asked for:
  * if the two differ, the whole sheet is printed anew in canonical form.
  *
  * @param source - The text of the sheet
  * @param sheet - The text as it parses
  * @param edit - The edit
- * @param known - The palettes of the sheet under the ids the edit goes by, in the order of the text
- * @param asked - The document the edit asks for, under those ids
+ * @param target - The document the edit asks for
  * @param typed - The properties the user wrote for each TextDraw, or null when everything in the text is the user's
  * @returns The new text, what was replaced in the old one, and the new text as it parses
  */
-function writeEdit(source: string, sheet: ISheet, edit: TSheetEdit, known: ReadonlyArray<IPalette>, asked: IDocument, typed: TNullable<TTyped>): IStep {
-  const target = nameSheetPalettes(asked);
-  const shape = edit.kind === ESheetEditKind.PALETTES ? repaint(source, sheet, known, asked) : reshape(source, sheet, edit, target);
+function writeEdit(source: string, sheet: ISheet, edit: TSheetEdit, target: IDocument, typed: TNullable<TTyped>): IStep {
+  const shape = reshape(source, sheet, edit, target);
   const shaped = shape?.source ?? source;
   const read = shaped === source ? sheet : parseSheet(shaped);
   const reconciled = isNil(shape) ? null : reconcile(shaped, read, sheet.document, target, toNamed(edit, target), typed);
@@ -728,7 +633,6 @@ function writeEdit(source: string, sheet: ISheet, edit: TSheetEdit, known: Reado
  * byte for byte: comments, order, spacing, names, named values and groups. What is changed beyond what the edits
  * name is told as effects. Should an edit not be writable in place, the whole sheet is printed anew, and that is told.
  * An origin, a shared declaration and a definition are never rewritten: an edit changes the rule of its TextDraw.
- * Only a change of the palettes is written where they are defined, and wherever the name of a color of one stands.
  * A line the user wrote is never removed for a TextDraw that stays. A line that an earlier write-back added is,
  * when its TextDraw has the value without it, and the text as the user typed it is what tells the two apart.
  * See "Writing a change back" in docs/dsl.md.
@@ -744,19 +648,15 @@ export function editSheet(source: string, edits: ReadonlyArray<TSheetEdit>, type
   const effects: Array<ISheetEffect> = [];
   const told = new Set<string>();
   let step: IStep = { source, sheet: parseSheet(source), changes: [], effects, reprinted: false };
-  // The ids the edits go by: those the text gives, until one of them gives a palette others.
-  let { palettes } = step.sheet.document;
 
   for (const [index, edit] of edits.entries()) {
-    const [error, target] = applyEdit(relinkPalettes(step.sheet.document, palettes), edit, index);
+    const [error, target] = applyEdit(step.sheet.document, edit, index);
 
     if (error !== null) {
       return [error, null];
     }
 
-    const next = writeEdit(step.source, step.sheet, edit, palettes, target, users);
-
-    palettes = target.palettes;
+    const next = writeEdit(step.source, step.sheet, edit, target, users);
 
     // An effect is told once, however many edits have it. Neither a kind nor a property holds a blank,
     // so they are told apart whatever the id is.

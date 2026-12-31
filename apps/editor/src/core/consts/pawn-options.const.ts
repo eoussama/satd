@@ -1,12 +1,19 @@
-import type { TAccentStyle, TColorStyle, TFloatStyle, TLineEnding, TSetterPolicy, TVariableShape } from "@satd/pawn";
+import type { TAccentStyle, TColorStyle, TFloatStyle, TLineEnding, TPawnTarget, TSetterPolicy, TVariableShape } from "@satd/pawn";
 
-import type { TPaletteColors } from "../enums/palette-colors.enum.ts";
 import type { IChoice } from "../types/choice.type.ts";
 
-import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, ESetterPolicy, EVariableShape } from "@satd/pawn";
-import { EPaletteColors } from "../enums/palette-colors.enum.ts";
+import { EAccentStyle, EColorStyle, EFloatStyle, ELineEnding, EPawnTarget, ESetterPolicy, EVariableShape } from "@satd/pawn";
 
 
+
+/**
+ * @description
+ * The servers code can be written for
+ */
+export const TARGET_CHOICES: ReadonlyArray<IChoice<TPawnTarget>> = [
+  { value: EPawnTarget.OPEN_MP, label: "open.mp", hint: "Colour in the names, true and false, and fonts and alignments by name." },
+  { value: EPawnTarget.SAMP, label: "SA-MP", hint: "Color in the names, 1 and 0, and fonts and alignments by number." },
+];
 
 /**
  * @description
@@ -44,15 +51,6 @@ export const FLOAT_CHOICES: ReadonlyArray<IChoice<TFloatStyle>> = [
 export const COLOR_CHOICES: ReadonlyArray<IChoice<TColorStyle>> = [
   { value: EColorStyle.HEX, label: "Hex", hint: "0xFF0000FF, with red, green, blue and alpha to see." },
   { value: EColorStyle.DECIMAL, label: "Decimal", hint: "-16776961, as the in-game editors write it." },
-];
-
-/**
- * @description
- * How colors that follow a palette can be written, each with what becomes of gold
- */
-export const PALETTE_COLOR_CHOICES: ReadonlyArray<IChoice<TPaletteColors>> = [
-  { value: EPaletteColors.VALUES, label: "Values", hint: "0xF2C14EFF, written where it is used." },
-  { value: EPaletteColors.NAMES, label: "Names", hint: "COLOR_GOLD, from a #define line above the code." },
 ];
 
 /**

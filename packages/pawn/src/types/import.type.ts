@@ -2,7 +2,6 @@ import type { TNullable } from "@eoussama/core";
 import type { ITextDraw } from "@satd/model";
 
 import type { TPawnArgument, TPawnCall, TPawnProperty } from "../enums/index.ts";
-import type { IPawnDefine, TPawnNamed } from "./define.type.ts";
 import type { IPawnHome } from "./home.type.ts";
 import type { IPawnLocatedIssue, IPawnRange } from "./issue.type.ts";
 
@@ -215,13 +214,6 @@ export interface IPawnImported {
    * Given to an export, they are written back untouched.
    */
   readonly verbatim: Readonly<Partial<Record<TPawnArgument, string>>>;
-
-  /**
-   * @description
-   * The colors the code gives by a name it defines, each with the name and the alpha it has in place of the color's.
-   * The TextDraw holds the numbers they come to.
-   */
-  readonly named: TPawnNamed;
 }
 
 /**
@@ -235,13 +227,6 @@ export interface IPawnImport {
    * The TextDraws the code creates, in the order it creates them
    */
   readonly textdraws: ReadonlyArray<IPawnImported>;
-
-  /**
-   * @description
-   * The colors the TextDraws are given by a name the code defines, with #define, const or an enum, in the order it defines them.
-   * The key of each is its name in the code.
-   */
-  readonly defines: ReadonlyArray<IPawnDefine>;
 
   /**
    * @description

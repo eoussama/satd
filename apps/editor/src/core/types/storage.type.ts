@@ -98,4 +98,11 @@ export interface IAsideProject {
    * and what was put aside is not written over it.
    */
   readonly since: number;
+
+  /**
+   * @description
+   * What tells the picture of the user's own the project began with from others, where the browser did not keep that for the project yet.
+   * It is too large to be put aside, and new projects can begin with another by the time the database takes the project.
+   */
+  readonly picture?: string;
 }

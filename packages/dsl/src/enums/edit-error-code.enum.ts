@@ -17,7 +17,7 @@ export const ESheetEditErrorCode = {
 
   /**
    * @description
-   * The edit adds a TextDraw or a group under an id another has already, or gives two palettes one, or two colors of a palette
+   * The edit adds a TextDraw or a group under an id another has already
    */
   DUPLICATE_ID: "duplicate-id",
 
@@ -36,8 +36,7 @@ export const ESheetEditErrorCode = {
   /**
    * @description
    * The edit holds a value a sheet cannot hold: a number that is not finite, a color that is no whole number
-   * of 32 bits, or a font, an alignment or a scope there is none of. Or a palette has a color under a name none can have,
-   * or that another of it has, or there are more than a sheet holds.
+   * of 32 bits, or a font, an alignment or a scope there is none of
    */
   INVALID_VALUE: "invalid-value",
 } as const;

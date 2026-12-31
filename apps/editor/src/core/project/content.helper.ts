@@ -10,8 +10,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../consts/play.const.ts";
 import { LATEST_VERSION } from "../consts/prefab.const.ts";
-import { EPaletteColors } from "../enums/palette-colors.enum.ts";
-import { readProjectValue, toWrittenEditor } from "./project.helper.ts";
+import { readProjectValue } from "./project.helper.ts";
 
 
 
@@ -34,7 +33,7 @@ export function toFileValue(project: IProject, id: TNullable<string>): object {
   const { version, ...rest } = project;
   const document: unknown = JSON.parse(serializeDocument(project.document));
 
-  return { version, ...(id === null ? {} : { id }), ...rest, document, editor: toWrittenEditor(project.editor) };
+  return { version, ...(id === null ? {} : { id }), ...rest, document };
 }
 
 /**
@@ -102,8 +101,8 @@ export function hashText(text: string): string {
  * What a project does not say is written as what it is shown with: the document is brought to the order the model reads one in,
  * the custom models to that of their numbers, and the guides to that of their places.
  * The browser keeps the hash of this text for each file it knows. So the guides are only written when there are any, the hover color only
- * when it is another than a new project has, the comments of the code only when they are off, how it writes the colors of palettes only when that is by their names,
- * and the HUD in a picture only when it is asked for, since all of them came after it:
+ * when it is another than a new project has, the comments of the code only when they are off, and the HUD in a picture only when it is asked for,
+ * since all of them came after it:
  * a project from before has the hash it had.
  *
  * @param project - The project
@@ -124,7 +123,7 @@ function writeContent(project: IProject, screen: ISize): string {
       ? null
       : {
           ...editor.export,
-          pawn: { ...editor.export.pawn, comments: editor.export.pawn.comments ? undefined : false, paletteColors: editor.export.pawn.paletteColors === EPaletteColors.NAMES ? EPaletteColors.NAMES : undefined },
+          pawn: { ...editor.export.pawn, comments: editor.export.pawn.comments ? undefined : false },
           picture: { ...editor.export.picture, hud: editor.export.picture.hud ? true : undefined },
         },
     customs: editor.customs.toSorted((first, second) => first.model - second.model),

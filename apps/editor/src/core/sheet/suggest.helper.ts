@@ -1,6 +1,5 @@
 import type { TNullable } from "@eoussama/core";
 import type { ISheetPropertySpec, TSheetPropertyKind, TSheetValueKind } from "@satd/dsl";
-import type { IPalette } from "@satd/model";
 
 import type { ISheetKnowledge, ISheetReading, ISheetSuggestion, ISheetSuggestions } from "../types/sheet.type.ts";
 
@@ -8,7 +7,6 @@ import { isNil } from "@eoussama/core";
 import { VEHICLE_COLORS } from "@satd/catalog";
 import {
   COLOR_NAMES,
-  createSheetNamer,
   ESheetAtWord,
   ESheetProperty,
   ESheetPropertyKind,
@@ -17,7 +15,6 @@ import {
   findLineEnd,
   findLineStart,
   findSheetProperty,
-  listSheetColors,
   SHEET_COPY_PROPERTIES,
   SHEET_KEYWORDS,
   SHEET_PROPERTIES,
@@ -75,37 +72,6 @@ function listHeld(reading: ISheetReading, kind: TSheetPropertyKind): Array<IShee
 
 /**
  * @description
- * List the colors of palettes, each by the name it is written with: those of the text, and then those of the browser that the document does not have.
- * Picking one of these brings its palette into the text.
- *
- * @param reading - What the text says
- * @param others - The palettes the document does not have, none unless given
- * @returns The colors, each with its palette beside it
- */
-function listColors(reading: ISheetReading, others: ReadonlyArray<IPalette> = []): Array<ISheetSuggestion> {
-  const taken = new Set(reading.variables.keys());
-
-  // One that cannot be read has its name all the same.
-  const own = reading.palettes.map((block, index): IPalette => ({
-    id: block.id ?? `\0${index}`,
-    name: block.name ?? "",
-    colors: listSheetColors(block).map(({ color, name }) => ({ id: name, name, color: color ?? -1 })),
-  }));
-
-  const list = (palettes: ReadonlyArray<IPalette>, palette: IPalette): Array<ISheetSuggestion> => {
-    const namer = createSheetNamer(palettes, taken);
-
-    return palette.colors.filter(({ color }) => color !== -1).map(({ color, id }) => ({ label: namer({ palette: palette.id, color: id }) ?? "", detail: palette.name, color }));
-  };
-
-  return [
-    ...own.flatMap(palette => list(own, palette)),
-    ...others.flatMap(palette => list([...own, palette], palette).map(suggestion => ({ ...suggestion, palette }))),
-  ];
-}
-
-/**
- * @description
  * List what can be written as a value of a property
  *
  * @param reading - What the text says
@@ -126,7 +92,7 @@ function listValues(reading: ISheetReading, spec: ISheetPropertySpec, knowledge:
 
   switch (spec.kind) {
     case ESheetPropertyKind.COLOR:
-      return [...held, ...listColors(reading, knowledge.palettes), ...NAMED_COLORS];
+      return [...held, ...NAMED_COLORS];
 
     case ESheetPropertyKind.FONT:
       return [...Object.entries(FONT_TITLES).map(([label, detail]) => ({ label, detail })), ...held];
@@ -168,14 +134,13 @@ function listProperties(reading: ISheetReading, rule: number, written: string, h
 const STATEMENTS: ReadonlyArray<ISheetSuggestion> = [
   { label: ESheetAtWord.GROUP, insert: `${ESheetAtWord.GROUP} `, info: SHEET_WORD_HINTS[ESheetAtWord.GROUP].means },
   { label: ESheetAtWord.NAME, insert: `${ESheetAtWord.NAME} "";`, back: 2, info: SHEET_WORD_HINTS[ESheetAtWord.NAME].means },
-  { label: ESheetAtWord.PALETTE, insert: `${ESheetAtWord.PALETTE} "" {\n}`, back: 5, info: SHEET_WORD_HINTS[ESheetAtWord.PALETTE].means },
 ];
 
 /**
  * @description
  * Tell what the text can go on with where the caret is: the properties of a block, the words a property takes, the names of colors,
- * the named values of the text, the colors of palettes, the textures a sprite can name and the models a preview can show.
- * In a comment and in the text of a text there is nothing to go on with, nor where a color of a palette is named.
+ * the named values of the text, the textures a sprite can name and the models a preview can show.
+ * In a comment and in the text of a text there is nothing to go on with.
  *
  * @param reading - What the text says
  * @param source - The text, which may have a letter more or less than what was read last
@@ -190,14 +155,12 @@ export function suggest(reading: ISheetReading, source: string, offset: number, 
   const { tokens } = tokenizeSheet(source.slice(line, offset));
   const last = tokens.at(-1);
   const isOpenText = last?.kind === ESheetTokenKind.TEXT && line + last.end === offset && (last.end - last.start === 1 || source.charAt(offset - 1) !== "\"");
-  const [, typed = ""] = /(\$[\w.]*|[@#]?[\w-]*)$/.exec(source.slice(line, offset)) ?? [];
+  const [, typed = ""] = /([@$#]?[\w-]*)$/.exec(source.slice(line, offset)) ?? [];
   const from = offset - typed.length;
   const opening = tokens.findLastIndex(token => token.kind === ESheetTokenKind.PUNCTUATION && ";{}".includes(source.charAt(line + token.start)));
   const [first, colon] = tokens.slice(opening + 1);
   const rule = findRuleAt(reading, offset, by);
-  const isIn = ({ closed, end, open }: { readonly closed: boolean; readonly end: number; readonly open: number }): boolean => offset > open && (!closed || offset < end + by);
-  const group = reading.groups.findLast(isIn);
-  const isInPalette = reading.palettes.some(isIn);
+  const group = reading.groups.findLast(({ closed, end, open }) => offset > open && (!closed || offset < end + by));
 
   if (last?.kind === ESheetTokenKind.COMMENT && (line + last.end === offset)) {
     return null;
@@ -221,9 +184,7 @@ export function suggest(reading: ISheetReading, source: string, offset: number, 
     }
 
     if (isDefinition) {
-      const names = [...reading.variables.keys()].filter(label => label !== name).map(label => ({ label }));
-
-      return typed === "" && !isAsked ? null : { from, options: [...NAMED_COLORS, ...names, ...isInPalette ? [] : listColors(reading)] };
+      return typed === "" && !isAsked ? null : { from, options: [...NAMED_COLORS, ...[...reading.variables.keys()].filter(label => label !== name).map(label => ({ label }))] };
     }
 
     const count = tokens.slice(opening + 3).filter(token => line + token.end <= from).length;
@@ -231,7 +192,7 @@ export function suggest(reading: ISheetReading, source: string, offset: number, 
     return isNil(spec) || count >= spec.count ? null : { from, options: listValues(reading, spec, knowledge) };
   }
 
-  if (isOpenText || isInPalette || (first !== undefined && line + first.start !== from) || (typed === "" && !isAsked)) {
+  if (isOpenText || (first !== undefined && line + first.start !== from) || (typed === "" && !isAsked)) {
     return null;
   }
 

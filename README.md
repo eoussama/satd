@@ -34,7 +34,7 @@ SATD, the San Andreas Textdraw Editor, is a browser editor for them. Lay a scree
 - **A preview as in the game.** The Preview button, Ctrl+Enter, or ⌘Enter on a Mac, shows the screen as a player sees it over the whole window. What can be clicked takes the hover color under the pointer, where the game tests it, and a click says what the script is told.
 - **What else is on the screen.** The HUD of the game, its map, and the chat and the list of kills of SA-MP show under and over the TextDraws where a player has them, on the canvas and in the preview, on every shape of screen, each turned on by itself. Pictures of San Andreas lie behind them, or one of your own.
 - **Every property** a TextDraw has on either server, with pickers for the models, by name and with their pictures, the sprites and the vehicle colors.
-- **Pawn code** for SA-MP and for open.mp, live beside the canvas, copied, or downloaded as a script. The code of an existing script is read back, with what it computes kept as it was written, and goes out again under the script's own variables. Colors of a palette are written as their values or by names of their own, from `#define` lines, and the names a script has for its colors come in as a palette.
+- **Pawn code** for SA-MP and for open.mp, live beside the canvas, copied, or downloaded as a script. The code of an existing script is read back, with what it computes kept as it was written, and goes out again under the script's own variables.
 - **Text.** A screen can be [written as text](docs/dsl.md) beside the canvas, and each follows the other. A [guide](docs/ai.md), which the Export menu copies, has an AI chat write screens in it, and its answer is pasted back as it is.
 - **One search for everything.** Ctrl+K, or ⌘K on a Mac, finds whatever the editor does and sets by typing what it is called, and does it from there. Ctrl+F, or ⌘F, finds a layer by its name, by what it says, or by what it is.
 - **What would go wrong**, said while you work: a text the client refuses, a limit of the server, a name that does not compile.
@@ -46,7 +46,7 @@ SATD, the San Andreas Textdraw Editor, is a browser editor for them. Lay a scree
 
 SATD ships no file of the game. The pictures here show it with the game's files picked. Until it knows your copy of the game it draws in outline, with letters that are not the game's.
 
-To see a screen as players do, open the settings, pick **Game files**, and give it the folder GTA San Andreas is installed in, or drop that folder on the window. It reads the fonts, the sprites and the models from there, in the browser. The [reference on the game files](docs/assets.md) says which files those are.
+To see a screen as players do, give it the folder GTA San Andreas is installed in. It asks for that on the first use, and takes it later in the settings, under **Game files**, or as you drop it on the window. It reads the fonts, the sprites and the models from there, in the browser. The [reference on the game files](docs/assets.md) says which files those are.
 
 ## What it never does
 

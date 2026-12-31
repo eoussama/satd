@@ -15,6 +15,7 @@ import { pullGuide } from "./helpers/guide.helper.ts";
 import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { editOriginal, makePrefab, prefabNotice, prefabPicker, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { goToStep, NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
 
@@ -439,10 +440,6 @@ test.describe("every screen, for everybody", () => {
     await codeField(page).fill("new Text:Logo;\nLogo = TextDrawCreate(1.0, 2.0, \"a\");\nTextDrawFont(Logo, 9);\nTextDrawFont(Other, 2);");
     await expect(page.getByRole("list", { name: "TextDraws that were found" })).toBeVisible();
     await expectAccessible(page, "the import from Pawn");
-    await codeField(page).fill(Array.from({ length: 6 }, (_, index) => `#define COLOR_${"ABCDEF"[index]} 0x10203040\nt${index} = TextDrawCreate(1.0, 2.0, "a");\nTextDrawColor(t${index}, COLOR_${"ABCDEF"[index]});\n`).join(""));
-    await expect(page.getByRole("region", { name: "Named colors" })).toBeVisible();
-    await expectAccessible(page, "the import from Pawn, with colors the code has a name for");
-    expect(await findSmall(page)).toEqual([]);
     await page.keyboard.press("Escape");
 
     await pickFromMenu(page, /^Export as a picture/, "Export");
@@ -679,6 +676,85 @@ test.describe("every screen, for everybody", () => {
 
       expect(over.y).toBeGreaterThanOrEqual(under.y + under.height);
       expect(over.y + over.height).toBeLessThanOrEqual(height);
+    });
+  }
+});
+
+test.describe("the first use, for everybody", () => {
+  test.use({ storageState: NEVER_VISITED });
+
+  test("holds for what is asked, in both looks, with everything that is pressed at least 24 pixels wide and tall", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const dialog = await visitFirst(page);
+
+    await expectAccessible(page, "the setup");
+    expect(await findSmall(page)).toEqual([]);
+    await goToStep(page, "Game");
+    await expectAccessible(page, "the game's screen in the setup");
+    expect(await findSmall(page)).toEqual([]);
+    await dialog.getByRole("button", { name: "Color", exact: true }).click();
+    await expect(page.getByRole("slider", { name: "Hue" })).toBeVisible();
+    await expectAccessible(page, "the color of the background in the setup");
+    await page.keyboard.press("Escape");
+    await goToStep(page, "Editor");
+    await dialog.getByRole("button", { name: "Light" }).click();
+    await expectAccessible(page, "the setup in the light look");
+    await goToStep(page, "Game");
+    await dialog.getByRole("switch", { name: "HUD" }).click();
+    await expectAccessible(page, "the game's screen in the light look");
+    await goToStep(page, "Assets");
+    await expectAccessible(page, "the game's files in the light look");
+    expect(await findSmall(page)).toEqual([]);
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.evaluate("window.__SATD__.settings.getState().setEditor({ theme: 'auto' }); window.__SATD__.game.getState().fail('Nothing was found there.')");
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    await expectAccessible(page, "the game's files after a folder that was not right");
+    await page.evaluate("window.__SATD__.game.getState().begin(); window.__SATD__.game.getState().advance({ done: 1, total: 5, path: 'data/fonts.dat' })");
+    await expectAccessible(page, "the game's files as they are read");
+  });
+
+  test("holds for every card of the tour that follows, in both looks", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const dialog = await visitFirst(page);
+
+    await goToStep(page, "Assets");
+    await dialog.getByRole("button", { name: "Later" }).click();
+
+    const card = page.locator("[data-area=tour]");
+
+    for (let step = 1; step <= 5; step++) {
+      await expect(card).toContainText(`${step} of 5`);
+      await page.emulateMedia({ colorScheme: step % 2 === 0 ? "light" : "dark", reducedMotion: "reduce" });
+      await expectAccessible(page, `card ${step} of the tour`);
+      expect(await findSmall(page)).toEqual([]);
+      await card.getByRole("button", { name: /^(?:Next|Done)$/ }).click();
+    }
+  });
+
+  for (const [width, height] of [[390, 844], [844, 390], [320, 256]] as const) {
+    test(`fits in a window of ${width} by ${height}, with every way out of it in view`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width, height });
+
+      const dialog = await visitFirst(page);
+
+      expect(await readOverflow(dialog)).toEqual({ sideways: 0, isInWindow: true });
+      await expect(dialog.getByRole("button", { name: "Skip" })).toBeInViewport({ ratio: 1 });
+      await expect(dialog.getByRole("button", { name: "Next" })).toBeInViewport({ ratio: 1 });
+      expect((await walk(page)).filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
+      await expectAccessible(page, `the setup in a window of ${width} by ${height}`);
+
+      await dialog.getByRole("button", { name: "Next" }).click();
+      expect(await readOverflow(dialog)).toEqual({ sideways: 0, isInWindow: true });
+      expect((await walk(page)).filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
+      await expectAccessible(page, `the game's screen in a window of ${width} by ${height}`);
+
+      await dialog.getByRole("button", { name: "Next" }).click();
+      expect(await readOverflow(dialog)).toEqual({ sideways: 0, isInWindow: true });
+      await expect(dialog.getByRole("button", { name: "Later" })).toBeInViewport({ ratio: 1 });
+      expect((await walk(page)).filter(stop => !stop.isInView).map(stop => stop.name)).toEqual([]);
     });
   }
 });

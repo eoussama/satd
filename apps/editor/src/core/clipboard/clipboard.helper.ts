@@ -1,6 +1,6 @@
 import type { TNullable, TResult } from "@eoussama/core";
 import type { IShortcut } from "@satd/keymap";
-import type { IDocument, IPalette } from "@satd/model";
+import type { IDocument } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
 import type { IExportSettings } from "../types/export.type.ts";
@@ -16,8 +16,6 @@ import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
-import { askForPart } from "../app/ask.helper.ts";
-import { PALETTES_PART } from "../consts/part.const.ts";
 import { insertTextDraws, removeTextDraws, takeName } from "../document/document.helper.ts";
 import { readUnlocked } from "../document/locked.helper.ts";
 import { findFreeOffset } from "../document/place.helper.ts";
@@ -225,22 +223,8 @@ function insertPasted(content: TContent, text: string, place: TNullable<IPoint>,
 
 /**
  * @description
- * Put palettes that were copied as text among those of the browser
- *
- * @param palettes - The palettes, at least one
- * @returns A promise that settles once they are, or the user was told why they are not
- */
-async function pastePalettes(palettes: ReadonlyArray<IPalette>): Promise<void> {
-  const part = await askForPart(PALETTES_PART, "What keeps palettes", () => void pastePalettes(palettes));
-
-  part?.takePalettes(palettes);
-}
-
-/**
- * @description
  * Paste a text of the clipboard that holds no TextDraws as they are copied on the canvas: Pawn code that creates some is shown in the dialog
  * that imports, and the ones of the text of a document are added where they were written, since a screen that was written is one of places.
- * Palettes that are written as text with nothing beside them go among those of the browser.
  * The user is told of any other text, and of a text of which something could not be read. What reads the text may still have to be loaded:
  * nothing is pasted into another project that was gone to until then.
  *
@@ -256,12 +240,7 @@ async function pasteWritten(text: string): Promise<void> {
       return;
     }
 
-    if (content.textdraws.length > 0) {
-      insertPasted(content, text, null, name);
-    }
-    else {
-      void pastePalettes(content.palettes);
-    }
+    insertPasted(content, text, null, name);
 
     if (isPartial) {
       notify("Some of the text could not be read. Paste it in the Text panel to see what is wrong with it.");
@@ -280,7 +259,7 @@ async function pasteWritten(text: string): Promise<void> {
  * Either way they are moved on a little for as long as one of them would lie right on a TextDraw that is there.
  * What was copied last in this tab is pasted in place of the text when the clipboard does not have it.
  * Pasted in the project they were copied from, they have what their code computed as far as it is still true of them.
- * What was written, as Pawn code or as the text of a document, is taken for what it is, and prefabs and palettes that were copied as text go among those of this browser.
+ * What was written, as Pawn code or as the text of a document, is taken for what it is, and prefabs that were copied as text go among those of this browser.
  *
  * @param clipboard - The text the clipboard holds
  * @param place - The place, in canvas units, or null for where they were copied

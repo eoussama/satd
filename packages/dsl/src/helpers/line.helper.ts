@@ -85,18 +85,6 @@ export function isBlank(text: string): boolean {
 
 /**
  * @description
- * Check if what is left of a line holds nothing that is read: blanks, and a comment that ends on the line if any.
- * A new line can then follow it, and whatever is written there stands apart from what the line holds.
- *
- * @param rest - What is left of the line, without what ends it
- * @returns True if nothing but blanks and a comment stands there, false otherwise
- */
-export function isFreeRest(rest: string): boolean {
-  return /^[ \t]*(?:\/\/.*|\/\*.*\*\/[ \t]*)?$/.test(rest);
-}
-
-/**
- * @description
  * Tell how the lines of a text end, so that what is written into it ends its lines the same way
  *
  * @param source - The text

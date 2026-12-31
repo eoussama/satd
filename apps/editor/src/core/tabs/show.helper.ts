@@ -9,7 +9,7 @@ import { leaveField } from "../project/autosave.helper.ts";
 import { isSameContent, readProjectMark } from "../project/mark.helper.ts";
 import { putShownBack } from "../project/shown.helper.ts";
 import { isProjectKept } from "../project/snapshot.helper.ts";
-import { endTyping } from "../sheet/engine.helper.ts";
+import { settleTyping } from "../sheet/engine.helper.ts";
 import { changeAtOnce } from "../utils/at-once.ts";
 import { releaseProject } from "../window/hold.helper.ts";
 import { isPinned } from "./pin.helper.ts";
@@ -63,7 +63,7 @@ export function isGivingWay(): boolean {
 export function endWork(): void {
   putShownBack();
   leaveField();
-  endTyping();
+  settleTyping();
   useDocumentStore.getState().commitGesture();
   useToolStore.setState({ drag: null, held: null, menu: null, reached: null });
   usePropertiesStore.getState().answer();

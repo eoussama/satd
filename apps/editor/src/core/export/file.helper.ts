@@ -10,7 +10,7 @@ import { askForPart } from "../app/ask.helper.ts";
 import { copyMade } from "../clipboard/text.helper.ts";
 import { PAWN_FILE } from "../consts/file.const.ts";
 import { WRITER_PART } from "../consts/part.const.ts";
-import { TARGET_CHOICES } from "../consts/target.const.ts";
+import { TARGET_CHOICES } from "../consts/pawn-options.const.ts";
 import { downloadFile, toFileName } from "../file/file.helper.ts";
 import { formatCount } from "../project/time.helper.ts";
 import { notify } from "../toast/toast.helper.ts";

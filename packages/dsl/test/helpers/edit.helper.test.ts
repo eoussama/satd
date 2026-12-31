@@ -728,11 +728,6 @@ describe("editSheet", () => {
       expect(group("a { }\n\n// gold\n$gold: #F2C14E; // the title\n\nb { color: $gold; }\n", ["a", "b"]).source).toBe("// gold\n$gold: #F2C14E; // the title\n\n@group \"Group 1\" {\n  a { }\n\n  b { color: $gold; }\n}\n");
     });
 
-    it("should put a palette that stands among the rules above the group, whole and with its comments", () => {
-      expect(group("a { }\n\n// Shop\n@palette Shop {\n  // the title\n  $gold: #F2C14E;\n\n  $ink: #111; // back\n}\n\nb { color: $gold; }\n", ["a", "b"]).source)
-        .toBe("// Shop\n@palette Shop {\n  // the title\n  $gold: #F2C14E;\n\n  $ink: #111; // back\n}\n\n@group \"Group 1\" {\n  a { }\n\n  b { color: $gold; }\n}\n");
-    });
-
     it("should give rules that share a line lines of their own", () => {
       expect(group("a { } b { } c { }\n", ["b"]).source).toBe("a { }\n@group \"Group 1\" {\n  b { }\n}\nc { }\n");
     });

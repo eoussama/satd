@@ -1,15 +1,15 @@
 import type { TNullable } from "@eoussama/core";
 import type { ISheetChange, ISheetDeclaration } from "@satd/dsl";
 import type { IHistory } from "@satd/history";
-import type { IDocument, IGroup, IPalette, ITextDraw } from "@satd/model";
+import type { IDocument, IGroup, ITextDraw } from "@satd/model";
 
 import type { ISelected } from "../types/selected.type.ts";
 import type { IReadSheet, ISheetDraft, ISheetReading, ISheetSaid, ISheetTyping, ISheetWritten } from "../types/sheet.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
-import { isDefined, wait } from "@eoussama/core";
-import { applySheetChanges, findLineEnd, findLineStart, isSameSheetNames, parseSheet, printSheet, printSheetPalette, renameSheetColors } from "@satd/dsl";
-import { ESeverity, isSamePalette } from "@satd/model";
+import { wait } from "@eoussama/core";
+import { findLineEnd, findLineStart, parseSheet, printSheet } from "@satd/dsl";
+import { ESeverity } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -26,14 +26,12 @@ import { isSheetShown } from "../panel/sheet.helper.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 import { findChange, findChanges } from "./diff.helper.ts";
-import { adoptPalettes, isSaid, toDocument } from "./document.helper.ts";
+import { isSaid, toDocument } from "./document.helper.ts";
 import { adoptGroups, pairGroups } from "./groups.helper.ts";
 import { describeWritten, OUTDATED_NOTE } from "./note.helper.ts";
-import { loseColors, matchPalettes } from "./palettes.helper.ts";
 import { findPicked, findPickedGroups } from "./place.helper.ts";
 import { followSheet, readSheet, rereadSheet } from "./reading.helper.ts";
 import { isAlike } from "./same.helper.ts";
-import { forgetTyped, noteTyped, shareTyped } from "./sharing.helper.ts";
 import { writeSteps } from "./writing.helper.ts";
 
 
@@ -51,8 +49,6 @@ import { writeSteps } from "./writing.helper.ts";
  *   What the user deletes whole leaves nothing wrong behind, and goes at once.
  * - A line that says which prefab a group is a copy of, or which part of one something is, is taken once the caret has left it. Half of it says that
  *   something is another part, or that a copy is none, and all the lines that go by that would be written anew under the caret.
- * - So is the name of a color of a palette, or of the palette, that is typed over: half of it is another color, and nothing follows that.
- *   What is written with the old name gets the new one with it, in the same step (carryNames).
  * - In a document of hundreds of TextDraws a letter shows first, and the canvas goes along right after it.
  * - What changes the document anywhere else is written into the text as soon as the change is over, a slice at a time where it is a lot.
  *   While a drag goes on it is written several times a second, as long as that takes no more than a slice.
@@ -167,12 +163,6 @@ const texts = new WeakMap<IDocument, IKeptText>();
  * One whose brace is deleted and typed again a while later, or that is commented out and in again, is the one it was.
  */
 const lost = new Map<string, ITextDraw>();
-
-/**
- * @description
- * The palettes and colors the typing took off the document, until they are typed or pasted again. Each is the one it was then, for whatever follows it elsewhere.
- */
-let lostColors: ReadonlyArray<IPalette> = [];
 
 /**
  * @description
@@ -346,16 +336,13 @@ function take(said: ISheetSaid, typed: TNullable<ISheetReading>, note: TNullable
  * @description
  * Begin with the text of the document as it is now: the one the project was kept with, or the document printed.
  * A text that does not say what the document is, as when another tool wrote the file, is brought to it: the document is what counts.
- * One that is written in groups, of a project that was kept before the document had any, gives the document its groups, and one that has palettes,
- * of a project that an editor kept that knows of none, gives them back.
+ * One that is written in groups, of a project that was kept before the document had any, gives the document its groups.
  */
 function start(): void {
   const { kept } = useSheetStore.getState();
   let document = readPresent();
 
   lost.clear();
-  lostColors = [];
-  forgetTyped();
 
   if (kept === null) {
     take({ reading: readSheet(printSheet(document)), document }, null);
@@ -364,14 +351,11 @@ function start(): void {
   }
 
   const typed = readSheet(kept);
+  const grouped = adoptGroups(document, typed);
 
-  for (const adopt of [adoptGroups, adoptPalettes]) {
-    const adopted = adopt(document, typed);
-
-    if (adopted !== null) {
-      amendDocument(adopted);
-      document = adopted;
-    }
+  if (grouped !== null) {
+    amendDocument(grouped);
+    document = grouped;
   }
 
   if (isSaid(typed, document)) {
@@ -380,7 +364,7 @@ function start(): void {
     return;
   }
 
-  const written = drain(writeSteps(typed, toDocument(typed, document.name, null, document.palettes)[0], document, typed));
+  const written = drain(writeSteps(typed, toDocument(typed, document.name)[0], document, typed));
 
   // A copy of a project has another name than its text gives it, and nothing is wrong with that.
   const isCopy = isSaid(typed, { ...document, name: typed.name ?? document.name });
@@ -444,19 +428,6 @@ function moveBurst(before: string, after: string): void {
   const move = (place: number): number => changes.filter(({ end }) => end <= place).reduce((sum, { end, start, text }) => sum + text.length - (end - start), place);
 
   burst = { ...burst, start: move(burst.start), end: move(burst.end) };
-  typing = typing === null ? null : { ...typing, from: move(typing.from), to: move(typing.to) };
-}
-
-/**
- * @description
- * Check if two lists of palettes are the same ones, with the same names and colors, in the same order
- *
- * @param first - A list
- * @param second - Another one
- * @returns True if they are, false otherwise
- */
-function isSamePalettes(first: ReadonlyArray<IPalette>, second: ReadonlyArray<IPalette>): boolean {
-  return first === second || (first.length === second.length && first.every((palette, index) => isSamePalette(palette, second[index])));
 }
 
 /**
@@ -484,9 +455,8 @@ function write(budget: number): boolean {
     return true;
   }
 
-  // Only its guides are others, or a palette it does not have, which the text says nothing of: it is the text of this document as well,
-  // with whatever is typed and still waits.
-  if (said.document.textdraws === document.textdraws && said.document.groups === document.groups && said.document.name === document.name && isSamePalettes(said.document.palettes, document.palettes)) {
+  // Only its guides or its palettes are others, which the text says nothing of: it is the text of this document as well, with whatever is typed and still waits.
+  if (said.document.textdraws === document.textdraws && said.document.groups === document.groups && said.document.name === document.name) {
     const own = texts.get(said.document);
 
     if (own !== undefined) {
@@ -671,66 +641,6 @@ function isTypingOfCopy(said: ISheetSaid, draft: ISheetDraft, place: number): bo
 
 /**
  * @description
- * Check if a caret is still in the line of a palette whose name was typed over, that of a color or of the palette itself. While half of it is there the name
- * is that of nothing, or of another color. A line that goes or comes whole, as one that is cut or pasted does, is taken at once.
- *
- * @param said - What the text said last that the document says as well
- * @param source - The text as it is typed now
- * @param place - Where the caret is
- * @returns True if it is, false otherwise
- */
-function isTypingOfName(said: ISheetSaid, source: string, place: number): boolean {
-  const { palettes, source: before } = said.reading;
-  const change = palettes.length === 0 ? null : findChange(before, source);
-
-  if (change === null) {
-    return false;
-  }
-
-  const isOver = (start: number, end: number): boolean => change.start <= end && change.end >= start;
-  const names = palettes.flatMap(({ definitions, head }) => [head, ...definitions.map(({ name, start }) => ({ start, end: start + name.length }))]);
-  const typed = `${before.slice(change.start, change.end)}${source.slice(Math.min(change.start, place), Math.max(change.start + change.text.length, place))}`;
-
-  return !typed.includes("\n") && names.some(({ end, start }) => isOver(start, end));
-}
-
-/**
- * @description
- * Check if what is typed waits for the caret to leave its line, since half of it says something else
- *
- * @param said - What the text said last that the document says as well
- * @param draft - The text as it is typed now, and what it says as far as that is known
- * @param place - Where the caret is
- * @returns True if it does, false otherwise
- */
-function isWaitingForCaret(said: ISheetSaid, draft: ISheetDraft, place: number): boolean {
-  return isTypingOfCopy(said, draft, place) || isTypingOfName(said, draft.source, place);
-}
-
-/**
- * @description
- * Have what is written with the name of a color go on to mean that color where the name was typed over, or where a palette came in that has one of that name.
- * What was written with a color that is gone is left: its line may be on its way to another place.
- *
- * @param said - What the text said before, and its document
- * @param reading - What the text says
- * @param document - The document it makes
- * @returns What the text says with that, which is the very same where no name is another
- */
-function carryNames(said: ISheetSaid, reading: ISheetReading, document: IDocument): ISheetReading {
-  const [before, after] = [matchPalettes(said.reading.palettes, said.document.palettes).filter(isDefined), matchPalettes(reading.palettes, document.palettes).filter(isDefined)];
-
-  if (before.length === 0 || isSameSheetNames(before, after)) {
-    return reading;
-  }
-
-  const changes = renameSheetColors(reading.source, parseSheet(reading.source).outline, before, after);
-
-  return changes.length === 0 ? reading : readSheet(applySheetChanges(reading.source, changes));
-}
-
-/**
- * @description
  * Find what is selected with a caret or a selection of the text: the TextDraws of the rules it is in or goes over, and the group whose own line it is on
  * or that it goes over whole
  *
@@ -775,8 +685,6 @@ function keepIds(document: IDocument, ids: Iterable<readonly [before: string, af
  * @param selected - What is selected with it
  */
 function changeAsTyped(document: IDocument, selected: ISelected): void {
-  const before = readPresent();
-
   typedAs = useSheetStore.getState().said?.document ?? null;
   markWritten(document);
   useDocumentStore.getState().change(SHEET_STEP, () => document, `sheet-${burst.count}`, selected.selection, selected.selectedGroups);
@@ -785,9 +693,6 @@ function changeAsTyped(document: IDocument, selected: ISelected): void {
   if (readPresent() === typedAs) {
     typedAs = null;
   }
-
-  lostColors = loseColors(lostColors, before.palettes, readPresent().palettes);
-  noteTyped(before, readPresent());
 }
 
 /**
@@ -797,13 +702,11 @@ function changeAsTyped(document: IDocument, selected: ISelected): void {
  * since its name was typed over keeps what the editor keeps beside it, and so does what comes back as it was when the text lost it.
  *
  * @param said - What the text said before, and its document
- * @param typed - What the text says
+ * @param reading - What the text says
  */
-function apply(said: ISheetSaid, typed: ISheetReading): void {
+function apply(said: ISheetSaid, reading: ISheetReading): void {
   const { selectedGroups, selection } = useDocumentStore.getState();
-  const [made, places] = toDocument(typed, said.document.name, said, said.document.palettes, lostColors);
-  const reading = carryNames(said, typed, made);
-  const [document, pairs] = reading === typed ? [made, places] : toDocument(reading, said.document.name, said, made.palettes, lostColors);
+  const [document, pairs] = toDocument(reading, said.document.name, said);
   const known = listIds(said.document);
   const renamed = new Map<string, string>();
   const fresh: Array<string> = [];
@@ -818,10 +721,6 @@ function apply(said: ISheetSaid, typed: ISheetReading): void {
     else if (!known.has(textdraw.id) && (old === undefined || old.name !== textdraw.name || !isAlike(old, textdraw))) {
       fresh.push(textdraw.id);
     }
-  }
-
-  if (reading !== typed) {
-    moveBurst(typed.source, reading.source);
   }
 
   document.textdraws.forEach(({ id }) => lost.delete(id));
@@ -874,7 +773,7 @@ function onRest(): void {
 
   const reading = draft.reading ?? readSheet(draft.source);
 
-  if (typing !== null && isWaitingForCaret(said, { source: draft.source, reading }, typing.to)) {
+  if (typing !== null && isTypingOfCopy(said, { source: draft.source, reading }, typing.to)) {
     hold({ source: draft.source, reading });
   }
   else if (draft.reading === null && isHalfTyped(said.reading, reading)) {
@@ -955,7 +854,7 @@ export function typeSheet(source: string, change: ISheetChange, how: ISheetTypin
   const whole = draft?.reading === null ? findChange(base.source, source) ?? change : change;
   const reading = rereadSheet(base, source, whole) ?? (source.length <= SHEET_LONG ? readSheet(source) : null);
 
-  if (reading !== null && isWaitingForCaret(said, { source, reading }, how.to)) {
+  if (reading !== null && isTypingOfCopy(said, { source, reading }, how.to)) {
     stopShowing();
     hold({ source, reading });
 
@@ -984,8 +883,7 @@ export function typeSheet(source: string, change: ISheetChange, how: ISheetTypin
 /**
  * @description
  * Select the TextDraws of the rules a caret or a selection of the text is in, or the group whose own line it is on. Elsewhere what is selected stays so.
- * What is typed after the caret went somewhere is a step of its own. What was typed in a line that waits for the caret to leave it is taken first,
- * and the browser hears of what was typed in a palette the caret is not in anymore.
+ * What is typed after the caret went somewhere is a step of its own. What was typed in a line that waits for the caret to leave it is taken first.
  *
  * @param from - Where the selection starts, which is where it ends for a caret
  * @param to - Where it ends
@@ -993,18 +891,11 @@ export function typeSheet(source: string, change: ISheetChange, how: ISheetTypin
 export function pickFromSheet(from: number, to: number): void {
   const { draft: waiting, said: last } = useSheetStore.getState();
 
-  if (waiting !== null && last !== null && typing !== null && isWaitingForCaret(last, waiting, typing.to) && !isWaitingForCaret(last, waiting, to)) {
+  if (waiting !== null && last !== null && typing !== null && isTypingOfCopy(last, waiting, typing.to) && !isTypingOfCopy(last, waiting, to)) {
     settleSheet();
   }
 
   const { draft, said } = useSheetStore.getState();
-
-  if (draft === null && said !== null) {
-    const matched = matchPalettes(said.reading.palettes, said.document.palettes);
-
-    shareTyped(readPresent(), said.reading.palettes.flatMap(({ end, start }, index) => start <= to && to <= end ? matched[index]?.id ?? [] : []));
-  }
-
   const picked = draft !== null || said === null ? null : findSelected(said.reading, { from, to });
 
   burst = { ...burst, time: Number.NEGATIVE_INFINITY };
@@ -1032,18 +923,6 @@ export function settleSheet(typed: boolean = true): void {
   }
 
   follow(Number.POSITIVE_INFINITY);
-}
-
-/**
- * @description
- * Take all that was typed, and tell the browser what was typed in its palettes, as the field loses the focus or the project is left
- */
-export function leaveSheet(): void {
-  if (useSheetStore.getState().draft !== null) {
-    settleSheet();
-  }
-
-  shareTyped(readPresent());
 }
 
 /**
@@ -1153,7 +1032,7 @@ export async function settleTextAside(aside: ITabWork): Promise<void> {
  */
 export function bringText(source: string, document: IDocument): TNullable<string> {
   const said = readSheet(source);
-  const { reading, typed } = drain(writeSteps(said, toDocument(said, document.name, null, document.palettes)[0], document, said));
+  const { reading, typed } = drain(writeSteps(said, toDocument(said, document.name)[0], document, said));
 
   return typed === null ? null : reading.source;
 }
@@ -1206,41 +1085,20 @@ function isOfTextDraws(source: string): boolean {
 
 /**
  * @description
- * Read the TextDraws of a text that was copied, which may be of any kind, or the palettes of one that has nothing else. The document and its own text stay as they are.
+ * Read the TextDraws of a text that was copied, which may be of any kind. The document and its own text stay as they are.
  *
  * @param source - The text
- * @returns What was read, or null when it makes no TextDraw and has no palette, or is a text of another kind
+ * @returns What was read, or null when it makes no TextDraw or is a text of another kind
  */
 export function readCopied(source: string): TNullable<IReadSheet> {
-  const isScreen = isOfTextDraws(source);
-
-  if (!isScreen && parseSheet(source).outline.palettes.length === 0) {
+  if (!isOfTextDraws(source)) {
     return null;
   }
 
   const reading = readSheet(source);
   const { groups, palettes, textdraws } = toDocument(reading, "")[0];
-  const isPartial = reading.faults.some(fault => fault.severity === ESeverity.ERROR);
 
-  if (textdraws.length > 0) {
-    return isScreen ? { name: reading.name, groups, palettes, textdraws, isPartial } : null;
-  }
-
-  // Of a palette with something wrong in it there has to be a color left. One that has none is an empty one.
-  const whole = isPartial ? palettes.filter(({ colors }) => colors.length > 0) : palettes;
-
-  return whole.length === 0 ? null : { name: reading.name, groups: [], palettes: whole, textdraws, isPartial };
-}
-
-/**
- * @description
- * Write a palette as text, as it stands in the text of a document
- *
- * @param palette - The palette
- * @returns The text, which ends with its last line
- */
-export function printPalette(palette: IPalette): string {
-  return `${printSheetPalette(palette).join("\n")}\n`;
+  return textdraws.length === 0 ? null : { name: reading.name, groups, palettes, textdraws, isPartial: reading.faults.some(fault => fault.severity === ESeverity.ERROR) };
 }
 
 /**
@@ -1269,7 +1127,9 @@ export function watchSheet(): () => void {
    * Take what was typed as the window is hidden or left, or the text goes behind another tab
    */
   const onLeave = (): void => {
-    leaveSheet();
+    if (useSheetStore.getState().draft !== null) {
+      settleSheet();
+    }
   };
 
   const unsubscribes = [
@@ -1305,12 +1165,10 @@ export function watchSheet(): () => void {
 
   // What the typing took off the document is of that document, and so is the step the letters are of.
   const stopKeeping = keepWithTab("sheet", {
-    read: () => ({ textdraws: new Map(lost), palettes: lostColors }),
+    read: () => new Map(lost),
     take: (kept) => {
       lost.clear();
-      kept?.textdraws.forEach((textdraw, id) => lost.set(id, textdraw));
-      lostColors = kept?.palettes ?? [];
-      forgetTyped();
+      kept?.forEach((textdraw, id) => lost.set(id, textdraw));
       resting = giveUp(resting);
       following = giveUp(following);
       stopShowing();

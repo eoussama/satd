@@ -34,12 +34,6 @@ export const useImportStore = create<IImportState>((set, get) => ({
 
   /**
    * @description
-   * Whether the names the code has for its colors are kept, as a palette
-   */
-  asPalette: true,
-
-  /**
-   * @description
    * Take code to import, as what is meant by it when a page or a chat changed it
    *
    * @param source - The code
@@ -62,19 +56,9 @@ export const useImportStore = create<IImportState>((set, get) => ({
 
   /**
    * @description
-   * Keep the names the code has for its colors, or take their values alone
-   *
-   * @param asPalette - Whether the names are kept
-   */
-  setAsPalette(asPalette: boolean): void {
-    set({ asPalette });
-  },
-
-  /**
-   * @description
    * Let go of the code
    */
   clear(): void {
-    set({ source: "", caret: 0, file: null, asPalette: true });
+    set({ source: "", caret: 0, file: null });
   },
 }));

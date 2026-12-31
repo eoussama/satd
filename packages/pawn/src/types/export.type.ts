@@ -1,7 +1,6 @@
 import type { IGroup, ITextDraw } from "@satd/model";
 
 import type { TAccentStyle, TColorStyle, TFloatStyle, TLineEnding, TPawnArgument, TPawnProperty, TPawnTarget, TSetterPolicy, TVariableShape } from "../enums/index.ts";
-import type { IPawnDefine, TPawnNamed } from "./define.type.ts";
 import type { IPawnHome } from "./home.type.ts";
 import type { IPawnIssue } from "./issue.type.ts";
 
@@ -142,25 +141,6 @@ export interface IPawnExportOptions {
    * The setter of such an argument is always written.
    */
   readonly verbatim: Readonly<Record<string, Readonly<Partial<Record<TPawnArgument, string>>>>>;
-
-  /**
-   * @description
-   * The colors that have a name, in the order their #define lines are written in. Only those the code uses have one.
-   */
-  readonly defines: ReadonlyArray<IPawnDefine>;
-
-  /**
-   * @description
-   * What is written with the name of a color in place of its number, by the id of the TextDraw. It counts before a text given for the argument,
-   * and its setter is written also where the color is the engine's default, or it would not follow the #define line.
-   */
-  readonly named: Readonly<Record<string, TPawnNamed>>;
-
-  /**
-   * @description
-   * The names of the code around it that no #define line may take, such as those the includes have, besides the ones the package knows
-   */
-  readonly taken: ReadonlyArray<string>;
 
   /**
    * @description

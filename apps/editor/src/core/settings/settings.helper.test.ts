@@ -2,13 +2,17 @@ import type { ISettings } from "../types/settings.type.ts";
 
 import { EHudClient } from "@satd/hud";
 import { createDocument, EScope } from "@satd/model";
+import { EPawnTarget } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { HALF_DEFAULT_SHARE, PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH } from "../consts/panel.const.ts";
+import { SCENES } from "../consts/scene.const.ts";
 import { DEFAULT_SCREEN, SCREEN_MAX, SCREEN_MIN } from "../consts/screen.const.ts";
 import { DEFAULT_CANVAS_SETTINGS, DEFAULT_EDITOR_SETTINGS, DEFAULT_SETTINGS, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { DEFAULT_VIEW_OPTIONS, GRID_SIZE_MAX, GRID_SIZE_MIN } from "../consts/view.const.ts";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { EHalf } from "../enums/half.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { ERulerUnit } from "../enums/ruler-unit.enum.ts";
@@ -39,6 +43,12 @@ import {
 
 /**
  * @description
+ * A picture of San Andreas the editor comes with, or null for a version it was taken out of
+ */
+const SCENE = SCENES[0]?.name ?? null;
+
+/**
+ * @description
  * Settings in which nothing is as it comes, as the browser keeps them
  */
 const KEPT = {
@@ -63,6 +73,8 @@ const KEPT = {
   editor: {
     theme: "light",
     screen: { width: 1024, height: 768 },
+    server: "samp",
+    background: { kind: EBackground.PICTURE, color: 0x3F6B4FFF, ...SCENE === null ? {} : { scene: SCENE } },
     scope: 1,
     showIgnored: true,
     sheetTab: "pawn",
@@ -86,7 +98,7 @@ const HELD: ISettings = {
   version: 1,
   halves: { ...KEPT.halves, collapsed: EHalf.LAYERS },
   canvas: { ...KEPT.canvas, alignTo: EAlignTarget.SCREEN, rulerUnit: ERulerUnit.PIXELS, wheel: EWheelAction.ZOOM },
-  editor: { ...KEPT.editor, theme: ETheme.LIGHT, scope: EScope.PLAYER, sheetTab: ESheetTab.PAWN },
+  editor: { ...KEPT.editor, theme: ETheme.LIGHT, server: EPawnTarget.SAMP, scope: EScope.PLAYER, sheetTab: ESheetTab.PAWN },
   hud: { ...KEPT.hud, client: EHudClient.DL },
   shortcuts: {
     "edit.undo": [{ mod: true, alt: false, shift: false, key: "u" }, { mod: false, alt: true, shift: false, key: "backspace" }],
@@ -320,6 +332,8 @@ describe("the settings", () => {
       expect(settings.editor).toEqual({
         theme: DEFAULT_EDITOR_SETTINGS.theme,
         screen: DEFAULT_SCREEN,
+        server: EPawnTarget.OPEN_MP,
+        background: DEFAULT_BACKGROUND,
         scope: DEFAULT_EDITOR_SETTINGS.scope,
         showIgnored: DEFAULT_EDITOR_SETTINGS.showIgnored,
         sheetTab: DEFAULT_EDITOR_SETTINGS.sheetTab,
@@ -329,6 +343,28 @@ describe("the settings", () => {
 
     it("should go by the system for settings kept before the theme could be chosen", () => {
       expect(readSettings({ version: 1, editor: { scope: 1 } }).editor.theme).toBe(ETheme.AUTO);
+    });
+
+    it("should start new projects for open.mp and over black for settings kept before that could be chosen, and where they say something else than can be", () => {
+      const read = (editor: object): unknown => {
+        const { background, server } = readSettings({ version: 1, editor }).editor;
+
+        return [server, background];
+      };
+
+      expect(read({ scope: 1 })).toEqual([EPawnTarget.OPEN_MP, DEFAULT_BACKGROUND]);
+      expect(read({ server: "samp", background: { kind: "checkerboard", color: 0x3F6B4FFF } })).toEqual([EPawnTarget.SAMP, { kind: "checkerboard", color: 0x3F6B4FFF }]);
+      expect(read({ server: "mta", background: { kind: "video", color: 0x3F6B4FFF } })).toEqual([EPawnTarget.OPEN_MP, DEFAULT_BACKGROUND]);
+      expect(read({ server: 1, background: "white" })).toEqual([EPawnTarget.OPEN_MP, DEFAULT_BACKGROUND]);
+      expect(read({ server: null, background: { kind: "color", color: "red" } })).toEqual([EPawnTarget.OPEN_MP, DEFAULT_BACKGROUND]);
+    });
+
+    it("should start new projects over the picture that is said where there is one, over the user's own where none is named, and over black for one this version does not have", () => {
+      const read = (scene?: string): unknown => readSettings({ version: 1, editor: { background: { kind: "picture", color: 0x3F6B4FFF, scene } } }).editor.background;
+
+      SCENES.forEach(({ name }) => expect(read(name)).toEqual({ kind: "picture", color: 0x3F6B4FFF, scene: name }));
+      expect(read()).toEqual({ kind: "picture", color: 0x3F6B4FFF });
+      expect(read("vice-city")).toEqual({ kind: "black", color: 0x3F6B4FFF });
     });
 
     it("should leave out what the game ignores for settings kept before that could be chosen", () => {

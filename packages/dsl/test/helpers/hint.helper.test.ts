@@ -73,8 +73,8 @@ describe("describeUnknownAtWord", () => {
   });
 
   it("should name the two there are, when nothing is near", () => {
-    expect(describeUnknownAtWord("@supports")).toBe("There is no @supports. A sheet has @group, @name and @palette.");
-    expect(describeUnknownAtWord("@constructor")).toBe("There is no @constructor. A sheet has @group, @name and @palette.");
+    expect(describeUnknownAtWord("@supports")).toBe("There is no @supports. A sheet has @group and @name.");
+    expect(describeUnknownAtWord("@constructor")).toBe("There is no @constructor. A sheet has @group and @name.");
   });
 });
 

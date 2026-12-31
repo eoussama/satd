@@ -15,6 +15,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { readUnkeptMark, settlePicture } from "../background/picture.helper.ts";
 import { releaseField } from "../command-menu/field.helper.ts";
 import { AUTOSAVE_DELAY, TEXT_WAIT } from "../consts/project.const.ts";
 import { PENDING_STORAGE_PREFIX } from "../consts/storage.const.ts";
@@ -254,6 +255,8 @@ async function write(id: string): Promise<void> {
   }
 
   await settleText(id);
+  // The picture is there before the project that is laid over it: without one it would be let go of.
+  await settlePicture(id);
 
   // A value may have begun to show meanwhile, and what there was to write may have been taken back.
   if (id === readOn()) {
@@ -385,10 +388,11 @@ export async function keepProjects(): Promise<void> {
 
 /**
  * @description
- * Try again to keep the projects the browser could not keep, once it may
+ * Try again to keep the projects the browser could not keep, once it may, and the pictures of those it kept without
  */
 export function retryKeeping(): void {
   listLoaded().filter(id => findWork(id)?.project.status === ESaveStatus.FAILED).forEach(id => void keepProject(id));
+  listLoaded().filter(isProjectKept).forEach(id => void inTurn(async () => settlePicture(id)));
 }
 
 /**
@@ -448,8 +452,9 @@ function putAside(): boolean {
 
   for (const id of listLoaded().filter(hasUnkeptChanges)) {
     const project = snapshotProject(id === readOn() ? null : findWork(id));
+    const picture = readUnkeptMark(id);
 
-    if (writeStorage(`${PENDING_STORAGE_PREFIX}${id}`, { record: toProjectRecord(id, project, Date.now()), since: readKeptTime(id) })) {
+    if (writeStorage(`${PENDING_STORAGE_PREFIX}${id}`, { record: toProjectRecord(id, project, Date.now()), since: readKeptTime(id), ...picture === null ? null : { picture } })) {
       aside.add(id);
     }
     else {
@@ -482,6 +487,7 @@ function followTabs(): void {
  *
  * - With nothing to keep, say that it is kept, which takes back a change that was undone before it was kept.
  * - After an edit, say that it is being kept and have it kept in a moment, unless that is under way already.
+ *   The picture a new project began with is kept at once: it is too large to be put aside should the window be left before that moment is over.
  *   A project the browser failed to keep goes on saying so while it is tried again: until it is kept, it is not safe.
  * - When only where it is looked at from changed, say nothing, and have it kept once the camera has rested for a moment.
  *   Looking around is not editing, and a project written again at every moment of a pan is frames the canvas does not get.
@@ -511,6 +517,12 @@ function follow(): void {
     if (timer === null || resting) {
       stopWaiting();
       startWaiting(false);
+
+      const id = readOn();
+
+      if (readUnkeptMark(id) !== null) {
+        void inTurn(async () => settlePicture(id));
+      }
     }
 
     return;

@@ -1,18 +1,17 @@
 import type { IExportSettings, IPawnSettings, IPictureSettings } from "../types/export.type.ts";
 
 import { DEFAULT_EXPORT_OPTIONS } from "@satd/pawn";
-import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 
 
 
-const { defines: _defines, design: _design, explicit: _explicit, groups: _groups, homes: _homes, named: _named, taken: _taken, verbatim: _verbatim, ...DEFAULT_OPTIONS } = DEFAULT_EXPORT_OPTIONS;
+const { design: _design, explicit: _explicit, groups: _groups, homes: _homes, verbatim: _verbatim, ...DEFAULT_OPTIONS } = DEFAULT_EXPORT_OPTIONS;
 
 /**
  * @description
  * How a project is written as Pawn code until the user asks for something else: the way the pawn package writes code by itself,
  * with what an import could not work out written back, and only the setters a TextDraw needs
  */
-export const DEFAULT_PAWN_SETTINGS: IPawnSettings = { ...DEFAULT_OPTIONS, paletteColors: EPaletteColors.VALUES, keepsArguments: true, keepsSetters: false };
+export const DEFAULT_PAWN_SETTINGS: IPawnSettings = { ...DEFAULT_OPTIONS, keepsArguments: true, keepsSetters: false };
 
 /**
  * @description

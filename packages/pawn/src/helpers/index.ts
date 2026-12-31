@@ -3,7 +3,6 @@ export * from "./call.helper.ts";
 export * from "./cell.helper.ts";
 export * from "./comment.helper.ts";
 export * from "./constant.helper.ts";
-export * from "./define.helper.ts";
 export * from "./encoding.helper.ts";
 export * from "./export.helper.ts";
 export * from "./expression.helper.ts";

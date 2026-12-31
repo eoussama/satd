@@ -5,7 +5,7 @@ import { ESheetProblemCode } from "../../src/enums/problem-code.enum.ts";
 
 
 describe("the problem codes", () => {
-  it("should be the 33 codes of the reference", () => {
+  it("should be the 31 codes of the reference", () => {
     expect(Object.values(ESheetProblemCode)).toEqual([
       "unexpected-character",
       "unterminated-text",
@@ -25,12 +25,10 @@ describe("the problem codes", () => {
       "unknown-at-rule",
       "misplaced-statement",
       "too-deep",
-      "too-many",
       "unknown-property",
       "misplaced-property",
       "duplicate-property",
       "unknown-variable",
-      "ambiguous-variable",
       "duplicate-definition",
       "duplicate-id",
       "unknown-function",

@@ -42,10 +42,6 @@ function outline(source: string, statement: TAnyStatement): string {
     return `@group ${JSON.stringify(statement.name)}${statement.closed ? "" : "!"} [ ${statement.statements.map(member => outline(source, member)).join(" ")} ]`;
   }
 
-  if (statement.kind === "palette") {
-    return `@palette ${JSON.stringify(statement.name)}${statement.closed ? "" : "!"} [ ${statement.definitions.map(member => outline(source, member)).join(" ")} ]`;
-  }
-
   const values = statement.values.map(value => `${value.kind}<${source.slice(value.start, value.end)}>`).join(" ");
   const broken = statement.kind === "declaration" && statement.broken ? "!" : "";
 
@@ -73,57 +69,6 @@ function outlines(source: string): Array<string> {
 function problems(source: string): Array<string> {
   return read(source).problems.map(problem => `${problem.code}:${source.slice(problem.offset, problem.offset + problem.length)}`);
 }
-
-describe("the palettes of a sheet", () => {
-  it("should be read with what they define, comments and blanks aside", () => {
-    expect(outlines("@palette \"Los Santos\" {\n  $gold: #F2C14E; // the title\n\n  $ink: red\n}")).toEqual(["@palette \"Los Santos\" [ $gold: color<#F2C14E>; $ink: word<red>; ]"]);
-    expect(outlines("@palette Shop\n{ $a: #fff; $b: #000 }")).toEqual(["@palette \"Shop\" [ $a: color<#fff>; $b: color<#000>; ]"]);
-    expect(outlines("@palette \"\" { }")).toEqual(["@palette \"\" [  ]"]);
-    expect(problems("@palette \"Los Santos\" {\n  $gold: #F2C14E; // the title\n\n  $ink: red\n}")).toEqual([]);
-  });
-
-  it("should end before the first line that is none of a palette, a comment or a blank where no brace closes one", () => {
-    const source = "@palette a {\n  $x: red;\n\n  // more\n  $y: blue;\n\ntitle { }\n$z: 1;";
-
-    expect(outlines(source)).toEqual(["@palette \"a\"! [ $x: word<red>; $y: word<blue>; ]", "\"title\" {  }", "$z: number<1>;"]);
-    expect(problems(source)).toEqual(["unclosed-block:{"]);
-    expect(read(source).problems[0]?.message).toBe("The palette \"a\" is not closed. It was taken to end before \"title\", on line 7.");
-    expect(outlines("@palette a {\n  $x: red;\n@name \"n\";\n$z: 1;")).toEqual(["@palette \"a\"! [ $x: word<red>; ]", "@name: text<\"n\">;", "$z: number<1>;"]);
-    expect(read("@palette a {\n  $x: red;\n@name \"n\";").problems[0]?.message).toBe("The palette \"a\" is not closed. It was taken to end before line 3.");
-    expect(outlines("@palette a {\n  $x: red;")).toEqual(["@palette \"a\"! [ $x: word<red>; ]"]);
-    expect(read("@palette a {\n  $x: red;").problems[0]?.message).toBe("The palette \"a\" is not closed. It runs to the end of the text.");
-    expect(outlines("@palette a {\n@palette b { $x: red; }")).toEqual(["@palette \"a\"! [  ]", "@palette \"b\" [ $x: word<red>; ]"]);
-  });
-
-  it("should skip a line of a closed one that defines no color, and go on", () => {
-    const source = "@palette a {\n  $x: red;\n  color: red;\n  $y\n  title\n  @name \"n\";\n  $z: blue;\n}";
-
-    expect(outlines(source)).toEqual(["@palette \"a\" [ $x: word<red>; $z: word<blue>; ]"]);
-    expect(problems(source)).toEqual(["invalid-statement:color: red;", "expected-colon:$y", "invalid-statement:title", "invalid-statement:@name \"n\";"]);
-    expect(read(source).problems[0]?.message).toBe("Nothing stands in a palette but its colors, each as $name: #RRGGBB; on a line. This line was skipped.");
-  });
-
-  it("should be left out in a group, whose rules are read on", () => {
-    const source = "@group g {\n  @palette a { $x: red; }\n  b { }\n}";
-
-    expect(outlines(source)).toEqual(["@group \"g\" [ \"b\" {  } ]"]);
-    expect(problems(source)).toEqual(["misplaced-statement:@palette"]);
-  });
-
-  it("should close a rule that is open, as any other block does, and a group whose brace is missing where they start as far left", () => {
-    expect(outlines("b { shadow: 1;\n@palette a { $x: red; }")).toEqual(["\"b\"! { shadow: number<1>; }", "@palette \"a\" [ $x: word<red>; ]"]);
-    expect(outlines("@group g {\n  b { }\n@palette a { $x: red; }\nc { }")).toEqual(["@group \"g\"! [ \"b\" {  } ]", "@palette \"a\" [ $x: word<red>; ]", "\"c\" {  }"]);
-  });
-
-  it("should tell one with no name, with a name of several words and with no block", () => {
-    expect(problems("@palette { $x: red; }")).toEqual(["invalid-name:@palette"]);
-    expect(problems("@palette Los Santos { $x: red; }")).toEqual(["invalid-name:Los Santos"]);
-    expect(outlines("@palette Los Santos { $x: red; }")).toEqual(["@palette null [ $x: word<red>; ]"]);
-    expect(problems("@palette a\nb { }")).toEqual(["expected-block:@palette a"]);
-    expect(problems("@pallete a { }")).toEqual(["unknown-at-rule:@pallete"]);
-    expect(read("@pallete a { }").problems[0]?.message).toBe("There is no @pallete. Did you mean @palette? Its block was read as a group.");
-  });
-});
 
 describe("readSheetStatements", () => {
   it("should read nothing from an empty sheet", () => {

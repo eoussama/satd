@@ -1,4 +1,4 @@
-import type { IGroup, IPalette, ITextDraw } from "@satd/model";
+import type { IGroup, ITextDraw } from "@satd/model";
 import type { IPawnIssue, TAccentStyle, TPawnIssueCode } from "@satd/pawn";
 
 import type { IExportSettings } from "../types/export.type.ts";
@@ -6,12 +6,9 @@ import type { IScript, IScriptIssue } from "../types/script.type.ts";
 
 import { createPawnIssue, EAccentStyle, encodeCp1252, EPawnIssueCode, EVariableShape, exportPawn } from "@satd/pawn";
 import { describeUnknown, listThings, showHidden } from "../character/describe.helper.ts";
-import { INCLUDE_NAMES } from "../consts/include-name.const.ts";
-import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 import { toSentTextDraw } from "../textdraw/sent.helper.ts";
 import { isIncludeName, withOwnNames, withOwnOptions } from "./include-name.helper.ts";
-import { hasHome } from "./options.helper.ts";
-import { toExportOptions } from "./package.helper.ts";
+import { hasHome, toExportOptions } from "./options.helper.ts";
 
 
 
@@ -84,19 +81,15 @@ function tellNames(names: ReadonlyArray<string>): Array<IPawnIssue> {
  * @param settings - How the project is exported
  * @param design - Every TextDraw of the document, when not all of them are written
  * @param groups - The groups of the document, whose names are written over what is in them, none unless given
- * @param palettes - The palettes of the document, by whose names the colors can be written, none unless given
  * @returns The code, what there is to say of it, and where each TextDraw is in the code
  */
-export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExportSettings, design: ReadonlyArray<ITextDraw> = textdraws, groups: ReadonlyArray<IGroup> = [], palettes: ReadonlyArray<IPalette> = []): IScript {
-  const { paletteColors, variables } = settings.pawn;
+export function writeScript(textdraws: ReadonlyArray<ITextDraw>, settings: IExportSettings, design: ReadonlyArray<ITextDraw> = textdraws, groups: ReadonlyArray<IGroup> = []): IScript {
+  const { variables } = settings.pawn;
   const sent = textdraws.map(toSentTextDraw);
   const isOfScript = variables === EVariableShape.SCRIPT && hasHome(design, settings);
   const named = variables === EVariableShape.ARRAY || isOfScript ? { textdraws: sent, issues: [] } : withOwnNames(sent);
   const own = withOwnOptions(settings.pawn, sent);
-  const hasNames = paletteColors === EPaletteColors.NAMES;
-  // What a script has for a TextDraw goes by all of them, and so does what no color can be called.
-  const whole = isOfScript || hasNames ? withOwnNames(design).textdraws : textdraws;
-  const { code, issues, names, places } = exportPawn(named.textdraws, { ...toExportOptions(settings, textdraws, whole, groups, palettes), ...own.names, taken: hasNames ? [...INCLUDE_NAMES] : [] });
+  const { code, issues, names, places } = exportPawn(named.textdraws, { ...toExportOptions(settings, textdraws, isOfScript ? withOwnNames(design).textdraws : textdraws, groups), ...own.names });
   const others = issues.filter(({ code: about }) => OTHER_CODES.has(about));
   const renamed = others.filter(({ textdrawId }) => isFromScript(textdrawId ?? "", settings)).length;
   const said = [...own.issues, ...named.issues, ...isOfScript ? tellNames(names) : [], ...toSaid(issues, textdraws)];

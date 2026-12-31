@@ -3,7 +3,6 @@ import type { TNullable } from "@eoussama/core";
 import type { TSheetProblemCode, TSheetTokenKind, TSheetValueKind } from "../enums/index.ts";
 import type {
   ISheetDeclarationStatement,
-  ISheetDefinitionStatement,
   ISheetGroupStatement,
   ISheetProblem,
   ISheetRange,
@@ -32,15 +31,15 @@ type TMember = ISheetDeclarationStatement | ISheetRuleStatement | ISheetGroupSta
 
 /**
  * @description
- * A block that is being read: a rule, a group or a palette whose closing brace has not been met yet
+ * A block that is being read: a rule or a group whose closing brace has not been met yet
  */
 interface IOpenBlock {
 
   /**
    * @description
-   * Whether it is a rule, a group or a palette
+   * Whether it is a rule or a group
    */
-  readonly kind: typeof ESheetStatementKind.RULE | typeof ESheetStatementKind.GROUP | typeof ESheetStatementKind.PALETTE;
+  readonly kind: typeof ESheetStatementKind.RULE | typeof ESheetStatementKind.GROUP;
 
   /**
    * @description
@@ -50,7 +49,7 @@ interface IOpenBlock {
 
   /**
    * @description
-   * The name of its TextDraw for a rule, and the name it is given for a group or a palette, if any
+   * The name of its TextDraw for a rule, and the name it is given for a group, if any
    */
   readonly name: TNullable<string>;
 
@@ -74,22 +73,10 @@ interface IOpenBlock {
 
   /**
    * @description
-   * What a palette defines so far. Nothing else defines anything.
-   */
-  readonly definitions: Array<ISheetDefinitionStatement>;
-
-  /**
-   * @description
    * Whether it is a group that stands deeper than a sheet allows. It gives its rules nothing:
    * they are handed to the block around it, and its own declarations are left out.
    */
   readonly isDeep: boolean;
-
-  /**
-   * @description
-   * Whether it is a palette that no brace closes. It ends before the first line that is none of a palette.
-   */
-  readonly isOpenEnded: boolean;
 }
 
 /**
@@ -528,53 +515,20 @@ function describeHead(reader: IReader, brace: number): string {
  * Say what a block is, for a message
  *
  * @param block - The block
- * @returns The rule by its name, or the group or the palette by the name it is given
+ * @returns The rule by its name, or the group by the name it is given
  */
 function describeBlock(block: IOpenBlock): string {
   if (block.kind === ESheetStatementKind.RULE) {
     return `"${block.name}"`;
   }
 
-  const kind = block.kind === ESheetStatementKind.PALETTE ? "The palette" : "The group";
-
-  return isNil(block.name) ? kind : `${kind} "${block.name}"`;
-}
-
-/**
- * @description
- * Check if a color is defined at the piece a reading has got to
- *
- * @param reader - The reading
- * @returns True if a variable and a colon stand there, false otherwise
- */
-function isDefinition(reader: IReader): boolean {
-  const colon = at(reader, reader.index + 1);
-
-  return at(reader, reader.index).kind === ESheetTokenKind.VARIABLE && isMark(reader, colon, ":") && !colon.breaks;
-}
-
-/**
- * @description
- * Check if a palette is closed. No block stands in one, so the next brace after the one that opens it says so.
- *
- * @param reader - The reading
- * @param brace - The place of the opening brace of the palette among the pieces
- * @returns True if that brace closes it, false if it opens another block, or there is none
- */
-function isClosed(reader: IReader, brace: number): boolean {
-  let next = brace + 1;
-
-  while (next < reader.tokens.length && !isMark(reader, at(reader, next), "{}")) {
-    next++;
-  }
-
-  return isMark(reader, at(reader, next), "}");
+  return isNil(block.name) ? "The group" : `The group "${block.name}"`;
 }
 
 /**
  * @description
  * Close the block that was opened last, and hand it to the block around it, or to the sheet.
- * A group that stands too deep is not handed on: its rules were handed on one by one. Nor is a palette that stands in a group.
+ * A group that stands too deep is not handed on: its rules were handed on one by one.
  *
  * @param reader - The reading
  * @param end - Where the block ends
@@ -590,14 +544,9 @@ function closeBlock(reader: IReader, end: number, closed: boolean): void {
     return;
   }
 
-  const { definitions, first, head, name, open } = block;
+  const { first, head, name, open } = block;
 
-  if (block.kind === ESheetStatementKind.PALETTE) {
-    if (reader.stack.length === 0) {
-      reader.statements.push({ kind: block.kind, name, head, open, closed, definitions, start: first.start, end });
-    }
-  }
-  else if (block.kind === ESheetStatementKind.RULE) {
+  if (block.kind === ESheetStatementKind.RULE) {
     const declarations = block.members.filter((member): member is ISheetDeclarationStatement => member.kind === ESheetStatementKind.DECLARATION);
 
     members.push({ kind: block.kind, name: name ?? "", head, open, closed, declarations, start: first.start, end });
@@ -614,7 +563,7 @@ function closeBlock(reader: IReader, end: number, closed: boolean): void {
  *
  * @param reader - The reading
  * @param count - How many blocks to close
- * @param brace - The place of the opening brace of the block they end before, or -1 when they end with the text, or a palette before a line that opens none
+ * @param brace - The place of the opening brace of the block they end before, or -1 when they end with the text
  * @param isWitness - Whether the groups among them end there because that block starts no further right than they do
  */
 function closeUnclosed(reader: IReader, count: number, brace: number, isWitness: boolean = false): void {
@@ -623,10 +572,9 @@ function closeUnclosed(reader: IReader, count: number, brace: number, isWitness:
 
   for (const block of blocks) {
     const witness = isWitness && block.kind === ESheetStatementKind.GROUP ? ", which starts no further right than it" : "";
-    const line = at(reader, reader.index).line;
-    const where = reader.index >= reader.tokens.length
+    const where = brace === -1
       ? "It runs to the end of the text."
-      : brace === -1 ? `It was taken to end before line ${line}.` : `It was taken to end before ${describeHead(reader, brace)}, on line ${line}${witness}.`;
+      : `It was taken to end before ${describeHead(reader, brace)}, on line ${at(reader, reader.index).line}${witness}.`;
 
     if (brace === -1 && block.kind === ESheetStatementKind.GROUP) {
       reader.unclosed.push(block);
@@ -643,7 +591,7 @@ function closeUnclosed(reader: IReader, count: number, brace: number, isWitness:
  * A rule holds no block, so one that is open ends there, with its closing brace missing.
  * A rule is made whatever stands before its brace, named by what stands there, so that a typo in a name
  * never changes how many TextDraws a sheet has. An at-word that is none a sheet has opens a group all the same,
- * and so does the one that names the document, which takes no block. A palette stands in no group, and one that does is left out.
+ * and so does the one that names the document, which takes no block.
  *
  * @param reader - The reading, which is moved past the opening brace
  * @param brace - The place of the opening brace among the pieces
@@ -663,21 +611,7 @@ function openBlock(reader: IReader, brace: number): void {
 
   reader.heads.push(first);
 
-  if (first.kind === ESheetTokenKind.AT_WORD && textOf(reader, first) === ESheetAtWord.PALETTE) {
-    const isNamed = head.length === 2 && isName(second);
-    const name = second.kind === ESheetTokenKind.TEXT ? String(second.value) : textOf(reader, second);
-
-    if (!isNamed) {
-      report(reader, ESheetProblemCode.INVALID_NAME, `A palette is named by one word or one text, as in ${ESheetAtWord.PALETTE} "Los Santos".`, head.at(1) ?? first, last.end);
-    }
-
-    if (reader.stack.length > 0) {
-      report(reader, ESheetProblemCode.MISPLACED_STATEMENT, `${ESheetAtWord.PALETTE} stands outside every block, and this is in one. Its block was skipped.`, first);
-    }
-
-    reader.stack.push({ kind: ESheetStatementKind.PALETTE, first, name: isNamed ? name : null, head: range, open, members: [], definitions: [], isDeep: false, isOpenEnded: !isClosed(reader, brace) });
-  }
-  else if (first.kind === ESheetTokenKind.AT_WORD) {
+  if (first.kind === ESheetTokenKind.AT_WORD) {
     const isNamed = head.length === 2 && isName(second);
     const isDeep = reader.stack.length >= MAX_SHEET_DEPTH;
     const name = second.kind === ESheetTokenKind.TEXT ? String(second.value) : textOf(reader, second);
@@ -697,7 +631,7 @@ function openBlock(reader: IReader, brace: number): void {
       report(reader, ESheetProblemCode.TOO_DEEP, `Groups go ${MAX_SHEET_DEPTH} deep at most. This one gives its rules nothing.`, first);
     }
 
-    reader.stack.push({ kind: ESheetStatementKind.GROUP, first, name: isNamed ? name : null, head: range, open, members: [], definitions: [], isDeep, isOpenEnded: false });
+    reader.stack.push({ kind: ESheetStatementKind.GROUP, first, name: isNamed ? name : null, head: range, open, members: [], isDeep });
   }
   else {
     const isNamed = head.length === 1 && isName(first);
@@ -711,7 +645,7 @@ function openBlock(reader: IReader, brace: number): void {
       report(reader, ESheetProblemCode.INVALID_NAME, `${advice} The rule was made all the same, named "${name}".`, first, last.end);
     }
 
-    reader.stack.push({ kind: ESheetStatementKind.RULE, first, name, head: range, open, members: [], definitions: [], isDeep: false, isOpenEnded: false });
+    reader.stack.push({ kind: ESheetStatementKind.RULE, first, name, head: range, open, members: [], isDeep: false });
   }
 
   reader.index = brace + 1;
@@ -750,35 +684,7 @@ function describeName(reader: IReader): TNullable<string> {
 
 /**
  * @description
- * Read a line of a palette, in which nothing stands but colors under their names
- *
- * @param reader - The reading, which is moved past the line
- * @param palette - The palette
- */
-function readColor(reader: IReader, palette: IOpenBlock): void {
-  const token = at(reader, reader.index);
-
-  if (!isDefinition(reader)) {
-    const isVariable = token.kind === ESheetTokenKind.VARIABLE;
-    const message = isVariable ? `A colon is missing after ${textOf(reader, token)}.` : "Nothing stands in a palette but its colors, each as $name: #RRGGBB; on a line.";
-
-    report(reader, isVariable ? ESheetProblemCode.EXPECTED_COLON : ESheetProblemCode.INVALID_STATEMENT, `${message} This line was skipped.`, token, skipLine(reader));
-
-    return;
-  }
-
-  const colon = at(reader, reader.index + 1);
-
-  reader.index += 2;
-
-  const { end, values } = readValues(reader, colon);
-
-  palette.definitions.push({ kind: ESheetStatementKind.DEFINITION, word: token, values, start: token.start, end });
-}
-
-/**
- * @description
- * Read the statement at the piece the reading has got to, which is one that opens no block and stands in no palette:
+ * Read the statement at the piece the reading has got to, which is one that opens no block:
  * a declaration, a definition, the name of the document, or a line that is none of them
  *
  * @param reader - The reading, which is moved past the statement
@@ -790,7 +696,7 @@ function readLine(reader: IReader): void {
   const hasColon = isMark(reader, colon, ":") && !colon.breaks;
   const written = textOf(reader, token);
   const isTitle = token.kind === ESheetTokenKind.AT_WORD && written === ESheetAtWord.NAME;
-  const defines = isDefinition(reader);
+  const isDefinition = token.kind === ESheetTokenKind.VARIABLE && hasColon;
   const isDeclaration = token.kind === ESheetTokenKind.WORD && hasColon;
 
   if (isTitle && isNil(block)) {
@@ -800,7 +706,7 @@ function readLine(reader: IReader): void {
 
     reader.statements.push({ kind: ESheetStatementKind.NAME, word: token, values, start: token.start, end });
   }
-  else if (defines && isNil(block)) {
+  else if (isDefinition && isNil(block)) {
     reader.index += 2;
 
     const { end, values } = readValues(reader, colon);
@@ -816,7 +722,7 @@ function readLine(reader: IReader): void {
       block.members.push({ kind: ESheetStatementKind.DECLARATION, word: token, values, broken, start: token.start, end });
     }
   }
-  else if (isTitle || defines || isDeclaration) {
+  else if (isTitle || isDefinition || isDeclaration) {
     const message = isDeclaration
       ? "A declaration stands in a rule or in a group, and this is outside every block. Its line was skipped."
       : `${written} stands outside every block, and this is in one. Its line was skipped.`;
@@ -825,9 +731,6 @@ function readLine(reader: IReader): void {
   }
   else if (token.kind === ESheetTokenKind.AT_WORD && written === ESheetAtWord.GROUP) {
     report(reader, ESheetProblemCode.EXPECTED_BLOCK, "A group opens with {, on the line of its @group or first on a line after it. Its line was skipped.", token, skipLine(reader));
-  }
-  else if (token.kind === ESheetTokenKind.AT_WORD && written === ESheetAtWord.PALETTE) {
-    report(reader, ESheetProblemCode.EXPECTED_BLOCK, `A palette opens with {, on the line of its ${ESheetAtWord.PALETTE} or first on a line after it. Its line was skipped.`, token, skipLine(reader));
   }
   else if (token.kind === ESheetTokenKind.AT_WORD) {
     report(reader, ESheetProblemCode.UNKNOWN_AT_RULE, `${describeUnknownAtWord(written)} Its line was skipped.`, token, skipLine(reader));
@@ -861,19 +764,12 @@ function readOnce(source: string, tokens: ReadonlyArray<ISheetToken>, forced: Re
   while (reader.index < tokens.length) {
     const token = at(reader, reader.index);
     const brace = findBrace(reader);
-
-    if (reader.stack.at(-1)?.isOpenEnded === true && !isDefinition(reader) && !isMark(reader, token, ";")) {
-      closeUnclosed(reader, 1, brace);
-    }
-
     const outermost = forced.get(token.start);
     const ending = isNil(outermost) ? -1 : reader.stack.findIndex(block => block.first === outermost);
 
     if (ending !== -1) {
       closeUnclosed(reader, reader.stack.length - ending, brace, true);
     }
-
-    const block = reader.stack.at(-1);
 
     if (isMark(reader, token, "}") && reader.stack.length === 0) {
       report(reader, ESheetProblemCode.UNEXPECTED_CLOSE, "This } closes nothing. It was skipped.", token);
@@ -885,9 +781,6 @@ function readOnce(source: string, tokens: ReadonlyArray<ISheetToken>, forced: Re
     }
     else if (isMark(reader, token, ";")) {
       reader.index++;
-    }
-    else if (block?.kind === ESheetStatementKind.PALETTE) {
-      readColor(reader, block);
     }
     else if (brace === -1) {
       readLine(reader);
@@ -955,8 +848,7 @@ function findForcedEnds(reader: IReader): Map<number, ISheetToken> {
  * @description
  * Take a sheet apart into its statements.
  * It never throws and never stops: a line that is no statement is skipped and told, a rule that is not closed
- * ends where the next block starts, a palette that is not closed before the first line that defines no color,
- * and the end of the text closes whatever is open.
+ * ends where the next block starts, and the end of the text closes whatever is open.
  * A group that is still open at the end of the text is read a second time with indentation as a witness:
  * it ends before the first rule or group that starts no further right than its own at-word, so that the rules
  * below a group whose brace is missing do not become its members. A sheet whose groups are all closed

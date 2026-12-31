@@ -89,31 +89,6 @@ describe("the import from Pawn", () => {
     expect(told?.textContent).toBe("No TextDraw found");
   });
 
-  it("should show the colors the code has a name for, tell of them, and bring them in as a palette unless that is switched off", async () => {
-    const named = "#define COLOR_GOLD 0xF2C14EFF\nLogo = TextDrawCreate(1.0, 2.0, \"a\");\nTextDrawColor(Logo, COLOR_GOLD);\n";
-    const palettes = (): number => useDocumentStore.getState().history.present.state.palettes.length;
-
-    await show();
-    type(SCRIPT);
-
-    expect(screen.queryByRole("region", { name: "Named colors" })).toBeNull();
-
-    type(named);
-
-    expect(within(screen.getByRole("region", { name: "Named colors" })).getByText("gold")).toBeDefined();
-    expect(document.querySelector("[data-slot=import-reading] [aria-live=polite]")?.textContent).toBe("TextDraws: 1. Named colors: 1");
-
-    fireEvent.click(screen.getByRole("switch", { name: "As a palette" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add to the document" }));
-
-    expect(palettes()).toBe(0);
-
-    type(named);
-    fireEvent.click(screen.getByRole("button", { name: "Add to the document" }));
-
-    expect(palettes()).toBe(1);
-  });
-
   it("should say so when the code creates nothing, and show no list that is empty", async () => {
     await show();
     type("main() {}");

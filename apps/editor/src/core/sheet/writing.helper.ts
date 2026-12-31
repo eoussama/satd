@@ -1,9 +1,8 @@
 import type { TNullable } from "@eoussama/core";
 import type { ISheetChange, ISheetOutline, ISheetRange, ISheetRule, ISheetSlot, TSheetPlanned, TSheetProperty, TSheetSetFields } from "@satd/dsl";
-import type { IDocument, IPalette, ITextDraw, TMember } from "@satd/model";
+import type { IDocument, ITextDraw, TMember } from "@satd/model";
 
 import type { ISheetDetachment, ISheetFragment, ISheetPart, ISheetPatch, ISheetReading, ISheetWritten } from "../types/sheet.type.ts";
-import type { ISheetLink } from "./palettes.helper.ts";
 
 import { isNil } from "@eoussama/core";
 import {
@@ -25,7 +24,6 @@ import {
   insertSheetDeclarations,
   insertSheetRule,
   isBlank,
-  isSameSheetNames,
   parseSheet,
   printSheet,
   removeSheetDeclaration,
@@ -33,16 +31,14 @@ import {
   toDerivedId,
   tokenizeSheet,
   writeSheetCopies,
-  writeSheetPalettes,
 } from "@satd/dsl";
 import { EMemberKind, toMembers } from "@satd/model";
-import { isSaid, noteWritten, toDocument } from "./document.helper.ts";
+import { isSaid, toDocument } from "./document.helper.ts";
 import { createFragment } from "./fragment.helper.ts";
 import { isSameNesting, pairGroups } from "./groups.helper.ts";
 import { readIndentUnit } from "./indent.helper.ts";
-import { createLink, isSaidPalettes, matchPalettes } from "./palettes.helper.ts";
 import { followSheet, patchSheet, readSheet, toPart } from "./reading.helper.ts";
-import { isAlike, isFollowingAlike, isSamePart, isSameTextDraw } from "./same.helper.ts";
+import { isAlike, isSamePart, isSameTextDraw } from "./same.helper.ts";
 
 
 
@@ -52,8 +48,7 @@ import { isAlike, isFollowingAlike, isSamePart, isSameTextDraw } from "./same.he
  * What a change becomes in the text is the package's to say (docs/dsl.md, "Writing a change back"): each TextDraw that changed
  * has its rule handed to editSheet by itself (fragment.helper.ts says why), and a rule that comes, goes or moves is put in and taken out
  * by the functions editSheet does it with. Many TextDraws are written at once here, where the package takes one edit after the other.
- * The palettes are written before anything else, by writeSheetPalettes of the package, and with them every name that goes by one: most rules
- * say what they are to say then. Where a document has groups, they and the order come next, by arrangeSheet of the package, all of them at once.
+ * Where a document has groups, they and the order are written first, by arrangeSheet of the package, all of them at once.
  * It is checked as the package checks it: the new text has to say the document, or all of it is printed anew.
  *
  * It is written step by step, a rule in each, so that whoever has thousands to write can let the browser breathe in between.
@@ -67,7 +62,7 @@ interface IWanted {
 
   /**
    * @description
-   * The TextDraw, whose colors follow those of the palettes by the ids the text gives them
+   * The TextDraw
    */
   readonly textdraw: ITextDraw;
 
@@ -138,16 +133,14 @@ interface IRuleWritten {
 /**
  * @description
  * Find the fields of a TextDraw that are other than another has them. Which group it is in is no field: that is said by where its rule stands.
- * What its colors follow is one field, which is given whole.
+ * Nor is what a color of it follows, of which the text says the number.
  *
  * @param before - The other TextDraw
  * @param after - The TextDraw
  * @returns The fields, or null when there are none
  */
 function findFields(before: ITextDraw, after: ITextDraw): TNullable<TSheetSetFields> {
-  const isFollowing = isFollowingAlike(before, after);
-
-  if (isAlike(before, after) && isSamePart(before, after) && isFollowing) {
+  if (isAlike(before, after) && isSamePart(before, after)) {
     return null;
   }
 
@@ -158,12 +151,12 @@ function findFields(before: ITextDraw, after: ITextDraw): TNullable<TSheetSetFie
     return typeof value === "object" && value !== null && typeof old === "object" && old !== null ? !isSame(old, value as object) : old !== value;
   })) as Partial<T>;
 
-  const { group: _group, id: _id, name: _name, named = {}, own, part, preview, ...fields } = after;
+  const { group: _group, id: _id, name: _name, named: _named, own, part, preview, ...fields } = after;
   const { group: _around, id: _old, name: _was, named: _known, own: _own, part: _part, preview: known, ...values } = before;
   const changed = pick(known, preview);
 
   // What is a part of nothing says nothing of that, which its lines are taken out for.
-  const found = { ...pick(values, fields), ...!isFollowing && { named }, ...part !== undefined && !isSamePart(before, after) && { part, own }, ...Object.keys(changed).length > 0 && { preview: changed } };
+  const found = { ...pick(values, fields), ...part !== undefined && !isSamePart(before, after) && { part, own }, ...Object.keys(changed).length > 0 && { preview: changed } };
 
   return Object.keys(found).length === 0 ? null : found;
 }
@@ -229,7 +222,7 @@ function identify(fragment: ISheetFragment, rule: ISheetRule, wanted: IWanted, u
  * @returns The rule after that, or null when it cannot be written in place
  */
 function writeRule(reading: ISheetReading, group: TNullable<number>, source: string, wanted: IWanted, unit: string, indent: string = ""): TNullable<IRuleWritten> {
-  const frame = { unit, indent, lent: wanted.isOpen ? "\n}" : "", isFollowing: wanted.textdraw.named !== undefined };
+  const frame = { unit, indent, lent: wanted.isOpen ? "\n}" : "" };
   let fragment = createFragment(reading, group, source, frame);
   let sheet = parseSheet(fragment.source);
   let written = source;
@@ -347,9 +340,8 @@ function toOutline(reading: ISheetReading): ISheetOutline {
     rules: reading.rules.map(rule => ({ ...rule, offset: origin, declarations: [] })),
     // What a group declares is taken out with it when it is taken apart, and what it says of a prefab is replaced: that takes no more than what stands where.
     groups: reading.groups.map(group => ({ ...group, origin, declarations: group.declarations.map(line => ({ ...line, name: line, values: [] })), rules: [] })),
-    // A named value, a palette and the name of the document go above what is grouped around them, and that takes no more than where they stand either.
+    // A named value and the name of the document go above what is grouped around them, and that takes no more than where they stand either.
     definitions: reading.statements.map(range => ({ ...range, name: "", value: null, holds: null })),
-    palettes: [],
     name: null,
   };
 }
@@ -478,12 +470,6 @@ interface IWork {
    * What no longer follows a named value or arithmetic, which the steps add to
    */
   readonly detached: Array<ISheetDetachment>;
-
-  /**
-   * @description
-   * What brings a TextDraw of the document to what the text says of one, and back
-   */
-  readonly link: ISheetLink;
 }
 
 /**
@@ -688,7 +674,6 @@ function* writeRules(reading: ISheetReading, change: IChange): Generator<void, T
   const { textdraws } = after;
   const unnamed = findUnnamed(textdraws, pairs.map(place => rules[place]?.claim ?? null));
   const users = new Map(typed?.rules.map(rule => [rule.id, rule]));
-  const link = createLink(reading.palettes, matchPalettes(reading.palettes, after.palettes));
 
   /**
    * @description
@@ -703,8 +688,8 @@ function* writeRules(reading: ISheetReading, change: IChange): Generator<void, T
     const own = users.get(typedIds[index] ?? "");
 
     return {
-      textdraw: link.toText(textdraw),
-      before: old === null ? null : link.toText(old),
+      textdraw,
+      before: old,
       writesId: unnamed.has(index),
       typed: isNil(typedIds[index]) || own === undefined || typed === null ? null : typed.source.slice(own.open + 1, own.end - (own.closed ? 1 : 0)),
       isAstray: rules[pairs[index] ?? -1]?.unsaid.includes(`${ESheetProperty.TEXT_SIZE} 0`) === true,
@@ -726,7 +711,7 @@ function* writeRules(reading: ISheetReading, change: IChange): Generator<void, T
     return old !== undefined && !unnamed.has(index) && rules[pairs[index] ?? -1]?.isLoose !== true && isSameTextDraw(old, textdraw);
   };
 
-  const work: IWork = { isSettled, link, reading, textdraws, pairs, staying: findStayingPlaces(pairs, moved), wanted, unit: readIndentUnit(source), changes: [], detached: [] };
+  const work: IWork = { isSettled, reading, textdraws, pairs, staying: findStayingPlaces(pairs, moved), wanted, unit: readIndentUnit(source), changes: [], detached: [] };
   const isNamed = reading.title === null || after.name === reading.name;
   const isInPlace = textdraws.length === rules.length && work.staying.size === textdraws.length;
 
@@ -745,26 +730,10 @@ function* writeRules(reading: ISheetReading, change: IChange): Generator<void, T
   const changes = composeSheetChanges(source, work.changes, []);
   const next = isInPlace && isNamed && patches.length > 0 ? patchSheet(reading, written, patches) : followSheet(reading, written, changes);
 
-  if (!isSaid(next, after)) {
-    return null;
-  }
-
-  // What the text says of a TextDraw is that TextDraw, for whoever tells the two apart by which they are. One that follows a color goes by other ids there.
-  const own = next.textdraws.map((said, index) => {
-    const textdraw = textdraws[index] ?? said;
-
-    if (said.named === undefined && textdraw.named === undefined) {
-      return isSameTextDraw(said, textdraw) ? textdraw : said;
-    }
-
-    if (isSameTextDraw(link.toDocument(said), textdraw)) {
-      noteWritten(said, textdraw);
-    }
-
-    return said;
-  });
-
-  return { reading: { ...next, textdraws: own }, changes, detached: work.detached };
+  // What the text says of a TextDraw is that TextDraw, for whoever tells the two apart by which they are.
+  return isSaid(next, after)
+    ? { reading: { ...next, textdraws: next.textdraws.map((said, index) => isSameTextDraw(said, textdraws[index] ?? said) ? textdraws[index] ?? said : said) }, changes, detached: work.detached }
+    : null;
 }
 
 /**
@@ -831,66 +800,6 @@ function planGroups(reading: ISheetReading, before: IDocument, after: IDocument,
 
 /**
  * @description
- * A text that has the palettes it is to have, before its rules are looked at
- */
-interface IPainted {
-
-  /**
-   * @description
-   * What the text says then
-   */
-  readonly reading: ISheetReading;
-
-  /**
-   * @description
-   * The document it says then
-   */
-  readonly document: IDocument;
-
-  /**
-   * @description
-   * What was replaced
-   */
-  readonly changes: ReadonlyArray<ISheetChange>;
-}
-
-/**
- * @description
- * Write the palettes of a document into a text, with every name that goes by one of them. The rules stay as they are but for those names.
- *
- * @param reading - What the text says
- * @param before - The document the text says
- * @param after - The document it is to say
- * @param pairs - For each TextDraw after, the place of its rule, or -1 for one that has none
- * @returns The text after that, which is the very one it was where it has the palettes already, or null when it cannot be written in place
- */
-function writePalettes(reading: ISheetReading, before: IDocument, after: IDocument, pairs: ReadonlyArray<number>): TNullable<IPainted> {
-  const { source } = reading;
-  const { palettes } = after;
-  const known: ReadonlyArray<TNullable<IPalette>> = matchPalettes(reading.palettes, before.palettes);
-
-  if (before.palettes === palettes) {
-    return { reading, document: before, changes: [] };
-  }
-
-  if (isSaidPalettes(reading.palettes, palettes)) {
-    return { reading, document: toDocument(reading, before.name, { reading, document: before }, palettes)[0], changes: [] };
-  }
-
-  // Only where names are others does it take what is written in every rule.
-  const outline = isSameSheetNames(known, palettes) ? { ...toOutline(reading), palettes: reading.palettes } : parseSheet(source).outline;
-  const wanted = new Map(pairs.map((place, index) => [place, after.textdraws[index]]));
-  const textdraws = before.textdraws.map((textdraw, place) => wanted.get(place) ?? textdraw);
-  const changes = writeSheetPalettes(source, outline, known, { palettes, textdraws }, readIndentUnit(source));
-  const next = followSheet(reading, applySheetChanges(source, changes), changes);
-
-  return isSaidPalettes(next.palettes, palettes)
-    ? { reading: next, document: toDocument(next, before.name, { reading, document: before }, palettes)[0], changes }
-    : null;
-}
-
-/**
- * @description
  * Write a change of a document into the text it is written as, a rule in each step
  *
  * @param reading - What the text says
@@ -902,43 +811,9 @@ function writePalettes(reading: ISheetReading, before: IDocument, after: IDocume
  * @returns The text after that, once the last step is taken
  */
 export function* writeSteps(reading: ISheetReading, before: IDocument, after: IDocument, typed: TNullable<ISheetReading>, touched: ReadonlySet<string> = new Set()): Generator<void, ISheetWritten> {
+  const { source } = reading;
   const pairs = pairTextDraws(before.textdraws, after.textdraws);
   const known = followIds(typed, before.textdraws, after.textdraws, pairs);
-  const painted = writePalettes(reading, before, after, pairs);
-  let written = null;
-
-  if (painted !== null) {
-    if (painted.changes.length > 0) {
-      yield;
-    }
-
-    written = yield* writeMembers(painted.reading, painted.document, after, { pairs, typed, touched });
-  }
-
-  if (painted !== null && written !== null) {
-    return { ...written, changes: painted.changes.length === 0 ? written.changes : composeSheetChanges(reading.source, painted.changes, written.changes), typed: known, reprinted: false };
-  }
-
-  const printed = printSheet(after);
-
-  return { reading: readSheet(printed), changes: [{ start: 0, end: reading.source.length, text: printed }], typed: known, detached: [], reprinted: true };
-}
-
-/**
- * @description
- * Write the groups, the order and the TextDraws of a document into a text that has its palettes already, a rule in each step
- *
- * @param reading - What the text says
- * @param before - The document the text says
- * @param after - The document it is to say
- * @param known - What is known of the change
- * @param known.pairs - For each TextDraw after, the place of its rule, or -1 for one that has none
- * @param known.typed - What the text the user typed last says, or null
- * @param known.touched - The ids of the TextDraws the change was made to
- * @returns The text after that and what was replaced, once the last step is taken, or null when it cannot be written in place
- */
-function* writeMembers(reading: ISheetReading, before: IDocument, after: IDocument, { pairs, touched, typed }: Pick<IChange, "pairs" | "typed"> & { readonly touched: ReadonlySet<string> }): Generator<void, TNullable<Pick<ISheetWritten, "changes" | "detached" | "reading">>> {
-  const { source } = reading;
   const change: IChange = {
     before: before.textdraws,
     after,
@@ -949,25 +824,33 @@ function* writeMembers(reading: ISheetReading, before: IDocument, after: IDocume
   };
   const isInOrder = pairs.length === before.textdraws.length && pairs.every((place, index) => place === index && before.textdraws[place]?.group === after.textdraws[index]?.group);
   const isArranged = before.groups.length + after.groups.length === 0 || (isInOrder && isSameNesting(before.groups, after.groups));
+  let written = null;
 
   if (isArranged) {
-    return yield* writeWithCopies(reading, change);
+    written = yield* writeWithCopies(reading, change);
+  }
+  else {
+    // The groups and the order are written first, all at once, and then each rule is brought to what it has to say where it stands now.
+    const outline = reading.groups.every(({ claim }) => claim === null) ? { outline: toOutline(reading) } : {};
+    const moved = new Set([...change.moved].map(index => pairs[index] ?? -1));
+    const arranged = yield* arrangeSheet(source, planGroups(reading, before, after, pairs), { ...outline, touched: moved, unit: readIndentUnit(source) });
+    const next = arranged === null ? null : followSheet(reading, arranged.source, arranged.changes);
+
+    if (arranged !== null && next !== null && next.rules.length === after.textdraws.length) {
+      yield;
+
+      const [now] = toDocument(next, before.name, { reading, document: before });
+      const own = yield* writeWithCopies(next, { ...change, before: now.textdraws, pairs: pairs.map((_, index) => index), moved: new Set() });
+
+      written = own === null ? null : { ...own, changes: composeSheetChanges(source, arranged.changes, own.changes) };
+    }
   }
 
-  // The groups and the order are written first, all at once, and then each rule is brought to what it has to say where it stands now.
-  const outline = reading.groups.every(({ claim }) => claim === null) ? { outline: toOutline(reading) } : {};
-  const moved = new Set([...change.moved].map(index => pairs[index] ?? -1));
-  const arranged = yield* arrangeSheet(source, planGroups(reading, before, after, pairs), { ...outline, touched: moved, unit: readIndentUnit(source) });
-  const next = arranged === null ? null : followSheet(reading, arranged.source, arranged.changes);
-
-  if (arranged === null || next === null || next.rules.length !== after.textdraws.length) {
-    return null;
+  if (written !== null) {
+    return { ...written, typed: known, reprinted: false };
   }
 
-  yield;
+  const printed = printSheet(after);
 
-  const [now] = toDocument(next, before.name, { reading, document: before });
-  const own = yield* writeWithCopies(next, { ...change, before: now.textdraws, pairs: pairs.map((_, index) => index), moved: new Set() });
-
-  return own === null ? null : { ...own, changes: composeSheetChanges(source, arranged.changes, own.changes) };
+  return { reading: readSheet(printed), changes: [{ start: 0, end: source.length, text: printed }], typed: known, detached: [], reprinted: true };
 }

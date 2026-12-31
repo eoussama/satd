@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IGroup, IPalette, ITextDraw, TSeverity } from "@satd/model";
+import type { IGroup, ITextDraw, TSeverity } from "@satd/model";
 import type { IPawnIssue } from "@satd/pawn";
 
 import type { ICodeMark, ILineRange } from "./code.type.ts";
@@ -80,12 +80,6 @@ export interface IScriptSource {
    * The groups of the document, whose names are written over what is in them
    */
   readonly groups: ReadonlyArray<IGroup>;
-
-  /**
-   * @description
-   * The palettes of the document, by whose names the colors can be written
-   */
-  readonly palettes: ReadonlyArray<IPalette>;
 
   /**
    * @description

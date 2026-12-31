@@ -5,7 +5,7 @@ import type { ISheetSaid } from "../types/sheet.type.ts";
 import { createDocument } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { adoptPalettes, isSaid, pairRules, toDocument } from "./document.helper.ts";
+import { isSaid, pairRules, toDocument } from "./document.helper.ts";
 import { readSheet } from "./reading.helper.ts";
 
 
@@ -96,41 +96,6 @@ describe("the document a text says", () => {
 
     expect(after.textdraws[0]).toBe(before.document.textdraws[0]);
     expect(after.textdraws[1]).not.toBe(before.document.textdraws[1]);
-  });
-});
-
-describe("the palettes of the document a text says", () => {
-  const PAINTED = "@palette \"Los Santos\" { $gold: #F2C14E; $ink: #10141F; }\na { color: $gold; box-color: $ink 5; }\nb { color: $gold; }\n";
-
-  it("should keep their ids through what is typed, and give what follows a color the value it has now", () => {
-    const before = say(PAINTED);
-    const [palette] = before.document.palettes;
-    const [next] = toDocument(readSheet(PAINTED.replace("#F2C14E", "red")), "Untitled", before);
-
-    expect(next.palettes).toEqual([{ ...palette, colors: [{ ...palette?.colors[0], color: 0xFF0000FF }, palette?.colors[1]] }]);
-    expect(next.textdraws.map(({ color, named }) => [color, named?.color])).toEqual([[0xFF0000FF, { palette: palette?.id, color: "gold" }], [0xFF0000FF, { palette: palette?.id, color: "gold" }]]);
-  });
-
-  it("should leave a color as it was while its name, or its alpha, is half typed", () => {
-    const [before] = say(PAINTED).document.textdraws;
-
-    expect(follow(PAINTED, PAINTED.replace("color: $gold; box", "color: $go; box")).textdraws[0]).toMatchObject({ color: before?.color, boxColor: before?.boxColor });
-    expect(follow(PAINTED, PAINTED.replace("$ink 5", "$ink 5x")).textdraws[0]?.boxColor).toBe(before?.boxColor);
-    expect(follow(PAINTED, PAINTED.replace("#F2C14E", "#F2C1")).textdraws[0]?.color).toBe(0xFF22CC11);
-    expect(follow(PAINTED, PAINTED.replace("#F2C14E", "#F2C14")).textdraws[0]?.color).toBe(before?.color);
-  });
-
-  it("should be put into a document that lost them, for the colors that are still what the text says", () => {
-    const { document, reading } = say(PAINTED);
-    const lost = { ...document, palettes: [], textdraws: document.textdraws.map(({ named: _, ...textdraw }, index) => index === 0 ? textdraw : { ...textdraw, color: 5 }) };
-    const adopted = adoptPalettes(lost, reading);
-
-    expect(adopted?.palettes.map(({ colors, name }) => [name, colors.length])).toEqual([["Los Santos", 2]]);
-    expect(adopted?.textdraws[0]?.named).toMatchObject({ color: { color: "gold" }, boxColor: { color: "ink", alpha: 5 } });
-    expect(adopted?.textdraws[1]).toBe(lost.textdraws[1]);
-    expect(adoptPalettes(document, reading)).toBeNull();
-    expect(adoptPalettes({ ...lost, textdraws: lost.textdraws.slice(1) }, reading)).toBeNull();
-    expect(adoptPalettes(lost, readSheet("a { }\nb { }\n"))).toBeNull();
   });
 });
 

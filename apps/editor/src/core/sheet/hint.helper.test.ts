@@ -43,19 +43,6 @@ describe("what is said of the words of the text", () => {
     expect(formatHeld({ kind: "word", value: "left" })).toBe("left");
   });
 
-  it("should tell a color of a palette, where it is used and in its palette, and nothing of a name that two of them have", () => {
-    const source = "$own: 1;\n@palette \"Los Santos\" {\n  $gold: #F2C14E;\n  $own: red;\n  $bad: #1;\n}\n@palette Shop { $gold: red; }\na { color: $Shop.gold; box-color: $gold; shadow: $own; background-color: $bad; }\n";
-    const say = (find: string): string | undefined => findTip(readSheet(source), source.indexOf(find) + 1)?.title;
-
-    expect(findTip(readSheet(source), source.indexOf("$gold: #F2") + 1)).toMatchObject({ title: "$gold: #F2C14EFF", text: "A color of Los Santos. What is given it by this name changes with it." });
-    expect(say("$gold: red")).toBe("$gold: #FF0000FF");
-    expect(say("$Shop.gold")).toBe("$Shop.gold: #FF0000FF");
-    expect(say("$gold; shadow")).toBeUndefined();
-    expect(say("$own: red")).toBe("$own: #FF0000FF");
-    expect(say("$own; back")).toBe("$own: 1");
-    expect(say("$bad; }")).toBe("$bad: nothing");
-  });
-
   it("should tell the words that start with an at sign", () => {
     expect(tell("@group panel")?.title).toBe("@group a name, if any, and a block");
     expect(tell("@name")?.text).toBe("What the document is called.");

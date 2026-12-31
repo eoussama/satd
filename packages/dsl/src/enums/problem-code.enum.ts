@@ -55,7 +55,7 @@ export const ESheetProblemCode = {
   /**
    * @description
    * What stands before an opening brace is not one word or one text.
-   * The rule is made all the same, named by what stands there. In a palette, a name no color can have, whose definition sets nothing.
+   * The rule is made all the same, named by what stands there.
    */
   INVALID_NAME: "invalid-name",
 
@@ -73,7 +73,7 @@ export const ESheetProblemCode = {
 
   /**
    * @description
-   * A group or a palette has no opening brace. Its line is skipped.
+   * A group has no opening brace. Its line is skipped.
    */
   EXPECTED_BLOCK: "expected-block",
 
@@ -104,8 +104,8 @@ export const ESheetProblemCode = {
 
   /**
    * @description
-   * A declaration stands outside every block, or a definition, a palette or the name of the document inside one.
-   * Its line is skipped, and a palette with its block.
+   * A declaration stands outside every block, or a definition or the name of the document inside one.
+   * Its line is skipped.
    */
   MISPLACED_STATEMENT: "misplaced-statement",
 
@@ -115,12 +115,6 @@ export const ESheetProblemCode = {
    * Such a group gives its rules nothing, and such parentheses give no value.
    */
   TOO_DEEP: "too-deep",
-
-  /**
-   * @description
-   * A sheet has more palettes, or a palette more colors, than a document holds. The ones beyond that are not read.
-   */
-  TOO_MANY: "too-many",
 
   /**
    * @description
@@ -149,13 +143,7 @@ export const ESheetProblemCode = {
 
   /**
    * @description
-   * A variable is the name of a color in more than one palette, and does not say of which. It sets nothing.
-   */
-  AMBIGUOUS_VARIABLE: "ambiguous-variable",
-
-  /**
-   * @description
-   * A variable is defined a second time, a color of a palette is, or the document is named a second time. The later one counts.
+   * A variable is defined a second time, or the document is named a second time. The later one counts.
    */
   DUPLICATE_DEFINITION: "duplicate-definition",
 

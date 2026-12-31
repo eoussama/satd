@@ -1,14 +1,26 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { ISheetChange, ISheetGroup, ISheetOutline, ISheetRange, ISheetRemoval, ISheetRule, ISheetSlot } from "../types/index.ts";
+import type { ISheetChange, ISheetDeclaration, ISheetGroup, ISheetOutline, ISheetRange, ISheetRemoval, ISheetRule, ISheetSlot } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 
 import { ESheetTokenKind } from "../enums/index.ts";
-import { findLineEnd, findLineStart, findPreviousLine, getIndent, getIndentUnit, getLineEnding, isBlank, isFreeRest, skipLineEnding } from "./line.helper.ts";
+import { findLineEnd, findLineStart, findPreviousLine, getIndent, getIndentUnit, getLineEnding, isBlank, skipLineEnding } from "./line.helper.ts";
 import { tokenizeSheet } from "./token.helper.ts";
 
 
+
+/**
+ * @description
+ * Check if what is left of a line holds nothing that is read: blanks, and a comment that ends on the line if any.
+ * A new line can then follow it, and whatever is written there stands apart from what the line holds.
+ *
+ * @param rest - What is left of the line, without what ends it
+ * @returns True if nothing but blanks and a comment stands there, false otherwise
+ */
+function isFree(rest: string): boolean {
+  return /^[ \t]*(?:\/\/.*|\/\*.*\*\/[ \t]*)?$/.test(rest);
+}
 
 /**
  * @description
@@ -163,7 +175,7 @@ export function insertSheetRule(source: string, comments: ReadonlyArray<ISheetRa
   if (isDefined(slot.after)) {
     const lineEnd = findLineEnd(source, slot.after.end);
 
-    return isFreeRest(source.slice(slot.after.end, lineEnd))
+    return isFree(source.slice(slot.after.end, lineEnd))
       ? { start: lineEnd, end: lineEnd, text: `${ending}${ending}${block}` }
       : { start: slot.after.end, end: slot.after.end, text: `${ending}${ending}${block}${ending}` };
   }
@@ -208,7 +220,7 @@ export function getSlotIndent(source: string, slot: ISheetSlot, unit: string = g
 
 /**
  * @description
- * Work out where to write new declarations into a rule, or new definitions into a palette: after its last one.
+ * Work out where to write new declarations into a rule: after its last declaration.
  * In a rule that stands on one line they go on that line, and otherwise on lines of their own,
  * indented as the line above them is.
  * They are written so that they are read whatever else the rule holds: right behind the last declaration when
@@ -216,18 +228,13 @@ export function getSlotIndent(source: string, slot: ISheetSlot, unit: string = g
  * stands before them is a line that could not be read, which would otherwise run on into them.
  *
  * @param source - The text of the sheet
- * @param rule - The rule, with the declarations of which the last is the one they go after
- * @param rule.closed - Whether it has a closing brace
- * @param rule.declarations - Its declarations
- * @param rule.end - Where it ends
- * @param rule.open - Where its opening brace stands
- * @param rule.start - Where it starts
+ * @param rule - The rule
  * @param added - The declarations to write, each with its semicolon
  * @param ending - What ends a line in the sheet
  * @param unit - What the sheet indents by
  * @returns What to put into the text
  */
-export function insertSheetDeclarations(source: string, rule: Pick<ISheetRule, "closed" | "end" | "open" | "start"> & { readonly declarations: ReadonlyArray<ISheetRange> }, added: ReadonlyArray<string>, ending: string, unit: string): ISheetChange {
+export function insertSheetDeclarations(source: string, rule: ISheetRule, added: ReadonlyArray<string>, ending: string, unit: string): ISheetChange {
   const last = rule.declarations.at(-1);
   const close = rule.closed ? rule.end - 1 : source.length;
   const inner = `${getIndent(source, rule.start)}${unit}`;
@@ -239,7 +246,7 @@ export function insertSheetDeclarations(source: string, rule: Pick<ISheetRule, "
 
     // A rule that closes on the line of its last declaration is written on one line, and stays on one.
     // Whatever else follows the declaration on its line, a line written under it would come after that too.
-    return isFreeRest(source.slice(last.end, lineEnd))
+    return isFree(source.slice(last.end, lineEnd))
       ? { start: lineEnd, end: lineEnd, text: lines(isOwnLine ? getIndent(source, last.start) : inner) }
       : { start: last.end, end: last.end, text: `${source.charAt(last.end - 1) === ";" ? "" : ";"} ${added.join(" ")}` };
   }
@@ -252,7 +259,7 @@ export function insertSheetDeclarations(source: string, rule: Pick<ISheetRule, "
 
     // A comment that ends the line of the brace stays there: the declarations go under it.
     // Anything else that follows the brace on its line stands outside the rule, and they go before it.
-    const start = isFreeRest(source.slice(rule.open + 1, lineEnd)) ? lineEnd : rule.open + 1;
+    const start = isFree(source.slice(rule.open + 1, lineEnd)) ? lineEnd : rule.open + 1;
 
     return { start, end: start, text: lines(inner) };
   }
@@ -273,7 +280,7 @@ export function insertSheetDeclarations(source: string, rule: Pick<ISheetRule, "
 
 /**
  * @description
- * Work out what to take out of a text to remove a declaration, or the definition of a color in a palette.
+ * Work out what to take out of a text to remove a declaration.
  * One that stands on a line of its own goes with its line. One that shares a line goes with the blanks behind it,
  * or with the blanks in front of it when nothing follows it on the line.
  *
@@ -281,7 +288,7 @@ export function insertSheetDeclarations(source: string, rule: Pick<ISheetRule, "
  * @param declaration - The declaration
  * @returns What to take out
  */
-export function removeSheetDeclaration(source: string, declaration: ISheetRange): ISheetChange {
+export function removeSheetDeclaration(source: string, declaration: ISheetDeclaration): ISheetChange {
   const lineStart = findLineStart(source, declaration.start);
   const lineEnd = findLineEnd(source, declaration.end);
   const before = source.slice(lineStart, declaration.start);
@@ -321,7 +328,7 @@ export function insertSheetLead(source: string, block: Pick<ISheetRule, "open" |
   const lineEnd = findLineEnd(source, start);
   const indent = `${getIndent(source, block.start)}${unit}`;
 
-  if (isFreeRest(source.slice(start, lineEnd))) {
+  if (isFree(source.slice(start, lineEnd))) {
     return { start: lineEnd, end: lineEnd, text: added.map(declaration => `${getLineEnding(source)}${indent}${declaration}`).join("") };
   }
 

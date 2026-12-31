@@ -1,9 +1,9 @@
-import type { IDocument, IPalette, ITextDraw } from "@satd/model";
+import type { IDocument, ITextDraw } from "@satd/model";
 
 import { createDocument, createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, parseDocument, serializeDocument } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { printSheet, printSheetPalette } from "../../src/helpers/print.helper.ts";
+import { printSheet } from "../../src/helpers/print.helper.ts";
 import { parseSheet } from "../../src/helpers/sheet.helper.ts";
 
 
@@ -89,58 +89,6 @@ describe("printSheet", () => {
       "}",
       "",
     ].join("\n"));
-  });
-
-  it("should print the palettes under the name, each whole, and what follows a color of one as its name", () => {
-    const palettes: ReadonlyArray<IPalette> = [
-      { id: "p1", name: "Los Santos", colors: [{ id: "c1", name: "gold", color: 0xF2C14EFF }, { id: "c2", name: "text", color: DEFAULT_TEXTDRAW.color }] },
-      { id: "p2", name: "Empty", colors: [] },
-      { id: "p3", name: "Shop", colors: [{ id: "c1", name: "gold", color: 0x112233FF }] },
-    ];
-
-    const a = createTextDraw({
-      id: "a",
-      name: "a",
-      color: DEFAULT_TEXTDRAW.color,
-      boxColor: 0xF2C14EE0,
-      backgroundColor: 0x112233FF,
-      named: { color: { palette: "p1", color: "c2" }, boxColor: { palette: "p1", color: "c1", alpha: 0xE0 }, backgroundColor: { palette: "p3", color: "c1" } },
-    });
-
-    expect(printSheet(createDocument({ name: "Bank", palettes, textdraws: [a] }))).toBe([
-      "@name \"Bank\";",
-      "",
-      "@palette \"Los Santos\" {",
-      "  $gold: #F2C14EFF;",
-      "  $text: #E1E1E1FF;",
-      "}",
-      "",
-      "@palette Empty {",
-      "}",
-      "",
-      "@palette Shop {",
-      "  $gold: #112233FF;",
-      "}",
-      "",
-      "a {",
-      "  color: $text;",
-      "  box-color: $Los_Santos.gold 224;",
-      "  background-color: $Shop.gold;",
-      "}",
-      "",
-    ].join("\n"));
-    expect(printSheet(createDocument({ name: "", palettes: palettes.slice(1, 2) }))).toBe("@palette Empty {\n}\n");
-    expect(printSheetPalette({ name: "a b", colors: [] })).toEqual(["@palette \"a b\" {", "}"]);
-  });
-
-  it("should print the number of a color that does not have what it says it follows", () => {
-    const palettes = [{ id: "p", name: "a", colors: [{ id: "x", name: "x", color: 0xFF }] }];
-    const print = (color: number, named: { readonly palette: string; readonly color: string }): string | undefined => printSheet(createDocument({ name: "", palettes, textdraws: [{ ...createTextDraw({ id: "b", name: "b" }), color, named: { color: named } }] })).split("\n")[5];
-
-    expect(print(0xFF, { palette: "p", color: "x" })).toBe("  color: $x;");
-    expect(print(0x11, { palette: "p", color: "x" })).toBe("  color: #00000011;");
-    expect(print(0x11, { palette: "p", color: "y" })).toBe("  color: #00000011;");
-    expect(print(0x11, { palette: "q", color: "x" })).toBe("  color: #00000011;");
   });
 
   it("should print a property with two or three numbers whole when any of them differs", () => {

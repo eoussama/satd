@@ -48,7 +48,7 @@ function toSource(text: string): string {
  * and for a file that does not say what it holds alike. What reads one is loaded only for a text that may be one.
  *
  * @param text - The text
- * @returns A promise that settles with the TextDraws of the screen, or its palettes where it has nothing else, or with null when it is any other text.
+ * @returns A promise that settles with the TextDraws of the screen, or with null when it is any other text.
  * It settles with an error when what reads it could not be loaded, which the user was told.
  */
 async function readScreen(text: string): Promise<TResult<Error, TNullable<IReadSheet>>> {
@@ -91,7 +91,7 @@ export async function nameByText(file: File): Promise<File> {
   const [failure, screen] = await readScreen(text);
 
   // What cannot be read now may be one, which is said as such a file is opened.
-  if ((failure === null && (screen === null || screen.textdraws.length === 0)) || await holdsScript(text) !== false) {
+  if ((failure === null && screen === null) || await holdsScript(text) !== false) {
     return file;
   }
 
@@ -133,11 +133,11 @@ export async function readSheetFile(file: Pick<IOpenedFile, "name" | "text">): P
 
 /**
  * @description
- * Hand over the TextDraws of a text that was copied, when it is a screen that is written as text, or the palettes of one that has nothing else
+ * Hand over the TextDraws of a text that was copied, when it is a screen that is written as text
  *
  * @param text - The text
  * @param take - Takes what was read
- * @returns A promise that settles with whether there is nothing more to say of the text: what it has was handed over, or the user was told
+ * @returns A promise that settles with whether there is nothing more to say of the text: its TextDraws were handed over, or the user was told
  * that what reads it could not be loaded. It is false when it is any other text.
  */
 export async function takeSheetText(text: string, take: (read: IReadSheet) => void): Promise<boolean> {

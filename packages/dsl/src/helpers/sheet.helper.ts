@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { INamedColor, IPalette, ITextDraw, IVector2, TColor, TNamedColors } from "@satd/model";
+import type { ITextDraw, IVector2 } from "@satd/model";
 
 import type { TSheetProblemCode, TSheetProperty } from "../enums/index.ts";
 import type {
@@ -9,8 +9,6 @@ import type {
   ISheetDefinition,
   ISheetGroup,
   ISheetGroupStatement,
-  ISheetPalette,
-  ISheetPaletteStatement,
   ISheetProblem,
   ISheetPropertySpec,
   ISheetRange,
@@ -24,10 +22,10 @@ import type {
 } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { createDocument, DEFAULT_TEXTDRAW, EAlignment, EFont, isColorName, MAX_NAME_LENGTH, MAX_PALETTE_COLORS, MAX_PALETTES, toFloat32, withAlpha } from "@satd/model";
+import { createDocument, DEFAULT_TEXTDRAW, EAlignment, EFont, toFloat32 } from "@satd/model";
 
-import { COLOR_FIELDS, COLOR_NAMES, MAX_SUGGESTION_SEARCHES, SHEET_KEYWORDS, SHEET_PROPERTIES, SHEET_PROPERTY_SPECS } from "../consts/index.ts";
-import { ESheetAtWord, ESheetProblemCode, ESheetProperty, ESheetPropertyKind, ESheetStatementKind, ESheetValueKind } from "../enums/index.ts";
+import { COLOR_NAMES, MAX_SUGGESTION_SEARCHES, SHEET_KEYWORDS, SHEET_PROPERTIES, SHEET_PROPERTY_SPECS } from "../consts/index.ts";
+import { ESheetProblemCode, ESheetProperty, ESheetPropertyKind, ESheetStatementKind, ESheetValueKind } from "../enums/index.ts";
 import { evaluateSheetArithmetic } from "./arithmetic.helper.ts";
 import { findColorName } from "./color.helper.ts";
 import { findOwnName, formatSheetOwn, parseSheetOwn, readSheetCopy } from "./copy.helper.ts";
@@ -35,7 +33,6 @@ import { toSheetField, toSheetTextDraw } from "./field.helper.ts";
 import { describeUnknownProperty, listWords } from "./hint.helper.ts";
 import { toDerivedId } from "./id.helper.ts";
 import { findNearestName, findSheetProperty } from "./name.helper.ts";
-import { listPaletteWords } from "./palette.helper.ts";
 import { isPlaceTextSize } from "./place.helper.ts";
 import { createSheetProblem, sortSheetProblems } from "./problem.helper.ts";
 import { readSheetStatements } from "./statement.helper.ts";
@@ -66,81 +63,6 @@ interface IOperand {
    * The number, the color as a number, or the characters of the text or of the word
    */
   readonly value: number | string;
-
-  /**
-   * @description
-   * The color of a palette it is, which is left out for one that is of none
-   */
-  readonly named?: INamedColor;
-}
-
-/**
- * @description
- * A color of a palette while the sheet is being read. Its name is known from the start, so that what goes by it means the same everywhere,
- * and its value once its definition was met.
- */
-interface IPaletteEntry {
-
-  /**
-   * @description
-   * The id of its palette
-   */
-  readonly palette: string;
-
-  /**
-   * @description
-   * Its name, without the dollar sign: as the definition writes it that counts
-   */
-  name: string;
-
-  /**
-   * @description
-   * The color, or null while no definition of it that can be read was met
-   */
-  value: TNullable<TColor>;
-
-  /**
-   * @description
-   * The place of the definition that counts, among those of the palette
-   */
-  place: number;
-
-  /**
-   * @description
-   * Whether a definition of it was met, which a definition of something else can go by from there on
-   */
-  isMet: boolean;
-}
-
-/**
- * @description
- * A palette while the sheet is being read
- */
-interface IOpenPalette {
-
-  /**
-   * @description
-   * Its id, or null for one too many
-   */
-  readonly id: TNullable<string>;
-
-  /**
-   * @description
-   * What stands for it in front of the name of one of its colors
-   */
-  readonly word: string;
-
-  /**
-   * @description
-   * What it was read from
-   */
-  readonly statement: ISheetPaletteStatement;
-
-  /**
-   * @description
-   * Its colors by their names in lower case, since no two of a palette differ in that alone
-   */
-  readonly entries: ReadonlyMap<string, IPaletteEntry>;
 }
 
 /**
@@ -148,12 +70,6 @@ interface IOpenPalette {
  * What the declarations of one block give: the last value that could be read for each number of each property
  */
 type TWritten = Map<TSheetProperty, Array<TNullable<TSheetScalar>>>;
-
-/**
- * @description
- * What the colors among them follow, for those that follow a color of a palette
- */
-type TFollowed = Map<TSheetProperty, INamedColor>;
 
 /**
  * @description
@@ -178,12 +94,6 @@ interface IFrame {
    * What its declarations give
    */
   readonly written: TWritten;
-
-  /**
-   * @description
-   * What the colors among that follow
-   */
-  readonly followed: TFollowed;
 }
 
 /**
@@ -244,21 +154,9 @@ interface IState {
 
   /**
    * @description
-   * What each named value holds that is defined outside every palette. A name whose definition could not be read holds null.
+   * What each named value holds. A name whose definition could not be read holds null.
    */
   readonly variables: Map<string, TNullable<IOperand>>;
-
-  /**
-   * @description
-   * The palettes
-   */
-  readonly palettes: Array<IOpenPalette>;
-
-  /**
-   * @description
-   * The colors each name with its dollar sign stands for, one for each palette that has it. With the word of a palette in front it stands for one alone.
-   */
-  readonly colors: Map<string, Array<IPaletteEntry>>;
 
   /**
    * @description
@@ -314,12 +212,6 @@ const KIND_NAMES: Readonly<Record<TOperandKind, string>> = {
   [ESheetValueKind.TEXT]: "a text",
   [ESheetValueKind.WORD]: "a word",
 };
-
-/**
- * @description
- * The alpha of a solid color, which is the most one can have
- */
-const MAX_ALPHA = 0xFF;
 
 /**
  * @description
@@ -398,7 +290,7 @@ function suggest(name: string, known: ReadonlyArray<string>, quote: string = "")
 function suggestVariable(state: IState, name: string, isDefinition: boolean): string {
   const isKept = !isDefinition && state.meant.has(name);
   const isSearched = !isKept && state.searches < MAX_SUGGESTION_SEARCHES;
-  const found = isSearched ? findNearestName(name.slice(1), [...state.variables.keys(), ...state.colors.keys()].map(known => known.slice(1))) : null;
+  const found = isSearched ? findNearestName(name.slice(1), Array.from(state.variables.keys(), known => known.slice(1))) : null;
   const nearest = isKept ? state.meant.get(name) : found;
 
   if (isSearched) {
@@ -414,7 +306,7 @@ function suggestVariable(state: IState, name: string, isDefinition: boolean): st
 
 /**
  * @description
- * Take what a named value holds. One the text defines outside every palette is meant before a color of a palette.
+ * Take what a named value holds
  *
  * @param state - The reading
  * @param token - The variable
@@ -424,21 +316,6 @@ function suggestVariable(state: IState, name: string, isDefinition: boolean): st
 function resolveVariable(state: IState, token: ISheetToken, isDefinition: boolean): TNullable<IOperand> {
   const name = textOf(state, token);
   const held = state.variables.get(name);
-  const entries = state.colors.get(name) ?? [];
-  const [entry] = entries;
-
-  if (held === undefined && entries.length > 1) {
-    const owners = state.palettes.filter(({ id }) => entries.some(({ palette }) => palette === id));
-    const [names, ways] = [owners.map(({ statement }) => statement.name ?? ""), owners.map(({ word }) => `$${word}.${name.slice(1)}`)];
-
-    return report(state, ESheetProblemCode.AMBIGUOUS_VARIABLE, `${name} is in ${owners.length === 2 ? "both " : ""}${listWords(names, "and")}. Write ${listWords(ways)}.`, token);
-  }
-
-  if (held === undefined && isDefined(entry) && (entry.isMet || !isDefinition)) {
-    return entry.value === null
-      ? report(state, ESheetProblemCode.UNKNOWN_VARIABLE, `${name} has no value: what defines it could not be read.`, token)
-      : { kind: ESheetValueKind.COLOR, value: entry.value, named: { palette: entry.palette, color: entry.name } };
-  }
 
   if (held === undefined) {
     return report(state, ESheetProblemCode.UNKNOWN_VARIABLE, `Nothing ${isDefinition ? "above " : ""}defines ${name}.${suggestVariable(state, name, isDefinition)}`, token);
@@ -546,30 +423,6 @@ function readKeyword(state: IState, value: ISheetWrittenValue, operand: IOperand
 
 /**
  * @description
- * Take what a value comes to as a color
- *
- * @param state - The reading
- * @param value - The value as written
- * @param operand - What it comes to
- * @param taker - What it is written for, as a message calls it
- * @returns The color, or null when the value is none, which is told
- */
-function coerceColor(state: IState, value: ISheetWrittenValue, operand: IOperand, taker: string): TNullable<TColor> {
-  const written = textOf(state, value);
-  const named = operand.kind === ESheetValueKind.WORD ? findColorName(String(operand.value)) : null;
-  const reject = (message: string) => report(state, ESheetProblemCode.INVALID_VALUE, message, value.tokens[0], value.end);
-
-  if (operand.kind === ESheetValueKind.COLOR || isDefined(named)) {
-    return named ?? Number(operand.value);
-  }
-
-  return operand.kind === ESheetValueKind.WORD
-    ? reject(`"${written}" is not a color.${suggest(String(operand.value), Object.keys(COLOR_NAMES), "\"")}`)
-    : reject(`${taker} takes a color, and ${written} is ${KIND_NAMES[operand.kind]}. A color is written #RRGGBB or #RRGGBBAA.`);
-}
-
-/**
- * @description
  * Take what a value comes to as a value of a property
  *
  * @param state - The reading
@@ -597,7 +450,15 @@ function coerce(state: IState, value: ISheetWrittenValue, operand: IOperand, spe
     }
 
     case ESheetPropertyKind.COLOR: {
-      return coerceColor(state, value, operand, spec.name);
+      const named = operand.kind === ESheetValueKind.WORD ? findColorName(String(operand.value)) : null;
+
+      if (operand.kind === ESheetValueKind.COLOR || isDefined(named)) {
+        return named ?? operand.value;
+      }
+
+      return operand.kind === ESheetValueKind.WORD
+        ? reject(`"${written}" is not a color.${suggest(String(operand.value), Object.keys(COLOR_NAMES), "\"")}`)
+        : reject(`${spec.name} takes a color, and ${written} is ${KIND_NAMES[operand.kind]}. A color is written #RRGGBB or #RRGGBBAA.`);
     }
 
     case ESheetPropertyKind.PROPERTIES: {
@@ -632,49 +493,6 @@ function coerce(state: IState, value: ISheetWrittenValue, operand: IOperand, spe
 
 /**
  * @description
- * Read the values of a property that takes a color. A color of a palette can have an alpha of its own behind it, and one that cannot be read
- * leaves the color unread as well, since the two are one value.
- *
- * @param state - The reading
- * @param values - The values as they are written
- * @param spec - The property
- * @returns The color and its alpha, as far as they are written, each null when it sets nothing, and what the color follows, if it does
- */
-function readColorValue(state: IState, values: ReadonlyArray<ISheetWrittenValue>, spec: ISheetPropertySpec): readonly [read: Array<TNullable<number>>, named: INamedColor | undefined] {
-  const [first, second, extra] = values;
-  const operand = isDefined(first) ? readOperand(state, first, false) : null;
-  const color = isDefined(first) && isDefined(operand) ? coerceColor(state, first, operand, spec.name) : null;
-  const named = operand?.named;
-
-  if (isNil(second)) {
-    return [[color], named];
-  }
-
-  if (isNil(named)) {
-    // What a name that nothing defines would have taken is not known, where it can be that of a palette.
-    if (isDefined(operand) || state.palettes.length === 0) {
-      report(state, ESheetProblemCode.WRONG_VALUE_COUNT, "Only a color of a palette takes an alpha of its own. Write it in the last two digits.", second.tokens[0], values.at(-1)?.end);
-    }
-
-    return [[color], undefined];
-  }
-
-  const written = readOperand(state, second, false);
-  const alpha = written?.kind === ESheetValueKind.NUMBER && Number.isInteger(written.value) && Number(written.value) >= 0 && Number(written.value) <= MAX_ALPHA ? Number(written.value) : null;
-
-  if (isDefined(written) && alpha === null) {
-    report(state, ESheetProblemCode.INVALID_VALUE, `An alpha is a whole number from 0 to ${MAX_ALPHA}, and ${textOf(state, second)} is none.`, second.tokens[0], second.end);
-  }
-
-  if (isDefined(extra)) {
-    report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${spec.name} takes a color and an alpha of its own. What follows is not read.`, extra.tokens[0], values.at(-1)?.end);
-  }
-
-  return color === null || alpha === null ? [[null, null], undefined] : [[withAlpha(color, alpha), alpha], { ...named, alpha }];
-}
-
-/**
- * @description
  * Read the declarations of one block.
  * A property takes the last value that could be read for it, each of its numbers on its own.
  * A value that cannot be read sets nothing, one too few is told and the ones given are used,
@@ -684,11 +502,10 @@ function readColorValue(state: IState, values: ReadonlyArray<ISheetWrittenValue>
  * @param state - The reading
  * @param statements - The declarations, in the order they are written
  * @param isGroup - Whether the block is a group, which takes an origin and no position
- * @returns What the declarations give, each of them as the outline holds it, and what the colors among them follow
+ * @returns What the declarations give, and each of them as the outline holds it
  */
-function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclarationStatement>, isGroup: boolean): readonly [written: TWritten, declarations: Array<ISheetDeclaration>, followed: TFollowed] {
+function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclarationStatement>, isGroup: boolean): readonly [written: TWritten, declarations: Array<ISheetDeclaration>] {
   const written: TWritten = new Map();
-  const followed: TFollowed = new Map();
   const seen = new Set<TSheetProperty>();
 
   const declarations = statements.map((statement): ISheetDeclaration => {
@@ -698,7 +515,6 @@ function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclara
     const [first] = values;
     const extra = values[spec?.count ?? values.length];
     let read: Array<TNullable<TSheetScalar>> = [];
-    let named: INamedColor | undefined;
 
     if (isNil(spec)) {
       report(state, ESheetProblemCode.UNKNOWN_PROPERTY, describeUnknownProperty(name), word);
@@ -719,198 +535,52 @@ function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclara
         report(state, ESheetProblemCode.DUPLICATE_PROPERTY, `${spec.name} is written twice in this block. The later one counts.`, word);
       }
 
-      if (spec.kind === ESheetPropertyKind.COLOR) {
-        [read, named] = readColorValue(state, values, spec);
-      }
-      else {
-        read = values.slice(0, spec.count).map((value) => {
-          const operand = readOperand(state, value, false);
+      read = values.slice(0, spec.count).map((value) => {
+        const operand = readOperand(state, value, false);
 
-          return isNil(operand) ? null : coerce(state, value, operand, spec);
-        });
-      }
+        return isNil(operand) ? null : coerce(state, value, operand, spec);
+      });
 
       if (isDefined(first) && values.length < spec.count) {
         report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${spec.name} takes ${countValues(spec.count)}, and ${COUNT_WORDS[values.length]} ${values.length === 1 ? "is" : "are"} given.`, first.tokens[0], values.at(-1)?.end);
       }
 
-      if (isDefined(extra) && spec.kind !== ESheetPropertyKind.COLOR) {
+      if (isDefined(extra)) {
         report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${spec.name} takes ${countValues(spec.count)}. What follows is not read.`, extra.tokens[0], values.at(-1)?.end);
       }
 
       seen.add(spec.name);
       written.set(spec.name, Array.from({ length: spec.count }, (_, component) => read[component] ?? kept[component] ?? null));
-
-      if (isDefined(named)) {
-        followed.set(spec.name, named);
-      }
-      else if (isDefined(read[0])) {
-        followed.delete(spec.name);
-      }
     }
 
     return {
       property: spec?.name ?? null,
       name: { start: word.start, end: word.end },
-      values: values.map((value, component) => ({ kind: value.kind, value: read[component] ?? null, ...component > 0 || isNil(named) ? null : { named }, start: value.start, end: value.end })),
+      values: values.map((value, component) => ({ kind: value.kind, value: read[component] ?? null, start: value.start, end: value.end })),
       start: statement.start,
       end: statement.end,
     };
   });
 
-  return [written, declarations, followed];
+  return [written, declarations];
 }
 
 /**
  * @description
- * Go through the palettes for the names of their colors, before anything is read that can use one
- *
- * @param state - The reading, to which the palettes are added
- * @param statements - The statements that stand outside every block
- */
-function meetPalettes(state: IState, statements: ReadonlyArray<TSheetStatement>): void {
-  const found = statements.filter(statement => statement.kind === ESheetStatementKind.PALETTE);
-  const words = listPaletteWords(found.map(({ name }) => name ?? ""));
-  const taken = new Set<string>();
-  const cursors = new Map<string, number>();
-
-  for (const [index, statement] of found.entries()) {
-    const id = index < MAX_PALETTES ? toDerivedId(statement.name ?? "", taken, cursors) : null;
-    const word = words[index] ?? "";
-    const entries = new Map<string, IPaletteEntry>();
-
-    for (const { word: token } of id === null ? [] : statement.definitions) {
-      const name = textOf(state, token).slice(1);
-      const key = name.toLowerCase();
-
-      if (id !== null && isColorName(name) && (entries.has(key) || entries.size < MAX_PALETTE_COLORS)) {
-        const entry = entries.get(key) ?? { palette: id, name, value: null, place: 0, isMet: false };
-
-        entries.set(key, entry);
-
-        for (const variable of [`$${name}`, `$${word}.${name}`]) {
-          const others = state.colors.get(variable) ?? [];
-
-          state.colors.set(variable, others.includes(entry) ? others : [...others, entry]);
-        }
-      }
-    }
-
-    if (id === null) {
-      report(state, ESheetProblemCode.TOO_MANY, `A sheet has ${MAX_PALETTES} palettes at most. This one was not read.`, statement.open);
-    }
-    else {
-      taken.add(id);
-    }
-
-    state.palettes.push({ id, word, statement, entries });
-  }
-}
-
-/**
- * @description
- * Read a palette: the colors under its names. Of two of one name the later counts, unless it could not be read.
- *
- * @param state - The reading
- * @param palette - The palette
- * @returns The palette as the outline holds it
- */
-function readPalette(state: IState, palette: IOpenPalette): ISheetPalette {
-  const { entries, id, statement, word } = palette;
-  const seen = new Map<string, string>();
-
-  const definitions = statement.definitions.map((definition, place): ISheetDefinition => {
-    const [first, extra] = definition.values;
-    const written = textOf(state, definition.word);
-    const name = written.slice(1);
-    const key = name.toLowerCase();
-    const entry = entries.get(key);
-    const before = seen.get(key);
-    const operand = isDefined(first) ? readOperand(state, first, true) : null;
-    const value = isDefined(first) && isDefined(operand) ? coerceColor(state, first, operand, "A palette") : null;
-
-    if (name.includes(".")) {
-      report(state, ESheetProblemCode.INVALID_NAME, `A color is defined by its name alone: $${name.slice(name.indexOf(".") + 1)}. This one was not read.`, definition.word);
-    }
-    else if (!isColorName(name)) {
-      report(state, ESheetProblemCode.INVALID_NAME, `The name of a color has ${MAX_NAME_LENGTH} characters at most. This one was not read.`, definition.word);
-    }
-    else if (id !== null && isNil(entry)) {
-      report(state, ESheetProblemCode.TOO_MANY, `A palette has ${MAX_PALETTE_COLORS} colors at most. This one was not read.`, definition.word);
-    }
-    else if (isDefined(before)) {
-      report(state, ESheetProblemCode.DUPLICATE_DEFINITION, `${before === written ? `${written} is` : `${before} and ${written} are one name, which is`} defined twice in this palette. The later definition counts.`, definition.word);
-    }
-
-    if (isDefined(extra)) {
-      report(state, ESheetProblemCode.WRONG_VALUE_COUNT, "A color of a palette takes one value. What follows is not read.", extra.tokens[0], definition.values.at(-1)?.end);
-    }
-
-    seen.set(key, written);
-
-    if (isDefined(entry) && isColorName(name)) {
-      entry.isMet = true;
-
-      if (value !== null) {
-        entry.name = name;
-        entry.value = value;
-        entry.place = place;
-      }
-    }
-
-    return {
-      name: written,
-      value: isNil(first) ? null : { start: first.start, end: first.end, kind: first.kind, value },
-      holds: value === null || isNil(entry) ? null : ESheetValueKind.COLOR,
-      start: definition.start,
-      end: definition.end,
-    };
-  });
-
-  return { id, name: statement.name, word, head: statement.head, open: statement.open.start, closed: statement.closed, definitions, start: statement.start, end: statement.end };
-}
-
-/**
- * @description
- * Take the palettes that were read as those of the document. A color whose definition could not be read is not among them.
- *
- * @param state - The reading, past every definition
- * @returns The palettes, each and each of its colors under the id its name gives
- */
-function toPalettes(state: IState): Array<IPalette> {
-  return state.palettes.flatMap(({ entries, id, statement }) => id === null
-    ? []
-    : [{
-        id,
-        name: statement.name ?? "",
-        colors: [...entries.values()].toSorted((first, second) => first.place - second.place).flatMap(({ name, value }) => value === null ? [] : [{ id: name, name, color: value }]),
-      }]);
-}
-
-/**
- * @description
- * Read the definitions of named values, the palettes and the name of the document, which stand outside every block.
+ * Read the definitions of named values and the name of the document, which stand outside every block.
  * A definition knows the names above it, as they are at its line. When a name is defined twice, or the document
  * named twice, the later one counts, unless it could not be read.
  *
  * @param state - The reading
  * @param statements - The statements that stand outside every block
- * @returns The name of the document, and what the outline holds of the definitions, of the palettes and of the name
+ * @returns The name of the document, and what the outline holds of the definitions and of the name
  */
-function readDefinitions(state: IState, statements: ReadonlyArray<TSheetStatement>): readonly [name: string, definitions: Array<ISheetDefinition>, palettes: Array<ISheetPalette>, title: TNullable<ISheetTitle>] {
+function readDefinitions(state: IState, statements: ReadonlyArray<TSheetStatement>): readonly [name: string, definitions: Array<ISheetDefinition>, title: TNullable<ISheetTitle>] {
   const definitions: Array<ISheetDefinition> = [];
-  const palettes: Array<ISheetPalette> = [];
   let name = "";
   let title: TNullable<ISheetTitle> = null;
 
-  meetPalettes(state, statements);
-
   for (const statement of statements) {
-    const palette = statement.kind === ESheetStatementKind.PALETTE ? state.palettes[palettes.length] : undefined;
-
-    if (isDefined(palette)) {
-      palettes.push(readPalette(state, palette));
-    }
     if (statement.kind !== ESheetStatementKind.NAME && statement.kind !== ESheetStatementKind.DEFINITION) {
       continue;
     }
@@ -921,12 +591,6 @@ function readDefinitions(state: IState, statements: ReadonlyArray<TSheetStatemen
     const isTitle = statement.kind === ESheetStatementKind.NAME;
     const operand = isDefined(first) && !isTitle ? readOperand(state, first, true) : null;
     const range = isDefined(first) ? { start: first.start, end: first.end } : null;
-
-    if (!isTitle && written.includes(".")) {
-      report(state, ESheetProblemCode.INVALID_NAME, `A named value has no point in its name. A color of a palette is defined in its ${ESheetAtWord.PALETTE}. This one was not read.`, word);
-
-      continue;
-    }
 
     if (isDefined(extra)) {
       report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${isTitle ? written : "A named value"} takes one value. What follows is not read.`, extra.tokens[0], values.at(-1)?.end);
@@ -951,7 +615,7 @@ function readDefinitions(state: IState, statements: ReadonlyArray<TSheetStatemen
       state.variables.set(written, operand ?? state.variables.get(written) ?? null);
       definitions.push({
         name: written,
-        value: isNil(first) || isNil(range) ? null : { ...range, kind: first.kind, value: operand?.value ?? null, ...isNil(operand?.named) ? null : { named: operand.named } },
+        value: isNil(first) || isNil(range) ? null : { ...range, kind: first.kind, value: operand?.value ?? null },
         holds: operand?.kind ?? null,
         start: statement.start,
         end: statement.end,
@@ -959,7 +623,7 @@ function readDefinitions(state: IState, statements: ReadonlyArray<TSheetStatemen
     }
   }
 
-  return [name, definitions, palettes, title];
+  return [name, definitions, title];
 }
 
 /**
@@ -977,27 +641,6 @@ function findWritten(own: TWritten, frames: ReadonlyArray<IFrame>, property: TSh
   const blocks = [own, ...frames.toReversed().map(frame => frame.written)];
 
   return blocks.map(block => block.get(property)?.[component]).find(isDefined) ?? null;
-}
-
-/**
- * @description
- * Find which colors of a rule follow a color of a palette: those whose value comes from a block that says one
- *
- * @param own - What the declarations of the rule give
- * @param followed - What the colors among that follow
- * @param frames - The groups around the rule, the outermost first
- * @returns What each follows, or undefined when none does
- */
-function findNamed(own: TWritten, followed: TFollowed, frames: ReadonlyArray<IFrame>): TNamedColors | undefined {
-  const blocks = [{ written: own, followed }, ...frames.toReversed()];
-
-  const links = [...COLOR_FIELDS].flatMap(([property, field]) => {
-    const named = blocks.find(({ written }) => isDefined(written.get(property)?.[0]))?.followed.get(property);
-
-    return isNil(named) ? [] : [[field, named] as const];
-  });
-
-  return links.length === 0 ? undefined : Object.fromEntries(links) as TNamedColors;
 }
 
 /**
@@ -1039,8 +682,7 @@ function withoutClaim(declarations: ReadonlyArray<ISheetDeclaration>): Array<ISh
  * @param frames - The groups around it, the outermost first
  */
 function readRule(state: IState, statement: ISheetRuleStatement, frames: ReadonlyArray<IFrame>): void {
-  const [own, declarations, followed] = readDeclarations(state, statement.declarations, false);
-  const named = state.palettes.length === 0 ? undefined : findNamed(own, followed, frames);
+  const [own, declarations] = readDeclarations(state, statement.declarations, false);
   const offset = frames.reduce((sum, frame) => ({ x: sum.x + frame.origin.x, y: sum.y + frame.origin.y }), { x: 0, y: 0 });
   const find = (property: TSheetProperty, component: number = 0) => findWritten(own, SHEET_PROPERTY_SPECS[property].shared ? frames : [], property, component);
   const font = Object.values(EFont).find(candidate => candidate === find(ESheetProperty.FONT)) ?? DEFAULT_TEXTDRAW.font;
@@ -1074,7 +716,7 @@ function readRule(state: IState, statement: ISheetRuleStatement, frames: Readonl
   }
 
   state.taken.add(id);
-  state.textdraws.push({ ...toSheetTextDraw(id, statement.name, fields), ...isNil(named) ? null : { named } });
+  state.textdraws.push(toSheetTextDraw(id, statement.name, fields));
   state.rules.push({
     id,
     name: statement.name,
@@ -1105,7 +747,7 @@ function readRule(state: IState, statement: ISheetRuleStatement, frames: Readonl
 function readGroup(state: IState, statement: ISheetGroupStatement, frames: ReadonlyArray<IFrame>): void {
   const members = statement.statements;
   const statements = members.filter((member): member is ISheetDeclarationStatement => member.kind === ESheetStatementKind.DECLARATION);
-  const [written, declarations, followed] = readDeclarations(state, statements, true);
+  const [written, declarations] = readDeclarations(state, statements, true);
   const [x, y] = written.get(ESheetProperty.ORIGIN) ?? [];
   const origin = { x: Number(x ?? 0), y: Number(y ?? 0) };
   const index = state.groups.length;
@@ -1125,7 +767,7 @@ function readGroup(state: IState, statement: ISheetGroupStatement, frames: Reado
     end: statement.end,
   });
 
-  readBlocks(state, members, [...frames, { index, origin, written, followed }]);
+  readBlocks(state, members, [...frames, { index, origin, written }]);
 }
 
 /**
@@ -1193,8 +835,8 @@ function identifyGroups(state: IState): Array<ISheetGroup> {
 export function parseSheet(source: string): ISheet {
   const { problems: lexical, tokens } = tokenizeSheet(source);
   const { problems: structural, statements } = readSheetStatements(source, tokens);
-  const state: IState = { source, problems: [...lexical, ...structural], variables: new Map(), palettes: [], colors: new Map(), meant: new Map(), textdraws: [], rules: [], groups: [], taken: new Set(), cursors: new Map(), searches: 0 };
-  const [name, definitions, palettes, title] = readDefinitions(state, statements);
+  const state: IState = { source, problems: [...lexical, ...structural], variables: new Map(), meant: new Map(), textdraws: [], rules: [], groups: [], taken: new Set(), cursors: new Map(), searches: 0 };
+  const [name, definitions, title] = readDefinitions(state, statements);
 
   readBlocks(state, statements, []);
 
@@ -1208,8 +850,8 @@ export function parseSheet(source: string): ISheet {
   });
 
   return {
-    document: createDocument({ name, textdraws, groups: groups.flatMap(({ copy, id, name: called, parent, part }) => id === null ? [] : [{ id, name: called ?? "", group: toGroupId(parent), ...copy === undefined ? null : { copy }, ...part === undefined ? null : { part } }]), palettes: toPalettes(state) }),
+    document: createDocument({ name, textdraws, groups: groups.flatMap(({ copy, id, name: called, parent, part }) => id === null ? [] : [{ id, name: called ?? "", group: toGroupId(parent), ...copy === undefined ? null : { copy }, ...part === undefined ? null : { part } }]) }),
     problems: sortSheetProblems(state.problems),
-    outline: { rules: state.rules, groups, definitions, palettes, name: title },
+    outline: { rules: state.rules, groups, definitions, name: title },
   };
 }

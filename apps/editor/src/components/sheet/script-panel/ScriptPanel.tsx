@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { TARGET_CHOICES } from "../../../core/consts/target.const.ts";
+import { TARGET_CHOICES } from "../../../core/consts/pawn-options.const.ts";
 import { EReach } from "../../../core/enums/reach.enum.ts";
 import { ESheetTab } from "../../../core/enums/sheet-tab.enum.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";

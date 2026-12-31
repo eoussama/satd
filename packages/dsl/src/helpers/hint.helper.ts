@@ -21,13 +21,12 @@ function findHint(hints: Readonly<Record<string, string>>, name: string): string
  * Put a list of words into a sentence: left, center or right
  *
  * @param words - The words, of which there is at least one
- * @param link - What stands before the last, which is "or" unless given
- * @returns The words, parted by commas and by that before the last
+ * @returns The words, parted by commas and by "or" before the last
  */
-export function listWords(words: ReadonlyArray<string>, link: string = "or"): string {
+export function listWords(words: ReadonlyArray<string>): string {
   const last = words.at(-1) ?? "";
 
-  return words.length < 2 ? last : `${words.slice(0, -1).join(", ")} ${link} ${last}`;
+  return words.length < 2 ? last : `${words.slice(0, -1).join(", ")} or ${last}`;
 }
 
 /**
@@ -73,7 +72,7 @@ export function describeUnknownAtWord(written: string): string {
   }
 
   return nearest === null
-    ? `There is no ${written}. A sheet has ${ESheetAtWord.GROUP}, ${ESheetAtWord.NAME} and ${ESheetAtWord.PALETTE}.`
+    ? `There is no ${written}. A sheet has ${ESheetAtWord.GROUP} and ${ESheetAtWord.NAME}.`
     : `There is no ${written}. Did you mean ${nearest}?`;
 }
 

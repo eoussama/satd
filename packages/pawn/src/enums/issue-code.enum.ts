@@ -29,7 +29,7 @@ export const EPawnIssueCode = {
   /**
    * @description
    * A name is not a valid Pawn symbol, or another TextDraw or the code around it has it already.
-   * The TextDraw is exported under another name, told in the message. So is a color whose #define line would have a name the code has.
+   * The TextDraw is exported under another name, told in the message.
    */
   NAME_CHANGED: "name-changed",
 

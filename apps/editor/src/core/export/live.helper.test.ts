@@ -9,12 +9,9 @@ import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
-import { GILDED, keepPalettes, regild, SHOP } from "../../test/palettes.ts";
 import { leaveFor } from "../../test/tabs.ts";
 import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES } from "../consts/export.const.ts";
-import { EPaletteColors } from "../enums/palette-colors.enum.ts";
 import { EReach } from "../enums/reach.enum.ts";
-import { changePalette } from "../palette/change.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { holdScript, readScript } from "./live.helper.ts";
 
@@ -198,31 +195,6 @@ describe("the code that follows the document", () => {
     vi.advanceTimersByTime(WRITING_DELAY);
 
     expect(shown()).toContain("// Hands\nt1 = ");
-  });
-
-  it("should follow what the colors of palettes are called, and what they come to, where they are written by their names", () => {
-    keepPalettes(SHOP);
-    useDocumentStore.getState().open(createDocument({ name: "Shop", palettes: [SHOP], textdraws: [createTextDraw({ id: "a", name: "a", ...GILDED })] }));
-    useExportStore.getState().setPawn({ paletteColors: EPaletteColors.NAMES });
-    hold();
-
-    expect(shown()).toContain("// Los Santos\n#define COLOR_GOLD 0xF2C14EFF\n\nnew Text:a;");
-
-    changePalette("shop", palette => ({ ...palette, name: "Bank", colors: palette.colors.map(color => color.id === "gold" ? { ...color, name: "amber" } : color) }));
-    vi.advanceTimersByTime(FRAME * 2);
-
-    expect(shown()).toContain("// Bank\n#define COLOR_AMBER 0xF2C14EFF\n");
-
-    changePalette("shop", () => regild(5));
-    vi.advanceTimersByTime(FRAME * 2);
-
-    expect(shown()).toContain("#define COLOR_GOLD 0x00000005\n");
-
-    useExportStore.getState().setPawn({ paletteColors: EPaletteColors.VALUES });
-    vi.advanceTimersByTime(FRAME * 2);
-
-    expect(shown()).not.toContain("#define");
-    expect(shown()).toContain("TextDrawColour(a, 0x00000005);");
   });
 
   it("should not be written again for what changes nothing of it, such as a name of the document or what is selected", () => {

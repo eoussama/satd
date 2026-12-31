@@ -210,7 +210,7 @@ describe("a prefab that follows a palette", () => {
 
   it("should keep what was typed in its text, which says the color it has then", async () => {
     const project = toPrefabProject(BUTTON);
-    const [, summary] = await writeProject("p1", { ...project, editor: { ...project.editor, sheet: `// Mine\n${printSheet({ ...BUTTON.document, palettes: [] })}` } }, Date.now());
+    const [, summary] = await writeProject("p1", { ...project, editor: { ...project.editor, sheet: `// Mine\n${printSheet(BUTTON.document)}` } }, Date.now());
 
     useProjectStore.getState().keep(summary!, null);
     changePalette("shop", () => regild(RED));
@@ -219,8 +219,7 @@ describe("a prefab that follows a palette", () => {
     const sheet = (await readProject("p1"))[1]?.project.editor.sheet;
 
     expect(sheet).toMatch(/^\/\/ Mine\n/);
-    expect(sheet).toContain("$gold: #FF0000FF;");
-    expect(sheet).toContain("color: $gold;");
+    expect(sheet).toContain("color: #FF0000");
     expect(sheet).not.toContain("#F2C14E");
 
     // It is the text of the prefab as it is, of which nothing is to be said.

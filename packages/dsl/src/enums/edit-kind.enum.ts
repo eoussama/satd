@@ -51,12 +51,6 @@ export const ESheetEditKind = {
    * Give a group another name, under the same id
    */
   RENAME_GROUP: "rename-group",
-
-  /**
-   * @description
-   * Have other palettes, or the same ones with other names and colors
-   */
-  PALETTES: "palettes",
 } as const;
 
 export type TSheetEditKind = (typeof ESheetEditKind)[keyof typeof ESheetEditKind];

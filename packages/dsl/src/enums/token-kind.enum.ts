@@ -12,8 +12,7 @@ export const ESheetTokenKind = {
 
   /**
    * @description
-   * A named value: a dollar sign, a letter or an underscore, then letters, digits and underscores.
-   * One that is a color of a palette can have the word of that palette and a point before its name.
+   * A named value: a dollar sign, a letter or an underscore, then letters, digits and underscores
    */
   VARIABLE: "variable",
 

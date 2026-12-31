@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import type { ILiveScript, IScript, IScriptSource } from "../types/script.type.ts";
+import type { ILiveScript, IScriptSource } from "../types/script.type.ts";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
@@ -103,12 +103,12 @@ function readSource(): IScriptSource {
   const { selection } = readSettledDocument();
   const { settings } = useExportStore.getState();
   const { id: project } = useProjectStore.getState();
-  const { groups, palettes, textdraws: design } = history.present.state;
+  const { groups, textdraws: design } = history.present.state;
   const selected = useScriptStore.getState().reach === EReach.SELECTED ? getSelectedTextDraws({ history, selection }) : [];
 
   return selected.length === 0
-    ? { textdraws: design, design, groups, palettes, settings, project, picked: null }
-    : { textdraws: selected, design, groups, palettes, settings, project, picked: selection };
+    ? { textdraws: design, design, groups, settings, project, picked: null }
+    : { textdraws: selected, design, groups, settings, project, picked: selection };
 }
 
 /**
@@ -124,7 +124,6 @@ function isCurrent(script: TNullable<ILiveScript>, source: IScriptSource): scrip
   return script !== null
     && script.textdraws === source.textdraws
     && script.groups === source.groups
-    && script.palettes === source.palettes
     && script.project === source.project
     && script.settings.pawn === source.settings.pawn
     && script.settings.read === source.settings.read;
@@ -158,17 +157,6 @@ function giveUp(): void {
 
 /**
  * @description
- * Write some code
- *
- * @param source - What it is written from
- * @returns The code, with what there is to say of it
- */
-function writeSource(source: IScriptSource): IScript {
-  return writeScript(source.textdraws, source.settings, source.design, source.groups, source.palettes);
-}
-
-/**
- * @description
  * Write the code as the document is now, show it, and take note of how long that took
  *
  * @param source - What it is written from
@@ -179,7 +167,7 @@ function write(source: IScriptSource): void {
 
   giveUp();
 
-  const script = writeSource(source);
+  const script = writeScript(source.textdraws, source.settings, source.design, source.groups);
 
   useScriptStore.getState().take({ ...script, ...source }, toNotes(script.issues, source.textdraws, useDocumentStore.getState().history.present.state.name));
 
@@ -303,7 +291,7 @@ export function readScript(): ILiveScript {
 
   const { script } = useScriptStore.getState();
 
-  return isCurrent(script, source) ? script : { ...writeSource(source), ...source };
+  return isCurrent(script, source) ? script : { ...writeScript(source.textdraws, source.settings, source.design, source.groups), ...source };
 }
 
 /**

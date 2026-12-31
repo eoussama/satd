@@ -1,7 +1,7 @@
-import { createTextDraw, DEFAULT_TEXTDRAW, EColorField } from "@satd/model";
+import { createTextDraw, DEFAULT_TEXTDRAW } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { COLOR_FIELDS, DEFAULT_SHEET_FIELDS, FIELD_PROPERTIES, PREVIEW_FIELD_PROPERTIES } from "../../src/consts/field.const.ts";
+import { DEFAULT_SHEET_FIELDS, FIELD_PROPERTIES, PREVIEW_FIELD_PROPERTIES } from "../../src/consts/field.const.ts";
 import { SHEET_PROPERTIES } from "../../src/consts/property.const.ts";
 import { ESheetProperty } from "../../src/enums/property.enum.ts";
 import { getSheetFields } from "../../src/helpers/field.helper.ts";
@@ -21,14 +21,6 @@ describe("the default fields", () => {
 
   it("should have a value for every property", () => {
     expect(Object.keys(DEFAULT_SHEET_FIELDS)).toEqual(Object.values(ESheetProperty));
-  });
-});
-
-describe("the fields of the colors", () => {
-  it("should be those that can follow a color of a palette, each by the property it is written as", () => {
-    expect([...COLOR_FIELDS.values()]).toEqual(Object.values(EColorField));
-    expect([...COLOR_FIELDS].every(([property, field]) => FIELD_PROPERTIES[field] === property)).toBe(true);
-    expect([...COLOR_FIELDS.keys()]).toEqual(SHEET_PROPERTIES.filter(({ kind }) => kind === "color").map(({ name }) => name));
   });
 });
 

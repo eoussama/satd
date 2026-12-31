@@ -18,7 +18,7 @@ import { hasUnkeptChanges } from "../project/autosave.helper.ts";
 import { readProjectMark } from "../project/mark.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { changeKeeping, findWork } from "../tabs/work.helper.ts";
-import { addPalette, changePalette, dragPalette, shareChanges, sharePalette, takePalettes, takePaletteStep, takeSharedPalettes } from "./change.helper.ts";
+import { addPalette, changePalette, dragPalette, sharePalette, takePaletteStep, takeSharedPalettes } from "./change.helper.ts";
 import { readKeptPalettes, writeKeptPalettes } from "./storage.helper.ts";
 import { watchPalettes } from "./watch.helper.ts";
 
@@ -460,45 +460,6 @@ describe("a palette of the browser", () => {
     expect(readKeptPalettes()).toEqual([SHOP]);
     expect(read("one")).toEqual([GOLD, "gold", null]);
     expect(palettesOf("own").map(({ name }) => name)).toEqual(["Los Santos", "Los Santos"]);
-  });
-
-  it("should come in as text beside those there are, as one step, under a name that is free, unless it is there already", () => {
-    const said = (): string | undefined => toasts.toasts.at(-1)?.description;
-
-    takePalettes([SHOP]);
-
-    expect(said()).toBe("This browser has Los Santos already.");
-    expect(read("one")[2]).toBeNull();
-
-    takePalettes([SHOP, { ...SHOP, id: "new" }, makePalette("bare", {}, "  "), makePalette("bare2", {}, "")]);
-
-    expect(said()).toBe("Added 3 palettes to this browser.");
-    expect(readKeptPalettes()?.map(({ name }) => name)).toEqual(["Los Santos", "Los Santos 2", "Palette 1", "Palette 2"]);
-
-    undo();
-
-    expect(readKeptPalettes()).toEqual([SHOP]);
-
-    changeKeeping("one", { away: EAway.TAKEN });
-    takePalettes([makePalette("late", {})]);
-
-    expect(readKeptPalettes()).toEqual([SHOP]);
-    expect(said()).toBe("Added 3 palettes to this browser.");
-  });
-
-  it("should take what the steps of a project made of it already, and go on as it is where another window changed it meanwhile", () => {
-    useDocumentStore.getState().change("Type", document => ({ ...document, palettes: [regild(RED)], textdraws: document.textdraws.map(textdraw => textdraw.id === "a" ? { ...textdraw, color: RED } : textdraw) }));
-    shareChanges([{ before: SHOP, after: regild(RED), index: 0 }]);
-
-    expect(readKeptPalettes()).toEqual([regild(RED)]);
-    expect(read("one")).toEqual([RED, "gold", "Type"]);
-    expect(read("two")).toEqual([RED, "gold", "Change gold"]);
-
-    elsewhere(() => [regild(7)]);
-    shareChanges([{ before: regild(RED), after: regild(8), index: 0 }]);
-
-    expect(readKeptPalettes()).toEqual([regild(7)]);
-    expect(read("two")[0]).toBe(7);
   });
 
   it("should be left alone from a project that another window has, and in one", async () => {

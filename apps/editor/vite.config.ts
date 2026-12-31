@@ -23,9 +23,23 @@ export default defineConfig({
   // Relative asset URLs, so the build works from any path, such as a GitHub Pages project site.
   base: "./",
   build: {
-    // What is loaded with the editor is React, the primitives of the interface and the canvas. Whatever shows only once it is opened
-    // is in files of its own (core/consts/part.const.ts). Past this many kilobytes, before compression, something of that came back in.
-    chunkSizeWarningLimit: 1200,
+    // What shows only once it is opened is in files of its own (core/consts/part.const.ts). Past this many kilobytes, before compression,
+    // something of that came back into what is loaded with the editor.
+    chunkSizeWarningLimit: 750,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            // React and the primitives of the interface change with their versions alone, so somebody who was here before keeps this file
+            // as the editor changes, and fetches less.
+            { name: "libraries", tags: ["$initial"], test: /[\\/]node_modules[\\/]/, priority: 2 },
+
+            // All the rest the editor starts with stays in one file: left to itself, it would be scattered over many small ones.
+            { name: "editor", tags: ["$initial"], priority: 1 },
+          ],
+        },
+      },
+    },
   },
   define: {
     __APP_VERSION__: JSON.stringify(manifest.version),

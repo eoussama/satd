@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useDialogStore } from "../../state/dialog.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { findRow, toRows } from "../../test/menu.ts";
+import { SETUP_PART, TOUR_PART } from "../consts/part.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
+import { EDialog } from "../enums/dialog.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { openScriptFile } from "../import/source.helper.ts";
 import { duplicateProject, removeProject, switchProject } from "../project/manage.helper.ts";
@@ -115,5 +118,20 @@ describe("the projects in the command menu", () => {
 
     expect(resetShortcuts).toHaveBeenCalledTimes(1);
     expect(resetSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it("should start the setup and the tour again, found by what other programs call them too", async () => {
+    for (const [typed, id] of [["onboarding", "settings:setup"], ["wizard", "settings:setup"], ["tutorial", "settings:tour"], ["introduction", "settings:tour"]] as const) {
+      expect(toRows(ROOT_PAGE.list(typed))[0]?.id, typed).toBe(id);
+    }
+
+    // What they show is loaded by then, as it is from a moment after the editor shows.
+    await Promise.all([SETUP_PART.load(), TOUR_PART.load()]);
+    findRow(listSettingsActions(), "settings:setup").run?.();
+    await vi.waitFor(() => expect(useDialogStore.getState().dialog).toBe(EDialog.SETUP));
+
+    useDialogStore.getState().closeDialog();
+    findRow(listSettingsActions(), "settings:tour").run?.();
+    await vi.waitFor(() => expect(useDialogStore.getState().tour).toBe(0));
   });
 });

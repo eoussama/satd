@@ -9,7 +9,6 @@ import { usePaletteStore } from "../../state/palette.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { EPaletteStanding } from "../enums/palette-standing.enum.ts";
 import { findFreeGroupName } from "../group/name.helper.ts";
-import { notify } from "../toast/toast.helper.ts";
 import { changeAtOnce } from "../utils/at-once.ts";
 import { describePaletteStep } from "./describe.helper.ts";
 import { followEverywhere, spreadPalettes } from "./follow.helper.ts";
@@ -25,12 +24,6 @@ import { notePaletteStep } from "./step.helper.ts";
  * the project is changed, what the step did is noted beside its document, the browser keeps it, and every other project that is open follows as one step of it.
  * All of it goes through `takePaletteStep`. What the project has otherwise than the browser is its own, and what is done to it stays in it.
  */
-
-/**
- * @description
- * What a palette that has no name is called after, which makes Palette 1 of the first one
- */
-const NAMELESS = "Palette 0";
 
 /**
  * @description
@@ -97,12 +90,10 @@ export function takePaletteStep(step: IPaletteStep): boolean {
   hearPalettes();
 
   const { palettes: shared } = usePaletteStore.getState();
-  // Those that are new come behind the others, in their order.
-  const places = [...shared.map(({ id }) => id), ...Array.from(palettes.keys()).filter(id => find(shared, id) === null)];
   const changes = Array.from(palettes, ([id, after]): IPaletteChange => {
-    const index = places.indexOf(id);
+    const index = shared.findIndex(palette => palette.id === id);
 
-    return { before: shared[index] ?? null, after, index };
+    return { before: shared[index] ?? null, after, index: index === -1 ? shared.length : index };
   }).filter(({ after, before }) => !isSamePalette(before, after));
   const { state } = useDocumentStore.getState().history.present;
   const called = label ?? describePaletteStep(changes);
@@ -197,40 +188,6 @@ export function addPalette(palette: IPalette, options: Omit<IPaletteStep, "palet
 
 /**
  * @description
- * Put palettes that came as text among those of the browser, as one step, and say so. One the browser has the very same of stays the one it is,
- * and one whose name it has gets a number behind that.
- *
- * @param palettes - The palettes, at least one, those the browser has under the ids it has them by
- */
-export function takePalettes(palettes: ReadonlyArray<IPalette>): void {
-  hearPalettes();
-
-  const { palettes: shared } = usePaletteStore.getState();
-  const taken = new Set(shared.map(({ name }) => name));
-  const added = palettes.filter(({ id }) => find(shared, id) === null).map((palette) => {
-    const like = palette.name.trim() === "" ? NAMELESS : palette.name;
-    const name = taken.has(like) || like === NAMELESS ? findFreeGroupName(taken, like) : like;
-
-    taken.add(name);
-
-    return { ...palette, name };
-  });
-  const [first, ...others] = added.length === 0 ? palettes : added;
-
-  if (first === undefined || (added.length > 0 && !takePaletteStep({ palettes: new Map(added.map(palette => [palette.id, palette])) }))) {
-    return;
-  }
-
-  if (added.length === 0) {
-    notify(others.length === 0 ? `This browser has ${first.name} already.` : "This browser has these palettes already.");
-  }
-  else {
-    notify(others.length === 0 ? `Added ${first.name} to the palettes of this browser.` : `Added ${added.length} palettes to this browser.`);
-  }
-}
-
-/**
- * @description
  * Put a palette that only this project has among those of the browser, or in the place of the one of the browser that has other colors, as one step.
  * The projects that are open and have the one of the browser as it was go along.
  *
@@ -256,28 +213,6 @@ export function sharePalette(id: string): boolean {
  * What the step is called that brings the project to the palettes of the browser
  */
 const TAKE_LABEL = "Use this browser's colors";
-
-/**
- * @description
- * Have the browser take what became of its palettes in the project that is on, which has them so already by steps of its own, as what is typed in its text does.
- * One that another window changed meanwhile stays as it is there, and the project has other colors for it then.
- *
- * @param changes - What became of each palette
- */
-export function shareChanges(changes: ReadonlyArray<IPaletteChange>): void {
-  hearPalettes();
-
-  const { palettes } = usePaletteStore.getState();
-  const known = changes.flatMap(({ after, before }) => {
-    const index = palettes.findIndex(({ id }) => id === (after ?? before)?.id);
-
-    return index !== -1 && isSamePalette(palettes[index], before) ? [{ after, before, index }] : [];
-  });
-
-  if (known.length > 0) {
-    spreadPalettes(known, describePaletteStep(known));
-  }
-}
 
 /**
  * @description

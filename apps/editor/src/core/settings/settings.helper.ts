@@ -3,6 +3,7 @@ import type { TOverrides } from "@satd/keymap";
 import type { ISize } from "@satd/viewport";
 
 import type { TPanel } from "../enums/panel.enum.ts";
+import type { IBackground } from "../types/background.type.ts";
 import type { IPanelWidths } from "../types/panel.type.ts";
 import type { ICanvasSettings, IEditorSettings, IHalvesSettings, IHudSettings, IPanelSettings, ISettings } from "../types/settings.type.ts";
 import type { IViewOptions } from "../types/view.type.ts";
@@ -11,10 +12,13 @@ import { isObject, tryCatchSync } from "@eoussama/core";
 import { clampChatPage, EHudClient, EHudPart } from "@satd/hud";
 import { isSameShortcut, parseOverrides, serializeOverrides } from "@satd/keymap";
 import { EScope } from "@satd/model";
+import { EPawnTarget } from "@satd/pawn";
+import { findScene } from "../background/scene.helper.ts";
 import { PANELS, SIDE_PANEL_WIDTHS } from "../consts/panel.const.ts";
 import { DEFAULT_SETTINGS, SETTINGS_VERSION, SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../consts/settings.const.ts";
 import { MADE_NEWER } from "../consts/version.const.ts";
 import { EAlignTarget } from "../enums/align-target.enum.ts";
+import { EBackground } from "../enums/background.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
 import { EHalf } from "../enums/half.enum.ts";
 import { EPanel } from "../enums/panel.enum.ts";
@@ -25,6 +29,7 @@ import { ETheme } from "../enums/theme.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
 import { EWheelAction } from "../enums/wheel-action.enum.ts";
 import { isNewer } from "../utils/version.ts";
+import { readBackground } from "../view/background.helper.ts";
 import { clampGridSize, isSameViewOptions } from "../view/options.helper.ts";
 import { clampScreen } from "../view/screen.helper.ts";
 
@@ -230,6 +235,22 @@ function readScreen(value: unknown, fallback: ISize): ISize {
 
 /**
  * @description
+ * Read what lies behind the TextDraws of a new project. Where that is a picture of San Andreas this version of the editor does not have, it is black:
+ * a project keeps the name of one, and new ones are not to begin with a picture that is missing.
+ *
+ * @param value - The value to read
+ * @param fallback - What to take when the value does not say what a screen can show
+ * @returns What lies there
+ */
+function readNewBackground(value: unknown, fallback: IBackground): IBackground {
+  const background = readBackground(value) ?? fallback;
+  const { color, scene } = background;
+
+  return scene !== undefined && findScene(scene) === null ? { kind: EBackground.BLACK, color } : background;
+}
+
+/**
+ * @description
  * Read the view options, taking the fallback for whatever is not what the format expects
  *
  * @param value - The value to read
@@ -295,6 +316,8 @@ function readEditor(value: unknown, fallback: IEditorSettings): IEditorSettings 
   return {
     theme: readValueOf(ETheme, value.theme, fallback.theme),
     screen: readScreen(value.screen, fallback.screen),
+    server: readValueOf(EPawnTarget, value.server, fallback.server),
+    background: readNewBackground(value.background, fallback.background),
     scope: readValueOf(EScope, value.scope, fallback.scope),
     showIgnored: readBoolean(value.showIgnored, fallback.showIgnored),
     sheetTab: readValueOf(ESheetTab, value.sheetTab, fallback.sheetTab),

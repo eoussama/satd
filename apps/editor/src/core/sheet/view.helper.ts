@@ -25,7 +25,7 @@ import { createSheetField } from "./field.helper.ts";
 import { findRuleAt } from "./hint.helper.ts";
 import { readIndentUnit } from "./indent.helper.ts";
 import { readKnowledge } from "./knowledge.helper.ts";
-import { isTraveled, leaveSheet, pickFromSheet, settleSheet, typeSheet } from "./sync.helper.ts";
+import { isTraveled, pickFromSheet, settleSheet, typeSheet } from "./sync.helper.ts";
 
 
 
@@ -285,7 +285,7 @@ export function attachSheet(parent: HTMLElement, listeners: ISheetListeners): IS
           return command !== undefined;
         },
         blur: () => {
-          leaveSheet();
+          settleSheet();
 
           return false;
         },

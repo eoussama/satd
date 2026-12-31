@@ -3,7 +3,6 @@ import type {
   ISheetAddEdit,
   ISheetArithmetic,
   ISheetChange,
-  ISheetColor,
   ISheetDeclaration,
   ISheetDeclarationStatement,
   ISheetDefinition,
@@ -15,9 +14,6 @@ import type {
   ISheetMoveEdit,
   ISheetNameStatement,
   ISheetOutline,
-  ISheetPalette,
-  ISheetPalettesEdit,
-  ISheetPaletteStatement,
   ISheetProblem,
   ISheetPropertySpec,
   ISheetRange,
@@ -41,7 +37,6 @@ import type {
   TSheetEditKind,
   TSheetEffectKind,
   TSheetFields,
-  TSheetNamer,
   TSheetProblemCode,
   TSheetProperty,
   TSheetPropertyKind,
@@ -89,7 +84,6 @@ describe("the sheet language", () => {
   it("should export its constants, enums, errors and helpers, and nothing else", () => {
     expect(Object.keys(dsl).sort()).toEqual([
       "AT_WORD_HINTS",
-      "COLOR_FIELDS",
       "COLOR_NAMES",
       "DEFAULT_SHEET_FIELDS",
       "ESheetAtWord",
@@ -121,8 +115,6 @@ describe("the sheet language", () => {
       "applySheetChanges",
       "arrangeSheet",
       "composeSheetChanges",
-      "createOutlineNamer",
-      "createSheetNamer",
       "createSheetProblem",
       "describeUnknownAtWord",
       "describeUnknownFunction",
@@ -144,7 +136,6 @@ describe("the sheet language", () => {
       "formatSheetColor",
       "formatSheetGroupHead",
       "formatSheetName",
-      "formatSheetNamed",
       "formatSheetNumber",
       "formatSheetOwn",
       "formatSheetParts",
@@ -158,45 +149,33 @@ describe("the sheet language", () => {
       "getSlotIndent",
       "insertSheetDeclarations",
       "insertSheetLead",
-      "insertSheetPalette",
       "insertSheetRule",
       "isBlank",
-      "isFreeRest",
       "isPlaceTextSize",
       "isSameSheetCopy",
-      "isSameSheetNames",
       "isSheetColor",
       "isSheetWord",
-      "listPaletteWords",
-      "listSheetColors",
       "listWords",
-      "nameSheetPalettes",
-      "orderSheetPalettes",
       "parseSheet",
       "parseSheetColor",
       "parseSheetOwn",
       "parseSheetParts",
       "printSheet",
       "printSheetCopy",
-      "printSheetPalette",
       "readSheetCopy",
       "readSheetStatements",
       "readSheetText",
-      "relinkPalettes",
       "removeSheetDeclaration",
       "removeSheetRule",
-      "renameSheetColors",
       "skipLineEnding",
       "sortSheetProblems",
       "toDerivedId",
       "toLocalNumber",
-      "toPaletteWord",
       "toPropertyName",
       "toSheetField",
       "toSheetTextDraw",
       "tokenizeSheet",
       "writeSheetCopies",
-      "writeSheetPalettes",
     ]);
   });
 
@@ -205,7 +184,6 @@ describe("the sheet language", () => {
     expectType<ISheetArithmetic>();
     expectType<ISheetAddEdit>();
     expectType<ISheetChange>();
-    expectType<ISheetColor>();
     expectType<ISheetDeclaration>();
     expectType<ISheetDeclarationStatement>();
     expectType<ISheetDefinition>();
@@ -217,9 +195,6 @@ describe("the sheet language", () => {
     expectType<ISheetMoveEdit>();
     expectType<ISheetNameStatement>();
     expectType<ISheetOutline>();
-    expectType<ISheetPalette>();
-    expectType<ISheetPalettesEdit>();
-    expectType<ISheetPaletteStatement>();
     expectType<ISheetProblem>();
     expectType<ISheetPropertySpec>();
     expectType<ISheetRange>();
@@ -243,7 +218,6 @@ describe("the sheet language", () => {
     expectType<TSheetEditKind>();
     expectType<TSheetEffectKind>();
     expectType<TSheetFields>();
-    expectType<TSheetNamer>();
     expectType<TSheetProblemCode>();
     expectType<TSheetProperty>();
     expectType<TSheetPropertyKind>();
@@ -283,7 +257,7 @@ describe("the sheet language", () => {
     expect(dsl.SHEET_PROPERTIES.map(spec => spec.name)).toContain("letter-size");
     expect(Object.keys(dsl.SHEET_KEYWORDS[dsl.SHEET_PROPERTY_SPECS.alignment.kind])).toEqual(["left", "center", "right"]);
     expect(Object.keys(dsl.COLOR_NAMES)).toContain("gold");
-    expect(Object.values(dsl.ESheetAtWord)).toEqual(["@group", "@name", "@palette"]);
+    expect(Object.values(dsl.ESheetAtWord)).toEqual(["@group", "@name"]);
     expect(dsl.tokenizeSheet("a { color: gold; } // done").tokens.map(token => token.kind)).toEqual(["word", "punctuation", "word", "punctuation", "word", "punctuation", "punctuation", "comment"]);
   });
 

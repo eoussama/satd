@@ -1,9 +1,7 @@
-import type { TColorField } from "@satd/model";
-
 import type { TSheetProperty } from "../enums/index.ts";
 import type { TSheetFields } from "../types/index.ts";
 
-import { DEFAULT_TEXTDRAW, EColorField } from "@satd/model";
+import { DEFAULT_TEXTDRAW } from "@satd/model";
 
 import { ESheetProperty } from "../enums/index.ts";
 
@@ -71,16 +69,6 @@ export const FIELD_PROPERTIES: Readonly<Record<string, TSheetProperty>> = {
   part: ESheetProperty.PART,
   own: ESheetProperty.OWN,
 };
-
-/**
- * @description
- * The field each property sets that takes a color, which can follow one of a palette
- */
-export const COLOR_FIELDS: ReadonlyMap<TSheetProperty, TColorField> = new Map<TSheetProperty, TColorField>([
-  [ESheetProperty.COLOR, EColorField.COLOR],
-  [ESheetProperty.BOX_COLOR, EColorField.BOX_COLOR],
-  [ESheetProperty.BACKGROUND_COLOR, EColorField.BACKGROUND_COLOR],
-]);
 
 /**
  * @description

@@ -101,12 +101,6 @@ describe("tokenizeSheet", () => {
       expect(kindsOf("$gold $_a2 $a-1")).toEqual(["variable:$gold", "variable:$_a2", "variable:$a", "punctuation:-", "number:1"]);
     });
 
-    it("should read a variable with the word of a palette and a point before its name", () => {
-      expect(kindsOf("$Shop.gold $Los_Santos._a2, ($a.b-1)")).toEqual(["variable:$Shop.gold", "variable:$Los_Santos._a2", "punctuation:,", "punctuation:(", "variable:$a.b", "punctuation:-", "number:1", "punctuation:)"]);
-      expect(kindsOf("$a.5 $a.b.c")).toEqual(["variable:$a", "number:.5", "variable:$a.b", "word:c"]);
-      expect(problemsOf("$Shop. $a.b.c")).toEqual(["unexpected-character:.", "unexpected-character:."]);
-    });
-
     it("should read an at-word", () => {
       expect(kindsOf("@group @name @font-face")).toEqual(["at-word:@group", "at-word:@name", "at-word:@font-face"]);
     });
