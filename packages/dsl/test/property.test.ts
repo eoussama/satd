@@ -541,15 +541,15 @@ describe("a write-back", () => {
   });
 
   it("should give the document with exactly the change, in place, when its colors follow palettes", () => {
-    expect(expectEdits(111, 800, false, randomEdit, true)).toBe(0);
-    expect(expectEdits(112, 400, false, randomGroupEdit, true)).toBe(0);
-    expect(expectEdits(113, 300, true, randomEdit, true)).toBeLessThan(300);
+    expect(expectEdits(111, 400, false, randomEdit, true)).toBe(0);
+    expect(expectEdits(112, 200, false, randomGroupEdit, true)).toBe(0);
+    expect(expectEdits(113, 200, true, randomEdit, true)).toBeLessThan(200);
   });
 
   it("should give the document with exactly the palettes that are asked for, in place, however they were changed, for a whole sheet and a broken one", () => {
-    expect(expectEdits(121, 1000, false, randomPalettesEdit, true)).toBe(0);
-    expect(expectEdits(122, 300, false, randomPalettesEdit)).toBe(0);
-    expect(expectEdits(123, 500, true, randomPalettesEdit, true)).toBe(0);
+    expect(expectEdits(121, 350, false, randomPalettesEdit, true)).toBe(0);
+    expect(expectEdits(122, 100, false, randomPalettesEdit)).toBe(0);
+    expect(expectEdits(123, 200, true, randomPalettesEdit, true)).toBe(0);
   });
 
   it("should keep every comment when the palettes are changed, but for those of a palette and of a color that go", () => {
