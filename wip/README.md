@@ -10,10 +10,13 @@ Its files are those of one of the unfinished parts. The others are in its histor
 
 - **Palettes**: named colors in named palettes, changed in one place, in the interface, in the text and in the Pawn code
 - **Tools**: a color picker, a zoom tool, distances, and repeating in a grid
-- **Ready-made pieces**: a rounded rectangle, a rounded button, a frame, a gradient, a progress bar and a window with a title, and settings for prefabs
-- **Setting up**: a short setup on the first visit, and a tour
+- **Ready-made pieces**: a rounded rectangle, a rounded button, a frame, a gradient, a progress bar, a radial progress and a window with a title, and settings for prefabs
+- **Setting up**: a short setup in three steps on the first visit, and a tour
 - **Languages**, last of all: English, French, Spanish, Portuguese (Brazil), Russian, Arabic, Italian, German, Indonesian, Romanian, Chinese (simplified), Persian, Bosnian, Serbian, Turkish, Polish and Thai
 
 ## Where it stands
 
-Being built: the core of the palettes, the tools, and the setup with the tour. Then the palettes in the text, the Pawn code and the interface, and the pieces. Nothing of the languages is begun.
+- Built and reviewed: the core of the palettes. The four tools stand on top of it, on the parts called palettes-code, palettes-interface and pieces.
+- Built, in review: the tools, and the setup, which is being changed from two pages to the three steps of `plans/setup.md`, section 0.1.
+- Being built: palettes in the text and the Pawn code, palettes in the interface, and the seven ready-made pieces. Then the settings of prefabs.
+- Nothing of the languages is begun: they come last.

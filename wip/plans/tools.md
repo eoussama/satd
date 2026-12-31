@@ -1,5 +1,15 @@
 # Study "tools": the color picker (I), the zoom tool (Z), distances (Option/Alt), repeat in a grid
 
+State looked at: wt/release (0.2.0). Everything below was read in that code, and what is measured was measured with that build. Pictures and numbers for whoever draws are in `work-tools/for-the-drawings/`.
+
+## 0. Changes after the drawings (31 Dec, 12:15 UTC, BINDING: where this and a later section differ, this holds)
+
+The owner has seen the drawings and said yes to them as they are. The drawings are the measure for how it looks: `ui030/draw-one/shots/`, `ui030/draw-two/shots/` (pictures) and `ui030/draw-*/project/*.dc.html` (what is clicked). These points came out of drawing it:
+
+- Section 6, distances: list the numbers by the one rule of T24. The plan has 211.89 where that rule gives 211.9.
+  Why: The drawing shows the plan's numbers, and the editor would show others.
+- 2.4 (48): fix the place of the grid popover as 8 px from the side panel and 84 px from the top, the mirror of the picker of a tool.
+  Why: It is drawn so. With the rule above, everything that floats beside a panel then has one distance.
 
 ## 1. What it is
 
@@ -285,3 +295,40 @@ Each is one commit, with its tests; `pnpm check` holds after each.
 12. `doc:` README (one line each under "What it does"), CONTRIBUTING (T38, and that colors are read from the display list and never from a canvas). With palettes in: the name in the magnifier and the link (10, T15).
 
 Palettes do not have to be there first: 8 and 9 give plain colors until they are.
+
+## 6. The drawings
+
+Five. Bases with real numbers are in `work-tools/for-the-drawings/`: `shop-dark.png` with `shop-places.json` (1440 × 900, where each thing is in CSS px), `popover-dark.png`, `popover-light.png`, `slot-dark.png`, `grid-dark.png` with `grid-places.json`, and `lens.json` with the 11 × 9 pixels of three places. The letters in them come from the game's files: they are to look at, and whether a picture of them goes on the canvas is for whoever puts it there. The toolbox has the two new buttons in **every** drawing of 0.3.0. The bases write the shortcuts of Windows (`Ctrl+K`); he works on a Mac, so all drawings should have one of the two, and the words of this part go with it (`Option and click`, `⇧⌘D`, or `Alt and click`, `Ctrl+Shift+D`).
+
+**1. `tools-color` — the color picker over the shop.** 1440 × 900, dark.
+- The Weapon shop over the picture of Los Santos, 103 %, as `shop-dark.png`. Selected: `pistol` ("Desert Eagle", `0xE1E1E1FF`). Color picker filled in the toolbox. The pointer is a crosshair on the first letter of the title, at 503, 340.
+- The magnifier beside it with the pixels `title` of `lens.json`: they show `#D7AD4A` at most, and under them stands `0xF2C14EFF` and `Text of shop_title`. That difference is what this drawing is for.
+- Status bar: `Click to take a text color for pistol.  The arrow keys go by a pixel, Enter takes it.`
+- He can: point at the title, the Buy button (`0xF2C14EFF`, `Box of shop_buy`), the panel (`0x10141FE0`, `Box of shop_back`), the green wall under it at 589, 640 (`#4C8373`, `Background`), and see the magnifier change; click, and "Desert Eagle" takes the color, the field in the properties too, and Select is on again; point at the two new tools for their tooltips.
+
+**2. `tools-color-field` — from a color of the properties.** A crop of 640 × 460 around the side panel. **Dark and light.**
+- `shop_buy` selected, the popover of its box color open as in `popover-*.png`, with the pipette at the left of the two sliders and its tooltip `Take a color from the canvas  I`.
+- He can click the pipette: the popover goes, the magnifier stands over the picture with `picture` of `lens.json`, `#4C8373`, `Background`; a click sets the box to `0x4C8373FF`.
+
+**3. `tools-zoom` — the zoom tool.** A crop of 900 × 620 with the toolbox and the status bar. Dark.
+- Zoom filled, and a frame drawn around the title, from 470, 318 to 770, 370, with `381%` under it, the cursor `zoom-in` at its corner. Status bar: `Click to zoom in there.  Option and click to zoom out, drag to fill the view with a frame.`
+- Nothing to click, or: a click on the frame shows the canvas after it, the title filling the width, with 381 % in the bar over it.
+
+**4. `tools-distances` — Option held.** The canvas of the shop, 1132 × 800. Dark. A small key `⌥` in its corner says that it is held; that is of the drawing and not of the editor.
+- Selected: `shop_buy`, its blue frame without handles. He points, without holding anything:
+  - at **Close** (the state it starts in): one line, `13.33`, from 599 to 641 at 559;
+  - at **the panel**: four, left `12`, right `118`, top `95`, bottom `12.55`;
+  - at **$200**: across `87.8` and down `18.84`, each with its dashed line;
+  - at **the picture**: to the screen, `220.67`, `326.67`, `223.34`, `211.89`, the numbers in the middle of what is in view.
+- What is pointed at has a pink frame.
+
+**5. `tools-grid` — repeat in a grid.** 1440 × 900, dark.
+- Inventory: one group `slot` (box, picture, `Pistol`, `$1,200`), 46.67 × 41.12 units at 198.67, 138.34, repeated as in `grid-dark.png`: 4 × 3, gaps of 10. Layers with `slot 12` … `slot`, `Global 48 / 2048`. At the top right of the canvas the popover of 48 with `Columns × 4`, `Rows × 3`, `Gap X 10 Y 10`, `12 in all, 48 TextDraws`, `Cancel`, `Repeat`.
+- He can step the four numbers, and the canvas, the layers and the count go along; with 32 columns and 17 rows the canvas stays at the last that fitted and the sentence of 59 stands there (`That makes 2176 global TextDraws. A server holds 2048.`); `Repeat` closes the popover and leaves all twelve selected; `Cancel` leaves the one.
+
+The popover of 5 has the parts of the one in 2, so the light look is judged there and need not be drawn twice.
+
+## 7. For the owner
+
+1. *From a TextDraw the picker gives the color it was given, not the shade on the screen, which is not what Figma does. Is that right?* **Yes, I would do it this way.** Letters of fonts 1 and 3 never show their full color in the game, so the shade would be wrong for every text in them, and a half see-through box would lose its alpha. The picture behind and the HUD give what is seen. Drawing 1 shows it.
+2. *Zoom and Color picker as buttons in the toolbox, or keys only, as in Figma?* **As buttons.** Nobody finds a tool that is only a key, and it is two icons more. Drawing 1 shows how it looks.

@@ -1,11 +1,65 @@
 # Ready-made pieces, and the settings of prefabs, for 0.3.0
 
-Read against the code of 0.2.0 in `the repository` (branch `wt/release`), tried with the project's own painters and with the running build. It is made to fit `study-palettes.md` and `study-tools.md`, which were written at the same time.
+Read against the code of 0.2.0 in `wt-app13` (branch `wt/release`), tried with the project's own painters and with the running build. `decided.md` is binding and stands over this. It is made to fit `study-palettes.md` and `study-tools.md`, which were written at the same time.
 
 Words used here. A **piece** is one of the six ready-made things once it is on the canvas: a group of TextDraws that knows its kind, its place, its size and its settings. A **part** is one TextDraw of it. The **recipe** of a kind is the function that gives the parts from the place, the size and the settings. **Laying a piece anew** is giving its parts what the recipe says now. A **setting** is a value with a name that parts take. **By hand** is whatever was changed on a part itself.
 
+Everything measured is under `ui030/work-pieces/`. The recipes of section 2.3 run there as `final.mjs`. The pictures are in `out/`.
 
 ---
+
+## 0. Changes after the drawings (31 Dec, 12:15 UTC, BINDING: where this and a later section differ, this holds)
+
+The owner has seen the drawings and said yes to them as they are. The drawings are the measure for how it looks: `ui030/draw-one/shots/`, `ui030/draw-two/shots/` (pictures) and `ui030/draw-*/project/*.dc.html` (what is clicked). These points came out of drawing it:
+
+- 2.5.2: his own prefabs use the same tile as the ready-made ones, three to a row, with 11 px names and the dots at the lower right. COLUMNS in PrefabBrowser becomes 3. This changes today's picker, so he should say yes to it.
+  Why: Two tile sizes and two letter sizes in one small panel look like a mistake, and he has complained about things of different size side by side.
+- 2.5.2: the pictures of all prefabs lie on one plain ground, #5A6A7E in both looks, as a new color in main.css, in place of the checkerboard.
+  Why: The dark pieces can hardly be seen on today's checkerboard in the dark look. The gray-blue of a switch that is off, tried first, looks lavender.
+- 2.8.2 and 2.8.3: headings and tooltips name what it is about, as whole sentences: 'Let each copy have its own color', '... text', '... number', and once it is a setting 'Each copy can have its own color'. 'Or one there is' becomes 'Or use an existing one'.
+  Why: 'Let each copy have its own' leaves open its own what. Whole sentences can be translated.
+- 2.8.3: in place of 'No setting' stands the unlink icon beside the name, with the tooltip 'Let go of Accent, and keep the color' ('... keep the text').
+  Why: 'Used in 3 places, No setting' reads as a state that contradicts itself. Letting go of a setting is the same act as letting go of a palette color, so it should look and be called the same.
+- 2.9.2: the room of the put-back button at the end of a row is always kept, and the button only appears in it.
+  Why: Otherwise every field gets narrower the moment it is changed, under the pointer, and jumps when he goes from one copy to the next.
+- 2.9 and section 6: a copy whose picture was changed also lists 'card_picture3 Model' with its put-back, and the button for all keeps today's words 'Put back what was changed'. Section 6 should use another project name than Weapon shop, such as Gun store.
+  Why: The drawing needed all three, and the plan mentions none. Two different screens with one name confuse.
+
+### 0.1 RADIAL PROGRESS, THE SEVENTH PIECE (the owner, 31 Dec 13:00 to 13:30 UTC, BINDING)
+
+His words: "Also add a radial progress prefab". "Have one with a parameter for the dots that goes into smooth when we have a big amount of dots. Like have a stepped slider between a few does to smooth." "I assume this would be a trade-off, because too many text jobs will drive the maximum amount the server is allowed to have, right?" "Of course, we need to be able to customize the color of the progress, the background, the text in the middle, if we want something else besides the number, whatever."
+
+Everything said below of "the six pieces" holds for seven. In lists it stands after `Progress bar`. The sketch of its recipe runs: `ui030/radial/one.mjs` (every stop and many values: `ui030/radial/out/stops.png`, painted by `try3.mjs`). To be held against, not copied. How it looks and behaves in the editor: `ui030/draw-two/shots/Piece-Radial.png`, `@few`, `@more`, `@smooth`, `@own`, `@none`, and `ui030/draw-two/project/Piece-Radial.dc.html` to be clicked.
+
+**Settings, in this order:**
+
+| Row | Kind | Starts as | In code and files |
+| --- | --- | --- | --- |
+| Full | number 0 to 100 | 60 | `full` |
+| Dots | a stepped slider with 8 stops: 8, 12, 16, 20, 24, 32, 40, `Smooth` | 24 | `dots` (a number of the list, or `smooth`) |
+| Thickness | number 1 to 224, step 1 | 8 | `thickness` |
+| Color | color: the steps that are lit | `0x4CC38AFF` | `color` |
+| Background | color: the steps that are not | `0x2A3440FF` | `background` |
+| Middle | color of the disc in the middle; with an alpha of 0 there is none | `0x101820FF` | `middle` |
+| Text | `Percent`, `Own`, `None` | Percent | `text-kind` |
+| (no label) | text, only there for `Own` | what the percent said | `text` |
+| Text color | color, not there for `None` | white | `text-color` |
+
+- The slider: the name of the stop at its right (`24`, `Smooth`), and under it one line that says what it costs: `Takes 25 of the game's 200 sprites.` The number of TextDraws is in the head of the section as for every piece. It is dragged, clicked, and stepped with the arrow keys, Home and End; `aria-valuetext` is the name of the stop. One drag is one step of the history. A slider like this is new in the editor: make it a generic one.
+- `Percent` follows `Full`. The size of the text goes with the size of the ring (`0.044` of the radius as letter height at the default). `100%` never touches the ring at the default thickness.
+
+**The recipe.** Round on the screen the project is laid out for, as the corners are. The radius is the largest that fits the frame; the ring is in the middle of it.
+- A step is a disc (`LD_BEAT:chit`). Step 1 is at the top, and they go clockwise. **All of them are always there**, lit or not: filling the ring only changes colors, so the number of TextDraws does not change with `Full`, and a script gives one TextDraw another color for one step.
+- They are made from the last to the first, so that what is lit lies over what is not and ends round.
+- Dots: as thick as `Thickness`, but never thicker than 0.68 of the way from one to the next, so there is a gap at every stop. The disc of the middle lies under them and has the radius of the ring; the dots stand inside of it.
+- Smooth: as many steps as leave the outer edge less than 0.3 of a unit from a circle, a multiple of 4, from 24 to 80. The disc of the middle lies over them and covers a little of the inner edge (0.7 of a unit), so that this edge is a clean circle. Look closely for a line of the background between the two.
+- How many are lit: none at 0, all at 100, else the nearest number, but at least 1 and at most one less than all.
+- With no middle there is no disc: the steps alone, and the game is seen through the ring.
+- Colors that are see-through show how a smooth ring is made, since its discs overlap. Say it where the corners say it.
+- Names: `radial_middle`, `radial_step_1` and so on, `radial_label`. A part keeps its id as the number of steps changes.
+- **A script has to reach the steps by number.** 24 variables called `radial_step_1` to `radial_step_24` are of no use for that. See how the export writes arrays today and how names with a number in brackets fare, and have the steps of a radial progress come out as one array (`new Text:radial_step[24];`) in both ways of writing variables, if that can be read back. The comment over it says what a script needs, in one or two lines: how many there are, that step i has the color while i is below the number that is lit, and the two colors. If an array cannot be had cleanly, say so in the report with what stands in the way.
+- Without the game's files the outline view shows one circle for the ring and one for the middle, not 24 (2.11).
+- Tests: every stop, thick and thin, small and large, 0, 1, 50, 99 and 100, on the five screens; no gap between two discs of a smooth ring; the frame is that of what is seen; undo of one drag.
 
 ## 1. What it is
 
@@ -413,3 +467,45 @@ After the first three commits of the palettes (their model, their prefabs, their
 16. **doc: say what is ready-made** in the README (the sentence on prefabs, the row of the package) and in CONTRIBUTING: change a piece by its record alone; a recipe that shipped is never edited, a new one is version 2.
 
 ---
+
+## 6. The drawings
+
+Six. The game's letters where the kit has them. Corners are drawn as plain round shapes. Tabs, top bar and footer as in 0.2.0, palettes as in `study-palettes.md`. The background of the canvas is black unless said.
+
+**1. The Prefab tool. 1440 by 900, dark and light.** Tab `Garage`, nothing selected, code closed. The Prefab button is on. The picker beside the toolbox: the search, **Ready-made** with six tiles in two rows of three (Rounded rectangle, 6 TextDraws; Rounded button, 7; Frame, 4; Gradient, 12; Progress bar, 2; Window, 9), **Your own** with Weapon card, 18 TextDraws, and Speedo, 9 TextDraws, with their dots. Foot: `6 ready-made, 2 of your own`, Import, and the line "Pick one and click the screen, or drag it there." On the canvas a window that is being built: a Window of 200 by 200 at 220, 90, title Garage.
+*To click*: a tile closes the picker and turns the footer into the hint of 2.5.4; typing `bar` leaves one tile and `1 found`.
+
+**2. A button and its settings. 1440 by 900, dark.** The window Garage, filled: a rounded rectangle of 168 by 60 at 236, 126, corner 6, in it a progress bar of 144 by 10 at 248, 160, full 60, two buttons of 66 by 22 at 248 and 326, 250, `Buy` in `0x6FB7E9FF` with letters in `0x10141FFF` and `Close` in `0x3A4656FF`. `Buy` is selected; its frame lies right on its edge. The section: `Rounded button`, `7 TextDraws`; Text `Buy`; Text color `0x10141FFF`; Color round, `sky`, of the palette Los Santos; Corner `R 6`; Ungroup, Make a prefab. Arrange and Place (248, 250, 66, 22) under it. Footer: `Buy  66 × 22 units | 198 × 53 px`.
+*To click*: Corner to 0, 6 and 11 (fully round, and the number at the top right turns to 2, 7, 4); three colors; a click on the bar shows its section, where Full can be 25, 60 and 100.
+
+**3. A color becomes a setting. 1440 by 900, dark.** The tab of the prefab `Weapon card`, pink icon. One card in the middle, 90 by 112: a rounded rectangle, a picture of a pistol, `Pistol`, `$1,200` in gold, a bar, the button Buy in gold. `card_price` is selected. In Text the row Color with the button at its end, in blue; its popover open: Name `Accent`, `Used in 3 places`, `No setting`, and no others, since the prefab has one color setting. The heading Text has the button too, blue. Tooltip on the pointer: "Setting: Accent".
+*To click*: a click beside the card shows the state with nothing selected: `Settings of this prefab` with Name `Pistol`, Price `$1,200`, Accent gold, Stock `% 80`, each with its dots. Another color for Accent turns the price, the bar and the button at once.
+
+**4. Three copies, each with its own. 1440 by 900, dark.** A project `Weapon shop` with three copies of the card at 170, 275 and 380, 150: Pistol $1,200 gold 80; Shotgun $2,800 `0x5AA9FFFF` 45; Rifle $5,500 `0xE5484DFF` 10. The third is selected: `Copy of Weapon card`, Name `Rifle`, Price `$5,500`, Accent, Stock `% 10`, each with the button that puts it back; Edit the original, Make unique; Put back. Layers: three groups with the prefab's icon, 18 each; Global 54 / 2048.
+*To click*: each card shows its values; the button at Accent gives it the prefab's gold.
+
+**5. The six as a player sees them. A sheet of 1440 by 900, no editor around it.** Each piece large on a mid gray, its name and its number of TextDraws under it. Below, one rounded rectangle at 4:3, 16:9 and 21:9, "round on 16:9, where it was made". At the right, small, the same panel at 70%: "a see-through color shows how it is made".
+
+**6. What is said when it matters. Four crops on one sheet, dark.**
+a. Under the rows of a panel: "Made for 16:9, and this screen is 4:3." with `Fit to this screen`.
+b. A list with two changes by hand, `button_top_left` Color and `button_label` Letter size, each with its button, and `Put back`.
+c. Drawing 2 without the game's files: the window, the panel, the bar and the buttons as single lines.
+d. The section `Settings of this prefab` with none.
+
+Only 1 is needed in the light look: tiles, headings and pictures lie on a light ground there. The rest is made of fields the look has already.
+
+---
+
+## 7. What could not be looked at
+
+- Real files were at hand for 21 libraries and `hud.txd`. `LD_DUAL`, `LD_CHAT`, `LD_RACE`, `particle` and the menu libraries were only seen as pictures others took of them, so whether their textures are flagged as having alpha is not known. None of them is used.
+- Nothing was seen in the running game. All pictures come from the project's own painter, which was held to pictures of the game. That a sprite with no alpha is solid after a box is read from the code of the game and not seen.
+- The click areas are computed by `getClickArea`, by the rules in `docs/rendering/selection.md`, which were read and not measured.
+- Edges are drawn hard. With antialiasing on they are smoother, and parts that meet share each sample, so no seam is expected. Not tried.
+
+---
+
+## 8. Two questions for the owner
+
+1. **Where is a button clicked?** On its label, as wide as the button and from the top of its letters down to its lower edge. The label lights up, there is one id to test, and it takes no more TextDraws. The upper quarter of the button is not clicked then: the game counts from where the letters start. One more TextDraw under the button could close that gap on every screen, but it would not light up, and the script would have two ids where the label lights up too. *I would leave it at the label*: a button that answers to the pointer is worth more than the strip.
+2. **A rounded corner cannot be see-through without showing how it is made.** The game has a white disc and no quarter of one. The other way is stairs of flat strips, 11 TextDraws for a panel in place of 6, and they look like stairs. *I would keep the discs*, take any color that is given, and say it under the color, with the way out: a corner of 0 has nothing that overlaps.

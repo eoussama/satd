@@ -1,10 +1,25 @@
 # Palettes of named colors, for 0.3.0
 
-Read against the code of 0.2.0 in `the repository` (branch `wt/release`) and against the running build.
+Read against the code of 0.2.0 in `wt-app13` (branch `wt/release`) and against the running build. `decided.md` is binding and stands over this.
 
 Words used here: a **palette** is a named list of colors. A color of a TextDraw that comes from one **follows** it. A color that follows nothing is **free**. The **link** is what a TextDraw says of the color it follows. "The browser's palettes" are those every tab and window of this browser has.
 
 ---
+
+## 0. Changes after the drawings (31 Dec, 12:15 UTC, BINDING: where this and a later section differ, this holds)
+
+The owner has seen the drawings and said yes to them as they are. The drawings are the measure for how it looks: `ui030/draw-one/shots/`, `ui030/draw-two/shots/` (pictures) and `ui030/draw-*/project/*.dc.html` (what is clicked). These points came out of drawing it:
+
+- 2.3 and 2.4: the popover of a color opens beside the side panel, 8 px from it, level with its row. In ColorField that means an offset measured to the panel, as getPaletteOffset does for vehicle colors, in place of sideOffset 12 from the swatch.
+  Why: With palettes in it the popover is about 380 px high. Where it opens today it covers the labels of the properties, its own label and the names of the layers. The page of a palette color, the setting popover and the vehicle palette stand beside the panel already.
+- 2.3: once there is any palette, the top line is always there. For a free color it shows a square swatch and 'Not from a palette', without the two buttons. With no palette at all there is no line, as today.
+  Why: By the plan the first drag of a track frees the color, the line goes, and the tracks jump up 32 px under the pointer. Keeping the line only until the drag ends just moves the jump to the release.
+- 2.3 and 2.4: say that the pipette of the tools plan (20) stands at the left of hue and alpha here too, and on the page that changes a palette color. The name in the top line is 12 px like the palette beside it, and the round dot is 16 px.
+  Why: The two plans describe one popover and neither shows all of it, so the two sets of drawings came out different.
+- 2.5: show fewer dots behind a folded palette, or let the dots give way before the name does. Five and '+3' would do.
+  Why: With eight dots 'Los Santos' only just fits at 9 px a dot. A longer name, or a longer word in another language, would be cut.
+- 2.4: the sentence about a name that is taken needs 'an' before a vowel ('Los Santos has an ink already'), or a wording without an article: 'The name ink is taken in Los Santos.'
+  Why: The fixed 'a' is wrong for ink, and an article put before a name cannot be translated.
 
 ## 1. What it is
 
@@ -465,3 +480,54 @@ Each is a commit that passes `pnpm check` by itself. The first four show nothing
 `test/e2e/palettes.spec.ts` grows with 10 to 17, in Chromium, and 4, 10, 11 and 12 are run once in Firefox and WebKit. Each new surface goes into `accessibility.spec.ts`, `keyboard.spec.ts` and `tips.spec.ts`.
 
 ---
+
+## 6. The drawings
+
+Six. The project is the weapon shop of the guide (`docs/ai.md`), with the letters of the game, tabs `Weapon shop` (on), `Bank`, `Speedometer`. Exact values:
+
+| Los Santos | | Police | |
+| --- | --- | --- | --- |
+| gold | `0xF2C14EFF` | navy | `0x1B2B5EFF` |
+| ink | `0x10141FFF` | siren | `0xE5484DFF` |
+| steel | `0x2A3247FF` | badge | `0xD9B44AFF` |
+| paper | `0xE1E1E1FF` | chalk | `0xF4F6FBFF` |
+| mint | `0x5FD3A1FF` | | |
+| brick | `0xC8553DFF` | | |
+| sky | `0x6FB7E9FF` | | |
+| night | `0x0A0E17C8` | | |
+
+Gold is the title, the three prices and the box of Buy: five. Ink is the text of Buy, and the panel with its own alpha of 88%. Steel is the box of Close.
+
+**1. Picking a color. 1440 by 900, dark and light.** `shop_title` is selected; no code panel. In the properties the row Color: a round gold swatch and `gold`. Its popover is open to the left of it, as in 2.3: the top line with `gold`, `Los Santos`, the pencil and the unlink; the area, the hue, the alpha; `Los Santos` with eight round swatches, gold ringed; `Police` with four and a plus at the end of its heading; `Game` with today's nine squares. The pointer rests on the pencil: "Change gold wherever it is used".
+*To click*: any swatch gives the title that color and the field that name. The pencil turns to the page of 2.4 and back. On that page three places of the hue, and mint typed in the value, turn all five gold things on the canvas. Undo in the top bar takes it back. Unlink makes the swatch square and the field `0xF2C14EFF`.
+
+**2. All palettes, and one color being changed. 1440 by 900, dark.** Nothing is selected. The line between properties and layers is lower than usual, at 640, so that the section is whole. The properties: Screen, then Palettes with `Los Santos` unfolded, all eight rows, its plus and its dots, and `Police` folded, with its four colors as dots; What the game shows begins under it. The row gold is on, and its page is open to the left: `gold`, `0xF28C4EFF`, "Used 5 times here, 3 in other tabs", `Delete`. On the canvas the title, the three prices and Buy are that orange. Undo is lit, its tooltip "Undo Change gold".
+*To click*: the button with the three dots (menu: Rename, Copy as text, Delete), and the fold of either palette. With both folded the section is three lines.
+
+**3. The same names in the text. 1440 by 900, dark.** The code panel shows Text. The `@palette "Los Santos"` block with its eight lines, a small square before each value, then `$top` and `$row`, then the group. The lines of `shop_back` are marked, with `box-color: $ink 224;`, and in `shop_title` it says `color: $gold;`. `shop_back` is selected: in Box the row Color has a round dark swatch and `ink 88%`. "No problems" under the text.
+
+**4. The export. 1440 by 900, dark.** The dialog Export to Pawn over the editor. At the left the options of today with `Colors` on Hex, and under it `Palette colors` with `Values` and `Names`, on Names: "COLOR_GOLD, from a #define line above the code." At the right the code, which starts:
+
+```pawn
+// Los Santos
+#define COLOR_GOLD 0xF2C14EFF
+#define COLOR_INK 0x10141FFF
+#define COLOR_STEEL 0x2A3247FF
+
+new Text:shop_back;
+new Text:shop_title;
+```
+
+and goes on as today's, with `TextDrawBoxColour(shop_back, (COLOR_INK & 0xFFFFFF00) | 0xE0);` and `TextDrawColour(shop_title, COLOR_GOLD);` in view.
+*To click*: Values and Names, which change the code; without names the comment and the three lines go.
+
+**5. A project that was closed while the palette changed. 1440 by 900, dark.** `Bank` was just opened, nothing is selected. Over the stage: "This browser has other colors for Los Santos.", `Use them`, the cross. In the section, with both folded, under `Los Santos`: "Not as in this browser." and `Use those`. A second palette, `Night shift`, says "Only in this project." and `Keep in this browser`.
+*To click*: `Use them`: the gold of the canvas turns to that of drawing 2, the notice and the line go.
+
+**6. The beginnings, four crops on one sheet, dark.**
+a. The popover with no palette: today's, with `+ Add to a palette` under the game's colors.
+b. The moment after: the top line has the field with `yellow` selected in it, and `Palette 1` under the tracks has one swatch.
+c. The section with no palette: the heading, its plus, and the menu of that open with its two items. What the game shows is right under it.
+d. The right column of Import from Pawn: `TextDraws 2` with its rows, under it `Named colors 2`, the switch `As a palette` on, and the rows gold `0xF2C14EFF` and panel `0x10141FE0`.
+
+Only 1 is needed in the light look: it has every new thing the look touches, round swatches on both grounds, the ring, the headings.

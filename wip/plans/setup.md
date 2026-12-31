@@ -1,9 +1,70 @@
 # 0.3.0, part "setup": the setup on the very first use, and the tour
 
+Everything here was tried in a rough prototype of the real editor (scratch only, `ui030/work-setup/proto`, not to be merged: it has no tests, no comments and known gaps, listed in 4.3). Numbers are measured in it. Reference pictures for whoever draws are in `ui030/work-setup/ref/`. They show nothing of the game's files. Those in `work-setup/shots/` were partly taken with a game folder given: none of that folder leaves this machine.
 
 Words in `code style` are the exact words of the interface.
 
 ---
+
+## 0. Changes after the drawings (31 Dec, 12:15 UTC, BINDING: where this and a later section differ, this holds)
+
+The owner has seen the drawings and said yes to them as they are. The drawings are the measure for how it looks: `ui030/draw-one/shots/`, `ui030/draw-two/shots/` (pictures) and `ui030/draw-*/project/*.dc.html` (what is clicked). These points came out of drawing it:
+
+- 2.4: the button is called 'Choose folder' in every browser and state. Not 'Pick folder' in Chrome, and not '... another folder' after a wrong one.
+  Why: One thing should have one name. The settings need two words because they show two ways at once, and the setup shows one.
+- 2.4: in the state Done the paragraph 'SATD ships no file of the game. Give it your ... folder' is left out, and the area takes its room.
+  Why: It went on asking for the folder right above 'SATD draws with your game now'.
+- 2.3 and 2.7: call the kill list 'Kill list' in the properties too. That is the label 'Kills' in hud.const.ts, and there is room for it.
+  Why: Setup and properties are on the screen together, and the switch in one moves the switch in the other.
+- 2.2 and section 6: the footer has 20 px at its sides like the rows above it, and the Server control is as wide as the Language list (176 px). (The width of Server is overtaken by 0.1.)
+  Why: The buttons stuck out 4 px beyond the rows, and two controls over one another had different widths.
+- Section 6, tour step 1: with the two new tools the frame is at 8, 204 and the card at 46, 202. In the code it should come from data-tour, never from numbers.
+  Why: At the plan's numbers the frame would lie around the new tools and leave out Prefab.
+- 2.3: decide whether the kill list needs a hint. At 1440 px wide it lies mostly behind the dialog, so switching it on shows little until the setup is closed.
+  Why: It is the one choice on the page whose effect he cannot see at once.
+
+### 0.1 THREE STEPS WITH A STEPPER ON TOP (the owner, 31 Dec 12:20 to 12:40 UTC, BINDING, over all of 2.2 to 2.7 where they differ)
+
+His words, in the order they came:
+1. "can the setup dialog, can it have like 3 phases and have a stepper on top? And start with language and theme, and then the game stuff like the HUD, the background of the canvas, etc. And then the final step is the import of the game's assets."
+2. "offer more BGs. Like we already have the white BG and the color BG, the checkerboard BG. You can also offer those on the setup, and also a custom BG if they want there."
+3. "Step 2 should also offer the option between" open.mp and SA-MP.
+4. "I remember there was a client selector for the HUD because it is stretched or whatever on the 03 DL versions, whatever. Can you also add that choice in there?"
+5. "The game files step should be called assets."
+6. "Can OpenMP and SAMP choice on the game step also be similar to how we do the theme cards?"
+
+So the setup has three pages, not two. What a choice of 2.3 writes and holds for, and what is filled in, stay as they are there unless this says otherwise.
+
+| Step | Name in the stepper | Title | Line under it | Rows |
+| --- | --- | --- | --- | --- |
+| 1 | `Editor` | `Set up SATD` | `It is filled in already, and you can change all of it later.` | `Language` (comes with the languages, left out of what is built now), `Theme`, `Mouse wheel`, `On the canvas` |
+| 2 | `Game` | `Your game's screen` | `What you write for, and what you see around your TextDraws.` | `Server`, `Background`, `What the game shows`, `Client` |
+| 3 | `Assets` | `Your game's assets` | `SATD draws as the game does once it has them.` | the page of 2.4 as it is |
+
+**How the rows look.** As the rows of the settings: name and hint at the left, the control at the right of the same line (Language, Mouse wheel, On the canvas, What the game shows, Client). Where the control is made of cards or pictures it lies under name and hint over the whole width (Theme 3 in a row, Server 2 in a row, Background 5 in a row).
+
+- **Mouse wheel** (he said "Yeah, do those." to this and the next one, 31 Dec, since step 1 looked very empty): two buttons `Pans` `Zooms` (WHEEL_ACTION_OPTIONS), 160 px wide, `Pans` filled in. Hint: `What it does by itself. With ⌘ held it always zooms.` (the key as the system has it, `Ctrl` elsewhere). Writes `settings.canvas.wheel`, at once, for the whole editor. The settings call it `The wheel`: it is called `Mouse wheel` there too from now on, so that one thing has one name.
+- **On the canvas:** three switches in one row like those of What the game shows: `Rulers`, `Grid`, `Snapping`. Hint: `To place things by.` They are the options of the view (EViewOption.RULERS, GRID, SNAPPING), on, off and on as now, and switch what is seen behind the dialog at once, together with the switches in the properties and the View menu.
+- **Server:** two cards made like those of the theme, with two lines of the code each writes in place of a picture, and the name under it. open.mp: `TextDrawColour(title, gold);` `TextDrawUseBox(title, true);`. SA-MP: `TextDrawColor(title, gold);` `TextDrawUseBox(title, 1);`. What differs (`Colour`/`Color`, `true`/`1`) is in the accent, the rest quiet, in the font of the code. For a screen reader the button is just `open.mp` or `SA-MP`.
+- **Background:** ten tiles. First row: `Black`, `White`, `Checkerboard`, `Color` (filled with the color it has, with the icon palette on it), `Your own picture` (dashed, the icon image-plus, as in the properties). Second row: the five pictures of San Andreas. Names are tooltips. Where there are no such pictures, the second row is not there.
+  - `Color` picks it and opens the popover the properties have for the background's color, under the tile. The color starts as in the properties (0x2A3550FF) and is always solid.
+  - `Your own picture` asks for a file. Once there is one, the tile shows it, and a click on it when it is on already asks for another. What a project says of such a picture in the properties holds here too: it stays in this browser, no file carries it, 32 MB at most, the same words when a file is no picture.
+  - **What it writes:** the setting of new projects is a whole background, not only the name of a picture: `settings.editor.scene` (new in this branch, never released) becomes `settings.editor.background`, with the kind, the color and the name of the scene, read as carefully as that of a project. The own picture itself is kept once in the browser's store of pictures, under a key that is no project's.
+  - A new project gets it as if its owner had chosen it there: it has its own copy from the moment the browser keeps the project, so changing or removing the default later changes no project, and deleting a project never takes the default away. An untouched project leaves nothing behind.
+  - A default that says "own picture" in a browser that has none (settings brought in from a file, storage cleared) gives new projects black, with no error, and the tile asks for a picture. A settings file never carries the picture. Settings that are reset go back to black and let go of the kept picture.
+  - The settings, `New projects`, row `Background`, offer the same: the list `Black`, `White`, `Color`, `Checkerboard`, the five pictures, `Your own picture`, with the field of the color beside it for `Color`, and `Choose` / `Replace` for one's own picture.
+- **What the game shows:** as in 2.3.
+- **Client:** a list with the words the HUD menu has (HUD_CLIENT_OPTIONS: `SA-MP 0.3.7`, `SA-MP 0.3.DL`, `Map stretched`); its hint is the sentence of the one that is on (HUD_CLIENT_HINTS). Writes `settings.hud.client`, at once, for the whole editor, as the HUD menu does.
+- **The stepper** is the topmost strip of the dialog (48 px, a line under it), over the whole width: three buttons in an ordered list called `Steps of the setup`, each a round mark of 20 px and its name, with a thin line between them. The step one is on: mark filled as a filled button is, name in full strength, `aria-current="step"`. Steps before it: a check mark in the accent, the line to it in the accent. Steps ahead: the number, quiet. Every step can be clicked at any time, as everything is filled in already. `1 of 2` is gone.
+- **The buttons** stand where they always are, in the order the tour has: `Skip` at the left (steps 1 and 2), at the right `Back` (steps 2 and 3) and then `Next` (1 and 2), `Later` or `Done` (3).
+- All three steps have the same height (580 px as drawn), so nothing moves when one goes on. In a low window the middle scrolls; stepper and footer stay.
+- `Escape` and `Skip` end it on every step, with no tour, and what was chosen stays. Escape while a list or the popover of the color is open closes only that. A reload in the middle shows it on step 1 again.
+- A folder that is dropped on step 1 or 2 brings step 3 up. The notice over the canvas is sent away for good once step 3 was seen, not before.
+- Keys: the focus starts on `Next`; on step 3 on `Choose folder`, and on `Done` once the files are read. Arrow keys go through the cards and tiles as in 2.3. A screen reader is told the title and `step 2 of 3` as the step changes.
+- At a phone's width (390 px) the names of the steps that are not the current one may give way, never the marks.
+- In the settings: `Set up SATD again` · `How the editor looks and works, the server, the background and what the game shows, then your game's files.`
+- `Game files` stays the name of the page of the settings and in the status bar: he renamed the step.
+- How it looks: `ui030/draw-two/shots/First-Use.png`, `@canvas` (step 1), `@game`, `@color`, `@clients`, `@stretched`, `@checkerboard`, `@desert` (step 2), `@files`, `@reading`, `@read` (step 3), `Game-Files.png`, all drawn anew for this.
 
 ## 1. What it is
 
@@ -242,3 +303,49 @@ Each is one small commit that leaves the editor whole.
 Later, with the languages: the row `Language`, first on the page. Nothing else changes for it.
 
 ---
+
+## 6. The drawings
+
+Six pictures. The HUD in them is the one SATD draws **without** the game's files (`ref/2-first-light.png` has it, with the pistol and not the fist). The backgrounds are the five that come with the editor.
+
+**A. "First use" — 1440 by 900, dark, can be played.** The one that matters; the others are for what is not seen by clicking.
+Starts as `ref/1-first-dark.png`: the editor as it opens with nothing in it (`Untitled`, 1920 × 1080, 55%, `Nothing selected`, `No TextDraws yet`, `Outline · no game files`, `v0.3.0`), under a light veil, and the first page over it with everything as filled in, the row `Language` included.
+Can be clicked:
+- `open.mp` / `SA-MP`: the pressed one changes.
+- `Auto` / `Dark` / `Light`: the whole picture takes that look (Auto is dark here).
+- the six backgrounds: the picture appears on the canvas behind, and the properties at the right say `Picture`.
+- the three switches: the parts appear on the canvas behind, and the switches in the properties go along.
+- `Language`: opens to a list with `English` alone. It is not built now.
+- `Next`: the second page (`ref/3-second-chrome.png`). `Back` returns.
+- `Pick folder`: the bar for a second, then `SATD draws with your game now` and `Done`.
+- `Later` or `Done`: the tour, five cards as `ref/4-tour-1-dark.png` to `ref/4-tour-5-dark.png`, with `Next`, `Back`, `Skip`, `Done`.
+- `Skip`, or the end of the tour: the editor alone, with a small link in a corner of the drawing, outside the editor, `Play again`.
+
+Places, in pixels of the window. The dialog: 440, 121, 560 × 602; header and footer 53 each; 20 of padding; labels 152 wide, 16 of gap, controls 350 wide; rows at 191 (Language), 267 (Server), 343 (Theme), 449 (Background), 597 (What the game shows). A tile of the theme 111 × 86, of which the picture is 60; a background 111 × 60; 8 between tiles.
+
+| Step | Frame | Card |
+| --- | --- | --- |
+| 1 | 8, 134, 28 × 168 | 46, 132, 304 × 124 |
+| 2 | 1179, 46, 259 × 827 | 865, 44, 304 × 124 |
+| 3 | 853, 50, 123 × 20 | 851, 80, 304 × 142 |
+| 4 | 1210, 10, 186 × 24 | 1094, 44, 304 × 142 |
+| 5 | 552, 10, 336 × 24 | 550, 44, 304 × 124 |
+
+**B. "First page, light" — 1440 by 900, light, still.** As `ref/2-first-light.png`: `Las Venturas` picked, `HUD` and `Chat` on, `Kill list` off. It shows what the light veil is for: the choices are seen on the editor behind.
+
+**C. "Your game's files, all states" — a row of six crops of the dialog, 560 by 602 each, dark, still,** each with its name over it: `Chrome and Edge` · `Safari and Firefox` · `While it reads` (14 of 38, `Reading models/txd/ld_card.txd`) · `The wrong folder` · `A folder too deep` · `Read` (`Read from GTA San Andreas just now. 5 files, 1.2 MB, kept in this browser.`). As `ref/3-second-*.png`, where that last sentence still lacks `just now`.
+
+**D. "The five steps" — five crops of about 480 by 280, dark, still,** in a row, each the corner of the editor its card is in, so that all the words are read at a glance. The third also in light beside it, to judge the frame there.
+
+**E. "On a phone" — four windows of 390 by 844, dark, still:** the first page, the second page, step 2 and step 4 of the tour (with the top bar scrolled to `Export`). As `ref/5-phone-1.png`, `5-phone-2.png`, `5-phone-tour-2.png`, `5-phone-tour-4.png`.
+
+**F. "Settings, Editor" — the dialog of the settings, 736 wide and as tall as its content, dark, still,** with a note that it scrolls in the editor. In order: `Appearance` (Theme), `New projects` (Target screen, **Server**, **Background** with `Black`), `New TextDraws`, `Properties`, `Confirmations`, **`First steps`** (`Set up SATD again` · `Start`, `Take the tour` · `Start`). What is new has a thin mark in the margin of the drawing, outside the dialog.
+
+Icon-only buttons in all of them have their tooltip with the shortcut, as in the editor. The setup and the tour have none of their own but the tiles of the backgrounds, whose tooltip is their name.
+
+---
+
+## 7. What only the owner can say
+
+1. **What is filled in on the first page.** Proposed: open.mp, Auto, black, and nothing of the HUD, which is how 0.2.0 starts. Then skipping and agreeing come to the same, and nobody's editor changes. The other way: Las Venturas with the HUD and the chat on, which looks like the game from the first second, but puts much in the way of an empty canvas.
+2. **The tour leaves the editor bright and usable,** other than in the earlier drawing, where all but one thing was dark. Proposed: bright. It is quieter, and one can try at once what a card says.
