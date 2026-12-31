@@ -63,6 +63,7 @@ function BackgroundSetting(): JSX.Element {
             <ColorField
               title="Background color of new projects"
               value={background.color}
+              isSolid
               onSet={fill}
               onDragStart={() => {
                 originRef.current = background;

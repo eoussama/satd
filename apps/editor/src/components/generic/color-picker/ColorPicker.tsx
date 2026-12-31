@@ -55,7 +55,7 @@ function keepOrder(listed: ReadonlyArray<IListedPalette>, order: ReadonlyArray<s
  * @returns The rendered picker
  */
 function ColorPicker(props: IColorPickerProps): JSX.Element {
-  const { color, following, isMixed = false, toGoal, onChange, onEnd, onPick, onStart, onTake } = props;
+  const { color, following, isMixed = false, isSolid, toGoal, onChange, onEnd, onPick, onStart, onTake } = props;
   const listed = useListedPalettes();
   const [order] = useState(() => listed.map(({ palette: { id } }) => id));
   const palettes = following === undefined ? [] : keepOrder(listed, order);
@@ -149,7 +149,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
         />
       )}
 
-      <ColorTracks color={color} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} onPipette={toGoal === undefined ? undefined : () => onTake?.(toGoal)} />
+      <ColorTracks color={color} isSolid={isSolid} onStart={onStart} onChange={onChange} onEnd={onEnd} onPick={onPick} onPipette={toGoal === undefined ? undefined : () => onTake?.(toGoal)} />
 
       {following !== undefined && palettes.length > 0 && (
         <div data-slot="palettes" className="-mx-2 flex max-h-42 shrink-0 flex-col gap-2 overflow-x-hidden overflow-y-auto ps-2 *:w-full *:max-w-58">
