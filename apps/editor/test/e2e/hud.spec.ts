@@ -104,13 +104,13 @@ test.describe("what the game shows over a screen", () => {
     await expect(section.getByRole("switch", { checked: true })).toHaveCount(0);
     expect(await countClient(page)).toBe(0);
 
-    await section.getByRole("switch", { name: "Health and armour" }).click();
+    await section.getByRole("switch", { name: "Health and armor" }).click();
     await page.getByRole("button", { name: "View", exact: true }).click();
     await page.getByRole("menuitem", { name: "HUD" }).press("ArrowRight");
 
     const menu = page.getByRole("menu").last();
 
-    await expect(menu.getByRole("menuitemcheckbox", { name: "Health and armour" })).toHaveAttribute("aria-checked", "true");
+    await expect(menu.getByRole("menuitemcheckbox", { name: "Health and armor" })).toHaveAttribute("aria-checked", "true");
     await menu.getByRole("menuitemcheckbox", { name: "Chat" }).click();
     await expect(menu.getByRole("menuitemcheckbox", { name: "Chat" })).toHaveAttribute("aria-checked", "true");
     await page.keyboard.press("Escape");
@@ -128,7 +128,7 @@ test.describe("what the game shows over a screen", () => {
   });
 
   test("has the bar of the health to the pixel where the game has it, on a screen of each shape", async ({ page }) => {
-    await page.getByRole("switch", { name: "Health and armour" }).click();
+    await page.getByRole("switch", { name: "Health and armor" }).click();
 
     for (const screen of SCREENS) {
       const { rectangle } = layoutHealth(screen, 100);
@@ -162,7 +162,7 @@ test.describe("what the game shows over a screen", () => {
     const bar = { x: Math.round((rectangle.left + rectangle.right) / 2), y: Math.round((rectangle.top + rectangle.bottom) / 2) };
 
     await lookAt(page, screen, { x: 700, y: 200 });
-    await page.getByRole("switch", { name: "Health and armour" }).click();
+    await page.getByRole("switch", { name: "Health and armor" }).click();
     await page.getByRole("switch", { name: "Chat" }).click();
     await page.mouse.move(8, 8);
 
@@ -273,7 +273,7 @@ test.describe("what the game shows over a screen", () => {
   test("is in an exported picture only when it is asked for there", async ({ page }) => {
     await playGame(page, game);
     await page.evaluate("window.__SATD__.view.getState().setScreen({ width: 1024, height: 768 })");
-    await page.getByRole("switch", { name: "Health and armour" }).click();
+    await page.getByRole("switch", { name: "Health and armor" }).click();
     await pickFromMenu(page, /^Export as a picture/, "Export");
 
     const dialog = page.getByRole("dialog", { name: "Export as a picture" });

@@ -46,13 +46,13 @@ describe("what the game shows, in the properties", () => {
     const { history } = useDocumentStore.getState();
 
     render(<Section />);
-    fireEvent.click(screen.getByRole("switch", { name: "Health and armour" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Health and armor" }));
 
-    expect(listOn()).toEqual(["Health and armour"]);
+    expect(listOn()).toEqual(["Health and armor"]);
     expect(useSettingsStore.getState().settings.hud.parts.health).toBe(true);
     expect(useDocumentStore.getState().history).toBe(history);
 
-    fireEvent.click(screen.getByRole("switch", { name: "Health and armour" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Health and armor" }));
 
     expect(listOn()).toEqual([]);
   });
