@@ -78,6 +78,7 @@ export function addFromColors(): void {
 /**
  * @description
  * Give a palette the name that was typed, as one step, and be done with typing it. With nothing in it that is no name, and the palette keeps the one it has.
+ * Another palette of the browser that is called so has it get a number behind that.
  * The name of one that was only just made is of the step that made it, unless something else was done since.
  *
  * @param palette - The palette
@@ -87,13 +88,15 @@ export function givePaletteName(palette: IPalette, text: string): void {
   const { rename, renaming } = usePaletteListStore.getState();
   const { history } = useDocumentStore.getState();
   const mergeKey = renaming?.id === palette.id ? renaming.mergeKey : null;
-  const name = toPlainName(text).trim();
+  const { changePalette, giveFreeName } = readPalettesPart();
+  const typed = toPlainName(text).trim();
+  const { name } = typed === "" ? palette : giveFreeName({ ...palette, name: typed });
   const isFresh = mergeKey !== null && history.mergeKey === mergeKey;
 
   rename(null);
 
-  if (name !== "" && name !== palette.name) {
-    readPalettesPart().changePalette(palette.id, current => ({ ...current, name }), isFresh ? { mergeKey, label: history.present.label?.replace(palette.name, () => name) } : {});
+  if (name !== palette.name) {
+    changePalette(palette.id, current => ({ ...current, name }), isFresh ? { mergeKey, label: history.present.label?.replace(palette.name, () => name) } : {});
   }
 }
 
