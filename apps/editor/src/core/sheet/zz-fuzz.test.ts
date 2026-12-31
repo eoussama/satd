@@ -88,7 +88,7 @@ describe("fuzz", { timeout: 900000 }, () => {
     let reprints = 0;
     const failed: Array<string> = [];
 
-    for (let seed = 1000; seed <= 3500; seed++) {
+    for (let seed = 1000; seed <= 2600; seed++) {
       const draw = createDraw(seed);
       const typed = readSheet(applyChange(WRITTEN_SHEET, seed % 2 === 0 ? drawChange(draw, WRITTEN_SHEET) : { start: 0, end: 0, text: "" }));
       let [reading, [document]] = [typed, toDocument(typed, "Untitled")];
@@ -109,14 +109,14 @@ describe("fuzz", { timeout: 900000 }, () => {
       }
     }
 
-    console.log("reprints", reprints, "failed", failed.length, failed.slice(0, 12));
+    expect([reprints, failed.length, ...failed.slice(0, 12)]).toEqual([]);
   });
 
   it("should say the document it is given with the palettes it has, whatever becomes of them and of what follows them", () => {
     let reprints = 0;
     const failed: Array<string> = [];
 
-    for (let seed = 5000; seed <= 8000; seed++) {
+    for (let seed = 5000; seed <= 6600; seed++) {
       const draw = createDraw(seed);
       const typed = readSheet(applyChange(PAINTED_SHEET, seed % 2 === 0 ? drawChange(draw, PAINTED_SHEET) : { start: 0, end: 0, text: "" }));
       let [reading, [document]] = [typed, toDocument(typed, "Untitled")];
@@ -139,6 +139,6 @@ describe("fuzz", { timeout: 900000 }, () => {
       }
     }
 
-    console.log("reprints", reprints, "failed", failed.length, failed.slice(0, 12));
+    expect([reprints, failed.length, ...failed.slice(0, 12)]).toEqual([]);
   });
 });

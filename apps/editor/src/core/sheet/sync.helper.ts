@@ -1247,7 +1247,9 @@ export function watchSheet(): () => void {
    * @description
    * Take what was typed as the window is hidden or left, or the text goes behind another tab
    */
-  const onLeave = (): void => leaveSheet();
+  const onLeave = (): void => {
+    leaveSheet();
+  };
 
   const unsubscribes = [
     useDocumentStore.subscribe((state, previous) => {
