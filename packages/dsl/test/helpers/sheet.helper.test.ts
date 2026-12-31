@@ -3,7 +3,7 @@ import type { ITextDraw } from "@satd/model";
 import type { ISheet } from "../../src/types/sheet.type.ts";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, ESeverity, MAX_GROUP_DEPTH, parseDocument, serializeDocument, toFloat32 } from "@satd/model";
+import { createTextDraw, DEFAULT_TEXTDRAW, EAlignment, EFont, EScope, ESeverity, MAX_GROUP_DEPTH, MAX_PALETTE_COLORS, MAX_PALETTES, parseDocument, serializeDocument, toFloat32 } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { COLOR_NAMES } from "../../src/consts/color.const.ts";
@@ -70,7 +70,7 @@ const PLAIN = createTextDraw({ id: "a", name: "a" });
 describe("parseSheet", () => {
   describe("the document", () => {
     it("should read an empty sheet as a document with no name and no TextDraw", () => {
-      expect(parseSheet("")).toEqual({ document: { version: 1, name: "", textdraws: [], groups: [], palettes: [] }, problems: [], outline: { rules: [], groups: [], definitions: [], name: null } });
+      expect(parseSheet("")).toEqual({ document: { version: 1, name: "", textdraws: [], groups: [], palettes: [] }, problems: [], outline: { rules: [], groups: [], definitions: [], palettes: [], name: null } });
     });
 
     it("should name the document", () => {
@@ -560,6 +560,172 @@ describe("parseSheet", () => {
 
     it("should find nothing for a name every object has", () => {
       expect(problems("a { shadow: $constructor; text: $toString; }")).toEqual(["unknown-variable:$constructor", "unknown-variable:$toString"]);
+    });
+  });
+
+  describe("palettes", () => {
+    /**
+     * @description
+     * Two palettes, of which each has a gold
+     */
+    const SHOPS = "@palette Shop {\n  $gold: #F2C14E;\n  $ink: #10141F;\n}\n\n@palette \"Los Santos\" {\n  $gold: #C8553D;\n}\n\n";
+
+    it("should give a palette and each of its colors the id its name gives", () => {
+      expect(parseSheet(SHOPS).problems).toEqual([]);
+      expect(parseSheet(SHOPS).document.palettes).toEqual([
+        { id: "Shop", name: "Shop", colors: [{ id: "gold", name: "gold", color: 0xF2C14EFF }, { id: "ink", name: "ink", color: 0x10141FFF }] },
+        { id: "Los Santos", name: "Los Santos", colors: [{ id: "gold", name: "gold", color: 0xC8553DFF }] },
+      ]);
+      expect(parseSheet("@palette a { } @palette a { }").document.palettes).toEqual([{ id: "a", name: "a", colors: [] }, { id: "a#2", name: "a", colors: [] }]);
+    });
+
+    it("should have a color follow the one its name stands for, and keep the number beside it", () => {
+      const source = `${SHOPS}a { color: $ink; box-color: $Shop.gold; background-color: $Los_Santos.gold; }`;
+
+      expect(parseSheet(source).problems).toEqual([]);
+      expect(draw(source)).toEqual(createTextDraw({
+        id: "a",
+        name: "a",
+        color: 0x10141FFF,
+        boxColor: 0xF2C14EFF,
+        backgroundColor: 0xC8553DFF,
+        named: { color: { palette: "Shop", color: "ink" }, boxColor: { palette: "Shop", color: "gold" }, backgroundColor: { palette: "Los Santos", color: "gold" } },
+      }));
+    });
+
+    it("should take a whole number from 0 to 255 behind it as an alpha of its own", () => {
+      const read = (value: string): ITextDraw => draw(`$half: 128;\n${SHOPS}a { color: ${value}; }`);
+
+      expect(read("$ink 224")).toMatchObject({ color: 0x10141FE0, named: { color: { palette: "Shop", color: "ink", alpha: 224 } } });
+      expect(read("$ink 0").color).toBe(0x10141F00);
+      expect(read("$ink, $half").color).toBe(0x10141F80);
+      expect(read("$ink ($half + 1)").color).toBe(0x10141F81);
+      expect(read("$ink 255").named).toEqual({ color: { palette: "Shop", color: "ink", alpha: 255 } });
+    });
+
+    it("should leave the color unread where that alpha is none", () => {
+      for (const alpha of ["256", "-1", "1.5", "red", "\"x\"", "#FFF"]) {
+        const source = `${SHOPS}a { color: $ink ${alpha}; }`;
+
+        expect(problems(source)).toEqual([`invalid-value:${alpha}`]);
+        expect(message(source)).toBe(`An alpha is a whole number from 0 to 255, and ${alpha} is none.`);
+        expect(draw(source)).toEqual(PLAIN);
+      }
+
+      expect(problems(`${SHOPS}a { color: $ink 12x; }`)).toEqual(["invalid-number:12x"]);
+      expect(draw(`${SHOPS}a { color: $ink; color: $ink $nope; }`)).toMatchObject({ color: 0x10141FFF, named: { color: { palette: "Shop", color: "ink" } } });
+    });
+
+    it("should say that no other color takes one, and that nothing comes behind it", () => {
+      expect(problems(`${SHOPS}a { color: #FFF 128; }`)).toEqual(["wrong-value-count:128"]);
+      expect(message(`${SHOPS}a { color: #FFF 128; }`)).toBe("Only a color of a palette takes an alpha of its own. Write it in the last two digits.");
+      expect(message("a { color: red 1 2; }")).toBe("Only a color of a palette takes an alpha of its own. Write it in the last two digits.");
+      expect(draw("a { color: red 1 2; }").color).toBe(0xFF0000FF);
+      expect(problems(`${SHOPS}a { color: $ink 1 2 3; }`)).toEqual(["wrong-value-count:2 3"]);
+      expect(message(`${SHOPS}a { color: $ink 1 2 3; }`)).toBe("color takes a color and an alpha of its own. What follows is not read.");
+    });
+
+    it("should tell a name that two palettes have, once, with what to write", () => {
+      expect(problems(`${SHOPS}a { color: $gold; }`)).toEqual(["ambiguous-variable:$gold"]);
+      expect(message(`${SHOPS}a { color: $gold; }`)).toBe("$gold is in both Shop and Los Santos. Write $Shop.gold or $Los_Santos.gold.");
+      expect(problems(`${SHOPS}a { color: $gold 128; }`)).toEqual(["ambiguous-variable:$gold"]);
+      expect(message(`${SHOPS}@palette "3" { $gold: red; }\na { color: $gold; }`)).toBe("$gold is in Shop, Los Santos and 3. Write $Shop.gold, $Los_Santos.gold or $_3.gold.");
+      expect(draw(`${SHOPS}a { color: $gold; }`)).toEqual(PLAIN);
+    });
+
+    it("should tell a name that one palette has twice as defined twice, in capitals or not, and take the later that could be read", () => {
+      const source = "@palette a {\n  $gold: #111;\n  $ink: #222;\n  $Gold: #333;\n  $gold: #12;\n}\nb { color: $gold; }";
+
+      expect(problems(source)).toEqual(["duplicate-definition:$Gold", "duplicate-definition:$gold", "invalid-color:#12"]);
+      expect(parseSheet(source).document.palettes[0]?.colors).toEqual([{ id: "ink", name: "ink", color: 0x222222FF }, { id: "Gold", name: "Gold", color: 0x333333FF }]);
+      expect(draw(source)).toMatchObject({ color: 0x333333FF, named: { color: { palette: "a", color: "Gold" } } });
+      expect(message("@palette a { $x: red; $x: red; }")).toBe("$x is defined twice in this palette. The later definition counts.");
+      expect(message("@palette a { $x: red; $X: red; }")).toBe("$x and $X are one name, which is defined twice in this palette. The later definition counts.");
+    });
+
+    it("should mean a named value of the text before a color of the same name", () => {
+      const source = `${SHOPS}$ink: #ABC;\na { color: $ink; }\nb { color: $Shop.ink; }`;
+
+      expect(parseSheet(source).problems).toEqual([]);
+      expect(draw(source)).toEqual(createTextDraw({ id: "a", name: "a", color: 0xAABBCCFF }));
+      expect(draw(source, 1).named).toEqual({ color: { palette: "Shop", color: "ink" } });
+    });
+
+    it("should have what a named value is used for follow the color of a palette that names", () => {
+      const source = `${SHOPS}$title: $ink;\n$again: $title;\na { color: $again; box-color: $title 5; }`;
+
+      expect(parseSheet(source).problems).toEqual([]);
+      expect(draw(source).named).toEqual({ color: { palette: "Shop", color: "ink" }, boxColor: { palette: "Shop", color: "ink", alpha: 5 } });
+      expect(problems(`$title: $ink;\n${SHOPS}`)).toEqual(["unknown-variable:$ink"]);
+    });
+
+    it("should have what a group shares follow, but for what says another color itself", () => {
+      const source = `${SHOPS}@group g {\n  color: $ink 9;\n  a { }\n  b { color: #FFF; }\n  c { color: $Shop.gold; }\n  d { color: $nope; }\n}`;
+
+      expect(parseSheet(source).document.textdraws.map(({ named }) => named?.color)).toEqual([{ palette: "Shop", color: "ink", alpha: 9 }, undefined, { palette: "Shop", color: "gold" }, { palette: "Shop", color: "ink", alpha: 9 }]);
+    });
+
+    it("should take the last color of a rule that could be read, with what it follows or without", () => {
+      expect(draw(`${SHOPS}a { color: $ink; color: #FFF; }`)).toEqual(createTextDraw({ id: "a", name: "a", color: 0xFFFFFFFF }));
+      expect(draw(`${SHOPS}a { color: #FFF; color: $ink; }`).named).toEqual({ color: { palette: "Shop", color: "ink" } });
+      expect(draw(`${SHOPS}a { color: $ink; color: $gold; }`).named).toEqual({ color: { palette: "Shop", color: "ink" } });
+    });
+
+    it("should take a color name and a named value for a color, and nothing that is none", () => {
+      expect(parseSheet("$base: #123;\n$word: red;\n@palette a { $x: $base; $y: $word; $z: blue; $again: $x; }").document.palettes[0]?.colors.map(({ color }) => color)).toEqual([0x112233FF, 0xFF0000FF, 0x0000FFFF, 0x112233FF]);
+      expect(problems("@palette a { $x: 5; $y: \"y\"; $z: banana; $w: $x; }")).toEqual(["invalid-value:5", "invalid-value:\"y\"", "invalid-value:banana", "unknown-variable:$x"]);
+      expect(message("@palette a { $x: 5; }")).toBe("A palette takes a color, and 5 is a number. A color is written #RRGGBB or #RRGGBBAA.");
+      expect(message("@palette a { $z: gol; }")).toBe("\"gol\" is not a color. Did you mean \"gold\"?");
+      expect(message("@palette a { $z: red blue; }")).toBe("A color of a palette takes one value. What follows is not read.");
+    });
+
+    it("should tell a color whose definition cannot be read there, and again where it is used, and know its name all the same", () => {
+      expect(problems(`${SHOPS}@palette b { $ink: #12; }\na { color: $ink; box-color: $b.ink; }`)).toEqual(["invalid-color:#12", "ambiguous-variable:$ink", "unknown-variable:$b.ink"]);
+      expect(parseSheet("@palette b { $ink: #12; }").document.palettes).toEqual([{ id: "b", name: "b", colors: [] }]);
+    });
+
+    it("should refuse a name no color can have", () => {
+      const long = "x".repeat(32);
+
+      expect(problems(`@palette a { $${long}: red; $Shop.gold: red; }`)).toEqual([`invalid-name:$${long}`, "invalid-name:$Shop.gold"]);
+      expect(message(`@palette a { $${long}: red; }`)).toBe("The name of a color has 31 characters at most. This one was not read.");
+      expect(message("@palette a { $Shop.gold: red; }")).toBe("A color is defined by its name alone: $gold. This one was not read.");
+      expect(message("$Shop.gold: red;")).toBe("A named value has no point in its name. A color of a palette is defined in its @palette. This one was not read.");
+      expect(parseSheet("$Shop.gold: red;").outline.definitions).toEqual([]);
+      expect(parseSheet(`@palette a { $${"x".repeat(31)}: red; }`).problems).toEqual([]);
+    });
+
+    it("should suggest a color of a palette for a name that is near one", () => {
+      expect(message(`${SHOPS}a { color: $inkk; }`)).toBe("Nothing defines $inkk. Did you mean $ink?");
+      expect(message(`${SHOPS}a { color: $Shop.gld; }`)).toBe("Nothing defines $Shop.gld. Did you mean $Shop.gold?");
+      expect(message(`${SHOPS}a { color: $Bank.gold; }`)).toBe("Nothing defines $Bank.gold.");
+    });
+
+    it("should read no more palettes, and no more colors of one, than a document holds, and give a document the model accepts", () => {
+      const many = parseSheet(Array.from({ length: MAX_PALETTES + 1 }, (_, index) => `@palette p${index} { $c${index}: red; }`).join("\n"));
+      const full = parseSheet(`@palette a {\n${Array.from({ length: MAX_PALETTE_COLORS + 2 }, (_, index) => `$c${index}: red;`).join("\n")}\n}\nb { color: $c${MAX_PALETTE_COLORS}; }`);
+
+      expect(many.document.palettes).toHaveLength(MAX_PALETTES);
+      expect(many.outline.palettes.at(-1)?.id).toBeNull();
+      expect(many.problems.map(({ code, message: said }) => [code, said])).toEqual([["too-many", "A sheet has 64 palettes at most. This one was not read."]]);
+      expect(full.document.palettes[0]?.colors).toHaveLength(MAX_PALETTE_COLORS);
+      expect(full.problems.map(({ code }) => code)).toEqual(["too-many", "too-many", "unknown-variable"]);
+      expect(parseDocument(serializeDocument(many.document))[1]).toEqual(many.document);
+      expect(parseDocument(serializeDocument(full.document))[1]).toEqual(full.document);
+    });
+
+    it("should tell where each palette and each of its colors stands", () => {
+      const source = "@palette \"Los Santos\" {\n  $gold: #F2C14E;\n  $ink: #12;\n}\n$t: $gold;\na { color: $t 7; }";
+      const { definitions, palettes, rules } = parseSheet(source).outline;
+      const [palette] = palettes;
+
+      expect(palette).toMatchObject({ id: "Los Santos", name: "Los Santos", word: "Los_Santos", head: { start: 0, end: 21 }, open: 22, closed: true, start: 0, end: 55 });
+      expect(palette?.definitions).toEqual([
+        { name: "$gold", value: { start: 33, end: 40, kind: "color", value: 0xF2C14EFF }, holds: "color", start: 26, end: 41 },
+        { name: "$ink", value: { start: 50, end: 53, kind: "invalid", value: null }, holds: null, start: 44, end: 54 },
+      ]);
+      expect(definitions).toMatchObject([{ name: "$t", holds: "color", value: { value: 0xF2C14EFF, named: { palette: "Los Santos", color: "gold" } } }]);
+      expect(rules[0]?.declarations[0]?.values).toMatchObject([{ kind: "variable", value: 0xF2C14E07, named: { palette: "Los Santos", color: "gold", alpha: 7 } }, { kind: "number", value: 7 }]);
     });
   });
 
