@@ -1181,8 +1181,8 @@ describe("exportPawn", () => {
     });
 
     it("should write no code for no TextDraw", () => {
-      expect(exportPawn([])).toEqual({ code: "", places: [], names: [], issues: [] });
-      expect(exportPawn([], { functions: true, variables: EVariableShape.ARRAY })).toEqual({ code: "", places: [], names: [], issues: [] });
+      expect(exportPawn([])).toEqual({ code: "", places: [], names: [], defined: new Map(), issues: [] });
+      expect(exportPawn([], { functions: true, variables: EVariableShape.ARRAY })).toEqual({ code: "", places: [], names: [], defined: new Map(), issues: [] });
     });
 
     it("should tell of a line longer than the compiler reads, which only a text longer than the game takes makes", () => {
@@ -1388,6 +1388,12 @@ describe("exportPawn", () => {
       expect(exportPawn(shop, { defines }).code).toBe(exportPawn(shop).code);
       expect(exportPawn(shop, { named }).code).toBe(exportPawn(shop).code);
       expect(exportPawn(shop, { defines, named: { shop_title: { [EPawnArgument.COLOR]: { define: "gone" } }, elsewhere: named.shop_back } }).code).toBe(exportPawn(shop).code);
+    });
+
+    it("should be told by their keys under the names they have in the code, those it does not use left out", () => {
+      expect([...exportPawn(shop, { defines, named }).defined]).toEqual([["a", "COLOR_GOLD"], ["b", "COLOR_INK"]]);
+      expect([...exportPawn([title], { defines, named, taken: ["COLOR_GOLD"] }).defined]).toEqual([["a", "COLOR_GOLD_2"]]);
+      expect(exportPawn(shop, { defines }).defined.size).toBe(0);
     });
 
     it("should have an empty line between those of two palettes, and have the name of the palette in the name two of them have", () => {
