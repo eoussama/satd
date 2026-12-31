@@ -283,6 +283,12 @@ describe("the picture of the user's own for new projects", () => {
       expect(isUntouched()).toBe(true);
       expect(hasUnkeptChanges()).toBe(false);
       expect(asked).toEqual([]);
+
+      // The server alone is chosen, and nothing lies behind the project that is not there.
+      setNewProjects({ server: EPawnTarget.SAMP });
+
+      expect(useViewStore.getState().background).toEqual({ ...OWN, kind: EBackground.BLACK });
+      expect(isUntouched()).toBe(true);
     });
 
     it("should be black for one that was left before that was known, and keep what was done in it", async () => {
