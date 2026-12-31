@@ -8,7 +8,7 @@ import type { IExportSettings } from "../types/export.type.ts";
 import { isObject, tryCatch } from "@eoussama/core";
 import { formatShortcut } from "@satd/keymap";
 import { createDocument, dropUnusedPalettes, getMemberDepth, listGroupsAround, toMembers } from "@satd/model";
-import { shiftCopies, trackCopies } from "@satd/prefab";
+import { settlePieces, shiftCopies, trackCopies } from "@satd/prefab";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -27,6 +27,7 @@ import { openScriptText } from "../import/source.helper.ts";
 import { centerOn } from "../move/center.helper.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
 import { isPrefabText } from "../prefab/file.helper.ts";
+import { toSettling } from "../prefab/own.helper.ts";
 import { takePrefabText } from "../prefab/take.helper.ts";
 import { createProject, readDocumentValue, readProjectValue, serializeProject } from "../project/project.helper.ts";
 import { takeSheetText } from "../sheet/open.helper.ts";
@@ -144,13 +145,14 @@ export async function copySelection(ids: ReadonlyArray<string> = useDocumentStor
   const whole = new Set(selectedGroups);
 
   // What is in a group that is not copied is in none, and a group with nothing of it left is none.
-  // What stays of a copy of a prefab, as what is locked does when it is cut, was taken out of the one that is pasted.
-  const document = trackCopies(history.present.state, dropUnusedPalettes(createDocument({
+  // What stays of a copy of a prefab or of something ready-made, as what is locked does when it is cut, was taken out of the one that is pasted.
+  const taken = trackCopies(history.present.state, dropUnusedPalettes(createDocument({
     name,
     palettes,
     textdraws: textdraws.filter(textdraw => selected.has(textdraw.id)),
     groups: whole.size === 0 ? [] : groups.filter(({ id }) => listGroupsAround({ groups }, id).some(around => whole.has(around))),
   })));
+  const document = settlePieces(history.present.state, taken, toSettling(taken));
   const text = serializeProject(createProject(document, { screen: useViewStore.getState().screen }));
 
   copied = { text, project: useProjectStore.getState().id, read: useExportStore.getState().settings.read };

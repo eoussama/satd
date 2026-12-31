@@ -42,7 +42,7 @@ export const useDocumentStore = create<IDocumentState>((set, get) => {
   const make = (before: IDocument, updater: TDocumentUpdater): IDocument => {
     const made = updater(before);
 
-    return dropSpentPalettes(before, settleCopies(before, settlePalettes(before, keepNumbers(before, made))), made);
+    return dropSpentPalettes(before, settleCopies(before, settlePalettes(before, keepNumbers(before, made)), get().locked), made);
   };
 
   /**

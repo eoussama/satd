@@ -37,14 +37,20 @@ export function shiftPart(textdraw: ITextDraw, offset: IVector2): ITextDraw {
 
 /**
  * @description
- * Have copies stand elsewhere, as those do that come with TextDraws that are put elsewhere
+ * Have copies of prefabs, and what is ready-made, stand elsewhere, as those do that come with TextDraws that are put elsewhere
  *
  * @param groups - The groups
  * @param offset - How far their TextDraws are moved, in canvas units
- * @returns The groups, where each copy says where it stands now
+ * @returns The groups, where each that says where it stands says where that is now
  */
 export function shiftCopies(groups: ReadonlyArray<IGroup>, offset: IVector2): ReadonlyArray<IGroup> {
-  return groups.map(group => isCopy(group) ? { ...group, copy: { ...group.copy, place: { x: tidyNumber(group.copy.place.x + offset.x), y: tidyNumber(group.copy.place.y + offset.y) } } } : group);
+  const shift = ({ x, y }: IVector2): IVector2 => ({ x: tidyNumber(x + offset.x), y: tidyNumber(y + offset.y) });
+
+  return groups.map(({ copy, piece, ...group }) => ({
+    ...group,
+    ...copy === undefined ? null : { copy: { ...copy, place: shift(copy.place) } },
+    ...piece === undefined ? null : { piece: { ...piece, place: shift(piece.place) } },
+  }));
 }
 
 /**
@@ -55,7 +61,7 @@ export function shiftCopies(groups: ReadonlyArray<IGroup>, offset: IVector2): Re
  * @param stretch - How places are scaled there
  * @returns Where it goes
  */
-function stretchPlace(value: number, stretch: IAxisStretch): number {
+export function stretchPlace(value: number, stretch: IAxisStretch): number {
   return stretch.to + (value - stretch.from) * stretch.factor;
 }
 

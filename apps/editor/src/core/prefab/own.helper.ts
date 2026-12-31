@@ -1,11 +1,13 @@
 import type { TNullable } from "@eoussama/core";
 import type { ICopy, IDocument } from "@satd/model";
+import type { IPieceSettling } from "@satd/prefab";
 
 import type { IKnownPrefab } from "../types/prefab.type.ts";
 
-import { canHold, dropCopies, isAhead, isCopy, trackCopies } from "@satd/prefab";
+import { canHold, dropCopies, isAhead, isCopy, scaleNumbers, settlePieces, trackCopies } from "@satd/prefab";
 import { usePrefabStore } from "../../state/prefab.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
+import { followIn } from "./naming.helper.ts";
 
 
 
@@ -74,13 +76,28 @@ function isPart(copy: ICopy, part: string): boolean {
 
 /**
  * @description
- * Bring the copies of prefabs in the document being edited to the rules, once the document was changed: what was changed on one is its own from then on,
- * and in a prefab that is edited a copy of itself is a plain group, however it came there.
+ * Tell what is asked for as what is ready-made in a document is laid out anew
+ *
+ * @param document - The document
+ * @param locked - The ids of the TextDraws that stay as they are, none unless given
+ * @returns What gives a part that comes in a free name, once one does, and what tells of a TextDraw whether it stays
+ */
+export function toSettling(document: IDocument, locked: ReadonlySet<string> = new Set()): IPieceSettling {
+  return { toNames: () => followIn(document, scaleNumbers), isLocked: id => locked.has(id) };
+}
+
+/**
+ * @description
+ * Bring the copies of prefabs and what is ready-made in the document being edited to the rules, once the document was changed: what was changed on one is its own
+ * from then on, in a prefab that is edited a copy of itself is a plain group, however it came there, and what is ready-made is what it is set to.
  *
  * @param before - The document before
  * @param after - The document after
+ * @param locked - The ids of the TextDraws that are locked, none unless given
  * @returns The document after with that, which is the very one it was where there is nothing to say
  */
-export function settleCopies(before: IDocument, after: IDocument): IDocument {
-  return before === after || !after.groups.some(isCopy) ? after : dropCopies(trackCopies(before, after, isPart), ({ prefab }) => !isPlaceable(prefab));
+export function settleCopies(before: IDocument, after: IDocument, locked?: ReadonlySet<string>): IDocument {
+  const tracked = before === after || !after.groups.some(isCopy) ? after : dropCopies(trackCopies(before, after, isPart), ({ prefab }) => !isPlaceable(prefab));
+
+  return settlePieces(before, tracked, toSettling(tracked, locked));
 }
