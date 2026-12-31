@@ -57,9 +57,9 @@ function BackgroundSetting(): JSX.Element {
       label="Background"
       hint={`What lies behind the TextDraws of a new project.${isOwn && picture === null ? " Black shows until you pick a picture." : ""}${isOwn ? " One of your own stays in the browser it was chosen in: no file carries it." : ""}`}
     >
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 max-sm:w-32">
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 max-sm:w-36">
         {option === EBackground.COLOR && (
-          <div className="flex w-32">
+          <div className="flex w-32 max-sm:w-full">
             <ColorField
               title="Background color of new projects"
               value={background.color}
@@ -80,7 +80,7 @@ function BackgroundSetting(): JSX.Element {
           </>
         )}
 
-        <div className="flex w-32">
+        <div className="flex w-36">
           <SelectProperty title="Background" value={option} options={listBackgroundOptions()} onChange={next => set(withBackgroundOption(background, next))} />
         </div>
       </div>
