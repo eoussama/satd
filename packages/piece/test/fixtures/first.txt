@@ -48,10 +48,10 @@ gradient {"direction":"across","steps":5} 33.3 x 80 on 640 x 480
   gradient_5 LD_SPAC:white 126.9375 57.1 6.6625 80 1.12 121a26ff
 bar {} 120 x 10 on 640 x 480
   bar_back LD_SPAC:white 100.3 57.1 120 10 1.12 101820ff
-  bar_fill LD_SPAC:white 101.3 58.0333 70.8 8.1344 1.12 4cc38aff
+  bar_fill LD_SPAC:white 101.3 58.035 70.8 8.132 1.12 4cc38aff
 bar {"direction":"up","full":35,"border":0.5} 8 x 64 on 640 x 480
   bar_back LD_SPAC:white 100.3 57.1 8 64 1.12 101820ff
-  bar_fill LD_SPAC:white 101.3 98.4207 6 21.747 1.12 4cc38aff
+  bar_fill LD_SPAC:white 101.3 98.4208 6 21.7462 1.12 4cc38aff
 radial {} 64 x 64 on 640 x 480
   radial_middle LD_BEAT:chit 84.3 44.3 96 89.5999 1.12 101820ff
   radial_step_24 LD_BEAT:chit 121.5614 61.0133 7.309 6.8217 1.12 2a3440ff
@@ -176,10 +176,10 @@ button {"corner":224,"text":"Buy"} 66 x 22 on 1280 x 720
   button_fill LD_SPAC:white 107.8625 57.1 50.875 22 1.12 2f7debff
   button_label Buy 133.3 62 13.75 66 1.2 ffffffff
 frame {"thickness":2.5} 120 x 80 on 1280 x 720
-  frame_top LD_SPAC:white 100.3 57.1 120 2.4879 1.12 ffffffff
-  frame_bottom LD_SPAC:white 100.3 134.6111 120 2.4889 1.12 ffffffff
-  frame_left LD_SPAC:white 100.3 59.5879 2 75.0232 1.12 ffffffff
-  frame_right LD_SPAC:white 218.3 59.5879 2 75.0232 1.12 ffffffff
+  frame_top LD_SPAC:white 100.3 57.1 120 2.49 1.12 ffffffff
+  frame_bottom LD_SPAC:white 100.3 134.612 120 2.488 1.12 ffffffff
+  frame_left LD_SPAC:white 100.3 59.59 2 75.022 1.12 ffffffff
+  frame_right LD_SPAC:white 218.3 59.59 2 75.022 1.12 ffffffff
 gradient {} 120 x 80 on 1280 x 720
   gradient_1 LD_SPAC:white 100.3 57.1 120 6.65 1.12 2b3b52ff
   gradient_2 LD_SPAC:white 100.3 63.75 120 6.6875 1.12 29384eff
@@ -201,10 +201,10 @@ gradient {"direction":"across","steps":5} 33.3 x 80 on 1280 x 720
   gradient_5 LD_SPAC:white 126.9375 57.1 6.6625 80 1.12 121a26ff
 bar {} 120 x 10 on 1280 x 720
   bar_back LD_SPAC:white 100.3 57.1 120 10 1.12 101820ff
-  bar_fill LD_SPAC:white 101.3 58.3444 70.8 7.5112 1.12 4cc38aff
+  bar_fill LD_SPAC:white 101.3 58.343 70.8 7.515 1.12 4cc38aff
 bar {"direction":"up","full":35,"border":0.5} 8 x 64 on 1280 x 720
   bar_back LD_SPAC:white 100.3 57.1 8 64 1.12 101820ff
-  bar_fill LD_SPAC:white 100.8 98.5133 7 21.9645 1.12 4cc38aff
+  bar_fill LD_SPAC:white 100.8 98.5134 7 21.9646 1.12 4cc38aff
 radial {} 64 x 64 on 1280 x 720
   radial_middle LD_BEAT:chit 93.7286 41.1 77.1429 96 1.12 101820ff
   radial_step_24 LD_BEAT:chit 123.6707 59.0072 5.8733 7.309 1.12 2a3440ff
@@ -278,7 +278,7 @@ radial {"dots":"smooth","thickness":5,"full":25,"text-kind":"own","text":"Fuel"}
   radial_step_2 LD_BEAT:chit 118.4631 55.7093 7.5335 9.375 1.12 4cc38aff
   radial_step_1 LD_BEAT:chit 116.5333 55.5375 7.5335 9.375 1.12 4cc38aff
   radial_middle LD_BEAT:chit 102.2197 54.6 36.1608 45 1.12 101820ff
-  radial_label Fuel 120.30005 72.625 1280 1280 0.88 ffffffff
+  radial_label Fuel 120.3 72.625 1280 1280 0.88 ffffffff
 radial {"dots":8,"middle":0,"text-kind":"none"} 40 x 40 on 1280 x 720
   radial_step_8 LD_BEAT:chit 106.3872 59.7863 9.6429 12 1.12 2a3440ff
   radial_step_7 LD_BEAT:chit 102.6215 71.1 9.6429 12 1.12 2a3440ff
@@ -333,10 +333,10 @@ button {"corner":224,"text":"Buy"} 66 x 22 on 1920 x 1080
   button_fill LD_SPAC:white 108.1125 57.1 50.375 22 1.12 2f7debff
   button_label Buy 133.3 62 13.75 66 1.2 ffffffff
 frame {"thickness":2.5} 120 x 80 on 1920 x 1080
-  frame_top LD_SPAC:white 100.3 57.1 120 2.4879 1.12 ffffffff
-  frame_bottom LD_SPAC:white 100.3 134.6111 120 2.4889 1.12 ffffffff
-  frame_left LD_SPAC:white 100.3 59.5879 2 75.0232 1.12 ffffffff
-  frame_right LD_SPAC:white 218.3 59.5879 2 75.0232 1.12 ffffffff
+  frame_top LD_SPAC:white 100.3 57.1 120 2.49 1.12 ffffffff
+  frame_bottom LD_SPAC:white 100.3 134.612 120 2.488 1.12 ffffffff
+  frame_left LD_SPAC:white 100.3 59.59 2 75.022 1.12 ffffffff
+  frame_right LD_SPAC:white 218.3 59.59 2 75.022 1.12 ffffffff
 gradient {} 120 x 80 on 1920 x 1080
   gradient_1 LD_SPAC:white 100.3 57.1 120 6.65 1.12 2b3b52ff
   gradient_2 LD_SPAC:white 100.3 63.75 120 6.6875 1.12 29384eff
@@ -358,10 +358,10 @@ gradient {"direction":"across","steps":5} 33.3 x 80 on 1920 x 1080
   gradient_5 LD_SPAC:white 126.9375 57.1 6.6625 80 1.12 121a26ff
 bar {} 120 x 10 on 1920 x 1080
   bar_back LD_SPAC:white 100.3 57.1 120 10 1.12 101820ff
-  bar_fill LD_SPAC:white 100.9697 57.9296 71.19819 8.3408 1.12 4cc38aff
+  bar_fill LD_SPAC:white 100.967 57.93 71.1996 8.339 1.12 4cc38aff
 bar {"direction":"up","full":35,"border":0.5} 8 x 64 on 1920 x 1080
   bar_back LD_SPAC:white 100.3 57.1 8 64 1.12 101820ff
-  bar_fill LD_SPAC:white 100.6333 98.5756 7.3364 22.108597 1.12 4cc38aff
+  bar_fill LD_SPAC:white 100.633 98.5755 7.334 22.1095 1.12 4cc38aff
 radial {} 64 x 64 on 1920 x 1080
   radial_middle LD_BEAT:chit 93.7286 41.1 77.1429 96 1.12 101820ff
   radial_step_24 LD_BEAT:chit 123.6707 59.0072 5.8733 7.309 1.12 2a3440ff
@@ -435,7 +435,7 @@ radial {"dots":"smooth","thickness":5,"full":25,"text-kind":"own","text":"Fuel"}
   radial_step_2 LD_BEAT:chit 118.4631 55.7093 7.5335 9.375 1.12 4cc38aff
   radial_step_1 LD_BEAT:chit 116.5333 55.5375 7.5335 9.375 1.12 4cc38aff
   radial_middle LD_BEAT:chit 102.2197 54.6 36.1608 45 1.12 101820ff
-  radial_label Fuel 120.30005 72.625 1280 1280 0.88 ffffffff
+  radial_label Fuel 120.3 72.625 1280 1280 0.88 ffffffff
 radial {"dots":8,"middle":0,"text-kind":"none"} 40 x 40 on 1920 x 1080
   radial_step_8 LD_BEAT:chit 106.3872 59.7863 9.6429 12 1.12 2a3440ff
   radial_step_7 LD_BEAT:chit 102.6215 71.1 9.6429 12 1.12 2a3440ff
@@ -490,10 +490,10 @@ button {"corner":224,"text":"Buy"} 66 x 22 on 2560 x 1080
   button_fill LD_SPAC:white 106.175 57.1 54.25 22 1.12 2f7debff
   button_label Buy 133.3 62 10.3125 66 1.2 ffffffff
 frame {"thickness":2.5} 120 x 80 on 2560 x 1080
-  frame_top LD_SPAC:white 100.3 57.1 120 2.4879 1.12 ffffffff
-  frame_bottom LD_SPAC:white 100.3 134.6111 120 2.4889 1.12 ffffffff
-  frame_left LD_SPAC:white 100.3 59.5879 1.5 75.0232 1.12 ffffffff
-  frame_right LD_SPAC:white 218.8 59.5879 1.5 75.0232 1.12 ffffffff
+  frame_top LD_SPAC:white 100.3 57.1 120 2.49 1.12 ffffffff
+  frame_bottom LD_SPAC:white 100.3 134.612 120 2.488 1.12 ffffffff
+  frame_left LD_SPAC:white 100.3 59.59 1.5 75.022 1.12 ffffffff
+  frame_right LD_SPAC:white 218.8 59.59 1.5 75.022 1.12 ffffffff
 gradient {} 120 x 80 on 2560 x 1080
   gradient_1 LD_SPAC:white 100.3 57.1 120 6.65 1.12 2b3b52ff
   gradient_2 LD_SPAC:white 100.3 63.75 120 6.6875 1.12 29384eff
@@ -515,10 +515,10 @@ gradient {"direction":"across","steps":5} 33.3 x 80 on 2560 x 1080
   gradient_5 LD_SPAC:white 126.9375 57.1 6.6625 80 1.12 121a26ff
 bar {} 120 x 10 on 2560 x 1080
   bar_back LD_SPAC:white 100.3 57.1 120 10 1.12 101820ff
-  bar_fill LD_SPAC:white 100.8 57.9296 71.399994 8.3408 1.12 4cc38aff
+  bar_fill LD_SPAC:white 100.8 57.93 71.4001 8.339 1.12 4cc38aff
 bar {"direction":"up","full":35,"border":0.5} 8 x 64 on 2560 x 1080
   bar_back LD_SPAC:white 100.3 57.1 8 64 1.12 101820ff
-  bar_fill LD_SPAC:white 100.55 98.5756 7.5 22.108597 1.12 4cc38aff
+  bar_fill LD_SPAC:white 100.55 98.5755 7.5 22.1095 1.12 4cc38aff
 radial {} 64 x 64 on 2560 x 1080
   radial_middle LD_BEAT:chit 103.3714 41.1 57.8571 96 1.12 101820ff
   radial_step_24 LD_BEAT:chit 125.8281 59.0072 4.405 7.309 1.12 2a3440ff
@@ -592,7 +592,7 @@ radial {"dots":"smooth","thickness":5,"full":25,"text-kind":"own","text":"Fuel"}
   radial_step_2 LD_BEAT:chit 118.9224 55.7093 5.6501 9.375 1.12 4cc38aff
   radial_step_1 LD_BEAT:chit 117.475 55.5375 5.6501 9.375 1.12 4cc38aff
   radial_middle LD_BEAT:chit 106.7398 54.6 27.1205 45 1.12 101820ff
-  radial_label Fuel 120.30005 72.625 1280 1280 0.88 ffffffff
+  radial_label Fuel 120.3 72.625 1280 1280 0.88 ffffffff
 radial {"dots":8,"middle":0,"text-kind":"none"} 40 x 40 on 2560 x 1080
   radial_step_8 LD_BEAT:chit 109.8655 59.7863 7.2321 12 1.12 2a3440ff
   radial_step_7 LD_BEAT:chit 107.0411 71.1 7.2321 12 1.12 2a3440ff
@@ -647,10 +647,10 @@ button {"corner":224,"text":"Buy"} 66 x 22 on 3840 x 2160
   button_fill LD_SPAC:white 108.3625 57.1 49.875 22 1.12 2f7debff
   button_label Buy 133.3 62 13.75 66 1.2 ffffffff
 frame {"thickness":2.5} 120 x 80 on 3840 x 2160
-  frame_top LD_SPAC:white 100.3 57.1 120 2.4879 1.12 ffffffff
-  frame_bottom LD_SPAC:white 100.3 134.6111 120 2.4889 1.12 ffffffff
-  frame_left LD_SPAC:white 100.3 59.5879 2 75.0232 1.12 ffffffff
-  frame_right LD_SPAC:white 218.3 59.5879 2 75.0232 1.12 ffffffff
+  frame_top LD_SPAC:white 100.3 57.1 120 2.49 1.12 ffffffff
+  frame_bottom LD_SPAC:white 100.3 134.612 120 2.488 1.12 ffffffff
+  frame_left LD_SPAC:white 100.3 59.59 2 75.022 1.12 ffffffff
+  frame_right LD_SPAC:white 218.3 59.59 2 75.022 1.12 ffffffff
 gradient {} 120 x 80 on 3840 x 2160
   gradient_1 LD_SPAC:white 100.3 57.1 120 6.65 1.12 2b3b52ff
   gradient_2 LD_SPAC:white 100.3 63.75 120 6.6875 1.12 29384eff
@@ -672,10 +672,10 @@ gradient {"direction":"across","steps":5} 33.3 x 80 on 3840 x 2160
   gradient_5 LD_SPAC:white 126.9375 57.1 6.6625 80 1.12 121a26ff
 bar {} 120 x 10 on 3840 x 2160
   bar_back LD_SPAC:white 100.3 57.1 120 10 1.12 101820ff
-  bar_fill LD_SPAC:white 101.1333 58.139 71 7.923 1.12 4cc38aff
+  bar_fill LD_SPAC:white 101.133 58.139 71.001 7.923 1.12 4cc38aff
 bar {"direction":"up","full":35,"border":0.5} 8 x 64 on 3840 x 2160
   bar_back LD_SPAC:white 100.3 57.1 8 64 1.12 101820ff
-  bar_fill LD_SPAC:white 100.6333 98.5756 7.3364 22.108597 1.12 4cc38aff
+  bar_fill LD_SPAC:white 100.633 98.5755 7.334 22.1095 1.12 4cc38aff
 radial {} 64 x 64 on 3840 x 2160
   radial_middle LD_BEAT:chit 93.7286 41.1 77.1429 96 1.12 101820ff
   radial_step_24 LD_BEAT:chit 123.6707 59.0072 5.8733 7.309 1.12 2a3440ff
@@ -749,7 +749,7 @@ radial {"dots":"smooth","thickness":5,"full":25,"text-kind":"own","text":"Fuel"}
   radial_step_2 LD_BEAT:chit 118.4631 55.7093 7.5335 9.375 1.12 4cc38aff
   radial_step_1 LD_BEAT:chit 116.5333 55.5375 7.5335 9.375 1.12 4cc38aff
   radial_middle LD_BEAT:chit 102.2197 54.6 36.1608 45 1.12 101820ff
-  radial_label Fuel 120.30005 72.625 1280 1280 0.88 ffffffff
+  radial_label Fuel 120.3 72.625 1280 1280 0.88 ffffffff
 radial {"dots":8,"middle":0,"text-kind":"none"} 40 x 40 on 3840 x 2160
   radial_step_8 LD_BEAT:chit 106.3872 59.7863 9.6429 12 1.12 2a3440ff
   radial_step_7 LD_BEAT:chit 102.6215 71.1 9.6429 12 1.12 2a3440ff
