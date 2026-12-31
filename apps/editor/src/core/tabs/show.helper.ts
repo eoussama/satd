@@ -79,11 +79,11 @@ export function endWork(): void {
  * @param index - How many tabs are to stand before its own when it has none yet, all of them unless given
  */
 export function showOnTab(id: string, fill: () => void, index?: number): void {
-  const { id: on, open } = useProjectStore.getState();
-  const { closed, tabs: before } = useTabsStore.getState();
-
+  // Before anything is read of the other tabs: what ends here can change them, as a color of a palette does.
   endWork();
 
+  const { id: on, open } = useProjectStore.getState();
+  const { closed, tabs: before } = useTabsStore.getState();
   const opened = before.find(tab => tab.id === id);
   const isGiven = opened === undefined && isGivingWay();
   const own: ITab = { id, name: "", work: null, isBehind: false, isAway: false, isNew: false, isPinned: opened?.isPinned === true };

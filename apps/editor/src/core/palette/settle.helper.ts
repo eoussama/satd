@@ -15,8 +15,8 @@ import { carryLostColors } from "./lost.helper.ts";
  *
  * - What follows a color of a palette the document does not have brings that along: the one of the browser, or the one it came with.
  *   One the document had was taken out of it, and is not brought back: what followed it is free.
- * - A palette the browser has as well goes with the last thing in the document that follows it, and does not come in for something that follows a color
- *   it does not have. One that is only in this project has no other home, and stays, and so does one that was there already and nothing followed before either.
+ * - A palette the browser has as well goes with the last thing in the document that follows it. One that is only in this project has no other home, and stays,
+ *   and so does one nothing followed before either.
  */
 
 /**
@@ -56,7 +56,7 @@ export function settlePalettes(before: IDocument, after: IDocument, given: Reado
 
 /**
  * @description
- * Let go of the palettes of a document that nothing follows since it was changed, and that the browser has. It comes after everything else:
+ * Let go of the palettes of a document that nothing follows anymore since it was changed, and that the browser has. It comes after everything else:
  * whoever asks why a color is free, as a copy of a prefab does, can still tell that from one whose palette is gone.
  *
  * @param before - The document before
@@ -65,16 +65,13 @@ export function settlePalettes(before: IDocument, after: IDocument, given: Reado
  * @returns The document after without them, which is the very one it was where there are none
  */
 export function dropSpentPalettes(before: IDocument, after: IDocument, made: IDocument = after): IDocument {
-  if (after.palettes.length === 0 || before.textdraws === after.textdraws || written.has(made)) {
+  if (before.palettes.length === 0 || before.textdraws === after.textdraws || written.has(made)) {
     return after;
   }
 
-  const [had, known] = [before, usePaletteStore.getState()].map(({ palettes }) => new Set(palettes.map(({ id }) => id))) as [ReadonlySet<string>, ReadonlySet<string>];
-  const was = readUsedPalettes(before);
-  // One that came with something that follows a color it does not have here has nothing to stay for either.
-  const isNew = after.palettes.some(({ id }) => !had.has(id));
-  const now = was.size === 0 && !isNew ? was : readUsedPalettes(after);
-  const palettes = after.palettes.filter(({ id }) => now.has(id) || !known.has(id) || (had.has(id) && !was.has(id)));
+  const [known, was] = [new Set(usePaletteStore.getState().palettes.map(({ id }) => id)), readUsedPalettes(before)];
+  const now = was.size === 0 ? was : readUsedPalettes(after);
+  const palettes = after.palettes.filter(({ id }) => now.has(id) || !was.has(id) || !known.has(id));
 
   return palettes.length === after.palettes.length ? after : { ...after, palettes };
 }

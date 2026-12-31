@@ -35,17 +35,6 @@ export function getLostColors(document: IDocument): ReadonlyArray<INamedPlace> {
 
 /**
  * @description
- * Check if anything was noted of a document yet, be it that nothing was lost in it. Nothing is of one that was just read.
- *
- * @param document - The document
- * @returns True if something was, false otherwise
- */
-export function isLostNoted(document: IDocument): boolean {
-  return lost.has(document);
-}
-
-/**
- * @description
  * Note what followed a color in a document that is gone since
  *
  * @param document - The document
