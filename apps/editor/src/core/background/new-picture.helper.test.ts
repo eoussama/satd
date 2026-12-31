@@ -161,6 +161,42 @@ describe("the picture of the user's own for new projects", () => {
       expect(await readKept(NEW_PICTURE_ID)).toBe("server.png");
     });
 
+    it("should be the one that was chosen last, however long one before it is read, and none once it is let go of meanwhile", async () => {
+      const take = vi.fn();
+      const reads: Array<() => void> = [];
+
+      vi.mocked(createImageBitmap).mockImplementation(async () => new Promise((resolve) => {
+        reads.push(() => resolve({ width: 640, height: 448, close: () => {} }));
+      }));
+
+      const [first, second] = [SERVER, OTHER].map(async ({ bytes, name }) => {
+        picked = new File([bytes], name, { type: "image/png" });
+
+        return chooseNewPicture(take);
+      });
+
+      await vi.waitFor(() => expect(reads).toHaveLength(2));
+      reads[1]?.();
+      await second;
+      reads[0]?.();
+      await first;
+
+      expect(await readKept(NEW_PICTURE_ID)).toBe("other.png");
+      expect(take).toHaveBeenCalledOnce();
+
+      picked = new File([SERVER.bytes], "server.png", { type: "image/png" });
+
+      const third = chooseNewPicture(take);
+
+      await vi.waitFor(() => expect(reads).toHaveLength(3));
+      await takeNewPicture();
+      reads[2]?.();
+      await third;
+
+      expect(await readKept(NEW_PICTURE_ID)).toBeUndefined();
+      expect(take).toHaveBeenCalledOnce();
+    });
+
     it("should be handed back as it is let go of", async () => {
       await writePicture(NEW_PICTURE_ID, SERVER);
 

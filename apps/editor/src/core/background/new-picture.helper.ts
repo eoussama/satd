@@ -17,6 +17,12 @@ import { withPicture } from "./scene.helper.ts";
 
 /**
  * @description
+ * How many times a picture was chosen for new projects, or let go of, which tells the last of them from those before: a large picture is read for longer than a small one
+ */
+let turn = 0;
+
+/**
+ * @description
  * Have the browser keep a picture for new projects, in place of the one it has for them, and say so where it does not
  *
  * @param record - The picture
@@ -41,16 +47,23 @@ export async function keepNewPicture(record: IPictureRecord): Promise<boolean> {
  * Ask the user for a picture of their own to lay new projects over, such as a screenshot of their server, and have the browser keep it.
  * It stays there: neither the settings nor a file has it. What is no picture, or too large, is refused as it is for a project.
  * Whoever picks something else to lie behind new projects while it is read stays with that, and has the picture for later.
+ * Of several that are chosen one after the other the last one stays.
  *
  * @param take - Has new projects laid over it
  * @returns A promise that settles once it is kept, was refused, or the user gave up
  */
 export async function chooseNewPicture(take: (background: IBackground) => void): Promise<void> {
   const file = await pickFile("image/*");
-  const { background } = useSettingsStore.getState().settings.editor;
-  const read = file === null ? null : await readPictureFile(file);
 
-  if (read !== null && await keepNewPicture(read[0]) && useSettingsStore.getState().settings.editor.background === background) {
+  if (file === null) {
+    return;
+  }
+
+  const mine = ++turn;
+  const { background } = useSettingsStore.getState().settings.editor;
+  const read = await readPictureFile(file);
+
+  if (read !== null && mine === turn && await keepNewPicture(read[0]) && mine === turn && useSettingsStore.getState().settings.editor.background === background) {
     take(withPicture(background, null));
   }
 }
@@ -62,6 +75,9 @@ export async function chooseNewPicture(take: (background: IBackground) => void):
  * @returns A promise that settles with the picture, or with null when the browser had none
  */
 export async function takeNewPicture(): Promise<TNullable<IPictureRecord>> {
+  // One that is still being read is not to be there after that.
+  turn++;
+
   const record = await takePicture(NEW_PICTURE_ID);
 
   useNewPictureStore.getState().change();
