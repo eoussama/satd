@@ -11,8 +11,8 @@ import { EAxis, ESnapSource } from "@satd/snap";
 import { worldToDevicePixel, worldToDevicePixelRect } from "@satd/viewport";
 import { MARQUEE_ALPHA } from "../consts/stage.const.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
-import { formatNumber } from "../properties/number.helper.ts";
 import { getHandled } from "../resize/handled.helper.ts";
+import { formatDistance } from "../view/distance.helper.ts";
 import { getUnitSize } from "../view/units.helper.ts";
 import { paintCaughtGuides } from "./guide-painter.helper.ts";
 import { getShownRect } from "./handle.helper.ts";
@@ -32,12 +32,6 @@ const LABEL_GAP = 8;
  * How long the ends of a gap are, across the gap, in CSS pixels
  */
 const GAP_END = 7;
-
-/**
- * @description
- * How many decimals the width of a gap is told with
- */
-const GAP_DECIMALS = 2;
 
 /**
  * @description
@@ -117,7 +111,7 @@ function paintGuides(context: CanvasRenderingContext2D, guides: IGuides, frame: 
     const from = worldToDevicePixel(camera, ratio, isAcross ? { x: toEdge(start), y: position } : { x: position, y: toEdge(start) });
     const to = worldToDevicePixel(camera, ratio, isAcross ? { x: toEdge(end), y: position } : { x: position, y: toEdge(end) });
     const half = Math.floor(cap / 2);
-    const label = formatNumber(Number(((end - start) / unit[axis]).toFixed(GAP_DECIMALS)));
+    const label = formatDistance(end - start, unit[axis]);
 
     if (isAcross) {
       draw(from.x, from.y, to.x - from.x, line);

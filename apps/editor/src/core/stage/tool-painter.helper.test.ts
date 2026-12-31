@@ -97,6 +97,12 @@ describe("the tool painter", () => {
       ]);
       expect(words(calls)).toEqual(["24.5", "10"]);
     });
+
+    it("should tell gaps that only the rounding of the places made differ as the one they are", () => {
+      const gaps = [{ axis: EAxis.X, start: 10, end: 19.993, position: 40 }, { axis: EAxis.X, start: 30, end: 40.003, position: 40 }];
+
+      expect(words(paint({ guides: { lines: [], gaps } }))).toEqual(["10", "10"]);
+    });
   });
 
   describe("the numbers", () => {
