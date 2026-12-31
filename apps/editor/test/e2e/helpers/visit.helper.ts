@@ -23,13 +23,15 @@ export const NEVER_VISITED = { cookies: [], origins: [] };
 
 /**
  * @description
- * Have the editor have been in the browser before at whatever address a page is opened. The configuration of the tests says so for the one they are at.
+ * Have the editor have been in the browser before at whatever address a page is opened, and whatever became of its storage since the test began.
+ * The configuration of the tests says so for the one they are at.
  *
  * @param page - The page the editor is to open on
  * @returns A promise that settles once every page opened from now on is of a browser the editor was in
  */
 export async function visitBefore(page: Page): Promise<void> {
-  await page.addInitScript(({ name, value }) => localStorage.setItem(name, value), VISITED);
+  // The empty page a window begins with has no storage, and says so with an error.
+  await page.addInitScript(`location.protocol.startsWith("http") && localStorage.setItem(${JSON.stringify(VISITED.name)}, ${JSON.stringify(VISITED.value)})`);
 }
 
 /**
