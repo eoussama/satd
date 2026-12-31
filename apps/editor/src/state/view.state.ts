@@ -1,11 +1,12 @@
 import type { TNullable } from "@eoussama/core";
-import type { TColor } from "@satd/model";
+import type { INamedColor, TColor } from "@satd/model";
 import type { ICamera, IPoint, IRect, ISize } from "@satd/viewport";
 
 import type { TViewOption } from "../core/enums/view-option.enum.ts";
 import type { IBackground } from "../core/types/background.type.ts";
 import type { IViewState } from "../core/types/state/view-state.type.ts";
 
+import { isSameNamed } from "@satd/model";
 import { createCamera, panBy, zoomBy, zoomIn, zoomOut, zoomTo } from "@satd/viewport";
 import { create } from "zustand";
 import { DEFAULT_BACKGROUND } from "../core/consts/background.const.ts";
@@ -80,6 +81,12 @@ export const useViewStore = create<IViewState>((set, get) => {
      * The color what a player points at takes
      */
     hoverColor: DEFAULT_HOVER_COLOR,
+
+    /**
+     * @description
+     * Which color of a palette that follows, or null where it follows none
+     */
+    hoverNamed: null,
 
     /**
      * @description
@@ -160,19 +167,20 @@ export const useViewStore = create<IViewState>((set, get) => {
      * @param camera - The camera the project was left with, or null when it has none
      * @param background - What the screen of the project shows behind the TextDraws, black unless given
      * @param hoverColor - The color what a player points at takes in the project, the one a new project has unless given
+     * @param hoverNamed - Which color of a palette that follows, none unless given
      */
-    restore(screen: ISize, camera: TNullable<ICamera>, background: IBackground = DEFAULT_BACKGROUND, hoverColor: TColor = DEFAULT_HOVER_COLOR): void {
+    restore(screen: ISize, camera: TNullable<ICamera>, background: IBackground = DEFAULT_BACKGROUND, hoverColor: TColor = DEFAULT_HOVER_COLOR, hoverNamed: TNullable<INamedColor> = null): void {
       const { stage, options } = get();
-      const next = clampScreen(screen);
+      const next = { screen: clampScreen(screen), background, hoverColor, hoverNamed };
 
       if (camera !== null) {
-        set({ screen: next, background, hoverColor, camera, placed: true });
+        set({ ...next, camera, placed: true });
       }
       else if (hasSize(stage)) {
-        set({ screen: next, background, hoverColor, camera: fitView(getScreenRect(next), stage, options), placed: true });
+        set({ ...next, camera: fitView(getScreenRect(next.screen), stage, options), placed: true });
       }
       else {
-        set({ screen: next, background, hoverColor, placed: false });
+        set({ ...next, placed: false });
       }
     },
 
@@ -193,10 +201,13 @@ export const useViewStore = create<IViewState>((set, get) => {
      * Set the color what a player points at takes
      *
      * @param color - The color, alpha included
+     * @param named - Which color of a palette it follows, none unless given
      */
-    setHoverColor(color: TColor): void {
-      if (color !== get().hoverColor) {
-        set({ hoverColor: color });
+    setHoverColor(color: TColor, named: TNullable<INamedColor> = null): void {
+      const { hoverColor, hoverNamed } = get();
+
+      if (color !== hoverColor || !isSameNamed(named ?? undefined, hoverNamed ?? undefined)) {
+        set({ hoverColor: color, hoverNamed: named });
       }
     },
 

@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { TColor } from "@satd/model";
+import type { INamedColor, TColor } from "@satd/model";
 import type { ICamera, IPoint, IRect, ISize } from "@satd/viewport";
 
 import type { TViewOption } from "../../enums/view-option.enum.ts";
@@ -52,6 +52,12 @@ export interface IViewState {
    * It is the project's, and is saved with it.
    */
   hoverColor: TColor;
+
+  /**
+   * @description
+   * Which color of a palette that follows, or null where it follows none. It is in no step of the history, as the color itself.
+   */
+  hoverNamed: TNullable<INamedColor>;
 
   /**
    * @description
@@ -116,8 +122,9 @@ export interface IViewState {
    * @param camera - The camera the project was left with, or null when it has none
    * @param background - What the screen of the project shows behind the TextDraws, black unless given
    * @param hoverColor - The color what a player points at takes in the project, the one a new project has unless given
+   * @param hoverNamed - Which color of a palette that follows, none unless given
    */
-  restore: (screen: ISize, camera: TNullable<ICamera>, background?: IBackground, hoverColor?: TColor) => void;
+  restore: (screen: ISize, camera: TNullable<ICamera>, background?: IBackground, hoverColor?: TColor, hoverNamed?: TNullable<INamedColor>) => void;
 
   /**
    * @description
@@ -132,8 +139,9 @@ export interface IViewState {
    * Set the color what a player points at takes
    *
    * @param color - The color, alpha included
+   * @param named - Which color of a palette it follows, none unless given
    */
-  setHoverColor: (color: TColor) => void;
+  setHoverColor: (color: TColor, named?: TNullable<INamedColor>) => void;
 
   /**
    * @description

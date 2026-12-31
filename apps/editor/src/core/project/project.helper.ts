@@ -7,7 +7,7 @@ import type { IExportSettings } from "../types/export.type.ts";
 import type { IEditorInit, IProject } from "../types/project.type.ts";
 
 import { isObject } from "@eoussama/core";
-import { DOCUMENT_VERSION, readDocument, toWrittenDocument } from "@satd/model";
+import { DOCUMENT_VERSION, getNamedColor, readDocument, readNamedColor, toWrittenDocument } from "@satd/model";
 import { createCamera } from "@satd/viewport";
 import { isColor } from "../color/color.helper.ts";
 import { PREFAB_REACH } from "../consts/prefab.const.ts";
@@ -140,6 +140,7 @@ function toSaidExport(document: IDocument, settings: TNullable<IExportSettings>)
  * Make a project of a document and what the editor keeps beside it.
  * The id of a TextDraw the document does not have is left out, so a project never speaks of what is gone.
  * The guides are those of the document, which has them wherever it goes.
+ * What the hover color follows is left out where that comes to another color in the document, or to none: the color counts, and never what it is said to follow.
  *
  * @param document - The document
  * @param editor - What the editor keeps beside it: what is hidden and locked, the target screen, the camera,
@@ -148,7 +149,7 @@ function toSaidExport(document: IDocument, settings: TNullable<IExportSettings>)
  * @returns The project, in the current version of the format
  */
 export function createProject(document: IDocument, editor: IEditorInit = {}): IProject {
-  const { hidden = [], locked = [], screen = null, camera = null, background = null, hoverColor = null, customs = [], export: exported = null, sheet = null, prefab = null } = editor;
+  const { hidden = [], locked = [], screen = null, camera = null, background = null, hoverColor = null, hoverNamed = null, customs = [], export: exported = null, sheet = null, prefab = null } = editor;
   const guides = toSavedGuides(document);
 
   return {
@@ -161,6 +162,7 @@ export function createProject(document: IDocument, editor: IEditorInit = {}): IP
       camera,
       background,
       hoverColor,
+      ...hoverNamed === null || hoverColor === null || getNamedColor(document.palettes, hoverNamed) !== hoverColor ? null : { hoverNamed },
       customs,
       export: toSaidExport(document, exported),
       sheet,
@@ -247,6 +249,7 @@ export function readProjectValue(value: unknown, none: string = NO_PROJECT): TRe
     camera: readCamera(editor.camera),
     background: readBackground(editor.background),
     hoverColor: isColor(editor.hoverColor) ? editor.hoverColor : null,
+    hoverNamed: readNamedColor(editor.hoverNamed),
     customs: readCustomEntries(editor.customs),
     export: readExportSettings(editor.export),
     sheet: typeof editor.sheet === "string" ? editor.sheet.replaceAll(/\r\n?/g, "\n") : null,
