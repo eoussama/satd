@@ -25,6 +25,7 @@ import { EBackground } from "../enums/background.enum.ts";
 import { shiftTextDraw } from "../move/move.helper.ts";
 import { keepProjects, watchProject } from "../project/autosave.helper.ts";
 import { openFiles } from "../project/batch.helper.ts";
+import { switchProject } from "../project/manage.helper.ts";
 import { showProject } from "../project/session.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
@@ -169,6 +170,18 @@ describe("taking prefabs in from elsewhere", () => {
     await vi.waitFor(() => expect(label()).toBe("Older"));
 
     expect((await readProject("p1"))[1]?.project.editor).toMatchObject({ ...own, sheet: null });
+  });
+
+  it("should be held against what was just changed on one that is open, before the browser has kept that", async () => {
+    await importPrefabs([BUTTON], "button.tdp");
+    await switchProject("p1");
+    useDocumentStore.getState().change("Paint", document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, color: 5 })) }));
+
+    const asked = answer(EAnswer.FIRST);
+
+    await importPrefabs([BUTTON], "button.tdp");
+
+    expect(asked).toMatchObject([{ message: expect.stringContaining("3 TextDraws are in both and not the same") }]);
   });
 
   it("should be a step of the prefab where that is open", async () => {

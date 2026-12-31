@@ -172,6 +172,24 @@ async function replace(known: IKnownPrefab, given: IKnownPrefab): Promise<boolea
 
 /**
  * @description
+ * Read a prefab as this browser has it by now. What was changed a moment ago on one that is open is kept first,
+ * and one that another window has just kept may not be known here yet.
+ *
+ * @param id - The id of the prefab
+ * @returns A promise that settles with the prefab, or with null when it is not here
+ */
+async function readKnown(id: string): Promise<TNullable<IKnownPrefab>> {
+  if (findWork(id) !== null) {
+    await keepProject(id);
+  }
+
+  const [, kept] = await readProject(id);
+
+  return (kept === null ? null : toPrefab(id, kept.project)) ?? readPrefabs().get(id) ?? null;
+}
+
+/**
+ * @description
  * Ask which is to be kept of a prefab this browser has and the one of the same id that came from elsewhere
  *
  * @param known - The prefab as this browser has it
@@ -251,11 +269,11 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
   const asked: Array<readonly [IKnownPrefab, IKnownPrefab]> = [];
 
   for (const prefab of given) {
-    const [error, kept] = await readProject(prefab.id);
-    // One that another window has just kept may not be known yet.
-    const known = readPrefabs().get(prefab.id) ?? (kept === null ? null : toPrefab(prefab.id, kept.project)) ?? undefined;
+    const known = await readKnown(prefab.id);
 
-    if (known === undefined) {
+    if (known === null) {
+      const [error, kept] = await readProject(prefab.id);
+
       // Something else is under the id, or something that cannot be read, such as the prefab as a newer version of the editor kept it. It stays as it is.
       if (kept !== null || error?.failure === EStorageFailure.UNREADABLE) {
         ids.set(prefab.id, createPrefabId());
@@ -298,9 +316,9 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
   }
 
   for (const prefab of replaced) {
-    const known = readPrefabs().get(prefab.id);
+    const known = await readKnown(prefab.id);
 
-    if (known !== undefined && await replace(known, endWithin(renumber(prefab, new Map([...ids].filter(([id]) => id !== prefab.id)))))) {
+    if (known !== null && await replace(known, endWithin(renumber(prefab, new Map([...ids].filter(([id]) => id !== prefab.id)))))) {
       kept.push(prefab);
     }
   }
