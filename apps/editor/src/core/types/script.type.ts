@@ -55,6 +55,12 @@ export interface IScript {
    * The lines that create and set each TextDraw, by its id
    */
   readonly places: ReadonlyMap<string, ILineRange>;
+
+  /**
+   * @description
+   * The name each color of a palette has in the code, by what toDefineKey tells it by. One the code does not define is not among them.
+   */
+  readonly defined: ReadonlyMap<string, string>;
 }
 
 /**

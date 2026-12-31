@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { ITextDraw } from "@satd/model";
+import type { IDocument, ITextDraw } from "@satd/model";
 
 import type { IExportSettings } from "../types/export.type.ts";
 
@@ -9,7 +9,9 @@ import { writeScript } from "../export/script.helper.ts";
 
 
 /*
- * The callback a script is told of a click with. It names the TextDraw as the exported code does, which can be another name than the one in the editor,
+ * What the preview says to a script, and is said by it, in the names of the exported code.
+ *
+ * The callback a script is told of a click with names the TextDraw as that code does, which can be another name than the one in the editor,
  * a place in an array, or one the user's script gave it. The pawn package tells the lines each TextDraw is written in and not what they keep it in, so it is read
  * off the first of them, which is always the handle and the call that creates it: `Buy[playerid] = CreatePlayerTextDraw(...)`.
  */
@@ -22,21 +24,48 @@ const CREATED = / = (?:CreatePlayerTextDraw|TextDrawCreate)\(/;
 
 /**
  * @description
- * The handles that were read last, with what the code they are of was written from, or null before the first reading
+ * What of a document the names in its code go by
  */
-let last: TNullable<{ readonly textdraws: ReadonlyArray<ITextDraw>; readonly settings: IExportSettings; readonly handles: ReadonlyMap<string, string> }> = null;
+export type TCalledDocument = Pick<IDocument, "palettes" | "textdraws">;
 
 /**
  * @description
- * Read what the exported code keeps each TextDraw in. The code is written once for as long as neither the TextDraws nor its options change.
- *
- * @param textdraws - Every TextDraw of the document, in its order
- * @param settings - How the project is exported
- * @returns The expression of each, such as Buy, Buy[playerid] or Shop[3], by the id of the TextDraw
+ * What the exported code calls what the preview tells a script of
  */
-export function readHandles(textdraws: ReadonlyArray<ITextDraw>, settings: IExportSettings): ReadonlyMap<string, string> {
-  if (last === null || last.textdraws !== textdraws || last.settings.pawn !== settings.pawn || last.settings.read !== settings.read) {
-    const { code, places } = writeScript(textdraws, settings);
+export interface ICalled {
+
+  /**
+   * @description
+   * What it keeps each TextDraw in, such as Buy, Buy[playerid] or Shop[3], by the id of the TextDraw
+   */
+  readonly handles: ReadonlyMap<string, string>;
+
+  /**
+   * @description
+   * What it calls the colors of the palettes it has by their names, such as COLOR_GOLD, by what toDefineKey tells them by. One it does not define is not among them.
+   */
+  readonly defined: ReadonlyMap<string, string>;
+}
+
+/**
+ * @description
+ * What was read last, with what the code it is of was written from, or null before the first reading
+ */
+let last: TNullable<ICalled & { readonly document: TCalledDocument; readonly settings: IExportSettings }> = null;
+
+/**
+ * @description
+ * Read what the exported code calls the TextDraws and the colors. The code is written once for as long as neither the TextDraws, nor the palettes, nor its options change.
+ *
+ * @param document - The document, all of which is written
+ * @param settings - How the project is exported
+ * @returns The names
+ */
+export function readCalled(document: TCalledDocument, settings: IExportSettings): ICalled {
+  const { palettes, textdraws } = document;
+
+  if (last === null || last.document.textdraws !== textdraws || last.document.palettes !== palettes || last.settings.pawn !== settings.pawn || last.settings.read !== settings.read) {
+    const { code, defined, places } = writeScript(textdraws, settings, textdraws, [], palettes);
     const lines = code.split(/\r?\n/);
     const handles = Array.from(places, ([id, { start }]) => {
       const line = lines[start] ?? "";
@@ -44,10 +73,10 @@ export function readHandles(textdraws: ReadonlyArray<ITextDraw>, settings: IExpo
       return [id, line.slice(0, Math.max(line.search(CREATED), 0)).trim()] as const;
     });
 
-    last = { textdraws, settings, handles: new Map(handles) };
+    last = { document: { palettes, textdraws }, settings, handles: new Map(handles), defined };
   }
 
-  return last.handles;
+  return last;
 }
 
 /**
@@ -56,12 +85,12 @@ export function readHandles(textdraws: ReadonlyArray<ITextDraw>, settings: IExpo
  * one for the global TextDraws, and one for those of a player.
  *
  * @param textdraw - The TextDraw the click names
- * @param textdraws - Every TextDraw of the document, in its order
+ * @param document - The document it is in
  * @param settings - How the project is exported
  * @returns The callback, with what the exported code keeps the TextDraw in
  */
-export function writeClickCall(textdraw: ITextDraw, textdraws: ReadonlyArray<ITextDraw>, settings: IExportSettings): string {
-  const handle = readHandles(textdraws, settings).get(textdraw.id) ?? textdraw.name;
+export function writeClickCall(textdraw: ITextDraw, document: TCalledDocument, settings: IExportSettings): string {
+  const handle = readCalled(document, settings).handles.get(textdraw.id) ?? textdraw.name;
 
   return textdraw.scope === EScope.PLAYER ? `OnPlayerClickPlayerTextDraw(playerid, PlayerText:${handle})` : `OnPlayerClickTextDraw(playerid, Text:${handle})`;
 }
