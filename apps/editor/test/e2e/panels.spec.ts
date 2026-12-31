@@ -164,7 +164,7 @@ test.describe("the side panel", () => {
     expect(await widthOf(side(page))).toBe(324);
     expect(await widthOf(stage)).toBe(before - 60);
 
-    await drag(page, edge, { x: 400 });
+    await drag(page, edge, { x: 300 });
 
     expect(await widthOf(side(page))).toBe(200);
 
@@ -408,7 +408,7 @@ test.describe("the halves of the side panel", () => {
 
     await page.mouse.move(x + width / 2, y + height / 2);
     await page.mouse.down();
-    await page.mouse.move(x + width / 2, y + 400, { steps: 4 });
+    await page.mouse.move(x + width / 2, y + 330, { steps: 4 });
     await expect(line(page)).toHaveAttribute("aria-valuetext", "Layers collapsed");
     await page.keyboard.press("Escape");
     await page.mouse.up();
