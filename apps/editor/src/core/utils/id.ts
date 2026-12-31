@@ -22,3 +22,13 @@ export function createId(): string {
 export function createPrefabId(): string {
   return createId().slice(0, 12);
 }
+
+/**
+ * @description
+ * Make an id for a new palette. Everything that follows a color of it says it, so it is as short as that of a prefab, and as good as never that of another one.
+ *
+ * @returns The id
+ */
+export function createPaletteId(): string {
+  return createId().slice(0, 12);
+}

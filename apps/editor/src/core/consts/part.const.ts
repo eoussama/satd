@@ -158,6 +158,13 @@ export const READER_PART = createPart(async () => import("../import/reading.help
 
 /**
  * @description
+ * What changes the palettes of the browser, and keeps them and the projects that are open one. Until it arrives nothing is changed here,
+ * and what another window changed meanwhile is taken in as it does.
+ */
+export const PALETTES_PART = createPart(async () => import("../palette/watch.helper.ts"));
+
+/**
+ * @description
  * What the command menu holds, with everything it lists, which is made ready to be searched as it arrives.
  * It finds the models by the names of the catalog, which is there first.
  */
@@ -178,6 +185,7 @@ export const MENU_PART = createPart(async () => {
  */
 export const PARTS: ReadonlyArray<IPart<object>> = [
   CATALOG_PART,
+  PALETTES_PART,
   NAMES_PART,
   SETTINGS_PART,
   MENU_PART,
