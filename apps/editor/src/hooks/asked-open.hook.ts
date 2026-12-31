@@ -62,7 +62,7 @@ export interface IAskedOpen {
    * @description
    * Tells what has the focus once the picker closes: its button, or what had it when the picker was opened from elsewhere
    *
-   * @returns The element to give the focus to, or true for the button
+   * @returns The element to give the focus to, or true for the button where that is not on the page
    */
   readonly findFocus: () => HTMLElement | true;
 
@@ -127,7 +127,7 @@ export function useAskedOpen(what: TNullable<TAsk>): IAskedOpen {
     open: opening.open,
     turn: opening.turn,
     triggerRef,
-    findFocus: () => opening.isAsked ? findHeld(heldRef.current) : true,
+    findFocus: () => opening.isAsked ? findHeld(heldRef.current) : triggerRef.current ?? true,
     setOpen: open => setOpening({ ...opening, open, turn: open ? opening.turn + 1 : opening.turn, isAsked: !open && opening.isAsked }),
   };
 }
