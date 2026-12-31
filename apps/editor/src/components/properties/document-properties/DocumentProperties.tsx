@@ -8,8 +8,8 @@ import { readTyped } from "../../../core/commands/shortcut.helper.ts";
 import { SCOPE_LIMITS, SCOPE_TITLES } from "../../../core/consts/scope.const.ts";
 import { SCREEN_MAX, SCREEN_MIN } from "../../../core/consts/screen.const.ts";
 import { GRID_SIZE_MAX, GRID_SIZE_MIN } from "../../../core/consts/view.const.ts";
-import { renameDocument } from "../../../core/document/document.helper.ts";
 import { EViewOption } from "../../../core/enums/view-option.enum.ts";
+import { renameProject } from "../../../core/project/rename.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
@@ -18,7 +18,6 @@ import { useScreenLayout } from "../../../hooks/screen-layout.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import { useCustomStore } from "../../../state/custom.state.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
-import { useDocumentStore } from "../../../state/document.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
 import NumberField from "../../generic/number-field/NumberField.tsx";
 import { Button } from "../../ui/button.tsx";
@@ -86,7 +85,7 @@ function DocumentProperties(): JSX.Element {
     edit(null);
 
     if (typed !== null) {
-      useDocumentStore.getState().change("Rename document", document => renameDocument(document, typed));
+      renameProject(typed);
     }
   };
 

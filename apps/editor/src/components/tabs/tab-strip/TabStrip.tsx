@@ -6,9 +6,9 @@ import type { IMenuChange } from "../../../core/types/menu-change.type.ts";
 import { Plus } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { TAB_FIELD_WIDTH, TAB_MIN_WIDTH } from "../../../core/consts/tab.const.ts";
-import { renameDocument } from "../../../core/document/document.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { ESide } from "../../../core/enums/side.enum.ts";
+import { renameProject } from "../../../core/project/rename.helper.ts";
 import { canCloseTab, closeTab } from "../../../core/tabs/closing.helper.ts";
 import { dragTab } from "../../../core/tabs/drag.helper.ts";
 import { goToTab } from "../../../core/tabs/going.helper.ts";
@@ -19,7 +19,6 @@ import { isKeyboardWorked } from "../../../core/utils/keyboard.ts";
 import { holdMenu } from "../../../core/utils/menu.ts";
 import { useSaveReport } from "../../../hooks/save-report.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
-import { useDocumentStore } from "../../../state/document.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { useTabsStore } from "../../../state/tabs.state.ts";
 import CommandButton from "../../generic/command-button/CommandButton.tsx";
@@ -370,7 +369,7 @@ function TabStrip(): JSX.Element {
    * @param left - Whether the field was left for something else
    */
   const onRename = (next: string, left: boolean): void => {
-    useDocumentStore.getState().change("Rename document", document => renameDocument(document, next));
+    renameProject(next);
     onRenamed(left);
   };
 

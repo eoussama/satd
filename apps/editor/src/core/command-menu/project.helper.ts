@@ -5,13 +5,13 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { SCRIPT_ACCEPT } from "../consts/import.const.ts";
-import { renameDocument } from "../document/document.helper.ts";
 import { EMenuControl } from "../enums/menu-control.enum.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { pickFile } from "../file/file.helper.ts";
 import { openScriptFile } from "../import/source.helper.ts";
 import { listPlain } from "../prefab/plain.helper.ts";
 import { duplicateProject, removeProject, switchProject } from "../project/manage.helper.ts";
+import { renameProject, toProjectWord } from "../project/rename.helper.ts";
 import { formatAge, formatCount } from "../project/time.helper.ts";
 import { exportSettings, importSettings, resetSettings, resetShortcuts } from "../settings/file.helper.ts";
 import { remember } from "./library.helper.ts";
@@ -26,22 +26,12 @@ const OPEN_WEIGHT = 8;
 
 /**
  * @description
- * Tell what the project that is on is called where something is done with it, as the File menu does
- *
- * @returns The word
- */
-function readWord(): "prefab" | "project" {
-  return useProjectStore.getState().prefab === null ? "project" : "prefab";
-}
-
-/**
- * @description
  * Make what sets the name of the project or the prefab that is on, which is that of its document
  *
  * @returns The control
  */
 export function toProjectNameControl(): IMenuText {
-  const word = readWord();
+  const word = toProjectWord(useProjectStore.getState());
 
   return {
     id: "project:name",
@@ -53,7 +43,7 @@ export function toProjectNameControl(): IMenuText {
     isFreeName: true,
     read: () => useDocumentStore.getState().history.present.state.name,
     check: name => name.trim() === "" ? `A ${word} needs a name` : null,
-    write: name => useDocumentStore.getState().change("Rename document", document => renameDocument(document, name)),
+    write: renameProject,
   };
 }
 
@@ -78,7 +68,7 @@ async function importScript(): Promise<void> {
  * @returns The items
  */
 export function listProjectActions(): ReadonlyArray<IMenuItem> {
-  const word = readWord();
+  const word = toProjectWord(useProjectStore.getState());
 
   return [
     { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: `Duplicate the ${word}`, place: "File menu", words: "copy, clone, project", run: () => void duplicateProject() },

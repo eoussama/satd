@@ -213,7 +213,7 @@ describe("the app", () => {
     fireEvent.click(screen.getByRole("button", { name: "File" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Rename project" }));
 
-    const field = screen.getByRole("textbox", { name: "Document name" });
+    const field = screen.getByRole("textbox", { name: "Project name" });
 
     fireEvent.keyDown(field, { key: "z", code: "KeyZ", ctrlKey: true });
     fireEvent.keyDown(field, { key: "Backspace", code: "Backspace" });
@@ -229,9 +229,9 @@ describe("the app", () => {
     fireEvent.click(screen.getByRole("button", { name: "File" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Rename project" }));
 
-    fireEvent.keyDown(screen.getByRole("textbox", { name: "Document name" }), { key: "Escape", code: "Escape" });
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Project name" }), { key: "Escape", code: "Escape" });
 
-    expect(screen.queryByRole("textbox", { name: "Document name" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Project name" })).toBeNull();
     expect(screen.getByRole("status").textContent).toBe("1 TextDraw, 1 selected");
   });
 
@@ -259,7 +259,7 @@ describe("the app", () => {
     fireEvent.click(screen.getByRole("button", { name: "File" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Rename project" }));
 
-    const field = screen.getByRole("textbox", { name: "Document name" });
+    const field = screen.getByRole("textbox", { name: "Project name" });
 
     expect(fireEvent.keyDown(field, { key: "=", code: "Equal", ctrlKey: true })).toBe(false);
     expect(fireEvent.keyDown(field, { key: "-", code: "Minus", ctrlKey: true })).toBe(false);

@@ -257,7 +257,7 @@ test.describe("the editor without a mouse", () => {
     await expect(tab(page, "Second")).toBeFocused();
 
     await press(page, "F2");
-    await expect(page.getByRole("textbox", { name: "Document name" })).toBeFocused();
+    await expect(page.getByRole("textbox", { name: "Project name" })).toBeFocused();
     await page.keyboard.type("Radar");
     await press(page, "Enter");
     await expect(tab(page, "Radar")).toBeFocused();

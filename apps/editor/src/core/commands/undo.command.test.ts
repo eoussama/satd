@@ -16,14 +16,14 @@ describe("the undo command", () => {
   });
 
   it("should be available once the document has changed, and tell the step it would take back", () => {
-    useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer"));
+    useDocumentStore.getState().change("Rename project", document => renameDocument(document, "Speedometer"));
 
     expect(undoCommand.isAvailable()).toBe(true);
-    expect(undoCommand.detail?.()).toBe("Rename document");
+    expect(undoCommand.detail?.()).toBe("Rename project");
   });
 
   it("should take the last step back", () => {
-    useDocumentStore.getState().change("Rename document", document => renameDocument(document, "Speedometer"));
+    useDocumentStore.getState().change("Rename project", document => renameDocument(document, "Speedometer"));
 
     undoCommand.run();
 
