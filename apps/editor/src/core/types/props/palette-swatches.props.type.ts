@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { INamedColor, IPalette, IPaletteColor } from "@satd/model";
+import type { IPalette, IPaletteColor } from "@satd/model";
 
 
 
@@ -17,21 +17,30 @@ export interface IPaletteSwatchesProps {
 
   /**
    * @description
-   * What the color follows that one is picked for, or null while it follows nothing
+   * The id of the color in it that is followed, or null while none of it is
    */
-  named: TNullable<INamedColor>;
+  followed: TNullable<string>;
 
   /**
    * @description
-   * Called with the color that is picked
+   * Whether there is a way to put the color there is into the palette, which there is not where that has this very color
+   */
+  isOpen: boolean;
+
+  /**
+   * @description
+   * Called with the color that is picked. It stays the very same from one render to the next, as the other one does: the colors are not drawn anew with every move of a drag.
    *
+   * @param palette - The palette
    * @param color - The color
    */
-  onPick: (color: IPaletteColor) => void;
+  onPick: (palette: IPalette, color: IPaletteColor) => void;
 
   /**
    * @description
-   * Called to put the color there is into the palette. There is no way to unless it is given, as where the palette has that very color.
+   * Called to put the color there is into the palette
+   *
+   * @param palette - The palette
    */
-  onAdd?: (() => void) | undefined;
+  onAdd: (palette: IPalette) => void;
 }

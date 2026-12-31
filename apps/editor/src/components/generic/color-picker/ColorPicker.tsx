@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IPalette } from "@satd/model";
+import type { IPalette, IPaletteColor } from "@satd/model";
 import type { JSX } from "react";
 
 import type { IFreshColor, IListedPalette } from "../../../core/types/palette.type.ts";
@@ -7,7 +7,7 @@ import type { IColorPickerProps } from "../../../core/types/props/color-picker.p
 
 import { findPaletteColor, MAX_PALETTE_COLORS, toNamedColor } from "@satd/model";
 import { Plus } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { addColor } from "../../../core/palette/add.helper.ts";
 import { useListedPalettes } from "../../../hooks/listed-palettes.hook.ts";
 import PaletteColor from "../../palettes/palette-color/PaletteColor.tsx";
@@ -87,6 +87,15 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
     setFresh(addColor(holder, color, following));
   };
 
+  // The palettes are drawn anew only as they are others, and not with every move of a drag: there can be hundreds of colors in them.
+  const doneRef = useRef({ add: onAdd, follow: following?.follow });
+  const onAddTo = useCallback((holder: IPalette): void => doneRef.current.add(holder), []);
+  const onPickFrom = useCallback((holder: IPalette, picked: IPaletteColor): void => doneRef.current.follow?.(toNamedColor(holder, picked)), []);
+
+  useLayoutEffect(() => {
+    doneRef.current = { add: onAdd, follow: following?.follow };
+  });
+
   useLayoutEffect(() => {
     if (nextRef.current !== null) {
       rootRef.current?.querySelector<HTMLElement>(nextRef.current)?.focus({ preventScroll: true });
@@ -148,9 +157,10 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
             <PaletteSwatches
               key={other.id}
               palette={other}
-              named={named}
-              onAdd={isMixed || other.colors.length >= MAX_PALETTE_COLORS || other.colors.some(known => known.color === color) ? undefined : () => onAdd(other)}
-              onPick={picked => following.follow(toNamedColor(other, picked))}
+              followed={named?.palette === other.id ? named.color : null}
+              isOpen={!isMixed && other.colors.length < MAX_PALETTE_COLORS && other.colors.every(known => known.color !== color)}
+              onAdd={onAddTo}
+              onPick={onPickFrom}
             />
           ))}
         </div>
