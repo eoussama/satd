@@ -17,6 +17,7 @@ import {
   findLineEnd,
   findLineStart,
   findSheetProperty,
+  isColorSetting,
   listSheetColors,
   SHEET_COPY_PROPERTIES,
   SHEET_KEYWORDS,
@@ -226,6 +227,13 @@ export function suggest(reading: ISheetReading, source: string, offset: number, 
       const names = [...reading.variables.keys()].filter(label => label !== name).map(label => ({ label }));
 
       return typed === "" && !isAsked ? null : { from, options: [...NAMED_COLORS, ...names, ...isInPalette ? [] : listColors(reading)] };
+    }
+
+    // What is ready-made is set to a color behind the name of one, and to nothing else that goes by a name.
+    if (spec?.kind === ESheetPropertyKind.SETTINGS) {
+      const name = tokens.findLast(token => line + token.end <= from);
+
+      return name?.kind === ESheetTokenKind.TEXT && isColorSetting(String(name.value)) ? { from, options: listValues(reading, { ...spec, kind: ESheetPropertyKind.COLOR }, knowledge) } : null;
     }
 
     const count = tokens.slice(opening + 3).filter(token => line + token.end <= from).length;
