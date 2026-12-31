@@ -40,7 +40,7 @@ function SetupStepper(): JSX.Element {
               className={cn(
                 "flex size-5 items-center justify-center rounded-full border text-xs tabular-nums",
                 index < at && "border-primary text-primary",
-                index === at && "border-transparent bg-primary-fill bg-clip-border text-primary-foreground",
+                index === at && "border-transparent bg-primary-fill bg-clip-border text-primary-foreground forced-colors:border-current forced-colors:bg-transparent",
                 index > at && "border-input",
               )}
             >

@@ -49,7 +49,7 @@ function ServerCards(): JSX.Element {
     <ToggleGroup className="grid grid-cols-2 gap-2 max-sm:grid-cols-1" value={[server]} onValueChange={([pressed]) => pick(pressed)}>
       {TARGET_CHOICES.map(({ value, label }) => (
         <Toggle key={value} value={value} className={SETUP_TILE}>
-          <span aria-hidden="true" dir="ltr" className="flex h-12 flex-col justify-center overflow-hidden bg-stage px-3 text-left font-mono text-[0.6875rem] leading-4 text-muted-foreground">
+          <span aria-hidden="true" dir="ltr" className="flex h-12 flex-col justify-center overflow-hidden bg-stage px-3 text-left font-mono text-[0.6875rem] leading-4 text-muted-foreground forced-colors:bg-transparent">
             {LINES[value].map(([before, own, after]) => (
               <span key={before} className="whitespace-pre">
                 {before}
