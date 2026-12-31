@@ -1,6 +1,8 @@
 import type { TNullable } from "@eoussama/core";
 import type { ISheetChange } from "@satd/dsl";
 
+import { findLineEnd, findLineStart } from "@satd/dsl";
+
 
 
 /**
@@ -201,9 +203,7 @@ export function findChanges(before: string, after: string): Array<ISheetChange> 
     return [];
   }
 
-  const start = whole.start === 0 ? 0 : before.lastIndexOf("\n", whole.start - 1) + 1;
-  const [rest = ""] = before.slice(whole.end).split("\n", 1);
-  const end = whole.end + rest.length;
+  const [start, end] = [findLineStart(before, whole.start), findLineEnd(before, whole.end)];
   const old = before.slice(start, end).split("\n");
   const now = after.slice(start, end + after.length - before.length).split("\n");
   const places = [start];
