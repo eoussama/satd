@@ -34,6 +34,12 @@ export interface IPawnOptionsProps {
 
   /**
    * @description
+   * Whether a TextDraw of the document follows a color of a palette, which can be written by its name
+   */
+  painted: boolean;
+
+  /**
+   * @description
    * Called with the options that change
    *
    * @param change - Those options, with their new values
