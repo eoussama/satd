@@ -1,4 +1,4 @@
-import type { IShortcut } from "@satd/keymap";
+import type { IBinding, IShortcut } from "@satd/keymap";
 
 import type { ICommand } from "../types/command.type.ts";
 
@@ -81,6 +81,20 @@ describe("the keymap of the editor", () => {
       expect(formatCommandShortcut(KEYMAP, ECommand.DELETE, EPlatform.APPLE)).toBe("⌫");
       expect(formatCommandShortcut(KEYMAP, ECommand.DELETE, EPlatform.OTHER)).toBe("Delete");
       expect(formatCommandShortcut(alone, ECommand.UNDO, EPlatform.APPLE)).toBe("⌦");
+    });
+
+    it("should be one that runs the command, and not one the user has another command under that comes first", () => {
+      const [group, grid] = [ECommand.GROUP, ECommand.TOGGLE_GRID].map(command => ({ command, shortcut: { mod: true, alt: false, shift: false, key: "g" }, context: null })) as [IBinding, IBinding];
+      const other = { ...grid, shortcut: { ...grid.shortcut, mod: false, shift: true } };
+
+      expect(formatCommandShortcut([group, grid], ECommand.GROUP, EPlatform.OTHER)).toBe("Ctrl+G");
+      expect(formatCommandShortcut([group, grid], ECommand.TOGGLE_GRID, EPlatform.OTHER)).toBeNull();
+      expect(formatCommandShortcut([group, grid, other], ECommand.TOGGLE_GRID, EPlatform.OTHER)).toBe("Shift+G");
+    });
+
+    it("should be one that counts only where something holds, whatever it runs elsewhere", () => {
+      expect(formatCommandShortcut(KEYMAP, ECommand.SELECT_INSIDE, EPlatform.OTHER)).toBe("Enter");
+      expect(formatCommandShortcut(KEYMAP, ECommand.EDIT_CONTENT, EPlatform.OTHER)).toBe("Enter");
     });
 
     it("should be nothing for a command no shortcut runs", () => {
