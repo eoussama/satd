@@ -774,6 +774,12 @@ export interface IReadSheet {
 
   /**
    * @description
+   * What it calls the document, or null when it leaves that
+   */
+  readonly name: TNullable<string>;
+
+  /**
+   * @description
    * The TextDraws it makes, at least one
    */
   readonly textdraws: ReadonlyArray<ITextDraw>;

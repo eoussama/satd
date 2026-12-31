@@ -1000,7 +1000,7 @@ export function readCopied(source: string): TNullable<IReadSheet> {
   const reading = readSheet(source);
   const { groups, textdraws } = toDocument(reading, "")[0];
 
-  return textdraws.length === 0 ? null : { groups, textdraws, isPartial: reading.faults.some(fault => fault.severity === ESeverity.ERROR) };
+  return textdraws.length === 0 ? null : { name: reading.name, groups, textdraws, isPartial: reading.faults.some(fault => fault.severity === ESeverity.ERROR) };
 }
 
 /**
