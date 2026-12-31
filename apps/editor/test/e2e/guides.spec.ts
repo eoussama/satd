@@ -82,7 +82,7 @@ test.describe("the guides", () => {
     const back = await rulerToWindow(page, "top");
     const stage = await readStage(page);
 
-    for (const place of [{ x: back.x + 40, y: back.y }, { x: stage.x - 60, y: 400 }, { x: back.x, y: stage.y - 20 }]) {
+    for (const place of [{ x: back.x + 40, y: back.y }, { x: stage.x - 20, y: 400 }, { x: back.x, y: stage.y - 20 }]) {
       await pullGuide(page, "top", { x: 350, y: 60 }, { holds: true });
       await page.mouse.move(place.x, place.y, { steps: 4 });
       await page.mouse.up();
@@ -166,6 +166,7 @@ test.describe("the guides", () => {
   });
 
   test("have what is dragged and resized catch on them, while they show and unless Control is held", async ({ page }) => {
+    await showUnits(page);
     await pullGuide(page, "left", { x: 357, y: 60 });
     await clickCanvas(page, { x: 600, y: 400 });
     await dragCanvas(page, { x: 420, y: 230 }, { x: 374, y: 230 });
