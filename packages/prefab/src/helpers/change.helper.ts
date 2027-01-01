@@ -5,7 +5,7 @@ import type { IFollowing, IPrefab, TCopyChanged } from "../types/index.ts";
 import { withGiven } from "@satd/model";
 import { ECopyChange } from "../enums/index.ts";
 import { readParts } from "./copy.helper.ts";
-import { withoutOwn } from "./field.helper.ts";
+import { listGrounds, withoutOwn } from "./field.helper.ts";
 import { createAstray, followPrefab } from "./update.helper.ts";
 
 
@@ -89,5 +89,7 @@ export function putBack(document: IDocument, group: string, prefab: IPrefab, fol
   // What it was given can move things as well, as how full a bar is does.
   const isAstray = settings.length === 0 ? () => false : createAstray(prefab, before, copy, following);
 
-  return followPrefab(next, prefab, following, (_, id) => id === group ? copy : null, (part, field) => isStretched || fields.get(part)?.has(field) === true || isAstray(part, field));
+  const isBack = (part: string, field: TOwnField): boolean => listGrounds(field).some(own => fields.get(part)?.has(own) === true);
+
+  return followPrefab(next, prefab, following, (_, id) => id === group ? copy : null, (part, field) => isStretched || isBack(part, field) || isAstray(part, field));
 }

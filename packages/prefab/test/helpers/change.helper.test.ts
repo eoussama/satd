@@ -2,7 +2,7 @@ import type { IDocument } from "@satd/model";
 
 import type { TCopyChanged } from "../../src/index.ts";
 
-import { createTextDraw, groupMembers, moveTextDraw, toMembers, withMembers } from "@satd/model";
+import { createTextDraw, EFont, EOwnField, groupMembers, moveTextDraw, toMembers, withMembers } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { ECopyChange, listChanges, putBack, trackCopies } from "../../src/index.ts";
@@ -77,6 +77,16 @@ describe("what was changed on a copy", () => {
 
     expect(placed.groups[0]?.copy?.place).toEqual(SCREEN.groups[0]?.copy?.place);
     expect(back(placed, { kind: ECopyChange.WITHOUT, part: "label" }).textdraws.find(({ id }) => id === "label")?.position).toEqual(SCREEN.textdraws.find(({ id }) => id === "label")?.position);
+  });
+
+  it("should have a part as wide as the prefab has it once its font is put back, though the copy was moved while its numbers said something else", () => {
+    const picture = trackCopies(SCREEN, edit(SCREEN, "back", { font: EFont.SPRITE, text: "hud:radardisc" }));
+    const moved = trackCopies(picture, { ...picture, textdraws: picture.textdraws.map(textdraw => textdraw.group === null ? textdraw : moveTextDraw(textdraw, { x: 20, y: 0 })) });
+    const back = trackCopies(moved, putBack(moved, "Button", BUTTON, nameIn(moved), [EOwnField.FONT, EOwnField.TEXT].map(field => ({ kind: ECopyChange.FIELD, part: "back", field }))));
+
+    expect(moved.textdraws.find(({ id }) => id === "back")?.textSize.x).toBe(190);
+    expect(back.textdraws.find(({ id }) => id === "back")).toMatchObject({ position: { x: 130, y: 205 }, textSize: { x: 210, y: 0 } });
+    expect(listChanges(back, "Button")).toEqual([]);
   });
 
   it("should not be looked up again where nothing of where a part is was put back", () => {
