@@ -17,9 +17,12 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { nest } from "../../test/groups.ts";
 import { layGuides } from "../../test/guides.ts";
 import { putPiece } from "../../test/pieces.ts";
 import { addSprite, key, mountStage } from "../../test/pointer.ts";
+import { editCopies, knowPrefabs, revisePrefab } from "../../test/prefabs.ts";
+import { makeCard, readGiven } from "../../test/settings.ts";
 import { runCommand } from "../commands/command.helper.ts";
 import { TYPING_PART } from "../consts/part.const.ts";
 import { SECOND_CLICK_TIME } from "../consts/stage.const.ts";
@@ -622,6 +625,62 @@ describe("the pointer on the canvas", () => {
 
       expect(typedOn()).toBeUndefined();
       expect(getSelectedUnits()).toEqual([toTextDrawUnit(selected()[0] ?? "")]);
+    });
+  });
+
+  describe("a copy of a prefab", () => {
+    // The card stands alone. Its name and its price take settings, and the words of its button take none.
+    const [NAME, PRICE, BUY] = [[212, 106], [212, 118], [237, 149]] as const;
+
+    beforeEach(async () => {
+      await TYPING_PART.load();
+      beCanvas();
+      knowPrefabs(makeCard());
+      editCopies(nest(), makeCard(), 0);
+    });
+
+    it("should have a text that takes a setting typed into with a double click right on it, as what the copy is given, and stay selected as one", () => {
+      stage.click(...NAME, { detail: 1 });
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Card")]);
+
+      stage.click(...NAME, { detail: 2 });
+      expect(typedOn()).toBe("title");
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Card")]);
+
+      const field = document.activeElement as HTMLTextAreaElement;
+
+      field.value = "Rifle";
+      field.dispatchEvent(new InputEvent("input", { inputType: "insertText", bubbles: true }));
+      expect(readGiven("Card", "name")).toBe("Rifle");
+      expect(undoLabel(useDocumentStore.getState().history)).toBe("Change Name");
+    });
+
+    it("should be gone into where its text takes no setting, and where the copy is not as the prefab is by now", () => {
+      stage.click(...BUY, { detail: 1 });
+      stage.click(...BUY, { detail: 2 });
+      expect([getSelectedUnits(), typedOn()]).toEqual([[toGroupUnit("button")], undefined]);
+
+      useDocumentStore.getState().select([]);
+      knowPrefabs(revisePrefab(makeCard(), "price", { text: "$900" }));
+      stage.click(...NAME, { detail: 1 });
+      stage.click(...NAME, { detail: 2 });
+      expect([getSelectedUnits(), typedOn()]).toEqual([[toTextDrawUnit("title")], undefined]);
+    });
+
+    it("should have a text that was changed by hand typed into as the text of the TextDraw that has it, and one that is locked left alone", () => {
+      const { state } = useDocumentStore.getState().history.present;
+
+      useDocumentStore.getState().open({ ...state, textdraws: state.textdraws.map(textdraw => textdraw.id === "price" ? { ...textdraw, text: "Mine", own: ["text"] } : textdraw) });
+      stage.click(...PRICE, { detail: 1 });
+      stage.click(...PRICE, { detail: 2 });
+      expect([getSelectedUnits(), typedOn()]).toEqual([[toTextDrawUnit("price")], "price"]);
+
+      (document.activeElement as HTMLElement).blur();
+      useDocumentStore.getState().select([]);
+      useDocumentStore.getState().setLocked(["title"], true);
+      stage.click(...NAME, { detail: 1 });
+      stage.click(...NAME, { detail: 2 });
+      expect(typedOn()).toBeUndefined();
     });
   });
 

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { openText, readText } from "./helpers/code.helper.ts";
-import { canvasText, layer, readSteps } from "./helpers/document.helper.ts";
+import { canvasText, canvasToWindow, layer, readSteps, readTextDraws } from "./helpers/document.helper.ts";
 import { groupRow } from "./helpers/group.helper.ts";
 import { command, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { pick } from "./helpers/piece.helper.ts";
@@ -137,6 +137,20 @@ test.describe("the settings of a prefab", () => {
     await groupRow(page, "Card 2").click();
     await expect(givenField(page, "Name")).toHaveValue("Rifle");
     await expect(prefabSection(page).getByRole("list")).toHaveCount(0);
+
+    // A double click right on it is enough, and the copy stays selected as one.
+    const title = (await readTextDraws(page)).filter(({ part }) => part === "Title").at(-1);
+    const place = await canvasToWindow(page, { x: (title?.position.x ?? 0) + 6, y: (title?.position.y ?? 0) + (title?.letterSize.y ?? 0) * 4.5 });
+
+    await page.mouse.dblclick(place.x, place.y);
+    await expect(canvasText(page)).toBeFocused();
+    await page.keyboard.type("Shotgun");
+    expect(await readGiven(page)).toEqual([{}, { name: "Shotgun" }]);
+    await expect(givenField(page, "Name")).toHaveValue("Shotgun");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await readGiven(page)).toEqual([{}, { name: "Rifle" }]);
+
     await prefabSection(page).getByRole("button", { name: "Put back Name" }).click();
     expect(await readGiven(page)).toEqual([{}, {}]);
     await page.getByRole("application", { name: "Canvas" }).focus();

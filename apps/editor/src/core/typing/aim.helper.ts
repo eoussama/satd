@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IDocument, IPiece, ITextDraw } from "@satd/model";
 import type { TPieceGroup } from "@satd/prefab";
 
+import type { ICopyText } from "../types/prefab.type.ts";
 import type { ITypingAim } from "../types/typing.type.ts";
 
 import { EOwnField, EPieceSetting, EPieceText } from "@satd/model";
@@ -10,13 +11,15 @@ import { TEXT_FIELD } from "../consts/fields.const.ts";
 import { PIECE_FIELDS } from "../consts/piece-fields.const.ts";
 import { findPieceLabel } from "../piece/label.helper.ts";
 import { editPieces } from "../piece/value.helper.ts";
+import { explainUngiven, listCopyTargets } from "../prefab/given.helper.ts";
+import { toSettingLabel, toValue } from "../prefab/target.helper.ts";
 import { editTextDraws, toSetEdit } from "../properties/edit.helper.ts";
 
 
 
 /*
  * Where what is typed on the canvas goes. It is what the field of the same text in the properties would change, so that a text comes out the same whichever of the two
- * it is typed in: the text of a TextDraw that is selected by itself, and what something ready-made is set to that is selected as one.
+ * it is typed in: the text of a TextDraw that is selected by itself, what something ready-made is set to that is selected as one, and what a copy of a prefab is given.
  * What follows from that, such as a setting of a prefab, is up to the document store, as it is for the fields.
  */
 
@@ -70,5 +73,29 @@ export function toPieceAim(document: IDocument, group: TPieceGroup, locked: Read
         name: group.name,
         action: field.action,
         write: (now, text) => editPieces(now, [group.id], piece => toText(piece, text)),
+      };
+}
+
+/**
+ * @description
+ * Have what is typed be what a copy of a prefab is given for the setting its text takes
+ *
+ * @param document - The document
+ * @param text - What of the copy says it
+ * @param locked - The ids of the TextDraws that are locked
+ * @returns Where it goes, or null where the copy cannot be given anything, or its text was changed by hand or is locked
+ */
+export function toCopyAim(document: IDocument, text: ICopyText, locked: ReadonlySet<string>): TNullable<ITypingAim> {
+  const { meant, setting, textdraw } = text;
+  const isKept = locked.has(textdraw.id) || textdraw.own?.includes(EOwnField.TEXT) === true || explainUngiven(document, locked, [meant]) !== null;
+  const target = isKept ? undefined : listCopyTargets(document, [meant]).find(({ setting: { id } }) => id === setting);
+
+  return target === undefined
+    ? null
+    : {
+        textdraw,
+        name: meant.name,
+        action: toSettingLabel(target.setting),
+        write: (now, typed) => target.edit(toValue(typed))(now),
       };
 }
