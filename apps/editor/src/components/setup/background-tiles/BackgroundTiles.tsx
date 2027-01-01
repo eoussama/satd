@@ -5,6 +5,7 @@ import type { IBackground } from "../../../core/types/background.type.ts";
 
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
+import { t } from "@satd/language";
 import { withAlpha } from "@satd/model";
 import { ImagePlus, Palette } from "lucide-react";
 import { useRef } from "react";
@@ -45,9 +46,9 @@ const PICKER = "has-[.animate-late]:animate-late data-closed:has-[.animate-late]
  * What fills the screen in one way alone, with the pattern or the shade it fills it with
  */
 const PLAIN: ReadonlyArray<readonly [option: string, title: string, fill: string]> = [
-  [EBackground.BLACK, "Black", "bg-screen"],
-  [EBackground.WHITE, "White", "bg-white"],
-  [EBackground.CHECKERBOARD, "Checkerboard", "bg-checker"],
+  [EBackground.BLACK, t("setup.backgroundTiles.black"), "bg-screen"],
+  [EBackground.WHITE, t("setup.backgroundTiles.white"), "bg-white"],
+  [EBackground.CHECKERBOARD, t("setup.backgroundTiles.checkerboard"), "bg-checker"],
 ];
 
 /**
@@ -120,19 +121,19 @@ function BackgroundTiles(): JSX.Element {
 
       <Popover>
         <Tooltip>
-          <TooltipTrigger render={<PopoverTrigger render={<Toggle value={EBackground.COLOR} aria-label="Color" className={TILE} />} />}>
+          <TooltipTrigger render={<PopoverTrigger render={<Toggle value={EBackground.COLOR} aria-label={t("setup.backgroundTiles.color")} className={TILE} />} />}>
             <span className={cn(FILL, "flex items-center justify-center", isLightColor(solid) ? "text-black" : "text-white")} style={{ backgroundColor: toCssColor(solid) }}>
               <Palette className="size-4" />
             </span>
           </TooltipTrigger>
 
-          <TooltipContent>Color</TooltipContent>
+          <TooltipContent>{t("setup.backgroundTiles.color")}</TooltipContent>
         </Tooltip>
 
-        <PopoverContent aria-label="Background color" initialFocus={findFirstFocus} align="center" sideOffset={8} className={PICKER}>
+        <PopoverContent aria-label={t("setup.backgroundTiles.backgroundColor")} initialFocus={findFirstFocus} align="center" sideOffset={8} className={PICKER}>
           <LoadedPart
             part={COLORS_PART}
-            what="The colors"
+            what={t("setup.backgroundTiles.theColors")}
             props={{
               color: solid,
               isSolid: true,
@@ -148,11 +149,11 @@ function BackgroundTiles(): JSX.Element {
       </Popover>
 
       <Tooltip>
-        <TooltipTrigger render={<Toggle value={EBackground.PICTURE} aria-label="Your own picture" className={cn(TILE, (picture ?? null) === null && "border-dashed border-input")} />}>
+        <TooltipTrigger render={<Toggle value={EBackground.PICTURE} aria-label={t("setup.yourOwnPicture")} className={cn(TILE, (picture ?? null) === null && "border-dashed border-input")} />}>
           {(picture ?? null) === null ? <ImagePlus className="size-4" /> : <img src={picture?.url} alt="" draggable={false} className="size-full" />}
         </TooltipTrigger>
 
-        <TooltipContent>Your own picture</TooltipContent>
+        <TooltipContent>{t("setup.yourOwnPicture")}</TooltipContent>
       </Tooltip>
 
       {SCENES.map(scene => (

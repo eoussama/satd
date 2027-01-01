@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import type { IBackground } from "../../../core/types/background.type.ts";
 
+import { t } from "@satd/language";
 import { withAlpha } from "@satd/model";
 import { useRef } from "react";
 import { chooseNewPicture } from "../../../core/background/new-picture.helper.ts";
@@ -54,14 +55,14 @@ function BackgroundSetting(): JSX.Element {
 
   return (
     <SettingRow
-      label="Background"
-      hint={`What lies behind the TextDraws of a new project.${isOwn && picture === null ? " Black shows until you pick a picture." : ""}${isOwn ? " One of your own stays in the browser it was chosen in: no file carries it." : ""}`}
+      label={t("settings.backgroundSetting.background")}
+      hint={[t("settings.whatLiesBehindTheTextdrawsOfA"), ...isOwn && picture === null ? [t("settings.blackShowsUntilYouPickAPicture")] : [], ...isOwn ? [t("settings.oneOfYourOwnStaysInThe")] : []].join(" ")}
     >
       <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 max-sm:w-36">
         {option === EBackground.COLOR && (
           <div className="flex w-32 max-sm:w-full">
             <ColorField
-              title="Background color of new projects"
+              title={t("settings.backgroundColorOfNewProjects")}
               value={background.color}
               isSolid
               onSet={fill}
@@ -76,13 +77,13 @@ function BackgroundSetting(): JSX.Element {
 
         {isOwn && picture !== undefined && (
           <>
-            <span data-slot="new-picture" className="max-w-28 min-w-0 truncate text-xs" title={picture?.name}>{picture === null ? "None" : picture.name}</span>
-            <Button variant="outline" size="sm" className="shrink-0" onClick={() => void chooseNewPicture(set)}>{picture === null ? "Choose" : "Replace"}</Button>
+            <span data-slot="new-picture" className="max-w-28 min-w-0 truncate text-xs" title={picture?.name}>{picture === null ? t("settings.backgroundSetting.none") : picture.name}</span>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => void chooseNewPicture(set)}>{picture === null ? t("settings.backgroundSetting.choose") : t("settings.backgroundSetting.replace")}</Button>
           </>
         )}
 
         <div className="flex w-36">
-          <SelectProperty title="Background" value={option} options={listBackgroundOptions()} onChange={next => set(withBackgroundOption(background, next))} />
+          <SelectProperty title={t("settings.backgroundSetting.background")} value={option} options={listBackgroundOptions()} onChange={next => set(withBackgroundOption(background, next))} />
         </div>
       </div>
     </SettingRow>

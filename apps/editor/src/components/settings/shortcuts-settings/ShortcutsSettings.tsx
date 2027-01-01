@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { IShortcutQuery } from "../../../core/types/shortcut.type.ts";
 
+import { t } from "@satd/language";
 import { RotateCcw } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { COMMANDS } from "../../../core/consts/commands.const.ts";
@@ -63,10 +64,10 @@ function ShortcutsSettings(): JSX.Element {
         <Tooltip>
           <TooltipTrigger render={<Button variant="outline" disabled={Object.keys(overrides).length === 0} focusableWhenDisabled onClick={() => void resetShortcuts()} />}>
             <RotateCcw className="size-3.5" />
-            Reset all
+            {t("settings.shortcutsSettings.resetAll")}
           </TooltipTrigger>
 
-          <TooltipContent>Give every command back its default shortcuts</TooltipContent>
+          <TooltipContent>{t("settings.giveEveryCommandBackItsDefaultShortcuts")}</TooltipContent>
         </Tooltip>
       </div>
 
@@ -82,7 +83,7 @@ function ShortcutsSettings(): JSX.Element {
         ))}
 
         <p role="status" className={count === 0 ? "px-2 py-6 text-center text-muted-foreground" : "sr-only"}>
-          {count === 0 ? "No command found" : isSearched && (count === 1 ? "1 command found" : `${count} commands found`)}
+          {count === 0 ? t("settings.noCommandFound") : isSearched && t("settings.countCommandsFound", { count })}
         </p>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import type { ChangeEvent, JSX } from "react";
 
 import { EPlatform } from "@satd/keymap";
+import { t } from "@satd/language";
 import { FolderInput } from "lucide-react";
 import { useRef } from "react";
 import { EGameReading } from "../../../core/enums/game-reading.enum.ts";
@@ -56,19 +57,19 @@ function SetupFolder(): JSX.Element {
 
   // A Mac has no such folder.
   const isKeptOut = hasPicker && getPlatform() !== EPlatform.APPLE;
-  const hint = takesFolder ? "The browser may ask to confirm an upload. That is its word for handing files to a page: nothing is sent." : "models/fonts.txd and data/fonts.dat are enough for text.";
+  const hint = takesFolder ? t("setup.theBrowserMayAskToConfirmAn") : t("setup.modelsFontsTxdAndDataFontsDat");
 
   return (
     <>
       <FolderInput aria-hidden="true" className="size-6 text-muted-foreground" />
-      <p className="font-medium">Drop the folder here</p>
-      <Button data-first-focus onClick={ask}>{hasPicker || takesFolder ? "Choose folder" : "Choose files"}</Button>
-      {isKeptOut && <p className="max-w-88 text-xs text-pretty text-muted-foreground">Chrome and Edge do not let you choose a folder under Program Files. Drop it here instead.</p>}
+      <p className="font-medium">{t("setup.dropTheFolderHere")}</p>
+      <Button data-first-focus onClick={ask}>{hasPicker || takesFolder ? t("setup.setupFolder.chooseFolder") : t("setup.setupFolder.chooseFiles")}</Button>
+      {isKeptOut && <p className="max-w-88 text-xs text-pretty text-muted-foreground">{t("setup.chromeAndEdgeDoNotLetYou")}</p>}
       {!hasPicker && <p className="max-w-88 text-xs text-pretty text-muted-foreground">{hint}</p>}
 
       {!hasPicker && (takesFolder
-        ? <input ref={inputRef} type="file" hidden aria-label="Game folder" webkitdirectory="" onChange={onChange} />
-        : <input ref={inputRef} type="file" hidden aria-label="Game files" multiple accept=".txd,.dat" onChange={onChange} />)}
+        ? <input ref={inputRef} type="file" hidden aria-label={t("setup.setupFolder.gameFolder")} webkitdirectory="" onChange={onChange} />
+        : <input ref={inputRef} type="file" hidden aria-label={t("setup.setupFolder.gameFiles")} multiple accept=".txd,.dat" onChange={onChange} />)}
     </>
   );
 }

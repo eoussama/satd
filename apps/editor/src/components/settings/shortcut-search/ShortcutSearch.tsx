@@ -3,6 +3,7 @@ import type { JSX, KeyboardEvent } from "react";
 import type { IShortcutSearchProps } from "../../../core/types/props/shortcut-search.props.type.ts";
 
 import { formatShortcut } from "@satd/keymap";
+import { t } from "@satd/language";
 import { Keyboard, Search, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { ERecording } from "../../../core/enums/recording.enum.ts";
@@ -87,8 +88,8 @@ function ShortcutSearch(props: IShortcutSearchProps): JSX.Element {
 
       <Input
         ref={inputRef}
-        aria-label={pressing ? "Search by shortcut" : "Search commands"}
-        placeholder={pressing ? "Press a shortcut" : "Search commands"}
+        aria-label={pressing ? t("settings.searchByShortcut") : t("settings.shortcutSearch.searchCommands")}
+        placeholder={pressing ? t("settings.pressAShortcut") : t("settings.shortcutSearch.searchCommands")}
         spellCheck={false}
         autoComplete="off"
         readOnly={pressing}
@@ -107,7 +108,7 @@ function ShortcutSearch(props: IShortcutSearchProps): JSX.Element {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Clear the search"
+                  aria-label={t("settings.clearTheSearch")}
                   onClick={() => {
                     onChange({ text: "", shortcut: null });
                     inputRef.current?.focus();
@@ -118,16 +119,16 @@ function ShortcutSearch(props: IShortcutSearchProps): JSX.Element {
               <X className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent>Clear the search</TooltipContent>
+            <TooltipContent>{t("settings.clearTheSearch")}</TooltipContent>
           </Tooltip>
         )}
 
         <Tooltip>
-          <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Search by pressing a shortcut" aria-pressed={pressing} className="aria-pressed:bg-accent" onClick={onToggle} />}>
+          <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("settings.searchByPressingAShortcut")} aria-pressed={pressing} className="aria-pressed:bg-accent" onClick={onToggle} />}>
             <Keyboard className="size-3.5" />
           </TooltipTrigger>
 
-          <TooltipContent>Search by pressing a shortcut</TooltipContent>
+          <TooltipContent>{t("settings.searchByPressingAShortcut")}</TooltipContent>
         </Tooltip>
       </div>
     </div>

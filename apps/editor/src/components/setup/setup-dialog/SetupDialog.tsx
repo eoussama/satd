@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { awaitFocus, findLastFocus } from "../../../core/command-menu/field.helper.ts";
 import { SETUP_PART } from "../../../core/consts/part.const.ts";
 import { isCovered } from "../../../core/dialog/dialog.helper.ts";
@@ -53,7 +54,7 @@ function SetupDialog(): JSX.Element {
         overlayClassName="bg-veil/[50%]"
         className="flex h-145 max-sm:h-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[35rem]"
       >
-        <LoadedPart part={SETUP_PART} what="The setup" props={{}} />
+        <LoadedPart part={SETUP_PART} what={t("setup.setupDialog.theSetup")} props={{}} />
       </DialogContent>
     </Dialog>
   );

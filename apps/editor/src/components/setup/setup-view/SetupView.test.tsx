@@ -73,7 +73,7 @@ describe("what the setup shows", () => {
     mount();
 
     expect(screen.getByRole("dialog", { name: "Set up SATD", description: "It is filled in already, and you can change all of it later." })).toBeDefined();
-    expect(listRows()).toEqual(["Theme", "Mouse wheel", "On the canvas"]);
+    expect(listRows()).toEqual(["Language", "Theme", "Mouse wheel", "On the canvas"]);
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 

@@ -3,6 +3,7 @@ import type { JSX, KeyboardEvent } from "react";
 import type { IShortcutRecorderProps } from "../../../core/types/props/shortcut-recorder.props.type.ts";
 
 import { formatShortcut } from "@satd/keymap";
+import { t } from "@satd/language";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { ERecording } from "../../../core/enums/recording.enum.ts";
@@ -60,7 +61,7 @@ function ShortcutRecorder(props: IShortcutRecorderProps): JSX.Element {
     setRecording(false);
 
     if (shortcut !== null) {
-      useAnnounceStore.getState().say(`${formatShortcut(shortcut, getPlatform())} recorded`);
+      useAnnounceStore.getState().say(t("settings.shortcutRecorded", { shortcut: formatShortcut(shortcut, getPlatform()) }));
       onRecord(shortcut);
     }
   };
@@ -73,7 +74,7 @@ function ShortcutRecorder(props: IShortcutRecorderProps): JSX.Element {
     setRecording(!recording);
 
     if (!recording) {
-      useAnnounceStore.getState().say("Press a shortcut. Escape gives up.");
+      useAnnounceStore.getState().say(t("settings.pressAShortcutEscapeGivesUp"));
     }
   };
 
@@ -99,7 +100,7 @@ function ShortcutRecorder(props: IShortcutRecorderProps): JSX.Element {
             size={label === null && !recording ? "icon-sm" : "sm"}
             aria-label={name}
             aria-pressed={recording}
-            aria-description={recording ? "Press a shortcut. Escape gives up." : undefined}
+            aria-description={recording ? t("settings.pressAShortcutEscapeGivesUp") : undefined}
             data-recording={recording ? "" : undefined}
             className={cn("min-w-6 font-normal tabular-nums", label !== null && "bg-stage px-1.5 text-foreground", recording && "border-ring px-1.5 text-muted-foreground ring-2 ring-ring/40")}
             onClick={onClick}
@@ -109,10 +110,10 @@ function ShortcutRecorder(props: IShortcutRecorderProps): JSX.Element {
           />
         )}
       >
-        {recording ? "Press a shortcut" : label ?? <Plus className="size-3.5" />}
+        {recording ? t("settings.pressAShortcut") : label ?? <Plus className="size-3.5" />}
       </TooltipTrigger>
 
-      <TooltipContent>{recording ? "Escape gives up" : label === null ? "Add a shortcut" : "Change the shortcut"}</TooltipContent>
+      <TooltipContent>{recording ? t("settings.escapeGivesUp") : label === null ? t("settings.addAShortcut") : t("settings.changeTheShortcut")}</TooltipContent>
     </Tooltip>
   );
 }

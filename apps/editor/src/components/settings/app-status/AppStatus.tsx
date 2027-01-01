@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { reloadIntoUpdate } from "../../../core/app/worker.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EOfflineStatus } from "../../../core/enums/offline-status.enum.ts";
@@ -36,28 +37,28 @@ function AppStatus(): TNullable<JSX.Element> {
   }
 
   return (
-    <SettingGroup title="The app">
+    <SettingGroup title={t("settings.appStatus.theApp")}>
       {offline === EOfflineStatus.READY && (
         <p className="py-1 text-pretty">
-          SATD works with no network. This browser keeps the editor itself, with your projects and your settings.
+          {t("settings.satdWorksWithNoNetworkThisBrowser")}
         </p>
       )}
 
       {offline === EOfflineStatus.FAILED && (
         <p className="py-1 text-pretty">
-          This browser did not keep the editor itself, so SATD opens only with a network.
+          {t("settings.thisBrowserDidNotKeepTheEditor")}
         </p>
       )}
 
       {update && (
-        <SettingRow label="A new version is ready" hint="It takes over when you reload from here, or once SATD is closed everywhere. Your project is kept.">
-          <Button variant="outline" aria-label="Reload into the new version" onClick={() => void reloadIntoUpdate()}>Reload</Button>
+        <SettingRow label={t("settings.aNewVersionIsReady")} hint={t("settings.itTakesOverWhenYouReloadFrom")}>
+          <Button variant="outline" aria-label={t("settings.reloadIntoTheNewVersion")} onClick={() => void reloadIntoUpdate()}>{t("settings.appStatus.reload")}</Button>
         </SettingRow>
       )}
 
       {installable && (
-        <SettingRow label={install.title} hint="As an app, with a window and an icon of its own.">
-          <Button variant="outline" aria-label={install.title} onClick={install.run}>Install</Button>
+        <SettingRow label={install.title} hint={t("settings.asAnAppWithAWindowAnd")}>
+          <Button variant="outline" aria-label={install.title} onClick={install.run}>{t("settings.appStatus.install")}</Button>
         </SettingRow>
       )}
     </SettingGroup>

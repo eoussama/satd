@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import type { ICanvasSettings } from "../../../core/types/settings.type.ts";
 
 import { EPlatform } from "@satd/keymap";
+import { t } from "@satd/language";
 import { ALIGN_TARGET_OPTIONS, RULER_UNIT_OPTIONS, WHEEL_ACTION_OPTIONS } from "../../../core/consts/setting-options.const.ts";
 import { SNAP_TARGET_TITLES } from "../../../core/consts/setting-titles.const.ts";
 import { SNAP_THRESHOLD_MAX, SNAP_THRESHOLD_MIN, STEP_MAX, STEP_MIN } from "../../../core/consts/settings.const.ts";
@@ -52,23 +53,23 @@ function CanvasSettings(): JSX.Element {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <SettingGroup title="Grid">
-        <SettingRow label="Show the grid">
-          <Switch aria-label="Show the grid" checked={options.grid} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GRID)} />
+      <SettingGroup title={t("settings.canvasSettings.grid")}>
+        <SettingRow label={t("settings.showTheGrid")}>
+          <Switch aria-label={t("settings.showTheGrid")} checked={options.grid} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GRID)} />
         </SettingRow>
 
-        <SettingRow label="Grid size" hint="How far apart the lines of the grid are, in canvas units.">
-          <NumberSetting unit="U" title="Grid size" value={options.gridSize} step={1} min={GRID_SIZE_MIN} max={GRID_SIZE_MAX} integer onChange={size => useViewStore.getState().setGridSize(size)} />
+        <SettingRow label={t("settings.canvasSettings.gridSize")} hint={t("settings.howFarApartTheLinesOfThe")}>
+          <NumberSetting unit="U" title={t("settings.canvasSettings.gridSize")} value={options.gridSize} step={1} min={GRID_SIZE_MIN} max={GRID_SIZE_MAX} integer onChange={size => useViewStore.getState().setGridSize(size)} />
         </SettingRow>
       </SettingGroup>
 
-      <SettingGroup title="Snapping">
-        <SettingRow label="Snap" hint="What is moved or resized catches on what is near it.">
-          <Switch aria-label="Snap" checked={options.snapping} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.SNAPPING)} />
+      <SettingGroup title={t("settings.canvasSettings.snapping")}>
+        <SettingRow label={t("settings.canvasSettings.snap")} hint={t("settings.whatIsMovedOrResizedCatchesOn")}>
+          <Switch aria-label={t("settings.canvasSettings.snap")} checked={options.snapping} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.SNAPPING)} />
         </SettingRow>
 
-        <SettingRow label="Snapping distance" hint="How near something has to come to snap, in pixels of the display.">
-          <NumberSetting unit="px" title="Snapping distance" value={canvas.snapThreshold} step={1} min={SNAP_THRESHOLD_MIN} max={SNAP_THRESHOLD_MAX} integer onChange={snapThreshold => set({ snapThreshold })} />
+        <SettingRow label={t("settings.canvasSettings.snappingDistance")} hint={t("settings.howNearSomethingHasToComeTo")}>
+          <NumberSetting unit="px" title={t("settings.canvasSettings.snappingDistance")} value={canvas.snapThreshold} step={1} min={SNAP_THRESHOLD_MIN} max={SNAP_THRESHOLD_MAX} integer onChange={snapThreshold => set({ snapThreshold })} />
         </SettingRow>
 
         {SNAP_TARGET_TITLES.map(([target, { label, hint }]) => (
@@ -78,50 +79,50 @@ function CanvasSettings(): JSX.Element {
         ))}
       </SettingGroup>
 
-      <SettingGroup title="Moving">
-        <SettingRow label="Nudge" hint="How far an arrow key moves what is selected, in canvas units.">
-          <NumberSetting unit="U" title="Nudge" value={canvas.nudge} step={1} min={STEP_MIN} max={STEP_MAX} onChange={nudge => set({ nudge })} />
+      <SettingGroup title={t("settings.canvasSettings.moving")}>
+        <SettingRow label={t("settings.canvasSettings.nudge")} hint={t("settings.howFarAnArrowKeyMovesWhat")}>
+          <NumberSetting unit="U" title={t("settings.canvasSettings.nudge")} value={canvas.nudge} step={1} min={STEP_MIN} max={STEP_MAX} onChange={nudge => set({ nudge })} />
         </SettingRow>
 
-        <SettingRow label="Big nudge" hint="How far it moves with Shift held.">
-          <NumberSetting unit="U" title="Big nudge" value={canvas.bigNudge} step={1} min={STEP_MIN} max={STEP_MAX} onChange={bigNudge => set({ bigNudge })} />
+        <SettingRow label={t("settings.canvasSettings.bigNudge")} hint={t("settings.howFarItMovesWithShiftHeld")}>
+          <NumberSetting unit="U" title={t("settings.canvasSettings.bigNudge")} value={canvas.bigNudge} step={1} min={STEP_MIN} max={STEP_MAX} onChange={bigNudge => set({ bigNudge })} />
         </SettingRow>
 
-        <SettingRow label="Round positions" hint="What a drag moves or resizes lands on a multiple of the step, which reads well in a script. What catches on something lands right on it.">
-          <Switch aria-label="Round positions" checked={canvas.round} onCheckedChange={round => set({ round })} />
+        <SettingRow label={t("settings.canvasSettings.roundPositions")} hint={t("settings.whatADragMovesOrResizesLands")}>
+          <Switch aria-label={t("settings.canvasSettings.roundPositions")} checked={canvas.round} onCheckedChange={round => set({ round })} />
         </SettingRow>
 
-        <SettingRow label="Rounding step" hint="What a dragged position or size is rounded to, in canvas units.">
-          <NumberSetting unit="U" title="Rounding step" value={canvas.roundStep} step={0.25} min={STEP_MIN} max={STEP_MAX} onChange={roundStep => set({ roundStep })} />
+        <SettingRow label={t("settings.canvasSettings.roundingStep")} hint={t("settings.whatADraggedPositionOrSizeIs")}>
+          <NumberSetting unit="U" title={t("settings.canvasSettings.roundingStep")} value={canvas.roundStep} step={0.25} min={STEP_MIN} max={STEP_MAX} onChange={roundStep => set({ roundStep })} />
         </SettingRow>
 
-        <SettingRow label="Align to" hint="What several selected TextDraws are aligned to and spread over. One alone is aligned to the screen.">
+        <SettingRow label={t("settings.canvasSettings.alignTo")} hint={t("settings.whatSeveralSelectedTextdrawsAreAlignedTo")}>
           <div className="flex w-32">
-            <SelectProperty title="Align to" value={canvas.alignTo} options={ALIGN_TARGET_OPTIONS} onChange={alignTo => set({ alignTo })} />
+            <SelectProperty title={t("settings.canvasSettings.alignTo")} value={canvas.alignTo} options={ALIGN_TARGET_OPTIONS} onChange={alignTo => set({ alignTo })} />
           </div>
         </SettingRow>
       </SettingGroup>
 
-      <SettingGroup title="Rulers and guides">
-        <SettingRow label="Show the rulers">
-          <Switch aria-label="Show the rulers" checked={options.rulers} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.RULERS)} />
+      <SettingGroup title={t("settings.rulersAndGuides")}>
+        <SettingRow label={t("settings.showTheRulers")}>
+          <Switch aria-label={t("settings.showTheRulers")} checked={options.rulers} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.RULERS)} />
         </SettingRow>
 
-        <SettingRow label="Ruler units" hint="Canvas units are the game's own, 640 by 448. Screen pixels are those of the target screen.">
+        <SettingRow label={t("settings.canvasSettings.rulerUnits")} hint={t("settings.canvasUnitsAreTheGamesOwn640")}>
           <div className="flex w-32">
-            <SelectProperty title="Ruler units" value={canvas.rulerUnit} options={RULER_UNIT_OPTIONS} onChange={rulerUnit => set({ rulerUnit })} />
+            <SelectProperty title={t("settings.canvasSettings.rulerUnits")} value={canvas.rulerUnit} options={RULER_UNIT_OPTIONS} onChange={rulerUnit => set({ rulerUnit })} />
           </div>
         </SettingRow>
 
-        <SettingRow label="Show the guides" hint="Drag a guide out of a ruler to line things up on it, and back onto the ruler to delete it. Guides are saved with the project, and are in no code and no picture.">
-          <Switch aria-label="Show the guides" checked={options.guides} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GUIDES)} />
+        <SettingRow label={t("settings.showTheGuides")} hint={t("settings.dragAGuideOutOfARuler")}>
+          <Switch aria-label={t("settings.showTheGuides")} checked={options.guides} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GUIDES)} />
         </SettingRow>
       </SettingGroup>
 
-      <SettingGroup title="Wheel">
-        <SettingRow label="Mouse wheel" hint={`What the wheel does by itself. It always zooms with ${modifier} held, and pans sideways with Shift.`}>
+      <SettingGroup title={t("settings.canvasSettings.wheel")}>
+        <SettingRow label={t("settings.canvasSettings.mouseWheel")} hint={t("settings.whatTheWheelDoesByItselfIt", { modifier })}>
           <div className="flex w-32">
-            <SelectProperty title="Mouse wheel" value={canvas.wheel} options={WHEEL_ACTION_OPTIONS} onChange={wheel => set({ wheel })} />
+            <SelectProperty title={t("settings.canvasSettings.mouseWheel")} value={canvas.wheel} options={WHEEL_ACTION_OPTIONS} onChange={wheel => set({ wheel })} />
           </div>
         </SettingRow>
       </SettingGroup>

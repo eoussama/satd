@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { FolderSymlink, FolderSync, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { MODELS_UNREAD } from "../../../core/consts/game-message.const.ts";
@@ -22,9 +23,9 @@ import StorageSettings from "../storage-settings/StorageSettings.tsx";
  * What the group that asks for the folder is called, by what the folder is read for. The first folder is asked for under the last.
  */
 const ASKING_TITLES = {
-  [EGameReading.REFRESH]: "Read the folder again",
-  [EGameReading.REPLACE]: "Use another folder",
-  first: "Give the editor your game folder",
+  [EGameReading.REFRESH]: t("settings.readTheFolderAgain"),
+  [EGameReading.REPLACE]: t("settings.useAnotherFolder"),
+  first: t("settings.giveTheEditorYourGameFolder"),
 } as const;
 
 /**
@@ -65,28 +66,25 @@ function GameSettings(): JSX.Element {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <SettingGroup title="Your own copy of the game">
+      <SettingGroup title={t("settings.yourOwnCopyOfTheGame")}>
         <p className="py-1 text-pretty">
-          SATD ships no file of the game. To draw TextDraws the way the game does, it reads the fonts, the textures and the models
-          from your own copy of GTA San Andreas: the folder that holds gta_sa.exe, with data and models in it.
+          {t("settings.satdShipsNoFileOfTheGame2")}
         </p>
 
         <p className="py-1 text-pretty text-muted-foreground">
-          The files are read here, in your browser, and kept in its storage for this site, so that you are asked once.
-          Nothing of them is uploaded, and nothing leaves this computer. The archives of models are close to a gigabyte and are not
-          copied: what your projects show of them is kept, and the folder is only needed again for a model none of them has shown.
+          {t("settings.theFilesAreReadHereInYour")}
         </p>
       </SettingGroup>
 
       {game !== null && (
-        <SettingGroup title="The files in use">
+        <SettingGroup title={t("settings.theFilesInUse")}>
           <p data-slot="game-summary" className="py-1 text-pretty">{describeReading(game, now)}</p>
 
-          {game.unkept !== null && <p role="alert" className="pb-1.5 text-xs text-pretty text-warning">{`This browser does not keep the files. ${game.unkept}`}</p>}
+          {game.unkept !== null && <p role="alert" className="pb-1.5 text-xs text-pretty text-warning">{t("settings.thisBrowserDoesNotKeepTheFiles", { unkept: game.unkept })}</p>}
 
           {isAway && !isReading && (
             <p data-slot="archives-away" className="pb-1.5 text-xs text-pretty text-muted-foreground">
-              {game.archives === EArchiveReach.UNREAD ? MODELS_UNREAD : "The archives of models are out of reach. What your projects showed of them is kept, and any other model needs your folder back."}
+              {game.archives === EArchiveReach.UNREAD ? MODELS_UNREAD : t("settings.theArchivesOfModelsAreOutOf")}
             </p>
           )}
           {isReading && asking === null && <GameProgress progress={reading} />}
@@ -96,23 +94,23 @@ function GameSettings(): JSX.Element {
             {game.archives === EArchiveReach.AWAY && (
               <Button variant="outline" disabled={isReading} onClick={() => void bringFolderBack()}>
                 <FolderSymlink className="size-3.5" />
-                Bring the folder back
+                {t("settings.bringTheFolderBack")}
               </Button>
             )}
 
             <Button variant="outline" disabled={isReading} onClick={() => void readGameAgain()}>
               <RefreshCw className="size-3.5" />
-              Read again
+              {t("settings.gameSettings.readAgain")}
             </Button>
 
             <Button variant="outline" disabled={isReading} onClick={() => ask(EGameReading.REPLACE)}>
               <FolderSync className="size-3.5" />
-              Use another folder
+              {t("settings.useAnotherFolder")}
             </Button>
 
             <Button variant="destructive" disabled={isReading} onClick={() => void forgetGame()}>
               <Trash2 className="size-3.5" />
-              Forget the files
+              {t("settings.forgetTheFiles")}
             </Button>
           </div>
         </SettingGroup>
@@ -121,8 +119,8 @@ function GameSettings(): JSX.Element {
       {(game === null || asking !== null) && (
         <SettingGroup title={ASKING_TITLES[asking ?? "first"]} revealed={asking !== null}>
           {failure !== null && <p role="alert" className="py-1 text-xs text-pretty text-destructive">{failure}</p>}
-          {asking === EGameReading.REFRESH && <p className="py-1 text-xs text-pretty text-muted-foreground">Each file is held against the one that is kept. The ones that changed are read again, and the rest stay as they are.</p>}
-          {asking === EGameReading.REPLACE && <p className="py-1 text-xs text-pretty text-muted-foreground">The files of the folder you give take the place of everything that is kept.</p>}
+          {asking === EGameReading.REFRESH && <p className="py-1 text-xs text-pretty text-muted-foreground">{t("settings.eachFileIsHeldAgainstTheOne")}</p>}
+          {asking === EGameReading.REPLACE && <p className="py-1 text-xs text-pretty text-muted-foreground">{t("settings.theFilesOfTheFolderYouGive")}</p>}
 
           <GameWays reading={asking ?? EGameReading.REPLACE} disabled={isReading} />
 
@@ -130,7 +128,7 @@ function GameSettings(): JSX.Element {
 
           {asking !== null && (
             <div className="flex pt-1.5 pb-1">
-              <Button variant="ghost" disabled={isReading} onClick={() => ask(null)}>Cancel</Button>
+              <Button variant="ghost" disabled={isReading} onClick={() => ask(null)}>{t("settings.gameSettings.cancel")}</Button>
             </div>
           )}
         </SettingGroup>
@@ -139,7 +137,7 @@ function GameSettings(): JSX.Element {
       <StorageSettings />
 
       {game !== null && (
-        <SettingGroup title="What was found">
+        <SettingGroup title={t("settings.whatWasFound")}>
           <ul className="flex flex-col">
             {game.parts.map(part => <GamePart key={part.part} part={part} game={game} />)}
           </ul>

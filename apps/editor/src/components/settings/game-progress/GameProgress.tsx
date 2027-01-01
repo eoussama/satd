@@ -2,6 +2,8 @@ import type { JSX } from "react";
 
 import type { IGameProgressProps } from "../../../core/types/props/game-progress.props.type.ts";
 
+import { t } from "@satd/language";
+
 
 
 /**
@@ -16,13 +18,13 @@ import type { IGameProgressProps } from "../../../core/types/props/game-progress
 function GameProgress(props: IGameProgressProps): JSX.Element {
   const { done, total, path } = props.progress;
   const share = total === 0 ? 0 : done / total;
-  const label = total === 0 ? "Looking through the folder" : path === null ? "Keeping the files in this browser" : `Reading ${path}`;
+  const label = total === 0 ? t("settings.lookingThroughTheFolder") : path === null ? t("settings.keepingTheFilesInThisBrowser") : t("common.readingName", { name: path });
 
   return (
     <div data-slot="game-progress" className="flex flex-col gap-1.5 py-1.5">
       <div
         role="progressbar"
-        aria-label="Reading the game's files"
+        aria-label={t("settings.readingTheGamesFiles")}
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={done}
@@ -34,7 +36,7 @@ function GameProgress(props: IGameProgressProps): JSX.Element {
 
       <div className="flex items-baseline justify-between gap-4 text-xs text-muted-foreground">
         <span className="truncate">{label}</span>
-        {total > 0 && <span className="shrink-0 tabular-nums">{`${done} of ${total}`}</span>}
+        {total > 0 && <span className="shrink-0 tabular-nums">{t("common.countOfAll", { count: done, all: total })}</span>}
       </div>
     </div>
   );

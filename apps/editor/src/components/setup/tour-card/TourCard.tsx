@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { FocusEvent, JSX } from "react";
 
+import { t } from "@satd/language";
 import { Coffee } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { TOUR_KEYS, TOUR_STEPS } from "../../../core/consts/tour.const.ts";
@@ -139,21 +140,21 @@ function TourCard(): TNullable<JSX.Element> {
 
           {isLast && (
             <div className="flex flex-wrap items-center justify-between gap-x-2 border-t pt-2 text-xs">
-              <p className="text-muted-foreground">SATD is free and open source.</p>
+              <p className="text-muted-foreground">{t("setup.satdIsFreeAndOpenSource")}</p>
 
               <TipLink className="-mx-1.5 inline-flex h-6 items-center gap-1 rounded-md px-1.5 font-medium whitespace-nowrap transition-colors hover:bg-muted active:bg-accent focus-frame">
                 <Coffee className="size-3.5 shrink-0" />
-                Leave a tip
+                {t("setup.leaveATip")}
               </TipLink>
             </div>
           )}
 
           <div className="flex items-center gap-1">
             <span className="flex-1 text-xs text-muted-foreground tabular-nums">{`${index + 1} of ${TOUR_STEPS.length}`}</span>
-            {!isLast && <Button variant="ghost" size="sm" onClick={endTour}>Skip</Button>}
-            {index > 0 && <Button variant="ghost" size="sm" onClick={() => goTour(index - 1)}>Back</Button>}
+            {!isLast && <Button variant="ghost" size="sm" onClick={endTour}>{t("setup.tourCard.skip")}</Button>}
+            {index > 0 && <Button variant="ghost" size="sm" onClick={() => goTour(index - 1)}>{t("setup.tourCard.back")}</Button>}
             <span key="next" data-area-start className="contents">
-              <Button ref={nextRef} size="sm" onClick={() => isLast ? endTour() : goTour(index + 1)}>{isLast ? "Done" : "Next"}</Button>
+              <Button ref={nextRef} size="sm" onClick={() => isLast ? endTour() : goTour(index + 1)}>{isLast ? t("setup.tourCard.done") : t("setup.tourCard.next")}</Button>
             </span>
           </div>
         </PopoverContent>

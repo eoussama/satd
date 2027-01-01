@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 
+import { t } from "@satd/language";
 import { Check } from "lucide-react";
 import { SETUP_ORDER, SETUP_PAGES } from "../../../core/consts/setup.const.ts";
 import { cn } from "../../../core/utils/cn.ts";
@@ -20,7 +21,7 @@ function SetupStepper(): JSX.Element {
   const at = SETUP_ORDER.indexOf(page);
 
   return (
-    <ol aria-label="Steps of the setup" className="flex h-12 shrink-0 items-center gap-3 border-b px-5">
+    <ol aria-label={t("setup.stepsOfTheSetup")} className="flex h-12 shrink-0 items-center gap-3 border-b px-5">
       {SETUP_ORDER.map((step, index) => (
         <li key={step} className={cn("flex items-center gap-3", index > 0 && "flex-1")}>
           {index > 0 && <span aria-hidden="true" className={cn("h-px min-w-4 flex-1", index <= at ? "bg-primary" : "bg-border")} />}

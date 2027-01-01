@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import type { ITally } from "../../../core/types/cleaning.type.ts";
 
+import { listWords, t } from "@satd/language";
 import { useState } from "react";
 import { letModelsGo, letUnusedGo } from "../../../core/cleaning/sweep.helper.ts";
 import { EPersistence } from "../../../core/enums/persistence.enum.ts";
@@ -73,10 +74,10 @@ function StorageSettings(): JSX.Element {
   const total = all.reduce((sum, { bytes }) => sum + bytes, 0);
 
   return (
-    <SettingGroup title="What this browser keeps" revealed={isFull && (survey !== null || failure !== null)}>
+    <SettingGroup title={t("settings.whatThisBrowserKeeps")} revealed={isFull && (survey !== null || failure !== null)}>
       {isFull && (
         <p data-slot="storage-full" className="py-1 text-pretty text-warning">
-          The storage is full. Let go here of what you can spare. If there is nothing, save this project to a file, then open and delete projects you no longer need.
+          {t("settings.theStorageIsFullLetGoHere")}
         </p>
       )}
 
@@ -85,50 +86,50 @@ function StorageSettings(): JSX.Element {
       {survey !== null && (
         <>
           <dl data-slot="storage-usage" className="flex flex-col py-1">
-            {row("Projects", `${count} ${count === 1 ? "project" : "projects"}${prefabs === 0 ? "" : ` and ${prefabs} ${prefabs === 1 ? "prefab" : "prefabs"}`}`, survey.projects)}
-            {row("Game files", `${formatFiles(survey.game.count)}: fonts, sprites and lists`, survey.game)}
-            {row("Models", `${formatFiles(survey.models.count)} of the models your projects show`, survey.models)}
-            {row("Custom models", formatFiles(survey.customs.count), survey.customs)}
-            {row("Backgrounds", `${survey.pictures.count} ${survey.pictures.count === 1 ? "picture" : "pictures"}`, survey.pictures)}
+            {row(t("settings.storageSettings.projects"), listWords([t("common.projects", { count }), ...prefabs === 0 ? [] : [t("common.prefabs", { count: prefabs })]]), survey.projects)}
+            {row(t("settings.storageSettings.gameFiles"), t("settings.countFontsSpritesAndLists", { count: formatFiles(survey.game.count) }), survey.game)}
+            {row(t("settings.storageSettings.models"), t("settings.countOfTheModelsYourProjectsShow", { count: formatFiles(survey.models.count) }), survey.models)}
+            {row(t("settings.storageSettings.customModels"), formatFiles(survey.customs.count), survey.customs)}
+            {row(t("settings.storageSettings.backgrounds"), t("common.pictures", { count: survey.pictures.count }), survey.pictures)}
 
             <div className="mt-1 grid grid-cols-[8rem_minmax(0,1fr)_auto] items-baseline gap-x-2 border-t pt-1.5 font-semibold">
-              <dt>In all</dt>
+              <dt>{t("settings.storageSettings.inAll")}</dt>
               <dd aria-hidden />
               <dd data-slot="storage-total" className="text-right tabular-nums">{formatBytes(total)}</dd>
             </div>
           </dl>
 
           {survey.unused.tally.count > 0 && (
-            <SettingRow label="What no project uses" hint={`${formatFiles(survey.unused.tally.count)}, ${formatBytes(survey.unused.tally.bytes)}, left from projects and models that are gone. It goes by itself while SATD is open in one window alone.`}>
-              <Button variant="outline" className="w-28" aria-label="Let go of what no project uses" disabled={isBusy} onClick={() => run(letUnusedGo)}>Let go</Button>
+            <SettingRow label={t("settings.whatNoProjectUses")} hint={t("settings.countBytesLeftFromProjectsAndModels", { count: formatFiles(survey.unused.tally.count), bytes: formatBytes(survey.unused.tally.bytes) })}>
+              <Button variant="outline" className="w-28" aria-label={t("settings.letGoOfWhatNoProjectUses")} disabled={isBusy} onClick={() => run(letUnusedGo)}>{t("settings.storageSettings.letGo")}</Button>
             </SettingRow>
           )}
 
           {survey.models.count > 0 && (
-            <SettingRow label="The models" hint="Lets go of the models your projects show too. Each is read from your game folder again when it is next shown.">
-              <Button variant="outline" className="w-28" aria-label="Let go of the models" disabled={isBusy} onClick={() => run(letModelsGo)}>Let go</Button>
+            <SettingRow label={t("settings.storageSettings.theModels")} hint={t("settings.letsGoOfTheModelsYourProjects")}>
+              <Button variant="outline" className="w-28" aria-label={t("settings.letGoOfTheModels")} disabled={isBusy} onClick={() => run(letModelsGo)}>{t("settings.storageSettings.letGo")}</Button>
             </SettingRow>
           )}
         </>
       )}
 
       {persistence === EPersistence.KEPT && (
-        <SettingRow label="Kept until you clear it" hint="This browser does not clear it by itself. Clearing the data of this site takes all of it, your projects too: save what matters to files." />
+        <SettingRow label={t("settings.keptUntilYouClearIt")} hint={t("settings.thisBrowserDoesNotClearItBy")} />
       )}
 
       {persistence === EPersistence.LOOSE && (
         <SettingRow
-          label="Not kept for good"
+          label={t("settings.notKeptForGood")}
           hint={isRefused
-            ? "This browser did not agree to keep it. Some agree once SATD is installed as an app, or was used for a while. Until then, save what matters to files."
-            : "This browser may clear all of it by itself, your projects too: when it runs short of room, and Safari when SATD was not used for a week. Ask it not to, and save what matters to files."}
+            ? t("settings.thisBrowserDidNotAgreeToKeep")
+            : t("settings.thisBrowserMayClearAllOfIt")}
         >
-          <Button variant="outline" className="w-28" aria-label="Ask the browser to keep it for good" disabled={isBusy} onClick={() => run(async () => setIsRefused(!await askPersistence()))}>Keep for good</Button>
+          <Button variant="outline" className="w-28" aria-label={t("settings.askTheBrowserToKeepItFor")} disabled={isBusy} onClick={() => run(async () => setIsRefused(!await askPersistence()))}>{t("settings.keepForGood")}</Button>
         </SettingRow>
       )}
 
       {persistence === EPersistence.UNKNOWN && failure === null && (
-        <p className="py-1 text-pretty text-muted-foreground">This browser does not say how long it keeps it. Save what matters to files.</p>
+        <p className="py-1 text-pretty text-muted-foreground">{t("settings.thisBrowserDoesNotSayHowLong")}</p>
       )}
     </SettingGroup>
   );
