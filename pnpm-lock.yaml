@@ -263,6 +263,9 @@ importers:
       '@satd/keymap':
         specifier: workspace:*
         version: link:../../packages/keymap
+      '@satd/language':
+        specifier: workspace:*
+        version: link:../../packages/language
       '@satd/layout':
         specifier: workspace:*
         version: link:../../packages/layout
@@ -375,6 +378,9 @@ importers:
       '@eoussama/core':
         specifier: ^0.1.2
         version: 0.1.2
+      '@satd/language':
+        specifier: workspace:*
+        version: link:../language
       '@satd/model':
         specifier: workspace:*
         version: link:../model
@@ -402,6 +408,9 @@ importers:
       '@satd/fonts':
         specifier: workspace:*
         version: link:../fonts
+      '@satd/language':
+        specifier: workspace:*
+        version: link:../language
       '@satd/layout':
         specifier: workspace:*
         version: link:../layout
@@ -447,6 +456,15 @@ importers:
       '@eoussama/core':
         specifier: ^0.1.2
         version: 0.1.2
+      '@satd/language':
+        specifier: workspace:*
+        version: link:../language
+
+  packages/language:
+    dependencies:
+      '@eoussama/core':
+        specifier: ^0.1.2
+        version: 0.1.2
 
   packages/layout:
     dependencies:
@@ -465,6 +483,9 @@ importers:
       '@eoussama/core':
         specifier: ^0.1.2
         version: 0.1.2
+      '@satd/language':
+        specifier: workspace:*
+        version: link:../language
 
   packages/models:
     dependencies:
@@ -486,6 +507,9 @@ importers:
       '@satd/fonts':
         specifier: workspace:*
         version: link:../fonts
+      '@satd/language':
+        specifier: workspace:*
+        version: link:../language
       '@satd/model':
         specifier: workspace:*
         version: link:../model

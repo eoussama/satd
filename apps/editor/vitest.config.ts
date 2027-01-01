@@ -14,6 +14,7 @@ export default mergeConfig(viteConfig, defineProject({
     // A style sheet is empty in a test, but for one that is asked for as it is written, to check its colors.
     css: { include: [/\.css\?raw$/] },
     include: ["src/**/*.test.{ts,tsx}", "config/**/*.test.ts"],
-    setupFiles: ["src/test/setup.ts"],
+    // The English comes before anything that says something as it is loaded.
+    setupFiles: ["@satd/language/english", "src/test/setup.ts"],
   },
 }));

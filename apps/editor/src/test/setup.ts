@@ -1,8 +1,9 @@
 import { findCatalogModel } from "@satd/catalog";
+
 import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach } from "vitest";
-
 import { DEFAULT_SETTINGS } from "../core/consts/settings.const.ts";
+
 import { useAnnounceStore } from "../state/announce.state.ts";
 import { useAppStore } from "../state/app.state.ts";
 import { useCursorStore } from "../state/cursor.state.ts";
@@ -38,7 +39,10 @@ import { useTabsStore } from "../state/tabs.state.ts";
 import { useToolStore } from "../state/tool.state.ts";
 import { useTypingStore } from "../state/typing.state.ts";
 import { useViewStore } from "../state/view.state.ts";
+
 import { useWordsStore } from "../state/words.state.ts";
+
+
 import { giveWebgl, installRecordingContexts } from "./context.ts";
 
 

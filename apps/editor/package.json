@@ -31,6 +31,7 @@
     "@satd/history": "workspace:*",
     "@satd/hud": "workspace:*",
     "@satd/keymap": "workspace:*",
+    "@satd/language": "workspace:*",
     "@satd/layout": "workspace:*",
     "@satd/model": "workspace:*",
     "@satd/models": "workspace:*",
