@@ -23,7 +23,7 @@ import StorageSettings from "../storage-settings/StorageSettings.tsx";
  * What the group that asks for the folder is called, by what the folder is read for. The first folder is asked for under the last.
  */
 const ASKING_TITLES = {
-  [EGameReading.REFRESH]: t("settings.readTheFolderAgain"),
+  [EGameReading.REFRESH]: t("common.readTheFolderAgain"),
   [EGameReading.REPLACE]: t("settings.useAnotherFolder"),
   first: t("settings.giveTheEditorYourGameFolder"),
 } as const;
@@ -94,7 +94,7 @@ function GameSettings(): JSX.Element {
             {game.archives === EArchiveReach.AWAY && (
               <Button variant="outline" disabled={isReading} onClick={() => void bringFolderBack()}>
                 <FolderSymlink className="size-3.5" />
-                {t("settings.bringTheFolderBack")}
+                {t("common.bringTheFolderBack")}
               </Button>
             )}
 
@@ -128,7 +128,7 @@ function GameSettings(): JSX.Element {
 
           {asking !== null && (
             <div className="flex pt-1.5 pb-1">
-              <Button variant="ghost" disabled={isReading} onClick={() => ask(null)}>{t("settings.gameSettings.cancel")}</Button>
+              <Button variant="ghost" disabled={isReading} onClick={() => ask(null)}>{t("common.cancel")}</Button>
             </div>
           )}
         </SettingGroup>

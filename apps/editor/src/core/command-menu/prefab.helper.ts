@@ -35,7 +35,7 @@ export const PREFAB_IMPORT_ITEM: IMenuItem = {
   id: "prefab:import",
   group: EMenuGroup.COMMANDS,
   title: t("commandMenu.prefab.importPrefabs"),
-  place: t("commandMenu.prefab.prefabs"),
+  place: t("common.prefabsTitle"),
   words: t("commandMenu.openLoadTdpComponentSharedFile"),
   run: () => void importPrefabFiles(),
 };
@@ -147,7 +147,7 @@ export const listChangeItems: () => ReadonlyArray<IMenuItem> = remember(
       ...listCopyTargets(state, copies).filter(({ isGiven }) => isGiven).map(({ setting: { id, name } }): IMenuItem => ({
         ...base,
         id: `change:setting:${id}`,
-        title: t("commandMenu.prefab.putBackName", { name }),
+        title: t("common.putBackName", { name }),
         run: () => takeBackGiven(copies, id),
       })),
       ...describeChanges(state, meant).map(({ change, key, subject, what }): IMenuItem => ({

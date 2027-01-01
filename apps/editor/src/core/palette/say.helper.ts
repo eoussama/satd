@@ -51,7 +51,7 @@ function describeColors(before: IPalette, after: IPalette, document: IDocument):
     return known === undefined
       ? [t("palette.say.nameAddedToName2", { name, name2: after.name })]
       : [
-          ...known.name === name ? [] : [t("palette.say.nameRenamedToName2", { name: known.name, name2: name })],
+          ...known.name === name ? [] : [t("common.nameRenamedToName2", { name: known.name, name2: name })],
           ...known.color === color ? [] : [count === 0 ? t("palette.nameChanged", { name }) : t("palette.nameChangedCountFollow", { name, count })],
         ];
   });
@@ -89,7 +89,7 @@ export function describePalettes(before: IPaletteMoment, after: IPaletteMoment):
 
       const colors = describeColors(known, palette, after.document);
 
-      return [...known.name === palette.name ? [] : [t("palette.say.nameRenamedToName2", { name: known.name, name2: palette.name })], ...colors.length > SAID ? [t("palette.nameChanged", { name: palette.name })] : colors];
+      return [...known.name === palette.name ? [] : [t("common.nameRenamedToName2", { name: known.name, name2: palette.name })], ...colors.length > SAID ? [t("palette.nameChanged", { name: palette.name })] : colors];
     }),
     ...old.filter(({ id }) => now.every(palette => palette.id !== id)).map(({ name }) => t("palette.nameDeleted", { name })),
   ];

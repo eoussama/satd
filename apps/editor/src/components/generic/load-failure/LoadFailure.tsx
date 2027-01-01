@@ -21,11 +21,11 @@ function LoadFailure(props: ILoadFailureProps): JSX.Element {
 
   return (
     <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-5 text-center text-xs text-pretty text-muted-foreground">
-      <p className="max-w-80">{t("generic.whatCouldNotBeLoadedMessage", { what, message: error.message })}</p>
+      <p className="max-w-80">{t("common.whatCouldNotBeLoadedMessage", { what, message: error.message })}</p>
 
       {error.needsReload
-        ? <Button data-first-focus variant="outline" size="sm" onClick={() => void reopenEditor()}>{t("generic.loadFailure.reload")}</Button>
-        : <Button data-first-focus variant="outline" size="sm" onClick={onRetry}>{t("generic.loadFailure.tryAgain")}</Button>}
+        ? <Button data-first-focus variant="outline" size="sm" onClick={() => void reopenEditor()}>{t("common.reload")}</Button>
+        : <Button data-first-focus variant="outline" size="sm" onClick={onRetry}>{t("common.tryAgain")}</Button>}
     </div>
   );
 }

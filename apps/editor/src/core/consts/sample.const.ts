@@ -14,7 +14,7 @@ export const COLOR_HINTS: Readonly<Record<TColorRole, { readonly one: (name: str
   [EColorRole.BOX]: { one: name => t("sample.clickToTakeABoxColorFor", { name }), several: count => t("sample.clickToTakeABoxColorFor2", { count }) },
   [EColorRole.TINT]: { one: name => t("sample.clickToTakeATintForName", { name }), several: count => t("sample.clickToTakeATintForCount", { count }) },
   [EColorRole.BACKGROUND]: { one: name => t("sample.clickToTakeABackgroundColorFor", { name }), several: count => t("sample.clickToTakeABackgroundColorFor2", { count }) },
-  [EColorRole.ANY]: { one: name => t("sample.clickToTakeAColorForName", { name }), several: count => t("sample.clickToTakeAColorForCount", { count }) },
+  [EColorRole.ANY]: { one: name => t("common.clickToTakeAColorForName", { name }), several: count => t("sample.clickToTakeAColorForCount", { count }) },
 };
 
 /**

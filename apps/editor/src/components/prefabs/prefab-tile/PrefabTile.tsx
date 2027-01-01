@@ -69,41 +69,41 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
 
       <DropdownMenu>
         <Tooltip>
-          <TooltipTrigger render={<DropdownMenuTrigger ref={menuRef} render={<Button variant="ghost" size="icon-sm" aria-label={t("prefabs.prefabTile.moreOfName", { name })} className="absolute inset-e-0.5 bottom-1 text-muted-foreground" />} />}>
+          <TooltipTrigger render={<DropdownMenuTrigger ref={menuRef} render={<Button variant="ghost" size="icon-sm" aria-label={t("common.moreOfName", { name })} className="absolute inset-e-0.5 bottom-1 text-muted-foreground" />} />}>
             <Ellipsis className="size-3.5" />
           </TooltipTrigger>
 
-          <TooltipContent className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">{t("prefabs.prefabTile.moreOfName", { name })}</TooltipContent>
+          <TooltipContent className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">{t("common.moreOfName", { name })}</TooltipContent>
         </Tooltip>
 
         <DropdownMenuContent align="end" className="min-w-48" finalFocus={() => !isRenaming}>
           <DropdownMenuItem onClick={() => void edit()}>
             <Component />
-            {t("prefabs.editTheOriginal")}
+            {t("common.editTheOriginal")}
           </DropdownMenuItem>
 
           <DropdownMenuItem onClick={() => setIsRenaming(true)}>
             <PencilLine />
-            {t("prefabs.prefabTile.rename")}
+            {t("common.rename")}
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
 
           <DropdownMenuItem onClick={() => void savePrefab(prefab)}>
             <FileDown />
-            {t("prefabs.saveToAFile")}
+            {t("common.saveToAFile")}
           </DropdownMenuItem>
 
           <DropdownMenuItem onClick={() => void copyPrefab(prefab)}>
             <ClipboardCopy />
-            {t("prefabs.copyAsText")}
+            {t("common.copyAsText")}
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
 
           <DropdownMenuItem variant="destructive" onClick={() => void removePrefab(id)}>
             <Trash2 />
-            {t("prefabs.prefabTile.delete")}
+            {t("common.delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -20,9 +20,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip.tsx";
  * The three sides text is aligned to, each with what it is called and its icon, in the order they are offered
  */
 const ALIGNMENTS: ReadonlyArray<readonly [side: TAlignment, name: string, action: string, Icon: LucideIcon]> = [
-  [EAlignment.LEFT, t("properties.alignmentProperty.left"), t("properties.alignLeft"), TextAlignStart],
-  [EAlignment.CENTER, t("properties.alignmentProperty.center"), t("properties.alignCenter"), TextAlignCenter],
-  [EAlignment.RIGHT, t("properties.alignmentProperty.right"), t("properties.alignRight"), TextAlignEnd],
+  [EAlignment.LEFT, t("common.left"), t("common.alignLeft"), TextAlignStart],
+  [EAlignment.CENTER, t("common.center"), t("common.alignCenter"), TextAlignCenter],
+  [EAlignment.RIGHT, t("common.right"), t("common.alignRight"), TextAlignEnd],
 ];
 
 /**
@@ -52,7 +52,7 @@ function AlignmentProperty(props: ITextDrawsProps): JSX.Element {
   };
 
   return (
-    <ToggleGroup aria-label={t("properties.alignmentProperty.alignment")} className="w-full" value={typeof alignment === "number" ? [String(alignment)] : []} onValueChange={onChange}>
+    <ToggleGroup aria-label={t("common.alignment")} className="w-full" value={typeof alignment === "number" ? [String(alignment)] : []} onValueChange={onChange}>
       {ALIGNMENTS.map(([value, name, action, Icon]) => (
         <Tooltip key={value}>
           <TooltipTrigger render={<ToggleGroupItem value={String(value)} aria-label={name} />}>

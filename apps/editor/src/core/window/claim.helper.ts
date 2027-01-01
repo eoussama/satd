@@ -73,9 +73,9 @@ export async function claimProject(id: string, name: string): Promise<boolean> {
   }
 
   const answer = await useDialogStore.getState().ask({
-    title: t("window.nameIsOpenInAnotherWindow", { name }),
+    title: t("common.nameIsOpenInAnotherWindow", { name }),
     message: t("window.oneWindowEditsAProjectAtA"),
-    confirm: t("window.goOnHere"),
+    confirm: t("common.goOnHere"),
     destructive: false,
     alternative: null,
   });

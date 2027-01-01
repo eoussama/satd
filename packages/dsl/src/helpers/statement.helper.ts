@@ -679,7 +679,7 @@ function openBlock(reader: IReader, brace: number): void {
     }
 
     if (reader.stack.length > 0) {
-      report(reader, ESheetProblemCode.MISPLACED_STATEMENT, t("dsl.paletteStandsOutsideEveryBlockAndThis", { palette: ESheetAtWord.PALETTE }), first);
+      report(reader, ESheetProblemCode.MISPLACED_STATEMENT, t("dsl.wordStandsOutsideEveryBlockAndThis", { word: ESheetAtWord.PALETTE }), first);
     }
 
     reader.stack.push({ kind: ESheetStatementKind.PALETTE, first, name: isNamed ? name : null, head: range, open, members: [], definitions: [], isDeep: false, isOpenEnded: !isClosed(reader, brace) });
@@ -690,7 +690,7 @@ function openBlock(reader: IReader, brace: number): void {
     }
 
     if (reader.stack.length > 0) {
-      report(reader, ESheetProblemCode.MISPLACED_STATEMENT, t("dsl.settingsStandsOutsideEveryBlockAndThis", { settings: ESheetAtWord.SETTINGS }), first);
+      report(reader, ESheetProblemCode.MISPLACED_STATEMENT, t("dsl.wordStandsOutsideEveryBlockAndThis", { word: ESheetAtWord.SETTINGS }), first);
     }
 
     reader.stack.push({ kind: ESheetStatementKind.SETTINGS, first, name: null, head: range, open, members: [], definitions: [], isDeep: false, isOpenEnded: !isClosed(reader, brace) });

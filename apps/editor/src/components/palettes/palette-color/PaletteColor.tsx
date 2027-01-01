@@ -67,11 +67,11 @@ function PaletteColor(props: IPaletteColorProps): JSX.Element {
       <div className="flex h-6 items-center gap-1">
         {onBack !== undefined && (
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("palettes.paletteColor.back")} className="-ms-1" onClick={onBack} />}>
+            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("common.back")} className="-ms-1" onClick={onBack} />}>
               <ChevronLeft className="rtl:-scale-x-100" />
             </TooltipTrigger>
 
-            <TooltipContent side="top" align="start">{t("palettes.paletteColor.back")}</TooltipContent>
+            <TooltipContent side="top" align="start">{t("common.back")}</TooltipContent>
           </Tooltip>
         )}
 
@@ -99,7 +99,7 @@ function PaletteColor(props: IPaletteColorProps): JSX.Element {
 
       <div className="flex min-h-6 items-center justify-between gap-1">
         <span data-slot="palette-use" className="min-w-0 text-[0.6875rem] leading-4 text-pretty text-muted-foreground">{use}</span>
-        <Button variant="ghost" size="sm" aria-label={t("palettes.deleteName", { name })} className="-me-1 px-1.5" onClick={onRemove}>{t("palettes.paletteColor.delete")}</Button>
+        <Button variant="ghost" size="sm" aria-label={t("common.deleteName", { name })} className="-me-1 px-1.5" onClick={onRemove}>{t("common.delete")}</Button>
       </div>
     </div>
   );

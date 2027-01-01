@@ -222,7 +222,7 @@ function RepeatPopover(): TNullable<JSX.Element> {
         <p id={id} role="status" className={cn("mt-1.5 text-xs text-pretty tabular-nums", isTooMuch ? "text-destructive-foreground" : "text-muted-foreground")}>{describeGrid(asked, repeated)}</p>
 
         <div className="mt-1.5 flex flex-wrap justify-end gap-2" onPointerDownCapture={takeTyped}>
-          <Button variant="outline" onClick={cancelGrid}>{t("tools.repeatPopover.cancel")}</Button>
+          <Button variant="outline" onClick={cancelGrid}>{t("common.cancel")}</Button>
           <Button disabled={isTooMuch || countCells(asked) < 2} focusableWhenDisabled aria-describedby={id} onClick={keepGrid}>{t("tools.repeatPopover.repeat")}</Button>
         </div>
       </PopoverContent>

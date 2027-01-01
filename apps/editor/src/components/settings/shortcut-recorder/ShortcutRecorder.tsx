@@ -110,10 +110,10 @@ function ShortcutRecorder(props: IShortcutRecorderProps): JSX.Element {
           />
         )}
       >
-        {recording ? t("settings.pressAShortcut") : label ?? <Plus className="size-3.5" />}
+        {recording ? t("common.pressAShortcut") : label ?? <Plus className="size-3.5" />}
       </TooltipTrigger>
 
-      <TooltipContent>{recording ? t("settings.escapeGivesUp") : label === null ? t("settings.addAShortcut") : t("settings.changeTheShortcut")}</TooltipContent>
+      <TooltipContent>{recording ? t("settings.escapeGivesUp") : label === null ? t("common.addAShortcut") : t("settings.changeTheShortcut")}</TooltipContent>
     </Tooltip>
   );
 }

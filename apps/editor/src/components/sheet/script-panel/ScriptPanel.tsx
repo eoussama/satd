@@ -34,7 +34,7 @@ function ScriptPanel(): JSX.Element {
     <>
       <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b px-3">
         <ToggleGroup
-          aria-label={t("sheet.scriptPanel.server")}
+          aria-label={t("common.server")}
           value={[target]}
           onValueChange={(pressed: Array<string>) => {
             const picked = TARGET_CHOICES.find(choice => choice.value === pressed[0]);
@@ -66,7 +66,7 @@ function ScriptPanel(): JSX.Element {
               />
             )}
           >
-            {t("sheet.scriptPanel.selectedOnly")}
+            {t("common.selectedOnly")}
           </TooltipTrigger>
 
           <TooltipContent align="end">

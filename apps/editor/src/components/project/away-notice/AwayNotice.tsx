@@ -24,7 +24,7 @@ import { Button } from "../../ui/button.tsx";
  */
 const REASONS: Readonly<Record<TAway, readonly [title: TTextKey, message: string]>> = {
   [EAway.ELSEWHERE]: [
-    "project.nameIsOpenInAnotherWindow",
+    "common.nameIsOpenInAnotherWindow",
     t("project.oneWindowEditsAProjectAtA"),
   ],
   [EAway.TAKEN]: [
@@ -103,13 +103,13 @@ function AwayNotice(): TNullable<JSX.Element> {
             ? (
                 <>
                   <Button variant="outline" onClick={() => void goOnHere()}>{t("project.goOnWithoutThem")}</Button>
-                  <Button ref={goRef} onClick={() => void saveLeftover()}>{t("project.saveToAFile")}</Button>
+                  <Button ref={goRef} onClick={() => void saveLeftover()}>{t("common.saveToAFile")}</Button>
                 </>
               )
             : (
                 <>
-                  <Button variant="outline" onClick={onClose}>{isPinned ? t("project.unpinAndCloseTab") : isTabbed ? t("project.awayNotice.closeTab") : t("project.awayNotice.newProject")}</Button>
-                  <Button ref={goRef} onClick={() => void goOnHere()}>{t("project.goOnHere")}</Button>
+                  <Button variant="outline" onClick={onClose}>{isPinned ? t("project.unpinAndCloseTab") : isTabbed ? t("project.awayNotice.closeTab") : t("common.newProject")}</Button>
+                  <Button ref={goRef} onClick={() => void goOnHere()}>{t("common.goOnHere")}</Button>
                 </>
               )}
         </div>

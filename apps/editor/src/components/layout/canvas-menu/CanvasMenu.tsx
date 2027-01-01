@@ -25,7 +25,7 @@ function CanvasMenu(): JSX.Element {
   const empty = useToolStore(state => state.menuOnNothing);
 
   return (
-    <ContextMenuContent aria-label={t("layout.canvasMenu.canvas")} className="min-w-52" finalFocus={returnsFocus}>
+    <ContextMenuContent aria-label={t("common.canvas")} className="min-w-52" finalFocus={returnsFocus}>
       {empty
         ? (
             <>

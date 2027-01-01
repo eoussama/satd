@@ -69,7 +69,7 @@ function ToastClose({ className, ...props }: ToastPrimitive.Close.Props) {
   return (
     <ToastPrimitive.Close
       data-slot="toast-close"
-      aria-label={t("ui.toast.dismiss")}
+      aria-label={t("common.dismiss")}
       aria-hidden={undefined}
       className={cn(className)}
       render={<Button variant="ghost" size="icon-sm" />}

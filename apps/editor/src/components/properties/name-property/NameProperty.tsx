@@ -156,7 +156,7 @@ function NameProperty(props: INamePropertyProps): JSX.Element {
   return (
     <div className="relative min-w-0 flex-1">
       <Input
-        aria-label={t("properties.nameProperty.name")}
+        aria-label={t("common.name")}
         aria-invalid={problem !== null || undefined}
         aria-describedby={problem === null ? undefined : problemId}
         spellCheck={false}

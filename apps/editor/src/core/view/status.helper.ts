@@ -14,7 +14,7 @@ import { EOutlineReason } from "../enums/outline-reason.enum.ts";
  * What the status bar says of the outline view, by why the stage is in it
  */
 const OUTLINE_TEXTS: Readonly<Record<TOutlineReason, string>> = {
-  [EOutlineReason.CHOSEN]: t("view.status.outline"),
+  [EOutlineReason.CHOSEN]: t("common.inOutline"),
   [EOutlineReason.NO_GAME]: t("view.outlineNoGameFiles"),
   [EOutlineReason.NO_WEBGL]: t("view.outlineNoWebgl2"),
   [EOutlineReason.NOT_PAINTED]: t("view.outlineGraphicsLost"),
@@ -57,5 +57,5 @@ export function describeView(reason: TNullable<TOutlineReason>, game: TNullable<
     return OUTLINE_TEXTS[reason];
   }
 
-  return game === null ? t("view.status.game") : t("view.status.gameGame", { game: describeFonts(game) });
+  return game === null ? t("common.game") : t("view.status.gameGame", { game: describeFonts(game) });
 }

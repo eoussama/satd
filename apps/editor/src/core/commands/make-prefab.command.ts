@@ -13,7 +13,7 @@ import { canMakePrefab, makePrefab } from "../prefab/make.helper.ts";
  */
 export const makePrefabCommand: ICommand = {
   id: ECommand.MAKE_PREFAB,
-  title: t("commands.makeAPrefab"),
+  title: t("common.makeAPrefab"),
   words: t("commands.componentSymbolSaveReuseLibraryAssetGroup"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+alt+k"],

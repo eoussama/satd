@@ -45,9 +45,9 @@ function createAlign(id: TCommand, title: string, shortcut: string, alignment: T
  * around them all or to the game's screen, whichever was chosen, and one alone is aligned to the screen.
  */
 export const ALIGN_COMMANDS: ReadonlyArray<ICommand> = [
-  createAlign(ECommand.ALIGN_LEFT, t("commands.align.alignLeft"), "alt+a", ERectAlignment.LEFT),
-  createAlign(ECommand.ALIGN_CENTER, t("commands.align.alignCenter"), "alt+h", ERectAlignment.CENTER, t("commands.centerHorizontallyHorizontalCenter")),
-  createAlign(ECommand.ALIGN_RIGHT, t("commands.align.alignRight"), "alt+d", ERectAlignment.RIGHT),
+  createAlign(ECommand.ALIGN_LEFT, t("common.alignLeft"), "alt+a", ERectAlignment.LEFT),
+  createAlign(ECommand.ALIGN_CENTER, t("common.alignCenter"), "alt+h", ERectAlignment.CENTER, t("commands.centerHorizontallyHorizontalCenter")),
+  createAlign(ECommand.ALIGN_RIGHT, t("common.alignRight"), "alt+d", ERectAlignment.RIGHT),
   createAlign(ECommand.ALIGN_TOP, t("commands.align.alignTop"), "alt+w", ERectAlignment.TOP),
   createAlign(ECommand.ALIGN_MIDDLE, t("commands.align.alignMiddle"), "alt+v", ERectAlignment.MIDDLE, t("commands.centerVerticallyVerticalCenter")),
   createAlign(ECommand.ALIGN_BOTTOM, t("commands.align.alignBottom"), "alt+s", ERectAlignment.BOTTOM),

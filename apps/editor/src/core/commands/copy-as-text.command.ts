@@ -14,7 +14,7 @@ import { copyAsText } from "../sheet/file.helper.ts";
  */
 export const copyAsTextCommand: ICommand = {
   id: ECommand.COPY_AS_TEXT,
-  title: t("commands.copyAsText"),
+  title: t("common.copyAsText"),
   words: t("commands.sourceTdsClipboard"),
   group: ECommandGroup.FILE,
   shortcuts: [],

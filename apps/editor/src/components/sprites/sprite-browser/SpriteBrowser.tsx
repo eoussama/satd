@@ -152,7 +152,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={t("sprites.clearTheSearch")}
+                  aria-label={t("common.clearTheSearch")}
                   className="absolute end-2.5"
                   onClick={() => {
                     search("");
@@ -164,7 +164,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
               <X className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent>{t("sprites.clearTheSearch")}</TooltipContent>
+            <TooltipContent>{t("common.clearTheSearch")}</TooltipContent>
           </Tooltip>
         )}
       </div>

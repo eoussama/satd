@@ -25,12 +25,12 @@ function SpriteSection(props: ITextDrawSectionProps): JSX.Element {
   const { textdraws, hasFont = false } = props;
 
   return (
-    <PropertySection title={t("properties.spriteSection.sprite")}>
-      <PropertyRow label={t("properties.spriteSection.picture")} tall>
+    <PropertySection title={t("common.sprite")}>
+      <PropertyRow label={t("common.picture")} tall>
         <TextProperty textdraws={textdraws} field={TEXTURE_FIELD} />
       </PropertyRow>
 
-      <PropertyRow label={t("properties.spriteSection.tint")}>
+      <PropertyRow label={t("common.tint")}>
         <ColorProperty textdraws={textdraws} field={KIND_COLOR_FIELDS.sprite} />
       </PropertyRow>
 

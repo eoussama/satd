@@ -28,7 +28,7 @@ function tell(error: TNullable<Error>, copy: ICopy, isAgain: boolean): void {
     notify(t("clipboard.theBrowserDoesNotLetTheEditor"), { tone: EToastTone.ERROR });
   }
   else {
-    notify(t("clipboard.theBrowserDidNotLetTheEditor3"), { tone: EToastTone.ERROR, action: { label: t("clipboard.text.copy"), run: () => void write(copy, true) } });
+    notify(t("clipboard.theBrowserDidNotLetTheEditor3"), { tone: EToastTone.ERROR, action: { label: t("common.copy"), run: () => void write(copy, true) } });
   }
 }
 

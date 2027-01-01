@@ -36,7 +36,7 @@ import { offerPiece } from "./offer.helper.ts";
  * @description
  * What the step is called that makes a prefab
  */
-const MAKE_LABEL = t("prefab.makeAPrefab");
+const MAKE_LABEL = t("common.makeAPrefab");
 
 /**
  * @description

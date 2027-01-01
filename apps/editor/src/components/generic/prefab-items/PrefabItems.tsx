@@ -25,7 +25,7 @@ function PrefabItems(): JSX.Element {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         <KindIcon kind={EToolKind.PREFAB} />
-        {t("generic.prefabItems.prefab")}
+        {t("common.prefab")}
       </DropdownMenuSubTrigger>
 
       <DropdownMenuSubContent className="max-h-80 max-w-64 overflow-y-auto">

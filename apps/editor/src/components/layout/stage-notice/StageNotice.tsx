@@ -55,24 +55,24 @@ function StageNotice(): JSX.Element | null {
   }
 
   return (
-    <div data-slot="stage-notice" role="note" aria-label={t("layout.stageNotice.outlineView")} className="pointer-events-auto grid w-max max-w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-edge bg-popover py-1.5 pe-1.5 ps-3 text-xs shadow-md @md:grid-cols-[minmax(0,1fr)_auto_auto] low:flex low:gap-1 low:py-0.5 low:pe-0.5 low:ps-2">
+    <div data-slot="stage-notice" role="note" aria-label={t("common.outlineView")} className="pointer-events-auto grid w-max max-w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-edge bg-popover py-1.5 pe-1.5 ps-3 text-xs shadow-md @md:grid-cols-[minmax(0,1fr)_auto_auto] low:flex low:gap-1 low:py-0.5 low:pe-0.5 low:ps-2">
       <p className="max-w-104 text-pretty low:hidden">{TEXTS[reason]}</p>
 
       <p className="hidden min-w-0 truncate low:block">
-        {t("layout.stageNotice.outlineView")}
+        {t("common.outlineView")}
         <span className="sr-only @md:not-sr-only">{`. ${SHORT_TEXTS[reason]}`}</span>
       </p>
 
       {reason === EOutlineReason.NO_GAME && (
-        <Button size="sm" className="row-start-2 justify-self-start @md:row-start-auto" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>{t("layout.stageNotice.gameFiles")}</Button>
+        <Button size="sm" className="row-start-2 justify-self-start @md:row-start-auto" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>{t("common.gameFiles")}</Button>
       )}
 
       <Tooltip>
-        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("layout.stageNotice.dismiss")} className="col-start-2 row-start-1 self-start low:self-center @md:col-start-auto @md:row-start-auto @md:self-center" onClick={() => useNoticeStore.getState().dismiss(reason)} />}>
+        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("common.dismiss")} className="col-start-2 row-start-1 self-start low:self-center @md:col-start-auto @md:row-start-auto @md:self-center" onClick={() => useNoticeStore.getState().dismiss(reason)} />}>
           <X className="size-3.5" />
         </TooltipTrigger>
 
-        <TooltipContent side="top">{t("layout.stageNotice.dismiss")}</TooltipContent>
+        <TooltipContent side="top">{t("common.dismiss")}</TooltipContent>
       </Tooltip>
     </div>
   );

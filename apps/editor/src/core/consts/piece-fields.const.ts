@@ -12,11 +12,11 @@ import { EPieceDirection, EPieceKind, EPieceSetting, EPieceText, PIECE_SETTINGS,
  * What each setting is called, with the letter a number stands behind, what it is, and what else people call it
  */
 const SETTINGS: Readonly<Record<TPieceSetting, Partial<Omit<IPieceField, "setting">> & Pick<IPieceField, "title">>> = {
-  [EPieceSetting.BACKGROUND]: { title: t("pieceFields.background"), words: t("pieceFields.colorBackEmptyUnlit") },
+  [EPieceSetting.BACKGROUND]: { title: t("common.background"), words: t("pieceFields.colorBackEmptyUnlit") },
   [EPieceSetting.BAR_COLOR]: { title: t("pieceFields.barColor"), words: t("pieceFields.headerTitleBar") },
   [EPieceSetting.BAR_HEIGHT]: { title: t("pieceFields.barHeight"), label: "H", words: t("pieceFields.headerTitleBar") },
   [EPieceSetting.BORDER]: { title: t("pieceFields.border"), label: "T", hint: t("pieceFields.howThickTheEdgeIsAroundWhat"), words: t("pieceFields.outlineThicknessPadding") },
-  [EPieceSetting.COLOR]: { title: t("pieceFields.color"), words: t("pieceFields.fillPaint") },
+  [EPieceSetting.COLOR]: { title: t("common.color"), words: t("pieceFields.fillPaint") },
   [EPieceSetting.CORNER]: { title: t("pieceFields.corner"), label: "R", hint: t("pieceFields.howHighTheRoundCornersAreOne"), words: t("pieceFields.radiusRoundedRoundCorners") },
   [EPieceSetting.DIRECTION]: { title: t("pieceFields.direction"), words: t("pieceFields.acrossDownUpHorizontalVertical") },
   [EPieceSetting.DOTS]: { title: t("pieceFields.dots"), words: t("pieceFields.stepsSmoothRingSegments") },
@@ -24,9 +24,9 @@ const SETTINGS: Readonly<Record<TPieceSetting, Partial<Omit<IPieceField, "settin
   [EPieceSetting.FULL]: { title: t("pieceFields.full"), label: "%", words: t("pieceFields.percentProgressValueHealth") },
   [EPieceSetting.MIDDLE]: { title: t("pieceFields.middle"), words: t("pieceFields.colorDiscInside") },
   [EPieceSetting.STEPS]: { title: t("pieceFields.steps"), label: "N", hint: t("pieceFields.howManyStripsItIsMadeOf"), words: t("pieceFields.stripsSmoothness") },
-  [EPieceSetting.TEXT]: { title: t("pieceFields.text"), action: t("pieceFields.editText"), words: t("pieceFields.labelCaptionWords") },
-  [EPieceSetting.TEXT_COLOR]: { title: t("pieceFields.textColor"), words: t("pieceFields.labelLetters") },
-  [EPieceSetting.TEXT_KIND]: { title: t("pieceFields.text"), words: t("pieceFields.percentOwnNoneLabel") },
+  [EPieceSetting.TEXT]: { title: t("common.text"), action: t("common.editText"), words: t("pieceFields.labelCaptionWords") },
+  [EPieceSetting.TEXT_COLOR]: { title: t("common.textColor"), words: t("pieceFields.labelLetters") },
+  [EPieceSetting.TEXT_KIND]: { title: t("common.text"), words: t("pieceFields.percentOwnNoneLabel") },
   [EPieceSetting.THICKNESS]: { title: t("pieceFields.thickness"), label: "T", words: t("pieceFields.lineWidthBorder") },
   [EPieceSetting.TO]: { title: t("pieceFields.to"), words: t("pieceFields.colorLastEnd") },
 };
@@ -86,6 +86,6 @@ export const PIECE_CHOICE_TITLES: ReadonlyMap<TPieceValue, string> = new Map<TPi
   [EPieceDirection.UP, t("pieceFields.up")],
   [EPieceText.PERCENT, t("pieceFields.percent")],
   [EPieceText.OWN, t("pieceFields.own")],
-  [EPieceText.NONE, t("pieceFields.none")],
+  [EPieceText.NONE, t("common.none")],
   [SMOOTH_DOTS, t("pieceFields.smooth")],
 ]);

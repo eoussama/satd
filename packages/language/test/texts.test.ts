@@ -168,3 +168,22 @@ describe.each(LANGUAGES.map(({ id }) => id))("the texts in %s", (language) => {
     expect(wrong.map(([key]) => key)).toEqual([]);
   });
 });
+
+describe("the texts of all languages together", () => {
+  it("should have each text once: what reads the same in every language is one text, and has one key", async () => {
+    const keys = new Map<string, Array<string>>();
+    const all = new Map<TLanguage, TTexts>();
+
+    for (const { id } of LANGUAGES) {
+      all.set(id, await getTexts(id));
+    }
+
+    for (const key of Object.keys(english) as Array<keyof TTexts>) {
+      const said = JSON.stringify([...all.values()].map(texts => texts[key]));
+
+      keys.set(said, [...keys.get(said) ?? [], key]);
+    }
+
+    expect([...keys.values()].filter(({ length }) => length > 1)).toEqual([]);
+  });
+});

@@ -29,11 +29,11 @@ function PictureDialog(): JSX.Element {
     <Dialog open={open} onOpenChange={next => !next && useDialogStore.getState().closeDialog()}>
       <DialogContent initialFocus={findFirstFocus} finalFocus={findLastFocus} className="flex h-[38rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[min(68rem,calc(100%-2rem))]">
         <div className="flex min-h-12 shrink-0 flex-col justify-center border-b py-1 pe-12 ps-4">
-          <DialogTitle>{t("export.exportAsAPicture")}</DialogTitle>
+          <DialogTitle>{t("common.exportAsAPicture")}</DialogTitle>
           <DialogDescription className="text-xs">{t("export.theGamesScreenAsAPlayerSees")}</DialogDescription>
         </div>
 
-        {hasGame ? <LoadedPart part={PICTURE_EXPORT_PART} what={t("export.pictureDialog.theExport")} props={{}} /> : <PictureGate />}
+        {hasGame ? <LoadedPart part={PICTURE_EXPORT_PART} what={t("export.theExport")} props={{}} /> : <PictureGate />}
       </DialogContent>
     </Dialog>
   );

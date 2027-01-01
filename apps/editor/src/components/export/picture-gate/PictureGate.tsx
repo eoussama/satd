@@ -21,7 +21,7 @@ function PictureGate(): JSX.Element {
       <p className="max-w-96 text-xs text-pretty text-muted-foreground">
         {t("export.aPictureIsPaintedWithTheFonts")}
       </p>
-      <Button data-first-focus className="mt-3" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>{t("export.pictureGate.gameFiles")}</Button>
+      <Button data-first-focus className="mt-3" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>{t("common.gameFiles")}</Button>
     </div>
   );
 }

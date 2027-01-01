@@ -49,7 +49,7 @@ export async function saveAsText(): Promise<void> {
     notify(t("sheet.nameCouldNotBeSavedMessage", { name, message: error.message }), { tone: EToastTone.ERROR });
   }
   else if (saved !== null) {
-    notify(t("sheet.file.savedToName", { name: saved.name }));
+    notify(t("common.savedToName", { name: saved.name }));
   }
 }
 

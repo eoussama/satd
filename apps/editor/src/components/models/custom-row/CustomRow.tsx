@@ -57,10 +57,10 @@ function CustomRow(props: ICustomRowProps): JSX.Element {
       </div>
 
       {isMissing
-        ? <Button variant="outline" size="sm" onClick={onGive}>{t("models.giveItsFiles")}</Button>
+        ? <Button variant="outline" size="sm" onClick={onGive}>{t("common.giveItsFiles")}</Button>
         : (
             <Tooltip>
-              <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("models.giveNameOtherFiles", { name })} onClick={onGive} />}>
+              <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("common.giveNameOtherFiles", { name })} onClick={onGive} />}>
                 <FileUp className="size-3.5" />
               </TooltipTrigger>
               <TooltipContent>{t("models.giveItOtherFiles")}</TooltipContent>

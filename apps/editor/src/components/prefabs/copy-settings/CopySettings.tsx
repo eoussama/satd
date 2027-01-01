@@ -54,7 +54,7 @@ function CopySettings(props: ICopySettingsProps): TNullable<JSX.Element> {
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={t("prefabs.copySettings.putBackName", { name })}
+                      aria-label={t("common.putBackName", { name })}
                       className={cn(!isGiven && "invisible")}
                       onClick={() => {
                         // The button goes with what it put back, and the focus would go with it.
@@ -74,7 +74,7 @@ function CopySettings(props: ICopySettingsProps): TNullable<JSX.Element> {
         })}
       </fieldset>
 
-      {problem === LOCKED_REASON && <p className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">{t("prefabs.itIsLockedUnlockItToChange")}</p>}
+      {problem === LOCKED_REASON && <p className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">{t("common.itIsLockedUnlockItToChangeWhat")}</p>}
     </>
   );
 }

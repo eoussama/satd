@@ -220,7 +220,7 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={t("prefabs.clearTheSearch")}
+                  aria-label={t("common.clearTheSearch")}
                   className="absolute end-2.5"
                   onClick={() => {
                     setTyped("");
@@ -232,7 +232,7 @@ function PrefabBrowser(props: IPrefabBrowserProps): JSX.Element {
               <X className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent>{t("prefabs.clearTheSearch")}</TooltipContent>
+            <TooltipContent>{t("common.clearTheSearch")}</TooltipContent>
           </Tooltip>
         )}
       </div>

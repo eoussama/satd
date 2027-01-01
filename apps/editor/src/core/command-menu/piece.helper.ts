@@ -40,7 +40,7 @@ function readSet(): ReadonlyArray<TPieceGroup> {
 function explainLocked(): TNullable<string> {
   const { history, locked, selectedGroups } = useDocumentStore.getState();
 
-  return locked.size > 0 && listGroupTextDraws(history.present.state, selectedGroups).every(id => locked.has(id)) ? t("commandMenu.itIsLocked") : null;
+  return locked.size > 0 && listGroupTextDraws(history.present.state, selectedGroups).every(id => locked.has(id)) ? t("common.itIsLocked") : null;
 }
 
 /**
@@ -53,7 +53,7 @@ function explainLocked(): TNullable<string> {
 function toControl(field: IPieceField): TMenuControl {
   const { action, setting, title, words } = field;
   const trial = toDocumentTrial(action);
-  const base = { id: `property:piece-${setting.key}`, group: EMenuGroup.PROPERTIES, place: t("commandMenu.piece.properties"), title, words, problem: explainLocked, trial };
+  const base = { id: `property:piece-${setting.key}`, group: EMenuGroup.PROPERTIES, place: t("common.properties"), title, words, problem: explainLocked, trial };
 
   /**
    * @description
@@ -118,7 +118,7 @@ function toNumberControl(base: Pick<TMenuControl, "group" | "id" | "place" | "pr
     ...base,
     kind: EMenuControl.NUMBERS,
     example: String(field.setting.initial),
-    parts: [{ label: t("commandMenu.piece.theNumber"), limits }],
+    parts: [{ label: t("commandMenu.theNumber"), limits }],
     read: () => [read()],
     write: values => changePieces(field, toValue(values)),
     show: values => updatePieces(field, toValue(values)),

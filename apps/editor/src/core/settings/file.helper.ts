@@ -33,7 +33,7 @@ function swap(settings: ISettings, message: string, putBack: () => void = () => 
   replace(settings.editor.language === current.editor.language ? settings : { ...settings, editor: { ...settings.editor, language: current.editor.language } });
   notify(message, {
     action: {
-      label: t("settings.file.undo"),
+      label: t("common.undo"),
       run: () => {
         replace(previous);
         putBack();
@@ -122,6 +122,6 @@ export async function resetShortcuts(): Promise<void> {
     const previous = settings.shortcuts;
 
     setShortcuts({});
-    notify(t("settings.file.shortcutsReset"), { action: { label: t("settings.file.undo"), run: () => useSettingsStore.getState().setShortcuts(previous) } });
+    notify(t("settings.file.shortcutsReset"), { action: { label: t("common.undo"), run: () => useSettingsStore.getState().setShortcuts(previous) } });
   }
 }

@@ -37,9 +37,9 @@ const ICONS: Readonly<Record<TSettingsSection, LucideIcon>> = {
  * What the file of the settings is done with, under the list of sections: what each button says, its mark and what it does
  */
 const ACTIONS: ReadonlyArray<readonly [label: string, icon: LucideIcon, run: () => Promise<void>]> = [
-  [t("settings.settingsDialog.importSettings"), Upload, importSettings],
-  [t("settings.settingsDialog.exportSettings"), Download, exportSettings],
-  [t("settings.settingsDialog.resetSettings"), RotateCcw, resetSettings],
+  [t("common.importSettings"), Upload, importSettings],
+  [t("common.exportSettings"), Download, exportSettings],
+  [t("common.resetSettings"), RotateCcw, resetSettings],
 ];
 
 /**
@@ -65,7 +65,7 @@ function SettingsDialog(): JSX.Element {
       <DialogContent finalFocus={findLastFocus} className="flex h-[36rem] gap-0 dialog-parts p-0 sm:max-w-[min(46rem,calc(100%-2rem))]">
         <Tabs orientation="vertical" value={section} className="min-w-0 flex-1 flex-row max-sm:flex-col" onValueChange={(value: TSettingsSection) => showSection(value)}>
           <div className="flex min-w-44 shrink-0 flex-col gap-2 border-e bg-panel p-2 max-sm:w-full max-sm:border-e-0 max-sm:border-b">
-            <DialogTitle className="flex h-7 items-center px-2">{t("settings.settingsDialog.settings")}</DialogTitle>
+            <DialogTitle className="flex h-7 items-center px-2">{t("common.settings")}</DialogTitle>
             <DialogDescription className="sr-only">{t("settings.everyChangeIsInForceAtOnce")}</DialogDescription>
 
             <TabsList aria-label={t("settings.settingsDialog.sections")} className="flex-col items-stretch gap-0.5 max-sm:flex-row max-sm:flex-wrap">

@@ -24,7 +24,7 @@ function GameProgress(props: IGameProgressProps): JSX.Element {
     <div data-slot="game-progress" className="flex flex-col gap-1.5 py-1.5">
       <div
         role="progressbar"
-        aria-label={t("settings.readingTheGamesFiles")}
+        aria-label={t("common.readingTheGamesFiles")}
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={done}

@@ -58,7 +58,7 @@ function VehiclePalette(props: IVehiclePaletteProps): JSX.Element {
           <span className="font-medium">{title}</span>
 
           <span data-slot="palette-told" className="text-muted-foreground tabular-nums">
-            {color === null ? told === null ? t("models.vehiclePalette.mixed") : t("models.vehiclePalette.none") : `${told} · ${formatVehicleColor(color)}`}
+            {color === null ? told === null ? t("common.mixed") : t("common.none") : `${told} · ${formatVehicleColor(color)}`}
           </span>
         </p>
 
@@ -66,7 +66,7 @@ function VehiclePalette(props: IVehiclePaletteProps): JSX.Element {
           <TooltipTrigger
             render={<Button variant="outline" size="sm" aria-pressed={set === NO_VEHICLE_COLOR} className="aria-pressed:border-muted-foreground aria-pressed:bg-accent" onClick={() => onPick(NO_VEHICLE_COLOR)} />}
           >
-            {t("models.vehiclePalette.none")}
+            {t("common.none")}
           </TooltipTrigger>
 
           <TooltipContent align="end" className="h-auto max-w-64 flex-col items-start gap-0.5 py-1 whitespace-normal">

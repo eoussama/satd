@@ -58,14 +58,14 @@ function IssueList(): JSX.Element {
   if (issues.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 px-6 text-center text-xs text-muted-foreground">
-        <p className="font-medium text-foreground">{t("issues.issueList.noIssues")}</p>
+        <p className="font-medium text-foreground">{t("issues.noIssues")}</p>
         <p>{t("issues.theGameTakesTheDocumentAsIt")}</p>
       </div>
     );
   }
 
   return (
-    <ul ref={listRef} aria-label={t("issues.issueList.issues")} className="relative h-full overflow-x-hidden overflow-y-auto">
+    <ul ref={listRef} aria-label={t("common.issuesTitle")} className="relative h-full overflow-x-hidden overflow-y-auto">
       <li aria-hidden="true" role="presentation" style={{ height }} />
 
       {issues.slice(window.start, window.end).map((issue, offset) => {

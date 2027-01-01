@@ -178,7 +178,7 @@ function EditItems(props: IEditItemsProps): JSX.Element {
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <Layers />
-          {t("generic.editItems.order")}
+          {t("common.order")}
         </DropdownMenuSubTrigger>
 
         <DropdownMenuSubContent>
@@ -189,7 +189,7 @@ function EditItems(props: IEditItemsProps): JSX.Element {
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <ArrangeIcon command={ECommand.ALIGN_LEFT} />
-          {t("generic.editItems.align")}
+          {t("common.align")}
         </DropdownMenuSubTrigger>
 
         <DropdownMenuSubContent>
@@ -204,7 +204,7 @@ function EditItems(props: IEditItemsProps): JSX.Element {
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <ArrangeIcon command={ECommand.FLIP_HORIZONTALLY} />
-          {t("generic.editItems.mirror")}
+          {t("common.mirror")}
         </DropdownMenuSubTrigger>
 
         <DropdownMenuSubContent>
@@ -218,11 +218,11 @@ function EditItems(props: IEditItemsProps): JSX.Element {
         {scope === EScope.PLAYER ? <User /> : <Globe />}
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.TOGGLE_HIDDEN} label={hidden ? t("generic.editItems.show") : t("generic.editItems.hide")}>
+      <CommandMenuItem command={ECommand.TOGGLE_HIDDEN} label={hidden ? t("common.show") : t("common.hide")}>
         {hidden ? <Eye /> : <EyeOff />}
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.TOGGLE_LOCKED} label={locked ? t("generic.editItems.unlock") : t("generic.editItems.lock")}>
+      <CommandMenuItem command={ECommand.TOGGLE_LOCKED} label={locked ? t("common.unlock") : t("common.lock")}>
         {locked ? <LockOpen /> : <Lock />}
       </CommandMenuItem>
     </>

@@ -42,7 +42,7 @@ export function trackHud(): () => void {
       return;
     }
 
-    const painter = HUD_PART.get() ?? await askForPart(HUD_PART, t("hud.whatTheGameShows"), () => void update());
+    const painter = HUD_PART.get() ?? await askForPart(HUD_PART, t("common.whatTheGameShows"), () => void update());
     const kit = await painter?.getHudKit() ?? null;
 
     // Something changed while it was loaded or read, and the change brings the pictures up to date itself.

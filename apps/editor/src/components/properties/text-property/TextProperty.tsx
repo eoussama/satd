@@ -161,7 +161,7 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
           autoCapitalize="off"
           rows={sprites ? 1 : 3}
           value={isMixed(text) ? "" : text}
-          placeholder={isMixed(text) ? t("properties.textProperty.mixed") : undefined}
+          placeholder={isMixed(text) ? t("common.mixed") : undefined}
           className={cn("max-h-40 font-mono leading-4 break-all", sprites && "min-h-6 py-0.75")}
           onFocus={({ relatedTarget }) => {
             // The dots are of this stay, and what they do is part of its step.
@@ -179,7 +179,7 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
         {!pickable && words.colors === null && <span>{sprites ? t("properties.textProperty.asLdSpacWhite") : t("properties.enterTypesNANewLine")}</span>}
 
         <span data-slot="text-length" className={cn("pointer-events-none ms-auto shrink-0 tabular-nums", length !== null && length > limit && "text-destructive")}>
-          <span aria-hidden="true">{length === null ? t("properties.textProperty.mixed") : isTight && length > 999 ? length : inOrder(`${length} / ${limit}`)}</span>
+          <span aria-hidden="true">{length === null ? t("common.mixed") : isTight && length > 999 ? length : inOrder(`${length} / ${limit}`)}</span>
           <span className="sr-only">{length === null ? t(sprites ? "properties.theTexturesDiffer" : "properties.theTextsDiffer") : t("properties.textProperty.lengthOfLimitBytes", { length, limit })}</span>
         </span>
 

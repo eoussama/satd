@@ -97,7 +97,7 @@ function MenuPlace(props: IMenuPlaceProps): JSX.Element {
 
   return (
     <div className="flex min-h-11 flex-col justify-center gap-3 p-1.5">
-      <Input ref={ref} aria-label={t("commandMenu.menuPlace.commandMenu")} spellCheck={false} autoComplete="off" value={given.start} readOnly={isPicked(ahead)} className="border-transparent bg-transparent hover:border-transparent" onPointerDown={() => setPressed(NOTHING)} onChange={event => onChange(event.target.value)} onKeyDown={onKeyDown} />
+      <Input ref={ref} aria-label={t("common.commandMenu")} spellCheck={false} autoComplete="off" value={given.start} readOnly={isPicked(ahead)} className="border-transparent bg-transparent hover:border-transparent" onPointerDown={() => setPressed(NOTHING)} onChange={event => onChange(event.target.value)} onKeyDown={onKeyDown} />
       {error !== null && <div className="flex pb-4"><LoadFailure what={t("commandMenu.theCommandMenu")} error={error} onRetry={onRetry} /></div>}
     </div>
   );

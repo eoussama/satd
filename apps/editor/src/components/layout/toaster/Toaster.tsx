@@ -62,7 +62,7 @@ function Toaster(): JSX.Element {
 
           <Tooltip>
             <TooltipTrigger render={<ToastClose />} />
-            <TooltipContent side="top">{t("layout.toaster.dismiss")}</TooltipContent>
+            <TooltipContent side="top">{t("common.dismiss")}</TooltipContent>
           </Tooltip>
         </Toast>
       ))}

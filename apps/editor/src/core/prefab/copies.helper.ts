@@ -34,7 +34,7 @@ const PUT_BACK_LABEL = t("prefab.copies.putBack");
  * @description
  * What the step is called that has a copy follow nothing anymore
  */
-const UNIQUE_LABEL = t("prefab.copies.makeUnique");
+const UNIQUE_LABEL = t("common.makeUnique");
 
 /**
  * @description

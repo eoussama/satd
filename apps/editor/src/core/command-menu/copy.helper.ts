@@ -20,7 +20,7 @@ export const listCopyItems: () => ReadonlyArray<IMenuItem> = remember(
     id: `palette:copy:${palette.id}`,
     group: EMenuGroup.COMMANDS,
     title: t("commandMenu.copyNameAsText", { name: palette.name }),
-    place: t("commandMenu.copy.palettes"),
+    place: t("common.palettes"),
     words: t("commandMenu.paletteShareExportClipboardAnotherBrowser"),
     rare: true,
     run: () => void copyPalette(palette),

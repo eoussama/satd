@@ -125,7 +125,7 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
 
       <div className="flex shrink-0 items-center justify-between gap-3 border-b bg-panel px-3 py-1.5 text-xs text-pretty text-muted-foreground">
         <span>{t("sprites.theseAreTheNamesTheirPicturesAre")}</span>
-        <Button variant="outline" size="sm" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>{t("sprites.spriteNames.gameFiles")}</Button>
+        <Button variant="outline" size="sm" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>{t("common.gameFiles")}</Button>
       </div>
 
       <div className="min-h-0 flex-1 scroll-p-2 overflow-y-auto p-2" onKeyDown={onListKeyDown}>

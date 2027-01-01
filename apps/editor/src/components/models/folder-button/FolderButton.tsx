@@ -28,7 +28,7 @@ function FolderButton(props: IFolderButtonProps): JSX.Element {
   return (
     <Button variant="outline" size="sm" className={props.className} disabled={isReading} onClick={() => void bringFolderBack()}>
       <FolderSync className="size-3.5" />
-      {isUnread ? t("models.readTheFolderAgain") : t("models.bringTheFolderBack")}
+      {isUnread ? t("common.readTheFolderAgain") : t("common.bringTheFolderBack")}
     </Button>
   );
 }

@@ -134,15 +134,15 @@ function DocumentProperties(): JSX.Element {
 
   return (
     <div className="flex flex-col">
-      {isPrefab && <LoadedPart part={PREFAB_SETTINGS_PART} what={t("properties.theSettingsOfThePrefab")} props={{}} standIn={<PropertySection title={t("properties.settingsOfThisPrefab")}>{null}</PropertySection>} />}
+      {isPrefab && <LoadedPart part={PREFAB_SETTINGS_PART} what={t("properties.theSettingsOfThePrefab")} props={{}} standIn={<PropertySection title={t("common.settingsOfThisPrefab")}>{null}</PropertySection>} />}
 
-      <PropertySection title={t("properties.documentProperties.screen")}>
-        <PropertyRow label={t("properties.documentProperties.size")}>
+      <PropertySection title={t("common.screen")}>
+        <PropertyRow label={t("common.size")}>
           {(["width", "height"] as const).map(side => (
             <NumberField
               key={side}
               label={side === "width" ? "W" : "H"}
-              title={side === "width" ? t("properties.documentProperties.width") : t("properties.documentProperties.height")}
+              title={side === "width" ? t("properties.width") : t("properties.height")}
               hint={t("properties.theResolutionTheGamesScreenIsLaid")}
               value={screen[side]}
               step={1}
@@ -171,18 +171,18 @@ function DocumentProperties(): JSX.Element {
         <BackgroundProperty />
       </PropertySection>
 
-      <LoadedPart part={PALETTE_SECTION_PART} what={t("properties.documentProperties.thePalettes")} props={{}} standIn={<PropertySection title={t("properties.documentProperties.palettes")}>{null}</PropertySection>} />
+      <LoadedPart part={PALETTE_SECTION_PART} what={t("common.thePalettes")} props={{}} standIn={<PropertySection title={t("common.palettes")}>{null}</PropertySection>} />
 
       <HudProperties />
 
-      <PropertySection title={t("properties.documentProperties.canvas")}>
-        <PropertyRow label={t("properties.documentProperties.grid")}>
-          <Switch aria-label={t("properties.documentProperties.grid")} checked={options.grid} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GRID)} />
+      <PropertySection title={t("common.canvas")}>
+        <PropertyRow label={t("common.grid")}>
+          <Switch aria-label={t("common.grid")} checked={options.grid} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GRID)} />
 
           <NumberField
             label={t("properties.documentProperties.every")}
             title={t("properties.everyGridSize")}
-            hint={t("properties.howFarApartTheLinesOfThe")}
+            hint={t("common.howFarApartTheLinesOfTheGrid")}
             value={options.gridSize}
             step={1}
             min={GRID_SIZE_MIN}
@@ -202,23 +202,23 @@ function DocumentProperties(): JSX.Element {
           />
         </PropertyRow>
 
-        <PropertyRow label={t("properties.documentProperties.rulers")}>
-          <Switch aria-label={t("properties.documentProperties.rulers")} checked={options.rulers} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.RULERS)} />
+        <PropertyRow label={t("common.rulers")}>
+          <Switch aria-label={t("common.rulers")} checked={options.rulers} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.RULERS)} />
         </PropertyRow>
 
-        <PropertyRow label={t("properties.documentProperties.guides")}>
-          <Switch aria-label={t("properties.documentProperties.guides")} checked={options.guides} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GUIDES)} />
+        <PropertyRow label={t("common.guidesTitle")}>
+          <Switch aria-label={t("common.guidesTitle")} checked={options.guides} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.GUIDES)} />
         </PropertyRow>
 
-        <PropertyRow label={t("properties.documentProperties.snapping")}>
-          <Switch aria-label={t("properties.documentProperties.snapping")} checked={options.snapping} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.SNAPPING)} />
+        <PropertyRow label={t("common.snapping")}>
+          <Switch aria-label={t("common.snapping")} checked={options.snapping} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.SNAPPING)} />
         </PropertyRow>
       </PropertySection>
 
-      <PropertySection title={t("properties.documentProperties.document")}>
-        <PropertyRow label={t("properties.documentProperties.name")}>
+      <PropertySection title={t("common.document")}>
+        <PropertyRow label={t("common.name")}>
           <Input
-            aria-label={t("properties.documentProperties.name")}
+            aria-label={t("common.name")}
             spellCheck={false}
             autoComplete="off"
             data-free-name=""
@@ -244,9 +244,9 @@ function DocumentProperties(): JSX.Element {
           </span>
         </PropertyRow>
 
-        <PropertyRow label={t("properties.documentProperties.models")}>
+        <PropertyRow label={t("common.models")}>
           <span className="flex-1 text-xs tabular-nums">{t("commandMenu.countCustom", { count: customs })}</span>
-          <Button variant="outline" size="sm" aria-label={t("properties.manageCustomModels")} onClick={() => useDialogStore.getState().openCustoms()}>{t("properties.documentProperties.manage")}</Button>
+          <Button variant="outline" size="sm" aria-label={t("common.manageCustomModels")} onClick={() => useDialogStore.getState().openCustoms()}>{t("properties.documentProperties.manage")}</Button>
         </PropertyRow>
       </PropertySection>
     </div>

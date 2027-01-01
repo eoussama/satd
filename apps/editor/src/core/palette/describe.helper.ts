@@ -19,10 +19,10 @@ function describeColors(before: IPalette, after: IPalette): ReadonlyArray<string
   const changed = before.colors.flatMap((color) => {
     const now = after.colors.find(({ id }) => id === color.id);
 
-    return now === undefined || (now.name === color.name && now.color === color.color) ? [] : [t(now.color === color.color ? "palette.renameName" : "palette.changeName", { name: color.name })];
+    return now === undefined || (now.name === color.name && now.color === color.color) ? [] : [t(now.color === color.color ? "common.renameName" : "common.changeName", { name: color.name })];
   });
 
-  return [...changed, ...gone.map(({ name }) => t("palette.deleteName", { name })), ...added.map(() => t("palette.describe.addColor"))];
+  return [...changed, ...gone.map(({ name }) => t("common.deleteName", { name })), ...added.map(() => t("palette.addColor"))];
 }
 
 /**
@@ -42,14 +42,14 @@ export function describePaletteStep(changes: ReadonlyArray<IPaletteChange>): str
   const { after, before } = change;
 
   if (before === null || after === null) {
-    return t(before === null ? "palette.addName" : "palette.deleteName", { name: (before ?? after)?.name ?? "" });
+    return t(before === null ? "common.addName" : "common.deleteName", { name: (before ?? after)?.name ?? "" });
   }
 
   const [color, ...more] = describeColors(before, after);
 
   if (before.name !== after.name && color === undefined) {
-    return t("palette.renameName", { name: before.name });
+    return t("common.renameName", { name: before.name });
   }
 
-  return before.name === after.name && color !== undefined && more.length === 0 ? color : t("palette.changeName", { name: before.name });
+  return before.name === after.name && color !== undefined && more.length === 0 ? color : t("common.changeName", { name: before.name });
 }

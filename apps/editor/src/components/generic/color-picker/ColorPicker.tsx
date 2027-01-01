@@ -145,7 +145,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
           }}
           onLetGo={(name) => {
             goTo(FIRST);
-            following.follow(null, t("generic.letGoOfName", { name }));
+            following.follow(null, t("common.letGoOfName", { name }));
           }}
         />
       )}
@@ -168,7 +168,7 @@ function ColorPicker(props: IColorPickerProps): JSX.Element {
       )}
 
       <div className="flex flex-col gap-1">
-        {palettes.length > 0 && <span className="flex h-5 items-center text-[0.6875rem] leading-4 text-muted-foreground">{t("generic.colorPicker.game")}</span>}
+        {palettes.length > 0 && <span className="flex h-5 items-center text-[0.6875rem] leading-4 text-muted-foreground">{t("common.game")}</span>}
         <GameColors color={color} onPick={onPick} />
       </div>
 

@@ -33,7 +33,7 @@ function CustomModels(): JSX.Element {
         {customs.length === 0
           ? <p className="py-5 text-center text-xs text-muted-foreground">{t("models.thisProjectHasNone")}</p>
           : (
-              <ul aria-label={t("models.customModels.customModels")} className="flex flex-col divide-y">
+              <ul aria-label={t("common.customModels")} className="flex flex-col divide-y">
                 {customs.map(custom => <CustomRow key={custom.model} entry={custom} onGive={() => openCustoms(custom.model)} />)}
               </ul>
             )}

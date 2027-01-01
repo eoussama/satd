@@ -37,7 +37,7 @@ function PawnSettings(): JSX.Element {
       {!isSameOptions(used, initial) && (
         <Button variant="ghost" className="-mx-2 my-1 shrink-0 justify-start gap-1.5 px-2" onClick={() => setPawn(initial)}>
           <RotateCcw className="size-3.5" />
-          {t("export.resetTheOptions")}
+          {t("common.resetTheOptions")}
         </Button>
       )}
     </>

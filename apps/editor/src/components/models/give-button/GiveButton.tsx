@@ -28,7 +28,7 @@ function GiveButton(props: IGiveButtonProps): JSX.Element | null {
   return (
     <Button variant="outline" size="sm" className={className} onClick={() => void askForCustomFiles(lost)}>
       <FileUp className="size-3.5" />
-      {t("models.giveItsFiles")}
+      {t("common.giveItsFiles")}
     </Button>
   );
 }

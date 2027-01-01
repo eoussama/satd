@@ -60,7 +60,7 @@ export async function settleProject(id: string): Promise<boolean> {
   const answer = await useDialogStore.getState().ask({
     title: t("tabs.saveNameToAFileFirst", { name: findWork(id)?.document.history.present.state.name ?? "" }),
     message: t("tabs.thisBrowserCouldNotKeepYourLast"),
-    confirm: t("tabs.saveToAFile"),
+    confirm: t("common.saveToAFile"),
     destructive: false,
     alternative: t("tabs.closeWithoutThem"),
   });

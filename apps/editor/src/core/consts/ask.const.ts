@@ -23,8 +23,8 @@ export const ASKS: Readonly<Record<TTextDrawKind, TAsk>> = {
  * What a menu calls changing the content of a TextDraw of each kind
  */
 export const ASK_TITLES: Readonly<Record<TTextDrawKind, string>> = {
-  [ETextDrawKind.TEXT]: t("ask.editText"),
-  [ETextDrawKind.BOX]: t("ask.changeBoxColor"),
-  [ETextDrawKind.SPRITE]: t("ask.changeSprite"),
-  [ETextDrawKind.PREVIEW]: t("ask.changeModel"),
+  [ETextDrawKind.TEXT]: t("common.editText"),
+  [ETextDrawKind.BOX]: t("common.changeBoxColor"),
+  [ETextDrawKind.SPRITE]: t("common.changeSprite"),
+  [ETextDrawKind.PREVIEW]: t("common.changeModel"),
 };

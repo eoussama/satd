@@ -124,7 +124,7 @@ function ScreenMenu(): JSX.Element {
           )}
         >
           <Monitor className="hidden size-3.5 text-muted-foreground @max-[26rem]/bar:block" />
-          <span className="sr-only">{t("layout.screenMenu.targetScreen")}</span>
+          <span className="sr-only">{t("common.targetScreen")}</span>
           <span className="@max-[26rem]/bar:sr-only">{formatScreen(screen)}</span>
           <ChevronDown className="size-3.5 text-muted-foreground @max-[36rem]/bar:hidden" />
         </TooltipTrigger>

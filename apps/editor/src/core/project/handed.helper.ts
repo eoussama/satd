@@ -58,7 +58,7 @@ export async function openLaunchedFiles(handles: ReadonlyArray<FileSystemHandle>
     const [error, file] = await takeFile(handle);
 
     if (error !== null) {
-      notify(t("project.nameCouldNotBeReadError", { name: handle.name, error: describeFileError(error) }), { tone: EToastTone.ERROR });
+      notify(t("common.nameCouldNotBeReadError", { name: handle.name, error: describeFileError(error) }), { tone: EToastTone.ERROR });
     }
     else if (file !== null) {
       files.push(file);

@@ -246,7 +246,7 @@ function applyGroupEdit(document: IDocument, edit: Extract<TSheetEdit, { readonl
   const unknown = named.find(id => document.groups.every(group => group.id !== id));
 
   if (isDefined(unknown)) {
-    return fail(ESheetEditErrorCode.UNKNOWN_GROUP, t("dsl.theSheetHasNoGroupWithThe", { unknown }));
+    return fail(ESheetEditErrorCode.UNKNOWN_GROUP, t("dsl.theSheetHasNoGroupWithThe", { group: unknown }));
   }
 
   if (edit.kind !== ESheetEditKind.GROUP) {
@@ -256,7 +256,7 @@ function applyGroupEdit(document: IDocument, edit: Extract<TSheetEdit, { readonl
   const missing = edit.textdraws.find(id => document.textdraws.every(textdraw => textdraw.id !== id));
 
   if (isDefined(missing)) {
-    return fail(ESheetEditErrorCode.UNKNOWN_TEXTDRAW, t("dsl.theSheetHasNoTextdrawWithThe", { missing }));
+    return fail(ESheetEditErrorCode.UNKNOWN_TEXTDRAW, t("dsl.theSheetHasNoTextdrawWithThe", { id: missing }));
   }
 
   if (document.groups.some(group => group.id === edit.group.id)) {
@@ -359,7 +359,7 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
     }
 
     if (textdraw.group !== null && document.groups.every(group => group.id !== textdraw.group)) {
-      return fail(ESheetEditErrorCode.UNKNOWN_GROUP, t("dsl.theSheetHasNoGroupWithThe2", { group: textdraw.group }));
+      return fail(ESheetEditErrorCode.UNKNOWN_GROUP, t("dsl.theSheetHasNoGroupWithThe", { group: textdraw.group }));
     }
 
     if (added === null) {
@@ -372,7 +372,7 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
   }
 
   if (isNil(current)) {
-    return fail(ESheetEditErrorCode.UNKNOWN_TEXTDRAW, t("dsl.theSheetHasNoTextdrawWithThe2", { id }));
+    return fail(ESheetEditErrorCode.UNKNOWN_TEXTDRAW, t("dsl.theSheetHasNoTextdrawWithThe", { id }));
   }
 
   switch (edit.kind) {
@@ -404,7 +404,7 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
       const rest = { ...document, textdraws: textdraws.toSpliced(index, 1) };
 
       if (isDefined(group) && document.groups.every(({ id: known }) => known !== group)) {
-        return fail(ESheetEditErrorCode.UNKNOWN_GROUP, t("dsl.theSheetHasNoGroupWithThe2", { group }));
+        return fail(ESheetEditErrorCode.UNKNOWN_GROUP, t("dsl.theSheetHasNoGroupWithThe", { group }));
       }
 
       // One that is put where it stands stays in its group, unless it is told otherwise.

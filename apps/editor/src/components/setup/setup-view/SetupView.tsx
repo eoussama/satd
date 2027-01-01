@@ -129,13 +129,13 @@ function SetupView(): JSX.Element {
       </div>
 
       <div className="flex shrink-0 items-center gap-2 border-t px-5 py-3">
-        {!isLast && <Button key="skip" variant="ghost" className="-ms-2.75" onClick={() => endSetup(false)}>{t("setup.setupView.skip")}</Button>}
+        {!isLast && <Button key="skip" variant="ghost" className="-ms-2.75" onClick={() => endSetup(false)}>{t("setup.skip")}</Button>}
         <span className="flex-1" />
-        {at > 0 && <Button key="back" variant="ghost" onClick={onSingle(() => go(-1))}>{t("setup.setupView.back")}</Button>}
+        {at > 0 && <Button key="back" variant="ghost" onClick={onSingle(() => go(-1))}>{t("common.back")}</Button>}
 
         {isLast
-          ? <Button key="end" ref={endRef} data-first-focus={isReading || isTaken || undefined} variant={isTaken ? "default" : "outline"} onClick={onSingle(() => endSetup(true))}>{isTaken ? t("setup.setupView.done") : t("setup.setupView.later")}</Button>
-          : <Button key="next" data-first-focus onClick={onSingle(() => go(1))}>{t("setup.setupView.next")}</Button>}
+          ? <Button key="end" ref={endRef} data-first-focus={isReading || isTaken || undefined} variant={isTaken ? "default" : "outline"} onClick={onSingle(() => endSetup(true))}>{isTaken ? t("setup.done") : t("setup.setupView.later")}</Button>
+          : <Button key="next" data-first-focus onClick={onSingle(() => go(1))}>{t("setup.next")}</Button>}
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ import { t } from "@satd/language";
  * @description
  * What a document is called until the user names it
  */
-export const DEFAULT_DOCUMENT_NAME = t("document.untitled");
+export const DEFAULT_DOCUMENT_NAME = t("common.untitled");
 
 /**
  * @description

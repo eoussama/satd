@@ -37,7 +37,7 @@ async function takeScriptFile(file: File): Promise<boolean> {
   const [error, source] = await tryCatch<Error, string>(async () => readText(file));
 
   if (error !== null) {
-    notify(t("import.nameCouldNotBeReadError", { name: file.name, error: describeFileError(error) }), { tone: EToastTone.ERROR });
+    notify(t("common.nameCouldNotBeReadError", { name: file.name, error: describeFileError(error) }), { tone: EToastTone.ERROR });
 
     return false;
   }

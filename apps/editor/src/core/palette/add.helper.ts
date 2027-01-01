@@ -23,7 +23,7 @@ import { nameColor } from "./look.helper.ts";
  * @description
  * What the step is called that makes a color, with the name it is given right after that
  */
-const ADD_LABEL = t("palette.add.addColor");
+const ADD_LABEL = t("palette.addColor");
 
 /**
  * @description

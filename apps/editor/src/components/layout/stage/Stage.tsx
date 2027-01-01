@@ -48,7 +48,7 @@ function Stage(): JSX.Element {
             <div
               ref={ref}
               role="application"
-              aria-label={t("layout.stage.canvas")}
+              aria-label={t("common.canvas")}
               aria-describedby={id}
               data-slot="canvas"
               dir="ltr"

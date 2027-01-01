@@ -26,7 +26,7 @@ function isAllLocked(): boolean {
  */
 export const toggleLockedCommand: ICommand = {
   id: ECommand.TOGGLE_LOCKED,
-  title: t("commands.toggleLocked.lock"),
+  title: t("common.lock"),
   words: t("commands.unlockProtectFreeze"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+shift+l"],

@@ -33,9 +33,9 @@ function MenuRow(props: IMenuRowProps): JSX.Element {
   const place = item.place !== undefined && item.place !== heading ? item.place : null;
   const isSwitch = item.active !== undefined;
   const isOn = item.active === true;
-  const shown = isSwitch ? (item.active === null ? t("commandMenu.menuRow.mixed") : null) : value;
+  const shown = isSwitch ? (item.active === null ? t("common.mixed") : null) : value;
   // It is called by the words it shows, in their order, for whoever asks for it by voice. What only a picture shows comes after them.
-  const said = joinParts([title, place, problem ?? shown, shortcut, problem === null && isSwitch && item.active !== null ? (isOn ? t("commandMenu.menuRow.on") : t("commandMenu.menuRow.off")) : null, chosen ? t("commandMenu.menuRow.setNow") : null]
+  const said = joinParts([title, place, problem ?? shown, shortcut, problem === null && isSwitch && item.active !== null ? (isOn ? t("common.on") : t("common.off")) : null, chosen ? t("commandMenu.menuRow.setNow") : null]
     .filter(part => part !== null && part !== undefined));
 
   /**

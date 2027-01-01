@@ -17,7 +17,7 @@ import { hasTyping, settleTyping } from "../sheet/engine.helper.ts";
  */
 export const undoCommand: ICommand = {
   id: ECommand.UNDO,
-  title: t("commands.undo.undo"),
+  title: t("common.undo"),
   words: t("commands.backRevertTakeBack"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+z"],

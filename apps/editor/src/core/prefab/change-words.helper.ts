@@ -30,6 +30,6 @@ export function sayChange(change: THandChange, readName: (part: string) => strin
       return { ...base, subject: "", what: t("prefab.orderOfWhatIsInIt") };
 
     case ECopyChange.SIZE:
-      return { ...base, subject: "", what: t("prefab.changeWords.size") };
+      return { ...base, subject: "", what: t("common.size") };
   }
 }

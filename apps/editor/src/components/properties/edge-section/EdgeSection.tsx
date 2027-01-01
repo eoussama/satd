@@ -50,7 +50,7 @@ function EdgeSection(props: ITextDrawsProps): JSX.Element {
 
   return (
     <PropertySection title={t("properties.outlineAndShadow")} ignored={reason}>
-      <PropertyRow label={t("properties.edgeSection.size")} note={showIgnored && unread !== null && <IgnoredMark subject={t("properties.edgeSection.shadow")} reason={unread} />}>
+      <PropertyRow label={t("common.size")} note={showIgnored && unread !== null && <IgnoredMark subject={t("common.shadow")} reason={unread} />}>
         <PropertyPart ignored={null}>
           <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.outline} title={t("properties.edgeSection.outlineSize")} />
         </PropertyPart>
@@ -61,7 +61,7 @@ function EdgeSection(props: ITextDrawsProps): JSX.Element {
       </PropertyRow>
 
       {hasColor && (
-        <PropertyRow label={t("properties.edgeSection.color")} ignored={ignored(EProperty.BACKGROUND_COLOR)}>
+        <PropertyRow label={t("common.color")} ignored={ignored(EProperty.BACKGROUND_COLOR)}>
           <ColorProperty textdraws={textdraws} field={KIND_COLOR_FIELDS.edge} />
         </PropertyRow>
       )}

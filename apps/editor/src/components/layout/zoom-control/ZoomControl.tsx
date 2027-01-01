@@ -95,7 +95,7 @@ function ZoomControl(): JSX.Element {
         <TooltipTrigger
           render={(
             <Input
-              aria-label={t("layout.zoomControl.zoom")}
+              aria-label={t("common.zoom")}
               inputMode="decimal"
               spellCheck={false}
               autoComplete="off"
@@ -109,7 +109,7 @@ function ZoomControl(): JSX.Element {
           )}
         />
 
-        <TooltipContent>{t("layout.zoomControl.zoom")}</TooltipContent>
+        <TooltipContent>{t("common.zoom")}</TooltipContent>
       </Tooltip>
 
       <DropdownMenu>

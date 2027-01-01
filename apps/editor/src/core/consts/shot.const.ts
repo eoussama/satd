@@ -43,6 +43,6 @@ export const NO_HUD_HINT = t("shot.whatTheGameAndSaMpShow2");
  * What of the screen a picture can be of
  */
 export const AREA_CHOICES: ReadonlyArray<IChoice<TReach>> = [
-  { value: EReach.ALL, label: t("shot.screen"), hint: t("shot.allOfTheGamesScreen") },
-  { value: EReach.SELECTED, label: t("shot.selection"), hint: t("shot.whatTheSelectedTextdrawsTakeOfThe") },
+  { value: EReach.ALL, label: t("common.screen"), hint: t("shot.allOfTheGamesScreen") },
+  { value: EReach.SELECTED, label: t("common.selection"), hint: t("shot.whatTheSelectedTextdrawsTakeOfThe") },
 ];

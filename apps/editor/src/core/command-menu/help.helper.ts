@@ -25,10 +25,10 @@ const ABOUT = { group: EMenuGroup.HELP, place: t("commandMenu.help.settingsAbout
  */
 const PAGES: ReadonlyArray<Omit<IMenuItem, "group"> & { readonly url: string }> = [
   ...REFERENCE_LINKS.map(({ title, hint, url }) => ({ id: `help:${url.slice(url.lastIndexOf("/") + 1)}`, title, words: `${t("commandMenu.helpDocumentation")}, ${hint.replaceAll(",", " ")}`, url })),
-  { id: "help:repository", title: t("commandMenu.help.repository"), words: t("commandMenu.sourceCodeGithubReportABugIssues"), url: REPOSITORY_URL },
+  { id: "help:repository", title: t("common.repository"), words: t("commandMenu.sourceCodeGithubReportABugIssues"), url: REPOSITORY_URL },
   { id: "help:license", title: LICENSE_NAME, words: t("commandMenu.help.licenseCopyright"), url: LICENSE_URL },
-  { id: "help:tip", title: t("commandMenu.leaveATip"), words: t("commandMenu.supportDonateCoffee"), url: TIP_URL, run: leaveTip },
-  { id: "help:sponsor", title: t("commandMenu.sponsorOnGithub"), words: t("commandMenu.supportDonateHeart"), url: SPONSOR_URL },
+  { id: "help:tip", title: t("common.leaveATip"), words: t("commandMenu.supportDonateCoffee"), url: TIP_URL, run: leaveTip },
+  { id: "help:sponsor", title: t("common.sponsorOnGithub"), words: t("commandMenu.supportDonateHeart"), url: SPONSOR_URL },
 ];
 
 /**
@@ -51,7 +51,7 @@ export function listHelpItems(): ReadonlyArray<IMenuItem> {
     {
       ...ABOUT,
       id: "help:update",
-      title: t("commandMenu.reloadIntoTheNewVersion"),
+      title: t("common.reloadIntoTheNewVersion"),
       words: t("commandMenu.updateUpgradeRefresh"),
       problem: useAppStore.getState().update ? null : t("commandMenu.noNewVersionWaits"),
       run: () => void reloadIntoUpdate(),

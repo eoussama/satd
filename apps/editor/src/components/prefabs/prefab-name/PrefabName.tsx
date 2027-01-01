@@ -63,7 +63,7 @@ function PrefabName(props: IPrefabNameProps): JSX.Element {
   return (
     <Input
       autoFocus
-      aria-label={t("prefabs.prefabName.prefabName")}
+      aria-label={t("common.prefabName")}
       spellCheck={false}
       autoComplete="off"
       defaultValue={name}

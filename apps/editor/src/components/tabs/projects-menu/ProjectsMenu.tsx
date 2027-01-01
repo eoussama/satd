@@ -39,7 +39,7 @@ function ProjectsMenu(): TNullable<JSX.Element> {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         <GalleryHorizontal />
-        {t("tabs.projectsMenu.openProjects")}
+        {t("common.openProjects")}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="max-w-80">
         <DropdownMenuRadioGroup value={on}>

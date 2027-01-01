@@ -27,7 +27,7 @@ function GameSection(props: ITextDrawSectionProps): JSX.Element {
 
   return (
     <PropertySection title={t("properties.inTheGame")}>
-      <PropertyRow label={t("properties.gameSection.scope")}>
+      <PropertyRow label={t("common.scope")}>
         <ScopeProperty textdraws={textdraws} />
       </PropertyRow>
 

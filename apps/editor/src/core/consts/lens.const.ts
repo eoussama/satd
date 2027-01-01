@@ -51,7 +51,7 @@ export const SAMPLE_WORDS: Readonly<Record<TSampleKind, { readonly title: (name:
   [ESampleKind.PICTURE]: { title: name => t("lens.pictureOfName", { name }), said: name => t("lens.pictureOfName2", { name }) },
   [ESampleKind.MODEL]: { title: name => t("lens.modelOfName", { name }), said: name => t("lens.modelOfName2", { name }) },
   [ESampleKind.HUD]: { title: name => name, said: name => name },
-  [ESampleKind.BACKGROUND]: { title: () => t("lens.background"), said: () => "background" },
+  [ESampleKind.BACKGROUND]: { title: () => t("common.background"), said: () => "background" },
   [ESampleKind.NOTHING]: { title: () => t("lens.nothingHere"), said: () => t("lens.nothingHere2") },
 };
 

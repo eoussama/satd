@@ -80,8 +80,8 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
       <Input
         ref={ref}
         type="search"
-        aria-label={t("layers.findALayer")}
-        placeholder={t("layers.findALayer")}
+        aria-label={t("common.findALayer")}
+        placeholder={t("common.findALayer")}
         spellCheck={false}
         autoComplete="off"
         autoCorrect="off"
@@ -104,7 +104,7 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={t("layers.clearTheSearch")}
+                  aria-label={t("common.clearTheSearch")}
                   className="absolute end-3.5"
                   onClick={() => {
                     onSearch("");
@@ -116,7 +116,7 @@ function LayerSearch(props: ILayerSearchProps): JSX.Element {
               <X className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent align="end">{t("layers.clearTheSearch")}</TooltipContent>
+            <TooltipContent align="end">{t("common.clearTheSearch")}</TooltipContent>
           </Tooltip>
         </>
       )}

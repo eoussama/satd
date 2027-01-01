@@ -13,7 +13,7 @@ import { listMeantBehind, updateMeant } from "../prefab/copies.helper.ts";
  */
 export const updateCopyCommand: ICommand = {
   id: ECommand.UPDATE_COPY,
-  title: t("commands.bringUpToDate"),
+  title: t("common.bringUpToDate"),
   words: t("commands.prefabUpdateNewerSyncRefreshFollowComponent"),
   group: ECommandGroup.EDIT,
   shortcuts: [],

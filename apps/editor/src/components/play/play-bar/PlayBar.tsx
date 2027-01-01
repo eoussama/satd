@@ -43,22 +43,22 @@ function PlayBar(): JSX.Element {
     <div data-slot="play-bar" className="grid min-h-13 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-5 gap-y-2 px-4 max-[64rem]:flex max-[64rem]:flex-wrap max-[64rem]:justify-between max-[64rem]:py-2">
       <div className="flex min-w-0 items-center gap-2.5 whitespace-nowrap">
         <Play aria-hidden="true" className="size-4 shrink-0" />
-        <span className="font-semibold">{t("play.playBar.preview")}</span>
+        <span className="font-semibold">{t("common.preview")}</span>
         <span className="text-muted-foreground tabular-nums">{formatScreen(screen)}</span>
       </div>
 
       <div data-slot="play-switches" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground max-[64rem]:order-last max-[64rem]:w-full">
         <PlaySwitch label="HUD" hint={t("play.whatTheGameShowsAsOverThe")} checked={showsHud} onChange={showHud} />
-        <PlaySwitch label={t("play.playBar.chat")} hint={t("play.theChatOfSaMpAsOver")} checked={showsChat} onChange={isShown => showHudPart(EHudPart.CHAT, isShown)} />
-        <PlaySwitch label={t("play.playBar.selecting")} hint={t("play.whatAPlayerSeesOnceAScript")} checked={isSelecting} onChange={usePlayStore.getState().setSelecting} />
-        <PlaySwitch label={t("play.playBar.clickAreas")} hint={t("play.whereEachReactsADashedOneNever")} checked={showsAreas} onChange={usePlayStore.getState().setAreas} />
+        <PlaySwitch label={t("common.chat")} hint={t("play.theChatOfSaMpAsOver")} checked={showsChat} onChange={isShown => showHudPart(EHudPart.CHAT, isShown)} />
+        <PlaySwitch label={t("common.selecting")} hint={t("play.whatAPlayerSeesOnceAScript")} checked={isSelecting} onChange={usePlayStore.getState().setSelecting} />
+        <PlaySwitch label={t("common.clickAreas")} hint={t("play.whereEachReactsADashedOneNever")} checked={showsAreas} onChange={usePlayStore.getState().setAreas} />
 
         <div className="flex items-center gap-2 whitespace-nowrap">
-          {t("play.playBar.hoverColor")}
+          {t("common.hoverColor")}
 
           <div className="flex w-32 text-foreground">
             <ColorField
-              title={t("play.playBar.hoverColor")}
+              title={t("common.hoverColor")}
               side="bottom"
               value={hoverColor}
               following={toHoverFollowing(hoverNamed)}

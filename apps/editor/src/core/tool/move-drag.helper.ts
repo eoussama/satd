@@ -27,13 +27,13 @@ import { createSnapping, readMovable, readStep } from "./subject.helper.ts";
  * @description
  * What the step of a drag that moves is called
  */
-const MOVE_LABEL = t("tool.moveDrag.move");
+const MOVE_LABEL = t("common.move");
 
 /**
  * @description
  * What the step of a drag that leaves a copy behind is called
  */
-const COPY_LABEL = t("tool.moveDrag.duplicate");
+const COPY_LABEL = t("common.duplicate");
 
 /**
  * @description

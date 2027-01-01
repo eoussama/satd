@@ -395,7 +395,7 @@ function TabStrip(): JSX.Element {
               ref={listRef}
               role="tablist"
               data-area-start=""
-              aria-label={t("tabs.tabStrip.openProjects")}
+              aria-label={t("common.openProjects")}
               className="group/tabs flex h-full"
               onPointerDown={onPointerDown}
               onMouseDown={onMouseDown}

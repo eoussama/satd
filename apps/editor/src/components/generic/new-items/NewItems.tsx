@@ -19,19 +19,19 @@ import PrefabItems from "../prefab-items/PrefabItems.tsx";
 function NewItems(): JSX.Element {
   return (
     <>
-      <CommandMenuItem command={ECommand.NEW_TEXTDRAW} label={t("generic.newItems.text")}>
+      <CommandMenuItem command={ECommand.NEW_TEXTDRAW} label={t("common.text")}>
         <KindIcon kind={ETextDrawKind.TEXT} />
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.NEW_BOX} label={t("generic.newItems.box")}>
+      <CommandMenuItem command={ECommand.NEW_BOX} label={t("common.box")}>
         <KindIcon kind={ETextDrawKind.BOX} />
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.NEW_SPRITE} label={t("generic.newItems.sprite")}>
+      <CommandMenuItem command={ECommand.NEW_SPRITE} label={t("common.sprite")}>
         <KindIcon kind={ETextDrawKind.SPRITE} />
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.NEW_PREVIEW} label={t("generic.newItems.modelPreview")}>
+      <CommandMenuItem command={ECommand.NEW_PREVIEW} label={t("common.modelPreview")}>
         <KindIcon kind={ETextDrawKind.PREVIEW} />
       </CommandMenuItem>
 

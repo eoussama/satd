@@ -63,17 +63,17 @@ function TextSection(props: ITextDrawSectionProps): JSX.Element {
   const listTexts = (document: IDocument): ReadonlyArray<ISettingPlace> => listPlaces(document, textdraws.filter(({ font, settings }) => isTextFont(font) && (!isBox || settings?.text !== undefined)), ESettingField.TEXT);
 
   return (
-    <PropertySection title={t("properties.textSection.text")} ignored={reason} action={<PrefabSettingButton title={t("properties.textSection.text")} toPlaces={listTexts} />}>
+    <PropertySection title={t("common.text")} ignored={reason} action={<PrefabSettingButton title={t("common.text")} toPlaces={listTexts} />}>
       {hasText && textdraws.length === 1 && <TextProperty textdraws={textdraws} />}
       {hasFont && <FontProperty textdraws={textdraws} />}
       {!isBox && <LettersProperty textdraws={textdraws} ignored={ignored(EProperty.LETTER_SIZE)} />}
 
-      <PropertyRow label={t("properties.textSection.align")} ignored={ignored(EProperty.ALIGNMENT)}>
+      <PropertyRow label={t("common.align")} ignored={ignored(EProperty.ALIGNMENT)}>
         <AlignmentProperty textdraws={textdraws} />
       </PropertyRow>
 
       {hasTexts && (
-        <PropertyRow label={t("properties.textSection.color")}>
+        <PropertyRow label={t("common.color")}>
           <ColorProperty textdraws={textdraws} field={KIND_COLOR_FIELDS.text} />
         </PropertyRow>
       )}

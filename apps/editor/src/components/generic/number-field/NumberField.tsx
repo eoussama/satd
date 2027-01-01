@@ -95,7 +95,7 @@ const WIDEST_DIGIT = 1.04;
  * @description
  * What the field says in place of numbers that differ
  */
-const MIXED_WORD = t("generic.numberField.mixed");
+const MIXED_WORD = t("common.mixed");
 
 /**
  * @description

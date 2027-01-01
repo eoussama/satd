@@ -63,7 +63,7 @@ function PawnExport(): JSX.Element {
         <div className="flex w-82 shrink-0 flex-col overflow-y-auto border-e px-4 py-2 max-sm:w-full max-sm:border-e-0 max-sm:border-b">
           {count > 0 && <OptionChoice label={t("common.textdrawsTitle")} value={reach} choices={reaches} onChange={useScriptStore.getState().setReach} />}
 
-          <OptionChoice label={t("export.pawnExport.server")} value={target} choices={TARGET_CHOICES} onChange={next => useExportStore.getState().setPawn({ target: next })} />
+          <OptionChoice label={t("common.server")} value={target} choices={TARGET_CHOICES} onChange={next => useExportStore.getState().setPawn({ target: next })} />
           <PawnSettings />
         </div>
 
@@ -79,12 +79,12 @@ function PawnExport(): JSX.Element {
 
         <Button variant="outline" disabled={isEmpty} onClick={() => runCommand(ECommand.DOWNLOAD_AS_PAWN)}>
           <Download className="size-3.5" />
-          {t("export.pawnExport.download")}
+          {t("export.download")}
         </Button>
 
         <Button data-first-focus disabled={isEmpty} onClick={() => runCommand(ECommand.COPY_AS_PAWN)}>
           <Copy className="size-3.5" />
-          {t("export.pawnExport.copy")}
+          {t("common.copy")}
         </Button>
       </DialogFooter>
     </>

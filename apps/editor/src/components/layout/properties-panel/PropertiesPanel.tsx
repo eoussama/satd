@@ -60,7 +60,7 @@ function PropertiesPanel(): JSX.Element {
     }
   }, [subject]);
 
-  let header = <span className="min-w-0 flex-1 truncate text-sm font-semibold">{t("layout.propertiesPanel.nothingSelected")}</span>;
+  let header = <span className="min-w-0 flex-1 truncate text-sm font-semibold">{t("common.nothingSelected")}</span>;
 
   if (!empty) {
     header = <SelectionHead textdraws={textdraws} />;

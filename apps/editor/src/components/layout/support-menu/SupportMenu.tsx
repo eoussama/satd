@@ -28,12 +28,12 @@ function SupportMenu(): JSX.Element {
       <DropdownMenuSubContent className="min-w-44">
         <DropdownMenuLinkItem render={<TipLink />}>
           <Coffee />
-          {t("layout.leaveATip")}
+          {t("common.leaveATip")}
         </DropdownMenuLinkItem>
 
         <DropdownMenuLinkItem render={<WebLink href={SPONSOR_URL} />}>
           <Heart />
-          {t("layout.sponsorOnGithub")}
+          {t("common.sponsorOnGithub")}
         </DropdownMenuLinkItem>
       </DropdownMenuSubContent>
     </DropdownMenuSub>

@@ -48,7 +48,7 @@ export function buildShelves(names: ReadonlyMap<number, string>, customs: Readon
     .map(([id, name]): ICatalogModel => ({ id, name, modelName: name, aliases: [], group }))
     .sort((first, second) => first.id - second.id);
   const shelves = [
-    { id: CUSTOM_SHELF, title: t("model.shelf.customModels"), isPart: false, models: customs },
+    { id: CUSTOM_SHELF, title: t("common.customModels"), isPart: false, models: customs },
     ...CATALOG_SHELVES,
     { id: MAP_SHELF, title: t("model.shelf.mapObjects"), isPart: false, models: objects },
   ].filter(shelf => shelf.models.length > 0 && (only === null || only.includes(shelf.id)));

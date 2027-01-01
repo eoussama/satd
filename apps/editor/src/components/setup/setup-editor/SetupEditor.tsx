@@ -63,18 +63,18 @@ function SetupEditor(): JSX.Element {
         </div>
       </SetupRow>
 
-      <SetupRow label={t("setup.setupEditor.theme")} hint={t("setup.autoFollowsYourSystem")} isWide>
+      <SetupRow label={t("common.theme")} hint={t("setup.autoFollowsYourSystem")} isWide>
         <ThemeTiles />
       </SetupRow>
 
-      <SetupRow label={t("setup.setupEditor.mouseWheel")} hint={t("setup.whatItDoesByItselfWithKey", { key })}>
+      <SetupRow label={t("common.mouseWheel")} hint={t("setup.whatItDoesByItselfWithKey", { key })}>
         <ToggleGroup className="h-7 min-w-40" value={[wheel]} onValueChange={([pressed]) => pickWheel(pressed)}>
           {WHEEL_ACTION_OPTIONS.map(({ value, label }) => <ToggleGroupItem key={value} value={value}>{label}</ToggleGroupItem>)}
         </ToggleGroup>
       </SetupRow>
 
       <SetupRow label={t("setup.onTheCanvas")} hint={t("setup.toPlaceThingsBy")}>
-        <SwitchList items={[toItem(t("setup.setupEditor.rulers"), EViewOption.RULERS), toItem(t("setup.setupEditor.grid"), EViewOption.GRID), toItem(t("setup.setupEditor.snapping"), EViewOption.SNAPPING)]} />
+        <SwitchList items={[toItem(t("common.rulers"), EViewOption.RULERS), toItem(t("common.grid"), EViewOption.GRID), toItem(t("common.snapping"), EViewOption.SNAPPING)]} />
       </SetupRow>
     </>
   );

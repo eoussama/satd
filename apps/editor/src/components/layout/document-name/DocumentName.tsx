@@ -91,7 +91,7 @@ function DocumentName(props: IDocumentNameProps): JSX.Element {
   return (
     <Input
       autoFocus
-      aria-label={word === "prefab" ? t("layout.documentName.prefabName") : t("layout.documentName.projectName")}
+      aria-label={word === "prefab" ? t("common.prefabName") : t("layout.documentName.projectName")}
       spellCheck={false}
       autoComplete="off"
       data-free-name=""

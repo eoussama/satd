@@ -26,7 +26,7 @@ import { readMenuColor, readNumbers, readSwitch } from "./value.helper.ts";
  * @description
  * What is said in the place of a value that differs among the TextDraws it is set for
  */
-const MIXED = t("commandMenu.control.mixed");
+const MIXED = t("common.mixed");
 
 /**
  * @description
@@ -101,7 +101,7 @@ export function describeControl(control: TMenuControl): string {
     case EMenuControl.SWITCH: {
       const isOn = control.read();
 
-      return isOn === null ? MIXED : isOn ? t("commandMenu.control.on") : t("commandMenu.control.off");
+      return isOn === null ? MIXED : isOn ? t("common.on") : t("common.off");
     }
 
     case EMenuControl.CHOICE:
@@ -413,7 +413,7 @@ export function readTypedValue(control: TMenuControl, text: string): ReadonlyArr
 
       return isOn === null
         ? []
-        : [toValueItem(control, isOn ? "on" : "off", t("common.titleIsState", { title: control.title, state: isOn ? t("common.on") : t("common.off") }), isOn ? t("commandMenu.control.on") : t("commandMenu.control.off"), { problem: control.problem?.() ?? null, run: () => control.write(isOn) })];
+        : [toValueItem(control, isOn ? "on" : "off", t("common.titleIsState", { title: control.title, state: isOn ? t("common.on") : t("common.off") }), isOn ? t("common.on") : t("common.off"), { problem: control.problem?.() ?? null, run: () => control.write(isOn) })];
     }
 
     case EMenuControl.CHOICE: {
@@ -498,7 +498,7 @@ function listNumbers(control: IMenuNumbers, text: string): IMenuListing {
 
   const rows = (text.trim() === "" ? control.offers ?? [] : findOffers(control, text)).map(offer => toOfferItem(control, offer));
   const labels = control.parts.map(part => part.label);
-  const asked = labels.length === 1 ? t("commandMenu.aNumber") : listWords(labels);
+  const asked = labels.length === 1 ? t("common.aNumber") : listWords(labels);
 
   const isNamed = text.trim() !== "" && rows.length > 0;
 
@@ -548,7 +548,7 @@ function listColors(control: IMenuColor, text: string): IMenuListing {
   if (typed !== null || meant !== null) {
     const found = filterSections(palettes, text);
     const others = found.isNear === true ? [] : found.sections.flatMap(({ rows }) => rows).filter(({ id }) => id !== meant?.id);
-    const rows = [meant, typed === null ? null : toColorItem(control, TYPED, t("commandMenu.setItToTyped", { typed: formatHexColor(typed) }), typed), ...others].filter(isDefined);
+    const rows = [meant, typed === null ? null : toColorItem(control, TYPED, t("commandMenu.setItToWritten", { written: formatHexColor(typed) }), typed), ...others].filter(isDefined);
 
     return { sections: [{ title: null, rows }], note: null };
   }

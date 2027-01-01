@@ -19,13 +19,13 @@ import PropertySection from "../property-section/PropertySection.tsx";
  */
 function ArrangeSection(): JSX.Element {
   return (
-    <PropertySection title={t("properties.arrangeSection.arrange")} action={<AlignTarget />}>
-      <PropertyRow label={t("properties.arrangeSection.align")}>
+    <PropertySection title={t("common.arrange")} action={<AlignTarget />}>
+      <PropertyRow label={t("common.align")}>
         <ArrangeGroup commands={ALIGN_IDS.slice(0, 3)} />
         <ArrangeGroup commands={ALIGN_IDS.slice(3)} />
       </PropertyRow>
 
-      <PropertyRow label={t("properties.arrangeSection.order")}>
+      <PropertyRow label={t("common.order")}>
         <ArrangeGroup commands={ORDER_IDS} />
       </PropertyRow>
 
@@ -33,7 +33,7 @@ function ArrangeSection(): JSX.Element {
         <ArrangeGroup commands={DISTRIBUTE_IDS} fills={false} />
 
         <div className="flex flex-1 items-center justify-end gap-1.5">
-          <span className="text-xs text-muted-foreground">{t("properties.arrangeSection.mirror")}</span>
+          <span className="text-xs text-muted-foreground">{t("common.mirror")}</span>
           <ArrangeGroup commands={FLIP_IDS} fills={false} />
         </div>
       </PropertyRow>

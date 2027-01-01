@@ -110,7 +110,7 @@ const PHRASES = {
   "match case": t("code.field.matchCase"),
   "regexp": t("code.field.pattern"),
   "by word": t("code.field.wholeWord"),
-  "replace": t("code.field.replace"),
+  "replace": t("common.replace"),
   "replace all": t("code.field.replaceAll"),
   "close": t("code.closeTheSearch"),
 };

@@ -184,7 +184,7 @@ export async function cutSelection(): Promise<void> {
   const ids = readUnlocked();
   const copying = copySelection(ids);
 
-  useDocumentStore.getState().change(t("clipboard.cut"), document => removeTextDraws(document, ids));
+  useDocumentStore.getState().change(t("common.cut"), document => removeTextDraws(document, ids));
 
   return copying;
 }
@@ -227,7 +227,7 @@ function insertPasted(content: TContent, text: string, place: TNullable<IPoint>,
   const made = new Map(next.textdraws.map(textdraw => [textdraw.id, textdraw]));
 
   copyTraces(ids.flatMap(id => made.get(id) ?? []), textdraws.map(textdraw => textdraw.id), isOwn && copied !== null ? copied.read : {});
-  change(t("clipboard.paste"), () => next, null, ids, pasted);
+  change(t("common.paste"), () => next, null, ids, pasted);
 }
 
 /**

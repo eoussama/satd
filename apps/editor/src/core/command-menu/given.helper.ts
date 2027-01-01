@@ -76,7 +76,7 @@ function toControl(base: TSettingBase, target: ISettingTarget): TMenuControl {
         ...base,
         kind: EMenuControl.NUMBERS,
         example: String(setting.value),
-        parts: [{ label: t("commandMenu.given.theNumber"), limits: number }],
+        parts: [{ label: t("commandMenu.theNumber"), limits: number }],
         read: () => [shared === null ? null : Number(shared)],
         write: values => changeTarget(target, toTyped(values)),
         show: values => updateTarget(target, toTyped(values)),
@@ -121,7 +121,7 @@ export function listSettingControls(): ReadonlyArray<TMenuControl> {
   const [first] = copies;
 
   return [
-    ...hasSettings() ? toControls(useProjectStore.getState().id, t("commandMenu.settingsOfThisPrefab"), listOwnTargets(state), null) : [],
+    ...hasSettings() ? toControls(useProjectStore.getState().id, t("common.settingsOfThisPrefab"), listOwnTargets(state), null) : [],
     ...first === undefined ? [] : toControls(first.prefab.id, t("commandMenu.given.copyOfName", { name: first.prefab.document.name }), listCopyTargets(state, copies), explainUngiven(state, locked, copies)),
   ];
 }

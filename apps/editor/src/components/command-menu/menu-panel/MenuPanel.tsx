@@ -45,7 +45,7 @@ function describeEnter(item: IMenuItem | undefined): string | null {
     return null;
   }
 
-  return item.open !== undefined ? t("commandMenu.menuPanel.open") : item.active !== undefined ? t("commandMenu.menuPanel.switch") : t("commandMenu.menuPanel.choose");
+  return item.open !== undefined ? t("common.open") : item.active !== undefined ? t("commandMenu.menuPanel.switch") : t("common.choose");
 }
 
 /**
@@ -129,12 +129,12 @@ function MenuPanel(props: IMenuPanelProps): JSX.Element {
               <>
                 {depth > 0 && (
                   <Tooltip>
-                    <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("commandMenu.menuPanel.back")} tabIndex={-1} className="-ms-1.5" onMouseDown={event => event.preventDefault()} onClick={menu.back} />}>
+                    <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("common.back")} tabIndex={-1} className="-ms-1.5" onMouseDown={event => event.preventDefault()} onClick={menu.back} />}>
                       <ArrowLeft className="size-4 rtl:-scale-x-100" />
                     </TooltipTrigger>
 
                     <TooltipContent align="start">
-                      {t("commandMenu.menuPanel.back")}
+                      {t("common.back")}
                       <Kbd>Esc</Kbd>
                     </TooltipContent>
                   </Tooltip>

@@ -38,7 +38,7 @@ export const SETTING_WORDS: Readonly<Record<TSettingKind, ISettingWords>> = {
   [EPieceValue.COLOR]: {
     offer: t("settingWords.letEachCopyHaveItsOwnColor"),
     taken: t("settingWords.eachCopyCanHaveItsOwnColor"),
-    letGo: name => t("settingWords.letGoOfNameAndKeepThe", { name }),
+    letGo: name => t("common.letGoOfNameAndKeepTheColor", { name }),
   },
   [EPieceValue.TEXT]: {
     offer: t("settingWords.letEachCopyHaveItsOwnText"),

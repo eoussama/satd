@@ -54,14 +54,14 @@ function BackgroundProperty(): JSX.Element {
 
   return (
     <>
-      <PropertyRow label={t("properties.backgroundProperty.background")}>
-        <SelectProperty title={t("properties.backgroundProperty.background")} value={background.kind} options={BACKGROUND_OPTIONS} onChange={showBackground} />
+      <PropertyRow label={t("common.background")}>
+        <SelectProperty title={t("common.background")} value={background.kind} options={BACKGROUND_OPTIONS} onChange={showBackground} />
       </PropertyRow>
 
       {background.kind === EBackground.COLOR && (
-        <PropertyRow label={t("properties.backgroundProperty.color")}>
+        <PropertyRow label={t("common.color")}>
           <ColorField
-            title={t("properties.backgroundProperty.backgroundColor")}
+            title={t("common.backgroundColor")}
             value={background.color}
             isSolid
             toGoal={back => ({ hint: SCREEN_HINT, give: taken => fill(taken.color), back })}
@@ -82,13 +82,13 @@ function BackgroundProperty(): JSX.Element {
       {background.kind === EBackground.PICTURE && <BackgroundPictures />}
 
       {background.kind === EBackground.PICTURE && scene === null && (
-        <PropertyRow label={t("properties.backgroundProperty.picture")}>
+        <PropertyRow label={t("common.picture")}>
           <span data-slot="background-picture" className="min-w-0 flex-1 truncate text-xs" title={picture?.name}>
-            {picture === null ? t("properties.backgroundProperty.none") : picture.name}
+            {picture === null ? t("common.none") : picture.name}
           </span>
 
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => void choosePicture()}>
-            {picture === null ? t("properties.backgroundProperty.choose") : t("properties.backgroundProperty.replace")}
+            {picture === null ? t("common.choose") : t("common.replace")}
           </Button>
         </PropertyRow>
       )}

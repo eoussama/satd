@@ -26,7 +26,7 @@ export const PLAY_CONTROLS: ReadonlyArray<TMenuControl> = [
     id: "view:hud",
     group: EMenuGroup.VIEW,
     title: "HUD",
-    place: t("commandMenu.whatTheGameShows"),
+    place: t("common.whatTheGameShows"),
     words: t("commandMenu.theGamesHudMapHealthMoneyPreview"),
     kind: EMenuControl.SWITCH,
     read: () => isHudShown(useSettingsStore.getState().settings.hud),
@@ -35,8 +35,8 @@ export const PLAY_CONTROLS: ReadonlyArray<TMenuControl> = [
   {
     id: "view:selecting",
     group: EMenuGroup.VIEW,
-    title: t("commandMenu.play.selecting"),
-    place: t("commandMenu.play.preview"),
+    title: t("common.selecting"),
+    place: t("common.preview"),
     words: t("commandMenu.selecttextdrawClickCursorMousePointAt"),
     kind: EMenuControl.SWITCH,
     read: () => usePlayStore.getState().isSelecting,
@@ -45,8 +45,8 @@ export const PLAY_CONTROLS: ReadonlyArray<TMenuControl> = [
   {
     id: "view:click-areas",
     group: EMenuGroup.VIEW,
-    title: t("commandMenu.play.clickAreas"),
-    place: t("commandMenu.play.preview"),
+    title: t("common.clickAreas"),
+    place: t("common.preview"),
     words: t("commandMenu.clickableHitBoxesRectanglesSelectable"),
     kind: EMenuControl.SWITCH,
     read: () => usePlayStore.getState().showsAreas,
@@ -55,8 +55,8 @@ export const PLAY_CONTROLS: ReadonlyArray<TMenuControl> = [
   {
     id: "view:hover-color",
     group: EMenuGroup.VIEW,
-    title: t("commandMenu.play.hoverColor"),
-    place: t("commandMenu.play.preview"),
+    title: t("common.hoverColor"),
+    place: t("common.preview"),
     words: t("commandMenu.highlightSelecttextdrawSelectionColorPointedAt"),
     // Whoever types "color" alone has another in mind, which is set more often.
     weight: -20,
@@ -81,11 +81,11 @@ export function toSelectItem(): IMenuItem {
   return {
     id: "view:copy-select",
     group: EMenuGroup.VIEW,
-    title: t("commandMenu.copyTheLineThatStartsTheSelection"),
-    place: t("commandMenu.play.preview"),
+    title: t("common.copyTheLineThatStartsTheSelection"),
+    place: t("common.preview"),
     words: t("commandMenu.selecttextdrawHoverColorPawn"),
     value: line,
     returns: true,
-    run: () => void copyText(line, t("commandMenu.copiedTheLineThatStartsTheSelection")),
+    run: () => void copyText(line, t("common.copiedTheLineThatStartsTheSelection")),
   };
 }

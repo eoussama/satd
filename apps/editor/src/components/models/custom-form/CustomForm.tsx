@@ -217,7 +217,7 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
         onDrop={onDrop}
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          {slot(t("models.customForm.model"), ".dff", given.shape)}
+          {slot(t("common.model"), ".dff", given.shape)}
           {slot(t("models.customForm.textures"), ".txd", given.textures)}
         </div>
 
@@ -238,7 +238,7 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
 
         <Button variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
           <FileUp className="size-3.5" />
-          {t("models.customForm.chooseFiles")}
+          {t("common.chooseFiles")}
         </Button>
       </div>
 
@@ -246,7 +246,7 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
       {isReplacing && <p className="text-pretty text-warning">{t("models.theProjectHasAModelModelAlready", { model })}</p>}
 
       <div className="flex justify-end gap-2">
-        {entry !== null && <Button variant="ghost" size="sm" onClick={onDone}>{t("models.customForm.cancel")}</Button>}
+        {entry !== null && <Button variant="ghost" size="sm" onClick={onDone}>{t("common.cancel")}</Button>}
         <Button type="submit" size="sm" disabled={given.shape === null || given.textures === null || isTaking}>{entry === null ? t("models.customForm.addModel") : t("models.customForm.giveFiles")}</Button>
       </div>
     </form>

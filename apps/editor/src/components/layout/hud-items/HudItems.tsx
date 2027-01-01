@@ -42,14 +42,14 @@ function HudItems(): JSX.Element {
         </Fragment>
       ))}
 
-      <CommandMenuItem command={ECommand.SHOW_HUD} label={t("layout.hudItems.showAll")}><span className="size-4" /></CommandMenuItem>
-      <CommandMenuItem command={ECommand.HIDE_HUD} label={t("layout.hudItems.hideAll")}><span className="size-4" /></CommandMenuItem>
+      <CommandMenuItem command={ECommand.SHOW_HUD} label={t("common.showAll")}><span className="size-4" /></CommandMenuItem>
+      <CommandMenuItem command={ECommand.HIDE_HUD} label={t("common.hideAll")}><span className="size-4" /></CommandMenuItem>
 
       <DropdownMenuSeparator />
 
       <DropdownMenuRadioGroup value={client} onValueChange={picked => setHud({ client: picked })}>
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="ps-8">{t("layout.hudItems.client")}</DropdownMenuLabel>
+          <DropdownMenuLabel className="ps-8">{t("common.client")}</DropdownMenuLabel>
           {HUD_CLIENT_OPTIONS.map(({ label, value }) => <DropdownMenuRadioItem key={value} value={value}>{label}</DropdownMenuRadioItem>)}
         </DropdownMenuGroup>
       </DropdownMenuRadioGroup>

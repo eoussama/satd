@@ -33,8 +33,8 @@ export const WORD_COLOR_TITLES: Readonly<Record<TWordColor, string>> = {
   [EWordColor.BLUE]: t("words.blue"),
   [EWordColor.YELLOW]: t("words.yellow"),
   [EWordColor.PURPLE]: t("words.purple"),
-  [EWordColor.WHITE]: t("words.white"),
-  [EWordColor.BLACK]: t("words.black"),
+  [EWordColor.WHITE]: t("common.white"),
+  [EWordColor.BLACK]: t("common.black"),
 };
 
 /**

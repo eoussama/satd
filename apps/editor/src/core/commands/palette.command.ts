@@ -19,7 +19,7 @@ import { showChanged, takePalettes } from "../palette/show.helper.ts";
 export const PALETTE_COMMANDS: ReadonlyArray<ICommand> = [
   {
     id: ECommand.NEW_PALETTE,
-    title: t("commands.palette.newPalette"),
+    title: t("common.newPalette"),
     words: t("commands.addColorsLibrarySwatchesStylesThemeCreate"),
     group: ECommandGroup.DOCUMENT,
     shortcuts: [],
@@ -41,7 +41,7 @@ export const PALETTE_COMMANDS: ReadonlyArray<ICommand> = [
   },
   {
     id: ECommand.TAKE_PALETTES,
-    title: t("commands.useThisBrowsersColors"),
+    title: t("common.useThisBrowsersColors"),
     words: t("commands.updateSyncRefreshPalettePalettes"),
     group: ECommandGroup.DOCUMENT,
     shortcuts: [],

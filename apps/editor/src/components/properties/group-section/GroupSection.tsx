@@ -23,9 +23,9 @@ function GroupSection(props: IGroupSectionProps): JSX.Element {
   return (
     <PropertySection title={isOne ? t("properties.groupSection.group") : t("properties.groupSection.together")}>
       <div className="flex flex-wrap gap-1.5">
-        {!isOne && <CommandTextButton command={ECommand.GROUP} hint={t("properties.holdThemTogetherAsOne")} />}
+        {!isOne && <CommandTextButton command={ECommand.GROUP} hint={t("common.holdThemTogetherAsOne")} />}
         {hasGroup && <CommandTextButton command={ECommand.UNGROUP} hint={t("properties.takeTheGroupApartAndLeaveWhat")} />}
-        <CommandTextButton command={ECommand.MAKE_PREFAB} hint={t("properties.saveItToBePutAgainAnd")} />
+        <CommandTextButton command={ECommand.MAKE_PREFAB} hint={t("common.saveItToBePutAgainAndAgain")} />
       </div>
     </PropertySection>
   );

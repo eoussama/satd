@@ -59,7 +59,7 @@ function PrefabNotice(): TNullable<JSX.Element> {
       slot="prefab-notice"
       icon={<KindIcon kind={EToolKind.PREFAB} className="size-3.5 shrink-0" />}
       text={t("prefabs.subjectChangedSinceCopies", { count: names.length, subject })}
-      action={t("prefabs.bringUpToDate")}
+      action={t("common.bringUpToDate")}
       leave={t("prefabs.leaveThemAsTheyAre")}
       onAct={() => runCommand(ECommand.UPDATE_COPIES)}
       onDismiss={() => setDismissed([...dismissed, key])}

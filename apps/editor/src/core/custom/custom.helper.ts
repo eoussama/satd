@@ -115,7 +115,7 @@ export async function settleAndTell(isAsked: (model: number) => boolean = () => 
     notify(missing.length === 1
       ? t("custom.theFilesOfTheCustomModelNames", { names })
       : t("custom.theFilesOfTheCustomModelsNames", { names }), {
-      action: { label: missing.length === 1 ? t("custom.giveItsFiles") : t("custom.giveTheirFiles"), run: () => useDialogStore.getState().openCustoms(missing[0]) },
+      action: { label: missing.length === 1 ? t("common.giveItsFiles") : t("custom.giveTheirFiles"), run: () => useDialogStore.getState().openCustoms(missing[0]) },
     });
   }
 }
@@ -227,7 +227,7 @@ export function removeCustom(entry: ICustomEntry): void {
 
   notify(t("custom.removedName", { name: getCustomName(entry) }), {
     action: {
-      label: t("custom.undo"),
+      label: t("common.undo"),
       run: () => {
         // Another tab may be on by then. The worker is handed the model once the one of its project is gone back to.
         if (useProjectStore.getState().id === id) {

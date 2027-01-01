@@ -144,17 +144,17 @@ function TourCard(): TNullable<JSX.Element> {
 
               <TipLink className="-mx-1.5 inline-flex h-6 items-center gap-1 rounded-md px-1.5 font-medium whitespace-nowrap transition-colors hover:bg-muted active:bg-accent focus-frame">
                 <Coffee className="size-3.5 shrink-0" />
-                {t("setup.leaveATip")}
+                {t("common.leaveATip")}
               </TipLink>
             </div>
           )}
 
           <div className="flex items-center gap-1">
             <span className="flex-1 text-xs text-muted-foreground tabular-nums">{t("common.countOfAll", { count: index + 1, all: TOUR_STEPS.length })}</span>
-            {!isLast && <Button variant="ghost" size="sm" onClick={endTour}>{t("setup.tourCard.skip")}</Button>}
-            {index > 0 && <Button variant="ghost" size="sm" onClick={() => goTour(index - 1)}>{t("setup.tourCard.back")}</Button>}
+            {!isLast && <Button variant="ghost" size="sm" onClick={endTour}>{t("setup.skip")}</Button>}
+            {index > 0 && <Button variant="ghost" size="sm" onClick={() => goTour(index - 1)}>{t("common.back")}</Button>}
             <span key="next" data-area-start className="contents">
-              <Button ref={nextRef} size="sm" onClick={() => isLast ? endTour() : goTour(index + 1)}>{isLast ? t("setup.tourCard.done") : t("setup.tourCard.next")}</Button>
+              <Button ref={nextRef} size="sm" onClick={() => isLast ? endTour() : goTour(index + 1)}>{isLast ? t("setup.done") : t("setup.next")}</Button>
             </span>
           </div>
         </PopoverContent>

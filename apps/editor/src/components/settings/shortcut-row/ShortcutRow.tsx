@@ -112,7 +112,7 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
               <RotateCcw className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent>{t("settings.resetToTheDefault")}</TooltipContent>
+            <TooltipContent>{t("common.resetToTheDefault")}</TooltipContent>
           </Tooltip>
         </div>
       </div>
@@ -121,7 +121,7 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
         {keys.map(key => key.conflict !== null && (
           <p key={`conflict ${key.id}`} data-slot="shortcut-conflict" className="flex min-h-7 items-center gap-1.5 text-xs text-muted-foreground">
             <TriangleAlert className="size-3.5 shrink-0 text-warning" />
-            <span className="min-w-0 flex-1">{t("settings.labelIsAlsoAShortcutOfRivals", { label: key.label, rivals: listWords(key.conflict.rivals), runner: key.conflict.runner })}</span>
+            <span className="min-w-0 flex-1">{t("common.labelIsAlsoAShortcutOfRivalsIt", { label: key.label, rivals: listWords(key.conflict.rivals), runner: key.conflict.runner })}</span>
 
             <Button
               variant="outline"

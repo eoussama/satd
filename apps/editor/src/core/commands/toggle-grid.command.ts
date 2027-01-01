@@ -14,7 +14,7 @@ import { EViewOption } from "../enums/view-option.enum.ts";
  */
 export const toggleGridCommand: ICommand = {
   id: ECommand.TOGGLE_GRID,
-  title: t("commands.toggleGrid.grid"),
+  title: t("common.grid"),
   words: t("commands.showHideLines"),
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+'"],

@@ -26,8 +26,8 @@ function BoxSection(props: ITextDrawsProps): JSX.Element {
   const reason = getSectionReason([EProperty.USE_BOX, EProperty.BOX_COLOR], textdraws);
 
   return (
-    <PropertySection title={t("properties.boxSection.box")} ignored={reason} action={<ToggleProperty textdraws={textdraws} field={TOGGLE_FIELDS.useBox} />}>
-      <PropertyRow label={t("properties.boxSection.color")} ignored={reason === null ? getSharedIgnoredReason(EProperty.BOX_COLOR, textdraws) : null}>
+    <PropertySection title={t("common.box")} ignored={reason} action={<ToggleProperty textdraws={textdraws} field={TOGGLE_FIELDS.useBox} />}>
+      <PropertyRow label={t("common.color")} ignored={reason === null ? getSharedIgnoredReason(EProperty.BOX_COLOR, textdraws) : null}>
         <ColorProperty textdraws={textdraws} field={COLOR_FIELDS.boxColor} asks={EAsk.BOX_COLOR} />
       </PropertyRow>
     </PropertySection>

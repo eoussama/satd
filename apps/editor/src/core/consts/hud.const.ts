@@ -29,8 +29,8 @@ export const HUD_GROUPS: ReadonlyArray<IHudGroup> = [
   {
     name: "SA-MP",
     offers: [
-      { part: EHudPart.CHAT, title: t("hud.chat"), label: t("hud.chat"), words: t("hud.messagesChatBox"), command: ECommand.TOGGLE_HUD_CHAT },
-      { part: EHudPart.KILLS, title: t("hud.killList"), label: t("hud.killList"), words: t("hud.deathListDeathsKillFeed"), command: ECommand.TOGGLE_HUD_KILLS },
+      { part: EHudPart.CHAT, title: t("common.chat"), label: t("common.chat"), words: t("hud.messagesChatBox"), command: ECommand.TOGGLE_HUD_CHAT },
+      { part: EHudPart.KILLS, title: t("common.killList"), label: t("common.killList"), words: t("hud.deathListDeathsKillFeed"), command: ECommand.TOGGLE_HUD_KILLS },
     ],
   },
 ];

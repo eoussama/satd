@@ -30,7 +30,7 @@ function PlayWords(): JSX.Element {
   const isSelecting = usePlayStore(state => state.isSelecting);
   const click = usePlayStore(state => state.click);
   const isHidden = useDocumentStore(({ hidden, history }) => hidden.size > 0 && history.present.state.textdraws.some(({ id, selectable }) => selectable && hidden.has(id)));
-  const start = <CodeLine code={writeSelectCall({ hoverColor, hoverNamed }, document, settings)} label={t("play.copyTheLineThatStartsTheSelection")} said={t("play.copiedTheLineThatStartsTheSelection")} />;
+  const start = <CodeLine code={writeSelectCall({ hoverColor, hoverNamed }, document, settings)} label={t("common.copyTheLineThatStartsTheSelection")} said={t("common.copiedTheLineThatStartsTheSelection")} />;
 
   /**
    * @description

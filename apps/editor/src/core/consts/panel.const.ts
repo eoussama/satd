@@ -104,7 +104,7 @@ export const PANELS_BESIDE_WIDTH = 768;
  * The panels of the editor: what each is called and how wide it can be
  */
 export const PANELS: Readonly<Record<TPanel, IPanelInfo>> = {
-  [EPanel.SHEET]: { title: t("panel.textPanel"), resize: t("panel.resizeTheTextPanel"), width: t("panel.widthOfTheTextPanel"), widths: SHEET_PANEL_WIDTHS },
+  [EPanel.SHEET]: { title: t("common.text"), resize: t("panel.resizeTheTextPanel"), width: t("panel.widthOfTheTextPanel"), widths: SHEET_PANEL_WIDTHS },
   [EPanel.SIDE]: { title: t("panel.sidePanel"), resize: t("panel.resizeTheSidePanel"), width: t("panel.widthOfTheSidePanel"), widths: SIDE_PANEL_WIDTHS },
 };
 
@@ -113,6 +113,6 @@ export const PANELS: Readonly<Record<TPanel, IPanelInfo>> = {
  * The halves of the side panel, from the top: what each is called, and the command that collapses it and opens it again
  */
 export const HALVES: Readonly<Record<THalf, IHalfInfo>> = {
-  [EHalf.PROPERTIES]: { title: t("panel.properties"), command: ECommand.TOGGLE_PROPERTIES },
-  [EHalf.LAYERS]: { title: t("panel.layers"), command: ECommand.TOGGLE_LAYERS },
+  [EHalf.PROPERTIES]: { title: t("common.properties"), command: ECommand.TOGGLE_PROPERTIES },
+  [EHalf.LAYERS]: { title: t("common.layers"), command: ECommand.TOGGLE_LAYERS },
 };

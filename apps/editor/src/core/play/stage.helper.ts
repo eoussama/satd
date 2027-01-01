@@ -290,7 +290,7 @@ export function openStage(room: HTMLElement, board: HTMLElement, host: HTMLEleme
     }
 
     if (part === null) {
-      void askForPart(GAME_VIEW_PART, t("play.theGameView"), prepareGame).then(loaded => loaded !== null && prepareGame());
+      void askForPart(GAME_VIEW_PART, t("common.theGameView"), prepareGame).then(loaded => loaded !== null && prepareGame());
 
       return;
     }

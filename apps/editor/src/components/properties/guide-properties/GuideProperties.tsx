@@ -56,8 +56,8 @@ function GuideProperties(props: IGuideProps): JSX.Element {
 
   return (
     <div className="flex flex-col">
-      <PropertySection title={t("properties.guideProperties.place")}>
-        <PropertyRow label={t("properties.guideProperties.position")}>
+      <PropertySection title={t("properties.place")}>
+        <PropertyRow label={t("common.position")}>
           <div ref={ref} className="flex min-w-0 flex-1">
             <NumberField
               label={letter}
@@ -70,7 +70,7 @@ function GuideProperties(props: IGuideProps): JSX.Element {
               max={GUIDE_LIMIT}
               onSet={value => changeGuide(id, value)}
               onStep={(delta, burst) => changeGuide(id, tidy(position + delta, position, delta), `guide:${burst}`)}
-              onScrubStart={() => useDocumentStore.getState().beginGesture(t("properties.guideProperties.moveGuide"))}
+              onScrubStart={() => useDocumentStore.getState().beginGesture(t("common.moveGuide"))}
               onScrub={delta => useDocumentStore.getState().updateGesture((document) => {
                 const guides = getGuides(document);
                 const from = findGuide(guides, id)?.position ?? position;

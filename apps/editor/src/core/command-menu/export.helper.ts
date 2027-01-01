@@ -39,7 +39,7 @@ type TOptionInit = Pick<TMenuControl, "problem" | "title" | "words">;
  * @description
  * Where the options of the code are, and those of the picture
  */
-const PLACES = { pawn: t("commandMenu.exportToPawn"), picture: t("commandMenu.exportAsAPicture") } as const;
+const PLACES = { pawn: t("common.exportToPawn"), picture: t("common.exportAsAPicture") } as const;
 
 /**
  * @description
@@ -159,7 +159,7 @@ function isScripted(): boolean {
  * @description
  * What the variables can be, whether there is a script or not
  */
-const VARIABLES = toChoice("variables", { title: t("commandMenu.export.variables"), words: t("commandMenu.arraysNamesAsInTheScriptScript") }, VARIABLE_CHOICES);
+const VARIABLES = toChoice("variables", { title: t("common.variables"), words: t("commandMenu.arraysNamesAsInTheScriptScript") }, VARIABLE_CHOICES);
 
 /**
  * @description
@@ -173,43 +173,43 @@ const SCRIPT_CHOICE = VARIABLE_CHOICES.find(({ value }) => value === EVariableSh
  * from the command menu too. One that does nothing with the others as they are says what it takes, and is not listed in the options either.
  */
 export const PAWN_CONTROLS: Readonly<Record<keyof IPawnSettings, TMenuControl>> = {
-  target: toChoice("target", { title: t("commandMenu.export.server"), words: t("commandMenu.sampOpenMpTarget") }, TARGET_CHOICES),
-  setters: toChoice("setters", { title: t("commandMenu.export.setters"), words: t("commandMenu.defaultsAllProperties") }, SETTER_CHOICES),
+  target: toChoice("target", { title: t("common.server"), words: t("commandMenu.sampOpenMpTarget") }, TARGET_CHOICES),
+  setters: toChoice("setters", { title: t("common.setters"), words: t("commandMenu.defaultsAllProperties") }, SETTER_CHOICES),
   variables: {
     ...VARIABLES,
     options: () => VARIABLES.options().filter(({ id }) => listVariableChoices(isScripted()).some(({ label }) => label === id)),
     read: () => VARIABLE_CHOICES.find(({ value }) => value === toUsedVariables(readPawn().variables, isScripted()))?.label ?? null,
     others: () => isScripted() ? [] : [{ id: "export:pawn.variables.script", group: EMenuGroup.EXPORT, title: SCRIPT_CHOICE, place: PLACES.pawn, problem: NOT_IMPORTED }],
   },
-  globalArray: toName("globalArray", { title: t("commandMenu.export.globalArray"), problem: unless(({ variables }) => variables === EVariableShape.ARRAY, t("commandMenu.theVariablesAreNotArrays")) }),
-  playerArray: toName("playerArray", { title: t("commandMenu.export.playerArray"), problem: unless(({ variables }) => variables === EVariableShape.ARRAY, t("commandMenu.theVariablesAreNotArrays")) }),
-  functions: toSwitch("functions", { title: t("commandMenu.export.functions"), words: t("commandMenu.wrapCreateShowHide") }),
-  functionName: toName("functionName", { title: t("commandMenu.export.functionName"), problem: unless(({ functions }) => functions, t("commandMenu.functionsAreOff")) }),
-  floatStyle: toChoice("floatStyle", { title: t("commandMenu.export.numbers"), words: t("commandMenu.export.floatsDecimals") }, FLOAT_CHOICES),
+  globalArray: toName("globalArray", { title: t("common.globalArray"), problem: unless(({ variables }) => variables === EVariableShape.ARRAY, t("commandMenu.theVariablesAreNotArrays")) }),
+  playerArray: toName("playerArray", { title: t("common.playerArray"), problem: unless(({ variables }) => variables === EVariableShape.ARRAY, t("commandMenu.theVariablesAreNotArrays")) }),
+  functions: toSwitch("functions", { title: t("common.functions"), words: t("commandMenu.wrapCreateShowHide") }),
+  functionName: toName("functionName", { title: t("common.functionName"), problem: unless(({ functions }) => functions, t("commandMenu.functionsAreOff")) }),
+  floatStyle: toChoice("floatStyle", { title: t("common.numbers"), words: t("commandMenu.export.floatsDecimals") }, FLOAT_CHOICES),
   decimals: {
     id: "export:pawn.decimals",
     group: EMenuGroup.EXPORT,
     place: PLACES.pawn,
-    title: t("commandMenu.export.decimals"),
+    title: t("common.decimals"),
     problem: unless(({ floatStyle }) => floatStyle === EFloatStyle.FIXED, t("commandMenu.theNumbersAreNotFixed")),
     kind: EMenuControl.NUMBERS,
-    parts: [{ label: t("commandMenu.aNumber"), limits: { min: 1, max: MAX_FIXED_DECIMALS, integer: true } }],
+    parts: [{ label: t("common.aNumber"), limits: { min: 1, max: MAX_FIXED_DECIMALS, integer: true } }],
     example: "3",
     offers: Array.from({ length: MAX_FIXED_DECIMALS }, (_, index) => ({ values: [index + 1] })),
     read: () => [readPawn().decimals],
     write: ([decimals = 1]) => useExportStore.getState().setPawn({ decimals }),
   },
-  colorStyle: toChoice("colorStyle", { title: t("commandMenu.export.colors"), words: t("commandMenu.export.hexDecimal") }, COLOR_CHOICES),
-  paletteColors: toChoice("paletteColors", { title: t("commandMenu.export.paletteColors"), words: t("commandMenu.defineConstantsNamesOfColorsNamedColors"), problem: () => useDocumentStore.getState().history.present.state.textdraws.some(isPainted) ? null : t("commandMenu.noTextdrawHasAColorOfA") }, PALETTE_COLOR_CHOICES),
-  keepsArguments: toSwitch("keepsArguments", { title: t("commandMenu.export.computedValues"), problem: explainImported }),
-  keepsSetters: toSwitch("keepsSetters", { title: t("commandMenu.export.importedSetters"), problem: explainImported }),
-  declarations: toSwitch("declarations", { title: t("commandMenu.export.declarations"), words: t("commandMenu.export.newVariables") }),
-  comments: toSwitch("comments", { title: t("commandMenu.export.comments"), words: t("commandMenu.groupNamesNamesOfGroups"), problem: () => useDocumentStore.getState().history.present.state.groups.length > 0 ? null : t("commandMenu.theProjectHasNoGroup") }),
-  accents: toChoice("accents", { title: t("commandMenu.export.accentedLetters"), words: t("commandMenu.encodingEscapesSpecialCharacters") }, ACCENT_CHOICES),
-  unknownDefaults: toSwitch("unknownDefaults", { title: t("commandMenu.export.unknownDefaults"), problem: unless(({ target }) => target === EPawnTarget.SAMP, t("commandMenu.onlyCodeForSaMpHasIt")) }),
-  longNames: toSwitch("longNames", { title: t("commandMenu.export.longNames"), problem: unless(({ target }) => target === EPawnTarget.OPEN_MP, t("commandMenu.onlyCodeForOpenMpHasIt")) }),
-  indent: toChoice("indent", { title: t("commandMenu.export.indent"), words: t("commandMenu.export.tabSpaces"), problem: unless(({ functions }) => functions, t("commandMenu.functionsAreOff")) }, INDENT_CHOICES),
-  lineEnding: toChoice("lineEnding", { title: t("commandMenu.export.lineEndings"), words: t("commandMenu.crlfLfNewLine") }, LINE_ENDING_CHOICES),
+  colorStyle: toChoice("colorStyle", { title: t("common.colorsTitle"), words: t("commandMenu.export.hexDecimal") }, COLOR_CHOICES),
+  paletteColors: toChoice("paletteColors", { title: t("common.paletteColors"), words: t("commandMenu.defineConstantsNamesOfColorsNamedColors"), problem: () => useDocumentStore.getState().history.present.state.textdraws.some(isPainted) ? null : t("commandMenu.noTextdrawHasAColorOfA") }, PALETTE_COLOR_CHOICES),
+  keepsArguments: toSwitch("keepsArguments", { title: t("common.computedValues"), problem: explainImported }),
+  keepsSetters: toSwitch("keepsSetters", { title: t("common.importedSetters"), problem: explainImported }),
+  declarations: toSwitch("declarations", { title: t("common.declarations"), words: t("commandMenu.export.newVariables") }),
+  comments: toSwitch("comments", { title: t("common.comments"), words: t("commandMenu.groupNamesNamesOfGroups"), problem: () => useDocumentStore.getState().history.present.state.groups.length > 0 ? null : t("commandMenu.theProjectHasNoGroup") }),
+  accents: toChoice("accents", { title: t("common.accentedLetters"), words: t("commandMenu.encodingEscapesSpecialCharacters") }, ACCENT_CHOICES),
+  unknownDefaults: toSwitch("unknownDefaults", { title: t("common.unknownDefaults"), problem: unless(({ target }) => target === EPawnTarget.SAMP, t("commandMenu.onlyCodeForSaMpHasIt")) }),
+  longNames: toSwitch("longNames", { title: t("common.longNames"), problem: unless(({ target }) => target === EPawnTarget.OPEN_MP, t("commandMenu.onlyCodeForOpenMpHasIt")) }),
+  indent: toChoice("indent", { title: t("common.indent"), words: t("commandMenu.export.tabSpaces"), problem: unless(({ functions }) => functions, t("commandMenu.functionsAreOff")) }, INDENT_CHOICES),
+  lineEnding: toChoice("lineEnding", { title: t("common.lineEndings"), words: t("commandMenu.crlfLfNewLine") }, LINE_ENDING_CHOICES),
 };
 
 /**
@@ -229,7 +229,7 @@ function listSizes(): ReadonlyArray<IMenuOption> {
   const { setPicture } = useExportStore.getState();
 
   return [
-    { id: TARGET, label: formatScreen(screen), hint: t("commandMenu.export.targetScreen"), set: () => setPicture({ scale: null }) },
+    { id: TARGET, label: formatScreen(screen), hint: t("common.targetScreen"), set: () => setPicture({ scale: null }) },
     ...Array.from({ length: PICTURE_SCALE_MAX }, (_, index) => ({
       id: String(index + 1),
       label: formatScreen(getShotScreen(index + 1, screen)),
@@ -248,7 +248,7 @@ export const PICTURE_CONTROLS: Readonly<Record<keyof IPictureSettings, TMenuCont
     id: "export:picture.scale",
     group: EMenuGroup.EXPORT,
     place: PLACES.picture,
-    title: t("commandMenu.export.size"),
+    title: t("common.size"),
     words: t("commandMenu.pictureSizeImageSizeScale"),
     // Whoever types size means that of what is selected, where something is.
     weight: -20,
@@ -266,7 +266,7 @@ export const PICTURE_CONTROLS: Readonly<Record<keyof IPictureSettings, TMenuCont
     id: "export:picture.background",
     group: EMenuGroup.EXPORT,
     place: PLACES.picture,
-    title: t("commandMenu.export.background"),
+    title: t("common.background"),
     words: t("commandMenu.export.transparentSeeThrough"),
     weight: -4,
     kind: EMenuControl.SWITCH,
@@ -294,7 +294,7 @@ export const REACH_CONTROL: TMenuControl = {
   id: "export:reach",
   group: EMenuGroup.EXPORT,
   place: PLACES.pawn,
-  title: t("commandMenu.export.selectedOnly"),
+  title: t("common.selectedOnly"),
   words: t("commandMenu.onlyTheSelectionSelectedTextdraws"),
   problem: () => useDocumentStore.getState().selection.length === 0 ? t("commandMenu.nothingIsSelected") : null,
   kind: EMenuControl.SWITCH,
@@ -310,7 +310,7 @@ export const AREA_CONTROL: TMenuControl = {
   id: "export:area",
   group: EMenuGroup.EXPORT,
   place: PLACES.picture,
-  title: t("commandMenu.export.area"),
+  title: t("common.area"),
   words: t("commandMenu.cropOnlyTheSelectionPictureOfThe"),
   weight: -4,
   problem: () => useDocumentStore.getState().selection.length === 0 ? t("commandMenu.nothingIsSelected") : null,
@@ -333,7 +333,7 @@ export function toResetOptionsItem(): IMenuItem {
   return {
     id: "export:reset",
     group: EMenuGroup.EXPORT,
-    title: t("commandMenu.resetTheOptions"),
+    title: t("common.resetTheOptions"),
     place: PLACES.pawn,
     words: t("commandMenu.export.defaults"),
     problem: isSameOptions(used, defaults) ? t("commandMenu.theyAreAsTheyCome") : null,

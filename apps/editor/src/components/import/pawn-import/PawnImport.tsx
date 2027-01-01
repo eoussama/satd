@@ -161,7 +161,7 @@ function PawnImport(): JSX.Element {
       <DialogFooter className="items-center border-t px-4 py-3">
         <Button variant="outline" onClick={() => void pickScript()}>
           <FolderOpen className="size-3.5" />
-          {t("import.pawnImport.openFile")}
+          {t("common.openFile")}
         </Button>
 
         <p className="me-auto min-w-0 sm:truncate text-xs text-muted-foreground tabular-nums">

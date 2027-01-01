@@ -28,8 +28,8 @@ export const THEME_OPTIONS: ReadonlyArray<ISelectOption<TTheme>> = [
  * What several TextDraws can be aligned to, in the order it is offered
  */
 export const ALIGN_TARGET_OPTIONS: ReadonlyArray<ISelectOption<TAlignTarget>> = [
-  { value: EAlignTarget.SELECTION, label: t("settingOptions.selection") },
-  { value: EAlignTarget.SCREEN, label: t("settingOptions.screen") },
+  { value: EAlignTarget.SELECTION, label: t("common.selection") },
+  { value: EAlignTarget.SCREEN, label: t("common.screen") },
 ];
 
 /**

@@ -14,7 +14,7 @@ export const PLAIN_EXTENSION = ".txt";
  * @description
  * The files of any text, as a chat makes one of a long message
  */
-const PLAIN_FILE: IFileKind = { description: t("file.text"), extension: PLAIN_EXTENSION, mime: "text/plain" };
+const PLAIN_FILE: IFileKind = { description: t("common.text"), extension: PLAIN_EXTENSION, mime: "text/plain" };
 
 /**
  * @description
@@ -46,7 +46,7 @@ export const SETTINGS_FILE: IFileKind = { description: t("file.satdSettings"), e
  * @description
  * What a file is called when what it is named after leaves nothing a file can be called
  */
-export const FILE_NAME_FALLBACK = t("file.untitled");
+export const FILE_NAME_FALLBACK = t("common.untitled");
 
 /**
  * @description

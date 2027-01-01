@@ -14,7 +14,7 @@ import { startProject } from "../project/session.helper.ts";
  */
 export const newProjectCommand: ICommand = {
   id: ECommand.NEW_PROJECT,
-  title: t("commands.newProject.newProject"),
+  title: t("common.newProject"),
   words: t("commands.createStartBlankEmpty"),
   group: ECommandGroup.FILE,
   shortcuts: ["mod+alt+n"],

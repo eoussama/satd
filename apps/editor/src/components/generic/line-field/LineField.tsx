@@ -76,7 +76,7 @@ function LineField(props: ILineFieldProps): JSX.Element {
       autoCorrect="off"
       autoCapitalize="off"
       value={isMixed(value) ? "" : value}
-      placeholder={isMixed(value) ? t("generic.lineField.mixed") : undefined}
+      placeholder={isMixed(value) ? t("common.mixed") : undefined}
       className="h-6 min-w-0 flex-1 px-2 text-xs"
       onFocus={(event: FocusEvent<HTMLInputElement>) => {
         stayRef.current = `line-${++stays}`;

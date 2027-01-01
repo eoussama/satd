@@ -17,7 +17,7 @@ import LoadedPart from "../../generic/loaded-part/LoadedPart.tsx";
 function Tour(): TNullable<JSX.Element> {
   const isOn = useDialogStore(state => state.tour !== null);
 
-  return isOn ? <LoadedPart part={TOUR_PART} what={t("setup.tour.theTour")} props={{}} /> : null;
+  return isOn ? <LoadedPart part={TOUR_PART} what={t("setup.theTour")} props={{}} /> : null;
 }
 
 export default Tour;

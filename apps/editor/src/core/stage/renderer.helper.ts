@@ -394,7 +394,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     }
 
     if (painters === null) {
-      void askForPart(GAME_VIEW_PART, t("stage.theGameView"), prepareGame).then(loaded => loaded !== null && prepareGame());
+      void askForPart(GAME_VIEW_PART, t("common.theGameView"), prepareGame).then(loaded => loaded !== null && prepareGame());
 
       return;
     }

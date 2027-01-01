@@ -228,7 +228,7 @@ function describeProblem(colored: Pick<IColoredText, "length" | "problem">): str
 
   switch (problem) {
     case EColoringProblem.LOOSE_TILDE:
-      return t("words.aBeginsACodeAndNeedsAnother");
+      return t("common.aBeginsACodeAndNeedsAnotherTo");
 
     case EColoringProblem.TOO_LONG:
       return t("words.thatWouldBeLengthCharactersAndThe", { length, maxTextLength: MAX_TEXT_LENGTH });

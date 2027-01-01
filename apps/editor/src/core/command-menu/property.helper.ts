@@ -57,7 +57,7 @@ const NOTHING_SELECTED = t("commandMenu.nothingIsSelected");
  * @description
  * What the properties are found by beside their names: where they are in the editor
  */
-const PLACE = t("commandMenu.property.properties");
+const PLACE = t("common.properties");
 
 /**
  * @description
@@ -266,9 +266,9 @@ const FONTS: ReadonlyArray<IMenuOption> = FONT_OPTIONS.map(({ value, label, grou
  * The sides text is aligned to, as values to pick
  */
 const ALIGNMENTS: ReadonlyArray<IMenuOption> = [
-  toOption(ALIGNMENT_FIELD, EAlignment.LEFT, { label: t("commandMenu.property.left") }),
-  toOption(ALIGNMENT_FIELD, EAlignment.CENTER, { label: t("commandMenu.property.center"), words: t("commandMenu.property.middle") }),
-  toOption(ALIGNMENT_FIELD, EAlignment.RIGHT, { label: t("commandMenu.property.right") }),
+  toOption(ALIGNMENT_FIELD, EAlignment.LEFT, { label: t("common.left") }),
+  toOption(ALIGNMENT_FIELD, EAlignment.CENTER, { label: t("common.center"), words: t("commandMenu.property.middle") }),
+  toOption(ALIGNMENT_FIELD, EAlignment.RIGHT, { label: t("common.right") }),
 ];
 
 /**
@@ -280,7 +280,7 @@ const ALIGNMENTS: ReadonlyArray<IMenuOption> = [
  */
 function toVehicleColor(field: INumberField): IMenuChoice {
   const toLabel = (number: number): Pick<IMenuOption, "label" | "mark"> => ({
-    label: number === NO_VEHICLE_COLOR ? t("commandMenu.property.none") : t("commandMenu.colorNumber", { number }),
+    label: number === NO_VEHICLE_COLOR ? t("common.none") : t("commandMenu.colorNumber", { number }),
     mark: { kind: EMenuMark.COLOR, color: getVehicleColor(number) },
   });
   const options: ReadonlyArray<IMenuOption> = [
@@ -297,7 +297,7 @@ function toVehicleColor(field: INumberField): IMenuChoice {
     describe: () => {
       const number = readShared(field);
 
-      return number === null ? t("commandMenu.property.mixed") : number === NO_VEHICLE_COLOR ? t("commandMenu.property.none") : String(number);
+      return number === null ? t("common.mixed") : number === NO_VEHICLE_COLOR ? t("common.none") : String(number);
     },
     take: text => takeNumber(field, text, toLabel),
     trial: toDocumentTrial(field.action),
@@ -315,9 +315,9 @@ const VEHICLE_CONTROLS: ReadonlyArray<TMenuControl> = [toVehicleColor(NUMBER_FIE
  * The model of a preview, picked among all there are or typed as a number
  */
 const MODEL_CONTROL: IMenuChoice = {
-  ...toBase(EProperty.PREVIEW, "model", { title: t("commandMenu.property.model"), words: t("commandMenu.titleVehicleCarSkinWeaponObjectNumber", { title: NUMBER_FIELDS.model.title }) }),
+  ...toBase(EProperty.PREVIEW, "model", { title: t("common.model"), words: t("commandMenu.titleVehicleCarSkinWeaponObjectNumber", { title: NUMBER_FIELDS.model.title }) }),
   kind: EMenuControl.CHOICE,
-  placeholder: t("commandMenu.searchByNameOrNumber"),
+  placeholder: t("common.searchByNameOrNumber"),
   options: toModelOptions(
     model => changeField(NUMBER_FIELDS.model, toSetEdit(NUMBER_FIELDS.model, model)),
     model => updateFieldGesture(NUMBER_FIELDS.model, toSetEdit(NUMBER_FIELDS.model, model)),
@@ -326,7 +326,7 @@ const MODEL_CONTROL: IMenuChoice = {
   describe: () => {
     const model = readShared(NUMBER_FIELDS.model);
 
-    return model === null ? t("commandMenu.property.mixed") : formatModel(model, getModelName(model));
+    return model === null ? t("common.mixed") : formatModel(model, getModelName(model));
   },
   take: text => takeNumber(NUMBER_FIELDS.model, text, model => ({ label: formatModel(model, getModelName(model)), mark: { kind: EMenuMark.MODEL, model } })),
   trial: toDocumentTrial(NUMBER_FIELDS.model.action),
@@ -339,7 +339,7 @@ const MODEL_CONTROL: IMenuChoice = {
 const TEXTURE_CONTROL: IMenuChoice = {
   ...toBase(EProperty.TEXT, "texture", { title: t("commandMenu.property.texture"), words: t("commandMenu.spriteImagePictureIconTxd") }),
   kind: EMenuControl.CHOICE,
-  placeholder: t("commandMenu.searchLibrariesAndTextures"),
+  placeholder: t("common.searchLibrariesAndTextures"),
   problem: () => {
     const textdraws = readSelected();
 
@@ -350,7 +350,7 @@ const TEXTURE_CONTROL: IMenuChoice = {
     text => updateFieldGesture(TEXTURE_FIELD, toSetEdit(TEXTURE_FIELD, text)),
   ),
   read: () => readShared(TEXTURE_FIELD),
-  describe: () => readShared(TEXTURE_FIELD) ?? t("commandMenu.property.mixed"),
+  describe: () => readShared(TEXTURE_FIELD) ?? t("common.mixed"),
   take: text => /^\s*[^\s:]+:[^\s:]+\s*$/.test(text) ? toOption(TEXTURE_FIELD, text.trim(), { label: text.trim() }) : null,
   trial: toDocumentTrial(TEXTURE_FIELD.action),
 };
@@ -378,7 +378,7 @@ const VIEW_CONTROL: IMenuChoice = {
  * The name of the selected TextDraw or group, which is given to one
  */
 const NAME_CONTROL: IMenuText = {
-  ...toBase(EProperty.NAME, EProperty.NAME, { title: t("commandMenu.property.name"), words: t("commandMenu.renameVariableGroupName") }),
+  ...toBase(EProperty.NAME, EProperty.NAME, { title: t("common.name"), words: t("commandMenu.renameVariableGroupName") }),
   kind: EMenuControl.TEXT,
   problem: () => {
     const { length } = getSelectedUnits();
@@ -489,9 +489,9 @@ function toPlaceControl(each: IMenuNumbers, frame: IMenuNumbers): IMenuNumbers {
  * The controls of the frame around what is selected
  */
 const FRAME_CONTROLS = {
-  place: toFrameNumbers("frame", { title: t("commandMenu.property.position"), example: "320 240" }, ["x", "y"]),
-  x: toFrameNumbers("frame-x", { title: t("commandMenu.property.positionX"), example: "320" }, ["x"]),
-  y: toFrameNumbers("frame-y", { title: t("commandMenu.property.positionY"), example: "240" }, ["y"]),
+  place: toFrameNumbers("frame", { title: t("common.position"), example: "320 240" }, ["x", "y"]),
+  x: toFrameNumbers("frame-x", { title: t("common.positionX"), example: "320" }, ["x"]),
+  y: toFrameNumbers("frame-y", { title: t("common.positionY"), example: "240" }, ["y"]),
   size: toFrameNumbers("frame-size", { title: t("commandMenu.sizeOfTheGroup"), words: t("commandMenu.widthHeightScaleTheGroupDimensions"), example: "200 80" }, ["width", "height"]),
 } as const;
 
@@ -500,7 +500,7 @@ const FRAME_CONTROLS = {
  * Whom the selected TextDraws are made for
  */
 const SCOPE_CONTROL: IMenuChoice = {
-  ...toBase(EProperty.SCOPE, EProperty.SCOPE, { title: t("commandMenu.property.scope"), words: t("commandMenu.property.serverPlayer") }),
+  ...toBase(EProperty.SCOPE, EProperty.SCOPE, { title: t("common.scope"), words: t("commandMenu.property.serverPlayer") }),
   kind: EMenuControl.CHOICE,
   options: () => SCOPE_OPTIONS.map(({ value, label }) => ({
     id: String(value),
@@ -519,7 +519,7 @@ const SCOPE_CONTROL: IMenuChoice = {
  * The text of the selected TextDraws, as a script passes it
  */
 const TEXT_CONTROL: IMenuText = {
-  ...toBase(EProperty.TEXT, EProperty.TEXT, { title: t("commandMenu.property.text"), words: t("commandMenu.stringContentWordsLetters") }),
+  ...toBase(EProperty.TEXT, EProperty.TEXT, { title: t("common.text"), words: t("commandMenu.stringContentWordsLetters") }),
   kind: EMenuControl.TEXT,
   read: () => readShared(TEXT_FIELD),
   write: text => changeField(TEXT_FIELD, toSetEdit(TEXT_FIELD, text)),
@@ -552,18 +552,18 @@ export function toPropertyControls(): Readonly<Record<TProperty, ReadonlyArray<T
     }],
     [EProperty.TEXT]: [TEXT_CONTROL, TEXTURE_CONTROL],
     [EProperty.POSITION]: [
-      toPlaceControl(toNumbers(EProperty.POSITION, EProperty.POSITION, { title: t("commandMenu.property.position"), words: t("commandMenu.placeMoveMoveToCoordinatesXy"), example: "320 240" }, [["x", positionX], ["y", positionY]]), FRAME_CONTROLS.place),
+      toPlaceControl(toNumbers(EProperty.POSITION, EProperty.POSITION, { title: t("common.position"), words: t("commandMenu.placeMoveMoveToCoordinatesXy"), example: "320 240" }, [["x", positionX], ["y", positionY]]), FRAME_CONTROLS.place),
       toPlaceControl(toNumbers(EProperty.POSITION, "position-x", { title: positionX.title, words: t("commandMenu.property.xHorizontal"), rare: true, example: "320" }, [["x", positionX]]), FRAME_CONTROLS.x),
       toPlaceControl(toNumbers(EProperty.POSITION, "position-y", { title: positionY.title, words: t("commandMenu.property.yVertical"), rare: true, example: "240" }, [["y", positionY]]), FRAME_CONTROLS.y),
       FRAME_CONTROLS.size,
     ],
     [EProperty.LETTER_SIZE]: [
-      toNumbers(EProperty.LETTER_SIZE, EProperty.LETTER_SIZE, { title: t("commandMenu.property.letterSize"), words: t("commandMenu.lettersFontSizeScaleTextScaleBigger"), example: "0.3 1.5" }, [["x", letterX], ["y", letterY]]),
+      toNumbers(EProperty.LETTER_SIZE, EProperty.LETTER_SIZE, { title: t("common.letterSize"), words: t("commandMenu.lettersFontSizeScaleTextScaleBigger"), example: "0.3 1.5" }, [["x", letterX], ["y", letterY]]),
       toNumbers(EProperty.LETTER_SIZE, "letter-size-x", { title: letterX.title, words: t("commandMenu.property.letterWidth"), rare: true, example: "0.3" }, [["x", letterX]]),
       toNumbers(EProperty.LETTER_SIZE, "letter-size-y", { title: letterY.title, words: t("commandMenu.property.letterHeight"), rare: true, example: "1.5" }, [["y", letterY]]),
     ],
     [EProperty.TEXT_SIZE]: [
-      toNumbers(EProperty.TEXT_SIZE, EProperty.TEXT_SIZE, { title: t("commandMenu.property.textSize"), words: t("commandMenu.sizeWidthHeightBoxSizeDimensions"), example: "480 20" }, [["x", sizeX], ["y", sizeY]]),
+      toNumbers(EProperty.TEXT_SIZE, EProperty.TEXT_SIZE, { title: t("common.textSize"), words: t("commandMenu.sizeWidthHeightBoxSizeDimensions"), example: "480 20" }, [["x", sizeX], ["y", sizeY]]),
       toNumbers(EProperty.TEXT_SIZE, "text-size-x", { title: size.x.label.length === 1 ? sizeX.title : size.x.label, words: t("commandMenu.titleSizeX", { title: sizeX.title }), rare: true, example: "480" }, [["x", sizeX]]),
       toNumbers(EProperty.TEXT_SIZE, "text-size-y", { title: size.y.label.length === 1 ? sizeY.title : size.y.label, words: t("commandMenu.titleSizeY", { title: sizeY.title }), rare: true, example: "20" }, [["y", sizeY]]),
     ],
@@ -575,7 +575,7 @@ export function toPropertyControls(): Readonly<Record<TProperty, ReadonlyArray<T
       trial: toDocumentTrial(ALIGNMENT_FIELD.action),
     }],
     [EProperty.COLOR]: [toColor(EProperty.COLOR, COLOR_FIELDS.color, t("commandMenu.textColorTintTintOfTheModel"))],
-    [EProperty.USE_BOX]: [toSwitch(EProperty.USE_BOX, EProperty.USE_BOX, TOGGLE_FIELDS.useBox, { title: t("commandMenu.property.box"), words: t("commandMenu.useBoxRectangleFill") })],
+    [EProperty.USE_BOX]: [toSwitch(EProperty.USE_BOX, EProperty.USE_BOX, TOGGLE_FIELDS.useBox, { title: t("common.box"), words: t("commandMenu.useBoxRectangleFill") })],
     [EProperty.BOX_COLOR]: [toColor(EProperty.BOX_COLOR, COLOR_FIELDS.boxColor, t("commandMenu.fillRectangleColorBoxBackground"))],
     [EProperty.OUTLINE]: [toNumbers(EProperty.OUTLINE, EProperty.OUTLINE, { title: NUMBER_FIELDS.outline.title, words: t("commandMenu.outlineSizeBorderStrokeEdge"), example: "1" }, [[t("commandMenu.property.theSize"), NUMBER_FIELDS.outline]], [0, 1, 2, 3])],
     [EProperty.SHADOW]: [toNumbers(EProperty.SHADOW, EProperty.SHADOW, { title: NUMBER_FIELDS.shadow.title, words: t("commandMenu.shadowSizeDropShadow"), example: "2" }, [[t("commandMenu.property.theSize"), NUMBER_FIELDS.shadow]], [0, 1, 2, 3])],
@@ -589,7 +589,7 @@ export function toPropertyControls(): Readonly<Record<TProperty, ReadonlyArray<T
     [EProperty.PREVIEW]: [
       MODEL_CONTROL,
       VIEW_CONTROL,
-      toNumbers(EProperty.PREVIEW, "rotation", { title: t("commandMenu.property.rotation"), words: t("commandMenu.turnRotateAngle"), example: "-15 0 -35" }, [["x", rotationX], ["y", rotationY], ["z", rotationZ]]),
+      toNumbers(EProperty.PREVIEW, "rotation", { title: t("common.rotation"), words: t("commandMenu.turnRotateAngle"), example: "-15 0 -35" }, [["x", rotationX], ["y", rotationY], ["z", rotationZ]]),
       ...[rotationX, rotationY, rotationZ].map(field => toNumbers(EProperty.PREVIEW, field.title.toLowerCase().replaceAll(" ", "-"), { title: field.title, rare: true, example: "-35" }, [[field.label.toLowerCase(), field]])),
       toNumbers(EProperty.PREVIEW, "zoom", { title: NUMBER_FIELDS.zoom.title, words: t("commandMenu.cameraDistanceModelZoom"), example: "1.5" }, [[t("commandMenu.property.theZoom"), NUMBER_FIELDS.zoom]]),
     ],

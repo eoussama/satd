@@ -80,7 +80,7 @@ function AboutSettings(): JSX.Element {
       <SettingGroup title={t("settings.aboutSettings.source")}>
         <div className="flex flex-col py-1">
           <WebLink className={LINK_CLASS} href={REPOSITORY_URL}>
-            {t("settings.aboutSettings.repository")}
+            {t("common.repository")}
             <ExternalLink />
           </WebLink>
 
@@ -107,11 +107,11 @@ function AboutSettings(): JSX.Element {
         <div className="flex flex-wrap gap-2 py-1">
           <TipLink className={SUPPORT_CLASS}>
             <Coffee />
-            {t("settings.leaveATip")}
+            {t("common.leaveATip")}
           </TipLink>
           <WebLink className={SUPPORT_CLASS} href={SPONSOR_URL}>
             <Heart />
-            {t("settings.sponsorOnGithub")}
+            {t("common.sponsorOnGithub")}
           </WebLink>
         </div>
       </SettingGroup>

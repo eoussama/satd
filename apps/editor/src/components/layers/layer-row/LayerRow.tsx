@@ -105,11 +105,11 @@ function LayerRow(props: ILayerRowProps): JSX.Element {
 
       {textdraw.selectable && <ClickMark />}
 
-      <LayerAction action="lock" command={ECommand.TOGGLE_LOCKED} shown={locked} hint={locked ? t("layers.layerRow.unlock") : t("layers.layerRow.lock")} onClick={() => useDocumentStore.getState().setLocked([id], !locked)}>
+      <LayerAction action="lock" command={ECommand.TOGGLE_LOCKED} shown={locked} hint={locked ? t("common.unlock") : t("common.lock")} onClick={() => useDocumentStore.getState().setLocked([id], !locked)}>
         {locked ? <Lock /> : <LockOpen />}
       </LayerAction>
 
-      <LayerAction action="hide" command={ECommand.TOGGLE_HIDDEN} shown={hidden} hint={hidden ? t("layers.layerRow.show") : t("layers.layerRow.hide")} onClick={() => useDocumentStore.getState().setHidden([id], !hidden)}>
+      <LayerAction action="hide" command={ECommand.TOGGLE_HIDDEN} shown={hidden} hint={hidden ? t("common.show") : t("common.hide")} onClick={() => useDocumentStore.getState().setHidden([id], !hidden)}>
         {hidden ? <EyeOff /> : <Eye />}
       </LayerAction>
     </div>

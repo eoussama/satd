@@ -845,7 +845,7 @@ function LayerList(): JSX.Element {
 
         <div data-slot="layers-unfound" className="flex flex-col items-start gap-2 p-3 text-xs text-pretty text-muted-foreground">
           <p>{t("layers.noLayerHasThatInItsName")}</p>
-          <Button variant="outline" size="sm" onClick={onShowAll}>{t("layers.layerList.showAll")}</Button>
+          <Button variant="outline" size="sm" onClick={onShowAll}>{t("common.showAll")}</Button>
         </div>
       </>
     );
@@ -878,7 +878,7 @@ function LayerList(): JSX.Element {
           <div
             ref={listRef}
             role="tree"
-            aria-label={t("layers.layerList.layers")}
+            aria-label={t("common.layers")}
             aria-multiselectable="true"
             aria-activedescendant={current === null || currentIndex === -1 ? undefined : toLayerRowId(current)}
             tabIndex={0}
