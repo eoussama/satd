@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { TLayout } from "@satd/layout";
-import type { ITextDraw, TAlignment } from "@satd/model";
+import type { ITextDraw, TAlignment, TColor } from "@satd/model";
 import type { IRect } from "@satd/viewport";
 
 import type { TContourKind } from "../enums/contour-kind.enum.ts";
@@ -14,6 +14,7 @@ import { decodeText } from "@satd/fonts";
 import { ELayoutKind } from "@satd/layout";
 import { EAlignment, isPreviewFont, isTextFont } from "@satd/model";
 import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
+import { getLuminance, readColor, toCssColor } from "../color/color.helper.ts";
 import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_LABEL_TEXT, STAGE_SHADE_ALPHA, STAGE_SHADE_WIDTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
@@ -26,7 +27,7 @@ import { DISC_REACH } from "../textdraw/joint.helper.ts";
 import { labelScreen } from "../view/screen.helper.ts";
 import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
 import { CONTOUR_MOST, readShape, traceContours, traceLines } from "./contour.helper.ts";
-import { createLineMeasure, MEASURE_SIZE, placePieces, splitAtButtons } from "./outline-line.helper.ts";
+import { createLineMeasure, createLineSplitter, MEASURE_SIZE, OWN_RUNS, placePieces } from "./outline-line.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 import { createTaken } from "./taken.helper.ts";
 
@@ -105,7 +106,7 @@ interface IOutline {
    * @description
    * What those lines say, in one stretch for each, or in those its buttons part it in
    */
-  readonly pieces: ReadonlyArray<IPieceOutline>;
+  readonly pieces: ReadonlyArray<IInkedPiece>;
 
   /**
    * @description
@@ -171,6 +172,63 @@ interface IOutline {
 
 /**
  * @description
+ * A stretch of a line with what it takes to write it in the colors its tokens give it
+ */
+interface IInkedPiece extends IPieceOutline {
+
+  /**
+   * @description
+   * What it says color by color, or null for a stretch no token colors, which is written whole
+   */
+  readonly inks: TNullable<ReadonlyArray<IInkedWords>>;
+}
+
+/**
+ * @description
+ * Letters of a stretch that have one color
+ */
+interface IInkedWords {
+
+  /**
+   * @description
+   * What they say
+   */
+  readonly text: string;
+
+  /**
+   * @description
+   * How far the letters before them reach at the size they are measured at, in pixels
+   */
+  readonly offset: number;
+
+  /**
+   * @description
+   * The color a token gave them, or null for the color of the TextDraw
+   */
+  readonly ink: TNullable<IInk>;
+}
+
+/**
+ * @description
+ * A color a token of a text gives, as it is drawn with
+ */
+interface IInk {
+
+  /**
+   * @description
+   * The color, as CSS
+   */
+  readonly style: string;
+
+  /**
+   * @description
+   * How light it is, from 0 to 1
+   */
+  readonly luminance: number;
+}
+
+/**
+ * @description
  * What of a group is drawn as one, with the lines around it
  */
 interface IJoined {
@@ -211,7 +269,31 @@ interface IOutlineColors {
    * The color of what a text says
    */
   readonly text: string;
+
+  /**
+   * @description
+   * Whether what they lie on is light
+   */
+  readonly isOnLight: boolean;
 }
+
+/**
+ * @description
+ * How light a color is at the least, from 0 to 1, that is read on black: one that is darker, as black itself and the blue of the game are, stands out from it by less than 3 to 1
+ */
+const READ_ON_BLACK = 0.1;
+
+/**
+ * @description
+ * How light a color is from which on black stands out more from it than white
+ */
+const MIDDLE_LUMINANCE = 0.179;
+
+/**
+ * @description
+ * How thick a light edge is beside a dark one: it is what dark letters are seen by, and would make them look bold otherwise
+ */
+const LIGHT_EDGE = 2 / 3;
 
 /**
  * @description
@@ -272,7 +354,8 @@ function toShape(outline: Pick<IOutline, "color" | "shape" | "size">, rect: IRec
  * - Each line of a text the game draws something of, as a quiet rectangle around its glyphs with what the line says
  *   set inside it in the interface font, as wide as the game makes the line: its letters are stretched or squeezed to that.
  *   Of a line that goes past an edge of the screen it is what the game draws of it: each letter that starts on the screen, and no other.
- *   Tokens are left out, as they take no room, and the place of a button is left free.
+ *   Tokens are left out, as they take no room, and the place of a button is left free. What one colors has that very color, and the rest the quiet one
+ *   every text has here, whatever its own is. A color that is hard to see on what it lies on has an edge that is not: a light one around black, a dark one around white.
  * - A sprite or a model preview, as its rectangle with its two diagonals and, where there is room, what it is a picture of.
  * - The plain rectangles and the discs of a group, as one line around those that have one color, with nothing written in it or over it:
  *   a window that is made of nine of them looks like a window then (core/stage/contour.helper.ts).
@@ -296,6 +379,11 @@ function toShape(outline: Pick<IOutline, "color" | "shape" | "size">, rect: IRec
  */
 export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
   const outlines = new WeakMap<ITextDraw, IOutline>();
+  const splitLine = createLineSplitter();
+  const inks = new Map<TColor, IInk>();
+  // What stretches say color by color, by the colors they have, which are the same ones for as long as a line says the same.
+  const inked = new WeakMap<IPieceOutline["runs"], { readonly text: string; readonly inks: ReadonlyArray<IInkedWords> }>();
+  const isLightAround = getLuminance(readColor(theme.surround)[1] ?? 0) > MIDDLE_LUMINANCE;
   const textAdvances = new Map<string, number>();
   const nameAdvances = new Map<string, number>();
   const measureLine = createLineMeasure(theme.font);
@@ -347,6 +435,52 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
   /**
    * @description
+   * Read a color of a token as it is drawn with. There are a few dozen of them at the most, with all that are lighter.
+   *
+   * @param color - The color
+   * @returns The color, as CSS, and how light it is
+   */
+  const readInk = (color: TColor): IInk => {
+    const ink = inks.get(color) ?? { style: toCssColor(color), luminance: getLuminance(color) };
+
+    inks.set(color, ink);
+
+    return ink;
+  };
+
+  /**
+   * @description
+   * Part what a stretch says by the colors its tokens give it. The letters of each start where those before them end.
+   *
+   * @param piece - The stretch
+   * @param measureWords - Measures how wide some words are
+   * @returns The same with its colors
+   */
+  const toInked = (piece: IPieceOutline, measureWords: (text: string) => number): IInkedPiece => {
+    const { runs, text } = piece;
+    const known = inked.get(runs);
+
+    if (runs === OWN_RUNS) {
+      return { ...piece, inks: null };
+    }
+
+    if (known?.text === text) {
+      return { ...piece, inks: known.inks };
+    }
+
+    const inks = runs.map(({ color, start }, index) => ({
+      text: text.slice(start, runs[index + 1]?.start),
+      offset: start === 0 ? 0 : measureWords(text.slice(0, start)) * MEASURE_SIZE,
+      ink: color === null ? null : readInk(color),
+    }));
+
+    inked.set(runs, { text, inks });
+
+    return { ...piece, inks };
+  };
+
+  /**
+   * @description
    * Tell the lines of a text the game draws something of: for each, the rectangle around what it draws for the line itself,
    * leaving its shadow and its outline out, and what the line says
    *
@@ -356,23 +490,30 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
    */
   const readLines = (context: CanvasRenderingContext2D, layout: TNullable<TLayout>): Pick<IOutline, "lines" | "pieces"> => {
     const lines: Array<IRect> = [];
-    const pieces: Array<IPieceOutline> = [];
+    const pieces: Array<IInkedPiece> = [];
+    const measureWords = (text: string): number => measureLine(context, text);
 
     if (layout?.kind !== ELayoutKind.TEXT) {
       return { lines, pieces };
     }
 
-    let isOwn = true;
+    let started: TNullable<TColor> = null;
+    let ended: TNullable<TColor> = null;
 
     for (const [index, rect] of getTextExtent(layout).lines.entries()) {
-      const [parts, isOwnAfter] = splitAtButtons(decodeText(layout.lines[index]?.bytes ?? []), isOwn);
+      const { bytes = [], color = 0 } = layout.lines[index] ?? {};
 
-      isOwn = isOwnAfter;
+      // A line goes on in the color the one before it ends in, or starts in that one's once more, which is up to the font buffer of the game.
+      started = ended === null || ended >>> 8 === color >>> 8 ? ended : started;
+
+      const [parts, after] = splitLine(decodeText(bytes), started);
+
+      ended = after;
 
       // Letters with no width show nothing beside the box they come with.
       if (rect !== null && (rect.width > 0 || layout.box === null)) {
         lines.push(rect);
-        pieces.push(...placePieces(layout, index, parts, rect, text => measureLine(context, text)).filter(piece => piece !== null));
+        pieces.push(...placePieces(layout, index, parts, rect, measureWords).filter(piece => piece !== null).map(piece => toInked(piece, measureWords)));
       }
     }
 
@@ -499,6 +640,30 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
     }
 
     context.fillText(text, x, y);
+  };
+
+  /**
+   * @description
+   * Tell which edge letters have for what they lie on. Where that is known to be dark or light only those have one that are hard to see on it,
+   * and where it can be anything, as a picture is, all of them have the one they stand out from the most: a dark one around what is light, and a light one around the rest.
+   *
+   * @param ink - The color of the letters, or null for that of the TextDraw, which is light on the screen and right for the look beyond it
+   * @param colors - The colors of where they are
+   * @param isShaded - Whether what lies behind may be anything
+   * @returns The color of the edge, or null for none
+   */
+  const getEdge = (ink: TNullable<IInk>, colors: IOutlineColors, isShaded: boolean): TNullable<string> => {
+    const luminance = ink?.luminance ?? 1;
+
+    if (isShaded) {
+      return luminance > MIDDLE_LUMINANCE ? theme.shade : theme.text;
+    }
+
+    if (colors.isOnLight) {
+      return ink !== null && luminance > MIDDLE_LUMINANCE ? theme.shade : null;
+    }
+
+    return luminance < READ_ON_BLACK ? theme.outline : null;
   };
 
   /**
@@ -740,12 +905,22 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         // Every line is set in the one size the letters were measured at, with the canvas scaled to the size it shows at:
         // a browser lays a text out anew for each size of font it is asked for, and a zoom asks for another with every frame.
         let side: TNullable<CanvasTextAlign> = null;
+        // What a token colors keeps its color in the game while the rest is pointed at.
+        const own = tint ?? colors.text;
+        let filled = own;
+
+        const fill = (style: string): void => {
+          if (style !== filled) {
+            filled = style;
+            context.fillStyle = style;
+          }
+        };
 
         taken.clear(pixels, TAKEN_CELL * ratio);
         context.strokeStyle = theme.shade;
         context.lineJoin = "round";
         context.font = textFont;
-        context.fillStyle = tint ?? colors.text;
+        context.fillStyle = own;
         context.textBaseline = "middle";
 
         for (const [index, outline] of shown.entries()) {
@@ -764,9 +939,11 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
               continue;
             }
 
+            const align = text.inks === null ? outline.align : "left";
+
             // The canvas is told the side only when it changes, which it rarely does from one line to the next.
-            if (outline.align !== side) {
-              side = outline.align;
+            if (align !== side) {
+              side = align;
               context.textAlign = side;
             }
 
@@ -775,29 +952,34 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
             const squeeze = width / (text.width * size);
             const anchor = side === "left" ? x : side === "center" ? x + width / 2 : x + width;
 
-            const say = (): void => {
-              context.setTransform(scale * squeeze, 0, 0, scale, anchor, y + height / 2);
-              // The edge is drawn with the canvas scaled as well: it is kept to its width across letters that are stretched, and is a little thinner over them.
-              context.lineWidth = STAGE_SHADE_WIDTH * ratio / (scale * Math.max(1, Math.sqrt(squeeze)));
-              write(context, text.text, 0, 0, isShaded);
-            };
+            context.setTransform(scale * squeeze, 0, 0, scale, anchor, y + height / 2);
+            // The edge is drawn with the canvas scaled as well: it is kept to its width across letters that are stretched, and is a little thinner over them.
+            const shade = STAGE_SHADE_WIDTH * ratio / (scale * Math.max(1, Math.sqrt(squeeze)));
 
-            if (tint === undefined || text.own === text.text.length) {
-              say();
+            context.lineWidth = shade;
+
+            if (text.inks === null) {
+              fill(own);
+              write(context, text.text, 0, 0, isShaded);
 
               continue;
             }
 
-            // What a token colors keeps its color in the game while the rest is pointed at. The line is written whole for either part, so that no letter moves.
-            const edge = x + measureLine(context, text.text.slice(0, text.own)) * size * squeeze;
+            // The edges come before all of the letters, so that none lies over the letter beside it.
+            for (const { ink, offset, text: words } of text.inks) {
+              const edge = getEdge(ink, colors, isShaded);
 
-            context.setTransform(1, 0, 0, 1, 0, 0);
+              if (edge !== null) {
+                context.lineWidth = edge === theme.shade ? shade : shade * LIGHT_EDGE;
+                context.strokeStyle = edge;
+                context.strokeText(words, offset, 0);
+                context.strokeStyle = theme.shade;
+              }
+            }
 
-            for (const [color, left, right] of [[tint, 0, edge], [colors.text, edge, pixels.width]] as const) {
-              clip(context, [{ x: left, y: 0, width: Math.max(right - left, 0), height: pixels.height }]);
-              context.fillStyle = color;
-              say();
-              context.restore();
+            for (const { ink, offset, text: words } of text.inks) {
+              fill(ink?.style ?? own);
+              context.fillText(words, offset, 0);
             }
           }
         }
@@ -870,8 +1052,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
       // Black alone is sure to be dark. Anything else, and what the game view painted, may be as light as the lines are.
       const isShaded = frame.mode === EViewMode.GAME || frame.background.kind !== EBackground.BLACK;
-      const inner = { outline: theme.outline, name: theme.name, text: theme.text };
-      const outer = { outline: theme.outerOutline, name: theme.outerOutline, text: theme.outerText };
+      const inner = { outline: theme.outline, name: theme.name, text: theme.text, isOnLight: false };
+      const outer = { outline: theme.outerOutline, name: theme.outerOutline, text: theme.outerText, isOnLight: isLightAround };
 
       // The HUD over black is light in a few places. Only what lies over one of its parts is shaded for it, its name included,
       // so that a screen full of TextDraws is drawn as fast with the HUD as without.
