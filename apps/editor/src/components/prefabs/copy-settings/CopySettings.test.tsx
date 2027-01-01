@@ -100,6 +100,22 @@ describe("the settings of a prefab on a copy", () => {
     expect(screen.getByText("It is as the original, in its own place.")).toBeDefined();
   });
 
+  it("should be told of on the parts that have it as what the copy was given, and not as if nothing were other about them", () => {
+    act(() => giveCopy("Card", "name", "Rifle"));
+
+    for (const [id, words] of [["title", "It has what the copy was given. Nothing else was changed on it."], ["price", "Nothing was changed on it."]] as const) {
+      act(() => selectUnits([toTextDrawUnit(id)]));
+      expect(screen.getByText(words)).toBeDefined();
+    }
+
+    // What is ready-made in the prefab takes one for its parts.
+    act(() => giveCopy("Card", "accent", 0x112233FF));
+    act(() => selectUnits([toTextDrawUnit("button_fill")]));
+    expect(screen.getByText("It has what the copy was given. Nothing else was changed on it.")).toBeDefined();
+    act(() => selectUnits([toTextDrawUnit("button_label")]));
+    expect(screen.getByText("Nothing was changed on it.")).toBeDefined();
+  });
+
   it("should show what several share and that they differ, and give something to all of them", () => {
     act(() => {
       giveCopy("Card 2", "name", "Rifle");
