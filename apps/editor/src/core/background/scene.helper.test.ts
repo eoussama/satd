@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TEST_SCENES } from "../../test/scenes.ts";
 import { SCENES } from "../consts/scene.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
-import { findScene, getCover, getSceneThumbnail, getShownScene, readScene, withPicture } from "./scene.helper.ts";
+import { getCover } from "./cover.helper.ts";
+import { findScene, getSceneThumbnail, getShownScene, readScene, withPicture } from "./scene.helper.ts";
 
 
 

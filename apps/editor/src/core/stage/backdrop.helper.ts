@@ -4,7 +4,7 @@ import type { IRect, ISize } from "@satd/viewport";
 import type { IBackdropPicture, IBackground } from "../types/background.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
-import { getCover } from "../background/scene.helper.ts";
+import { getCover } from "../background/cover.helper.ts";
 import { toCssColor } from "../color/color.helper.ts";
 import { CHECKER_SIZE } from "../consts/checker.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
