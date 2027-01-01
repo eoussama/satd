@@ -101,6 +101,21 @@ describe("the pointer in a text that is typed", () => {
     expect(presses.isOver({ x: 120, y: 60 })).toBe(false);
   });
 
+  it("should be over the room its lines wrap in where that is framed, and not where it is the words of what is ready-made, which is framed as one", () => {
+    const beside = { x: 380, y: 60 };
+
+    useDocumentStore.getState().change("Edit", document => ({
+      ...document,
+      groups: [{ id: "g", name: "g", group: null }],
+      textdraws: document.textdraws.map(textdraw => ({ ...textdraw, group: "g", textSize: { x: 400, y: 1280 } })),
+    }));
+    useDocumentStore.getState().select(["a"]);
+    expect(presses.isOver(beside)).toBe(true);
+
+    useDocumentStore.getState().select([], ["g"]);
+    expect([beside, { x: 120, y: 60 }].map(presses.isOver)).toEqual([false, true]);
+  });
+
   it("should be for something else under a ruler and beside the text", () => {
     expect(presses.press(make("pointerdown", 300, 60), { x: 300, y: 60 })).toBe(false);
 
