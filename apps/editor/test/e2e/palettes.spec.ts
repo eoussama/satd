@@ -870,6 +870,40 @@ test.describe("the section of the palettes", () => {
     expect((await readTextDraws(page)).every(({ named }) => named === undefined)).toBe(true);
   });
 
+  test("says so once the browser has no room left for them, where a project keeps those it uses and the others are as they were the next time", async ({ page }) => {
+    await addTextDraw(page);
+    await followGold(page);
+    await page.keyboard.press("Escape");
+
+    const unkept = section(page).getByText("This browser does not keep changes to palettes. A project keeps those it uses.");
+
+    await expect(section(page).getByRole("button", { name: "Los Santos, 2 colors" })).toBeVisible();
+    await expect(unkept).toHaveCount(0);
+    await page.evaluate(`(() => {
+      for (let size = 2 ** 22; size >= 1; size /= 2) {
+        try {
+          while (true) localStorage.setItem("full-" + localStorage.length, "x".repeat(size));
+        }
+        catch {}
+      }
+    })()`);
+
+    await section(page).getByRole("button", { name: "New palette" }).click();
+    await page.getByRole("menuitem", { name: "Empty palette" }).click();
+    await page.keyboard.type("Fire department");
+    await page.keyboard.press("Enter");
+    await changeGold(page, 0xFF0000FF);
+    await expect(section(page).getByRole("button", { name: /^Fire department/ })).toBeVisible();
+    await expect(unkept).toBeVisible();
+    await waitUntilSaved(page);
+
+    await page.reload();
+    await expect(section(page).getByRole("button", { name: "Los Santos, 2 colors" })).toBeVisible();
+    await expect(section(page).getByRole("button", { name: /^Fire department/ })).toHaveCount(0);
+    expect(await readColors(page)).toEqual([RED]);
+    expect(await readPalettes(page)).toEqual(["Los Santos: gold f2c14eff, ink 10141fff"]);
+  });
+
   test("lists them closed, and a color of one opens its page beside the panel, level with its row", async ({ page }) => {
     const announcer = page.locator("[data-slot=announcer]");
 

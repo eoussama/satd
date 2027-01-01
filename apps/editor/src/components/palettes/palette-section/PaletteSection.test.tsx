@@ -102,6 +102,18 @@ describe("the section of the palettes", () => {
     expect(screen.getAllByRole("button")).toEqual([button("New palette")]);
   });
 
+  it("should say so while the browser does not keep what is done to them, and nothing of it otherwise", () => {
+    mount();
+
+    const line = document.querySelector("[data-slot=palettes-unkept][aria-live=polite]")!;
+
+    expect(line.textContent).toBe("");
+    act(() => usePaletteStore.setState({ isKept: false }));
+    expect(line.textContent).toBe("This browser does not keep changes to palettes. A project keeps those it uses.");
+    act(() => keepPalettes(POLICE));
+    expect(line.textContent).toBe("");
+  });
+
   it("should list those of the project before the others, closed, with the first five of their colors and how many more there are", () => {
     mount();
 
