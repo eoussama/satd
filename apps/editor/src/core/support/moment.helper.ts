@@ -1,3 +1,4 @@
+import type { IDialogState } from "../types/state/dialog-state.type.ts";
 import type { IRest } from "../types/support.type.ts";
 
 import { useDialogStore } from "../../state/dialog.state.ts";
@@ -34,19 +35,27 @@ function isAtWork(): boolean {
 
 /**
  * @description
+ * Check if somebody has something open that takes all of the editor, as the preview, a dialog and the command menu do, or is shown around in it
+ *
+ * @param state - What the editor shows over itself
+ * @returns True if they have, false otherwise
+ */
+export function isTakenUp(state: IDialogState): boolean {
+  return isCovered(state) || state.tour !== null;
+}
+
+/**
+ * @description
  * Check if nothing goes on in the editor now that something nobody asked for would be in the way of: nothing lies over it, nobody is shown around,
  * nobody is writing or drawing, and somebody is looking at it, with a network to follow a link
  *
  * @returns True if nothing does, false otherwise
  */
 export function isMomentFree(): boolean {
-  const dialogs = useDialogStore.getState();
-
   return document.visibilityState === "visible"
     && document.hasFocus()
     && navigator.onLine
-    && !isCovered(dialogs)
-    && dialogs.tour === null
+    && !isTakenUp(useDialogStore.getState())
     && !isAtWork()
     && document.querySelector(FLOATING) === null;
 }

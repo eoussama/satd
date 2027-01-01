@@ -397,6 +397,21 @@ test.describe("the reminder that a tip can be left", () => {
     await expect(reminder(page)).toHaveCount(0);
   });
 
+  test("goes as the preview is opened, where it would hide a part of the screen, and is not there after it", async ({ page }) => {
+    await page.clock.install({ time: NOON });
+    await openEditor(page);
+    await haveUsed(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await download(page);
+    await waitForReminder(page);
+    await page.getByRole("banner").getByRole("button", { name: "Preview" }).click();
+    await expect(reminder(page)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.clock.runFor(20_000);
+    await expect(reminder(page)).toHaveCount(0);
+  });
+
   test("goes from one window as a tip is left from another", async ({ page, context }) => {
     const other = await context.newPage();
 

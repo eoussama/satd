@@ -1,10 +1,13 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { IDialogState } from "../types/state/dialog-state.type.ts";
+
+import { useDialogStore } from "../../state/dialog.state.ts";
 import { TIP_STORAGE_KEY } from "../consts/storage.const.ts";
 import { TIP_DURATION, TIP_LOOK, TIP_PATIENCE, TIP_REST } from "../consts/support.const.ts";
 import { dismissToast, notify } from "../toast/toast.helper.ts";
 import { isReminderDue } from "./due.helper.ts";
-import { isMomentFree, watchRest } from "./moment.helper.ts";
+import { isMomentFree, isTakenUp, watchRest } from "./moment.helper.ts";
 import { changeTip, readTip } from "./storage.helper.ts";
 import { leaveTip } from "./tip.helper.ts";
 
@@ -24,15 +27,22 @@ let shown: TNullable<string> = null;
 
 /**
  * @description
- * Take the reminder away that shows, and look for no moment for one, as somebody has the answer to it
+ * Take the reminder away, if it shows
  */
-export function endReminder(): void {
-  giveUp();
-
+function takeAway(): void {
   if (shown !== null) {
     dismissToast(shown);
     shown = null;
   }
+}
+
+/**
+ * @description
+ * Take the reminder away that shows, and look for no moment for one, as somebody has the answer to it
+ */
+export function endReminder(): void {
+  giveUp();
+  takeAway();
 }
 
 /**
@@ -51,6 +61,18 @@ function onStorage(event: StorageEvent): void {
 
 /**
  * @description
+ * Take the reminder away as somebody opens something that takes all of the editor. Over the preview it would hide a part of the screen players see.
+ *
+ * @param state - What the editor shows over itself
+ */
+function onDialogs(state: IDialogState): void {
+  if (isTakenUp(state)) {
+    takeAway();
+  }
+}
+
+/**
+ * @description
  * Show the reminder, unless another window did meanwhile or has the answer to it. That it shows is noted first:
  * where the browser does not keep that, it would come again and again, so it does not come at all.
  */
@@ -62,7 +84,9 @@ function show(): void {
     return;
   }
 
+  // Each is there once, however often this is called.
   window.addEventListener("storage", onStorage);
+  useDialogStore.subscribe(onDialogs);
   shown = notify("SATD is free. If it saves you time, you can leave a tip.", {
     action: { label: "Leave a tip", run: leaveTip },
     other: { label: "Don't remind me", run: () => void changeTip(kept => ({ ...kept, isOff: true })) },
