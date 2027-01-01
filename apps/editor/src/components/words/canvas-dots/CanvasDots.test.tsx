@@ -187,8 +187,8 @@ describe("the row of dots on the canvas", () => {
     menu.remove();
   });
 
-  it("should say what the rest turns to, and why a dot did nothing", async () => {
-    await begin("one two three", 4, 7, 0xF2C14EFF);
+  it("should say what the rest turns to, for as long as the words are selected, for no dot to move as one is pressed", async () => {
+    const field = await begin("one two three", 4, 7, 0xF2C14EFF);
 
     const note = screen.getByText("The rest turns yellow: the game has no way back to this text's own color.");
 
@@ -196,7 +196,23 @@ describe("the row of dots on the canvas", () => {
     expect(screen.getAllByRole("button").every(button => button.tabIndex === -1)).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Red" }));
+    await screen.findByRole("button", { name: "Red, lighter with each click" });
+    expect(screen.getByText(/^The rest turns yellow/)).toBe(note);
+
+    // The next words that are selected have a color the game has a way back to.
+    act(() => {
+      field.setSelectionRange(14, 17);
+      field.dispatchEvent(new Event("selectionchange"));
+    });
     await waitFor(() => expect(screen.queryByText(/^The rest/)).toBeNull());
+    expect(screen.getByRole("toolbar")).toBeDefined();
+
+    act(() => {
+      field.setSelectionRange(7, 10);
+      field.dispatchEvent(new Event("selectionchange"));
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Red, lighter with each click" })).toBeDefined());
+    expect(screen.queryByText(/^The rest/)).toBeNull();
   });
 
   it("should leave a text as it is that would be longer than the game takes one", async () => {
