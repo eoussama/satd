@@ -578,8 +578,8 @@ test.describe("the canvas", () => {
     test("draws the words a code colors in that color, and a text past the edge with the letters the game draws, as wide as they are on it", async ({ page }) => {
       await setTextDraws(page, [
         { name: "Price", text: "OO~r~OO~n~OO", position: { x: 100, y: 100 }, letterSize: { x: 1, y: 4 }, textSize: { x: 600, y: 0 }, outline: 0, shadow: 0 },
-        { name: "Whole", text: "OOOOOOOO", position: { x: 100, y: 200 }, letterSize: { x: 1, y: 4 }, textSize: { x: 1280, y: 0 }, outline: 0, shadow: 0 },
-        { name: "Edge", text: "OOOOOOOO", position: { x: 560, y: 300 }, letterSize: { x: 1, y: 4 }, textSize: { x: 1280, y: 0 }, outline: 0, shadow: 0 },
+        { name: "Whole", text: "HHHHHHHH", position: { x: 100, y: 200 }, letterSize: { x: 1, y: 4 }, textSize: { x: 1280, y: 0 }, outline: 0, shadow: 0 },
+        { name: "Edge", text: "HHHHHHHH", position: { x: 560, y: 300 }, letterSize: { x: 1, y: 4 }, textSize: { x: 1280, y: 0 }, outline: 0, shadow: 0 },
       ]);
 
       const stage = await readStage(page);
@@ -615,12 +615,26 @@ test.describe("the canvas", () => {
       expect(second[0]).toBeGreaterThan(20);
       expect(second[1]).toBe(0);
 
-      // As much is written on the same room as of a line that is there whole. With all eight letters squeezed into it there would be far more.
-      const [, whole] = await count({ x: 99, y: 201 }, { x: 179, y: 240 });
-      const [, edge] = await count({ x: 559, y: 301 }, { x: 639, y: 340 });
+      /**
+       * @description
+       * Count the strokes of the letters along a row of the canvas
+       *
+       * @param from - Where the row starts, in canvas units
+       * @returns How many there are in 80 units
+       */
+      const countStrokes = async (from: IPoint): Promise<number> => {
+        const [start, end] = [await canvasToWindow(page, from), await canvasToWindow(page, { x: from.x + 80, y: from.y })];
+        const row = await readPixels(page, "content", { x: Math.round(start.x - stage.x), y: Math.round(start.y - stage.y), width: Math.round(end.x - start.x), height: 1 });
+        const lit = row.filter((_, index) => index % 4 === 0).map(value => value > 150);
 
-      expect(edge).toBeGreaterThan(whole * 0.8);
-      expect(edge).toBeLessThan(whole * 1.2);
+        return lit.filter((isLit, index) => isLit && lit[index - 1] !== true).length;
+      };
+
+      // As many as in the same room of a line that is there whole. With all eight letters squeezed into it there would be all of theirs.
+      const whole = await countStrokes({ x: 102, y: 214 });
+
+      expect(whole).toBeGreaterThan(3);
+      expect(Math.abs(await countStrokes({ x: 562, y: 314 }) - whole)).toBeLessThanOrEqual(1);
     });
 
     test("is drawn again only when something it shows changes: nothing asks for a frame while the editor is idle", async ({ page }) => {

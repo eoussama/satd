@@ -22,7 +22,7 @@ let stays = 0;
  * A field for a text of one line that something on the canvas says. What is typed applies at once, to all that it is of, and everything typed in one stay
  * in the field is one step. Texts that differ show as Mixed, and typing then gives one text to all.
  *
- * It takes the caret when it is asked for from elsewhere, as right after a button was put on the canvas, with the whole text selected for what is typed to take its place.
+ * It takes the caret when it is asked for from elsewhere, as where the words of a button cannot be typed on the canvas, with the whole text selected for what is typed to take its place.
  * Enter selects it whole, and Escape leaves the field, and the keys are the canvas's again.
  *
  * @param props - The line field props
