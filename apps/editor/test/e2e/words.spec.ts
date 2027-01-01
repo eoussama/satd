@@ -23,6 +23,12 @@ const LARGE = { position: { x: 100, y: 150 }, letterSize: { x: 1, y: 4 } };
 
 /**
  * @description
+ * What has "You are wanted by the police" wrap before its fifth word, in letters that are large enough to be seen
+ */
+const WRAPPED = { position: { x: 60, y: 150 }, letterSize: { x: 0.6, y: 2.4 }, textSize: { x: 260, y: 0 } };
+
+/**
+ * @description
  * A gold no code can write
  */
 const GOLD = 0xF2C14EFF;
@@ -180,6 +186,46 @@ test.describe("the words that are selected on the canvas", () => {
     await page.keyboard.press("ControlOrMeta+z");
     await page.keyboard.press(shortcut("Control+y", "Meta+Shift+z"));
     await expect.poll(async () => readFirst(page)).toBe("one two three");
+  });
+
+  test("are never selected together with half a code by an undo, for what is typed then to leave the codes whole", async ({ page }) => {
+    await setText(page, "one two three");
+    await enterAt(page, 4, 3);
+
+    for (const [letter, text] of [["y", "one ~y~two ~w~three"], ["y", "one ~y~~h~two ~w~three"], ["g", "one ~g~two ~w~three"]] as const) {
+      await dot(page, letter).click();
+      await expect.poll(async () => readFirst(page)).toBe(text);
+    }
+
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(async () => readFirst(page)).toBe("one ~y~~h~two ~w~three");
+    expect(await readWords(page)).toEqual([4, 13]);
+    await page.keyboard.type("2");
+    await expect.poll(async () => readFirst(page)).toBe("one 2 ~w~three");
+  });
+
+  test("come to the shades the game has for a word that starts a line, and to no other, and never to a press that does nothing", async ({ page }) => {
+    await setText(page, "You are wanted by the police", WRAPPED);
+    await enterAt(page, 18, 3);
+
+    for (const text of ["You are wanted by ~p~the ~w~police", "You are wanted by ~p~~h~the ~w~police", "You are wanted by ~p~the ~w~police"]) {
+      await dot(page, "p").click();
+      await expect.poll(async () => readFirst(page)).toBe(text);
+      await expect(dot(page, "p")).toHaveAttribute("aria-pressed", "true");
+    }
+  });
+
+  test("are told beforehand that a word which starts a line can lose its shade with them", async ({ page }) => {
+    await setText(page, "You are wanted by the police", { ...WRAPPED, color: 0xFF252BFF });
+    await enterAt(page, 8, 6);
+
+    const note = page.getByText("A word that starts a line can turn another shade: the game has not every one there.");
+
+    await expect(note).toBeVisible();
+    await page.keyboard.press("PageDown");
+    await page.keyboard.press("Shift+ArrowLeft");
+    await expect(canvasDots(page)).toBeVisible();
+    await expect(note).toHaveCount(0);
   });
 
   test("keep the letters they had, whatever those are, and a new line stays one", async ({ page }) => {
@@ -508,6 +554,7 @@ test.describe("the command that colors the selected words", () => {
     await expect(dot(page, "p")).toBeFocused();
     await page.keyboard.press("Space");
     await expect.poll(async () => readFirst(page)).toBe("~p~~h~one ~w~two three");
+    await expect(page.locator("[data-slot=announcer]")).toContainText("The words are a lighter purple.");
 
     // A letter is no tool here, and Backspace deletes nothing.
     await page.keyboard.press("b");
