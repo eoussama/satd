@@ -20,7 +20,7 @@ import { EPaletteStanding } from "../enums/palette-standing.enum.ts";
 export function listPalettes(document: Pick<IDocument, "palettes">, shared: ReadonlyArray<IPalette>, typed: ReadonlyMap<string, IPalette> = new Map()): ReadonlyArray<IListedPalette> {
   const own = document.palettes.map((palette): IListedPalette => {
     const known = shared.find(({ id }) => id === palette.id);
-    const isShared = known !== undefined && [palette, typed.get(palette.id)].some(other => isSamePalette(other, known));
+    const isShared = known !== undefined && [palette].some(other => isSamePalette(other, known));
 
     return { palette, standing: known === undefined ? EPaletteStanding.ALONE : isShared ? EPaletteStanding.SHARED : EPaletteStanding.OTHER, isUsed: true };
   });
