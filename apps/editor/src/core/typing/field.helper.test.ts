@@ -7,6 +7,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
+import { editTextDraws } from "../properties/edit.helper.ts";
 import { toFieldText } from "./break.helper.ts";
 import { createTypingField } from "./field.helper.ts";
 
@@ -282,7 +283,8 @@ describe("the field behind a text that is typed on the canvas", () => {
     expect(useTypingStore.getState().typed?.composed).toEqual([3, 5]);
     expect(press("Escape", { isComposing: true })).toBe(false);
 
-    // Nothing else is put in the field meanwhile.
+    // Nothing else is put in the field meanwhile, and what is typed is what the text says in the end.
+    useDocumentStore.getState().change("Elsewhere", document => editTextDraws(document, ["a"], textdraw => ({ ...textdraw, text: "Other" })));
     field.take("Other");
     expect(element.value).toBe("Cafni shop");
 
