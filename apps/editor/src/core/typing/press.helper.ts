@@ -4,6 +4,7 @@ import type { IPoint } from "@satd/viewport";
 import type { ITextPress, ITypingField, TTextRange } from "../types/typing.type.ts";
 
 import { screenToWorld, worldToScreenRect } from "@satd/viewport";
+import { useDocumentStore } from "../../state/document.state.ts";
 import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { CLICK_SLOP } from "../consts/stage.const.ts";
@@ -90,7 +91,8 @@ export function createTextPress(field: ITypingField, canvas: HTMLElement): IText
       return false;
     }
 
-    const frame = getResizeFrame(textdraw, layout);
+    // What is ready-made is selected as one, and the frame that shows is its own. The room its words have beside them is seen nowhere, and a press there is for all of it.
+    const frame = useDocumentStore.getState().selectedGroups.length > 0 ? null : getResizeFrame(textdraw, layout);
     const rects = [getTextDrawBounds(textdraw, layout), ...frame === null ? [] : [getFrameRect(frame)]].map(rect => worldToScreenRect(camera, rect));
 
     return [...rects, caret].some(({ height, width, x, y }) => {

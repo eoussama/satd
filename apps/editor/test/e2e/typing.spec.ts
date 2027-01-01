@@ -825,6 +825,28 @@ test.describe("the words of what is ready-made", () => {
     expect((await readPieces(page))[0]?.values).toMatchObject({ text: "Shop" });
   });
 
+  test("are left with a press on the rest of it, beside them as well, which takes hold of all of it", async ({ page }) => {
+    await pick(page, "window");
+    await dragCanvas(page, { x: 200, y: 200 }, { x: 360, y: 300 });
+    await expect(canvasText(page)).toBeFocused();
+    await page.keyboard.type("Shop");
+
+    // The bar of the window, far from the last letter.
+    const bar = await canvasToWindow(page, { x: 330, y: 210 });
+
+    await page.mouse.move(bar.x, bar.y);
+    await expect.poll(async () => readStageCursor(page)).toBe("move");
+    await dragCanvas(page, { x: 330, y: 210 }, { x: 350, y: 240 });
+    await expect(canvasText(page)).toHaveCount(0);
+    expect(await readUnits(page)).toEqual(["[Window]"]);
+
+    const [window] = await readPieces(page);
+
+    expect(window?.values).toMatchObject({ text: "Shop" });
+    expect(Math.round(window?.place.x ?? 0)).toBe(220);
+    expect(Math.round(window?.place.y ?? 0)).toBe(230);
+  });
+
   test("are the number of a ring until the first letter, and that again once it is taken back", async ({ page }) => {
     await pick(page, "radial progress");
     await dragCanvas(page, { x: 200, y: 200 }, { x: 320, y: 320 });
