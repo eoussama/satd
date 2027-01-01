@@ -134,6 +134,18 @@ describe("the outline painter", () => {
       expect(texts(calls, "text").map(call => call.args[0])).toEqual(["Button"]);
     });
 
+    it("should be told by all of it where only some is on the canvas, as a ring is that is looked at closely", () => {
+      const document = putPiece(nest(), EPieceKind.RADIAL);
+      const circles = (camera: IContentFrame["camera"], mode: IContentFrame["mode"] = EViewMode.OUTLINE): number => paint({ ...frame(document.textdraws, { camera, mode }), document }).filter(call => call.method === "ellipse").length;
+
+      // The disc of the middle, and its twenty-four dots as one.
+      expect(circles({ x: 0, y: 0, zoom: 1 })).toBe(2);
+      expect(circles({ x: 320, y: 224, zoom: 8 })).toBe(2);
+      // Over what the game view painted each dot is at whole pixels of the game's screen, of which one is eleven of the display here.
+      expect(circles({ x: 320, y: 224, zoom: 11 }, EViewMode.GAME)).toBe(2);
+      expect(circles({ x: 270, y: 180, zoom: 11 }, EViewMode.GAME)).toBe(2);
+    });
+
     it("should be drawn each by itself where they are in no group", () => {
       const calls = paint(button({ group: null }));
 

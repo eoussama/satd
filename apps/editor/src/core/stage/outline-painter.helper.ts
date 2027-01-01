@@ -4,7 +4,7 @@ import type { ITextDraw, TAlignment } from "@satd/model";
 import type { IRect } from "@satd/viewport";
 
 import type { TContourKind } from "../enums/contour-kind.enum.ts";
-import type { TContourLine } from "../types/contour.type.ts";
+import type { IContourShape, TContourLine } from "../types/contour.type.ts";
 import type { IContentFrame } from "../types/frame.type.ts";
 import type { IOutlinePainter } from "../types/painter.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
@@ -348,6 +348,20 @@ function splitAtButtons(text: string, isOwn: boolean): readonly [parts: Readonly
 
 /**
  * @description
+ * Take a TextDraw that is a plain rectangle or a disc for what goes into the lines around its group
+ *
+ * @param outline - What is kept of it
+ * @param rect - Where it is, in whole device pixels
+ * @returns The shape, or null for anything else
+ */
+function toShape(outline: Pick<IOutline, "color" | "shape" | "size">, rect: IRect | undefined): TNullable<IContourShape> {
+  const { color, shape, size } = outline;
+
+  return shape === null || rect === undefined ? null : { kind: shape, rect, color, size };
+}
+
+/**
+ * @description
  * Create the painter of the outlines: what draws TextDraws without the game's fonts or textures, as labeled wireframes.
  * It is the whole of the outline view, and in the game view it draws the TextDraws the game's own pixels are not there for.
  *
@@ -393,6 +407,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
   const beyond: Array<boolean> = [];
   // Which of them are drawn as one with others of their group.
   const isJoined: Array<boolean> = [];
+  // What of the plain rectangles and discs of the groups is nowhere on the canvas, which those on it are told by as well: a few dots are a ring by all of it.
+  const unseen: Array<readonly [group: string, shape: IContourShape]> = [];
 
   // Where the words of the frame are.
   const taken = createTaken();
@@ -724,40 +740,35 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
    * Find what of the groups that show is drawn as one
    *
    * @param reach - How far off the edge of a rectangle a disc can be that goes with it, in device pixels
+   * @param pixel - How large the pixels are that edges are at, in device pixels
    * @returns What of each group is, with the lines around it
    */
-  const join = (reach: Readonly<Record<"x" | "y", number>>): ReadonlyArray<IJoined> => {
-    const groups = new Map<string, Array<number>>();
+  const join = (reach: Readonly<Record<"x" | "y", number>>, pixel: number): ReadonlyArray<IJoined> => {
+    const groups = new Map<string, { readonly members: Array<number>; readonly shapes: Array<IContourShape> }>();
 
     isJoined.length = shown.length;
     isJoined.fill(false);
 
-    for (const [index, { group, shape }] of shown.entries()) {
-      if (group !== null && shape !== null) {
-        const members = groups.get(group);
+    for (const [index, outline] of shown.entries()) {
+      const shape = toShape(outline, places[index]);
 
-        if (members === undefined) {
-          groups.set(group, [index]);
-        }
-        else {
-          members.push(index);
-        }
+      if (outline.group !== null && shape !== null) {
+        const known = groups.get(outline.group) ?? { members: [], shapes: [] };
+
+        known.members.push(index);
+        known.shapes.push(shape);
+        groups.set(outline.group, known);
       }
     }
 
-    return [...groups.values()].filter(({ length }) => length <= CONTOUR_MOST).map((members) => {
+    unseen.forEach(([group, shape]) => groups.get(group)?.shapes.push(shape));
+
+    return [...groups.values()].filter(({ shapes }) => shapes.length <= CONTOUR_MOST).map(({ members, shapes }) => {
       members.forEach((index) => {
         isJoined[index] = true;
       });
 
-      return {
-        members,
-        lines: traceContours(members.flatMap((index) => {
-          const [outline, rect] = [shown[index], places[index]];
-
-          return outline === undefined || rect === undefined || outline.shape === null ? [] : [{ kind: outline.shape, rect, color: outline.color, size: outline.size }];
-        }), reach),
-      };
+      return { members, lines: traceContours(shapes, reach, pixel) };
     });
   };
 
@@ -769,6 +780,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       const line = getLineWidth(ratio);
       const label = toDevicePixels(STAGE_SMALL_TEXT + STAGE_LABEL_GAP, ratio);
       let count = 0;
+
+      unseen.length = 0;
 
       /**
        * @description
@@ -795,6 +808,14 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
           places[count] = place;
           beyond[count] = place.x < board.x || place.y - label < board.y || place.x + place.width > board.x + board.width || place.y + place.height > board.y + board.height;
           count++;
+
+          continue;
+        }
+
+        const shape = toShape(outline, place);
+
+        if (outline.group !== null && shape !== null) {
+          unseen.push([outline.group, shape]);
         }
       }
 
@@ -808,7 +829,8 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       }
 
       const unit = getUnitSize(frame.screen);
-      const joined = join({ x: Math.max(1, unit.x * camera.zoom * ratio * DISC_REACH), y: Math.max(1, unit.y * camera.zoom * ratio * DISC_REACH) });
+      const scale = camera.zoom * ratio;
+      const joined = join({ x: Math.max(1, unit.x * scale * DISC_REACH), y: Math.max(1, unit.y * scale * DISC_REACH) }, frame.mode === EViewMode.GAME ? Math.max(1, scale) : 1);
       const joinedGroups = new Set(joined.map(({ members: [first = 0] }) => shown[first]?.group));
 
       /**
