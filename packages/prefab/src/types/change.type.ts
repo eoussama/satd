@@ -63,6 +63,25 @@ export interface IWholeChange {
 
 /**
  * @description
+ * What a copy was given for a setting of its prefab
+ */
+export interface ISettingChange {
+
+  /**
+   * @description
+   * What tells it from the other changes
+   */
+  readonly kind: typeof ECopyChange.SETTING;
+
+  /**
+   * @description
+   * The id of the setting
+   */
+  readonly setting: string;
+}
+
+/**
+ * @description
  * Something that was changed on a copy, and does not follow the prefab
  */
-export type TCopyChanged = IFieldChange | IWholeChange | IWithoutChange;
+export type TCopyChanged = IFieldChange | ISettingChange | IWholeChange | IWithoutChange;

@@ -1,9 +1,9 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IGroup, ITextDraw, IVector2, TOwnField } from "@satd/model";
+import type { IDocument, IGroup, IPiece, ITextDraw, IVector2, TOwnField, TPieceSetting } from "@satd/model";
 
 import type { IPrefab, IPrefabMark } from "../types/index.ts";
 
-import { EOwnField } from "@satd/model";
+import { EOwnField, EPieceValue, findPieceSetting, listTakers } from "@satd/model";
 
 import { isReleased, isSameField, isSameValue } from "./field.helper.ts";
 import { shiftPart, tidyNumber } from "./place.helper.ts";
@@ -58,8 +58,50 @@ export function findCommonMove(pairs: ReadonlyArray<readonly [before: ITextDraw,
 
 /**
  * @description
+ * Tell of the settings of a prefab what a copy goes by: which there are, of which kind, what each is kept within, and what takes them. What they are called and in which order
+ * they are offered is read off the prefab itself, and what each has is what all has that takes it.
+ *
+ * @param document - What is in the prefab
+ * @returns The same text for two that are alike in that
+ */
+function describeSettings(document: IDocument): string {
+  const { settings } = document;
+  const order = ([first = ""]: ReadonlyArray<unknown>, [second = ""]: ReadonlyArray<unknown>): number => String(first).localeCompare(String(second));
+
+  return settings === undefined
+    ? ""
+    : JSON.stringify([
+        settings.map(({ id, kind, max, min }) => [id, kind, min, max]).toSorted(order),
+        listTakers(document).map(({ field, id, kind, setting }) => [JSON.stringify([kind, id, field]), setting]).toSorted(order),
+      ]);
+}
+
+/**
+ * @description
+ * Check if what is ready-made in a prefab is laid out from the same, wherever it stands. A larger copy lays it out anew, in which a corner can show
+ * that had no room in the prefab.
+ *
+ * @param before - What was in the prefab
+ * @param after - What is in it now
+ * @returns True if all of it is, false otherwise
+ */
+function isSamePieces(before: IDocument, after: IDocument): boolean {
+  const read = ({ groups }: IDocument): ReadonlyMap<string, IPiece> => new Map(groups.flatMap(({ id, piece }) => piece === undefined ? [] : [[id, piece]]));
+  const [olds, pieces] = [read(before), read(after)];
+
+  return olds.size === pieces.size && Array.from(pieces).every(([id, { kind, screen, size, values, version }]) => {
+    const old = olds.get(id);
+
+    // A color that follows one of a palette is told by the parts that have it.
+    return old !== undefined && (old.values === values || Object.entries(values).every(([key, value]) => old.values[key as TPieceSetting] === value || findPieceSetting(kind, key as TPieceSetting)?.kind === EPieceValue.COLOR))
+      && old.kind === kind && old.version === version && isSameValue(old.size, size) && isSameValue(old.screen, screen);
+  });
+}
+
+/**
+ * @description
  * Count on the versions of a prefab once it was changed. A version is only another one where a copy has something to follow:
- * a name is none, nor is moving all of the prefab, which its corner goes along with, nor what a palette does to its colors, since the copies follow
+ * a name is none, that of a setting among them, nor is moving all of the prefab, which its corner goes along with, nor what a palette does to its colors, since the copies follow
  * the palette themselves. One that was emptied is followed by nothing,
  * and is the version it was until there is something in it again.
  *
@@ -97,10 +139,12 @@ export function countVersion(mark: IPrefabMark, before: IDocument, after: IDocum
   const isAlike = (first: ReadonlyArray<Pick<IGroup, "group" | "id">>, second: ReadonlyArray<Pick<IGroup, "group" | "id">>): boolean => first.length === second.length && first.every((member, index) => place(member) === place(second[index] ?? member));
 
   const isWhole = isAlike(before.textdraws, after.textdraws) && isAlike(before.groups, after.groups);
-  const isShaped = pairs.length < after.textdraws.length || !isSame([...SHAPE]);
+  // What a copy was given for a setting can move things in it as another thing takes that, or none does anymore.
+  const isSet = describeSettings(before) !== describeSettings(after) || !isSamePieces(before, after);
+  const isShaped = pairs.length < after.textdraws.length || isSet || !isSame([...SHAPE]);
   const origin = offset.x === 0 && offset.y === 0 ? corner : { x: tidyNumber(corner.x + offset.x), y: tidyNumber(corner.y + offset.y) };
 
-  return isWhole && isSame(Object.values(EOwnField)) ? { version: known, shaped, origin } : { version, shaped: isShaped ? version : shaped, origin };
+  return isWhole && !isSet && isSame(Object.values(EOwnField)) ? { version: known, shaped, origin } : { version, shaped: isShaped ? version : shaped, origin };
 }
 
 /**
