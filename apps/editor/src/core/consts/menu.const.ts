@@ -151,3 +151,19 @@ export const MENU_WIDTH = 592;
  * How wide the menu is at a side of the window, where it makes room for what its values change, in CSS pixels: about as wide as a panel
  */
 export const MENU_ASIDE_WIDTH = 344;
+
+/**
+ * @description
+ * What people look for who type a code of a text, by its small letter. To a search a tilde only stands between two words, and would leave a single letter.
+ */
+export const MENU_CODES: Readonly<Record<string, string>> = {
+  r: "red",
+  g: "green",
+  b: "blue",
+  y: "yellow",
+  p: "purple",
+  w: "white",
+  s: "white",
+  l: "black",
+  h: "lighter",
+};

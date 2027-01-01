@@ -22,6 +22,8 @@ import { getTextDrawBounds } from "../textdraw/bounds.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
 import { findCanvas } from "../utils/focus.ts";
 import { getRulerInsets } from "../view/camera.helper.ts";
+import { followWords } from "../words/canvas.helper.ts";
+import { isInDots } from "../words/field.helper.ts";
 import { forgetWidths, placeField, revealCaret } from "./caret.helper.ts";
 import { createTypingField } from "./field.helper.ts";
 import { describeTyping } from "./hint.helper.ts";
@@ -184,6 +186,8 @@ export function beginTyping(id: string, element: HTMLTextAreaElement, stay: stri
   const followers = createFollowers();
   const stops: Array<() => void> = [blink.stop];
   let isOver = false;
+  // What took the focus as it ended, or null while it goes on and where a key ended it.
+  let taker: TNullable<EventTarget> = null;
 
   /**
    * @description
@@ -225,6 +229,26 @@ export function beginTyping(id: string, element: HTMLTextAreaElement, stay: stri
     element.remove();
   };
 
+  /**
+   * @description
+   * End it as something else in the page has the focus. The row of dots is of the text, and is none of that.
+   *
+   * @param heir - What took it, or null where nothing did
+   */
+  const leaveFor = (heir: TNullable<EventTarget>): void => {
+    if (isInDots(heir)) {
+      return;
+    }
+
+    taker = heir;
+    end();
+
+    // A dialog gives the focus back to what had it, which is gone by then.
+    if (heir instanceof Element && heir.closest(DIALOG) !== null) {
+      awaitFocus(canvas);
+    }
+  };
+
   forgetWidths();
 
   const field = createTypingField({
@@ -238,14 +262,7 @@ export function beginTyping(id: string, element: HTMLTextAreaElement, stay: stri
       followers.follow();
     },
 
-    onEnd(heir: TNullable<EventTarget>): void {
-      end();
-
-      // A dialog gives the focus back to what had it, which is gone by then.
-      if (heir instanceof Element && heir.closest(DIALOG) !== null) {
-        awaitFocus(canvas);
-      }
-    },
+    onEnd: leaveFor,
 
     onLeave(): void {
       const name = findTextDraw(id)?.name ?? "";
@@ -256,6 +273,7 @@ export function beginTyping(id: string, element: HTMLTextAreaElement, stay: stri
   });
 
   const press = createTextPress(field, canvas);
+  const unfollow = followWords({ field, element, press, onLeave: leaveFor });
 
   /**
    * @description
@@ -294,6 +312,7 @@ export function beginTyping(id: string, element: HTMLTextAreaElement, stay: stri
   stops.push(
     () => window.visualViewport?.removeEventListener("resize", onResize),
     press.dispose,
+    () => unfollow(taker),
     field.dispose,
     useDocumentStore.subscribe(({ hidden, history }, before) => (history.present !== before.history.present || hidden !== before.hidden) && follow()),
     useProjectStore.subscribe(({ id: open }, before) => open !== before.id && follow()),

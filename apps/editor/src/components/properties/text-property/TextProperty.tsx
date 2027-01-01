@@ -15,10 +15,13 @@ import { countSentBytes } from "../../../core/textdraw/sent.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { leaveField } from "../../../core/utils/focus.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
+import { isInDots } from "../../../core/words/field.helper.ts";
+import { useSelectedWords } from "../../../hooks/selected-words.hook.ts";
 import { useSpriteShelves } from "../../../hooks/sprite-shelves.hook.ts";
 import { usePropertiesStore } from "../../../state/properties.state.ts";
 import SpritePicker from "../../sprites/sprite-picker/SpritePicker.tsx";
 import { Textarea } from "../../ui/textarea.tsx";
+import ColorDots from "../../words/color-dots/ColorDots.tsx";
 
 
 
@@ -66,8 +69,13 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
   const unseenId = useId();
   const stayRef = useRef("");
   const ref = useRef<HTMLTextAreaElement>(null);
+  const noteId = useId();
   const unseenRef = useRef<HTMLParagraphElement>(null);
   const asked = usePropertiesStore(state => state.asked === EAsk.TEXT || (state.asked === EAsk.SPRITE && !pickable));
+
+  // Words get a color by the codes around them, which are the same for several texts only where those say the same in the same color.
+  const isColored = !sprites && !isMixed(text) && !isMixed(getSharedField(textdraws, { ...edited, read: ({ color }) => color }));
+  const words = useSelectedWords(ref, isColored ? listReaders(edited, textdraws)[0] ?? null : null);
 
   // The field shows the text of what is selected by now, so the caret lands in the text it was asked for.
   // Safari leaves the panel scrolled as it is where the text is selected as the field takes the focus: what is typed would go to a field out of sight.
@@ -150,8 +158,9 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
           value={isMixed(text) ? "" : text}
           placeholder={isMixed(text) ? "Mixed" : undefined}
           className={cn("max-h-40 font-mono leading-4 break-all", sprites && "min-h-6 py-0.75")}
-          onFocus={() => {
-            stayRef.current = `text-${++stays}`;
+          onFocus={({ relatedTarget }) => {
+            // The dots are of this stay, and what they do is part of its step.
+            stayRef.current = isInDots(relatedTarget) ? stayRef.current : `text-${++stays}`;
           }}
           onChange={(event: ChangeEvent<HTMLTextAreaElement>) => apply(event.target.value)}
           onKeyDown={onKeyDown}
@@ -160,13 +169,16 @@ function TextProperty(props: ITextPropertyProps): JSX.Element {
         {pickable && <SpritePicker text={text} onPick={picked => changeField(edited, toSetEdit(edited, picked))} />}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-2 text-[0.6875rem] leading-4 text-muted-foreground">
-        {!pickable && <span>{sprites ? "As LD_SPAC:white" : "Enter types ~n~, a new line"}</span>}
+      <div ref={words.rowRef} className="relative flex flex-wrap items-center justify-between gap-x-2 text-[0.6875rem] leading-4 text-muted-foreground">
+        {words.colors !== null && <ColorDots className="-ms-1.25 -me-2 -my-1" colors={words.colors} describedBy={words.note === null ? undefined : noteId} onPick={words.pick} onLeave={words.leave} onTravel={words.travel} />}
+        {!pickable && words.colors === null && <span>{sprites ? "As LD_SPAC:white" : "Enter types ~n~, a new line"}</span>}
 
         <span data-slot="text-length" className={cn("ml-auto shrink-0 tabular-nums", length !== null && length > limit && "text-destructive")}>
           <span aria-hidden="true">{length === null ? "Mixed" : `${length} / ${limit}`}</span>
           <span className="sr-only">{length === null ? `The ${sprites ? "textures" : "texts"} differ` : `${length} of ${limit} bytes`}</span>
         </span>
+
+        {words.note !== null && words.colors !== null && <p id={noteId} data-slot="words-note" className="pointer-events-none absolute inset-x-0 top-full z-10 mt-1.5 rounded-xl border border-edge bg-popover px-2 py-1.5 text-pretty text-popover-foreground shadow-md">{words.note}</p>}
       </div>
 
       {isUnseen && <p ref={unseenRef} id={unseenId} data-slot="unseen" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">None of it shows: its letters are 0 wide. Give Letters an X, such as 0.3.</p>}

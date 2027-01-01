@@ -84,6 +84,7 @@ describe("the pointer in a text that is typed", () => {
       take: vi.fn(),
       select: (start, end, isBackward = false) => useTypingStore.getState().show(typed(TEXT, start, end, { isBackward })),
       lend: vi.fn(),
+      put: vi.fn(),
       dispose: vi.fn(),
     };
     presses = createTextPress(field, canvas);

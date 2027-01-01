@@ -528,7 +528,7 @@
   }
 
   :is([role="tab"], [role="option"]:not([data-color]), [role="treeitem"])[aria-selected="true"],
-  button:not([role="switch"], .bg-checker):is([aria-pressed="true"], [aria-current], [data-taken]),
+  button:not([role="switch"], .bg-checker, [data-dot]):is([aria-pressed="true"], [aria-current], [data-taken]),
   [data-highlighted] {
     forced-color-adjust: none;
     background-color: Highlight;
