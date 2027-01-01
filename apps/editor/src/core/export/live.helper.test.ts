@@ -249,17 +249,17 @@ describe("the code that follows the document", () => {
     useExportStore.getState().setPawn({ paletteColors: EPaletteColors.NAMES });
     hold();
 
-    expect(shown()).toContain("// Los Santos\n#define COLOR_GOLD 0xF2C14EFF\n\nnew Text:a;");
+    expect(shown()).toContain("// Los Santos\n#define TD_COLOR_GOLD 0xF2C14EFF\n\nnew Text:a;");
 
     changePalette("shop", palette => ({ ...palette, name: "Bank", colors: palette.colors.map(color => color.id === "gold" ? { ...color, name: "amber" } : color) }));
     vi.advanceTimersByTime(FRAME * 2);
 
-    expect(shown()).toContain("// Bank\n#define COLOR_AMBER 0xF2C14EFF\n");
+    expect(shown()).toContain("// Bank\n#define TD_COLOR_AMBER 0xF2C14EFF\n");
 
     changePalette("shop", () => regild(5));
     vi.advanceTimersByTime(FRAME * 2);
 
-    expect(shown()).toContain("#define COLOR_GOLD 0x00000005\n");
+    expect(shown()).toContain("#define TD_COLOR_GOLD 0x00000005\n");
 
     useExportStore.getState().setPawn({ paletteColors: EPaletteColors.VALUES });
     vi.advanceTimersByTime(FRAME * 2);

@@ -38,7 +38,7 @@ export interface ICalled {
 
   /**
    * @description
-   * What it calls the colors of the palettes it has by their names, such as COLOR_GOLD, by what toDefineKey tells them by. One it does not define is not among them.
+   * What it calls the colors of the palettes it has by their names, such as TD_COLOR_GOLD, by what toDefineKey tells them by. One it does not define is not among them.
    */
   readonly defined: ReadonlyMap<string, string>;
 }

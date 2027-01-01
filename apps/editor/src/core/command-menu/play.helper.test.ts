@@ -83,6 +83,6 @@ describe("the preview in the command menu", () => {
     openPainted([{ id: "Title", ...GILDED }]);
     useViewStore.getState().setHoverColor(0xF2C14EFF, follow("gold"));
     useExportStore.getState().setPawn({ paletteColors: EPaletteColors.NAMES });
-    expect(row("view:copy-select").value).toBe("SelectTextDraw(playerid, COLOR_GOLD);");
+    expect(row("view:copy-select").value).toBe("SelectTextDraw(playerid, TD_COLOR_GOLD);");
   });
 });

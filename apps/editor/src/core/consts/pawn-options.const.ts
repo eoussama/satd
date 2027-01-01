@@ -52,7 +52,7 @@ export const COLOR_CHOICES: ReadonlyArray<IChoice<TColorStyle>> = [
  */
 export const PALETTE_COLOR_CHOICES: ReadonlyArray<IChoice<TPaletteColors>> = [
   { value: EPaletteColors.VALUES, label: "Values", hint: "0xF2C14EFF, written where it is used." },
-  { value: EPaletteColors.NAMES, label: "Names", hint: "COLOR_GOLD, from a #define line above the code." },
+  { value: EPaletteColors.NAMES, label: "Names", hint: "TD_COLOR_GOLD, from a #define line above the code." },
 ];
 
 /**

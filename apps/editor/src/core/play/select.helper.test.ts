@@ -39,8 +39,8 @@ describe("the line that starts the selection", () => {
   });
 
   it("should have the name the code has for a color of a palette, with the alpha of its own put into it", () => {
-    expect(select(follow("gold"))).toBe("SelectTextDraw(playerid, COLOR_GOLD);");
-    expect(select(follow("gold", 128))).toBe("SelectTextDraw(playerid, (COLOR_GOLD & 0xFFFFFF00) | 0x80);");
+    expect(select(follow("gold"))).toBe("SelectTextDraw(playerid, TD_COLOR_GOLD);");
+    expect(select(follow("gold", 128))).toBe("SelectTextDraw(playerid, (TD_COLOR_GOLD & 0xFFFFFF00) | 0x80);");
     expect(select(null)).toBe("SelectTextDraw(playerid, 0xF2C14EFF);");
   });
 
@@ -48,14 +48,14 @@ describe("the line that starts the selection", () => {
     const bank = makePalette("bank", { gold: 0xFFD700FF }, "Bank");
     const sum = createTextDraw({ id: "sum", name: "Sum", color: 0xFFD700FF, named: { color: { palette: "bank", color: "gold" } } });
 
-    expect(select(follow("gold"), [TITLE, createTextDraw({ id: "taken", name: "COLOR_GOLD" })])).toBe("SelectTextDraw(playerid, COLOR_GOLD_2);");
-    expect(select(follow("gold"), [TITLE, sum], [SHOP, bank])).toBe("SelectTextDraw(playerid, COLOR_LOS_SANTOS_GOLD);");
-    expect(select(follow("gold"), [TITLE], [SHOP, bank])).toBe("SelectTextDraw(playerid, COLOR_GOLD);");
+    expect(select(follow("gold"), [TITLE, createTextDraw({ id: "taken", name: "TD_COLOR_GOLD" })])).toBe("SelectTextDraw(playerid, TD_COLOR_GOLD_2);");
+    expect(select(follow("gold"), [TITLE, sum], [SHOP, bank])).toBe("SelectTextDraw(playerid, TD_COLOR_LOS_SANTOS_GOLD);");
+    expect(select(follow("gold"), [TITLE], [SHOP, bank])).toBe("SelectTextDraw(playerid, TD_COLOR_GOLD);");
   });
 
   it("should have the new name once the color is called otherwise, which is another one of no TextDraw", () => {
-    expect(select(follow("gold"))).toBe("SelectTextDraw(playerid, COLOR_GOLD);");
-    expect(select(follow("gold"), SCREEN, [{ ...SHOP, colors: SHOP.colors.map(color => color.id === "gold" ? { ...color, name: "amber" } : color) }])).toBe("SelectTextDraw(playerid, COLOR_AMBER);");
+    expect(select(follow("gold"))).toBe("SelectTextDraw(playerid, TD_COLOR_GOLD);");
+    expect(select(follow("gold"), SCREEN, [{ ...SHOP, colors: SHOP.colors.map(color => color.id === "gold" ? { ...color, name: "amber" } : color) }])).toBe("SelectTextDraw(playerid, TD_COLOR_AMBER);");
   });
 
   it("should have the number where the code does not define the color, so that it compiles", () => {

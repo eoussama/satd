@@ -15,8 +15,9 @@ import { findPartners, partnerAt, tokenAt } from "./syntax.helper.ts";
  * How a color is written by its name.
  *
  * A #define puts its value in the place of every word of the script that is called so. One in small letters, such as gold, breaks each script that has
- * a variable of that name, so what is defined here is in capitals and starts with COLOR_. The compiler keeps the whole of such a name, however long it is:
- * the 31 characters of a variable do not go for it. What a script defines is read the other way around, so that it goes out as it came in.
+ * a variable of that name, so what is defined here is in capitals. It starts with TD_COLOR_ and not with COLOR_ alone, since nearly every script has a COLOR_RED
+ * and a COLOR_WHITE of its own, which a later line of the name would give another value all through the script. The compiler keeps the whole of such a name,
+ * however long it is: the 31 characters of a variable do not go for it. What a script defines is read the other way around, so that it goes out as it came in.
  * See "Colors by their names" in docs/scripting.md.
  */
 
@@ -28,15 +29,21 @@ const COLOR_MASK = 0xFFFFFF00 | 0;
 
 /**
  * @description
- * What the name of a #define line starts with, unless the name of the color does already
+ * What tells the name of a #define line that is made here from the ones scripts have for their own colors
  */
-const START = "COLOR_";
+const FRONT = "TD_";
 
 /**
  * @description
- * The name of a color that starts as the ones in scripts do, in either spelling
+ * What such a name says a color by, unless the name of the color does already
  */
-const STARTED = /^colou?r_/i;
+const WORD = "COLOR_";
+
+/**
+ * @description
+ * A name in capitals that says already that it is a color, in either spelling
+ */
+const STARTED = /^(?:TD_)?(COLOU?R_)/;
 
 /**
  * @description
@@ -87,12 +94,12 @@ function isDefineName(name: string): boolean {
 
 /**
  * @description
- * Give the name the #define line of a color has: COLOR_ and the name in capitals. One in capitals already is a script's own and stays as it is,
+ * Give the name the #define line of a color has: TD_COLOR_ and the name in capitals. One in capitals already is a script's own and stays as it is,
  * and one that starts with color_ gets no second one.
  *
  * @param name - What the color is called
  * @param heading - What it belongs to, whose name is then part of it, or nothing for the name alone
- * @returns The name, such as COLOR_GOLD or COLOR_SHOP_GOLD
+ * @returns The name, such as TD_COLOR_GOLD or TD_COLOR_SHOP_GOLD
  */
 export function toDefineName(name: string, heading?: string): string {
   const capitals = toCapitals(name);
@@ -103,9 +110,24 @@ export function toDefineName(name: string, heading?: string): string {
     return /^\d/.test(front) ? `_${front}${name}` : `${front}${name}`;
   }
 
-  const start = STARTED.exec(capitals)?.[0] ?? "";
+  const [start = "", said = WORD] = STARTED.exec(capitals) ?? [];
 
-  return `${start === "" ? START : start}${front}${capitals.slice(start.length)}`;
+  return `${FRONT}${said}${front}${capitals.slice(start.length)}`;
+}
+
+/**
+ * @description
+ * Tell what the #define line of a color is to be called by the color alone. One that was called gold after the COLOR_GOLD of its script goes back there as that:
+ * names were read so once, and projects have them.
+ *
+ * @param define - The color
+ * @returns The name
+ */
+function toOwnName(define: IPawnDefine): string {
+  const { name, origin } = define;
+  const own = toDefineName(name);
+
+  return origin !== undefined && !isDefineName(name) && own === `${FRONT}${origin}` ? origin : own;
 }
 
 /**
@@ -126,15 +148,16 @@ export function nameDefines(defines: ReadonlyArray<IPawnDefine>, taken: Iterable
   const names = new Map<string, string>();
   const issues: Array<IPawnIssue> = [];
 
-  for (const { heading, name } of defines) {
-    const wished = toDefineName(name);
+  for (const define of defines) {
+    const own = toOwnName(define);
 
-    headings.set(wished, (headings.get(wished) ?? new Set()).add(heading));
+    headings.set(own, (headings.get(own) ?? new Set()).add(define.heading));
   }
 
-  for (const { heading, key, name, origin } of defines) {
-    const isShared = (headings.get(toDefineName(name))?.size ?? 0) > 1;
-    const wished = toDefineName(name, isShared ? heading : undefined);
+  for (const define of defines) {
+    const { heading, key, name, origin } = define;
+    const own = toOwnName(define);
+    const wished = (headings.get(own)?.size ?? 0) > 1 ? toDefineName(name, heading) : own;
     let free = wished;
 
     for (let count = 2; known.has(free) || (foreign.has(free) && free !== origin); count++) {
@@ -159,7 +182,7 @@ export function nameDefines(defines: ReadonlyArray<IPawnDefine>, taken: Iterable
  *
  * @param name - The name the color has in the code
  * @param named - What the argument is written with
- * @returns The argument, such as COLOR_GOLD or (COLOR_GOLD & 0xFFFFFF00) | 0x80
+ * @returns The argument, such as TD_COLOR_GOLD or (TD_COLOR_GOLD & 0xFFFFFF00) | 0x80
  */
 export function writeDefined(name: string, named: IPawnNamed): string {
   const { alpha } = named;
@@ -256,17 +279,17 @@ export function readDefined(tokens: ReadonlyArray<IPawnToken>, source: string, c
  * Take what is before the name of a color off the name a script defines it by, where the name that is left goes out as the one that came in
  *
  * @param define - The name in the script
- * @returns The name of the color, such as gold for COLOR_GOLD, or the name of the script
+ * @returns The name of the color, such as gold for TD_COLOR_GOLD, or the name of the script
  */
 function toShortName(define: string): string {
-  const short = define.slice(START.length).toLowerCase();
+  const short = define.slice(FRONT.length + WORD.length).toLowerCase();
 
-  return define.startsWith(START) && isColorName(short) && toDefineName(short) === define ? short : define;
+  return isColorName(short) && toDefineName(short) === define ? short : define;
 }
 
 /**
  * @description
- * Name colors after the names a script defines them by: COLOR_GOLD is gold, which is written as COLOR_GOLD again. Any other name stays as it is,
+ * Name colors after the names a script defines them by: TD_COLOR_GOLD is gold, which is written as TD_COLOR_GOLD again. Any other name, COLOR_GOLD too, stays as it is,
  * and so does one that would be called as another of them is. No two are called the same, in capitals or not.
  *
  * @param defines - The names in the script, no two of them the same

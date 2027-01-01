@@ -195,8 +195,8 @@ test.describe("what comes ready-made with the colors of palettes", () => {
     await page.getByRole("button", { name: "Options of the code" }).click();
     await page.getByRole("group", { name: "Palette colors" }).getByRole("button", { name: "Names" }).click();
     await page.keyboard.press("Escape");
-    await expect.poll(async () => readPawn(page)).toContain("TextDrawColour(button_label, COLOR_INK);");
-    expect((await readPawn(page)).match(/COLOR_GOLD\);/g)).toHaveLength(6);
+    await expect.poll(async () => readPawn(page)).toContain("TextDrawColour(button_label, TD_COLOR_INK);");
+    expect((await readPawn(page)).match(/, TD_COLOR_GOLD\);/g)).toHaveLength(6);
 
     await waitUntilSaved(page);
     await page.reload();

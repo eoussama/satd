@@ -41,7 +41,7 @@ describe("what is read of Pawn code", () => {
   it("should tell the colors the code has a name for by what they are called in a palette, and which of a TextDraw go by one", () => {
     const { colors, guessed, textdraws, unread } = readScript("#define COLOR_GOLD 0xF2C14EFF\n#define COLOR_OTHER 1\nconst C_INK = 5;\na = TextDrawCreate(1.0, 2.0, \"A\");\nTextDrawColor(a, COLOR_GOLD);\nTextDrawBackgroundColor(a, (C_INK & 0xFFFFFF00) | 9);\nTextDrawBoxColor(a, 7);");
 
-    expect(colors).toEqual([{ define: "COLOR_GOLD", name: "gold", color: 0xF2C14EFF }, { define: "C_INK", name: "C_INK", color: 5 }]);
+    expect(colors).toEqual([{ define: "COLOR_GOLD", name: "COLOR_GOLD", color: 0xF2C14EFF }, { define: "C_INK", name: "C_INK", color: 5 }]);
     expect(textdraws[0]?.named).toEqual({ color: { define: "COLOR_GOLD" }, backgroundColor: { define: "C_INK", alpha: 9 } });
     expect(textdraws[0]?.read.arguments).toEqual({});
     expect([...unread, ...guessed]).toEqual([]);

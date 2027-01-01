@@ -90,7 +90,7 @@ describe("the import from Pawn", () => {
   });
 
   it("should show the colors the code has a name for, tell of them, and bring them in as a palette unless that is switched off", async () => {
-    const named = "#define COLOR_GOLD 0xF2C14EFF\nLogo = TextDrawCreate(1.0, 2.0, \"a\");\nTextDrawColor(Logo, COLOR_GOLD);\n";
+    const named = "#define TD_COLOR_GOLD 0xF2C14EFF\nLogo = TextDrawCreate(1.0, 2.0, \"a\");\nTextDrawColor(Logo, TD_COLOR_GOLD);\n";
     const palettes = (): number => useDocumentStore.getState().history.present.state.palettes.length;
 
     await show();

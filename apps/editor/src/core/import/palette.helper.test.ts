@@ -20,8 +20,8 @@ describe("the colors a script has a name for", () => {
   it("should be a palette called what the file is, which the colors that are given by a name follow", () => {
     const { palettes: [palette], textdraws } = toImportedColors(SCRIPT, "shop", []);
 
-    expect(palette).toEqual({ id: expect.stringMatching(/^[\da-f]{12}$/), name: "shop", colors: [{ id: "gold", name: "gold", color: 0xF2C14EFF }, { id: "PANEL", name: "PANEL", color: 0x10141FFF }] });
-    expect(textdraws[0]).toEqual({ ...SCRIPT.textdraws[0]?.textdraw, named: { color: { palette: palette?.id, color: "gold" }, boxColor: { palette: palette?.id, color: "PANEL", alpha: 0xE0 } } });
+    expect(palette).toEqual({ id: expect.stringMatching(/^[\da-f]{12}$/), name: "shop", colors: [{ id: "COLOR_GOLD", name: "COLOR_GOLD", color: 0xF2C14EFF }, { id: "PANEL", name: "PANEL", color: 0x10141FFF }] });
+    expect(textdraws[0]).toEqual({ ...SCRIPT.textdraws[0]?.textdraw, named: { color: { palette: palette?.id, color: "COLOR_GOLD" }, boxColor: { palette: palette?.id, color: "PANEL", alpha: 0xE0 } } });
     expect(textdraws[1]).toBe(SCRIPT.textdraws[1]?.textdraw);
   });
 
@@ -34,7 +34,7 @@ describe("the colors a script has a name for", () => {
   });
 
   it("should be the palette that is there already where that has the very same, under the ids that has", () => {
-    const first = { ...makePalette("p1", { gold: 0xF2C14EFF, PANEL: 0x10141FFF }, "shop"), colors: [{ id: "x", name: "gold", color: 0xF2C14EFF }, { id: "y", name: "PANEL", color: 0x10141FFF }] };
+    const first = { ...makePalette("p1", { COLOR_GOLD: 0xF2C14EFF, PANEL: 0x10141FFF }, "shop"), colors: [{ id: "x", name: "COLOR_GOLD", color: 0xF2C14EFF }, { id: "y", name: "PANEL", color: 0x10141FFF }] };
     const { palettes, textdraws } = toImportedColors(SCRIPT, "shop", [first]);
 
     expect(palettes[0]).toBe(first);

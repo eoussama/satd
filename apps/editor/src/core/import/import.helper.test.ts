@@ -153,8 +153,8 @@ describe("importing from Pawn", () => {
 
       const [palette] = present().palettes;
 
-      expect(present().palettes.map(({ colors, name }) => [name, colors.map(color => color.name)])).toEqual([["shop", ["gold", "PANEL"]]]);
-      expect(present().textdraws[0]?.named).toEqual({ color: { palette: palette?.id, color: "gold" }, boxColor: { palette: palette?.id, color: "PANEL", alpha: 0xE0 } });
+      expect(present().palettes.map(({ colors, name }) => [name, colors.map(color => color.name)])).toEqual([["shop", ["COLOR_GOLD", "PANEL"]]]);
+      expect(present().textdraws[0]?.named).toEqual({ color: { palette: palette?.id, color: "COLOR_GOLD" }, boxColor: { palette: palette?.id, color: "PANEL", alpha: 0xE0 } });
       expect(usePaletteStore.getState().palettes).toEqual([]);
 
       useDocumentStore.getState().undo();
@@ -197,7 +197,25 @@ describe("importing from Pawn", () => {
 
       // A gold of another palette is not the one the script means.
       useDocumentStore.getState().change("Change", document => ({ ...document, palettes: [makePalette("other", { gold: 1 }, "Other")], textdraws: document.textdraws.map(textdraw => ({ ...textdraw, color: 1, named: { color: { palette: "other", color: "gold" } } })) }));
+      expect(write().code).toContain("#define TD_COLOR_GOLD 0x00000001\n");
+      expect(write().code).toContain("(a, Fade(COLOR_GOLD, random(3)));");
+
+      // Nor is one that is called as that is.
+      useDocumentStore.getState().change("Change", document => ({ ...document, palettes: document.palettes.map(palette => ({ ...palette, colors: palette.colors.map(color => ({ ...color, name: "COLOR_GOLD" })) })) }));
       expect(write().code).toContain("#define COLOR_GOLD_2 0x00000001\n");
+    });
+
+    it("should go out as the code has them also in a project that was made when COLOR_GOLD was read as gold", () => {
+      importTextDraws(readScript("#define COLOR_GOLD 0xF2C14EFF\nnew Text:a;\na = TextDrawCreate(1.0, 2.0, \"a\");\nTextDrawColor(a, COLOR_GOLD);\nTextDrawBoxColor(a, Fade(COLOR_GOLD, random(3)));\n"), false);
+      useExportStore.getState().setPawn({ paletteColors: EPaletteColors.NAMES });
+      useDocumentStore.getState().change("Change", document => ({ ...document, palettes: document.palettes.map(palette => ({ ...palette, colors: palette.colors.map(color => ({ ...color, name: "gold" })) })) }));
+
+      const { palettes, textdraws } = present();
+      const { code, issues } = writeScript(textdraws, useExportStore.getState().settings, textdraws, [], palettes);
+
+      expect(code.match(/#define.*/g)).toEqual(["#define COLOR_GOLD 0xF2C14EFF"]);
+      expect(code).toContain("(a, COLOR_GOLD);");
+      expect(issues.map(({ message }) => message)).toEqual(["The code takes Fade from its script, and compiles there."]);
     });
 
     it("should be left behind where their values are asked for, and be asked about anew with the next code", () => {
@@ -211,7 +229,7 @@ describe("importing from Pawn", () => {
     });
 
     it("should follow the palette of the browser that is the very same, and be written into the text of the document", () => {
-      const kept = { ...makePalette("kept", { gold: 0xF2C14EFF, PANEL: 0x10141FFF }, "Script") };
+      const kept = { ...makePalette("kept", { COLOR_GOLD: 0xF2C14EFF, PANEL: 0x10141FFF }, "Script") };
 
       keepPalettes(kept);
       importTextDraws(readScript(script), true);
