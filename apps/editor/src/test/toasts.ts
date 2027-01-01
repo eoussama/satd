@@ -1,3 +1,5 @@
+import type { IToastAction } from "../core/types/toast.type.ts";
+
 import { vi } from "vitest";
 
 import { showToasts, toastManager } from "../core/toast/toast.helper.ts";
@@ -33,6 +35,18 @@ export interface IAskedToast {
    * What the button of the toast is given, when the toast offers to do something
    */
   readonly actionProps?: { readonly children: string; readonly onClick: () => void };
+
+  /**
+   * @description
+   * What the toast offers beside that, when it offers two things
+   */
+  readonly data?: { readonly other?: IToastAction };
+
+  /**
+   * @description
+   * How long the toast stays by itself, in milliseconds
+   */
+  readonly timeout: number;
 
   /**
    * @description

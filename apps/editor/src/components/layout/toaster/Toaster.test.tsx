@@ -119,6 +119,35 @@ describe("the toaster", () => {
     expect(shown()).toEqual([]);
   });
 
+  it("should offer two things under what the toast says, either of which takes it away, and dismiss it beside that", () => {
+    const [leave, never, onExpire] = [vi.fn(), vi.fn(), vi.fn()];
+    const ask = (): void => void notify("You can leave a tip", { action: { label: "Leave a tip", run: leave }, other: { label: "Don't remind me", run: never }, onExpire });
+
+    render(<Subject />);
+    act(ask);
+
+    expect(Array.from(document.querySelectorAll("[data-slot=toast] button"), button => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["Leave a tip", "Don't remind me", "Dismiss"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Don't remind me" }));
+
+    expect(never).toHaveBeenCalledOnce();
+    expect(shown()).toEqual([]);
+
+    act(ask);
+    fireEvent.click(screen.getAllByRole("button", { name: "Leave a tip" }).at(0)!);
+
+    expect(leave).toHaveBeenCalledOnce();
+    expect(shown()).toEqual([]);
+    expect(onExpire).not.toHaveBeenCalled();
+
+    act(ask);
+    fireEvent.click(screen.getAllByLabelText("Dismiss").at(0)!);
+
+    expect(shown()).toEqual([]);
+    expect(onExpire).toHaveBeenCalledOnce();
+    expect([leave, never].map(({ mock }) => mock.calls.length)).toEqual([1, 1]);
+  });
+
   it("should offer nothing in a toast that has nothing to offer", () => {
     render(<Subject />);
     act(() => void notify("Settings imported"));
