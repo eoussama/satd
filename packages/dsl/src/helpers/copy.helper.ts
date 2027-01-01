@@ -1,8 +1,8 @@
 import type { TNullable } from "@eoussama/core";
-import type { ICopy, IDocument, IGroup, INamedColor, TNamedColors, TOwnField } from "@satd/model";
+import type { ICopy, IDocument, IGroup, TNamedColors, TOwnField, TPieceValue } from "@satd/model";
 
 import type { TSheetProperty } from "../enums/index.ts";
-import type { ISheetChange, ISheetGroup, ISheetOutline, TSheetNamer, TSheetScalar } from "../types/index.ts";
+import type { ISheetChange, ISheetGroup, ISheetOrigin, ISheetOutline, TSheetColorTeller, TSheetNamer, TSheetScalar } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
 import { EOwnField, isSameNamed, toFloat32 } from "@satd/model";
@@ -10,12 +10,15 @@ import { EOwnField, isSameNamed, toFloat32 } from "@satd/model";
 import { DEFAULT_SHEET_FIELDS, FIELD_PROPERTIES, PREVIEW_FIELD_PROPERTIES, SHEET_PROPERTIES } from "../consts/index.ts";
 import { ESheetProperty } from "../enums/index.ts";
 import { insertSheetLead, removeSheetDeclaration } from "./block.helper.ts";
+import { formatSheetColor } from "./color.helper.ts";
 import { formatSheetValue } from "./format.helper.ts";
 import { findLineEnd, getIndentUnit, getLineEnding, isBlank, skipLineEnding } from "./line.helper.ts";
 import { findNearestName } from "./name.helper.ts";
+import { formatSheetNumber } from "./number.helper.ts";
 import { createOutlineNamer, formatSheetNamed } from "./palette.helper.ts";
 import { formatSheetParts, parseSheetParts } from "./parts.helper.ts";
 import { formatSheetSettings, getSheetPieceFields, readSheetPiece, writeSheetSettings } from "./piece.helper.ts";
+import { formatSheetText } from "./text.helper.ts";
 
 
 
@@ -58,6 +61,13 @@ const DEFAULT_FREE: ReadonlySet<TSheetProperty> = new Set<TSheetProperty>([
   ESheetProperty.PREFAB_WITHOUT,
   ESheetProperty.PREFAB_ARRANGED,
 ]);
+
+/**
+ * @description
+ * The largest number that what a copy was given is taken for a number with, where nobody knows the setting it is for. Nothing that is set goes near it,
+ * and of the colors only those with nothing but a little blue do not.
+ */
+const MOST_NUMBER = 0xFFFF;
 
 /**
  * @description
@@ -113,6 +123,10 @@ function getGroupFields(group: Pick<IGroup, "copy" | "part" | "piece">): Readonl
     fields.set(ESheetProperty.PREFAB_SCALE, [copy.scale.x, copy.scale.y]);
     fields.set(ESheetProperty.PREFAB_WITHOUT, [formatSheetParts(copy.without)]);
     fields.set(ESheetProperty.PREFAB_ARRANGED, [copy.isArranged]);
+
+    if (copy.values !== undefined) {
+      fields.set(ESheetProperty.PREFAB_SETTINGS, Object.entries(copy.values).flat());
+    }
   }
 
   for (const [property, values] of piece === undefined ? [] : getSheetPieceFields(piece)) {
@@ -127,18 +141,36 @@ function getGroupFields(group: Pick<IGroup, "copy" | "part" | "piece">): Readonl
 
 /**
  * @description
- * Write the colors of something ready-made that follow one of a palette
+ * Write what follows a color of a palette, or takes a setting of a prefab, among what something ready-made is set to or a copy was given
  *
  * @param group - Its group, or any other
  * @param namer - What writes the colors of the palettes
  * @returns How each is written, by the name of its setting
  */
-function writeFollowed(group: Pick<IGroup, "piece">, namer: TSheetNamer): ReadonlyMap<string, string> {
-  return new Map(Object.entries(group.piece?.named ?? {}).flatMap(([key, named]) => {
-    const written = named === undefined ? null : formatSheetNamed(namer, named);
+function writeFollowed(group: Pick<IGroup, "copy" | "piece">, namer: TSheetNamer): ReadonlyMap<string, string> {
+  const { copy, piece } = group;
+  const colors = Object.entries(piece?.named ?? copy?.named ?? {}).map(([key, named]) => [key, named === undefined ? null : formatSheetNamed(namer, named)] as const);
+  const taken = Object.entries(piece?.settings ?? {}).map(([key, setting]) => [key, `$${setting}`] as const);
 
-    return written === null ? [] : [[key, written] as const];
-  }));
+  return new Map([...colors, ...taken].flatMap(([key, written]) => written === null ? [] : [[key, written] as const]));
+}
+
+/**
+ * @description
+ * Write what a copy was given for the settings of its prefab. A number does not say of itself that it is a color: the prefab does, and where nobody has that the number is
+ * taken for one that is as large as most colors are.
+ *
+ * @param copy - What its group says
+ * @param followed - How each color is written that follows one of a palette, by the name of its setting
+ * @param isColor - Tells whether a setting of a prefab is a color
+ * @returns The names and the values as a sheet has them
+ */
+function formatGiven(copy: ICopy, followed: ReadonlyMap<string, string>, isColor: TSheetColorTeller): string {
+  const format = (key: string, value: TPieceValue): string => typeof value === "string"
+    ? formatSheetText(value)
+    : isColor(copy.prefab, key) ?? (Number.isInteger(value) && value > MOST_NUMBER) ? formatSheetColor(value) : formatSheetNumber(value);
+
+  return Object.entries(copy.values ?? {}).map(([key, value]) => `${formatSheetText(key)} ${followed.get(key) ?? format(key, value)}`).join(" ");
 }
 
 /**
@@ -147,16 +179,58 @@ function writeFollowed(group: Pick<IGroup, "piece">, namer: TSheetNamer): Readon
  *
  * @param group - The group
  * @param namer - What writes the colors of the palettes. Each is written as the number it is unless given.
+ * @param isColor - Tells whether a setting of a prefab is a color, or gives null for one nobody knows, which it does for each unless given
  * @returns Its declarations, none for a group that is neither
  */
-export function printSheetCopy(group: Pick<IGroup, "copy" | "part" | "piece">, namer: TSheetNamer = () => null): Array<string> {
+export function printSheetCopy(group: Pick<IGroup, "copy" | "part" | "piece">, namer: TSheetNamer = () => null, isColor: TSheetColorTeller = () => null): Array<string> {
   const fields = getGroupFields(group);
+  const followed = writeFollowed(group, namer);
 
   return GROUP_PROPERTIES.flatMap(({ kind, name }) => {
     const values = fields.get(name);
 
-    return values === undefined ? [] : [`${name}: ${name === ESheetProperty.PIECE_SETTINGS ? formatSheetSettings(values, writeFollowed(group, namer)) : values.map(value => formatSheetValue(kind, value)).join(" ")};`];
+    if (values === undefined) {
+      return [];
+    }
+
+    const written = name === ESheetProperty.PIECE_SETTINGS
+      ? formatSheetSettings(values, followed)
+      : name === ESheetProperty.PREFAB_SETTINGS && group.copy !== undefined ? formatGiven(group.copy, followed, isColor) : values.map(value => formatSheetValue(kind, value)).join(" ");
+
+    return [`${name}: ${written};`];
   });
+}
+
+/**
+ * @description
+ * Take what a group writes that a copy was given for the settings of its prefab
+ *
+ * @param read - Finds the value of a property the group writes
+ * @param followed - Where the values come from, by the names of the settings
+ * @returns What the copy has of its own, nothing where it was given nothing
+ */
+function readGiven(read: (property: TSheetProperty, component?: number) => TNullable<TSheetScalar>, followed: ReadonlyMap<string, ISheetOrigin> | undefined): Pick<ICopy, "named" | "values"> {
+  const values = new Map<string, TPieceValue>();
+
+  for (let place = 0; ; place += 2) {
+    const [name, value] = [read(ESheetProperty.PREFAB_SETTINGS, place), read(ESheetProperty.PREFAB_SETTINGS, place + 1)];
+
+    if (isNil(name) && isNil(value) && isNil(read(ESheetProperty.PREFAB_SETTINGS, place + 2)) && isNil(read(ESheetProperty.PREFAB_SETTINGS, place + 3))) {
+      break;
+    }
+
+    if (!isNil(name) && !isNil(value) && typeof value !== "boolean") {
+      values.set(String(name), value);
+    }
+  }
+
+  const named = [...values.keys()].flatMap((name) => {
+    const link = followed?.get(name)?.named;
+
+    return link === undefined ? [] : [[name, link] as const];
+  });
+
+  return { ...values.size === 0 ? null : { values: Object.fromEntries(values) }, ...named.length === 0 ? null : { named: Object.fromEntries(named) } };
 }
 
 /**
@@ -164,10 +238,10 @@ export function printSheetCopy(group: Pick<IGroup, "copy" | "part" | "piece">, n
  * Take what a group writes of itself as a copy of a prefab, as a part of one or as something ready-made
  *
  * @param read - Finds the value of a property the group writes
- * @param followed - What the colors follow that something ready-made is set to, by the names of the settings. None does unless given.
+ * @param followed - Where the values come from that something ready-made is set to or a copy was given, by the property and the name of the setting. Each is what it is written as unless given.
  * @returns What the group of the document says of that, nothing for a group that is neither, as one is that does not say of which prefab it is
  */
-export function readSheetCopy(read: (property: TSheetProperty, component?: number) => TNullable<TSheetScalar>, followed: ReadonlyMap<string, INamedColor> = new Map()): Pick<IGroup, "copy" | "part" | "piece"> {
+export function readSheetCopy(read: (property: TSheetProperty, component?: number) => TNullable<TSheetScalar>, followed: ReadonlyMap<TSheetProperty, ReadonlyMap<string, ISheetOrigin>> = new Map()): Pick<IGroup, "copy" | "part" | "piece"> {
   const [name, prefab, part] = [read(ESheetProperty.PREFAB, 0), read(ESheetProperty.PREFAB, 1), read(ESheetProperty.PART)];
   const number = (property: TSheetProperty, component: number = 0): number => Number(read(property, component) ?? DEFAULT_SHEET_FIELDS[property][component] ?? 0);
 
@@ -181,10 +255,11 @@ export function readSheetCopy(read: (property: TSheetProperty, component?: numbe
         scale: { x: toFloat32(number(ESheetProperty.PREFAB_SCALE)), y: toFloat32(number(ESheetProperty.PREFAB_SCALE, 1)) },
         without: parseSheetParts(String(read(ESheetProperty.PREFAB_WITHOUT) ?? "")),
         isArranged: read(ESheetProperty.PREFAB_ARRANGED) === true,
+        ...readGiven(read, followed.get(ESheetProperty.PREFAB_SETTINGS)),
       };
 
   // One group says one of the two. What is ready-made follows nothing.
-  const piece = copy === null ? readSheetPiece(read, followed) : null;
+  const piece = copy === null ? readSheetPiece(read, followed.get(ESheetProperty.PIECE_SETTINGS)) : null;
 
   return { ...copy === null ? null : { copy }, ...piece === null ? null : { piece }, ...isNil(part) ? null : { part: String(part) } };
 }
@@ -202,7 +277,7 @@ export function isSameSheetCopy(first: Pick<IGroup, "copy" | "part" | "piece">, 
     return true;
   }
 
-  const [links, others] = [first.piece?.named ?? {}, second.piece?.named ?? {}] as [TNamedColors<string>, TNamedColors<string>];
+  const [links, others] = [first, second].map(({ copy, piece }) => piece?.named ?? copy?.named ?? {}) as [TNamedColors<string>, TNamedColors<string>];
 
   return Object.keys({ ...links, ...others }).every(key => isSameNamed(links[key], others[key])) && printSheetCopy(first).join() === printSheetCopy(second).join();
 }
@@ -215,11 +290,12 @@ export function isSameSheetCopy(first: Pick<IGroup, "copy" | "part" | "piece">, 
  * @param group - The group
  * @param wanted - What it is to say
  * @param namer - What writes the colors of the palettes
+ * @param isColor - Tells whether a setting of a prefab is a color
  * @param unit - What the sheet indents by
  * @returns What to replace
  */
-function writeGroupCopy(source: string, group: ISheetGroup, wanted: Pick<IGroup, "copy" | "part" | "piece">, namer: TSheetNamer, unit: string): Array<ISheetChange> {
-  const lines = new Map(printSheetCopy(wanted, namer).map(line => [line.slice(0, line.indexOf(":")), line]));
+function writeGroupCopy(source: string, group: ISheetGroup, wanted: Pick<IGroup, "copy" | "part" | "piece">, namer: TSheetNamer, isColor: TSheetColorTeller, unit: string): Array<ISheetChange> {
+  const lines = new Map(printSheetCopy(wanted, namer, isColor).map(line => [line.slice(0, line.indexOf(":")), line]));
   const written = group.declarations.filter(({ property }) => GROUP_PROPERTIES.some(({ name }) => name === property));
   const ending = getLineEnding(source);
   const changes: Array<ISheetChange> = [];
@@ -274,15 +350,16 @@ function writeGroupCopy(source: string, group: ISheetGroup, wanted: Pick<IGroup,
  * @param outline - The outline of the sheet
  * @param document - The document whose groups they are, by their ids. What the colors of something ready-made follow goes by the ids the names in the text give.
  * @param unit - What the sheet indents by, which is looked up unless given
+ * @param isColor - Tells whether a setting of a prefab is a color, or gives null for one nobody knows, which it does for each unless given
  * @returns What to replace, in the order of the text
  */
-export function writeSheetCopies(source: string, outline: Pick<ISheetOutline, "definitions" | "groups" | "palettes">, document: Pick<IDocument, "groups">, unit: string = getIndentUnit(source)): Array<ISheetChange> {
+export function writeSheetCopies(source: string, outline: Pick<ISheetOutline, "definitions" | "groups" | "palettes" | "settings">, document: Pick<IDocument, "groups">, unit: string = getIndentUnit(source), isColor?: TSheetColorTeller): Array<ISheetChange> {
   const groups = new Map(document.groups.map(group => [group.id, group]));
   const namer = createOutlineNamer(outline);
 
   return outline.groups.flatMap((group) => {
     const wanted = groups.get(group.id ?? "");
 
-    return isDefined(wanted) && !isSameSheetCopy(group, wanted) ? writeGroupCopy(source, group, wanted, namer, unit) : [];
+    return isDefined(wanted) && !isSameSheetCopy(group, wanted) ? writeGroupCopy(source, group, wanted, namer, isColor ?? (() => null), unit) : [];
   }).toSorted((first, second) => first.start - second.start);
 }

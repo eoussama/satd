@@ -14,10 +14,12 @@ import type {
   ISheetGroupStatement,
   ISheetMoveEdit,
   ISheetNameStatement,
+  ISheetOrigin,
   ISheetOutline,
   ISheetPalette,
   ISheetPalettesEdit,
   ISheetPaletteStatement,
+  ISheetPlaced,
   ISheetProblem,
   ISheetPropertySpec,
   ISheetRange,
@@ -27,6 +29,9 @@ import type {
   ISheetRule,
   ISheetRuleStatement,
   ISheetSetEdit,
+  ISheetSetting,
+  ISheetSettings,
+  ISheetSettingsStatement,
   ISheetSlot,
   ISheetStatements,
   ISheetText,
@@ -36,6 +41,7 @@ import type {
   ISheetValue,
   ISheetWrittenValue,
   TSheetAtWord,
+  TSheetColorTeller,
   TSheetEdit,
   TSheetEditErrorCode,
   TSheetEditKind,
@@ -111,6 +117,7 @@ describe("the sheet language", () => {
       "PREVIEW_FIELD_PROPERTIES",
       "PROPERTY_ALIASES",
       "PROPERTY_HINTS",
+      "SETTING_FIELDS",
       "SHEET_COPY_PROPERTIES",
       "SHEET_EXTENSION",
       "SHEET_INDENT",
@@ -120,6 +127,7 @@ describe("the sheet language", () => {
       "SheetEditError",
       "applySheetChanges",
       "arrangeSheet",
+      "closeLineComment",
       "composeSheetChanges",
       "createOutlineNamer",
       "createSheetNamer",
@@ -148,8 +156,11 @@ describe("the sheet language", () => {
       "formatSheetName",
       "formatSheetNamed",
       "formatSheetNumber",
+      "formatSheetOrigin",
       "formatSheetOwn",
       "formatSheetParts",
+      "formatSheetSetting",
+      "formatSheetSettingValue",
       "formatSheetSettings",
       "formatSheetText",
       "formatSheetValue",
@@ -170,8 +181,11 @@ describe("the sheet language", () => {
       "isPlaceTextSize",
       "isSameSheetCopy",
       "isSameSheetNames",
+      "isSameSheetSetting",
+      "isSameSheetSettings",
       "isSheetColor",
       "isSheetWord",
+      "letGoOfSettings",
       "listPaletteWords",
       "listSheetColors",
       "listWords",
@@ -181,9 +195,11 @@ describe("the sheet language", () => {
       "parseSheetColor",
       "parseSheetOwn",
       "parseSheetParts",
+      "placeSheetDefinitions",
       "printSheet",
       "printSheetCopy",
       "printSheetPalette",
+      "printSheetSettings",
       "readSheetCopy",
       "readSheetPiece",
       "readSheetStatements",
@@ -201,9 +217,11 @@ describe("the sheet language", () => {
       "toSheetField",
       "toSheetTextDraw",
       "tokenizeSheet",
+      "withLineComment",
       "writeSheetCopies",
       "writeSheetPalettes",
       "writeSheetSettings",
+      "writeSheetSettingsBlock",
     ]);
   });
 
@@ -223,10 +241,12 @@ describe("the sheet language", () => {
     expectType<ISheetGroupStatement>();
     expectType<ISheetMoveEdit>();
     expectType<ISheetNameStatement>();
+    expectType<ISheetOrigin>();
     expectType<ISheetOutline>();
     expectType<ISheetPalette>();
     expectType<ISheetPalettesEdit>();
     expectType<ISheetPaletteStatement>();
+    expectType<ISheetPlaced>();
     expectType<ISheetProblem>();
     expectType<ISheetPropertySpec>();
     expectType<ISheetRange>();
@@ -236,6 +256,9 @@ describe("the sheet language", () => {
     expectType<ISheetRule>();
     expectType<ISheetRuleStatement>();
     expectType<ISheetSetEdit>();
+    expectType<ISheetSetting>();
+    expectType<ISheetSettings>();
+    expectType<ISheetSettingsStatement>();
     expectType<ISheetSlot>();
     expectType<ISheetStatements>();
     expectType<ISheetText>();
@@ -245,6 +268,7 @@ describe("the sheet language", () => {
     expectType<ISheetValue>();
     expectType<ISheetWrittenValue>();
     expectType<TSheetAtWord>();
+    expectType<TSheetColorTeller>();
     expectType<TSheetEdit>();
     expectType<TSheetEditErrorCode>();
     expectType<TSheetEditKind>();
@@ -290,7 +314,7 @@ describe("the sheet language", () => {
     expect(dsl.SHEET_PROPERTIES.map(spec => spec.name)).toContain("letter-size");
     expect(Object.keys(dsl.SHEET_KEYWORDS[dsl.SHEET_PROPERTY_SPECS.alignment.kind])).toEqual(["left", "center", "right"]);
     expect(Object.keys(dsl.COLOR_NAMES)).toContain("gold");
-    expect(Object.values(dsl.ESheetAtWord)).toEqual(["@group", "@name", "@palette"]);
+    expect(Object.values(dsl.ESheetAtWord)).toEqual(["@group", "@name", "@palette", "@settings"]);
     expect(dsl.tokenizeSheet("a { color: gold; } // done").tokens.map(token => token.kind)).toEqual(["word", "punctuation", "word", "punctuation", "word", "punctuation", "punctuation", "comment"]);
   });
 

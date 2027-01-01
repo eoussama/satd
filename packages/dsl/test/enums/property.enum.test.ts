@@ -37,6 +37,7 @@ describe("the properties", () => {
       "prefab-scale",
       "prefab-without",
       "prefab-arranged",
+      "prefab-settings",
       "piece",
       "piece-place",
       "piece-screen",

@@ -75,6 +75,12 @@ export const ESheetPropertyKind = {
    * What something ready-made is set to: the name of each setting as a text, and what it is set to after it, for as many as there are
    */
   SETTINGS: "settings",
+
+  /**
+   * @description
+   * The names of settings of a prefab between double quotes, each with what a copy was given for it behind it
+   */
+  GIVEN: "given",
 } as const;
 
 export type TSheetPropertyKind = (typeof ESheetPropertyKind)[keyof typeof ESheetPropertyKind];
