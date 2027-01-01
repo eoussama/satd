@@ -3,7 +3,7 @@ import type { IDocument, ITextDraw } from "@satd/model";
 import type { ITestClipboard } from "../../test/clipboard.ts";
 
 import { createDocument, findSetting, listGroupTextDraws, listTakers } from "@satd/model";
-import { changeSetting, removeSetting, takeSetting } from "@satd/prefab";
+import { changeSetting, ECopyChange, removeSetting, takeSetting } from "@satd/prefab";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -140,6 +140,18 @@ describe("what a copy is given for a setting", () => {
 
     expect(find("price2").color).toBe(0xFF0000FF);
     expect(hasGiven(readCopies())).toBe(true);
+  });
+
+  it("should be put back unless all of the copy is locked", () => {
+    const changes = [{ kind: ECopyChange.SETTING, setting: "accent" }];
+
+    giveCopy("Card 2", "accent", 0xFF0000FF);
+    useDocumentStore.getState().select([], ["Card 2"]);
+    useDocumentStore.getState().setLocked([find("title2").id], true);
+    expect(listMeantOwn().map(([, own]) => own)).toEqual([changes]);
+
+    useDocumentStore.getState().setLocked(useDocumentStore.getState().selection, true);
+    expect(listMeantOwn()).toEqual([]);
   });
 
   it("should be what a word is that is typed over the one text that takes it", () => {
