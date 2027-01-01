@@ -4,7 +4,7 @@ import { createPieceValues, createTextDraw, EFont, EOwnField, EPieceKind, groupM
 import { layPiece } from "@satd/piece";
 import { describe, expect, it } from "vitest";
 
-import { becomeCopy, createPrefab, layPieces, listByHand, putPieceBack, settlePieces, shiftCopies, stretchPieces } from "../../src/index.ts";
+import { becomeCopy, claimPieces, createPrefab, layPieces, listByHand, putPieceBack, settlePieces, shiftCopies, stretchPieces } from "../../src/index.ts";
 import { act, make, readPiece, say, set } from "../fixtures/piece.fixture.ts";
 import { edit, nameIn, tell } from "../fixtures/prefab.fixture.ts";
 
@@ -490,6 +490,46 @@ describe("a group that is something ready-made", () => {
   });
 });
 
+describe("something ready-made that somebody wrote", () => {
+  const write = (document: IDocument, change: (textdraw: ITextDraw) => Partial<ITextDraw>): IDocument => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, ...change(textdraw) })) });
+
+  it("should be set to what all of its TextDraws say, though its group says what it was set to before", () => {
+    const written = write(make(EPieceKind.BUTTON), ({ part }) => part === "button_label" ? { text: "Buy now" } : { color: 0xFF0000FF });
+    const claimed = claimPieces(written);
+
+    expect(readPiece(claimed).piece.values).toMatchObject({ "color": 0xFF0000FF, "text": "Buy now", "text-color": 0xFFFFFFFF });
+    expect(claimed.textdraws).toEqual(written.textdraws);
+    // It stays so as it is set to something else.
+    expect(act(claimed, set({ corner: 2 })).textdraws.map(({ color, text }) => [color, text]).slice(-2)).toEqual([[0xFF0000FF, "LD_SPAC:white"], [0xFFFFFFFF, "Buy now"]]);
+  });
+
+  it("should have what one of its TextDraws says otherwise by hand", () => {
+    const claimed = claimPieces(write(make(EPieceKind.BUTTON), ({ part }) => part === "button_fill" ? { color: 0xFF0000FF, textSize: { x: 10, y: 24 } } : {}));
+
+    expect(listByHand(claimed, "button").map(change => "field" in change && [change.part, change.field])).toEqual([["button_fill", "textSize"], ["button_fill", "color"]]);
+    expect(readPiece(claimed).piece.values.color).toBe(0x2F7DEBFF);
+  });
+
+  it("should stand where all of its TextDraws say, and be without the one that is not written", () => {
+    const bare = make(EPieceKind.WINDOW);
+    const moved = claimPieces(write(bare, textdraw => moveTextDraw(textdraw, { x: 20, y: -30 })));
+    const lacking = claimPieces({ ...bare, textdraws: bare.textdraws.filter(({ part }) => part !== "window_title") });
+
+    expect(readPiece(moved).piece.place).toEqual({ x: 220, y: 110 });
+    expect(listByHand(moved, "window")).toEqual([]);
+    expect(readPiece(lacking).piece.without).toEqual(["window_title"]);
+  });
+
+  it("should be the very same where all of it goes together, as what was moved by a part of a pixel does, and where it is not meant", () => {
+    const window = make(EPieceKind.WINDOW);
+    const moved = act(window, document => write(document, textdraw => moveTextDraw(textdraw, { x: 0.1, y: 0.13 })));
+    const red = write(window, () => ({ color: 0xFF0000FF }));
+
+    expect([window, moved].map(document => claimPieces(document) === document)).toEqual([true, true]);
+    expect(claimPieces(red, () => false)).toBe(red);
+  });
+});
+
 describe("something ready-made that is changed by chance", () => {
   it("should be what its recipe gives but for what is by hand, whatever is done to it, and be written and read back as it is", () => {
     for (let seed = 0; seed < 84; seed++) {
@@ -534,6 +574,8 @@ describe("something ready-made that is changed by chance", () => {
 
         expect([seed, step, listOff(document)]).toEqual([seed, step, []]);
         expect(parseDocument(serializeDocument(document))).toEqual([null, document]);
+        // Whoever reads it where it was written takes nothing of it for changed since.
+        expect([seed, step, claimPieces(document) === document]).toEqual([seed, step, true]);
       }
     }
   }, 60_000);
