@@ -72,7 +72,7 @@ function PrefabTile(props: IPrefabTileProps): JSX.Element {
             <Ellipsis className="size-3.5" />
           </TooltipTrigger>
 
-          <TooltipContent>{`More of ${name}`}</TooltipContent>
+          <TooltipContent className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">{`More of ${name}`}</TooltipContent>
         </Tooltip>
 
         <DropdownMenuContent align="end" className="min-w-48" finalFocus={() => !isRenaming}>
