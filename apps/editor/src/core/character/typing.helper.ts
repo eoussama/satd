@@ -86,6 +86,12 @@ const REPLACEMENT = "insertReplacementText";
 
 /**
  * @description
+ * Whether what comes in now is to stay as it is
+ */
+let isVerbatim = false;
+
+/**
+ * @description
  * Find the field something happens in
  *
  * @param target - What it happens in
@@ -137,6 +143,24 @@ export function insert(field: TField, text: string): void {
     field.setRangeText(text, start, field.selectionEnd ?? start);
     field.setSelectionRange(start + text.length, start + text.length);
     field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
+  }
+}
+
+/**
+ * @description
+ * Put a text in a field as `insert` does, and have all of it stay as it is: it was in the field before, and nobody typed it
+ *
+ * @param field - The field, which has the focus
+ * @param text - The text
+ */
+export function insertVerbatim(field: TField, text: string): void {
+  isVerbatim = true;
+
+  try {
+    insert(field, text);
+  }
+  finally {
+    isVerbatim = false;
   }
 }
 
@@ -308,7 +332,7 @@ export function watchTyping(): () => void {
    * @param event - What the browser is about to do
    */
   const onBeforeInput = (event: InputEvent): void => {
-    const field = findField(event.target);
+    const field = isVerbatim ? null : findField(event.target);
 
     // A field that is gone while something is composed in it never tells that this is over.
     isComposing &&= event.isComposing || before?.field === event.target;
@@ -364,6 +388,9 @@ export function watchTyping(): () => void {
   const onInput = (event: Event): void => {
     const field = findField(event.target);
     const { inputType = "" } = event as Partial<InputEvent>;
+
+    // What was noted before is no longer what the field held.
+    before = isVerbatim ? null : before;
 
     if (field === null || before?.field !== field || isComposing || !inputType.startsWith("insert")) {
       return;
