@@ -8,10 +8,12 @@ import { ECommand } from "../../../core/enums/command.enum.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
 import { explainKept, isEarly, isLate, putBackOn } from "../../../core/prefab/copies.helper.ts";
 import { describeChanges } from "../../../core/prefab/describe.helper.ts";
+import { hasGiven } from "../../../core/prefab/given.helper.ts";
 import { useMeantCopies } from "../../../hooks/meant-copies.hook.ts";
 import { useSettledDocument } from "../../../hooks/settled-document.hook.ts";
 import CommandTextButton from "../../generic/command-text-button/CommandTextButton.tsx";
 import KindIcon from "../../generic/kind-icon/KindIcon.tsx";
+import CopySettings from "../copy-settings/CopySettings.tsx";
 import PrefabChange from "../prefab-change/PrefabChange.tsx";
 
 
@@ -19,7 +21,7 @@ import PrefabChange from "../prefab-change/PrefabChange.tsx";
 /**
  * @description
  * The section of the properties for a copy of a prefab, or for something in one: which prefab it is of, that it is behind where it is, with the way to bring it up to date,
- * or that this browser has an older one, the way to the original and the way to follow nothing anymore, and all that was changed on it, each with the button that puts it back.
+ * or that this browser has an older one, its settings, the way to the original and the way to follow nothing anymore, and all that was changed on it by hand, each with the button that puts it back.
  * Of something in a copy it lists what was changed on that alone.
  *
  * @returns The rendered section, or null when nothing of a copy is selected
@@ -59,12 +61,14 @@ function PrefabSection(): TNullable<JSX.Element> {
 
       {hasEarly && <p className="text-xs text-pretty text-muted-foreground">{copies.length === 1 ? "The prefab in this browser is older than this copy." : "The prefab in this browser is older than some of them."}</p>}
 
+      <CopySettings copies={copies} />
+
       <div className="flex gap-1.5">
         <CommandTextButton command={ECommand.EDIT_PREFAB} hint="Open the prefab on a tab of its own. Its copies follow what you change." />
         <CommandTextButton command={ECommand.MAKE_UNIQUE} hint={isWhole ? "Turn it into a plain group that follows nothing" : "Turn the copy around it into a plain group that follows nothing"} />
       </div>
 
-      {others.length > 0 || changes.length > 0
+      {others.length > 0 || changes.length > 0 || hasGiven(copies)
         ? (
             <>
               {changes.length > 0 && (

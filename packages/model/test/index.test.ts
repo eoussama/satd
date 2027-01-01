@@ -112,6 +112,7 @@ describe("the model", () => {
       "isTextFont",
       "isTextSizePlace",
       "isVariableName",
+      "keepNamedColor",
       "listGroupTextDraws",
       "listGroupsAround",
       "listMemberTextDraws",
