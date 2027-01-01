@@ -25,13 +25,22 @@ const LETTER = /[\p{L}\p{N}]/u;
 
 /**
  * @description
- * What kind of character something is, as far as words go
- *
- * @param character - The character
- * @returns 0 for what parts words, 1 for a letter or a digit, and 2 for any other sign
+ * What belongs to a word between two of its letters or digits: what parts the digits of a price, and the apostrophe of "can't". Most browsers have it so in a field.
  */
-function toWordKind(character: string): number {
-  return GAP.test(character) ? 0 : LETTER.test(character) ? 1 : 2;
+const JOINT = /^(?:\p{N}[,.]\p{N}|\p{L}['’]\p{L})$/u;
+
+/**
+ * @description
+ * What kind of character stands somewhere, as far as words go
+ *
+ * @param text - The text
+ * @param place - The place it starts at
+ * @returns 0 for what parts words, 1 for what words are made of, and 2 for any other sign
+ */
+function getWordKind(text: string, place: number): number {
+  const character = text.charAt(place);
+
+  return GAP.test(character) ? 0 : LETTER.test(character) || JOINT.test(text.slice(Math.max(0, place - 1), place + 2)) ? 1 : 2;
 }
 
 /**
@@ -116,26 +125,28 @@ export function findWordEnd(typed: ITyped, from: number, way: -1 | 1): number {
     return way < 0 ? beside.start : beside.end;
   }
 
-  const read = (): string => findBeside(codes, place, way) === null ? text.charAt(way < 0 ? place - 1 : place) : "";
+  const read = (): TNullable<number> => {
+    const next = way < 0 ? place - 1 : place;
+
+    return findBeside(codes, place, way) !== null || next < 0 || next >= text.length ? null : getWordKind(text, next);
+  };
 
   const pass = (kind: number): void => {
-    while (read() !== "" && toWordKind(read()) === kind) {
+    while (read() === kind) {
       place += way;
     }
   };
 
   pass(0);
-
-  if (read() !== "") {
-    pass(toWordKind(read()));
-  }
+  pass(read() ?? 0);
 
   return place;
 }
 
 /**
  * @description
- * Find the word a letter is in, which two clicks select: the letters and the digits around it, the signs around a sign, the spaces around a space.
+ * Find the word a letter is in, which two clicks select: the letters and the digits around it, with what stands within a number or a word, the signs around a sign,
+ * the spaces around a space.
  * A code is taken whole, and parts words.
  *
  * @param typed - What is typed
@@ -145,18 +156,18 @@ export function findWordEnd(typed: ITyped, from: number, way: -1 | 1): number {
 export function findWord(typed: ITyped, letter: number): TTextRange {
   const { codes, text } = typed;
   const code = codes.find(({ end, start }) => letter >= start && letter < end);
-  const kind = toWordKind(text.charAt(letter));
+  const kind = getWordKind(text, letter);
   let [start, end] = [letter, letter + 1];
 
   if (code !== undefined) {
     return [code.start, code.end];
   }
 
-  while (start > 0 && findBeside(codes, start, -1) === null && toWordKind(text.charAt(start - 1)) === kind) {
+  while (start > 0 && findBeside(codes, start, -1) === null && getWordKind(text, start - 1) === kind) {
     start--;
   }
 
-  while (end < text.length && findBeside(codes, end, 1) === null && toWordKind(text.charAt(end)) === kind) {
+  while (end < text.length && findBeside(codes, end, 1) === null && getWordKind(text, end) === kind) {
     end++;
   }
 

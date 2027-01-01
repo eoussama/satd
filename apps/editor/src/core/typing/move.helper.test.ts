@@ -167,6 +167,15 @@ describe("a word", () => {
     expect(read(1)).toBe("~r~");
   });
 
+  it("should be all of a number and of a word with an apostrophe, as browsers have it, and nothing of what stands beside one", () => {
+    const text = typed("$1,200.50, 'can't' 3.x 1,~g~2");
+    const read = (letter: number): string => text.text.slice(...findWord(text, letter));
+
+    expect([0, 1, 2, 5, 6, 8, 9, 11, 12, 15, 17].map(read)).toEqual(["$", "1,200.50", "1,200.50", "1,200.50", "1,200.50", "1,200.50", ",", "'", "can't", "can't", "'"]);
+    expect([19, 20, 21, 23, 24, 28].map(read)).toEqual(["3", ".", "x", "1", ",", "2"]);
+    expect([findWordEnd(text, 1, 1), findWordEnd(text, 9, -1), findWordEnd(text, 17, -1)]).toEqual([9, 1, 12]);
+  });
+
   it("should end where a key that goes by words takes the caret", () => {
     const text = typed("~r~Weapon_shop  (M4)\nA");
     const go = (from: number, way: -1 | 1): number => findWordEnd(text, from, way);
