@@ -1,7 +1,7 @@
 import type { ISpoken, TLanguage, TTextKey, TTextValues } from "../types/language.type.ts";
 
 import { invariant } from "@eoussama/core";
-import { DEFAULT_LANGUAGE } from "../consts/language.const.ts";
+import { DEFAULT_LANGUAGE, LANGUAGES } from "../consts/language.const.ts";
 import { format } from "./format.helper.ts";
 
 
@@ -66,4 +66,37 @@ export function t(key: TTextKey, values: TTextValues = NO_VALUES): string {
   invariant(text !== undefined, `There is no text for ${key}`);
 
   return format(text, values, getLanguage());
+}
+
+/**
+ * @description
+ * Tell whether the language that is spoken runs from the right to the left
+ *
+ * @returns True if it does, false otherwise
+ */
+function isToLeft(): boolean {
+  return LANGUAGES.find(({ id }) => id === getLanguage())?.direction === "rtl";
+}
+
+/**
+ * @description
+ * Keep the parts of something in the order they are written in, as those of a size, whatever way the language that is spoken runs.
+ * Numbers with a mark between them would change places in a text that runs to the left.
+ *
+ * @param text - What is to be kept in order, such as "640 × 448"
+ * @returns The same to read, with marks around it that do not show where the language runs to the left
+ */
+export function inOrder(text: string): string {
+  return isToLeft() ? `\u2066${text}\u2069` : text;
+}
+
+/**
+ * @description
+ * Keep what stands in a text from mixing with what stands around it, where the language runs to the left: a name can run to the right
+ *
+ * @param text - What stands in the text
+ * @returns The same to read, with marks around it that do not show where the language runs to the left
+ */
+export function isolate(text: string): string {
+  return isToLeft() ? `\u2068${text}\u2069` : text;
 }
