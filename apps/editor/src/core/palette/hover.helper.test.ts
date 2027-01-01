@@ -143,6 +143,34 @@ describe("the hover color and the palettes", () => {
     expect(read()).toEqual([GOLD, follow("gold"), ["Los Santos"]]);
   });
 
+  it("should leave a text its palette was taken out of without it, whichever way an undo or a redo comes there", () => {
+    const type = (name: string, ...palettes: ReadonlyArray<IPalette>): void => useDocumentStore.getState().change("Edit as text", (document) => {
+      const next = { ...document, name, palettes };
+
+      markWritten(next);
+
+      return next;
+    });
+    const { undo } = useDocumentStore.getState();
+    const without = [GOLD, null, []];
+    const withIt = [GOLD, follow("gold"), ["Los Santos"]];
+
+    followHover(follow("gold"));
+    type("Cut");
+    type("Cut, and on");
+    type("Pasted", SHOP);
+    expect(read()).toEqual(withIt);
+
+    undo();
+    expect(read()).toEqual(without);
+    undo();
+    expect(read()).toEqual(without);
+    undo();
+    expect(read()).toEqual(withIt);
+    useDocumentStore.getState().redo();
+    expect(read()).toEqual(without);
+  });
+
   it("should have its palette in a document that was typed before it followed anything, and is gone back to", () => {
     const type = (name: string): void => useDocumentStore.getState().change("Edit as text", (document) => {
       const next = { ...document, name };
