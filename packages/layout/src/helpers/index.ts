@@ -18,6 +18,7 @@ export * from "./rectangle.helper.ts";
 export * from "./run.helper.ts";
 export * from "./screen-layout.helper.ts";
 export * from "./screen.helper.ts";
+export * from "./shade.helper.ts";
 export * from "./slot.helper.ts";
 export * from "./sprite.helper.ts";
 export * from "./text.helper.ts";

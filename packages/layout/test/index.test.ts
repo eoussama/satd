@@ -40,6 +40,7 @@ import type {
   ITextLayout,
   ITextPiece,
   ITextPlace,
+  ITextShade,
   ITextTrace,
   IToken,
   ITracedLine,
@@ -55,6 +56,7 @@ import type {
   TPrintSheet,
   TRun,
   TSpriteSource,
+  TTextColor,
   TTokenKind,
 } from "../src/index.ts";
 
@@ -171,6 +173,7 @@ describe("the layout", () => {
       "EMPTY_FONT_BUFFER",
       "EPrintKind",
       "ESpriteSource",
+      "ETextColor",
       "ETokenKind",
       "FONT_BUFFER_ROOM",
       "GLYPH_BATCH_SIZE",
@@ -205,7 +208,9 @@ describe("the layout", () => {
       "cutPieces",
       "findClickedTextDraw",
       "findEmptied",
+      "findNearestShade",
       "findPaintedTextDraws",
+      "findShade",
       "findSlotless",
       "findTopTextDraw",
       "getAdvance",
@@ -214,8 +219,10 @@ describe("the layout", () => {
       "getCopyDirections",
       "getGlyphShare",
       "getLinePitch",
+      "getNextShade",
       "getPixelsPerUnit",
       "getRuns",
+      "getShadeDistance",
       "getTextBounds",
       "getTextExtent",
       "growSpan",
@@ -226,6 +233,7 @@ describe("the layout", () => {
       "isMovedTextDraw",
       "isOnScreen",
       "isPointInRectangle",
+      "isSameShade",
       "isTextPrinted",
       "layoutScreenFrom",
       "layoutTextDraw",
@@ -233,6 +241,7 @@ describe("the layout", () => {
       "layoutWhole",
       "listCodes",
       "listPrints",
+      "listShades",
       "measurePiece",
       "normalizeRectangle",
       "paintPrints",
@@ -252,8 +261,10 @@ describe("the layout", () => {
       "toFontState",
       "toGlyphRun",
       "toGlyphScale",
+      "toLighter",
       "toOrigins",
       "toPrintedText",
+      "toShadeColor",
       "toSpanRectangle",
       "toSpriteRectangle",
       "toTextLayout",
@@ -261,6 +272,7 @@ describe("the layout", () => {
       "toTextWidth",
       "traceText",
       "writeFontBuffer",
+      "writeShade",
     ]);
   });
 
@@ -303,6 +315,7 @@ describe("the layout", () => {
     expectType<ITextLayout>();
     expectType<ITextPiece>();
     expectType<ITextPlace>();
+    expectType<ITextShade>();
     expectType<ITextTrace>();
     expectType<IToken>();
     expectType<ITracedLine>();
@@ -318,6 +331,7 @@ describe("the layout", () => {
     expectType<TPrintSheet>();
     expectType<TRun>();
     expectType<TSpriteSource>();
+    expectType<TTextColor>();
     expectType<TTokenKind>();
   });
 
