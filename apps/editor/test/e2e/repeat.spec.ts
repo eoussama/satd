@@ -164,6 +164,22 @@ test.describe("repeating in a grid", () => {
     expect([await readSteps(page), await readPlaces(page)]).toEqual([steps, places]);
   });
 
+  test("keeps it with one press of Repeat, where that had nothing to do before the number that is still being typed", async ({ page }) => {
+    await select(page, ["over"]);
+    await askGrid(page, 1, 1);
+
+    const repeat = popover(page).getByRole("button", { name: "Repeat", exact: true });
+
+    await expect(repeat).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.type("4");
+    await repeat.hover();
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(popover(page)).toHaveCount(0);
+    expect(await readTextDraws(page)).toHaveLength(7);
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+  });
+
   test("keeps it with a press anywhere else, with a number that was still being typed, and has that press do what it does", async ({ page }) => {
     await select(page, ["over"]);
 

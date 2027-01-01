@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { JSX, KeyboardEvent } from "react";
+import type { JSX, KeyboardEvent, PointerEvent } from "react";
 
 import type { INumberLimits } from "../../../core/types/number.type.ts";
 import type { IGrid } from "../../../core/types/repeat.type.ts";
@@ -17,6 +17,7 @@ import { getKeymap } from "../../../core/shortcuts/keymap.helper.ts";
 import { cn } from "../../../core/utils/cn.ts";
 import { isFieldEnter } from "../../../core/utils/keyboard.ts";
 import { getPlatform } from "../../../core/utils/platform.ts";
+import { isMainPress } from "../../../core/utils/press.ts";
 import { useRepeatStore } from "../../../state/repeat.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import NumberField from "../../generic/number-field/NumberField.tsx";
@@ -57,6 +58,19 @@ function findEdge(): TNullable<{ getBoundingClientRect: () => DOMRect; contextEl
           return new DOMRect(right, top, 0, height);
         },
       };
+}
+
+/**
+ * @description
+ * Have a button that is pressed take the focus, and the field that had it the number typed there. One with nothing to do leaves the focus where it is otherwise,
+ * and the number it waits for would stay in the field however often it is pressed.
+ *
+ * @param event - The pointer going down, on its way to the button
+ */
+function takeTyped(event: PointerEvent<HTMLDivElement>): void {
+  if (isMainPress(event) && event.target instanceof Element) {
+    event.target.closest("button")?.focus({ preventScroll: true });
+  }
 }
 
 /**
@@ -206,7 +220,7 @@ function RepeatPopover(): TNullable<JSX.Element> {
 
         <p id={id} role="status" className={cn("mt-1.5 text-xs text-pretty tabular-nums", isTooMuch ? "text-destructive-foreground" : "text-muted-foreground")}>{describeGrid(asked, repeated)}</p>
 
-        <div className="mt-1.5 flex flex-wrap justify-end gap-2">
+        <div className="mt-1.5 flex flex-wrap justify-end gap-2" onPointerDownCapture={takeTyped}>
           <Button variant="outline" onClick={cancelGrid}>Cancel</Button>
           <Button disabled={isTooMuch || countCells(asked) < 2} focusableWhenDisabled aria-describedby={id} onClick={keepGrid}>Repeat</Button>
         </div>
