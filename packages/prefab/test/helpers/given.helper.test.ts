@@ -127,6 +127,26 @@ describe("what a copy is given for a setting", () => {
     expect(copyOf(back, "Card2").values).toEqual({ accent: 0xFF0000FF, stock: 10 });
   });
 
+  it("should leave what was changed by hand in the same step as it is, as where a text is pasted over another", () => {
+    const both = act(SHOP, (document) => {
+      const red = give(document, "Card2", "accent", 0xFF0000FF);
+
+      return edit(edit(edit(red, "price2", { color: 0xFF0000FF }), "name2", { text: "Rifle", boxColor: 7 }), "bar_fill2", { color: 0x00FF00FF });
+    });
+
+    expect(find(both, "price2")).toMatchObject({ color: 0xFF0000FF });
+    expect(find(both, "price2")).not.toHaveProperty("own");
+    expect(find(both, "name2")).toMatchObject({ text: "Rifle", boxColor: 7, own: ["boxColor"] });
+    expect(find(both, "bar_fill2")).toMatchObject({ color: 0x00FF00FF, own: ["color"] });
+    expect(copyOf(both, "Card2").values).toEqual({ accent: 0xFF0000FF, name: "Rifle" });
+  });
+
+  it("should leave what was changed in the same step where nobody knows the prefab", () => {
+    const both = settle(SHOP, edit(give(SHOP, "Card2", "accent", 1), "name2", { color: 5 }));
+
+    expect(find(both, "name2")).toMatchObject({ color: 5, own: ["color"] });
+  });
+
   it("should not be told to be other than the prefab, nor be as that is called otherwise", () => {
     const given = act(SHOP, document => give(document, "Card2", "corner", 6));
 
