@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TColor } from "@satd/model";
 
 import { VEHICLE_COLORS } from "@satd/catalog";
-import { toChannels } from "@satd/model";
+import { getLuminance } from "../color/color.helper.ts";
 import { NO_VEHICLE_COLOR, PALETTE_COLUMNS } from "../consts/vehicle.const.ts";
 
 
@@ -70,10 +70,7 @@ export function formatVehicleColor(color: TColor): string {
  * @returns True for a light color, false for a dark one
  */
 export function isLightColor(color: TColor): boolean {
-  const { red, green, blue } = toChannels(color);
-  const [r = 0, g = 0, b = 0] = [red, green, blue].map(channel => channel / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
-
-  return r * 0.2126 + g * 0.7152 + b * 0.0722 > MIDDLE_LUMINANCE;
+  return getLuminance(color) > MIDDLE_LUMINANCE;
 }
 
 /**

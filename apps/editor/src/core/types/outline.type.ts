@@ -1,6 +1,27 @@
+import type { TNullable } from "@eoussama/core";
+import type { TColor } from "@satd/model";
 import type { IRect } from "@satd/viewport";
 
 
+
+/**
+ * @description
+ * Letters of a stretch of a line that have one color: from one of them on, up to where the next ones start or the stretch ends
+ */
+export interface IPieceRun {
+
+  /**
+   * @description
+   * Which letter of the stretch is the first
+   */
+  readonly start: number;
+
+  /**
+   * @description
+   * The color the tokens of the text gave them, or null for the color of the TextDraw
+   */
+  readonly color: TNullable<TColor>;
+}
 
 /**
  * @description
@@ -16,9 +37,9 @@ export interface IPieceWords {
 
   /**
    * @description
-   * How many of its letters, from the first on, have the color of the TextDraw. A token colors those after them.
+   * The colors of its letters, from the first on. There is always one at least.
    */
-  readonly own: number;
+  readonly runs: ReadonlyArray<IPieceRun>;
 }
 
 /**
