@@ -600,7 +600,7 @@ test.describe("the color of a palette", () => {
     await expect(picker(page).getByRole("button", { name: /^ink/ })).toBeFocused();
 
     // The first closes the tooltip that says which color has the keys, as everywhere.
-    await expect(page.locator("[data-slot=tooltip-content]")).toHaveText("ink, 0x10141FFF");
+    await expect(page.locator("[data-slot=tooltip-content][data-open]")).toHaveText("ink, 0x10141FFF");
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(swatch(page)).toBeFocused();
