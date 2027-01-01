@@ -217,9 +217,14 @@ test.describe("the layers", () => {
 
     const top = await readTop();
     const place = { x: x + 90, y: y + height - 4 };
-    const name = await page.getByRole("treeitem").evaluateAll((rows, down) => {
+    const readName = async (): Promise<string> => page.getByRole("treeitem").evaluateAll((rows, down) => {
       return rows.find(row => row.getBoundingClientRect().top < down && row.getBoundingClientRect().bottom > down)?.querySelector("[data-layer-name]")?.textContent ?? "";
     }, place.y);
+
+    // The rows that come into view are drawn a moment after the list was scrolled.
+    await expect.poll(readName).not.toBe("");
+
+    const name = await readName();
 
     await page.mouse.move(place.x, place.y);
     await page.mouse.down();
