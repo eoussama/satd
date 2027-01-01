@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
+import { useProjectStore } from "../../state/project.state.ts";
 import { addSprite } from "../../test/pointer.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { REMINDER_PART } from "../consts/part.const.ts";
@@ -8,6 +9,8 @@ import { TIP_STORAGE_KEY } from "../consts/storage.const.ts";
 import { NEW_TIP_RECORD, TIP_DAYS, TIP_USES } from "../consts/support.const.ts";
 import { EPartFailure } from "../enums/part-failure.enum.ts";
 import { PartError } from "../errors/part.error.ts";
+import { showNewProject } from "../project/session.helper.ts";
+import { goToTab } from "../tabs/going.helper.ts";
 import { toDay } from "./due.helper.ts";
 import { noteUse, watchDays } from "./use.helper.ts";
 
@@ -84,6 +87,28 @@ describe("the use of the editor", () => {
     addSprite("a", 100, 100, 40, 40);
 
     expect(read()).toMatchObject({ days: 1, day: toDay(NOON.getTime()), uses: 0 });
+
+    stop();
+  });
+
+  it("should not count a day on which somebody only goes from one project to another", () => {
+    const stop = watchDays();
+    const { id } = useProjectStore.getState();
+
+    addSprite("a", 100, 100, 40, 40);
+
+    expect(read()).toMatchObject({ days: 1 });
+
+    vi.setSystemTime(new Date(2027, 0, 11, 12));
+    showNewProject("other", "Other");
+    void goToTab(id);
+
+    expect(useDocumentStore.getState().history.present.state.textdraws).toHaveLength(1);
+    expect(read()).toMatchObject({ days: 1 });
+
+    addSprite("b", 100, 100, 40, 40);
+
+    expect(read()).toMatchObject({ days: 2 });
 
     stop();
   });
