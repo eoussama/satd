@@ -21,7 +21,7 @@ import { findCanvas } from "../utils/focus.ts";
 import { getRulerInsets } from "../view/camera.helper.ts";
 import { giveWordColor, readWordColors } from "./color.helper.ts";
 import { goToDots, isInDots, travel } from "./field.helper.ts";
-import { findWordsRect, placeDots } from "./place.helper.ts";
+import { findWordsReach, findWordsRect, placeDots } from "./place.helper.ts";
 
 
 
@@ -220,8 +220,10 @@ export function placeRow(): void {
 
   const selected = readSelected();
   const shown = selected === null ? null : readShownText();
-  const words = selected === null || shown === null ? null : worldToScreenRect(useViewStore.getState().camera, findWordsRect(shown, [selected.start, selected.end]));
-  const place = words === null ? null : placeDots(words, { width: row.offsetWidth, height: row.offsetHeight }, findRoom());
+  const [words, reach] = selected === null || shown === null
+    ? []
+    : [findWordsRect, findWordsReach].map(find => worldToScreenRect(useViewStore.getState().camera, find(shown, [selected.start, selected.end])));
+  const place = words === undefined ? null : placeDots(words, { width: row.offsetWidth, height: row.offsetHeight }, findRoom(), reach);
 
   row.toggleAttribute("data-away", place === null);
 
