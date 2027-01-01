@@ -233,6 +233,12 @@ export const TOUR_PART = createPart(async () => import("../../components/setup/t
 
 /**
  * @description
+ * What reminds somebody that a tip can be left, once the editor was of use to them
+ */
+export const REMINDER_PART = createPart(async () => import("../support/remind.helper.ts"));
+
+/**
+ * @description
  * Every part of the editor that is loaded once it is asked for, in the order they are loaded ahead once the editor shows:
  * what is likely to be opened first comes first
  */
@@ -267,4 +273,5 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   CUSTOM_MODELS_PART,
   SETUP_PART,
   TOUR_PART,
+  REMINDER_PART,
 ];

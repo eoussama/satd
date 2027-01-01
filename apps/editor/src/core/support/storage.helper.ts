@@ -48,13 +48,23 @@ export function parseTip(value: unknown): TNullable<ITipRecord> {
 
 /**
  * @description
- * Change what the browser keeps of it, out of what it has at this very moment, which another window can have changed
+ * Read what the browser keeps of it at this very moment, which another window can have changed
+ *
+ * @returns What is known, or null where a newer version of the editor keeps it
+ */
+export function readTip(): TNullable<ITipRecord> {
+  return readStorage(TIP_STORAGE_KEY, parseTip);
+}
+
+/**
+ * @description
+ * Change what the browser keeps of it, out of what it has at this very moment
  *
  * @param change - Makes what is known after the change of what is known before it
  * @returns What the browser keeps now, or null where it does not keep it, or leaves it to a newer version of the editor
  */
 export function changeTip(change: (record: ITipRecord) => ITipRecord): TNullable<ITipRecord> {
-  const before = readStorage(TIP_STORAGE_KEY, parseTip);
+  const before = readTip();
 
   if (before === null) {
     return null;

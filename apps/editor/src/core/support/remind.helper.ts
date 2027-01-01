@@ -1,0 +1,89 @@
+import type { TNullable } from "@eoussama/core";
+
+import { TIP_STORAGE_KEY } from "../consts/storage.const.ts";
+import { TIP_DURATION, TIP_LOOK, TIP_PATIENCE, TIP_REST } from "../consts/support.const.ts";
+import { dismissToast, notify } from "../toast/toast.helper.ts";
+import { isReminderDue } from "./due.helper.ts";
+import { isMomentFree, watchRest } from "./moment.helper.ts";
+import { changeTip, readTip } from "./storage.helper.ts";
+import { leaveTip } from "./tip.helper.ts";
+
+
+
+/**
+ * @description
+ * Gives up on the moment that is looked for, or does nothing while none is
+ */
+let giveUp: () => void = () => {};
+
+/**
+ * @description
+ * The toast that reminded last, which can be gone by now, or null before the first
+ */
+let shown: TNullable<string> = null;
+
+/**
+ * @description
+ * Take the reminder away once another window has the answer to it
+ *
+ * @param event - What another window changed of what the browser keeps
+ */
+function onStorage(event: StorageEvent): void {
+  const record = event.key === TIP_STORAGE_KEY ? readTip() : null;
+
+  if (shown !== null && record !== null && (record.isOff || (record.tippedAt ?? 0) >= (record.shownAt ?? 0))) {
+    dismissToast(shown);
+    shown = null;
+  }
+}
+
+/**
+ * @description
+ * Show the reminder, unless another window did meanwhile or has the answer to it. That it shows is noted first:
+ * where the browser does not keep that, it would come again and again, so it does not come at all.
+ */
+function show(): void {
+  const now = Date.now();
+  const record = changeTip(kept => isReminderDue(kept, now) ? { ...kept, shownAt: now } : kept);
+
+  if (record?.shownAt !== now) {
+    return;
+  }
+
+  window.addEventListener("storage", onStorage);
+  shown = notify("SATD is free. If it saves you time, you can leave a tip.", {
+    action: { label: "Leave a tip", run: leaveTip },
+    other: { label: "Don't remind me", run: () => void changeTip(kept => ({ ...kept, isOff: true })) },
+    duration: TIP_DURATION,
+    givesWay: true,
+  });
+}
+
+/**
+ * @description
+ * Remind somebody that a tip can be left, as soon as what they just did is over and nothing else goes on. Where no such moment comes for a while it is let go of,
+ * until the next time something is taken out of the editor. Asked for again meanwhile it is looked for anew.
+ */
+export function remind(): void {
+  giveUp();
+
+  const since = Date.now();
+  const rest = watchRest();
+  const timer = window.setInterval(() => {
+    const waited = Date.now() - since;
+
+    // Less than nothing is a clock that was set back.
+    if (waited < 0 || waited > TIP_PATIENCE) {
+      giveUp();
+    }
+    else if (rest.read() >= TIP_REST && isMomentFree()) {
+      giveUp();
+      show();
+    }
+  }, TIP_LOOK);
+
+  giveUp = () => {
+    window.clearInterval(timer);
+    rest.stop();
+  };
+}
