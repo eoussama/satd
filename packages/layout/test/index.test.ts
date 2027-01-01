@@ -17,6 +17,7 @@ import type {
   IHeldPrint,
   ILaidTextDraw,
   ILine,
+  ILineSpan,
   IPlacedButton,
   IPlacedGlyph,
   IPlacedGlyphs,
@@ -33,12 +34,15 @@ import type {
   ISpriteLayout,
   ISpriteName,
   IStep,
+  ITextCode,
   ITextDrawQuads,
   ITextExtent,
   ITextLayout,
   ITextPiece,
   ITextPlace,
+  ITextTrace,
   IToken,
+  ITracedLine,
   IWalk,
   TButton,
   TCommand,
@@ -218,6 +222,7 @@ describe("the layout", () => {
       "insertKeyNames",
       "isFontBufferEmptied",
       "isFontSheet",
+      "isKeyToken",
       "isMovedTextDraw",
       "isOnScreen",
       "isPointInRectangle",
@@ -226,6 +231,7 @@ describe("the layout", () => {
       "layoutTextDraw",
       "layoutTextDrawFrom",
       "layoutWhole",
+      "listCodes",
       "listPrints",
       "measurePiece",
       "normalizeRectangle",
@@ -253,6 +259,7 @@ describe("the layout", () => {
       "toTextLayout",
       "toTextPosition",
       "toTextWidth",
+      "traceText",
       "writeFontBuffer",
     ]);
   });
@@ -273,6 +280,7 @@ describe("the layout", () => {
     expectType<IHeldPrint>();
     expectType<ILaidTextDraw>();
     expectType<ILine>();
+    expectType<ILineSpan>();
     expectType<IPlacedButton>();
     expectType<IPlacedGlyph>();
     expectType<IPlacedGlyphs>();
@@ -289,12 +297,15 @@ describe("the layout", () => {
     expectType<ISpriteLayout>();
     expectType<ISpriteName>();
     expectType<IStep>();
+    expectType<ITextCode>();
     expectType<ITextDrawQuads>();
     expectType<ITextExtent>();
     expectType<ITextLayout>();
     expectType<ITextPiece>();
     expectType<ITextPlace>();
+    expectType<ITextTrace>();
     expectType<IToken>();
+    expectType<ITracedLine>();
     expectType<IWalk>();
     expectType<TButton>();
     expectType<TCommand>();

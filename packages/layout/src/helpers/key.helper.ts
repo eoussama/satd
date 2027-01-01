@@ -24,13 +24,13 @@ const KEY_TOKEN_STEP = 4;
 
 /**
  * @description
- * Check if the three bytes at a place of a text are a tilde, a small k and a tilde
+ * Check if the three bytes at a place of a text are a tilde, a small k and a tilde, which the game puts the name of a key in place of
  *
  * @param bytes - The bytes of the text
  * @param place - The place to look at
  * @returns True if a key token stands there, false otherwise
  */
-function isKeyToken(bytes: ReadonlyArray<number>, place: number): boolean {
+export function isKeyToken(bytes: ReadonlyArray<number>, place: number): boolean {
   return bytes[place] === TILDE_BYTE && bytes[place + 1] === KEY_LETTER && bytes[place + 2] === TILDE_BYTE;
 }
 
@@ -64,13 +64,19 @@ function findAction(bytes: ReadonlyArray<number>, place: number): TNullable<TKey
  *
  * @param bytes - The bytes of the text
  * @param names - The name of the key to show for each action
+ * @param places - Where each byte of the text comes to lie, for whoever asks for it with a list, which is added to.
+ * All of a key token lies where the name that takes its place starts.
  * @returns The bytes of the text with the names in place
  */
-export function insertKeyNames(bytes: ReadonlyArray<number>, names: TKeyNames): Array<number> {
+export function insertKeyNames(bytes: ReadonlyArray<number>, names: TKeyNames, places?: Array<number>): Array<number> {
   const result: Array<number> = [];
   let next = 0;
+  let start = 0;
 
   bytes.forEach((byte, place) => {
+    start = place < next ? start : result.length;
+    places?.push(start);
+
     if (place < next) {
       return;
     }

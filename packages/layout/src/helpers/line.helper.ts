@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { IVector2, TColor } from "@satd/model";
 
-import type { IFontBuffer, IFontState, ILine, IToken } from "../types/index.ts";
+import type { IFontBuffer, IFontState, ILine, ILineSpan, IToken } from "../types/index.ts";
 
 import { isDefined } from "@eoussama/core";
 import { FIRST_GLYPH_BYTE, SHORT_CELL_HEIGHT, TILDE_BYTE } from "@satd/fonts";
@@ -11,7 +11,7 @@ import { EMPTY_FONT_BUFFER, LINE_GAP, MAX_MEASURED_LENGTH, RIGHT_JUSTIFY_WRAP, T
 import { ETokenKind } from "../enums/index.ts";
 import { isFontBufferEmptied } from "./buffer.helper.ts";
 import { getAdvance } from "./font-state.helper.ts";
-import { insertKeyNames } from "./key.helper.ts";
+import { insertKeyNames, isKeyToken } from "./key.helper.ts";
 import { toFontBuffer } from "./print.helper.ts";
 import { applyToken, parseToken } from "./token.helper.ts";
 
@@ -59,6 +59,25 @@ function findStop(bytes: ReadonlyArray<number>, start: number): number {
   }
 
   return place;
+}
+
+/**
+ * @description
+ * Check if a key token begins in a part of a text, or right after it
+ *
+ * @param bytes - The bytes of the text
+ * @param start - Where the part starts
+ * @param end - Where the part ends
+ * @returns True if one does, false otherwise
+ */
+function holdsKeyToken(bytes: ReadonlyArray<number>, start: number, end: number): boolean {
+  for (let place = start; place <= end; place++) {
+    if (isKeyToken(bytes, place)) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 /**
@@ -167,11 +186,32 @@ export function getLinePitch(state: IFontState): number {
 
 /**
  * @description
+ * Measure how far a run of glyphs takes the pen
+ *
+ * @param state - The state of the font code
+ * @param bytes - The bytes of the text
+ * @param start - Where the run starts
+ * @param end - Where it ends
+ * @returns The width of the run, in pixels
+ */
+function measureRun(state: IFontState, bytes: ReadonlyArray<number>, start: number, end: number): number {
+  let width = 0;
+
+  for (let place = start; place < end; place++) {
+    width = Math.fround(width + getAdvance(state, bytes[place] ?? SPACE_BYTE));
+  }
+
+  return width;
+}
+
+/**
+ * @description
  * Measure the piece of a text that starts at a place, the way the game does to decide if it fits on the line.
  * A piece is at most one token followed by a run of glyphs. The token has no width, and the run ends at a space,
  * at the next tilde or at the end of the text, so a second token right after the first makes a piece with no width.
  * The game measures a copy of at most 399 bytes, in which it puts the names of keys first:
  * a k that stands between two tokens is taken out there with the token after it, and the piece is measured wrong.
+ * The names change nothing of a piece no key token begins in or right after, and such a piece is measured where it stands.
  * See "Measuring a piece" in docs/rendering/layout.md.
  *
  * @param state - The state of the font code
@@ -180,12 +220,18 @@ export function getLinePitch(state: IFontState): number {
  * @returns The width of the piece, in pixels
  */
 export function measurePiece(state: IFontState, bytes: ReadonlyArray<number>, start: number): number {
-  const copy = insertKeyNames(bytes.slice(start, start + MAX_MEASURED_LENGTH), state.keyNames);
-  const from = copy[0] === TILDE_BYTE ? parseToken(copy, 0).end : 0;
+  const end = Math.min(bytes.length, start + MAX_MEASURED_LENGTH);
+  const from = bytes[start] === TILDE_BYTE ? Math.min(parseToken(bytes, start).end, end) : start;
+  const stop = Math.min(findStop(bytes, from), end);
 
-  return copy
-    .slice(from, findStop(copy, from))
-    .reduce((width, byte) => Math.fround(width + getAdvance(state, byte)), 0);
+  if (holdsKeyToken(bytes, start, stop)) {
+    const copy = insertKeyNames(bytes.slice(start, end), state.keyNames);
+    const first = copy[0] === TILDE_BYTE ? parseToken(copy, 0).end : 0;
+
+    return measureRun(state, copy, first, findStop(copy, first));
+  }
+
+  return measureRun(state, bytes, from, stop);
 }
 
 /**
@@ -211,9 +257,11 @@ export function measurePiece(state: IFontState, bytes: ReadonlyArray<number>, st
  * @param buffer - The game's font buffer, as the text finds it
  * @param measures - How wide the pieces of the text are that were measured before, by the place each starts at.
  * What is measured here is added to it. How wide a piece is does not depend on where the text stands.
+ * @param spans - Where each line lies in the text, for whoever asks for it with a list, which is added to.
+ * What the game begins after the last line and never draws, as what comes after a new line token that ends the text, is told there too.
  * @returns The lines of the text, from the top one down
  */
-export function breakLines(state: IFontState, text: ReadonlyArray<number>, position: IVector2, buffer: IFontBuffer = EMPTY_FONT_BUFFER, measures: Map<number, number> = new Map()): Array<ILine> {
+export function breakLines(state: IFontState, text: ReadonlyArray<number>, position: IVector2, buffer: IFontBuffer = EMPTY_FONT_BUFFER, measures: Map<number, number> = new Map(), spans?: Array<ILineSpan>): Array<ILine> {
   const lines: Array<ILine> = [];
   const origin = toStartWidth(state, position.x);
   const limit = toLimit(state, position.x);
@@ -230,6 +278,15 @@ export function breakLines(state: IFontState, text: ReadonlyArray<number>, posit
   let top = position.y;
   let color = state.color;
   let found = buffer;
+  // How much further on in the text a byte stands than in what was rebuilt of it, and how many bytes the game put back at the start of the line.
+  let shift = 0;
+  let restored = 0;
+  let isDone = false;
+
+  const noteLine = (line: ILineSpan["line"], isDrawn: boolean): void => {
+    spans?.push({ line, start: start + restored + shift, restored, isDrawn });
+    restored = 0;
+  };
 
   // Once the rest of the text was rebuilt behind a color token, a place in it is no longer a place in the text.
   const readMeasure = (): number => {
@@ -281,6 +338,7 @@ export function breakLines(state: IFontState, text: ReadonlyArray<number>, posit
       // "When the first rule is switched off" in docs/rendering/tokens.md: the line is written to the font buffer
       // after its copies, and hands no color on while the buffer last ended on a copy when it was emptied.
       lines.push(line);
+      noteLine(line, true);
       found = toFontBuffer(state, line);
       color = found.emptiedOnCopy ? color : toCarriedColor(color, tokens, holdsButton);
 
@@ -292,6 +350,8 @@ export function breakLines(state: IFontState, text: ReadonlyArray<number>, posit
         const rest = isRebuilt && cursor === TOKEN_LENGTH ? [] : bytes.slice(cursor);
 
         bytes = [TILDE_BYTE, carried, TILDE_BYTE, ...rest];
+        shift += cursor - TOKEN_LENGTH;
+        restored = TOKEN_LENGTH;
         isRebuilt = true;
         cursor = 0;
         carried = null;
@@ -309,7 +369,11 @@ export function breakLines(state: IFontState, text: ReadonlyArray<number>, posit
       // "A string that ends in a space loses its last line" in docs/rendering/layout.md:
       // the last line is drawn only when a piece runs to the end of the text, not when a space does.
       if (cursor === bytes.length) {
-        lines.push({ bytes: bytes.slice(start), x: toLineStart(state, position.x, width), y: top, width, color, size: cursor - start, buffer: found });
+        const line: ILine = { bytes: bytes.slice(start), x: toLineStart(state, position.x, width), y: top, width, color, size: cursor - start, buffer: found };
+
+        lines.push(line);
+        noteLine(line, true);
+        isDone = true;
       }
       else {
         const isSpace = bytes[cursor] === SPACE_BYTE;
@@ -319,6 +383,10 @@ export function breakLines(state: IFontState, text: ReadonlyArray<number>, posit
         isFirst = false;
       }
     }
+  }
+
+  if (!isDone) {
+    noteLine({ bytes: bytes.slice(start), x: toLineStart(state, position.x, width), y: top }, false);
   }
 
   return lines;

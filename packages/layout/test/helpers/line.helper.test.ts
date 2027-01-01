@@ -4,18 +4,22 @@ import type { TColor, TTextDrawInit } from "@satd/model";
 import type { IFontBuffer } from "../../src/types/font-buffer.type.ts";
 import type { IFontState } from "../../src/types/font-state.type.ts";
 import type { TKeyNames } from "../../src/types/key-names.type.ts";
+import type { ILineSpan } from "../../src/types/line-span.type.ts";
 import type { ILine } from "../../src/types/line.type.ts";
 import type { IScreen } from "../../src/types/screen.type.ts";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { EFontSheet } from "@satd/fonts";
+import { EFontSheet, encodeText, TILDE_BYTE } from "@satd/fonts";
 import { createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { EMPTY_FONT_BUFFER } from "../../src/consts/buffer.const.ts";
-import { toFontState } from "../../src/helpers/font-state.helper.ts";
+import { getAdvance, toFontState } from "../../src/helpers/font-state.helper.ts";
+import { insertKeyNames } from "../../src/helpers/key.helper.ts";
 import { breakLines, getLinePitch, measurePiece } from "../../src/helpers/line.helper.ts";
 import { toTextPosition } from "../../src/helpers/screen.helper.ts";
+import { parseToken } from "../../src/helpers/token.helper.ts";
+import { createRandom, FONT_DATA, pick, randomText, randomTextDraw, SCREENS } from "../builders/random.builder.ts";
 
 
 
@@ -204,6 +208,23 @@ function textsOf(lines: ReadonlyArray<ILine>): Array<string> {
   return lines.map(line => String.fromCharCode(...line.bytes));
 }
 
+/**
+ * @description
+ * Measure a piece of a text in the very steps of the game: a copy of at most 399 bytes, the names of keys put in it, then the run of glyphs
+ *
+ * @param state - The state of the font code
+ * @param bytes - The bytes of the text
+ * @param start - The place the piece starts at
+ * @returns The width of the piece, in pixels
+ */
+function measurePlainly(state: IFontState, bytes: ReadonlyArray<number>, start: number): number {
+  const copy = insertKeyNames(bytes.slice(start, start + 399), state.keyNames);
+  const from = copy[0] === TILDE_BYTE ? parseToken(copy, 0).end : 0;
+  const length = copy.slice(from).findIndex(byte => byte === 32 || byte === TILDE_BYTE);
+
+  return copy.slice(from, length === -1 ? undefined : from + length).reduce((width, byte) => Math.fround(width + getAdvance(state, byte)), 0);
+}
+
 describe("getLinePitch", () => {
   it("should be 18 times the scale down", () => {
     expect(getLinePitch(stateOf())).toBe(9);
@@ -303,6 +324,26 @@ describe("measurePiece", () => {
     expect(measurePiece(stateOf(), bytesOf("~r~k~w~AB CD"), 0)).toBe(43);
     expect(measurePiece(stateOf(), bytesOf("~r~k~w~AB CD"), 3)).toBe(20);
   });
+
+  it("should measure every piece as the game does, which makes a copy for each", () => {
+    const random = createRandom(3);
+    const endings = ["", "~k~", "~k~~PED_SPRINT~x", "~r~k~w~", "a".repeat(450), `~${"b".repeat(420)}`, `${"c".repeat(396)}~k~~PED_SPRINT~`];
+    const differing: Array<string> = [];
+
+    for (let round = 0; round < 140; round++) {
+      const text = randomText(random) + pick(random, endings);
+      const { bytes } = encodeText(text);
+      const state = stateOf({ outline: round % 3 }, pick(random, FONT_DATA), FULL_HD, pick(random, [{}, { PED_SPRINT: "SPACE BAR", PED_FIREWEAPON: "LMB" }]));
+
+      for (let start = 0; start < bytes.length; start += 1 + Math.floor(random() * 9)) {
+        if (measurePiece(state, bytes, start) !== measurePlainly(state, bytes, start)) {
+          differing.push(`${text} at ${start}`);
+        }
+      }
+    }
+
+    expect(differing).toEqual([]);
+  });
 });
 
 describe("breakLines", () => {
@@ -326,6 +367,54 @@ describe("breakLines", () => {
 
           expect(breakLines(state, text, { x, y: 50 }, EMPTY_FONT_BUFFER, measures)).toEqual(breakLines(state, text, { x, y: 50 }));
         }
+      }
+    });
+  });
+
+  describe("with a list for where the lines lie in the text", () => {
+    it("should tell where each starts, and what the game put back before that", () => {
+      const spans: Array<ILineSpan> = [];
+      const lines = breakLines(stateOf({ textSize: { x: 160, y: 0 } }), bytesOf("~r~AB CD AB"), { x: 100, y: 50 }, EMPTY_FONT_BUFFER, undefined, spans);
+
+      expect(textsOf(lines)).toEqual(["~r~AB ", "~r~CD ", "~r~AB"]);
+      expect(spans).toEqual([
+        { line: lines[0], start: 0, restored: 0, isDrawn: true },
+        { line: lines[1], start: 6, restored: 3, isDrawn: true },
+        { line: lines[2], start: 9, restored: 3, isDrawn: true },
+      ]);
+    });
+
+    it("should tell of what the game begins and never draws: an empty text, and what comes after a new line token or a space at the end", () => {
+      const list = (text: string): Array<unknown> => {
+        const spans: Array<ILineSpan> = [];
+
+        breakLines(stateOf(), bytesOf(text), { x: 100, y: 50 }, EMPTY_FONT_BUFFER, undefined, spans);
+
+        return spans.map(({ isDrawn, line, start }) => [String.fromCharCode(...line.bytes), start, line.x, line.y, isDrawn]);
+      };
+
+      expect(list("")).toEqual([["", 0, 100, 50, false]]);
+      expect(list("A~n~")).toEqual([["A", 0, 100, 50, true], ["", 4, 100, 59, false]]);
+      expect(list("A ")).toEqual([["A ", 0, 100, 50, false]]);
+    });
+
+    it("should break every text as it does without", () => {
+      const random = createRandom(11);
+
+      for (let round = 0; round < 800; round++) {
+        const textdraw = randomTextDraw(random, "a", { font: pick(random, [EFont.GOTHIC, EFont.SUBTITLES, EFont.MENU, EFont.PRICEDOWN]) });
+        const screen = pick(random, SCREENS);
+        const state = toFontState(textdraw, pick(random, FONT_DATA), screen);
+        const { bytes } = encodeText(textdraw.text);
+        const position = toTextPosition(textdraw.position, screen);
+        const spans: Array<ILineSpan> = [];
+
+        invariant(isDefined(state), "the client prints the text");
+
+        const lines = breakLines(state, bytes, position, EMPTY_FONT_BUFFER, undefined, spans);
+
+        expect(lines).toEqual(breakLines(state, bytes, position));
+        expect(spans.filter(({ isDrawn }) => isDrawn).map(({ line }) => line)).toEqual(lines);
       }
     });
   });
