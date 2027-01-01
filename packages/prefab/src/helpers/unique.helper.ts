@@ -3,7 +3,7 @@ import type { ICopy, IDocument, IPiece, ITextDraw, TOwnField } from "@satd/model
 
 import type { IFollowing, IPrefab } from "../types/index.ts";
 
-import { readHolders } from "@satd/model";
+import { readHolders, settleGroups } from "@satd/model";
 import { layPiece } from "@satd/piece";
 
 import { isCopy, readParts } from "./copy.helper.ts";
@@ -181,7 +181,8 @@ function remake(document: IDocument, made: ReadonlyMap<string, IMadeIn>): IDocum
     }),
   };
 
-  return notePieces(before, after);
+  // One that has none of its parts left is a plain group, and a part that was put elsewhere is a part of nothing.
+  return settleGroups(notePieces(before, after));
 }
 
 /**

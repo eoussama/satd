@@ -371,6 +371,17 @@ describe("a copy that is to follow nothing anymore", () => {
     expect(makeUnique(held, ["Card2", "button2"], { toPrefab: ({ prefab }) => prefab === "sell" ? sell : CARD, following: followIn(held) }).groups.find(({ id }) => id === "button2")).toEqual({ id: "button2", name: "button2", group: "Card2" });
   });
 
+  it("should have a plain group where nothing is left of what is ready-made in its prefab, and be settled then", () => {
+    const badge = createTextDraw({ id: "badge", name: "badge", group: "button2" });
+    const held = act({ ...SHOP, textdraws: [...SHOP.textdraws, badge] }, document => settleGroups({ ...document, textdraws: document.textdraws.filter(({ group, part }) => group !== "button2" || part === undefined) }));
+    const unique = unfollow(held, "Card2");
+
+    expect(copyOf(held, "Card2").without).toEqual(["button_fill", "button_label"]);
+    expect(unique.groups.find(({ id }) => id === "button2")).toEqual({ id: "button2", name: "button2", group: "Card2" });
+    expect(pieceOf(unique, "bar2").kind).toBe("bar");
+    expect(settleGroups(unique)).toBe(unique);
+  });
+
   it("should be a plain group where nobody knows its prefab, and where something would look other with that", () => {
     const changed = { ...SHOP, textdraws: SHOP.textdraws.map(textdraw => textdraw.id === "bar_back2" ? { ...textdraw, shadow: 3, own: [EOwnField.SHADOW] } : textdraw) };
 
