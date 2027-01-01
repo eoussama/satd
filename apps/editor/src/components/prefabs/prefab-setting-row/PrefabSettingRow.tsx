@@ -99,7 +99,7 @@ function PrefabSettingRow(props: IPrefabSettingRowProps): JSX.Element {
                       <Ellipsis />
                     </TooltipTrigger>
 
-                    <TooltipContent align="end">{more}</TooltipContent>
+                    <TooltipContent align="end" className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">{more}</TooltipContent>
                   </Tooltip>
 
                   <DropdownMenuContent align="end" className="min-w-48" finalFocus={findKeys}>

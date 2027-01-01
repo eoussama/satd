@@ -103,7 +103,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
             />
           </TooltipTrigger>
 
-          <TooltipContent align="start">{action}</TooltipContent>
+          <TooltipContent align="start" className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">{action}</TooltipContent>
         </Tooltip>
 
         <PopoverContent aria-label={title} data-steps={isStep ? "" : undefined} initialFocus={findFirstFocus} finalFocus={findKeys} side={side} align="start" sideOffset={({ positioner, side: now }) => side === "left" ? getBesideOffset(triggerRef.current, positioner.width, now) : 12}>
