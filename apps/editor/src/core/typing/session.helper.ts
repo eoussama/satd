@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IDocument, ITextDraw } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
-import type { ITextPress } from "../types/typing.type.ts";
+import type { ITextPress, ITypingAim } from "../types/typing.type.ts";
 
 import { undo } from "@satd/history";
 import { isTextFont } from "@satd/model";
@@ -164,13 +164,14 @@ function createFollowers(): { readonly hold: () => void; readonly follow: () => 
  * @description
  * Type a text right on the canvas, in a field that stands there already and has the focus. It goes on until the field loses the focus to something else in the page,
  * and ends with a key, and as the TextDraw is gone, hidden or no text anymore, or its project is not the one on the screen.
- * Everything typed is in the document at once, and all of a stay is one step there. Where the text is what it was in the end there is none.
+ * Everything typed is in the document at once, and all of a stay is one step there. Where the text is what it was there is none.
  *
- * @param id - The id of the TextDraw
+ * @param aim - The text
  * @param element - The field
  * @param stay - What tells the changes of this stay from all others, for them to be one step. What was typed in the field until now is part of it.
  */
-export function beginTyping(id: string, element: HTMLTextAreaElement, stay: string): void {
+export function beginTyping(aim: ITypingAim, element: HTMLTextAreaElement, stay: string): void {
+  const { id } = aim.textdraw;
   const canvas = findCanvas();
 
   current?.end();
@@ -187,7 +188,8 @@ export function beginTyping(id: string, element: HTMLTextAreaElement, stay: stri
 
   /**
    * @description
-   * Take the step of this stay back where the text came to what it was before that step: nothing was typed in the end.
+   * Take the step of this stay back where the text is what it was before that step: nothing was typed in the end. It is done as soon as that is so, and not once one is done,
+   * for what hangs on it to be what it was as well: a ring that said how full it is says so again, and a copy of a prefab has the text from there.
    * What it was as one went in does not tell: the text may have been changed by something else since, as by an undo of the document.
    */
   const dropIdleStep = (): void => {
@@ -228,12 +230,13 @@ export function beginTyping(id: string, element: HTMLTextAreaElement, stay: stri
   forgetWidths();
 
   const field = createTypingField({
+    aim,
     element,
-    id,
     stay,
     onType: followers.hold,
 
     onRead(): void {
+      dropIdleStep();
       blink.start();
       followers.follow();
     },
@@ -248,10 +251,8 @@ export function beginTyping(id: string, element: HTMLTextAreaElement, stay: stri
     },
 
     onLeave(): void {
-      const name = findTextDraw(id)?.name ?? "";
-
       leave();
-      useAnnounceStore.getState().say(`Done typing. ${name} is selected.`);
+      useAnnounceStore.getState().say(`Done typing. ${aim.name} is selected.`);
     },
   });
 

@@ -8,6 +8,7 @@ import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { editTextDraws } from "../properties/edit.helper.ts";
+import { toTextAim } from "./aim.helper.ts";
 import { toFieldText } from "./break.helper.ts";
 import { createTypingField } from "./field.helper.ts";
 
@@ -30,13 +31,15 @@ let field: ITypingField;
  * @param value - What the field holds by then, which is the text unless given
  */
 function open(text: string, value: string = toFieldText(text)): void {
-  useDocumentStore.getState().change("Add", document => addTextDraw(document, createTextDraw({ id: "a", name: "a", text, textSize: { x: 1280, y: 1280 } })));
+  const textdraw = createTextDraw({ id: "a", name: "a", text, textSize: { x: 1280, y: 1280 } });
+
+  useDocumentStore.getState().change("Add", document => addTextDraw(document, textdraw));
   element = document.body.appendChild(document.createElement("textarea"));
   element.value = value;
   element.dataset.settled = "";
   element.focus();
   element.select();
-  field = createTypingField({ element, id: "a", stay: "stay", ...told });
+  field = createTypingField({ aim: toTextAim(textdraw), element, stay: "stay", ...told });
   field.refresh();
 }
 

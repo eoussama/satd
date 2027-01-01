@@ -13,6 +13,7 @@ import { addTextDraw } from "../document/document.helper.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { EPartFailure } from "../enums/part-failure.enum.ts";
 import { PartError } from "../errors/part.error.ts";
+import { toTextAim } from "./aim.helper.ts";
 import { canTypeOn, typeOn } from "./open.helper.ts";
 
 
@@ -30,7 +31,7 @@ function open(text: string = "Item"): HTMLTextAreaElement {
   const textdraw = createTextDraw({ id: "a", name: "title", text });
 
   useDocumentStore.getState().change("Add", document => addTextDraw(document, textdraw), null, ["a"]);
-  typeOn(textdraw);
+  typeOn(toTextAim(textdraw));
 
   const field = canvas.querySelector("textarea");
 
