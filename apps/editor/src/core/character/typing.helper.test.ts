@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { typeKey, watchTyping } from "./typing.helper.ts";
+import { insertVerbatim, typeKey, watchTyping } from "./typing.helper.ts";
 
 
 
@@ -100,6 +100,30 @@ describe("what is typed in a field", () => {
 
     expect(field.value).toBe("Hello big world");
     expect(seen.join("")).not.toMatch(/[\u00A0\u202F]/);
+  });
+
+  it("should stay as it is where it was in the field before and is only put there again", () => {
+    const field = make<HTMLTextAreaElement>("<textarea></textarea>");
+
+    type(field, "a");
+    insertVerbatim(field, "\u201C\u00A0\u201D");
+    expect(field.value).toBe("a\u201C\u00A0\u201D");
+
+    // Safari tells of it beforehand as well.
+    Object.assign(document, {
+      execCommand: (_: string, __: boolean, data: string) => {
+        enter(field, "insertText", data);
+
+        return true;
+      },
+    });
+    insertVerbatim(field, "\u201C");
+    Reflect.deleteProperty(document, "execCommand");
+    expect(field.value).toBe("a\u201C\u00A0\u201D\u201C");
+
+    type(field, "\u201D");
+    vi.runAllTimers();
+    expect(field.value).toBe("a\u201C\u00A0\u201D\u201C\"");
   });
 
   it("should come in where the caret is, in place of what is selected, and leave the caret after it", () => {

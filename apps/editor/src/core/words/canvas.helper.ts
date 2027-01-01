@@ -4,6 +4,7 @@ import type { IRect } from "@satd/viewport";
 
 import type { TWordColor } from "../enums/word-color.enum.ts";
 import type { ITextPress, ITyped, ITypingField } from "../types/typing.type.ts";
+import type { IWordColors } from "../types/words.type.ts";
 
 import { worldToScreenRect } from "@satd/viewport";
 import { flushSync } from "react-dom";
@@ -123,6 +124,19 @@ function findTyped(typed: ITyped): TNullable<ITextDraw> {
 
 /**
  * @description
+ * Read what the row shows of the words that are selected now
+ *
+ * @returns What it shows, or null while there is nothing to color
+ */
+function readColors(): TNullable<IWordColors> {
+  const selected = readSelected();
+  const textdraw = selected === null ? null : findTyped(selected);
+
+  return selected === null || textdraw === null ? null : readWordColors(textdraw, [selected.start, selected.end]);
+}
+
+/**
+ * @description
  * Find what is seen of the stage: what the rulers leave of it, and the panels where they lie over it, and the keyboard of a tablet
  *
  * @returns The rectangle, in CSS pixels from the corner of the stage
@@ -182,14 +196,11 @@ export function followWords(init: IFollowInit): (heir?: TNullable<EventTarget>) 
   const listening = new AbortController();
   const { signal } = listening;
   let isAsked = false;
-  let last: TNullable<ITyped> = null;
 
   const goTo = (): void => goToDots(row);
 
   const update = (): void => {
-    const selected = init.press.isSelecting() ? null : readSelected();
-    const textdraw = selected === null ? null : findTyped(selected);
-    const colors = selected === null || textdraw === null ? null : readWordColors(textdraw, [selected.start, selected.end]);
+    const colors = init.press.isSelecting() ? null : readColors();
     const { offer, retract, show } = useWordsStore.getState();
 
     // The row goes with the words, as where the browser selects nothing anymore after something was done again. The keys go back to the text before that.
@@ -197,7 +208,6 @@ export function followWords(init: IFollowInit): (heir?: TNullable<EventTarget>) 
       init.element.focus({ preventScroll: true });
     }
 
-    last = colors === null ? null : selected;
     show(colors);
 
     if (colors === null) {
@@ -247,7 +257,9 @@ export function followWords(init: IFollowInit): (heir?: TNullable<EventTarget>) 
 
   return (heir = null) => {
     const { offer, retract, show } = useWordsStore.getState();
-    const left = last;
+    // What is selected is asked for anew: the menu can be opened before the row came to show it.
+    const isForMenu = heir instanceof Element && heir.closest(MENU) !== null;
+    const left = isForMenu && readColors() !== null ? readSelected() : null;
 
     listening.abort();
     stops.forEach(stop => stop());
@@ -255,7 +267,7 @@ export function followWords(init: IFollowInit): (heir?: TNullable<EventTarget>) 
     show(null);
     retract(goTo);
 
-    if (left === null || !(heir instanceof Element) || heir.closest(MENU) === null) {
+    if (left === null) {
       return;
     }
 

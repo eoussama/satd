@@ -49,7 +49,7 @@ function ColorDots(props: IColorDotsProps): JSX.Element {
   /**
    * @description
    * Take the keys that go along the row, leave it, or take back what was done in the text. No other key goes on from here but one of a shortcut:
-   * a letter would take up a tool, and Backspace would delete the TextDraw.
+   * a letter would take up a tool, and Backspace would delete the TextDraw. They are heard before a dot hears of them, whose tooltip would take Escape for itself.
    *
    * @param event - The key going down
    */
@@ -88,7 +88,7 @@ function ColorDots(props: IColorDotsProps): JSX.Element {
       aria-describedby={describedBy}
       data-slot="color-dots"
       className={cn("flex w-max forced-color-adjust-none", className)}
-      onKeyDown={onKeyDown}
+      onKeyDownCapture={onKeyDown}
       onMouseDown={keepFocus}
     >
       {WORD_DOTS.map((dot) => {

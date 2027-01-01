@@ -364,6 +364,17 @@ describe("the field behind a text that is typed on the canvas", () => {
     expect(element.hasAttribute("data-settled")).toBe(false);
   });
 
+  it("should know what is selected once the focus is back, though the browser selects it only after it told of that", async () => {
+    open("one two three");
+    field.select(4, 7);
+
+    element.setSelectionRange(0, 0);
+    element.dispatchEvent(new FocusEvent("focus"));
+    element.setSelectionRange(4, 7);
+    await Promise.resolve();
+    expect(readCaret()).toEqual([4, 7]);
+  });
+
   it("should lie under the pointer until the browser has opened its menu there, with what was selected selected", async () => {
     open("A~r~B");
     field.select(0, 1);
