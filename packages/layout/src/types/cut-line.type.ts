@@ -15,7 +15,7 @@ export interface ICutLine {
 
   /**
    * @description
-   * Which byte of the line the first that is drawn is
+   * Which byte of the line the first that is drawn is. It is the end of the line where nothing of it is drawn but the glyph the game finds behind a token that ends it.
    */
   readonly start: number;
 

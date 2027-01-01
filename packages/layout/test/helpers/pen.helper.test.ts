@@ -6,7 +6,7 @@ import type { ITextLayout } from "../../src/types/layout.type.ts";
 import type { IScreen } from "../../src/types/screen.type.ts";
 
 import { invariant, isDefined } from "@eoussama/core";
-import { createTextDraw, EAlignment } from "@satd/model";
+import { createTextDraw, EAlignment, EFont } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { ELayoutKind } from "../../src/enums/layout-kind.enum.ts";
@@ -105,6 +105,16 @@ describe("a line that goes past an edge of the screen", () => {
     expect(readCuts(lay("AB~u~C", 590))).toEqual(["AB~u~"]);
     expect(readCuts(lay("AB~u~C", 600))).toEqual(["AB"]);
     expect(readCuts(lay("AB~u~", 500))).toEqual([null]);
+  });
+
+  it("should have nothing of it where only the glyph is on the screen that the game finds behind a token at its end", () => {
+    // The pen is at -25, -4 and 3.
+    const layout = lay("AB~g~", -25, { font: EFont.PRICEDOWN });
+    const [cut] = layout.extent.cuts;
+
+    expect(layout.extent.lines[0]).not.toBeNull();
+    expect([cut?.start, cut?.end]).toEqual([5, 5]);
+    expect(readCuts(lay("AB~g~", -300, { font: EFont.PRICEDOWN }))).toEqual([null]);
   });
 
   it("should be told of line by line, and by the line itself where it has copies", () => {
