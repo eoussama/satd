@@ -84,3 +84,15 @@ export const REST_NOTES: Readonly<Record<Exclude<TWordColor, "own">, readonly [p
   [EWordColor.WHITE]: ["The rest turns white: the game has no way back to this text's own color.", "The rest turns pure white: the game has no way back to this text's own color."],
   [EWordColor.BLACK]: ["The rest turns black: the game has no way back to this text's own color.", "The rest turns black: the game has no way back to this text's own color."],
 };
+
+/**
+ * @description
+ * How far the row of dots on the canvas stands from the words, in CSS pixels. The marks of codes hang between the two.
+ */
+export const DOTS_GAP = 10;
+
+/**
+ * @description
+ * How far it stays from the edge of what is seen of the stage, in CSS pixels
+ */
+export const DOTS_MARGIN = 6;
