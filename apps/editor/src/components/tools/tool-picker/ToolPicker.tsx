@@ -11,6 +11,7 @@ import { KINDS } from "../../../core/consts/kind.const.ts";
 import { MODELS_PART, PREFABS_PART, SPRITES_PART } from "../../../core/consts/part.const.ts";
 import { MODEL_SEARCH, PREFAB_SEARCH, SPRITE_SEARCH } from "../../../core/consts/picker.const.ts";
 import { PICKER_TITLES } from "../../../core/consts/tool.const.ts";
+import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
 import { EToolKind } from "../../../core/enums/tool-kind.enum.ts";
 import { readPickedPrefab } from "../../../core/prefab/pick.helper.ts";
 import { carryTool } from "../../../core/tool/carry.helper.ts";
@@ -49,7 +50,7 @@ interface IOpening {
 
   /**
    * @description
-   * How many times it was opened and closed, which tells one time from another
+   * How many times it was opened, which tells one time from another
    */
   readonly turn: number;
 }
@@ -109,7 +110,7 @@ function ToolPicker(): JSX.Element {
 
   // The kind stays as it closes, since it is still there for a moment then.
   if (picker !== last) {
-    setOpening({ kind: picker ?? kind, last: picker, turn: turn + 1 });
+    setOpening({ kind: picker ?? kind, last: picker, turn: picker === null ? turn : turn + 1 });
   }
 
   // It is on the page for a moment longer than it is open, on a slow computer for a good one. The next key is not for its search anymore.
@@ -138,6 +139,7 @@ function ToolPicker(): JSX.Element {
         alignOffset={40}
         aria-label={PICKER_TITLES[kind]}
         data-slot="tool-picker"
+        initialFocus={findFirstFocus}
         finalFocus={false}
         // It gets lower with the window for that, down to where too little of what there is to pick would show. In one lower still it lies over the tabs, all of it on the screen.
         className="h-140 max-h-[min(var(--available-height),max(--spacing(72),calc(100dvh-5.75rem)))] w-87 overflow-hidden p-0"
@@ -155,10 +157,11 @@ function ToolPicker(): JSX.Element {
           </Tooltip>
         </div>
 
+        {/* It is made anew each time the picker opens, also so soon after it closed that what it held is still on the page. */}
         {kind === EToolKind.SPRITE
           ? (
               <LoadedPart
-                key={kind}
+                key={turn}
                 part={SPRITES_PART}
                 what="The sprites"
                 standIn={isFailed => <SearchDraft {...SPRITE_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
@@ -176,7 +179,7 @@ function ToolPicker(): JSX.Element {
         {kind === EToolKind.PREVIEW
           ? (
               <LoadedPart
-                key={kind}
+                key={turn}
                 part={MODELS_PART}
                 what="The models"
                 standIn={isFailed => <SearchDraft {...MODEL_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
@@ -198,7 +201,7 @@ function ToolPicker(): JSX.Element {
         {kind === EToolKind.PREFAB
           ? (
               <LoadedPart
-                key={kind}
+                key={turn}
                 part={PREFABS_PART}
                 what="The prefabs"
                 standIn={hasPrefabs ? isFailed => <SearchDraft {...PREFAB_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} /> : undefined}

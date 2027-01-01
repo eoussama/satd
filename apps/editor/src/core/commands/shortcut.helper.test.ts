@@ -17,7 +17,7 @@ import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { watchKeyboard } from "../utils/keyboard.ts";
 import { runCommand } from "./command.helper.ts";
 import { addNewTextDraw } from "./create.helper.ts";
-import { isFieldKey, isSettled, readTyped, runKeyPress, takesKeys, undoesElsewhere } from "./shortcut.helper.ts";
+import { isFieldKey, isOwnShortcut, isSettled, readTyped, runKeyPress, takesKeys, undoesElsewhere } from "./shortcut.helper.ts";
 
 
 
@@ -364,6 +364,19 @@ describe("the shortcuts", () => {
 
       expect(runKeyPress(press({ key: "Escape", code: "Escape" }, item), KEYMAP, EPlatform.OTHER)).toBeNull();
       expect(useDocumentStore.getState().selection).toHaveLength(1);
+    });
+  });
+
+  describe("a shortcut the editor has something to do for", () => {
+    it("should be one of a command, whatever it is pressed on, and none the browser does the work of", () => {
+      const isOwn = (init: KeyboardEventInit, target?: Element): boolean => isOwnShortcut(press(init, target), KEYMAP, EPlatform.OTHER);
+      const field = mount("<input />");
+
+      expect(isOwn({ key: "d", code: "KeyD", ctrlKey: true }, field)).toBe(true);
+      expect(isOwn({ key: "F2", code: "F2" })).toBe(true);
+      expect(isOwn({ key: "v", code: "KeyV", ctrlKey: true })).toBe(false);
+      expect(isOwn({ key: "r", code: "KeyR", ctrlKey: true })).toBe(false);
+      expect(isOwn({ key: "F5", code: "F5" })).toBe(false);
     });
   });
 

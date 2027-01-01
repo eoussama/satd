@@ -9,6 +9,7 @@ import { EArchiveReach } from "../../../core/enums/archive-reach.enum.ts";
 import { MIXED } from "../../../core/properties/mixed.helper.ts";
 import { buildSpriteShelves, WEAPON_SHELF } from "../../../core/sprite/shelf.helper.ts";
 import { useGameStore } from "../../../state/game.state.ts";
+import { pressAhead } from "../../../test/keys.ts";
 import { TEST_REPORT } from "../../../test/report.ts";
 import { TEST_SERVICE } from "../../../test/service.ts";
 import SpriteBrowser from "./SpriteBrowser.tsx";
@@ -93,7 +94,7 @@ describe("the sprite browser", () => {
   });
 
   it("should pick for the Enter that came before it once every library was read, and not when something else is typed meanwhile", async () => {
-    const { unmount } = render(<SpriteBrowser shelves={SHELVES} text="_" ahead={{ text: "cring", rows: 0, isEntered: true }} onPick={onPick} />);
+    const { unmount } = render(<SpriteBrowser shelves={SHELVES} text="_" ahead={{ text: "cring", keys: pressAhead("Enter") }} onPick={onPick} />);
 
     expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("cring");
     expect(onPick).not.toHaveBeenCalled();
@@ -101,11 +102,29 @@ describe("the sprite browser", () => {
     unmount();
     onPick.mockClear();
 
-    render(<SpriteBrowser shelves={SHELVES} text="_" ahead={{ text: "cring", rows: 0, isEntered: true }} onPick={onPick} />);
+    render(<SpriteBrowser shelves={SHELVES} text="_" ahead={{ text: "cring", keys: pressAhead("Enter") }} onPick={onPick} />);
     search("chit");
     await waitFor(() => expect(tiles()).toEqual(["LD_BEAT:chit 32 × 32"]));
     await waitFor(() => expect(screen.queryByText("Searching the libraries")).toBeNull());
     expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it("should have the arrow down and Enter wait while no texture was found yet, and pick at once what shows", async () => {
+    mount();
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "ArrowRight" });
+    expect(document.activeElement).toBe(screen.getByRole("searchbox"));
+    await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("hud:radar_centre 16 × 16"));
+
+    screen.getByRole("searchbox").focus();
+    search("cring");
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
+    expect(onPick).not.toHaveBeenCalled();
+    await waitFor(() => expect(onPick.mock.calls).toEqual([["LD_BEAT:cring"]]));
+
+    search("chit");
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
+    expect(onPick.mock.lastCall).toEqual(["LD_BEAT:chit"]);
   });
 
   it("should read only the library that shows", async () => {

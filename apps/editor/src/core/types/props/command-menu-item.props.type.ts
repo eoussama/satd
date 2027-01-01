@@ -25,6 +25,12 @@ export interface ICommandMenuItemProps {
 
   /**
    * @description
+   * Whether the command takes something away, which the item shows in red. It does not unless given.
+   */
+  isDestructive?: boolean;
+
+  /**
+   * @description
    * The icon of the item, shown before the command's title
    */
   children: ReactNode;

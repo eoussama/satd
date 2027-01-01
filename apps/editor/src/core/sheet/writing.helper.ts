@@ -960,7 +960,8 @@ function* writeMembers(reading: ISheetReading, before: IDocument, after: IDocume
   const arranged = yield* arrangeSheet(source, planGroups(reading, before, after, pairs), { ...outline, touched: moved, unit: readIndentUnit(source) });
   const next = arranged === null ? null : followSheet(reading, arranged.source, arranged.changes);
 
-  if (arranged === null || next === null || next.rules.length !== after.textdraws.length) {
+  // Where braces are missing or too many a rule can have come to stand in another group than it was put in, which no line in it mends.
+  if (arranged === null || next === null || next.rules.length !== after.textdraws.length || next.textdraws.some((textdraw, index) => textdraw.group !== after.textdraws[index]?.group)) {
     return null;
   }
 
