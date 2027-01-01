@@ -15,7 +15,7 @@ import { createFakeIndexedDb } from "../../test/indexeddb.ts";
 import { editCopies, knowPrefabs, makePrefab } from "../../test/prefabs.ts";
 import { editPrefabAlone, giveCopy, makeCard, onTextDraw, readGiven } from "../../test/settings.ts";
 import { leaveFor, openTabs } from "../../test/tabs.ts";
-import { copySelection, pasteText } from "../clipboard/clipboard.helper.ts";
+import { copySelection, cutSelection, pasteText } from "../clipboard/clipboard.helper.ts";
 import { duplicateCommand } from "../commands/duplicate.command.ts";
 import { ungroupSelection } from "../group/change.helper.ts";
 import { changeFrame } from "../group/frame.helper.ts";
@@ -238,6 +238,19 @@ describe("the settings of a prefab on its own tab", () => {
     pasteText(clipboard.text, null);
     expect(count()).toBe(3);
     expect(find("price2").color).toBe(0xF2C14EFF);
+  });
+
+  it("should come back with the one thing that took it, as that is cut and pasted", () => {
+    const settings = read().settings?.map(({ id }) => id);
+
+    useDocumentStore.getState().select(["title"]);
+    void cutSelection();
+    expect(findSetting(read(), "name")).toBeUndefined();
+
+    pasteText(clipboard.text, null);
+    expect(findSetting(read(), "name")).toEqual(findSetting(makeCard().document, "name"));
+    expect(find("title").settings).toEqual({ text: "name" });
+    expect(read().settings?.map(({ id }) => id).toSorted()).toEqual(settings?.toSorted());
   });
 
   it("should be none in a project that is no prefab", () => {
