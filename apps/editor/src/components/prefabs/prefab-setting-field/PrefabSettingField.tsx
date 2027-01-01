@@ -32,6 +32,7 @@ function PrefabSettingField(props: IPrefabSettingFieldProps): JSX.Element {
       return (
         <ColorField
           title={name}
+          action={`Pick a color for ${name}`}
           value={isMixed(value) ? value : Number(value)}
           following={toTargetFollowing(target)}
           isStep
