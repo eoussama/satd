@@ -132,6 +132,22 @@ describe("a card of the tour", () => {
     expect(useDialogStore.getState().tour).toBeNull();
   });
 
+  it("should hand the focus on to the top of the page at its end, where nothing that shows would have it", async () => {
+    render(
+      <>
+        <button type="button" tabIndex={0}>File</button>
+        <Page />
+      </>,
+    );
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Next"));
+
+    const ends = document.querySelectorAll<HTMLElement>("[data-base-ui-focus-guard][data-type=outside]");
+
+    expect(ends).toHaveLength(2);
+    act(() => ends[1]?.focus());
+    expect(document.activeElement?.textContent).toBe("File");
+  });
+
   it("should point at the button that shows the side panel while that is closed, and say so", () => {
     useDialogStore.getState().goTour(1);
     render(<Page isPanelOpen={false} />);
