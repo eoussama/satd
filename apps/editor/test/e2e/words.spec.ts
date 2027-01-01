@@ -276,9 +276,16 @@ test.describe("the words that are selected on the canvas", () => {
     await page.mouse.wheel(0, -100);
     await page.keyboard.up("Control");
 
-    // At the top of the stage it goes under them.
+    // A wheel that is turned over the row moves the canvas as well.
     await expect.poll(async () => (await readCamera(page)).zoom).toBeGreaterThan(zoom);
 
+    const over = (await read()).row;
+
+    await page.mouse.move(over[2]!, (over[0]! + over[1]!) / 2);
+    await page.mouse.wheel(0, 20);
+    await expect.poll(async () => over[0]! - (await read()).row[0]!).toBeGreaterThan(5);
+
+    // At the top of the stage it goes under them.
     const stage = (await page.getByRole("application", { name: "Canvas" }).boundingBox())!;
 
     await page.evaluate(`window.__SATD__.view.getState().panBy({ x: 0, y: ${stage.y + 50 - (await read()).words[0]!} })`);
