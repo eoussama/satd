@@ -34,7 +34,7 @@ export const TOUR_STEPS: readonly [ITourStep, ...ReadonlyArray<ITourStep>] = [
     target: "extras",
     side: "bottom",
     title: "See what goes with it",
-    text: "HUD shows the map, the chat and the rest a player has on the screen. Code shows the Pawn code, which changes as you work.",
+    text: "HUD shows the map, the chat and the rest a player has on the screen. Code shows the screen as text and as Pawn code, and both change as you work.",
   },
   {
     target: "outcome",
