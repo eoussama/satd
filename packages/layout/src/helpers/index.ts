@@ -1,6 +1,7 @@
 export * from "./box.helper.ts";
 export * from "./buffer.helper.ts";
 export * from "./click.helper.ts";
+export * from "./coloring.helper.ts";
 export * from "./display.helper.ts";
 export * from "./flush.helper.ts";
 export * from "./font-state.helper.ts";
@@ -18,6 +19,7 @@ export * from "./rectangle.helper.ts";
 export * from "./run.helper.ts";
 export * from "./screen-layout.helper.ts";
 export * from "./screen.helper.ts";
+export * from "./shade.helper.ts";
 export * from "./slot.helper.ts";
 export * from "./sprite.helper.ts";
 export * from "./text.helper.ts";
