@@ -9,10 +9,12 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { TYPING_PART } from "../consts/part.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
+import { typeOn } from "../typing/open.helper.ts";
 import { trackHover } from "./hover.helper.ts";
 
 
@@ -71,6 +73,34 @@ describe("the hover of the canvas", () => {
     useToolStore.getState().take(null);
 
     expect(useHoverStore.getState().id).toBe("a");
+  });
+
+  it("should tell of none over a text that is typed there, whatever lies over it, and of what is there once that is done", async () => {
+    const canvas = document.body.appendChild(document.createElement("main"));
+    const text = createTextDraw({ id: "text", name: "text", text: "Item", position: { x: 100, y: 300 } });
+
+    canvas.dataset.slot = "canvas";
+    canvas.tabIndex = 0;
+    await TYPING_PART.load();
+    useDocumentStore.getState().change("Add TextDraw", document => addTextDraw(document, text));
+    useCursorStore.getState().move({ x: 105, y: 305 });
+
+    expect(useHoverStore.getState().id).toBe("text");
+
+    typeOn(text);
+
+    expect(useHoverStore.getState().id).toBeNull();
+
+    useCursorStore.getState().move({ x: 150, y: 150 });
+
+    expect(useHoverStore.getState().id).toBe("a");
+
+    useCursorStore.getState().move({ x: 105, y: 305 });
+    canvas.focus();
+
+    expect(useHoverStore.getState().id).toBe("text");
+
+    canvas.remove();
   });
 
   it("should give a TextDraw a few pixels of slack around its rectangle", () => {

@@ -6,7 +6,7 @@ import { EFont } from "@satd/model";
 
 import { buildGameFiles } from "../../src/test/game.ts";
 import { buildModelFiles } from "../../src/test/models.ts";
-import { canvasToWindow, readSelection, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
+import { canvasText, canvasToWindow, readSelection, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { openEditor } from "./helpers/project.helper.ts";
 import { clickCanvas, dragCanvas } from "./helpers/tool.helper.ts";
@@ -128,7 +128,7 @@ test.describe("the toolbox", () => {
 
     await carry(page, tool(page, "Text"), { x: 300, y: 300 });
     await page.mouse.up();
-    await expect(page.locator("[data-area=properties] textarea")).toBeFocused();
+    await expect(canvasText(page)).toBeFocused();
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type("Hello");
     expect((await readTextDraws(page))[2]?.text).toBe("Hello");
