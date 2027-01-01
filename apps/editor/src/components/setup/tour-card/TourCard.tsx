@@ -8,7 +8,7 @@ import { isCovered } from "../../../core/dialog/dialog.helper.ts";
 import { ECommand } from "../../../core/enums/command.enum.ts";
 import { isReachable, listStops } from "../../../core/focus/stops.helper.ts";
 import { endTour } from "../../../core/setup/end.helper.ts";
-import { pressOnce } from "../../../core/setup/press.helper.ts";
+import { clickOnce, pressOnce } from "../../../core/setup/press.helper.ts";
 import { useCommand } from "../../../hooks/command.hook.ts";
 import { useTourPlace } from "../../../hooks/tour-place.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
@@ -120,6 +120,7 @@ function TourCard(): TNullable<JSX.Element> {
           finalFocus={false}
           className="w-76 gap-3 px-4 py-3.5"
           onKeyDownCapture={pressOnce}
+          onClickCapture={clickOnce}
         >
           <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-1">
             <h2 id={`${id}-title`} className="font-semibold">{step.title}</h2>

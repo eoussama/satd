@@ -202,6 +202,22 @@ test.describe("the last card of the tour", () => {
     expect(context.pages()).toHaveLength(1);
   });
 
+  test("does not open the page by a double click on what goes on, which the link comes under in a window zoomed to twice its size", async ({ page, context }) => {
+    const card = page.locator("[data-area=tour]");
+
+    await page.setViewportSize({ width: 640, height: 600 });
+
+    for (let step = 1; step < 5; step++) {
+      await expect(card).toContainText(`${step} of 5`);
+      await card.getByRole("button", { name: "Next" }).dblclick();
+      await expect(card).toContainText(`${step + 1} of 5`);
+    }
+
+    await expect(card.getByRole("link")).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(context.pages()).toHaveLength(1);
+  });
+
   test("keeps where it is as the link is followed, which the Tab key reaches before its buttons", async ({ page, context }) => {
     const card = page.locator("[data-area=tour]");
 

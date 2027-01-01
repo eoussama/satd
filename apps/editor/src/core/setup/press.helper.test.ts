@@ -1,8 +1,8 @@
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { pressOnce } from "./press.helper.ts";
+import { clickOnce, pressOnce } from "./press.helper.ts";
 
 
 
@@ -28,5 +28,19 @@ describe("a key that is held in the setup and the tour", () => {
     expect(isKept("Enter", true)).toBe(true);
     expect(isKept("Tab", true)).toBe(false);
     expect(isKept("ArrowRight", true)).toBe(false);
+  });
+});
+
+describe("a double click in the tour", () => {
+  it("should press with its first click alone, and with a click no pointer made", () => {
+    const stop = vi.fn();
+    const [none, first, second] = [0, 1, 2].map(detail => Object.assign(new MouseEvent("click", { detail, cancelable: true }), { stopPropagation: stop }));
+
+    clickOnce(none as unknown as MouseEvent);
+    clickOnce(first as unknown as MouseEvent);
+    expect([none?.defaultPrevented, first?.defaultPrevented, stop.mock.calls.length]).toEqual([false, false, 0]);
+
+    clickOnce(second as unknown as MouseEvent);
+    expect([second?.defaultPrevented, stop.mock.calls.length]).toEqual([true, 1]);
   });
 });
