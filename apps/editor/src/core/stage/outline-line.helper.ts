@@ -325,7 +325,7 @@ function placeCut(layout: ITextLayout, index: number, cut: ICutLine, parts: Read
 export function placePieces(layout: ITextLayout, index: number, parts: ReadonlyArray<IPieceWords>, rect: IRect, measure: (text: string) => number): Array<TNullable<IPieceOutline>> {
   const cut = layout.extent.cuts[index] ?? null;
 
-  if (cut !== null) {
+  if (cut !== null && index < 0) {
     return placeCut(layout, index, cut, parts, rect, measure);
   }
 

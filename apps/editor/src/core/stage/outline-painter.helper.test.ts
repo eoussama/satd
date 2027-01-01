@@ -4,6 +4,7 @@ import type { IContextCall } from "../../test/context.ts";
 import type { IContentFrame } from "../types/frame.type.ts";
 
 import { EHudPart } from "@satd/hud";
+import { ELayoutKind, EPrintKind, TOKEN_COLORS } from "@satd/layout";
 import { createDocument, createTextDraw, EAlignment, EFont, EPieceKind } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
@@ -12,7 +13,9 @@ import { createRecordingContext } from "../../test/context.ts";
 import { nest } from "../../test/groups.ts";
 import { layOut } from "../../test/layout.ts";
 import { putPiece } from "../../test/pieces.ts";
+import { createDraw } from "../../test/sheet.ts";
 import { TEST_THEME } from "../../test/theme.ts";
+import { toCssColor } from "../color/color.helper.ts";
 import { DEFAULT_BACKGROUND } from "../consts/background.const.ts";
 import { EBackground } from "../enums/background.enum.ts";
 import { EViewMode } from "../enums/view-mode.enum.ts";
@@ -233,6 +236,20 @@ describe("the outline painter", () => {
       expect(calls.filter(call => call.method === "fillText").map(call => call.state.fillStyle)).toEqual(["text", "text", "outer-text", "outer-outline"]);
     });
 
+    it("should give what a token colors an edge there where it is as light as what surrounds the screen is, and where it is as dark", () => {
+      const text = { ...ACROSS, text: "~y~Gold~l~In", position: { x: 560, y: 100 } };
+      const edges = (surround: string): Array<ReadonlyArray<unknown>> => {
+        const { context, calls } = createRecordingContext();
+
+        createOutlinePainter({ ...LOOK, surround }).paint(context, frame([text]));
+
+        return calls.slice(calls.findLastIndex(call => call.method === "clip")).filter(call => call.method === "strokeText").map(call => [call.args[0], call.state.strokeStyle]);
+      };
+
+      expect(edges("#dfe3ee")).toEqual([["Gold", "shade"]]);
+      expect(edges("#0b0f18")).toEqual([["In", "outline"]]);
+    });
+
     it("should draw on the other side only what lies there, and leave out the names it leaves out on the screen", () => {
       const hidden = { ...BOX, id: "h", name: "Hidden", position: { x: 600, y: 125 } };
       const calls = paintLight([ACROSS, hidden, SPRITE]);
@@ -420,10 +437,71 @@ describe("the outline painter", () => {
     });
 
     it("should say what each line says inside the rectangle of the line, in the interface font, without the tokens", () => {
-      const said = texts(paint(frame([{ ...TEXT, text: "~r~Red ~w~and white~n~~y~Second" }])), "text");
+      const said = texts(paint(frame([{ ...TEXT, text: "~z~First ~h~line~n~Second" }])), "text");
 
-      expect(said.map(call => call.args[0])).toEqual(["Red and white", "Second"]);
+      expect(said.map(call => call.args[0])).toEqual(["First line", "Second"]);
       expect(said[0]?.state).toMatchObject({ fillStyle: "text", font: "100px Inter", textBaseline: "middle" });
+    });
+
+    it("should write what a token colors in that color, where it stands in the line, and the rest in the quiet one", () => {
+      const calls = paint(frame([{ ...TEXT, name: "", text: "Red ~r~and ~y~~h~yellow~w~~n~white" }]));
+      const said = calls.filter(call => call.method === "fillText");
+
+      // Every letter is 60 wide at the size they are measured at, and the spaces at the end of a color are not written.
+      expect(said.map(call => [call.state.fillStyle, ...call.args])).toEqual([
+        ["text", "Red", 0, 0],
+        ["rgb(180 25 29 / 1)", "and", 240, 0],
+        ["rgb(255 255 148 / 1)", "yellow", 480, 0],
+        ["rgb(225 225 225 / 1)", "white", 0, 0],
+      ]);
+      expect(calls.filter(call => call.method === "strokeText")).toEqual([]);
+    });
+
+    it("should give every letter the color the game draws it in, on lines that wrap and go on in the color before them as well", () => {
+      const draw = createDraw(20_270_101);
+      const styles = new Set(Object.values(TOKEN_COLORS).map(toCssColor));
+      const words = ["Red", " ", "gold ", "a", "~r~", "~y~", "~l~", "~h~", "~w~", "~n~", "~z~", "~G~"];
+
+      for (let count = 0; count < 200; count++) {
+        // With a color no token gives, what is its own is told from what is not.
+        const textdraw = { ...TEXT, name: "", text: Array.from({ length: 12 }, () => draw.pick(words)).join(""), color: 0x123456FF, position: { x: 20, y: 20 }, textSize: { x: 400, y: 0 } };
+        const shown = frame([textdraw]);
+        const layout = shown.layout.layouts.get("t");
+        const drawn = layout?.kind !== ELayoutKind.TEXT ? [] : layout.prints.filter(({ kind }) => kind === EPrintKind.LINE).flatMap(({ glyphs }) => glyphs.map(({ color }) => toCssColor(color)));
+        const written = paint(shown).filter(call => call.method === "fillText").flatMap(({ args: [said], state }) => [...String(said).replaceAll(" ", "")].map(() => state.fillStyle));
+
+        // What is only lighter than its own color is told from no other here: it stays the quiet one.
+        expect(written.map((style, index) => style === "text" ? drawn[index] : style)).toEqual(drawn);
+        expect(written.every((style, index) => style !== "text" || !styles.has(String(drawn[index])))).toBe(true);
+      }
+    });
+
+    it("should write a colored line from its left end, whatever side the text is aligned to, with every letter where it would be otherwise", () => {
+      const read = (text: string): ReadonlyArray<unknown> => {
+        const aligned = { ...TEXT, name: "", text, alignment: EAlignment.RIGHT, position: { x: 400, y: 100 }, textSize: { x: 640, y: 400 } };
+        const calls = paint(frame([aligned]));
+        const [squeeze = 0, , , , x = 0] = numbers(calls.find(call => call.method === "setTransform")).map(Number);
+        const [said] = calls.filter(call => call.method === "fillText");
+
+        return [said?.state.textAlign, Math.round(x - (said?.state.textAlign === "right" ? squeeze * 60 * 7 : 0))];
+      };
+
+      expect(read("Buy now")[0]).toBe("right");
+      expect(read("~r~Buy now")).toEqual(["left", read("Buy now")[1]]);
+    });
+
+    it("should give letters that are as dark as the screen a light edge, before any letter is written, and no others one", () => {
+      const calls = paint(frame([{ ...TEXT, name: "", text: "~l~Black ~b~blue ~r~red ~w~white" }]));
+      const written = calls.filter(call => call.method === "strokeText" || call.method === "fillText").map(call => [call.method, call.args[0], call.method === "strokeText" ? call.state.strokeStyle : null]);
+
+      expect(written.slice(0, 2)).toEqual([["strokeText", "Black", "outline"], ["strokeText", "blue", "outline"]]);
+      expect(written.slice(2).map(([method, said]) => [method, said])).toEqual([["fillText", "Black"], ["fillText", "blue"], ["fillText", "red"], ["fillText", "white"]]);
+    });
+
+    it("should give every letter the edge it stands out from the most where what lies behind can be anything", () => {
+      const calls = paint(frame([{ ...TEXT, name: "", text: "Own ~l~black ~r~red ~y~yellow" }], { background: { kind: EBackground.COLOR, color: 0x808080FF } }));
+
+      expect(calls.filter(call => call.method === "strokeText").map(call => [call.args[0], call.state.strokeStyle])).toEqual([["Own", "shade"], ["black", "text"], ["red", "text"], ["yellow", "shade"]]);
     });
 
     it("should set every line in the one size its letters were measured at, with the canvas scaled to the size it shows at", () => {
@@ -479,7 +557,7 @@ describe("the outline painter", () => {
     });
 
     it("should leave the place of a button free, with what stands on each side of it where the game puts it", () => {
-      const calls = paint(frame([{ ...TEXT, text: "~r~Go ~u~ up", letterSize: { x: 1, y: 3 } }]));
+      const calls = paint(frame([{ ...TEXT, text: "~z~Go ~u~ up", letterSize: { x: 1, y: 3 } }]));
       const [before, after] = calls.filter(call => call.method === "setTransform").slice(0, 2).map(call => numbers(call));
       const [left, , width, height] = numbers({ method: "", args: rects(calls, 0.5)[0] ?? [], state: {} });
       const [, , , tall] = numbers({ method: "", args: rects(calls, 0.5)[2] ?? [], state: {} });
@@ -495,7 +573,7 @@ describe("the outline painter", () => {
     });
 
     it("should take no letter between two tokens for a token", () => {
-      expect(texts(paint(frame([{ ...TEXT, text: "~r~a~y~b" }])), "text").map(call => call.args[0])).toEqual(["ab"]);
+      expect(texts(paint(frame([{ ...TEXT, text: "~z~a~z~b" }])), "text").map(call => call.args[0])).toEqual(["ab"]);
     });
 
     it("should set a line on the side the text is aligned to", () => {
@@ -671,39 +749,30 @@ describe("the outline painter", () => {
 
     /**
      * @description
-     * Tell what a text says in the hover color and what in its usual one, each with how much of the canvas it is kept to
+     * Tell what a text says in the hover color and what in that of a token
      *
      * @param text - The text, with its tokens
-     * @returns For each time something is written, its color, what is written, and from where to where across the canvas
+     * @returns For each time something is written, its color, what is written, and how far along its line
      */
     const readColors = (text: string): Array<ReadonlyArray<unknown>> => {
       const { context, calls } = createRecordingContext();
 
       createOutlinePainter(TEST_THEME).paint(context, frame([{ ...TEXT, name: "", text }]), () => true, "hover");
 
-      return calls.flatMap((call, index) => {
-        const [left = 0, , width = 1000] = numbers(calls.slice(0, index).findLast(({ method }) => method === "clip" || method === "restore")?.method === "clip" ? calls.slice(0, index).findLast(({ method }) => method === "rect") : undefined);
-
-        return call.method === "fillText" ? [[call.state.fillStyle, call.args[0], left, left + width]] : [];
-      });
+      return calls.filter(call => call.method === "fillText").map(call => [call.state.fillStyle, call.args[0], call.args[1]]);
     };
 
     it("should leave the words a token colors as they are, from the token on", () => {
-      const [[own, first, start, edge] = [], [colored, second, from, end] = []] = readColors("Buy ~r~now");
-
-      expect([own, first, start]).toEqual(["hover", "Buy now", 0]);
-      expect([colored, second, end]).toEqual(["text", "Buy now", 1000]);
-      expect(from).toBe(edge);
-      expect(edge).toBeGreaterThan(100);
+      expect(readColors("Buy ~r~now")).toEqual([["hover", "Buy", 0], ["rgb(180 25 29 / 1)", "now", 240]]);
     });
 
     it("should leave what follows a token on the next line as it is too", () => {
-      expect(readColors("Buy~n~it").map(([color, words]) => [color, words])).toEqual([["hover", "Buy"], ["hover", "it"]]);
-      expect(readColors("Buy~g~~n~it").map(([color, words, start, end]) => [color, words, start === end])).toEqual([["hover", "Buy", false], ["hover", "it", false], ["text", "it", false]]);
+      expect(readColors("Buy~n~it")).toEqual([["hover", "Buy", 0], ["hover", "it", 0]]);
+      expect(readColors("Buy~g~~n~it")).toEqual([["hover", "Buy", 0], ["rgb(54 104 44 / 1)", "it", 0]]);
     });
 
     it.each(["~h~Buy", "~L~Buy", "~z~Buy"])("should have the hover color in %s, whose token gives the letters no color of their own", (text) => {
-      expect(readColors(text).map(([color, words]) => [color, words])).toEqual([["hover", "Buy"]]);
+      expect(readColors(text)).toEqual([["hover", "Buy", 0]]);
     });
   });
 

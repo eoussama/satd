@@ -469,10 +469,10 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
     }
 
     const inks = runs.map(({ color, start }, index) => ({
-      text: text.slice(start, runs[index + 1]?.start),
+      text: text.slice(start, runs[index + 1]?.start).trimEnd(),
       offset: start === 0 ? 0 : measureWords(text.slice(0, start)) * MEASURE_SIZE,
       ink: color === null ? null : readInk(color),
-    }));
+    })).filter(words => words.text !== "");
 
     inked.set(runs, { text, inks });
 
@@ -954,9 +954,9 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
             context.setTransform(scale * squeeze, 0, 0, scale, anchor, y + height / 2);
             // The edge is drawn with the canvas scaled as well: it is kept to its width across letters that are stretched, and is a little thinner over them.
-            const shade = STAGE_SHADE_WIDTH * ratio / (scale * Math.max(1, Math.sqrt(squeeze)));
+            const thickness = STAGE_SHADE_WIDTH * ratio / (scale * Math.max(1, Math.sqrt(squeeze)));
 
-            context.lineWidth = shade;
+            context.lineWidth = thickness;
 
             if (text.inks === null) {
               fill(own);
@@ -970,7 +970,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
               const edge = getEdge(ink, colors, isShaded);
 
               if (edge !== null) {
-                context.lineWidth = edge === theme.shade ? shade : shade * LIGHT_EDGE;
+                context.lineWidth = edge === theme.shade ? thickness : thickness * LIGHT_EDGE;
                 context.strokeStyle = edge;
                 context.strokeText(words, offset, 0);
                 context.strokeStyle = theme.shade;
