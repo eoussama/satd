@@ -1,4 +1,4 @@
-import { createTextDraw, EFont } from "@satd/model";
+import { createTextDraw, EFont, EPieceKind } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -7,8 +7,11 @@ import { useGuideStore } from "../../state/guide.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useTypingStore } from "../../state/typing.state.ts";
+import { nest } from "../../test/groups.ts";
 import { layGuides } from "../../test/guides.ts";
+import { editPiece, putPiece } from "../../test/pieces.ts";
 import { TYPING_PART } from "../consts/part.const.ts";
+import { PIECE_TITLES } from "../consts/piece.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { EHalf } from "../enums/half.enum.ts";
@@ -19,6 +22,22 @@ import { isHalfShown, toggleHalf } from "../panel/half.helper.ts";
 import { editContentCommand } from "./edit-content.command.ts";
 
 
+
+/**
+ * @description
+ * Put a stage on the page to type on, with what shows what is typed there already
+ *
+ * @returns The stage
+ */
+async function layCanvas(): Promise<HTMLElement> {
+  const canvas = document.body.appendChild(document.createElement("main"));
+
+  canvas.dataset.slot = "canvas";
+  canvas.tabIndex = 0;
+  await TYPING_PART.load();
+
+  return canvas;
+}
 
 describe("the edit content command", () => {
   beforeEach(() => {
@@ -57,11 +76,8 @@ describe("the edit content command", () => {
   });
 
   it("should have a text typed right on the canvas, and open no panel for it", async () => {
-    const canvas = document.body.appendChild(document.createElement("main"));
+    const canvas = await layCanvas();
 
-    canvas.dataset.slot = "canvas";
-    canvas.tabIndex = 0;
-    await TYPING_PART.load();
     toggleHalf(EHalf.PROPERTIES);
 
     for (const id of ["text", "titled"]) {
@@ -116,15 +132,66 @@ describe("the edit content command", () => {
     expect(useToolStore.getState().tool).toBeNull();
   });
 
-  it("should ask for the text of what is ready-made once that was put in the middle, where it has one of its own", () => {
-    for (const [piece, asked] of [["button", EAsk.TEXT], ["frame", null], ["radial", null], ["window", EAsk.TEXT]] as const) {
-      usePropertiesStore.getState().answer();
+  it("should have the text of what is ready-made typed on the canvas once that was put in the middle, where it has one of its own, with all of it selected as one", async () => {
+    const canvas = await layCanvas();
+
+    for (const [piece, typed] of [["button", "button_label"], ["frame", undefined], ["radial", undefined], ["window", "window_title"]] as const) {
       useToolStore.getState().pick({ piece });
       useToolStore.getState().take(EToolKind.PREFAB);
       editContentCommand.run();
 
-      expect([useToolStore.getState().tool, usePropertiesStore.getState().asked]).toEqual([null, asked]);
+      expect([useToolStore.getState().tool, useTypingStore.getState().typed?.id, useDocumentStore.getState().selectedGroups]).toEqual([null, typed, [PIECE_TITLES[piece]]]);
+      canvas.focus();
     }
+
+    expect(usePropertiesStore.getState().asked).toBeNull();
+    canvas.remove();
+  });
+
+  it("should have the text of what is ready-made and selected as one typed on the canvas, and what a ring says of how full it is as well", async () => {
+    const canvas = await layCanvas();
+
+    for (const [kind, typed] of [[EPieceKind.BUTTON, "button_label"], [EPieceKind.RADIAL, "radial_label"]] as const) {
+      editPiece(kind);
+      expect(editContentCommand.isAvailable()).toBe(true);
+      editContentCommand.run();
+
+      expect([useTypingStore.getState().typed?.id, useDocumentStore.getState().selectedGroups]).toEqual([typed, [kind]]);
+      expect(document.activeElement?.getAttribute("aria-label")).toBe(`Text of ${kind}`);
+      canvas.focus();
+    }
+
+    expect(usePropertiesStore.getState().asked).toBeNull();
+    canvas.remove();
+  });
+
+  it("should ask for the text of what is ready-made in the properties where nothing of it is on the canvas to type into", () => {
+    for (const keep of [() => useDocumentStore.getState().setHidden(["button_label"], true), () => useDocumentStore.getState().setLocked(["button_label"], true)]) {
+      editPiece(EPieceKind.BUTTON);
+      usePropertiesStore.getState().answer();
+      keep();
+      editContentCommand.run();
+
+      expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
+      expect(useTypingStore.getState().typed).toBeNull();
+    }
+  });
+
+  it("should be there for nothing ready-made that says nothing, for a number nobody sees, for what is locked and for several", () => {
+    editPiece(EPieceKind.FRAME);
+    expect(editContentCommand.isAvailable()).toBe(false);
+
+    editPiece(EPieceKind.RADIAL);
+    useDocumentStore.getState().setHidden(["radial_label"], true);
+    expect(editContentCommand.isAvailable()).toBe(false);
+
+    editPiece(EPieceKind.BUTTON);
+    useDocumentStore.getState().setLocked(useDocumentStore.getState().selection, true);
+    expect(editContentCommand.isAvailable()).toBe(false);
+
+    useDocumentStore.getState().open(putPiece(putPiece(nest(), EPieceKind.BUTTON), EPieceKind.WINDOW));
+    useDocumentStore.getState().select([], ["button", "window"]);
+    expect(editContentCommand.isAvailable()).toBe(false);
   });
 
   it("should put nothing there with a tool that draws nothing, and ask for what is selected as without one", () => {

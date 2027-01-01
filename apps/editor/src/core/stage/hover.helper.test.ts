@@ -14,6 +14,7 @@ import { addTextDraw } from "../document/document.helper.ts";
 import { EDragKind } from "../enums/drag-kind.enum.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { EViewOption } from "../enums/view-option.enum.ts";
+import { toTextAim } from "../typing/aim.helper.ts";
 import { typeOn } from "../typing/open.helper.ts";
 import { trackHover } from "./hover.helper.ts";
 
@@ -87,7 +88,7 @@ describe("the hover of the canvas", () => {
 
     expect(useHoverStore.getState().id).toBe("text");
 
-    typeOn(text);
+    typeOn(toTextAim(text));
 
     expect(useHoverStore.getState().id).toBeNull();
 

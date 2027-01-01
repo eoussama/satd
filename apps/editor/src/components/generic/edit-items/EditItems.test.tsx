@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { createTextDraw, EFont, EScope } from "@satd/model";
+import { createTextDraw, EFont, EPieceKind, EScope } from "@satd/model";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -11,6 +11,7 @@ import { useDocumentStore } from "../../../state/document.state.ts";
 import { useLayersStore } from "../../../state/layers.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import { editNest, toNest } from "../../../test/groups.ts";
+import { editPiece } from "../../../test/pieces.ts";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "../../ui/context-menu.tsx";
 import EditItems from "./EditItems.tsx";
 
@@ -103,6 +104,23 @@ describe("the edit items", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: /^Ungroup/ }));
 
     expect(toNest()).toEqual(["a", "b"]);
+  });
+
+  it("should offer the words of what is ready-made beside going into it, whose key it is, and nothing of the kind where it has none or all of it is locked", () => {
+    editPiece(EPieceKind.WINDOW);
+    open();
+
+    expect(labels().slice(6, 9)).toEqual(["Edit title", "Select what is in the group", "Rename"]);
+    expect(screen.getByRole("menuitem", { name: /^Edit title/ }).textContent).toBe("Edit title");
+    expect(screen.getByRole("menuitem", { name: /^Select what is/ }).textContent).toBe("Select what is in the groupEnter");
+
+    act(() => useDocumentStore.getState().setLocked(useDocumentStore.getState().selection, true));
+    expect(labels()[6]).toBe("Select what is in the group");
+    cleanup();
+
+    editPiece(EPieceKind.PANEL);
+    open();
+    expect(labels()[6]).toBe("Select what is in the group");
   });
 
   it("should group what is selected, and not offer to take apart what is no group", () => {

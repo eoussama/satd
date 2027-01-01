@@ -6,6 +6,7 @@ import type { IEditItemsProps } from "../../../core/types/props/edit-items.props
 import { EScope } from "@satd/model";
 import { ClipboardPaste, Component, Copy, CopyPlus, CornerDownRight, Eye, EyeOff, Globe, Grid2x2Plus, Group, Layers, Lock, LockOpen, PencilLine, RefreshCw, Scissors, SquareArrowOutUpRight, TextCursor, Trash2, Undo2, Ungroup, Unlink, User } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { getPieceTextLabel } from "../../../core/commands/edit-content.command.ts";
 import { getNextScope } from "../../../core/commands/toggle-scope.command.ts";
 import { ALIGN_IDS, DISTRIBUTE_IDS, FLIP_IDS, ORDER_IDS } from "../../../core/consts/arrange.const.ts";
 import { ASK_TITLES } from "../../../core/consts/ask.const.ts";
@@ -47,14 +48,15 @@ function toItems(commands: ReadonlyArray<TArrangeCommand>): ReadonlyArray<JSX.El
  * in the menu of the canvas and in the one of the list of layers.
  *
  * - Cut, copy, paste, duplicate and delete, which is red.
- * - Change what one shows, by what it is: its text, its texture, its model or the color of its box, or go into a group. And rename it.
+ * - Change what one shows, by what it is: its text, its texture, its model or the color of its box, or go into a group. Of what is ready-made that is its text as well,
+ *   where it has one. And rename it.
  * - Hold them together in a group, take a group apart, and make a prefab of them.
  * - Of what is ready-made: put back what was changed on it by hand, where anything was.
  * - Of a copy of a prefab: open the original, bring the copy up to date, put back what was changed on it, and have it follow nothing.
  * - Move them in the order of their scope, align and distribute them, and mirror pictures, each in a menu of its own.
  * - Give the other scope, hide or show and lock or unlock in the editor.
  *
- * Each item runs a command, so it is available when the command is, and says the shortcut of the command.
+ * Each item runs a command, so it is available when the command is, and says the shortcut of the command, unless that does something else for what is selected.
  * An item that undoes what is on says so: Show for what is hidden, Unlock for what is locked.
  *
  * @param props - The edit items props
@@ -68,6 +70,8 @@ function EditItems(props: IEditItemsProps): JSX.Element {
   const canPutBack = useCommand(ECommand.PUT_BACK).available;
   const [first] = selected;
   const kind = first === undefined || selected.length > 1 ? null : getTextDrawKind(first);
+  // The words of what is ready-made, which goes as one. Its key goes into the group.
+  const pieceText = useSyncExternalStore(useDocumentStore.subscribe, getPieceTextLabel);
   const scope = useSyncExternalStore(useDocumentStore.subscribe, getNextScope);
   const hidden = useCommand(ECommand.TOGGLE_HIDDEN).active === true;
   const locked = useCommand(ECommand.TOGGLE_LOCKED).active === true;
@@ -104,9 +108,17 @@ function EditItems(props: IEditItemsProps): JSX.Element {
 
       {hasGroup
         ? (
-            <CommandMenuItem command={ECommand.SELECT_INSIDE}>
-              <CornerDownRight />
-            </CommandMenuItem>
+            <>
+              {pieceText !== null && (
+                <CommandMenuItem command={ECommand.EDIT_CONTENT} label={pieceText} hasShortcut={false}>
+                  <TextCursor />
+                </CommandMenuItem>
+              )}
+
+              <CommandMenuItem command={ECommand.SELECT_INSIDE}>
+                <CornerDownRight />
+              </CommandMenuItem>
+            </>
           )
         : (
             <CommandMenuItem command={ECommand.EDIT_CONTENT} label={kind === null ? undefined : ASK_TITLES[kind]}>

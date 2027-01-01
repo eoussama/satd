@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { ITextCode } from "@satd/layout";
+import type { IDocument, ITextDraw } from "@satd/model";
 import type { IPoint } from "@satd/viewport";
 
 
@@ -9,6 +10,41 @@ import type { IPoint } from "@satd/viewport";
  * A part of a text: the place it starts at, and the one right after it, in UTF-16 code units from 0
  */
 export type TTextRange = readonly [start: number, end: number];
+
+/**
+ * @description
+ * A text that can be typed right on the canvas: the TextDraw that has the letters, and where what is typed in them goes
+ */
+export interface ITypingAim {
+
+  /**
+   * @description
+   * The TextDraw
+   */
+  readonly textdraw: ITextDraw;
+
+  /**
+   * @description
+   * What it is the text of is called: the TextDraw, or what is ready-made and has it as its text
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * What the step is called that what is typed makes
+   */
+  readonly action: string;
+
+  /**
+   * @description
+   * Change a document to what is typed, as the field of that text in the properties does
+   *
+   * @param document - The document
+   * @param text - What the text says from then on
+   * @returns The document, which is the very one it was where it says that already
+   */
+  readonly write: (document: IDocument, text: string) => IDocument;
+}
 
 /**
  * @description

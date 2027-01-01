@@ -31,6 +31,12 @@ export interface ICommandMenuItemProps {
 
   /**
    * @description
+   * Whether the command's shortcut stands at the end of the item, which it does unless given: where the key does something else for what is selected it is not to
+   */
+  hasShortcut?: boolean;
+
+  /**
+   * @description
    * The icon of the item, shown before the command's title
    */
   children: ReactNode;

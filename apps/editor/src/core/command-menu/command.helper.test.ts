@@ -3,6 +3,7 @@ import type { IKeyPress } from "@satd/keymap";
 import type { IMenuItem, IMenuPage } from "../types/menu.type.ts";
 
 import { invariant } from "@eoussama/core";
+import { EPieceKind } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -11,6 +12,7 @@ import { useSettingsStore } from "../../state/settings.state.ts";
 import { useSheetStore } from "../../state/sheet.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { fillDocument, findRow, toRows } from "../../test/menu.ts";
+import { editPiece } from "../../test/pieces.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EMenuPress } from "../enums/menu-press.enum.ts";
@@ -78,6 +80,13 @@ describe("the commands in the command menu", () => {
   it("should have the title, the shortcut and the group of the command", () => {
     expect(command(ECommand.NEW_BOX)).toMatchObject({ title: "New box", shortcut: "B", place: "Document", problem: null });
     expect(command(ECommand.INSTALL)).toMatchObject({ shortcut: null, problem: "This browser does not offer to, or it is installed" });
+  });
+
+  it("should have no shortcut that does something else for what is selected", () => {
+    editPiece(EPieceKind.BUTTON);
+
+    expect(command(ECommand.EDIT_CONTENT)).toMatchObject({ shortcut: null, problem: null });
+    expect(command(ECommand.SELECT_INSIDE)).toMatchObject({ shortcut: "Enter" });
   });
 
   it("should have the name it has for what it would act on, and be found by the one it has at other times", () => {
