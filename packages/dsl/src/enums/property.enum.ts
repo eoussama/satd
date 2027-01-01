@@ -35,6 +35,12 @@ export const ESheetProperty = {
   PREFAB_SCALE: "prefab-scale",
   PREFAB_WITHOUT: "prefab-without",
   PREFAB_ARRANGED: "prefab-arranged",
+
+  /**
+   * @description
+   * What a copy was given for the settings of its prefab: the name of each, and what it is after it
+   */
+  PREFAB_SETTINGS: "prefab-settings",
   PIECE: "piece",
   PIECE_PLACE: "piece-place",
   PIECE_SCREEN: "piece-screen",

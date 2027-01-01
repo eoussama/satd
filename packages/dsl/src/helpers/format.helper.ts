@@ -41,6 +41,8 @@ export function formatSheetValue(kind: TSheetPropertyKind, value: TSheetScalar):
 
     case ESheetPropertyKind.PIECE:
 
+    case ESheetPropertyKind.GIVEN:
+
     case ESheetPropertyKind.SETTINGS: {
       return typeof value === "number" ? formatSheetNumber(value) : kind === ESheetPropertyKind.PIECE ? String(value) : formatSheetText(String(value));
     }

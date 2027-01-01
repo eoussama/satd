@@ -766,7 +766,7 @@ function makeRoom(work: IArranging, wraps: ReadonlyArray<IWrap>): TNullable<bool
 
   const { comments, ending, outline, text: source } = work;
   // One goes with the comment behind it.
-  const statements = [...outline.definitions, ...outline.palettes, ...isNil(outline.name) ? [] : [outline.name]].map(({ end, start }) => ({ start, end: isFreeRest(source.slice(end, findLineEnd(source, end))) ? findLineEnd(source, end) : end }));
+  const statements = [...outline.definitions, ...outline.palettes, ...outline.settings, ...isNil(outline.name) ? [] : [outline.name]].map(({ end, start }) => ({ start, end: isFreeRest(source.slice(end, findLineEnd(source, end))) ? findLineEnd(source, end) : end }));
   // The line is broken in the place of the blanks there, once between two groups that share it, and where one starts with another.
   const breaks = new Map<number, ISheetChange>();
 
@@ -881,7 +881,7 @@ function writeGroups(work: IArranging, wraps: ReadonlyArray<IWrap>, unnamed: Rea
 /**
  * @description
  * Put the rules and the groups of a text where they are to stand, a pass over the text in each step, and leave everything else as it is written:
- * comments, blank lines, named values, palettes, and the origin and the shared declarations of every group that stays.
+ * comments, blank lines, named values, palettes, the settings of a prefab, and the origin and the shared declarations of every group that stays.
  * A rule that is planned and not written yet is written with nothing between its braces, and one that comes into a group or leaves one
  * keeps its lines: what each says is to be brought to its TextDraw afterward.
  * See "Groups on the canvas" in docs/dsl.md.

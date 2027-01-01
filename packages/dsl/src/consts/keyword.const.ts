@@ -26,4 +26,5 @@ export const SHEET_KEYWORDS: Readonly<Record<TSheetPropertyKind, Readonly<Record
   [ESheetPropertyKind.PARTS]: {},
   [ESheetPropertyKind.PIECE]: Object.fromEntries(Object.values(EPieceKind).map(kind => [kind, kind])),
   [ESheetPropertyKind.SETTINGS]: {},
+  [ESheetPropertyKind.GIVEN]: {},
 };

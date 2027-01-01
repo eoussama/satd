@@ -70,7 +70,7 @@ const PLAIN = createTextDraw({ id: "a", name: "a" });
 describe("parseSheet", () => {
   describe("the document", () => {
     it("should read an empty sheet as a document with no name and no TextDraw", () => {
-      expect(parseSheet("")).toEqual({ document: { version: 1, name: "", textdraws: [], groups: [], palettes: [] }, problems: [], outline: { rules: [], groups: [], definitions: [], palettes: [], name: null } });
+      expect(parseSheet("")).toEqual({ document: { version: 1, name: "", textdraws: [], groups: [], palettes: [] }, problems: [], outline: { rules: [], groups: [], definitions: [], palettes: [], settings: [], name: null } });
     });
 
     it("should name the document", () => {
