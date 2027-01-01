@@ -224,6 +224,22 @@ describe("a stay in a text on the canvas", () => {
     expect(readText()).toBe("Item");
   });
 
+  it("should end with an undo of the document that selects something else, for nothing to be typed in what is not selected", () => {
+    const { change, select, undo } = useDocumentStore.getState();
+
+    begin();
+    (document.activeElement as HTMLElement).blur();
+    change("Add", document => addTextDraw(document, createTextDraw({ id: "b", name: "other", text: "Other" })), null, ["b"]);
+    change("Move", document => editTextDraws(document, ["b"], textdraw => ({ ...textdraw, position: { x: 5, y: 5 } })));
+    select(["a"]);
+    go();
+    undo();
+
+    expect(useDocumentStore.getState().selection).toEqual(["b"]);
+    expect(useTypingStore.getState().typed).toBeNull();
+    expect(document.activeElement).toBe(canvas);
+  });
+
   it("should hold the panels until the letter is on the screen, and let them go on at once as it ends", async () => {
     const field = begin();
 
