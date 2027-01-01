@@ -1,3 +1,5 @@
+import type { TNamedColors } from "./palette.type.ts";
+import type { TSettingValues } from "./setting.type.ts";
 import type { IVector2 } from "./vector.type.ts";
 
 
@@ -51,4 +53,17 @@ export interface ICopy {
    * Whether what is in the copy was put in another order than the prefab has, or into other groups
    */
   readonly isArranged: boolean;
+
+  /**
+   * @description
+   * What it was given for the settings of the prefab, each by the id of the setting. It keeps those whatever the prefab has them as.
+   * It is left out for a copy that has all of them from the prefab.
+   */
+  readonly values?: TSettingValues;
+
+  /**
+   * @description
+   * Which of the colors among them follow a color of a palette of the document. It is left out where none does.
+   */
+  readonly named?: TNamedColors<string>;
 }
