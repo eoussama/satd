@@ -10,6 +10,7 @@ import type { ITabWork } from "../types/tab.type.ts";
 import { isDefined, wait } from "@eoussama/core";
 import { applySheetChanges, findLineEnd, findLineStart, isSameSheetNames, parseSheet, printSheetPalette, renameSheetColors } from "@satd/dsl";
 import { ESeverity, isSamePalette } from "@satd/model";
+import { claimPieces } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -911,6 +912,9 @@ function apply(said: ISheetSaid, typed: ISheetReading): void {
   const picked = findSelected(reading, typing);
 
   const groups = new Map([...pairGroups(said.document, document, pairs)].map(([after, before]) => [before, after]));
+  const standing = new Set([...groups].flat());
+  // What something ready-made says that was there is held against what it said before. What came in whole, as the answer of a chat does, has only what it says itself.
+  const isNew = (group: string): boolean => !standing.has(group);
 
   resting = giveUp(resting);
   stopShowing();
@@ -928,7 +932,7 @@ function apply(said: ISheetSaid, typed: ISheetReading): void {
       const settle = (ids: ReadonlyArray<string>): Array<string> => ids.map(id => there.has(id) ? id : back.get(id) ?? id);
 
       take({ reading, document }, reading);
-      changeAsTyped(next, { selection: settle(picked?.selection ?? selection), selectedGroups: settle(picked?.selectedGroups ?? selectedGroups) });
+      changeAsTyped(claimPieces(next, isNew), { selection: settle(picked?.selection ?? selection), selectedGroups: settle(picked?.selectedGroups ?? selectedGroups) });
 
       return;
     }
@@ -937,7 +941,7 @@ function apply(said: ISheetSaid, typed: ISheetReading): void {
   // A text can say what no document has, as that two rules are the same part of a copy: it is written then what the document has.
   take({ reading, document: isSaid(reading, document) ? document : { ...document, textdraws: reading.textdraws } }, reading);
 
-  changeAsTyped(document, picked ?? { selection: selection.map(id => renamed.get(id) ?? id), selectedGroups: selectedGroups.flatMap(id => groups.get(id) ?? []) });
+  changeAsTyped(claimPieces(document, isNew), picked ?? { selection: selection.map(id => renamed.get(id) ?? id), selectedGroups: selectedGroups.flatMap(id => groups.get(id) ?? []) });
 }
 
 /**
@@ -1298,7 +1302,7 @@ export function readText(): string {
 export function readDocument(source: string, name: string): TNullable<IDocument> {
   const reading = readSheet(source);
 
-  return reading.rules.length === 0 && reading.faults.some(fault => fault.severity === ESeverity.ERROR) ? null : toDocument(reading, name)[0];
+  return reading.rules.length === 0 && reading.faults.some(fault => fault.severity === ESeverity.ERROR) ? null : claimPieces(toDocument(reading, name)[0]);
 }
 
 /**
@@ -1332,7 +1336,7 @@ export function readCopied(source: string): TNullable<IReadSheet> {
   }
 
   const reading = readSheet(source);
-  const { groups, palettes, textdraws } = toDocument(reading, "")[0];
+  const { groups, palettes, textdraws } = claimPieces(toDocument(reading, "")[0]);
   const isPartial = reading.faults.some(fault => fault.severity === ESeverity.ERROR);
 
   if (textdraws.length > 0) {

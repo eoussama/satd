@@ -11,12 +11,13 @@ import { nest } from "../../test/groups.ts";
 import { putPiece, readSaid, readTextDraw } from "../../test/pieces.ts";
 import { PIECE_FIELDS } from "../consts/piece-fields.const.ts";
 import { SHEET_PAUSE } from "../consts/sheet.const.ts";
+import { insertTextDraws } from "../document/document.helper.ts";
 import { EPanel } from "../enums/panel.enum.ts";
 import { addPiece } from "../piece/place.helper.ts";
 import { changePieces } from "../piece/value.helper.ts";
 import { changeSelection } from "../properties/edit.helper.ts";
 import { findChange } from "./diff.helper.ts";
-import { pickFromSheet, settleSheet, typeSheet, watchSheet } from "./sync.helper.ts";
+import { pickFromSheet, readCopied, readDocument, settleSheet, typeSheet, watchSheet } from "./sync.helper.ts";
 
 
 
@@ -178,6 +179,55 @@ describe("what is ready-made in the text", () => {
 
     type("\"color\" $blue", "\"color\" #112233FF");
     expect([readSaid().values.color, readSaid().named, readTextDraw("button_fill").named]).toEqual([0x112233FF, undefined, undefined]);
+  });
+
+  describe("once a chat changed its TextDraws and left the lines about the whole", () => {
+    // The guide for AI chats asks for just that.
+    const answer = (): string => text().replaceAll("    color: #2F7DEBFF;", "    color: #FF0000FF;").replace("    text: \"Button\";", "    text: \"Buy now\";");
+
+    /**
+     * @description
+     * Set the corner of it, which lays it out anew, and read what it looks like then
+     *
+     * @returns Its color and its text, as its group says them and as its TextDraws do
+     */
+    const setCorner = (): ReadonlyArray<unknown> => {
+      const { groups } = useDocumentStore.getState().history.present.state;
+
+      useDocumentStore.getState().select([], [groups.find(({ piece }) => piece !== undefined)!.id]);
+      changePieces(PIECE_FIELDS.button.find(({ setting }) => setting.key === "corner")!, () => 2);
+
+      const { color, text: words } = readSaid().values;
+
+      return [color, words, readTextDraw("button_fill").color, readTextDraw("button_label").text];
+    };
+
+    const RED = [0xFF0000FF, "Buy now", 0xFF0000FF, "Buy now"];
+
+    it("should be what those say where the answer is pasted in the text of an empty project, and stay so as it is set to something else", () => {
+      const source = answer();
+
+      useDocumentStore.getState().open(nest());
+      type("", source);
+
+      expect(settings()).toContain("\"text\" \"Buy now\"");
+      expect(setCorner()).toEqual(RED);
+    });
+
+    it("should be what those say where it is opened as a file", () => {
+      useDocumentStore.getState().open(readDocument(answer(), "Answer")!);
+
+      expect(setCorner()).toEqual(RED);
+    });
+
+    it("should be what those say where it is pasted on the canvas", () => {
+      const { groups, textdraws } = readCopied(answer())!;
+
+      useDocumentStore.getState().open(insertTextDraws(nest(), textdraws, groups)[0]);
+
+      expect([readSaid().values.color, readTextDraw("button_fill").color, readTextDraw("button_label").text]).toEqual([0xFF0000FF, 0xFF0000FF, "Buy now"]);
+      expect(setCorner()).toEqual(RED);
+    });
   });
 
   it("should be the document it was once its text is typed into another project whole", () => {
