@@ -1,9 +1,9 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, IGroup, IPiece, ITextDraw, IVector2, TOwnField, TPieceSetting } from "@satd/model";
+import type { ICopy, IDocument, IGroup, IPiece, ITextDraw, IVector2, TOwnField, TPieceSetting } from "@satd/model";
 
 import type { IPrefab, IPrefabMark } from "../types/index.ts";
 
-import { EOwnField, EPieceValue, findPieceSetting, listTakers } from "@satd/model";
+import { EOwnField, EPieceValue, findPieceSetting, isSameNamed, listTakers } from "@satd/model";
 
 import { isReleased, isSameField, isSameValue } from "./field.helper.ts";
 import { shiftPart, tidyNumber } from "./place.helper.ts";
@@ -103,6 +103,29 @@ function isSamePieces(before: IDocument, after: IDocument): boolean {
 
 /**
  * @description
+ * Check if the copies of other prefabs that are in a prefab are as the same versions of those, as large and with the same given to them. A larger copy of the prefab
+ * lays out anew what is ready-made in there, which can be another than it was with nothing in the prefab to tell it by.
+ *
+ * @param before - What was in the prefab
+ * @param after - What is in it now
+ * @returns True if all of them are, false otherwise
+ */
+function isSameCopies(before: IDocument, after: IDocument): boolean {
+  const read = ({ groups }: IDocument): ReadonlyMap<string, ICopy> => new Map(groups.flatMap(({ copy, id }) => copy === undefined ? [] : [[id, copy]]));
+  const [olds, copies] = [read(before), read(after)];
+
+  return olds.size === copies.size && Array.from(copies).every(([id, { named = {}, prefab, scale, values = {}, version, without }]) => {
+    const old = olds.get(id);
+    const { named: links = {}, values: given = {} } = old ?? {};
+
+    return old !== undefined && old.prefab === prefab && old.version === version && isSameValue(old.scale, scale) && isSameValue(old.without, without)
+      // What a palette does to a color is none of it, as with everything else in a prefab.
+      && Object.keys({ ...given, ...values }).every(key => isSameNamed(links[key], named[key]) && (named[key] !== undefined || given[key] === values[key]));
+  });
+}
+
+/**
+ * @description
  * Count on the versions of a prefab once it was changed. A version is only another one where a copy has something to follow:
  * a name is none, that of a setting among them, nor is moving all of the prefab, which its corner goes along with, nor what a palette does to its colors, since the copies follow
  * the palette themselves. One that was emptied is followed by nothing,
@@ -143,7 +166,7 @@ export function countVersion(mark: IPrefabMark, before: IDocument, after: IDocum
 
   const isWhole = isAlike(before.textdraws, after.textdraws) && isAlike(before.groups, after.groups);
   // What a copy was given for a setting can move things in it as another thing takes that, or none does anymore.
-  const isSet = describeSettings(before) !== describeSettings(after) || !isSamePieces(before, after);
+  const isSet = describeSettings(before) !== describeSettings(after) || !isSamePieces(before, after) || !isSameCopies(before, after);
   const isShaped = pairs.length < after.textdraws.length || isSet || !isSame([...SHAPE]);
   const origin = offset.x === 0 && offset.y === 0 ? corner : { x: tidyNumber(corner.x + offset.x), y: tidyNumber(corner.y + offset.y) };
 
