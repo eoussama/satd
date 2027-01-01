@@ -23,7 +23,7 @@ import { keepTabs } from "../tabs/record.helper.ts";
 import { changeWork, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
-import { readPrefabs } from "./own.helper.ts";
+import { readPrefabs } from "./known.helper.ts";
 
 
 

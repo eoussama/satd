@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
-import type { IPalette, ITextDraw } from "@satd/model";
+import type { ICopy, IDocument, IPalette, ITextDraw } from "@satd/model";
+
+import type { IPrefab } from "./prefab.type.ts";
 
 
 
@@ -113,4 +115,76 @@ export interface IFollowing {
    * They come from the prefab alone unless they are given.
    */
   readonly palettes?: ReadonlyArray<IPalette>;
+
+  /**
+   * @description
+   * Gives names and ids in the document of a prefab, for the parts that something ready-made in it has more of in a copy than in the prefab itself,
+   * as round corners that are only on the copy. The copy knows them by these, so the same document is to give the same ones each time.
+   * They are the names of the parts with a number behind those that are taken unless it is given.
+   *
+   * @param document - The document of the prefab
+   * @returns What it has to say
+   */
+  readonly nameWithin?: (document: IDocument) => Pick<IFollowing, "nameGroup" | "nameTextDraw">;
+
+  /**
+   * @description
+   * Finds a prefab by its id, for a copy of one that is in another: what is ready-made in there stays round as well where that is larger.
+   * It is stretched with the rest where nobody knows the prefab, as where this is not given.
+   */
+  readonly toPrefab?: (id: string) => IPrefab | undefined;
+}
+
+/**
+ * @description
+ * What is asked for as a document is brought to the rules of what is made after something
+ */
+export interface ISettling {
+
+  /**
+   * @description
+   * Tells what a document has to say to what comes into it. It is asked for where something does, and not before.
+   *
+   * @param document - The document
+   * @returns What it has to say, which takes note of each name it gives
+   */
+  readonly toFollowing: (document: IDocument) => IFollowing;
+
+  /**
+   * @description
+   * Finds the prefab a copy is as
+   *
+   * @param copy - What the copy says of itself
+   * @param id - The id of its group
+   * @returns The prefab, or null where nobody knows it, and for a copy that is not as it is now and so cannot be held against it
+   */
+  readonly toPrefab: (copy: ICopy, id: string) => TNullable<IPrefab>;
+
+  /**
+   * @description
+   * Tells of a part something was, as the copy says it, whether the prefab has one by that. Every one is taken to be in it unless it is given.
+   *
+   * @param copy - What the copy says of itself
+   * @param part - The part
+   * @returns True if it has, or nobody knows, false otherwise
+   */
+  readonly isPart?: (copy: ICopy, part: string) => boolean;
+
+  /**
+   * @description
+   * Tells whether a copy can be one in the document, which none can of the prefab the document is that of. It is a plain group otherwise. Every one can unless it is given.
+   *
+   * @param copy - What the copy says of itself
+   * @returns True if it can, false otherwise
+   */
+  readonly isStanding?: (copy: ICopy) => boolean;
+
+  /**
+   * @description
+   * Tells of a TextDraw, by its id, whether it is to stay as it is as something ready-made is set to something else. None is unless it is given.
+   *
+   * @param id - The id
+   * @returns True if it is, false otherwise
+   */
+  readonly isLocked?: (id: string) => boolean;
 }

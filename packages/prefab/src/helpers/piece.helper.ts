@@ -2,7 +2,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IDocument, IGroup, IGroupMember, IPiece, IPieceShape, ITextDraw, IVector2, TMember, TOwnField, TPieceSetting, TScope } from "@satd/model";
 import type { TPieceLetters } from "@satd/piece";
 
-import type { IFollowing, IStretch, TCopyChanged } from "../types/index.ts";
+import type { IFollowing, IStretch, TCopyChanged, THandChange } from "../types/index.ts";
 import type { TPair } from "./compare.helper.ts";
 import type { TPrefabContent } from "./make.helper.ts";
 
@@ -10,7 +10,7 @@ import { EMemberKind, EOwnField, isSameNamed, isTextFont, readHolders, toGroupMe
 import { countParts, fitPiece, layPiece, readPartSettings, withPieceValue } from "@satd/piece";
 import { ECopyChange } from "../enums/index.ts";
 import { createArrangement, findChanged } from "./compare.helper.ts";
-import { isSameField, isSameValue } from "./field.helper.ts";
+import { isSameField, isSameValue, withoutOwn } from "./field.helper.ts";
 import { followMember } from "./member.helper.ts";
 import { stretchPlace, tidyNumber } from "./place.helper.ts";
 import { findCommonMove } from "./version.helper.ts";
@@ -308,9 +308,12 @@ function layAnew(member: IGroupMember, piece: IPiece, parts: ReadonlyMap<string,
   const names = coming.length === 0 ? null : toNames();
   const called = new Map(coming.map(({ id, name }) => [id, names?.nameTextDraw(name) ?? { id, name }]));
 
+  const document: IDocument = { version: 1, name: "", textdraws: wanted, groups: [], palettes: [] };
+
   // It is brought to what the recipe gives as a copy is to its prefab.
   const { members } = followMember(member, { prefab: "", name: "", version: 0, place: ORIGIN, scale: { x: 1, y: 1 }, without: piece.without, isArranged: piece.isArranged }, { textdraws: known, groups: new Map() }, {
-    prefab: { id: "", version: 1, shaped: 1, origin: ORIGIN, document: { version: 1, name: "", textdraws: wanted, groups: [], palettes: [] } },
+    prefab: { id: "", version: 1, shaped: 1, origin: ORIGIN, document },
+    placed: document,
     following: {
       nameTextDraw: name => called.get(name) ?? { id: name, name },
       nameGroup: name => ({ id: name, name }),
@@ -558,7 +561,7 @@ export function createPieceContent(shape: IPieceShape, name: string, scope: TSco
  * @param group - The id of its group
  * @returns The changes, part by part in the drawing order, and then what is of the whole. There are none for a group that is nothing ready-made.
  */
-export function listByHand(document: IDocument, group: string): Array<TCopyChanged> {
+export function listByHand(document: IDocument, group: string): Array<THandChange> {
   const known = readStanding(document, readHolders(document.groups), id => id === group).get(group);
 
   if (known === undefined) {
@@ -569,9 +572,9 @@ export function listByHand(document: IDocument, group: string): Array<TCopyChang
   const names = new Set(without.length === 0 ? [] : layPiece(known.piece).map(({ id }) => id));
 
   return [
-    ...[...parts].flatMap(([part, { own = [] }]) => own.map((field): TCopyChanged => ({ kind: ECopyChange.FIELD, part, field }))),
+    ...[...parts].flatMap(([part, { own = [] }]) => own.map((field): THandChange => ({ kind: ECopyChange.FIELD, part, field }))),
     // One that was taken out and that it would not have now anyway is no change that is seen.
-    ...without.filter(part => names.has(part)).map((part): TCopyChanged => ({ kind: ECopyChange.WITHOUT, part })),
+    ...without.filter(part => names.has(part)).map((part): THandChange => ({ kind: ECopyChange.WITHOUT, part })),
     ...isArranged ? [{ kind: ECopyChange.ORDER } as const] : [],
   ];
 }
@@ -598,12 +601,7 @@ export function putPieceBack(document: IDocument, group: string, changes: Readon
 
   return {
     ...document,
-    textdraws: document.textdraws.map((textdraw) => {
-      const { own = [], ...rest } = textdraw;
-      const kept = ids.has(textdraw.id) ? own.filter(field => !isMeant(textdraw.id, field)) : own;
-
-      return kept.length === own.length ? textdraw : kept.length === 0 ? rest : { ...rest, own: kept };
-    }),
+    textdraws: document.textdraws.map(textdraw => ids.has(textdraw.id) ? withoutOwn(textdraw, field => isMeant(textdraw.id, field)) : textdraw),
     groups: document.groups.map(other => other.id !== group
       ? other
       : {

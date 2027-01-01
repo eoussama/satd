@@ -6,8 +6,20 @@ import { usePaletteStore } from "../../state/palette.state.ts";
 import { listIds } from "../document/id.helper.ts";
 import { findFreeGroupName } from "../group/name.helper.ts";
 import { findFreeName } from "../textdraw/name.helper.ts";
+import { readPrefabs } from "./known.helper.ts";
 
 
+
+/**
+ * @description
+ * Tell what the prefabs of this browser have to say as copies of them are laid out that are given something or are not as large
+ *
+ * @param scale - Scales the TextDraws of a prefab
+ * @returns What gives names in the document of a prefab, as in any other, and what finds one that is in another
+ */
+export function toWithin(scale: TScaler): Pick<IFollowing, "nameWithin" | "scale" | "toPrefab"> {
+  return { scale, nameWithin: document => followIn(document, scale), toPrefab: id => readPrefabs().get(id) };
+}
 
 /**
  * @description
@@ -35,7 +47,7 @@ export function followIn(document: IDocument, scale: TScaler): IFollowing {
   return {
     nameTextDraw: name => give(names.has(name) ? findFreeName(names, name) : name, [names, ids]),
     nameGroup: name => give(groupNames.has(name) ? findFreeGroupName(groupNames, name) : name, [groupNames, groupIds]),
-    scale,
+    ...toWithin(scale),
     palettes: usePaletteStore.getState().palettes,
   };
 }

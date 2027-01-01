@@ -26,9 +26,9 @@ import { goToTab } from "../tabs/going.helper.ts";
 import { changeKeeping, findWork } from "../tabs/work.helper.ts";
 import { readCopies } from "./copies.helper.ts";
 import { importPrefabs } from "./import.helper.ts";
+import { readPrefabs } from "./known.helper.ts";
 import { watchLibrary } from "./library.helper.ts";
 import { removePrefab, renamePrefab } from "./manage.helper.ts";
-import { readPrefabs } from "./own.helper.ts";
 
 
 

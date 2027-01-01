@@ -5,6 +5,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useLayersStore } from "../../state/layers.state.ts";
 import { carryOpen } from "../layers/fold.helper.ts";
 import { LAYER_SCOPES, toGroupRowKey } from "../layers/rows.helper.ts";
+import { unfollow } from "../prefab/copies.helper.ts";
 import { findAround, listInside } from "./inside.helper.ts";
 import { nameGroup, toNewGroup } from "./name.helper.ts";
 import { getSelectedUnits, selectUnits, toGroupUnit, toPicked, toUnitText } from "./unit.helper.ts";
@@ -39,12 +40,13 @@ export function groupSelection(): void {
 /**
  * @description
  * Take the groups apart that are selected, as one step, and select what was right in them with what else is. Nothing moves, and the groups in them stay whole.
+ * What is ready-made in the prefab one is a copy of is that by itself from then on.
  */
 export function ungroupSelection(): void {
   const { change, history, selectedGroups, selection } = useDocumentStore.getState();
   const inside = toPicked(listInside(history.present.state, selectedGroups));
 
-  change("Ungroup", document => ungroupMembers(document, selectedGroups), null, selection, inside.groups);
+  change("Ungroup", document => ungroupMembers(unfollow(document, selectedGroups), selectedGroups), null, selection, inside.groups);
 }
 
 /**
