@@ -84,8 +84,8 @@ function describeSettings(document: IDocument): string {
  * @param document - What is in the prefab
  * @returns What each group that is says, by its id
  */
-function readPieces({ groups }: Pick<IDocument, "groups">): ReadonlyMap<string, IPiece> {
-  return new Map(groups.flatMap(({ id, piece }) => piece === undefined ? [] : [[id, piece]]));
+function readPieces(document: Pick<IDocument, "groups">): ReadonlyMap<string, IPiece> {
+  return new Map(document.groups.flatMap(({ id, piece }) => piece === undefined ? [] : [[id, piece]]));
 }
 
 /**
