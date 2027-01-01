@@ -5,7 +5,7 @@ import type { ITextDrawsProps } from "../../../core/types/props/textdraws.props.
 import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
+import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { readTextDraws, renderSelected } from "../../../test/selection.tsx";
 import VehicleColorProperty from "./VehicleColorProperty.tsx";

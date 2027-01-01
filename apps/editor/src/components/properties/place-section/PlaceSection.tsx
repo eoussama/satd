@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import type { ITextDrawSectionProps } from "../../../core/types/props/textdraw-section.props.type.ts";
 
 import { isTextFont } from "@satd/model";
-import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
+import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
 import { getSharedTextSizeMeaning, nameTextSize } from "../../../core/properties/meaning.helper.ts";
 import FrameProperty from "../frame-property/FrameProperty.tsx";
 import LettersProperty from "../letters-property/LettersProperty.tsx";

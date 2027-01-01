@@ -4,7 +4,8 @@ import { createTextDraw, EAlignment, EFont } from "@satd/model";
 import { ARGUMENT_NAMES, EPawnArgument, exportPawn, getArgumentValue } from "@satd/pawn";
 import { describe, expect, it } from "vitest";
 
-import { ALIGNMENT_FIELD, COLOR_FIELDS, EVEN_WIDTHS_FIELD, FONT_FIELD, FONT_TITLES, KIND_COLOR_FIELDS, NUMBER_FIELDS, TEXT_FIELD, TOGGLE_FIELDS } from "./fields.const.ts";
+import { ALIGNMENT_FIELD, COLOR_FIELDS, EVEN_WIDTHS_FIELD, FONT_FIELD, FONT_TITLES, KIND_COLOR_FIELDS, TEXT_FIELD, TOGGLE_FIELDS } from "./fields.const.ts";
+import { NUMBER_FIELDS } from "./number-fields.const.ts";
 
 
 
@@ -23,46 +24,6 @@ const TEXTDRAW = createTextDraw({
 });
 
 describe("the fields of a TextDraw", () => {
-  it("should read each number from its own place", () => {
-    const values = Object.values(NUMBER_FIELDS).map(field => field.read(TEXTDRAW));
-
-    expect(values).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
-  });
-
-  it("should write each number to the place it reads from, and change nothing else", () => {
-    for (const field of Object.values(NUMBER_FIELDS)) {
-      const written = field.write(TEXTDRAW, 99);
-      const others = Object.values(NUMBER_FIELDS).filter(other => other !== field);
-
-      expect(field.read(written)).toBe(99);
-      expect(others.map(other => other.read(written))).toEqual(others.map(other => other.read(TEXTDRAW)));
-      expect(field.write(written, field.read(TEXTDRAW))).toEqual(TEXTDRAW);
-    }
-  });
-
-  it("should leave the TextDraw it writes from as it was", () => {
-    NUMBER_FIELDS.rotationZ.write(TEXTDRAW, 99);
-    NUMBER_FIELDS.vehicleColor1.write(TEXTDRAW, 99);
-
-    expect(TEXTDRAW.preview.rotation.z).toBe(12);
-    expect(TEXTDRAW.preview.vehicleColors).toEqual([14, 15]);
-  });
-
-  it("should keep the shadow and the outline to the whole numbers 8 bits hold, and the model and vehicle colors to those 16 hold", () => {
-    for (const field of [NUMBER_FIELDS.shadow, NUMBER_FIELDS.outline]) {
-      expect(field).toMatchObject({ min: -128, max: 127, integer: true });
-    }
-
-    for (const field of [NUMBER_FIELDS.model, NUMBER_FIELDS.vehicleColor1, NUMBER_FIELDS.vehicleColor2]) {
-      expect(field).toMatchObject({ min: -32768, max: 32767, integer: true });
-    }
-  });
-
-  it("should step the letter size by a hundredth, and a position by a unit", () => {
-    expect(NUMBER_FIELDS.letterX.step).toBe(0.01);
-    expect(NUMBER_FIELDS.positionX.step).toBe(1);
-  });
-
   it("should read and write each color", () => {
     expect(Object.values(COLOR_FIELDS).map(field => field.read(TEXTDRAW))).toEqual([0x11111111, 0x22222222, 0x33333333]);
 

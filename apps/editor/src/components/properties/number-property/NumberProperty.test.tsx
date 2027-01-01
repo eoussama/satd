@@ -9,7 +9,7 @@ import { act, createEvent, fireEvent, render, screen } from "@testing-library/re
 import { Profiler } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
+import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useToolStore } from "../../../state/tool.state.ts";

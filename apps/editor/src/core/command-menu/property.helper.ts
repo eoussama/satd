@@ -11,9 +11,10 @@ import { VEHICLE_COLORS } from "@satd/catalog";
 import { EAlignment, isSpriteFont } from "@satd/model";
 
 import { useDocumentStore } from "../../state/document.state.ts";
-import { ALIGNMENT_FIELD, CLICK_FIELD, COLOR_FIELDS, EVEN_WIDTHS_FIELD, FONT_FIELD, NUMBER_FIELDS, TEXT_FIELD, TEXTURE_FIELD, TOGGLE_FIELDS } from "../consts/fields.const.ts";
+import { ALIGNMENT_FIELD, CLICK_FIELD, COLOR_FIELDS, EVEN_WIDTHS_FIELD, FONT_FIELD, TEXT_FIELD, TEXTURE_FIELD, TOGGLE_FIELDS } from "../consts/fields.const.ts";
 import { FRAME_FIELDS } from "../consts/group.const.ts";
 import { VIEW_OPTIONS } from "../consts/model-view.const.ts";
+import { NUMBER_FIELDS } from "../consts/number-fields.const.ts";
 import { FONT_OPTIONS, SCOPE_OPTIONS } from "../consts/options.const.ts";
 import { SCOPE_TITLES } from "../consts/scope.const.ts";
 import { NO_VEHICLE_COLOR } from "../consts/vehicle.const.ts";

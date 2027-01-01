@@ -3,7 +3,8 @@ import type { JSX } from "react";
 import type { ITextDrawSectionProps } from "../../../core/types/props/textdraw-section.props.type.ts";
 
 import { isPreviewFont } from "@satd/model";
-import { KIND_COLOR_FIELDS, NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
+import { KIND_COLOR_FIELDS } from "../../../core/consts/fields.const.ts";
+import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
 import { NO_VEHICLE_COLOR } from "../../../core/consts/vehicle.const.ts";
 import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { EProperty } from "../../../core/enums/property.enum.ts";

@@ -5,8 +5,8 @@ import type { ITurn } from "../../../core/model/turn.helper.ts";
 import type { IModelViewProps } from "../../../core/types/props/model-view.props.type.ts";
 
 import { useEffect, useRef, useState } from "react";
-import { NUMBER_FIELDS } from "../../../core/consts/fields.const.ts";
 import { DEGREES_PER_PIXEL, SCROLL_REST, TURN_STEPS, VIEW_OPTIONS } from "../../../core/consts/model-view.const.ts";
+import { NUMBER_FIELDS } from "../../../core/consts/number-fields.const.ts";
 import { ESettingsSection } from "../../../core/enums/settings-section.enum.ts";
 import { formatModel } from "../../../core/model/number.helper.ts";
 import { countZoomSteps, isView, toTurnEdit, toViewEdit, toZoomEdit } from "../../../core/model/turn.helper.ts";
