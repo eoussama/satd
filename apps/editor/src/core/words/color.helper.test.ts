@@ -121,6 +121,16 @@ describe("the colors of the selected words", () => {
       expect(isLighter("You are wanted by ~p~[the] ~w~police", WRAPPED)).toBe(true);
     });
 
+    it("should say that a word which starts a line can turn another shade, where one of the dots has it do so", () => {
+      const note = "A word that starts a line can turn another shade: the game has not every one there.";
+      const pink = { ...WRAPPED, color: 0xFF252BFF };
+
+      expect(readWordColors(...put("You are [wanted] by the police", pink))?.note).toBe(note);
+      expect(readWordColors(...put("You are wanted by the [police]", pink))?.note).toBeNull();
+      expect(readWordColors(...put("You are [wanted] by the police", { ...pink, textSize: { x: 1280, y: 0 } }))?.note).toBeNull();
+      expect(readWordColors(...put("You are [wanted] by the police", WRAPPED))?.note).toBeNull();
+    });
+
     it("should be blocked by a tilde alone, and say so", () => {
       expect(readWordColors(...put("50% ~off [now]"))).toMatchObject({ isBlocked: true, on: null, note: "A ~ begins a code and needs another to end it." });
     });

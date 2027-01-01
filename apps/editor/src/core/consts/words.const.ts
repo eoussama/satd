@@ -87,6 +87,12 @@ export const REST_NOTES: Readonly<Record<Exclude<TWordColor, "own">, readonly [p
 
 /**
  * @description
+ * What is said where a letter outside of the words can lose its shade with a dot, for the line it is on
+ */
+export const STRAY_NOTE = "A word that starts a line can turn another shade: the game has not every one there.";
+
+/**
+ * @description
  * How far the row of dots on the canvas stands from the words, in CSS pixels. The marks of codes hang between the two.
  */
 export const DOTS_GAP = 10;

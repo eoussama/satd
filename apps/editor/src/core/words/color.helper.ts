@@ -9,7 +9,7 @@ import type { IGivenWords, IWordColors } from "../types/words.type.ts";
 import { isDefined } from "@eoussama/core";
 import { colorText, EColoringProblem, ELayoutKind, EMPTY_FONT_BUFFER, ETextColor, findShade, getNextShade, isSameShade, listLetterColors, toShadeColor } from "@satd/layout";
 import { MAX_KEY_TOKEN_TEXT_LENGTH, MAX_TEXT_LENGTH, toChannels } from "@satd/model";
-import { GIVEN_WORDS, NO_OWN_TITLE, REST_NOTES } from "../consts/words.const.ts";
+import { GIVEN_WORDS, NO_OWN_TITLE, REST_NOTES, STRAY_NOTE } from "../consts/words.const.ts";
 import { EWordColor } from "../enums/word-color.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { findSentEnd } from "../textdraw/sent.helper.ts";
@@ -148,6 +148,25 @@ function giveNextShade(textdraw: ITextDraw, part: TTextRange, dot: TTextColor, c
 
 /**
  * @description
+ * Check if a letter outside of some words can lose its shade with one of the dots, for the line it is on. Only lighter colors are not to be had everywhere,
+ * and only where a line starts.
+ *
+ * @param textdraw - The TextDraw
+ * @param part - Where the words start and end in its text
+ * @param color - The color they have, or null where they have several
+ * @returns True if one can, false otherwise
+ */
+function canStray(textdraw: ITextDraw, part: TTextRange, color: TNullable<TColor>): boolean {
+  const own = findShade(textdraw.color);
+  const layout = readScreenLayout().layouts.get(textdraw.id);
+  const isLighter = own !== null && own.lighter > 0 && own.color !== ETextColor.WHITE;
+
+  return (isLighter || /~h/i.test(textdraw.text)) && layout?.kind === ELayoutKind.TEXT && layout.lines.length > 1
+    && Object.values(ETextColor).some(dot => giveNextShade(textdraw, part, dot, color).colored.hasStrays);
+}
+
+/**
+ * @description
  * Say why some words were not given a color
  *
  * @param colored - What came of it
@@ -198,6 +217,7 @@ export function readWordColors(textdraw: ITextDraw, part: TTextRange): TNullable
   const isOwn = color !== null && isSameShade(color, textdraw.color);
   const shade = color === null || isOwn ? null : findShade(color);
   const rest = tried?.rest ?? null;
+  const warning = rest !== null ? REST_NOTES[rest.color][rest.lighter > 0 ? 1 : 0] : !isBlocked && canStray(textdraw, part, color) ? STRAY_NOTE : null;
 
   return {
     own: textdraw.color,
@@ -205,7 +225,7 @@ export function readWordColors(textdraw: ITextDraw, part: TTextRange): TNullable
     shade,
     hasLighter: shade !== null && !isBlocked && giveNextShade(textdraw, part, shade.color, toShadeColor({ ...shade, lighter: 0 })).shade.lighter > 0,
     hasOwn: isLasting || (!isBlocked && giveShade(textdraw, part, null).problem !== EColoringProblem.NO_WAY_BACK),
-    note: tried !== null && isBlocked ? describeProblem(tried) : rest === null ? null : REST_NOTES[rest.color][rest.lighter > 0 ? 1 : 0],
+    note: tried !== null && isBlocked ? describeProblem(tried) : warning,
     isBlocked,
   };
 }
