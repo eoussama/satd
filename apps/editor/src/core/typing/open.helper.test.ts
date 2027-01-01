@@ -126,7 +126,7 @@ describe("a text that is gone into on the canvas", () => {
 
       type(field, "Sw");
       arrive();
-      await vi.waitFor(() => expect(beginTyping).toHaveBeenCalledExactlyOnceWith("a", field, { key: useDocumentStore.getState().history.mergeKey, begun: "Item" }));
+      await vi.waitFor(() => expect(beginTyping).toHaveBeenCalledExactlyOnceWith("a", field, useDocumentStore.getState().history.mergeKey));
 
       // From then on leaving it is for that to take note of.
       field.blur();

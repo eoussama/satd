@@ -172,6 +172,19 @@ test.describe("typing right on the canvas", () => {
     expect(await readSteps(page)).toBe(steps - 1);
   });
 
+  test("keeps what is typed again after an undo of the document took it away", async ({ page }) => {
+    await setText(page, "Item");
+    await goIn(page);
+    await page.keyboard.type("Sword");
+    await press(page, "Escape", "Enter", "ControlOrMeta+z");
+    await expect(canvasText(page)).toHaveValue("Item");
+
+    await press(page, "ControlOrMeta+a");
+    await page.keyboard.type("Sword");
+    await press(page, "Escape");
+    expect(await readFirst(page)).toBe("Sword");
+  });
+
   test("goes over a code in one step, selects it with Backspace, and takes it out with the next", async ({ page }) => {
     await setText(page, SHOP);
     await goIn(page);
