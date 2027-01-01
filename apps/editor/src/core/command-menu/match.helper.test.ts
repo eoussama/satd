@@ -40,6 +40,13 @@ describe("the matching of the command menu", () => {
       expect(score("zebra", "Grid size", "lines", "Settings")).toBe(0);
     });
 
+    it("should take a code of a color for the name of it, and any other for what stands in it", () => {
+      expect(score("~y~", "Color the selected words", "red, yellow")).toBe(score("yellow", "Color the selected words", "red, yellow"));
+      expect(score("~R~~h~", "Color the selected words", "red, lighter")).toBe(score("red lighter", "Color the selected words", "red, lighter"));
+      expect(score("~y~", "Position Y")).toBe(0);
+      expect(score("~u~", "Undo")).toBe(score("u", "Undo"));
+    });
+
     it("should find words in any order, and need each of them", () => {
       expect(score("size grid", "Grid size")).toBeGreaterThan(0);
       expect(score("size zebra", "Grid size")).toBe(0);

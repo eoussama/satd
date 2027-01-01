@@ -2,9 +2,12 @@ import { createTextDraw } from "@satd/model";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { colorWordsCommand } from "../../../core/commands/color-words.command.ts";
+import { TYPING_PART } from "../../../core/consts/part.const.ts";
 import { addTextDraw } from "../../../core/document/document.helper.ts";
 import { beginTyping } from "../../../core/typing/session.helper.ts";
 import { useAnnounceStore } from "../../../state/announce.state.ts";
+import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useTypingStore } from "../../../state/typing.state.ts";
 import { useViewStore } from "../../../state/view.state.ts";
@@ -138,6 +141,35 @@ describe("the row of dots on the canvas", () => {
     expect(useTypingStore.getState().typed).toBeNull();
     expect(screen.queryByRole("toolbar")).toBeNull();
     expect(useWordsStore.getState().goTo).toBeNull();
+  });
+
+  it("should be a place the command leads to from the command menu as well, which ends the typing as it opens: the text is gone into again, with the same words", async () => {
+    await TYPING_PART.load();
+    await begin("one two three", 4, 7);
+
+    const menu = document.body.appendChild(document.createElement("div"));
+    const input = menu.appendChild(document.createElement("input"));
+
+    menu.dataset.commandMenu = "";
+    act(() => useDialogStore.getState().openMenu());
+    act(() => input.focus());
+    expect(useTypingStore.getState().typed).toBeNull();
+    expect(colorWordsCommand.isAvailable()).toBe(true);
+
+    act(() => {
+      useDialogStore.getState().closeMenu();
+      colorWordsCommand.run();
+    });
+    expect(useTypingStore.getState().typed).toMatchObject({ id: "a", start: 4, end: 7 });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "The text's own color" }));
+
+    // Closed with nothing chosen, there is no way back.
+    act(() => useDialogStore.getState().openMenu());
+    act(() => input.focus());
+    expect(colorWordsCommand.isAvailable()).toBe(true);
+    await act(async () => useDialogStore.getState().closeMenu());
+    expect(colorWordsCommand.isAvailable()).toBe(false);
+    menu.remove();
   });
 
   it("should say what the rest turns to, and why a dot did nothing", async () => {
