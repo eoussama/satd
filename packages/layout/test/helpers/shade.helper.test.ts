@@ -21,9 +21,9 @@ function write(shades: ReadonlyArray<ITextShade>): string {
 }
 
 describe("the shades of the colors of a text", () => {
-  it("should be the color itself and what it comes to until it is no longer told from white", () => {
+  it("should be the color itself and what it comes to until it is no longer told from white, or is a shade of another", () => {
     expect(write(listShades(ETextColor.RED))).toBe("b4191d ff252b ff3740 ff5260 ff7b90 ffb8d8");
-    expect(write(listShades(ETextColor.GREEN))).toBe("36682c 519c42 79ea63 b5ff94 ffffde");
+    expect(write(listShades(ETextColor.GREEN))).toBe("36682c 519c42 79ea63 b5ff94");
     expect(write(listShades(ETextColor.BLUE))).toBe("323c7f 4b5abe 7087ff a8caff fcffff");
     expect(write(listShades(ETextColor.YELLOW))).toBe("e2c063 ffff94 ffffde");
     expect(write(listShades(ETextColor.PURPLE))).toBe("a86efc fca5ff fff7ff");
@@ -48,6 +48,13 @@ describe("toLighter", () => {
   });
 });
 
+describe("isSameShade", () => {
+  it("should go by red, green and blue, and not by the alpha", () => {
+    expect(isSameShade(0xB4191DFF, 0xB4191D00)).toBe(true);
+    expect(isSameShade(0xB4191DFF, 0xB4191EFF)).toBe(false);
+  });
+});
+
 describe("findShade", () => {
   it("should find the color a token writes, whatever the alpha", () => {
     expect(findShade(0xE1E1E100)).toEqual({ color: ETextColor.WHITE, lighter: 0 });
@@ -65,9 +72,9 @@ describe("findShade", () => {
     expect(findShade(0xE1E1E0FF)).toBeNull();
   });
 
-  it("should find every shade again", () => {
+  it("should find every shade again, and no other for its color", () => {
     for (const shade of Object.values(ETextColor).flatMap(listShades)) {
-      expect(isSameShade(toShadeColor(findShade(toShadeColor(shade)) ?? { color: ETextColor.BLACK, lighter: 0 }), toShadeColor(shade))).toBe(true);
+      expect(findShade(toShadeColor(shade))).toBe(shade);
     }
   });
 });
@@ -125,6 +132,10 @@ describe("getNextShade", () => {
     }
 
     expect(seen).toEqual([0xE2C063FF, 0xFFFF94FF, 0xFFFFDEFF, 0xE2C063FF]);
+  });
+
+  it("should start over from the lightest green, and never come to a yellow", () => {
+    expect(getNextShade(ETextColor.GREEN, 0xB5FF94FF)).toEqual({ color: ETextColor.GREEN, lighter: 0 });
   });
 
   it("should go from white to pure white and back, and leave black black", () => {
