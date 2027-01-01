@@ -237,8 +237,14 @@ test.describe("the setup", () => {
       expect(heights[0]).toBe(580);
       await expect(steps.locator("svg")).toHaveCount(1);
       await expect(page.locator("[data-slot=announcer]")).toContainText("Your game's screen, step 2 of 3");
-      // Nothing of a step is out of its room at the size it is made for.
-      expect(await dialog.locator("[data-slot=setup-body]").evaluate(body => body.scrollHeight - body.clientHeight)).toBe(0);
+
+      // Nothing of a step is out of its room at the size it is made for, whichever client is explained at the end of this one.
+      for (const client of ["SA-MP 0.3.DL", "Map stretched", "SA-MP 0.3.7"]) {
+        await dialog.getByRole("combobox", { name: "Client" }).click();
+        await page.getByRole("option", { name: client }).click();
+        await expect(dialog.getByRole("combobox", { name: "Client" })).toHaveText(client);
+        expect(await dialog.locator("[data-slot=setup-body]").evaluate(body => body.scrollHeight - body.clientHeight), client).toBe(0);
+      }
     });
 
     test("has only the marks of the other steps in a window as narrow as a phone, each with its name as a tooltip", async ({ page }) => {
