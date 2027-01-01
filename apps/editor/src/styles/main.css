@@ -81,6 +81,9 @@
   --select: #8cc4ff;
   --casing: #000000;
 
+  /* What the game has nothing for in a text that is typed on the canvas: a tilde alone, a character that is in none of its fonts. White words lie on it. */
+  --wrong: #b3303a;
+
   /* What a drag on the canvas caught on: a line and a gap that are told from the frames of what is selected at a glance */
   --guide: #ff85be;
   --guide-foreground: #1b0a13;

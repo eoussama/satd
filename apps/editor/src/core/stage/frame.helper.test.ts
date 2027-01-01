@@ -34,6 +34,7 @@ const FRAME: IFrame = {
   hasHandles: true,
   distances: null,
   drag: null,
+  typing: null,
   camera: { x: -40, y: -60, zoom: 0.5 },
   screen: DEFAULT_SCREEN,
   pixels: { width: 944, height: 834 },
