@@ -323,8 +323,8 @@ export function pickOnCanvas(dot: TWordColor): void {
     field.put(text, start, end);
   }
 
-  // With the keys on the dot that says what it is, it is said there.
-  if (text === null || document.activeElement === element) {
+  // With the keys on the dot that is on from now on, it is said there. One that was on already has nothing else to say.
+  if (text === null || document.activeElement === element || colors.on === dot) {
     useAnnounceStore.getState().say(said);
   }
 }

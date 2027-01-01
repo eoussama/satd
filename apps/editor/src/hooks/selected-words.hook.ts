@@ -212,8 +212,8 @@ export function useSelectedWords(fieldRef: RefObject<TNullable<HTMLTextAreaEleme
 
     setWords(text === null ? { ...words, problem: said } : { text, start, end, problem: null });
 
-    // With the keys on the dot that says what it is, it is said there.
-    if (text === null || document.activeElement === field) {
+    // With the keys on the dot that is on from now on, it is said there. One that was on already has nothing else to say.
+    if (text === null || document.activeElement === field || colors?.on === dot) {
       useAnnounceStore.getState().say(said);
     }
   };
