@@ -89,12 +89,14 @@ function isSamePieces(before: IDocument, after: IDocument): boolean {
   const read = ({ groups }: IDocument): ReadonlyMap<string, IPiece> => new Map(groups.flatMap(({ id, piece }) => piece === undefined ? [] : [[id, piece]]));
   const [olds, pieces] = [read(before), read(after)];
 
-  return olds.size === pieces.size && Array.from(pieces).every(([id, { kind, screen, size, values, version }]) => {
+  return olds.size === pieces.size && Array.from(pieces).every(([id, { isArranged, kind, screen, size, values, version, without }]) => {
     const old = olds.get(id);
 
     // A color that follows one of a palette is told by the parts that have it.
     return old !== undefined && (old.values === values || Object.entries(values).every(([key, value]) => old.values[key as TPieceSetting] === value || findPieceSetting(kind, key as TPieceSetting)?.kind === EPieceValue.COLOR))
-      && old.kind === kind && old.version === version && isSameValue(old.size, size) && isSameValue(old.screen, screen);
+      && old.kind === kind && old.version === version && isSameValue(old.size, size) && isSameValue(old.screen, screen)
+      // A corner that was taken out while there is none in the prefab is missing on a copy that is round.
+      && old.isArranged === isArranged && isSameValue(old.without, without);
   });
 }
 
