@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { ITextDraw } from "@satd/model";
-import type { IRect } from "@satd/viewport";
+import type { ICamera, IRect } from "@satd/viewport";
 
 import type { TWordColor } from "../enums/word-color.enum.ts";
 import type { ITextPress, ITyped, ITypingField } from "../types/typing.type.ts";
@@ -113,6 +113,19 @@ interface ITold {
 
 /**
  * @description
+ * The words a dot colored while the pointer was on it, and how the canvas was looked at then
+ */
+interface IRested extends Pick<ITold, "end" | "start" | "text"> {
+
+  /**
+   * @description
+   * The view of the canvas
+   */
+  readonly camera: ICamera;
+}
+
+/**
+ * @description
  * What lies over the stage in a narrow window
  */
 const PANEL = "[data-slot=panel]";
@@ -140,6 +153,12 @@ let current: TNullable<IFollowed> = null;
  * What is said of the words that are selected, or was said before they got the color they have, or null where nothing was
  */
 let told: TNullable<ITold> = null;
+
+/**
+ * @description
+ * What the row stands still over although the words went to another line, or null while it goes along with them
+ */
+let rested: TNullable<IRested> = null;
 
 /**
  * @description
@@ -215,14 +234,29 @@ function findRoom(): IRect {
 
 /**
  * @description
+ * Check if the row stands still: a code parts a word for the game, and some of it can go to another line with a color. The next press is meant for the same dot.
+ *
+ * @param selected - What is typed, with the words selected, or null while none are
+ * @returns True while nothing else was done since, false otherwise
+ */
+function isResting(selected: TNullable<ITyped>): boolean {
+  return rested !== null && selected?.text === rested.text && selected.start === rested.start && selected.end === rested.end
+    && useViewStore.getState().camera === rested.camera;
+}
+
+/**
+ * @description
  * Have the row stand where the words are now. Out of view it is out of sight, and keeps the focus where it has it.
  */
 export function placeRow(): void {
-  if (row === null) {
+  const selected = readSelected();
+
+  if (row === null || isResting(selected)) {
     return;
   }
 
-  const selected = readSelected();
+  rested = null;
+
   const shown = selected === null ? null : readShownText();
   const [words, reach] = selected === null || shown === null
     ? []
@@ -234,6 +268,19 @@ export function placeRow(): void {
   if (place !== null) {
     row.dataset.side = place.isUnder ? "bottom" : "top";
     row.style.transform = `translate(${place.x}px, ${place.y}px)`;
+  }
+}
+
+/**
+ * @description
+ * Have the row go along with the words again once the pointer has left it. A finger leaves it with every press, and is as likely to come back to the same dot.
+ *
+ * @param event - The pointer leaving the row
+ */
+export function letRowGo(event: Pick<PointerEvent, "pointerType">): void {
+  if (event.pointerType === "mouse") {
+    rested = null;
+    placeRow();
   }
 }
 
@@ -327,6 +374,7 @@ export function followWords(init: IFollowInit): (heir?: TNullable<EventTarget>) 
     listening.abort();
     stops.forEach(stop => stop());
     told = null;
+    rested = null;
     current = current === followed ? null : current;
     show(null);
     retract(goTo);
@@ -386,6 +434,7 @@ export function pickOnCanvas(dot: TWordColor): void {
     const known = findTold(selected);
 
     told = known === null ? null : { ...known, text, start, end };
+    rested = row?.matches(":hover") === true ? { text, start, end, camera: useViewStore.getState().camera } : null;
     field.put(text, start, end);
   }
 
