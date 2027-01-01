@@ -171,6 +171,24 @@ describe("the hover color and the palettes", () => {
     expect(read()).toEqual(without);
   });
 
+  it("should not bring a palette back to the text that is taken out of it after the line of the color it follows was", () => {
+    const type = (...palettes: ReadonlyArray<IPalette>): void => useDocumentStore.getState().change("Edit as text", (document) => {
+      const next = { ...document, palettes };
+
+      markWritten(next);
+
+      return next;
+    });
+
+    followHover(follow("gold"));
+    type({ ...SHOP, colors: SHOP.colors.filter(({ id }) => id !== "gold") });
+    expect(read()).toEqual([GOLD, null, ["Los Santos"]]);
+    type();
+    expect(read()).toEqual([GOLD, null, []]);
+    type(SHOP);
+    expect(read()).toEqual([GOLD, follow("gold"), ["Los Santos"]]);
+  });
+
   it("should have its palette in a document that was typed before it followed anything, and is gone back to", () => {
     const type = (name: string): void => useDocumentStore.getState().change("Edit as text", (document) => {
       const next = { ...document, name };
