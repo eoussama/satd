@@ -12,6 +12,7 @@ import { useProjectStore } from "../../state/project.state.ts";
 import { follow, GILDED, keepPalettes, makePalette, regild, SHOP } from "../../test/palettes.ts";
 import { leaveFor } from "../../test/tabs.ts";
 import { recordToasts } from "../../test/toasts.ts";
+import { PALETTES_PART } from "../consts/part.const.ts";
 import { PALETTES_STORAGE_KEY } from "../consts/storage.const.ts";
 import { EAway } from "../enums/away.enum.ts";
 import { hasUnkeptChanges, watchProject } from "../project/autosave.helper.ts";
@@ -610,16 +611,31 @@ describe("a palette of the browser", () => {
       expect(readKeptPalettes()).toEqual([SHOP]);
     });
 
-    it("should be kept as the window is closed in the middle of it, by the browser as by the projects that have the palette", () => {
+    it("should be kept as the window is hidden or left in the middle of it, by the browser as by the projects that have the palette", async () => {
+      await PALETTES_PART.load();
+
       const stopKeeping = watchProject();
+      const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
 
-      dragPalette("shop", "Change gold")!.move(gild(RED));
-      window.dispatchEvent(new Event("pagehide"));
+      for (const [color, leave] of [[1, () => document.dispatchEvent(new Event("visibilitychange"))], [RED, () => window.dispatchEvent(new Event("pagehide"))]] as const) {
+        const drag = dragPalette("shop", "Change gold")!;
+
+        drag.move(gild(color));
+        leave();
+
+        expect(readKeptPalettes()).toEqual([regild(color)]);
+        expect(read("one")).toEqual([color, "gold", "Change gold"]);
+        expect(read("two")[0]).toBe(color);
+
+        // What the pointer does after that is nothing of it.
+        drag.move(gild(5));
+        drag.end(false);
+
+        expect(read("one")[0]).toBe(color);
+      }
+
+      visibility.mockRestore();
       stopKeeping();
-
-      expect(readKeptPalettes()).toEqual([regild(RED)]);
-      expect(read("one")).toEqual([RED, "gold", "Change gold"]);
-      expect(read("two")[0]).toBe(RED);
     });
 
     it("should be as another window made it meanwhile once it is given up", async () => {

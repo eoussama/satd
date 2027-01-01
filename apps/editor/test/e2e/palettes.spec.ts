@@ -140,7 +140,7 @@ test.describe("palettes", () => {
     expect(await readColors(page)).toEqual([RED]);
   });
 
-  test("are in the browser as the project has them when the window is closed while a color of one is dragged", async ({ page, context }) => {
+  test("are in the browser as the project has them when the page is left while a color of one is dragged", async ({ page }) => {
     await page.keyboard.press("Escape");
     await section(page).getByRole("button", { name: /^Los Santos, / }).click();
     await section(page).getByText("gold", { exact: true }).click();
@@ -154,15 +154,11 @@ test.describe("palettes", () => {
 
     const colors = await readColors(page);
 
-    await page.close({ runBeforeUnload: true });
-
-    const next = await context.newPage();
-
-    await next.goto("/");
-    await expect(next.getByRole("img", { name: "Game screen" })).toBeVisible();
-    expect(await readColors(next)).toEqual(colors);
-    expect(await readPalettes(next)).toEqual([expect.stringContaining(`gold ${colors[0]?.split(" ")[0]}`)]);
-    await expect(next.getByText("This browser has other colors for Los Santos.")).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    expect(await readColors(page)).toEqual(colors);
+    expect(await readPalettes(page)).toEqual([expect.stringContaining(`gold ${colors[0]?.split(" ")[0]}`)]);
+    await expect(page.getByText("This browser has other colors for Los Santos.")).toHaveCount(0);
   });
 
   test("leave a project alone that was closed as a color was changed", async ({ page }) => {

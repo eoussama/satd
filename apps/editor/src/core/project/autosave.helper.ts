@@ -9,7 +9,6 @@ import type { IProjectSummary } from "../types/storage.type.ts";
 
 import { wait as pause } from "@eoussama/core";
 import { useCustomStore } from "../../state/custom.state.ts";
-import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
@@ -18,6 +17,7 @@ import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { readUnkeptMark, settlePicture } from "../background/picture.helper.ts";
 import { releaseField } from "../command-menu/field.helper.ts";
+import { PALETTES_PART } from "../consts/part.const.ts";
 import { AUTOSAVE_DELAY, TEXT_WAIT } from "../consts/project.const.ts";
 import { PENDING_STORAGE_PREFIX } from "../consts/storage.const.ts";
 import { EAway } from "../enums/away.enum.ts";
@@ -581,10 +581,12 @@ export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
 
   /**
    * @description
-   * Put the project aside and keep it at once when the page is hidden
+   * Put the project aside and keep it at once when the page is hidden. So does a page that is closed, a moment before it is left:
+   * Firefox can stop it in the middle of what it does after that.
    */
   const onHide = (): void => {
     if (document.visibilityState === "hidden") {
+      PALETTES_PART.get()?.settlePaletteDrag();
       putAside();
       keepTabs();
       void keepProjects();
@@ -593,14 +595,13 @@ export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
 
   /**
    * @description
-   * Put the project aside and keep it at once when the page is left, with what was still being typed and dragged.
-   * The drag ends first: the browser has the palettes as they were for as long as a color of one is dragged, and the project would be kept with another color.
+   * Put the project aside and keep it at once when the page is left, with what was still being typed
    *
    * @param event - The page being left, which tells whether it may be put away for the back button
    */
   const onLeave = (event: PageTransitionEvent): void => {
     leaveField();
-    useDocumentStore.getState().commitGesture();
+    PALETTES_PART.get()?.settlePaletteDrag();
 
     const isAside = putAside();
 
