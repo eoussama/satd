@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { findAskedFocus, findFirstFocus, isFocusFree, watchClosing } from "./focus.helper.ts";
+import { findAskedFocus, findFirstFocus, isFocusFree, keepTaken, watchClosing } from "./focus.helper.ts";
 
 
 
@@ -46,6 +46,40 @@ describe("what a dialog is asked to give the focus to", () => {
     expect([findAskedFocus(undefined, ""), findAskedFocus(true, ""), findAskedFocus(false, "")]).toEqual([true, true, false]);
     expect([findAskedFocus({ current: button }, ""), findAskedFocus({ current: null }, "")]).toEqual([button, true]);
     expect([findAskedFocus(way => way === "touch" ? button : null, "touch"), findAskedFocus(() => null, ""), findAskedFocus(() => {}, "")]).toEqual([button, true, false]);
+  });
+});
+
+describe("a menu that closes", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("should give the focus back where it says so, from an item of it or of a menu it opened, or from nothing", () => {
+    document.body.innerHTML = "<button id=\"file\">File</button><div role=\"menu\"><div role=\"menuitem\" tabindex=\"-1\">Save</div></div>";
+
+    const last = keepTaken(() => true);
+
+    expect(typeof last === "function" && last("")).toBe(true);
+
+    document.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+
+    expect(typeof last === "function" && last("")).toBe(true);
+  });
+
+  it("should leave it with what took it since, such as a question an item asks, and be asked all the same", () => {
+    document.body.innerHTML = "<div role=\"alertdialog\"><button>Cancel</button></div>";
+
+    const asked = vi.fn(() => true);
+    const last = keepTaken(asked);
+
+    document.querySelector("button")?.focus();
+
+    expect(typeof last === "function" && last("")).toBe(false);
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it("should be left to itself where it says nothing once it is time", () => {
+    expect([keepTaken(undefined), keepTaken(false)]).toEqual([undefined, false]);
   });
 });
 

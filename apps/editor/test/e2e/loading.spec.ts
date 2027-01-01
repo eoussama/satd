@@ -148,6 +148,23 @@ test.describe("the parts of the editor that show only once they are opened", () 
     }
   });
 
+  test("have the keys as well where a menu opened them, which closes a moment later and gave the focus back to its button", async ({ page }) => {
+    await openEditor(page);
+    await addTextDraw(page, "Box");
+
+    const area = page.getByRole("dialog").getByRole("slider", { name: "Saturation and brightness" });
+
+    // The second time there is nothing left to load.
+    for (let time = 0; time < 2; time++) {
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await page.getByRole("menuitem", { name: /^Change box color/ }).click();
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await expect(area).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+  });
+
   test("have the picker of a color open at once on a slow line, and give its keys to the area of it as that arrives", async ({ page }) => {
     const arrive = await holdFile(page, "ColorPicker");
 

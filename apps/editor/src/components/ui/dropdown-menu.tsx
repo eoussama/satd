@@ -2,6 +2,7 @@ import type * as React from "react";
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
+import { keepTaken } from "@/core/dialog/focus.helper";
 import { cn } from "@/core/utils/cn";
 
 
@@ -20,6 +21,7 @@ function DropdownMenuContent({
   side = "bottom",
   sideOffset = 4,
   className,
+  finalFocus,
   ...props
 }: MenuPrimitive.Popup.Props
   & Pick<
@@ -42,6 +44,7 @@ function DropdownMenuContent({
             "z-50 max-h-(--available-height) min-w-48 overflow-x-hidden overflow-y-auto rounded-xl border border-edge bg-popover p-1 text-popover-foreground shadow-md outline-none",
             className,
           )}
+          finalFocus={keepTaken(finalFocus)}
           {...props}
         />
       </MenuPrimitive.Positioner>
