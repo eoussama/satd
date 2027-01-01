@@ -100,6 +100,67 @@ test.describe("the settings of a prefab", () => {
     await expect(givenField(page, "Name")).toHaveValue("Rifle");
   });
 
+  test("are there again with what each copy was given as the original takes one out and brings it back", async ({ page }) => {
+    test.slow();
+    await makeCard(page);
+    await waitUntilSaved(page);
+    await tab(page, "Untitled").click();
+    await groupRow(page, "Card").click();
+    await givenField(page, "Name").fill("Rifle");
+    await givenField(page, "Accent").fill("#E5484D");
+    await page.keyboard.press("Enter");
+    await waitUntilSaved(page);
+
+    await tab(page, "Card").click();
+    await settingsSection(page).getByRole("button", { name: "More of Accent" }).click();
+    await page.getByRole("menuitem", { name: "Remove" }).click();
+    await waitUntilSaved(page);
+    await tab(page, "Untitled").click();
+    await expect.poll(async () => (await readPart(page, "Price")).map(([, color]) => color)).toEqual([GOLD]);
+    await groupRow(page, "Card").click();
+    await expect(givenField(page, "Name")).toHaveValue("Rifle");
+    await expect(givenField(page, "Accent")).toHaveCount(0);
+
+    await tab(page, "Card").click();
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(settingsSection(page).getByRole("button", { name: "More of Accent" })).toBeVisible();
+
+    // The one text that takes the name is cut, and the setting comes back with it.
+    await layer(page, "Title").click();
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("ControlOrMeta+x");
+    await expect.poll(async () => (await readSettings(page)).map(([name]) => name)).toEqual(["Accent", "Stock"]);
+    await waitUntilSaved(page);
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect.poll(async () => (await readSettings(page)).map(([name]) => name)).toEqual(["Accent", "Stock", "Name"]);
+    await waitUntilSaved(page);
+
+    await tab(page, "Untitled").click();
+    await expect.poll(async () => (await readPart(page, "Price")).map(([, color]) => color)).toEqual([RED]);
+    expect((await readPart(page, "Title")).map(([text]) => text)).toEqual(["Rifle"]);
+  });
+
+  test("are what is ready-made in a copy is set to once that is made unique, wherever it stands", async ({ page }) => {
+    await makeCard(page);
+    await waitUntilSaved(page);
+    await tab(page, "Untitled").click();
+    await groupRow(page, "Card").click();
+    await givenField(page, "Stock").fill("30");
+    await page.keyboard.press("Enter");
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    // Where its edges fall on the pixels of the screen is another place for each of these.
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowDown");
+    await prefabSection(page).getByRole("button", { name: "Make unique" }).click();
+    await expect(prefabSection(page)).toBeHidden();
+    await groupRow(page, "Card").locator("[data-row-action=fold]").click();
+    await groupRow(page, "Progress bar").click();
+    await expect(page.getByRole("heading", { name: "Progress bar" })).toBeVisible();
+    await expect(page.getByLabel("Full", { exact: true })).toHaveValue("30");
+  });
+
   test("are renamed, moved, let go of and taken out on the tab of the prefab, each as one step", async ({ page }) => {
     test.slow();
     await makeCard(page);
