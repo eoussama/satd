@@ -719,11 +719,12 @@ test.describe("two windows", () => {
   });
 
   test("have what was still being typed in a field of one that is closed", async ({ page, context }) => {
-    await property(page, "Position X").fill("123");
-    await page.close({ runBeforeUnload: true });
-
+    // It is there before the other is closed: some browsers go with their last window.
     const next = await context.newPage();
 
+    await page.bringToFront();
+    await property(page, "Position X").fill("123");
+    await page.close({ runBeforeUnload: true });
     await next.goto("/");
     await expect(onTab(next)).toHaveText("Speedometer");
     await expect.poll(async () => (await readTextDraws(next)).at(-1)?.position.x).toBe(123);
