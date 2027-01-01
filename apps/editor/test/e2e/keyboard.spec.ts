@@ -393,6 +393,41 @@ test.describe("the editor without a mouse", () => {
     expect((await readTextDraws(page)).map(textdraw => textdraw.name)).toEqual(["A", "C"]);
   });
 
+  test("goes into a text on the canvas, types in it and comes out again with the keys alone, and tells a screen reader of it", async ({ page }) => {
+    await setTextDraws(page, [createTextDraw({ id: "Title", name: "Title", text: "Hi", position: { x: 100, y: 100 } })]);
+
+    const canvas = page.getByRole("application", { name: "Canvas" });
+
+    await canvas.focus();
+    await expect(page.locator("[data-slot=announcer] p").filter({ hasText: "Title added" })).toHaveCount(1);
+    await press(page, "n", "Enter");
+    await expect(canvasText(page)).toBeFocused();
+    await expect(canvasText(page)).toHaveAccessibleDescription("Enter for a new line, Escape when you are done");
+    await page.keyboard.type("Shop");
+    await press(page, "Enter");
+    await page.keyboard.type("Open");
+    await press(page, "Escape");
+    await expect(canvas).toBeFocused();
+    await expectSaid(page, "Done typing. Title is selected.");
+    expect((await readTextDraw(page, "Title")).text).toBe("Shop~n~Open");
+
+    // The keys are the canvas's again, and the Tab key goes on from the text to what follows the canvas, as from the canvas itself.
+    await press(page, "ArrowRight");
+    expect((await readTextDraw(page, "Title")).position.x).toBe(101);
+    await press(page, "Tab");
+
+    const next = await readStop(page);
+
+    await canvas.focus();
+    await press(page, "Enter");
+    await expect(canvasText(page)).toBeFocused();
+    await press(page, "Tab");
+    await expect(canvasText(page)).toHaveCount(0);
+    expect(await readStop(page)).toEqual(next);
+    await press(page, "Shift+Tab");
+    await expect(canvas).toBeFocused();
+  });
+
   test("gives the focus to the canvas from every field that is left with Escape, and keeps it in a dialog", async ({ page }) => {
     await setTextDraws(page, ICONS);
     await press(page, "n");
