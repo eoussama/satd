@@ -564,9 +564,12 @@ test.describe("the command that colors the selected words", () => {
     await expect.poll(async () => readFirst(page)).toBe("~p~~h~one ~w~two three");
     await expect(page.locator("[data-slot=announcer]")).toContainText("The words are a lighter purple.");
 
-    // A letter is no tool here, and Backspace deletes nothing.
-    await page.keyboard.press("b");
-    await page.keyboard.press("Backspace");
+    // A letter is no tool here, Backspace deletes nothing, and what is copied, pasted and cut is no TextDraw.
+    for (const key of ["b", "Backspace", "ControlOrMeta+c", "ControlOrMeta+v", "ControlOrMeta+x"]) {
+      await page.keyboard.press(key);
+    }
+
+    await expect(dot(page, "p")).toBeFocused();
     expect(await readTextDraws(page)).toHaveLength(1);
     await page.keyboard.press("ControlOrMeta+z");
     await expect.poll(async () => readFirst(page)).toBe("~p~one ~w~two three");
