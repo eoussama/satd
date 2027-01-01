@@ -1,10 +1,11 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, ITextDraw } from "@satd/model";
+import type { ITextDraw } from "@satd/model";
 
+import type { TWrittenDocument } from "../export/live.helper.ts";
 import type { IExportSettings } from "../types/export.type.ts";
 
 import { EScope } from "@satd/model";
-import { writeScript } from "../export/script.helper.ts";
+import { writeDocument } from "../export/live.helper.ts";
 
 
 
@@ -21,12 +22,6 @@ import { writeScript } from "../export/script.helper.ts";
  * What stands between the handle of a TextDraw and what creates it, in the code that is written
  */
 const CREATED = / = (?:CreatePlayerTextDraw|TextDrawCreate)\(/;
-
-/**
- * @description
- * What of a document the names in its code go by
- */
-export type TCalledDocument = Pick<IDocument, "palettes" | "textdraws">;
 
 /**
  * @description
@@ -51,21 +46,21 @@ export interface ICalled {
  * @description
  * What was read last, with what the code it is of was written from, or null before the first reading
  */
-let last: TNullable<ICalled & { readonly document: TCalledDocument; readonly settings: IExportSettings }> = null;
+let last: TNullable<ICalled & { readonly document: TWrittenDocument; readonly settings: IExportSettings }> = null;
 
 /**
  * @description
- * Read what the exported code calls the TextDraws and the colors. The code is written once for as long as neither the TextDraws, nor the palettes, nor its options change.
+ * Read what the exported code calls the TextDraws and the colors. The code is written once for as long as neither the TextDraws, nor the groups, nor the palettes, nor its options change.
  *
  * @param document - The document, all of which is written
  * @param settings - How the project is exported
  * @returns The names
  */
-export function readCalled(document: TCalledDocument, settings: IExportSettings): ICalled {
-  const { palettes, textdraws } = document;
+export function readCalled(document: TWrittenDocument, settings: IExportSettings): ICalled {
+  const { groups, palettes, textdraws } = document;
 
-  if (last === null || last.document.textdraws !== textdraws || last.document.palettes !== palettes || last.settings.pawn !== settings.pawn || last.settings.read !== settings.read) {
-    const { code, defined, places } = writeScript(textdraws, settings, textdraws, [], palettes);
+  if (last === null || last.document.textdraws !== textdraws || last.document.groups !== groups || last.document.palettes !== palettes || last.settings.pawn !== settings.pawn || last.settings.read !== settings.read) {
+    const { code, defined, places } = writeDocument(document, settings);
     const lines = code.split(/\r?\n/);
     const handles = Array.from(places, ([id, { start }]) => {
       const line = lines[start] ?? "";
@@ -73,7 +68,7 @@ export function readCalled(document: TCalledDocument, settings: IExportSettings)
       return [id, line.slice(0, Math.max(line.search(CREATED), 0)).trim()] as const;
     });
 
-    last = { document: { palettes, textdraws }, settings, handles: new Map(handles), defined };
+    last = { document: { groups, palettes, textdraws }, settings, handles: new Map(handles), defined };
   }
 
   return last;
@@ -89,7 +84,7 @@ export function readCalled(document: TCalledDocument, settings: IExportSettings)
  * @param settings - How the project is exported
  * @returns The callback, with what the exported code keeps the TextDraw in
  */
-export function writeClickCall(textdraw: ITextDraw, document: TCalledDocument, settings: IExportSettings): string {
+export function writeClickCall(textdraw: ITextDraw, document: TWrittenDocument, settings: IExportSettings): string {
   const handle = readCalled(document, settings).handles.get(textdraw.id) ?? textdraw.name;
 
   return textdraw.scope === EScope.PLAYER ? `OnPlayerClickPlayerTextDraw(playerid, PlayerText:${handle})` : `OnPlayerClickTextDraw(playerid, Text:${handle})`;

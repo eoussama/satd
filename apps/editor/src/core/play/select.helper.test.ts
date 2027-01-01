@@ -25,12 +25,12 @@ const NAMED_SETTINGS = { ...DEFAULT_EXPORT_SETTINGS, pawn: { ...DEFAULT_EXPORT_S
  * @returns The line
  */
 function select(named: TNullable<INamedColor>, textdraws: ReadonlyArray<ITextDraw> = SCREEN, palettes: ReadonlyArray<IPalette> = [SHOP]): string {
-  return writeSelectCall({ hoverColor: 0xF2C14EFF, hoverNamed: named }, { palettes, textdraws }, NAMED_SETTINGS);
+  return writeSelectCall({ hoverColor: 0xF2C14EFF, hoverNamed: named }, { groups: [], palettes, textdraws }, NAMED_SETTINGS);
 }
 
 describe("the line that starts the selection", () => {
   it("should have the color as a script writes one, alpha included", () => {
-    const write = (hoverColor: number, hoverNamed: TNullable<INamedColor> = null): string => writeSelectCall({ hoverColor, hoverNamed }, { palettes: [SHOP], textdraws: [TITLE] }, DEFAULT_EXPORT_SETTINGS);
+    const write = (hoverColor: number, hoverNamed: TNullable<INamedColor> = null): string => writeSelectCall({ hoverColor, hoverNamed }, { groups: [], palettes: [SHOP], textdraws: [TITLE] }, DEFAULT_EXPORT_SETTINGS);
 
     expect(write(0xFFD166FF)).toBe("SelectTextDraw(playerid, 0xFFD166FF);");
     expect(write(0x00000080)).toBe("SelectTextDraw(playerid, 0x00000080);");

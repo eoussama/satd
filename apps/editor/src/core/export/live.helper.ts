@@ -1,5 +1,7 @@
 import type { TNullable } from "@eoussama/core";
+import type { IDocument, ITextDraw } from "@satd/model";
 
+import type { IExportSettings } from "../types/export.type.ts";
 import type { ILiveScript, IScript, IScriptSource } from "../types/script.type.ts";
 
 import { createDocument } from "@satd/model";
@@ -32,6 +34,12 @@ import { toScriptContent, writeScript } from "./script.helper.ts";
  *   as a drag rests: it is slow only where the computer was for a moment, and goes along again from there.
  * - The code of a project goes with its tab, and is there at once as the project is gone back to.
  */
+
+/**
+ * @description
+ * What of a document its code is written from
+ */
+export type TWrittenDocument = Pick<IDocument, "groups" | "palettes" | "textdraws">;
 
 /**
  * @description
@@ -160,17 +168,32 @@ function giveUp(): void {
 
 /**
  * @description
+ * Write the code of a document, or of some of its TextDraws. What is ready-made in a copy of a prefab is written as what is ready-made anywhere else.
+ *
+ * @param document - The document
+ * @param settings - How the project is exported
+ * @param textdraws - The TextDraws to write, all of them unless given
+ * @returns The code, with what there is to say of it
+ */
+export function writeDocument(document: TWrittenDocument, settings: IExportSettings, textdraws: ReadonlyArray<ITextDraw> = document.textdraws): IScript {
+  const { palettes, textdraws: design } = document;
+  const { groups, textdraws: whole } = revealPieces(createDocument({ name: "", textdraws: [...design], groups: [...document.groups], palettes: [...palettes] }));
+  const ids = new Set(textdraws.map(({ id }) => id));
+
+  return writeScript(textdraws.length === design.length ? whole : whole.filter(({ id }) => ids.has(id)), settings, whole, groups, palettes);
+}
+
+/**
+ * @description
  * Write some code
  *
  * @param source - What it is written from
  * @returns The code, with what there is to say of it
  */
 function writeSource(source: IScriptSource): IScript {
-  const { design, palettes, settings } = source;
-  const { groups, textdraws: whole } = revealPieces(createDocument({ name: "", textdraws: [...design], groups: [...source.groups], palettes: [...palettes] }));
-  const ids = new Set(source.textdraws.map(({ id }) => id));
+  const { design, groups, palettes, settings, textdraws } = source;
 
-  return writeScript(source.textdraws.length === design.length ? whole : whole.filter(({ id }) => ids.has(id)), settings, whole, groups, palettes);
+  return writeDocument({ groups, palettes, textdraws: design }, settings, textdraws);
 }
 
 /**

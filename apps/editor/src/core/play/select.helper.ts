@@ -1,6 +1,6 @@
+import type { TWrittenDocument } from "../export/live.helper.ts";
 import type { THover } from "../palette/hover.helper.ts";
 import type { IExportSettings } from "../types/export.type.ts";
-import type { TCalledDocument } from "./call.helper.ts";
 
 import { formatHexColor } from "@satd/model";
 import { writeDefined } from "@satd/pawn";
@@ -21,7 +21,7 @@ import { readCalled } from "./call.helper.ts";
  * @param settings - How it is
  * @returns The line
  */
-export function writeSelectCall(hover: THover, document: TCalledDocument, settings: IExportSettings): string {
+export function writeSelectCall(hover: THover, document: TWrittenDocument, settings: IExportSettings): string {
   const { hoverColor, hoverNamed } = hover;
   const key = hoverNamed === null ? null : toDefineKey(hoverNamed.palette, hoverNamed.color);
   const name = key === null || settings.pawn.paletteColors !== EPaletteColors.NAMES ? undefined : readCalled(document, settings).defined.get(key);
