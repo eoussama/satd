@@ -16,14 +16,14 @@ import { DropdownMenuItem, DropdownMenuShortcut } from "../../ui/dropdown-menu.t
  * @returns The rendered item
  */
 function CommandMenuItem(props: ICommandMenuItemProps): JSX.Element {
-  const { command, label, isDestructive = false, children } = props;
+  const { command, label, isDestructive = false, hasShortcut = true, children } = props;
   const { title, shortcut, available, run } = useCommand(command);
 
   return (
     <DropdownMenuItem variant={isDestructive ? "destructive" : "default"} disabled={!available} onClick={run}>
       {children}
       {label ?? title}
-      {shortcut !== null && <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>}
+      {hasShortcut && shortcut !== null && <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>}
     </DropdownMenuItem>
   );
 }

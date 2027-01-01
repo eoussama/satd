@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { EAlignment } from "@satd/model";
 
+import { openPawn, openText, readPawn, readText } from "./helpers/code.helper.ts";
 import { canvasText, canvasToWindow, layer, property, readSelection, readSteps, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { giveFolder, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { readUnits, setNest } from "./helpers/group.helper.ts";
@@ -850,6 +851,56 @@ test.describe("the words of what is ready-made", () => {
     expect((await readPieces(page))[0]?.values["text-kind"]).toBe("percent");
     await expect(property(page, "Own text")).toHaveCount(0);
     expect(await readSteps(page)).toBe(steps);
+  });
+
+  test("are reached from the menus and the command menu, while Enter goes into it", async ({ page }) => {
+    await pick(page, "rounded button");
+    await press(page, "Enter");
+    await expect(canvasText(page)).toBeFocused();
+    await press(page, "Escape");
+
+    await pickFromMenu(page, /^Edit text$/, "Edit");
+    await expect(canvasText(page)).toBeFocused();
+    await page.keyboard.type("Menu");
+    await press(page, "Escape");
+    expect((await readPieces(page))[0]?.values).toMatchObject({ text: "Menu" });
+
+    await command(page, "type on the canvas", /^Edit content/);
+    await expect(canvasText(page)).toBeFocused();
+    await page.keyboard.type("Command");
+    await press(page, "Escape");
+    expect((await readPieces(page))[0]?.values).toMatchObject({ text: "Command" });
+
+    await press(page, "Enter");
+    await expect(canvasText(page)).toHaveCount(0);
+    expect(await readUnits(page)).toHaveLength(7);
+  });
+
+  test("follow in the text beside the canvas and in the Pawn code with each letter", async ({ page }) => {
+    await pick(page, "rounded button");
+    await press(page, "Enter");
+    await expect(canvasText(page)).toBeFocused();
+    await press(page, "Escape");
+
+    const text = await openText(page);
+
+    await expect(text).toContainText("text: \"Button\"");
+    expect(await readText(page)).toContain("piece-settings: \"text\" \"Button\"");
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await pickFromMenu(page, /^Edit text$/, "Edit");
+    await expect(canvasText(page)).toBeFocused();
+    await page.keyboard.type("Buy~n~now");
+    await expect(text).toContainText("text: \"Buy~n~now\"");
+    expect(await readText(page)).toContain("piece-settings: \"text\" \"Buy~n~now\"");
+    await expect(canvasText(page)).toBeFocused();
+
+    await openPawn(page);
+    await expect.poll(async () => readPawn(page)).toContain("\"Buy~n~now\"");
+    await pickFromMenu(page, /^Edit text$/, "Edit");
+    await expect(canvasText(page)).toBeFocused();
+    await page.keyboard.type("Sold");
+    await expect.poll(async () => readPawn(page)).toContain("\"Sold\"");
+    await expect(canvasText(page)).toBeFocused();
   });
 });
 
