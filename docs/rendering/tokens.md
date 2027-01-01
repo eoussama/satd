@@ -63,6 +63,12 @@ A color token replaces the red, green and blue of the text from that point on. T
 
 Every color but black ends at pure white.
 
+### Back to the color of the TextDraw
+
+No token gives a text the color of its TextDraw again. That color is there before the first color token and nowhere after it, and `~h~` only makes it lighter.
+
+What comes after a colored word can have its old color only where that is one a token can write: the seven of the table above, and what each comes to with `~h~`. The color a TextDraw starts with, `E1E1E1`, is `~w~`, and pure white is `~w~~h~`. A gold of the script's own is none of them.
+
 ## New line
 
 `~n~` ends the line. What it does to line counts, and why it is best written with a space before it in right aligned text, is in [Line breaking and alignment](layout.md).
@@ -217,6 +223,22 @@ So in outlined text the first rule is mostly off. After `~r~~h~Hello~n~World`, t
 
 When the buffer is emptied can be worked out exactly. See [Draw order](order.md).
 
+### Giving a part of a text a color
+
+The editor colors a word by the tokens around it, and holds every other letter to the color it had. It breaks the text into lines as the game does and asks each letter for its color, since the tokens before a letter do not tell it alone.
+
+| What follows from the rules above                                | What is written                                                                                                    |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| A color holds up to the next token                               | The color right before the first letter of the word, and the old one right before the next letter after it         |
+| A blank shows no color                                           | Nothing for blanks alone: in `one ~y~two ~w~three` the space after the word is yellow                              |
+| No token leads back to the color of the TextDraw                 | The color a token can write that looks most like it, where the old one is none of those                            |
+| A `~h~` goes by the color before it                              | That color again before the `~h~`, as in `~r~shop ~w~~h~now`                                                       |
+| The next line starts with the last token once more               | A lighter color again on each line that a `~n~` starts: `~r~~h~one~n~~r~~h~two`                                    |
+| A token before a word that does not fit stays on the line before | The nearest there is: the first word of a line that wrapped has every plain color, and only some lighter ones     |
+| `~k~` is a key wherever it stands in a text with a key in it     | Nothing at all where a single `k` would stand between two tokens there                                             |
+
+The distance that tells which color looks most like another is taken in Oklab. Another hue counts four times as much in it as another lightness, so a gray goes to white or to black, and not to a green that is as light as it is.
+
 ### When the rest of the text is lost
 
 The game puts the token back by writing it at the start of a buffer of its own, the one of 256 bytes below, with the byte 0 that ends a text right after it, and then appending the rest of the text. From the second time on, the text it works on is that same buffer. If the rest then starts right after the token, 3 bytes in, the byte 0 has just been written over its first byte: the rest is empty, nothing is appended, and the text ends there. In the original machine code the byte is written at `0x71A42C`, and the first byte of the rest is read after that, at `0x71A458`.
@@ -287,5 +309,6 @@ The documentation puts this as color codes beyond the 255th character. The rule 
 | An outlined line of 8 bytes or more always switches it off     | derived      | From the row above and the two tests of [Draw order](order.md). Not seen in game                                                                                |
 | The 256 byte buffer and the unchecked copy                     | source       | `gta-m` `font.cpp` (`ProcessCurrentString`). `gta-r` has a checked copy, which is its own fix                                                                   |
 | The crash                                                      | derived      | From the row above. `omp-docs` `limits.md` warns of a crash in other words                                                                                      |
+| What the editor writes to color a part of a text               | derived      | From the colors and the lines above. Held to the layout by random texts                                                                                         |
 
 The keys in the last column are listed in [Sources](sources.md).

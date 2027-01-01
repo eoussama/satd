@@ -5,6 +5,7 @@ import type {
   IBox,
   IButtonCommand,
   ICheckedText,
+  IColoredText,
   IDisplayList,
   IDisplaySummary,
   IDrawnTextDraw,
@@ -46,6 +47,7 @@ import type {
   ITracedLine,
   IWalk,
   TButton,
+  TColoringProblem,
   TCommand,
   TCommandKind,
   TFlushCause,
@@ -167,6 +169,7 @@ describe("the layout", () => {
       "BUTTON_TOP",
       "BUTTON_WIDTH",
       "EButton",
+      "EColoringProblem",
       "ECommandKind",
       "EFlushCause",
       "ELayoutKind",
@@ -202,6 +205,7 @@ describe("the layout", () => {
       "breakLines",
       "buildDisplayList",
       "checkText",
+      "colorText",
       "countCommands",
       "createDisplayList",
       "createSpan",
@@ -240,6 +244,7 @@ describe("the layout", () => {
       "layoutTextDrawFrom",
       "layoutWhole",
       "listCodes",
+      "listLetterColors",
       "listPrints",
       "listShades",
       "measurePiece",
@@ -258,6 +263,7 @@ describe("the layout", () => {
       "readWalks",
       "standText",
       "summarizeDisplayList",
+      "toBytePlaces",
       "toDrawOrder",
       "toFontBuffer",
       "toFontState",
@@ -282,6 +288,7 @@ describe("the layout", () => {
     expectType<IBox>();
     expectType<IButtonCommand>();
     expectType<ICheckedText>();
+    expectType<IColoredText>();
     expectType<IDisplayList>();
     expectType<IDisplaySummary>();
     expectType<IDrawnTextDraw>();
@@ -323,6 +330,7 @@ describe("the layout", () => {
     expectType<ITracedLine>();
     expectType<IWalk>();
     expectType<TButton>();
+    expectType<TColoringProblem>();
     expectType<TCommand>();
     expectType<TCommandKind>();
     expectType<TFlushCause>();

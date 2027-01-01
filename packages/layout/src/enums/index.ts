@@ -1,4 +1,5 @@
 export * from "./button.enum.ts";
+export * from "./coloring-problem.enum.ts";
 export * from "./command-kind.enum.ts";
 export * from "./flush-cause.enum.ts";
 export * from "./layout-kind.enum.ts";
