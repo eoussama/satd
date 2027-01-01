@@ -2,15 +2,16 @@ import type { TNullable } from "@eoussama/core";
 import type { IFontData } from "@satd/fonts";
 import type { ITextDraw } from "@satd/model";
 
-import type { IFontState, ILineSpan, IScreen, ITextCode, ITextTrace, ITracedLine, TKeyNames } from "../types/index.ts";
+import type { ILineSpan, IScreen, ITextCode, ITextTrace, ITracedLine, TKeyNames } from "../types/index.ts";
 
-import { isDefined, isNil } from "@eoussama/core";
-import { encodeText, FIRST_GLYPH_BYTE, TILDE_BYTE } from "@satd/fonts";
+import { isNil } from "@eoussama/core";
+import { encodeText, FIRST_GLYPH_BYTE } from "@satd/fonts";
 
-import { BUTTON_WIDTH, EMPTY_FONT_BUFFER, NO_KEY_NAMES, TOKEN_LENGTH } from "../consts/index.ts";
+import { EMPTY_FONT_BUFFER, NO_KEY_NAMES, TOKEN_LENGTH } from "../consts/index.ts";
 import { getAdvance, toFontState } from "./font-state.helper.ts";
 import { insertKeyNames, isKeyToken } from "./key.helper.ts";
 import { breakLines, getLinePitch } from "./line.helper.ts";
+import { readPens } from "./pen.helper.ts";
 import { toTextPosition } from "./screen.helper.ts";
 import { checkText, isTextPrinted } from "./text.helper.ts";
 import { parseToken } from "./token.helper.ts";
@@ -52,40 +53,6 @@ function toBytePlaces(text: string): Array<number> {
   }
 
   return places;
-}
-
-/**
- * @description
- * Take the pen along a line the way the game prints it, and note where it is before each byte of the text and after the last one.
- * A token moves it by nothing, and all of it lies where the pen is, but for the token of a button, which moves it once it is over.
- *
- * @param state - The state of the font code
- * @param span - The line, with where it lies in the text
- * @returns Where the pen is, across the screen, in pixels
- */
-function walkLine(state: IFontState, span: ILineSpan): Array<number> {
-  const { line: { bytes, x }, restored } = span;
-  const stops: Array<number> = [];
-  let pen = x;
-  let place = restored;
-
-  while (place < bytes.length) {
-    const token = bytes[place] === TILDE_BYTE ? parseToken(bytes, place) : null;
-    const end = token?.end ?? place + 1;
-
-    stops.push(...Array.from<number>({ length: end - place }).fill(pen));
-
-    if (isNil(token)) {
-      pen = Math.fround(pen + getAdvance(state, bytes[place] ?? SPACE_BYTE));
-    }
-    else if (isDefined(token.button)) {
-      pen = Math.fround(pen + Math.fround(state.outline + Math.fround(state.scale.y * BUTTON_WIDTH)));
-    }
-
-    place = end;
-  }
-
-  return [...stops, pen];
 }
 
 /**
@@ -141,7 +108,7 @@ export function traceText(textdraw: ITextDraw, data: IFontData, screen: IScreen,
   };
 
   const lines = spans.map((span, index): ITracedLine => {
-    const walked = walkLine(state, span);
+    const walked = readPens(state, span.line).slice(span.restored);
     const next = spans[index + 1]?.start ?? null;
     const start = index === 0 ? 0 : findPlace(span.start);
     // A token that is longer than three bytes is cut where a line ends at it: this line has all of it, and the next one starts within it.

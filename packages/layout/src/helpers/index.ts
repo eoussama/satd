@@ -11,6 +11,7 @@ export * from "./layout.helper.ts";
 export * from "./line.helper.ts";
 export * from "./order.helper.ts";
 export * from "./paint.helper.ts";
+export * from "./pen.helper.ts";
 export * from "./piece.helper.ts";
 export * from "./place.helper.ts";
 export * from "./print.helper.ts";

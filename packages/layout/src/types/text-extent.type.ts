@@ -1,5 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
+import type { ICutLine } from "./cut-line.type.ts";
 import type { IRectangle } from "./rectangle.type.ts";
 
 
@@ -27,4 +28,11 @@ export interface ITextExtent {
    * or its outline, from the top line down. It is null for a line the game draws nothing of.
    */
   readonly lines: ReadonlyArray<TNullable<IRectangle>>;
+
+  /**
+   * @description
+   * Which part of each of those lines is drawn, for one that goes past an edge of the screen.
+   * It is null for a line the game draws all or nothing of.
+   */
+  readonly cuts: ReadonlyArray<TNullable<ICutLine>>;
 }
