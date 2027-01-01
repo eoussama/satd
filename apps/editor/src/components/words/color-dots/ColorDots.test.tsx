@@ -14,7 +14,7 @@ import ColorDots from "./ColorDots.tsx";
  * @description
  * What the row shows of words that have the color of their text
  */
-const COLORS: IWordColors = { own: 0xF2C14EFF, on: EWordColor.OWN, shade: null, hasOwn: true, note: null, isBlocked: false };
+const COLORS: IWordColors = { own: 0xF2C14EFF, on: EWordColor.OWN, shade: null, hasLighter: false, hasOwn: true, note: null, isBlocked: false };
 
 /**
  * @description
@@ -52,7 +52,7 @@ describe("the row of dots", () => {
   });
 
   it("should say of the one that is on that it gets lighter, and show its shade", () => {
-    show({ on: EWordColor.RED, shade: { color: EWordColor.RED, lighter: 1 } });
+    show({ on: EWordColor.RED, shade: { color: EWordColor.RED, lighter: 1 }, hasLighter: true });
 
     const red = screen.getByRole("button", { name: "Red, lighter with each click", pressed: true });
 
@@ -60,10 +60,10 @@ describe("the row of dots", () => {
     expect(screen.getByRole("button", { name: "Green" }).querySelector("circle")?.getAttribute("fill")).toBe("rgb(54 104 44 / 1)");
   });
 
-  it("should not say of black that it gets lighter", () => {
-    show({ on: EWordColor.BLACK, shade: { color: EWordColor.BLACK, lighter: 0 } });
+  it("should not say that it gets lighter where the game has nothing lighter for the words", () => {
+    show({ on: EWordColor.RED, shade: { color: EWordColor.RED, lighter: 0 } });
 
-    expect(screen.getByRole("button", { name: "Black", pressed: true })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Red", pressed: true })).toBeDefined();
   });
 
   it("should tell which dot is pressed, and take the focus from nothing for it", () => {

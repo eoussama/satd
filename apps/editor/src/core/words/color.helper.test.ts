@@ -20,6 +20,12 @@ const GOLD = 0xF2C14EFF;
 
 /**
  * @description
+ * What has "You are wanted by the police" wrap before its fifth word
+ */
+const WRAPPED = { position: { x: 60, y: 150 }, letterSize: { x: 0.6, y: 2.4 }, textSize: { x: 260, y: 0 } };
+
+/**
+ * @description
  * Put a text in the document whose selected words stand between brackets
  *
  * @param marked - The text
@@ -104,6 +110,17 @@ describe("the colors of the selected words", () => {
       expect(readWordColors(...put("~r~one [two]"))?.hasOwn).toBe(true);
     });
 
+    it("should tell whether another press makes the words lighter, which black never is, nor a word the game has no lighter color for where it stands", () => {
+      const isLighter = (marked: string, init: Partial<TTextDrawInit> = {}): boolean | undefined => readWordColors(...put(marked, init))?.hasLighter;
+
+      expect(isLighter("one ~r~[two]")).toBe(true);
+      expect(isLighter("one ~p~~h~~h~[two]")).toBe(true);
+      expect(isLighter("one ~l~[two]")).toBe(false);
+      expect(isLighter("one [two]")).toBe(false);
+      expect(isLighter("[one ~r~two]")).toBe(false);
+      expect(isLighter("You are wanted by ~p~[the] ~w~police", WRAPPED)).toBe(true);
+    });
+
     it("should be blocked by a tilde alone, and say so", () => {
       expect(readWordColors(...put("50% ~off [now]"))).toMatchObject({ isBlocked: true, on: null, note: "A ~ begins a code and needs another to end it." });
     });
@@ -121,6 +138,15 @@ describe("the colors of the selected words", () => {
       expect(give("one [two] three", EWordColor.WHITE)).toBe("one ~h~[two] ~w~three");
       expect(give("one ~h~[two] ~w~three", EWordColor.WHITE)).toBe("one [two] three");
       expect(give("one ~l~[two]", EWordColor.BLACK)).toBe("one ~l~[two]");
+    });
+
+    it("should pass by a shade the game has not for a word that starts a line, and never do nothing with a press", () => {
+      let text = "You are wanted by [the] police";
+      const seen = Array.from({ length: 4 }, () => text = give(text, EWordColor.PURPLE, WRAPPED));
+
+      expect(seen).toEqual(["You are wanted by ~p~[the] ~w~police", "You are wanted by ~p~~h~[the] ~w~police", "You are wanted by ~p~[the] ~w~police", "You are wanted by ~p~~h~[the] ~w~police"]);
+      // That ~h~ counts twice, for the game writes it once more where the line starts.
+      expect(readWordColors(...put(text, WRAPPED))).toMatchObject({ on: EWordColor.PURPLE, shade: { lighter: 2 }, hasLighter: true });
     });
 
     it("should give the color of the text back", () => {

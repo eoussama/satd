@@ -42,7 +42,7 @@ function keepFocus(event: MouseEvent): void {
  */
 function ColorDots(props: IColorDotsProps): JSX.Element {
   const { className, colors, describedBy, isStop = true, onLeave, onPick, onTravel, side = "top" } = props;
-  const { hasOwn, isBlocked, on, own } = colors;
+  const { hasLighter, hasOwn, isBlocked, on, own } = colors;
   const [gone, setGone] = useState<TNullable<TWordColor>>(null);
   const stop = gone ?? on ?? EWordColor.OWN;
 
@@ -95,7 +95,7 @@ function ColorDots(props: IColorDotsProps): JSX.Element {
         const isOwn = dot === EWordColor.OWN;
         const isOn = on === dot;
         const isResting = isBlocked || (isOwn && !hasOwn);
-        const title = isOwn && !hasOwn && !isBlocked ? NO_OWN_TITLE : (isOn ? LIGHTER_TITLES : WORD_COLOR_TITLES)[dot];
+        const title = isOwn && !hasOwn && !isBlocked ? NO_OWN_TITLE : (isOn && hasLighter ? LIGHTER_TITLES : WORD_COLOR_TITLES)[dot];
 
         return (
           <Tooltip key={dot}>
