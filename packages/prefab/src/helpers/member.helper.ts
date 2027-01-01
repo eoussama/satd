@@ -114,14 +114,38 @@ function insertAfter(members: ReadonlyArray<TMember>, added: TMember, after: TNu
  * List what was put into a copy and is no part of the prefab, of something in it that the prefab no longer has there
  *
  * @param member - What stands in the copy
- * @returns What was put in, each group of it as one
+ * @returns What was put in, each group of it as one. The parts that stand in such a group are where the prefab has them, and one with nothing else in it is gone.
  */
 function listAdded(member: TMember): Array<TMember> {
   if (member.kind === EMemberKind.TEXTDRAW) {
     return member.textdraw.part === undefined ? [member] : [];
   }
 
-  return member.group.part === undefined ? [member] : member.members.flatMap(listAdded);
+  const { group, members } = member;
+
+  // What is in a copy of another prefab, or in something ready-made, is a part of that.
+  if (group.part === undefined && isHolder(group)) {
+    return [member];
+  }
+
+  const inside = members.flatMap(listAdded);
+
+  return group.part !== undefined || inside.length === 0 ? inside : [toGroupMember(group, inside)];
+}
+
+/**
+ * @description
+ * List the parts of the prefab that something in a copy is or holds, but for what stands in another copy in there or in something ready-made, which is a part of that
+ *
+ * @param member - What stands in the copy
+ * @returns What each of its TextDraws that is a part goes by
+ */
+function listParts(member: TMember): Array<string> {
+  if (member.kind === EMemberKind.TEXTDRAW) {
+    return member.textdraw.part === undefined ? [] : [toKey(member)];
+  }
+
+  return isHolder(member.group) ? [] : member.members.flatMap(listParts);
 }
 
 /**
@@ -149,6 +173,11 @@ function weave(now: ReadonlyArray<TMember>, before: ReadonlyArray<TMember>): Rea
       last = key;
 
       continue;
+    }
+
+    // What somebody put in a group together with parts stood over those.
+    if (member.kind === EMemberKind.GROUP && member.group.part === undefined) {
+      last = listParts(member).findLast(part => keys.has(part)) ?? last;
     }
 
     for (const added of listAdded(member)) {
