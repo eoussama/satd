@@ -294,6 +294,12 @@ export const OPENING_PART = createPart(async () => import("../project/batch.help
 
 /**
  * @description
+ * What takes out of the browser what nothing uses anymore, a while after something was let go of. The settings let go of it at once, and say how much there is.
+ */
+export const CLEANING_PART = createPart(async () => import("../cleaning/sweep.helper.ts"));
+
+/**
+ * @description
  * What tells a screen reader what changes. The first change is told of too, so it is there before the editor shows.
  */
 export const ANNOUNCE_PART = createPart(async () => import("../announce/watch.helper.ts"));
@@ -354,4 +360,5 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   SETUP_PART,
   TOUR_PART,
   REMINDER_PART,
+  CLEANING_PART,
 ];

@@ -6,7 +6,7 @@ import { useDialogStore } from "../../state/dialog.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { findRow } from "../../test/menu.ts";
 import { TEST_REPORT } from "../../test/report.ts";
-import { letModelsGo, letUnusedGo } from "../cleaning/clean.helper.ts";
+import { letModelsGo, letUnusedGo } from "../cleaning/sweep.helper.ts";
 import { removeCustom } from "../custom/custom.helper.ts";
 import { EArchiveReach } from "../enums/archive-reach.enum.ts";
 import { EGameReading } from "../enums/game-reading.enum.ts";
@@ -19,7 +19,7 @@ import { listCustomItems, listGameItems, listStorageItems } from "./game.helper.
 
 
 vi.mock(import("../game/game.helper.ts"), async original => ({ ...await original(), forgetGame: vi.fn(), readGameAgain: vi.fn(), takeGameInput: vi.fn() }));
-vi.mock(import("../cleaning/clean.helper.ts"), async original => ({ ...await original(), letModelsGo: vi.fn(), letUnusedGo: vi.fn() }));
+vi.mock(import("../cleaning/sweep.helper.ts"), async original => ({ ...await original(), letModelsGo: vi.fn(), letUnusedGo: vi.fn() }));
 vi.mock(import("../custom/custom.helper.ts"), async original => ({ ...await original(), removeCustom: vi.fn() }));
 vi.mock(import("../file/file.helper.ts"), async original => ({ ...await original(), pickFiles: vi.fn() }));
 

@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import type { ITally } from "../../../core/types/cleaning.type.ts";
 
 import { useState } from "react";
-import { letModelsGo, letUnusedGo } from "../../../core/cleaning/clean.helper.ts";
+import { letModelsGo, letUnusedGo } from "../../../core/cleaning/sweep.helper.ts";
 import { EPersistence } from "../../../core/enums/persistence.enum.ts";
 import { EStorageFailure } from "../../../core/enums/storage-failure.enum.ts";
 import { formatBytes, formatFiles } from "../../../core/game/format.helper.ts";
