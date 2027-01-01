@@ -3,7 +3,7 @@ import type { IShownText } from "../types/typing.type.ts";
 import { describe, expect, it } from "vitest";
 
 import { DOTS_GAP, DOTS_MARGIN } from "../consts/words.const.ts";
-import { findWordsRect, placeDots } from "./place.helper.ts";
+import { findWordsReach, findWordsRect, placeDots } from "./place.helper.ts";
 
 
 
@@ -46,6 +46,14 @@ describe("where the selected words are", () => {
   });
 });
 
+describe("all that the selected words take", () => {
+  it("should be as wide as they are on any of their lines", () => {
+    expect(findWordsReach(SHOWN, [4, 20])).toEqual({ x: 50, y: 100, width: 70, height: 60 });
+    expect(findWordsReach(SHOWN, [4, 7])).toEqual(findWordsRect(SHOWN, [4, 7]));
+    expect(findWordsReach(SHOWN, [4, 10])).toEqual(findWordsRect(SHOWN, [4, 10]));
+  });
+});
+
 describe("where the row of dots goes", () => {
   it("should be over the middle of the words", () => {
     expect(placeDots({ x: 300, y: 200, width: 60, height: 30 }, SIZE, ROOM)).toEqual({ x: 230, y: 200 - DOTS_GAP - 32, isUnder: false });
@@ -68,6 +76,11 @@ describe("where the row of dots goes", () => {
     for (const away of [{ x: -100, y: 200 }, { x: 900, y: 200 }, { x: 300, y: -40 }, { x: 300, y: 700 }]) {
       expect(placeDots({ ...away, width: 60, height: 30 }, SIZE, ROOM)).toBeNull();
     }
+  });
+
+  it("should be at the edge the first line of the words is past while another of their lines is in view", () => {
+    expect(placeDots({ x: 900, y: 200, width: 60, height: 60 }, SIZE, ROOM, { x: 300, y: 200, width: 660, height: 60 })).toEqual({ x: 820 - DOTS_MARGIN - 200, y: 158, isUnder: false });
+    expect(placeDots({ x: 900, y: 200, width: 60, height: 60 }, SIZE, ROOM, { x: 840, y: 200, width: 120, height: 60 })).toBeNull();
   });
 
   it("should be on whole pixels, for its dots to be sharp", () => {
