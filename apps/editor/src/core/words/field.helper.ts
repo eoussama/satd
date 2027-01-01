@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 
-import { insert } from "../character/typing.helper.ts";
+import { insertVerbatim } from "../character/typing.helper.ts";
 import { runCommand } from "../commands/command.helper.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { workKeyboard } from "../utils/keyboard.ts";
@@ -78,7 +78,7 @@ export function retype(field: HTMLTextAreaElement, value: string, start: number,
     if (value !== before) {
       // What is selected anew is a change of its own for an undo, and not more of what was typed before it.
       field.setSelectionRange(from, before.length - after);
-      insert(field, value.slice(from, value.length - after));
+      insertVerbatim(field, value.slice(from, value.length - after));
     }
 
     field.setSelectionRange(start, end);
