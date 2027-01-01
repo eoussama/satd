@@ -115,6 +115,14 @@ test.describe("every button that shows an icon alone", () => {
       }
     }
 
+    await layer(page, "Title").click();
+    await page.getByRole("textbox", { name: "Text", exact: true }).click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await expect(page.getByRole("toolbar", { name: "Color of the selected words" })).toBeVisible();
+    await tips.look("the dots that color the selected words");
+    expect(tips.list()).toEqual(expect.arrayContaining(["The text's own color", "Red", "Green", "Blue", "Yellow", "Purple", "White", "Black"]));
+    await page.keyboard.press("Escape");
+
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.press("ControlOrMeta+Alt+k");
     await expect(prefabSection(page)).toBeVisible();
