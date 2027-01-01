@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IPiece, TPieceSetting, TPieceSettingInfo, TSettingLinks } from "@satd/model";
+import type { IPiece, TPieceSetting, TPieceSettingInfo, TPieceValueKind, TSettingLinks } from "@satd/model";
 
 import type { TSheetProperty } from "../enums/index.ts";
 import type { ISheetChange, ISheetDeclaration, ISheetOrigin, ISheetValue, TSheetScalar } from "../types/index.ts";
@@ -47,6 +47,17 @@ function findSettings(name: TSheetScalar): ReadonlyArray<TPieceSettingInfo> {
  */
 export function isColorSetting(name: TNullable<TSheetScalar>): boolean {
   return name !== null && findSettings(name)[0]?.kind === EPieceValue.COLOR;
+}
+
+/**
+ * @description
+ * Tell what kind of value a setting of what is ready-made takes
+ *
+ * @param name - The name a sheet writes it under
+ * @returns The kind, or null where there is no such setting
+ */
+export function getSheetSettingKind(name: string): TNullable<TPieceValueKind> {
+  return findSettings(name)[0]?.kind ?? null;
 }
 
 /**
@@ -185,7 +196,8 @@ function listSettings(declaration: ISheetDeclaration): TNullable<ReadonlyArray<I
       return null;
     }
 
-    const isOwn = value.named?.alpha !== undefined;
+    // That of a setting of a prefab stands where the setting is defined.
+    const isOwn = value.named?.alpha !== undefined && value.setting === undefined;
 
     settings.push({ name: String(name.value), value, end: isOwn ? alpha?.end ?? value.end : value.end });
     place += isOwn ? 1 : 0;

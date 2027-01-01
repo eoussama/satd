@@ -121,6 +121,14 @@ describe("a change of the settings of a prefab in a text", () => {
     expect(write(source, () => [{ ...LAMP, id: "gold", name: "Gold" }, { id: "size", name: "Size", kind: "number", value: 8 }])).toBe("@palette Shop {\n  $gold: #F2C14E;\n}\n\n@settings {\n  $gold: #00FF00FF;\n  $size: 8;\n}\n\n$size: 5;\n\na { color: $Shop.gold; shadow: 5; alignment: center; }\n");
   });
 
+  it("should have the id of one again whose name was typed over, and what it is called then behind its value", () => {
+    const source = SOURCE.replaceAll("$accent", "$main_color");
+    const { document, outline } = parseSheet(source);
+    const settings = document.settings!.map(setting => setting.id === "main_color" ? { ...setting, id: "accent" } : setting);
+
+    expect(applySheetChanges(source, writeSheetSettingsBlock(source, outline, settings, { settings }))).toBe(SOURCE.replace("$accent: $gold;", "$accent: $gold \"Main color\";"));
+  });
+
   it("should leave one the document never had, and mend one that cannot be read", () => {
     const source = "@settings {\n  $lamp: #00FF;\n  $loose: 5;\n}\n\na { }\n";
     const { outline } = parseSheet(source);
@@ -143,6 +151,14 @@ describe("a change of the settings of a prefab in a text", () => {
     expect(gone?.reprinted).toBe(false);
     expect(gone?.source).toContain("$accent: #F2C14EFF;");
     expect(gone?.source).toContain("prefab-settings: \"ink\" #F2C14E14;");
+  });
+
+  it("should leave the name of one that has an alpha of its own where it is taken, whatever becomes of the color it follows", () => {
+    const source = "@palette Shop {\n  $gold: #F2C14E;\n}\n\n@settings {\n  $half: $gold 128;\n}\n\n@group Bar {\n  piece: bar 1;\n  piece-place: 0 0 100 10;\n  piece-screen: 1920 1080;\n  piece-settings: \"color\" $half \"full\" 50;\n\n  a { part: \"bar_back\"; color: $half; }\n}\n";
+    const [, gone] = editSheet(source, [{ kind: "palettes", palettes: [] }]);
+
+    expect(gone?.reprinted).toBe(false);
+    expect(gone?.source).toBe(source.replace("@palette Shop {\n  $gold: #F2C14E;\n}\n\n", "").replace("$gold 128", "#F2C14E80"));
   });
 
   it("should have a named value move into a palette that a setting follows with it", () => {

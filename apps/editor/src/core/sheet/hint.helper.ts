@@ -19,6 +19,7 @@ import {
   listSheetColors,
   tokenizeSheet,
 } from "@satd/dsl";
+import { EPieceValue } from "@satd/model";
 import { SHEET_HINTS, SHEET_WORD_HINTS } from "../consts/sheet-hint.const.ts";
 import { getTextSizeMeaning } from "../properties/meaning.helper.ts";
 import { findFrom } from "./reading.helper.ts";
@@ -59,6 +60,16 @@ export function describeProperty(property: TSheetProperty, textdraw: TNullable<I
 
   return SHEET_HINTS[property].means;
 }
+
+/**
+ * @description
+ * The kind of value each kind of setting of a prefab is in the text
+ */
+export const SETTING_KINDS = {
+  [EPieceValue.COLOR]: ESheetValueKind.COLOR,
+  [EPieceValue.NUMBER]: ESheetValueKind.NUMBER,
+  [EPieceValue.TEXT]: ESheetValueKind.TEXT,
+} as const;
 
 /**
  * @description
@@ -141,7 +152,13 @@ export function findTip(reading: ISheetReading, offset: number): TNullable<IShee
     return null;
   }
 
+  const setting = reading.settings.flatMap(({ definitions }) => definitions).findLast(definition => definition.name === word)?.setting ?? null;
   const isInPalette = reading.palettes.some(({ end, start }) => start <= offset && offset < end);
+
+  if (setting !== null && !isInPalette) {
+    return { ...range, title: `${word}: ${formatHeld({ kind: SETTING_KINDS[setting.kind], value: setting.value })}`, text: `The setting ${setting.name} of this prefab. Each copy can have its own, and has this one until then.` };
+  }
+
   const color = reading.variables.has(word) && !isInPalette ? null : describeColor(reading, word, offset);
 
   if (color !== null) {

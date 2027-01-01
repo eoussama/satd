@@ -170,6 +170,7 @@ describe("the sheet language", () => {
       "getLineEnding",
       "getSheetFields",
       "getSheetPieceFields",
+      "getSheetSettingKind",
       "getSlotIndent",
       "insertSheetDeclarations",
       "insertSheetLead",

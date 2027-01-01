@@ -61,6 +61,15 @@ describe("what is said of the words of the text", () => {
     expect(tell("@name")?.text).toBe("What the document is called.");
   });
 
+  it("should tell a setting of a prefab where it is defined and where it is taken, with what it is called", () => {
+    const source = "@settings {\n  $c2: #FF0000 \"Colour of the lid\";\n  $stock: 80 0 100;\n}\n$c2: 1;\na { color: $c2; shadow: $stock; }";
+    const text = (name: string): string => `The setting ${name} of this prefab. Each copy can have its own, and has this one until then.`;
+
+    expect(findTip(readSheet(source), source.indexOf("$c2") + 1)).toMatchObject({ title: "$c2: #FF0000FF", text: text("Colour of the lid") });
+    expect(findTip(readSheet(source), source.indexOf("shadow: $stock") + 9)).toMatchObject({ title: "$stock: 80", text: text("Stock") });
+    expect(findTip(readSheet(source), 3)?.title).toBe("@settings a block");
+  });
+
   it("should say nothing of anything else", () => {
     expect(tell("clock {")).toBeNull();
     expect(tell("colour")).toBeNull();
