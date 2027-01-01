@@ -163,6 +163,20 @@ describe("a stay in a text on the canvas", () => {
     expect(useToolStore.getState().held).toBeNull();
   });
 
+  it("should have the status bar say what there is to know once the letter is on the screen, and nothing once it ends", async () => {
+    const field = begin("~r~Item");
+
+    expect(useTypingStore.getState().hint).toBeNull();
+    await vi.waitFor(() => expect(useTypingStore.getState().hint?.first).toBe("Type the text."));
+
+    type(field, "~g~");
+    expect(useTypingStore.getState().hint?.first).toBe("Type the text.");
+    await vi.waitFor(() => expect(useTypingStore.getState().hint?.first).toBe("~g~ makes what comes after it green."));
+
+    field.blur();
+    expect(useTypingStore.getState().hint).toBeNull();
+  });
+
   it("should have the caret come and go, and show with everything that is done", () => {
     vi.useFakeTimers();
 

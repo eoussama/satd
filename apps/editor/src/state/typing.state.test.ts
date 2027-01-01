@@ -20,11 +20,22 @@ describe("the typing store", () => {
     expect(useTypingStore.getState().typed).toBeNull();
   });
 
+  it("should have what the status bar says of it", () => {
+    useTypingStore.getState().tell({ first: "Type the text.", more: "" });
+    expect(useTypingStore.getState().hint).toEqual({ first: "Type the text.", more: "" });
+
+    useTypingStore.getState().tell(null);
+    expect(useTypingStore.getState().hint).toBeNull();
+  });
+
   it("should tell nobody of what it has already", () => {
+    useTypingStore.getState().tell({ first: "Type the text.", more: "" });
+
     const listener = vi.fn();
     const unsubscribe = useTypingStore.subscribe(listener);
 
     useTypingStore.getState().show(null);
+    useTypingStore.getState().tell({ first: "Type the text.", more: "" });
     unsubscribe();
 
     expect(listener).not.toHaveBeenCalled();
