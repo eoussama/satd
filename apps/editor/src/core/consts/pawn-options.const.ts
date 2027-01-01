@@ -15,7 +15,7 @@ import { EPaletteColors } from "../enums/palette-colors.enum.ts";
  */
 export const SETTER_CHOICES: ReadonlyArray<IChoice<TSetterPolicy>> = [
   { value: ESetterPolicy.CHANGED, label: t("pawnOptions.needed"), hint: t("pawnOptions.leavesOutWhatANewTextdrawHas") },
-  { value: ESetterPolicy.ALL, label: t("pawnOptions.all"), hint: t("pawnOptions.writesAll15AlsoWhatTheGame") },
+  { value: ESetterPolicy.ALL, label: t("common.all"), hint: t("pawnOptions.writesAll15AlsoWhatTheGame") },
 ];
 
 /**

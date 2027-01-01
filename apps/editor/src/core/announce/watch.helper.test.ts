@@ -432,7 +432,7 @@ describe("what a screen reader is told of what changes", () => {
       expect(hear()).toBe("mint added to Los Santos");
 
       change(palette => ({ ...palette, colors: palette.colors.filter(({ id }) => id !== "ink") }));
-      expect(hear()).toBe("ink deleted");
+      expect(hear()).toBe("Deleted ink");
     });
 
     it("should be what became of them, also of one the project does not use, and what an undo did in its own words", () => {
@@ -444,7 +444,7 @@ describe("what a screen reader is told of what changes", () => {
 
       PALETTES_PART.get()?.changePalette("bank", withGold({}));
       PALETTES_PART.get()?.changePalette("bank", () => null);
-      expect(hear()).toBe("Vault deleted");
+      expect(hear()).toBe("Deleted Vault");
 
       useDocumentStore.getState().undo();
       expect(hear()).toBe("Undid delete vault");

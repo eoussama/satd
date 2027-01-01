@@ -183,7 +183,7 @@ export const VIEW_CONTROLS: Readonly<Record<keyof IViewOptions, TMenuControl>> =
   gridSize: toNumber("view.gridSize", { title: t("common.gridSize"), place: PLACES.canvas, words: t("commandMenu.cellsSpacingOfTheLines"), unit: "unit", offers: GRID_SIZES.map(size => ({ values: [size] })), trial: beginSettingsTrial }, { min: GRID_SIZE_MIN, max: GRID_SIZE_MAX, integer: true }, () => readMenuSettings().view.gridSize, size => useViewStore.getState().setGridSize(size)),
   rulers: toSwitch("view.rulers", { title: t("common.showTheRulers"), place: PLACES.canvas, twin: "view.rulers" }, () => useViewStore.getState().options.rulers, isOn => setOption(EViewOption.RULERS, isOn)),
   guides: toSwitch("view.guides", { title: t("common.showTheGuides"), place: PLACES.canvas, words: t("commandMenu.setting.guideLines"), twin: "view.guides" }, () => useViewStore.getState().options.guides, isOn => setOption(EViewOption.GUIDES, isOn)),
-  snapping: toSwitch("view.snapping", { title: t("common.snap"), place: PLACES.canvas, words: t("commandMenu.setting.magnetStick"), twin: "view.snapping" }, () => useViewStore.getState().options.snapping, isOn => setOption(EViewOption.SNAPPING, isOn)),
+  snapping: toSwitch("view.snapping", { title: t("common.snapping"), place: PLACES.canvas, words: t("commandMenu.setting.magnetStick"), twin: "view.snapping" }, () => useViewStore.getState().options.snapping, isOn => setOption(EViewOption.SNAPPING, isOn)),
   outline: {
     id: "setting:view.outline",
     group: EMenuGroup.VIEW,

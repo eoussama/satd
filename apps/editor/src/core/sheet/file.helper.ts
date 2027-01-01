@@ -46,7 +46,7 @@ export async function saveAsText(): Promise<void> {
   const [error, saved] = await saveFile(SHEET_FILE, name, engine.readText(), null);
 
   if (error !== null) {
-    notify(t("sheet.nameCouldNotBeSavedMessage", { name, message: error.message }), { tone: EToastTone.ERROR });
+    notify(t("common.nameCouldNotBeSaved", { name, reason: error.message }), { tone: EToastTone.ERROR });
   }
   else if (saved !== null) {
     notify(t("common.savedToName", { name: saved.name }));

@@ -54,6 +54,6 @@ export function describeSaving(status: TSaveStatus, failure: TNullable<TStorageF
   }
 
   return status === ESaveStatus.FAILED
-    ? { tone: ESaveTone.DONE, text: t("project.status.savedToFile", { file }), hint: t("project.theFileHasEveryChangeThisBrowser"), actionable: false }
-    : { tone: ESaveTone.DONE, text: t("project.status.savedToFile", { file }), hint: t("project.theFileHasEveryChangeAndSo"), actionable: false };
+    ? { tone: ESaveTone.DONE, text: t("common.savedToName", { name: file }), hint: t("project.theFileHasEveryChangeThisBrowser"), actionable: false }
+    : { tone: ESaveTone.DONE, text: t("common.savedToName", { name: file }), hint: t("project.theFileHasEveryChangeAndSo"), actionable: false };
 }

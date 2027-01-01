@@ -283,7 +283,7 @@ describe("the sprite browser", () => {
       await waitFor(() => expect(tiles()).toHaveLength(2));
       enter();
       search("nothing of the kind");
-      await screen.findByText("No library and no texture matches.");
+      await screen.findByText("No library and no texture matches.", { selector: "nav p, p:not(.sr-only)" });
       enter();
 
       expect(onPick).not.toHaveBeenCalled();
@@ -317,14 +317,14 @@ describe("the sprite browser", () => {
       await waitFor(() => expect(told?.textContent).toBe("LD_BEAT: 1 texture"));
 
       search("nothing of the kind");
-      await waitFor(() => expect(told?.textContent).toBe("No library and no texture matches"));
+      await waitFor(() => expect(told?.textContent).toBe("No library and no texture matches."));
     });
 
     it("should say that nothing matches once every library was looked in", async () => {
       mount();
       search("nothing of the kind");
 
-      expect(await screen.findByText("No library and no texture matches.")).toBeDefined();
+      expect(await screen.findByText("No library and no texture matches.", { selector: "nav p, p:not(.sr-only)" })).toBeDefined();
       expect(within(screen.getByRole("navigation", { name: "Libraries" })).queryAllByRole("button")).toEqual([]);
     });
 

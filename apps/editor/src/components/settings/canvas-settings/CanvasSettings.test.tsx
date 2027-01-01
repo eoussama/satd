@@ -79,7 +79,7 @@ describe("the canvas section of the settings", () => {
     mount();
     fireEvent.click(screen.getByRole("switch", { name: "Show the grid" }));
     fireEvent.click(screen.getByRole("switch", { name: "Show the rulers" }));
-    fireEvent.click(screen.getByRole("switch", { name: "Snap" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Snapping" }));
 
     expect(useViewStore.getState().options).toEqual({ ...DEFAULT_VIEW_OPTIONS, grid: !DEFAULT_VIEW_OPTIONS.grid, rulers: !DEFAULT_VIEW_OPTIONS.rulers, snapping: !DEFAULT_VIEW_OPTIONS.snapping });
     expect(useSettingsStore.getState().settings.view).toEqual(useViewStore.getState().options);

@@ -26,7 +26,7 @@ function PrefabChange(props: IPrefabChangeProps): JSX.Element {
       <span className="min-w-0 flex-1 truncate text-muted-foreground">{what}</span>
 
       <Tooltip>
-        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("prefabs.prefabChange.putBackSaid", { said })} disabled={problem !== null} focusableWhenDisabled className="text-muted-foreground" onClick={onPutBack} />}>
+        <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("common.putBackName", { name: said })} disabled={problem !== null} focusableWhenDisabled className="text-muted-foreground" onClick={onPutBack} />}>
           <Undo2 className="size-3.5" />
         </TooltipTrigger>
 

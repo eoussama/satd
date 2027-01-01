@@ -247,7 +247,7 @@ function CustomForm(props: ICustomFormProps): JSX.Element {
 
       <div className="flex justify-end gap-2">
         {entry !== null && <Button variant="ghost" size="sm" onClick={onDone}>{t("common.cancel")}</Button>}
-        <Button type="submit" size="sm" disabled={given.shape === null || given.textures === null || isTaking}>{entry === null ? t("models.customForm.addModel") : t("models.customForm.giveFiles")}</Button>
+        <Button type="submit" size="sm" disabled={given.shape === null || given.textures === null || isTaking}>{entry === null ? t("models.addAModel") : t("models.customForm.giveFiles")}</Button>
       </div>
     </form>
   );

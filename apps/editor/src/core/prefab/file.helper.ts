@@ -133,7 +133,7 @@ export async function savePrefab(prefab: IKnownPrefab): Promise<boolean> {
   const [error, saved] = await saveFile(PREFAB_FILE, name, serializePrefabs(listWithHeld(prefab.id)), null);
 
   if (error !== null) {
-    notify(t("common.nameCouldNotBeSavedError", { name, error: describeFileError(error) }), { tone: EToastTone.ERROR });
+    notify(t("common.nameCouldNotBeSaved", { name, reason: describeFileError(error) }), { tone: EToastTone.ERROR });
   }
   else if (saved !== null) {
     notify(t("common.savedToName", { name: saved.name }));

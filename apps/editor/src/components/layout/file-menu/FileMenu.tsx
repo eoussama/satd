@@ -62,7 +62,7 @@ function FileMenu(): JSX.Element {
           <FilePlus />
         </CommandMenuItem>
 
-        <CommandMenuItem command={ECommand.OPEN_FILE} label={t("common.openFile")}>
+        <CommandMenuItem command={ECommand.OPEN_FILE} label={`${t("common.openFile")}…`}>
           <FolderOpen />
         </CommandMenuItem>
 
@@ -72,13 +72,13 @@ function FileMenu(): JSX.Element {
           <Save />
         </CommandMenuItem>
 
-        <CommandMenuItem command={ECommand.SAVE_FILE_AS} label={t("layout.saveFileAs")}>
+        <CommandMenuItem command={ECommand.SAVE_FILE_AS} label={`${t("commands.saveFileAs")}…`}>
           <SaveAll />
         </CommandMenuItem>
 
         <DropdownMenuSeparator />
 
-        <CommandMenuItem command={ECommand.IMPORT_PAWN} label={t("layout.importFromPawn")}>
+        <CommandMenuItem command={ECommand.IMPORT_PAWN} label={`${t("common.importFromPawn")}…`}>
           <FileInput />
         </CommandMenuItem>
 

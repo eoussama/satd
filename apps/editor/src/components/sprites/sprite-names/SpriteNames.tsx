@@ -156,7 +156,7 @@ function SpriteNames(props: ISpritePickerProps): JSX.Element {
           </section>
         ))}
 
-        {count === 0 && <p className="p-2 text-xs text-muted-foreground">{t("sprites.noLibraryAndNoTextureMatches2")}</p>}
+        {count === 0 && <p className="p-2 text-xs text-muted-foreground">{t("sprites.noLibraryAndNoTextureMatches")}</p>}
       </div>
     </div>
   );

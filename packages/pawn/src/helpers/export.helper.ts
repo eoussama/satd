@@ -390,7 +390,7 @@ function writeColor(writing: IWriting, argument: TPawnArgument, value: number): 
   const text = formatColor(value, writing.options);
 
   if (toCell(value) >>> 0 !== value) {
-    tell(writing, EPawnIssueCode.INVALID_NUMBER, t("pawn.theValueOfArgumentnamesIsValueWhich3", { argumentNames: ARGUMENT_NAMES[argument], value, text }));
+    tell(writing, EPawnIssueCode.INVALID_NUMBER, t("pawn.theValueOfNameIsValueWhich", { name: ARGUMENT_NAMES[argument], value, written: text }));
   }
 
   return text;
@@ -681,7 +681,7 @@ function toColors(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
   const { issues: changed, names } = nameDefines(defines, [...reserved, ...options.taken, ...variables, ...design], listGivenNames(options));
 
   issues.push(...changed, ...defines.filter(({ value }) => toCell(value) >>> 0 !== value).map(({ name, value }) =>
-    createPawnIssue(EPawnIssueCode.INVALID_NUMBER, t("pawn.theValueOfNameIsValueWhich", { name, value, value2: formatColor(value, options) }))));
+    createPawnIssue(EPawnIssueCode.INVALID_NUMBER, t("pawn.theValueOfNameIsValueWhich", { name, value, written: formatColor(value, options) }))));
 
   return { named, defines, names };
 }

@@ -14,7 +14,7 @@ import { openProjectFile } from "../project/handed.helper.ts";
  */
 export const openFileCommand: ICommand = {
   id: ECommand.OPEN_FILE,
-  title: t("commands.openFile.openFile"),
+  title: t("common.openFile"),
   words: t("commands.loadBrowseOpenProject"),
   group: ECommandGroup.FILE,
   shortcuts: ["mod+o"],

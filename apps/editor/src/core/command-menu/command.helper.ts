@@ -235,7 +235,7 @@ function listShortcutActions(command: ICommand, text: string): IMenuListing {
     ...listing,
     note: conflict?.conflict != null
       ? t("common.labelIsAlsoAShortcutOfRivalsIt", { label: conflict.label, rivals: joinNames(conflict.conflict.rivals), runner: conflict.conflict.runner })
-      : t("commandMenu.labelMayNeverReachTheEditor", { label: reserved?.label ?? "", reason: reserved?.reserved ?? "" }),
+      : t("common.labelMayNeverReachTheEditor", { label: reserved?.label ?? "", reason: reserved?.reserved ?? "" }),
   };
 }
 

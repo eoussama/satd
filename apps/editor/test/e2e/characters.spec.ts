@@ -295,8 +295,8 @@ test.describe("what is pasted", () => {
     await expect(onTab(page)).toHaveText("\u201C\u00C9cran\u201D \u2014 v2");
 
     // It is the same name where it is given in the command menu, which takes a straight quote for a curly one everywhere else.
-    await command(page, "rename the project", /^Rename the project/);
-    await expect(menuField(page)).toHaveAccessibleName("Rename the project");
+    await command(page, "rename the project", /^Rename project/);
+    await expect(menuField(page)).toHaveAccessibleName("Rename project");
     await paste(page, "L\u2019\u00E9cran\u00A0\u2013 v3\u200B");
     await page.keyboard.press("Enter");
 

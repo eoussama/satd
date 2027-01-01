@@ -50,11 +50,11 @@ describe("the projects in the command menu", () => {
   it("should call a prefab one while that is on, as the File menu does", () => {
     const say = (): Array<string> => [toProjectNameControl(), ...listProjectActions()].map(({ title }) => title);
 
-    expect(say()).toEqual(["Rename the project", "Duplicate the project", "Delete the project", "Import a script file…"]);
+    expect(say()).toEqual(["Rename project", "Duplicate project", "Delete project", "Import a script file…"]);
 
     useProjectStore.setState({ prefab: { version: 1, shaped: 1, origin: { x: 0, y: 0 } } });
 
-    expect(say()).toEqual(["Rename the prefab", "Duplicate the prefab", "Delete the prefab", "Import a script file…"]);
+    expect(say()).toEqual(["Rename prefab", "Duplicate prefab", "Delete prefab", "Import a script file…"]);
     expect(toRows(toControlPage(toProjectNameControl()).list(" "))[0]?.problem).toBe("A prefab needs a name");
   });
 

@@ -423,7 +423,7 @@ export async function readPictureFile(file: File): Promise<TNullable<readonly [r
   if (record === null || picture === null) {
     notify(unread === null
       ? t("background.nameIsNoPictureThisBrowserCan", { name: file.name })
-      : t("common.nameCouldNotBeReadUnread", { name: file.name, unread: describeFileError(unread) }), { tone: EToastTone.ERROR });
+      : t("common.nameCouldNotBeRead", { name: file.name, reason: describeFileError(unread) }), { tone: EToastTone.ERROR });
 
     return null;
   }

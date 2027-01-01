@@ -200,7 +200,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
 
           {active !== null && sprites.length > 0 && <SpriteGrid title={active.title} sprites={sprites} text={text} onPick={onPick} onHold={onHold} />}
 
-          {active === null && !searching && <p className="p-2 text-xs text-muted-foreground">{t("sprites.noLibraryAndNoTextureMatches2")}</p>}
+          {active === null && !searching && <p className="p-2 text-xs text-muted-foreground">{t("sprites.noLibraryAndNoTextureMatches")}</p>}
           {active !== null && !isKnown(active) && <p role="status" className="p-2 text-xs text-muted-foreground">{t("common.readingName", { name: active.title })}</p>}
           {problems.map(problem => <p key={problem.message} className="p-2 text-xs text-destructive">{problem.message}</p>)}
 

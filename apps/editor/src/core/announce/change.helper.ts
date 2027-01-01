@@ -121,7 +121,7 @@ function describeGroups(before: IDocument, after: IDocument): TNullable<string> 
   const [names] = renamed;
 
   if (renamed.length === 1 && names !== undefined && added.length === removed.length) {
-    return t("announce.change.grouptitleRenamedToGrouptitle2", { groupTitle: getGroupTitle(names[0]), groupTitle2: getGroupTitle(names[1]) });
+    return t("common.nameRenamedToName2", { name: getGroupTitle(names[0]), name2: getGroupTitle(names[1]) });
   }
 
   const parts = [

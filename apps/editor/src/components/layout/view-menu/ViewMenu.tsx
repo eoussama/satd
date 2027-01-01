@@ -135,11 +135,11 @@ function ViewMenu(): JSX.Element {
 
         <DropdownMenuSeparator />
 
-        <CommandMenuItem command={ECommand.NEW_HORIZONTAL_GUIDE} label={t("layout.newHorizontalGuide")}>
+        <CommandMenuItem command={ECommand.NEW_HORIZONTAL_GUIDE} label={`${t("common.newHorizontalGuide")}…`}>
           <SeparatorHorizontal />
         </CommandMenuItem>
 
-        <CommandMenuItem command={ECommand.NEW_VERTICAL_GUIDE} label={t("layout.newVerticalGuide")}>
+        <CommandMenuItem command={ECommand.NEW_VERTICAL_GUIDE} label={`${t("common.newVerticalGuide")}…`}>
           <SeparatorVertical />
         </CommandMenuItem>
 
@@ -163,7 +163,7 @@ function ViewMenu(): JSX.Element {
 
         <DropdownMenuSeparator />
 
-        <CommandMenuItem command={ECommand.COMMAND_MENU} label={t("layout.viewMenu.commandMenu")}>
+        <CommandMenuItem command={ECommand.COMMAND_MENU} label={`${t("common.commandMenu")}…`}>
           <Search />
         </CommandMenuItem>
       </DropdownMenuContent>

@@ -141,7 +141,7 @@ test.describe("what the browser keeps beside the projects", () => {
     await dialog.getByRole("spinbutton", { name: "Base number" }).fill("1500");
     await dialog.getByRole("spinbutton", { name: "Base number" }).press("Tab");
     await dialog.getByLabel("The model file and the texture dictionary").setInputFiles([...CHAIR]);
-    await dialog.getByRole("button", { name: "Add model" }).click();
+    await dialog.getByRole("button", { name: "Add a model" }).click();
     await expect(dialog.locator("[data-slot=custom-row]")).toContainText("chair");
     expect(await readKeys(page, "customs")).toHaveLength(2);
 
