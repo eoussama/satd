@@ -29,12 +29,12 @@ import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 import { findChange, findChanges } from "./diff.helper.ts";
 import { adoptPalettes, isSaid, toDocument } from "./document.helper.ts";
-import { adoptGroups, pairGroups } from "./groups.helper.ts";
+import { adoptGroups, isSameGroups, pairGroups } from "./groups.helper.ts";
 import { describeWritten, OUTDATED_NOTE } from "./note.helper.ts";
 import { loseColors, matchPalettes } from "./palettes.helper.ts";
 import { findPicked, findPickedGroups } from "./place.helper.ts";
 import { followSheet, readSheet, rereadSheet } from "./reading.helper.ts";
-import { isAlike } from "./same.helper.ts";
+import { isAlike, isSameTextDraw } from "./same.helper.ts";
 import { printText } from "./settings.helper.ts";
 import { forgetTyped, noteTyped, shareTyped } from "./sharing.helper.ts";
 import { writeSteps } from "./writing.helper.ts";
@@ -401,12 +401,31 @@ function start(): void {
     return;
   }
 
-  const written = drain(writeSteps(typed, toDocument(typed, document.name, null, document.palettes, { isPrefab: isPrefab() })[0], document, typed));
+  const [said] = toDocument(typed, document.name, null, document.palettes, { isPrefab: isPrefab() });
+  const written = drain(writeSteps(typed, said, document, typed));
 
   // A copy of a project has another name than its text gives it, and nothing is wrong with that.
   const isCopy = isSaid(typed, { ...document, name: typed.name ?? document.name });
 
-  take({ reading: written.reading, document }, written.typed, isCopy ? null : OUTDATED_NOTE);
+  take({ reading: written.reading, document }, written.typed, isCopy || isClaimed(said, document) ? null : OUTDATED_NOTE);
+}
+
+/**
+ * @description
+ * Check if a document is what a text says once what is made after something goes by what its TextDraws say. So it is as the answer of a chat is opened as a file,
+ * which says on them what it changed and leaves the lines about the whole: those are brought to it, and nothing was wrong with the file.
+ *
+ * @param said - The document as the text says it
+ * @param document - The document
+ * @returns True if it is, false otherwise
+ */
+function isClaimed(said: IDocument, document: IDocument): boolean {
+  const claimed = claim(said);
+
+  return claimed !== said
+    && claimed.textdraws.length === document.textdraws.length
+    && isSameGroups(claimed.groups, document.groups)
+    && claimed.textdraws.every((textdraw, index) => isDefined(document.textdraws[index]) && isSameTextDraw(textdraw, document.textdraws[index]));
 }
 
 /**

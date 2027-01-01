@@ -119,6 +119,16 @@ describe("a copy of a prefab in the text", () => {
     }
   });
 
+  it("should have what a chat changed in it written as its own where the answer is opened as a file, and say nothing of that, since nothing was wrong with the file", () => {
+    const answer = text().replace("text: \"Button\"", "text: \"Buy now\"");
+
+    useSheetStore.getState().open(answer);
+    useDocumentStore.getState().open(readDocument(answer, "Answer")!);
+
+    expect(text()).toContain("    own: \"text\";\n    text: \"Buy now\";\n");
+    expect(useSheetStore.getState().note).toBeNull();
+  });
+
   it("should say of a part that is typed over that it is missing, and of no name on the way, and nothing once it is typed again", () => {
     const over = (names: ReadonlyArray<string>): void => names.slice(1).forEach((name, index) => {
       type(`part: "${names[index]}"`, `part: "${name}"`);

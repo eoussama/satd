@@ -220,6 +220,16 @@ describe("what is ready-made in the text", () => {
       expect(setCorner()).toEqual(RED);
     });
 
+    it("should have the line about the whole brought to those where it is opened as a file, and say nothing of that, since nothing was wrong with the file", () => {
+      const source = answer();
+
+      useSheetStore.getState().open(source);
+      useDocumentStore.getState().open(readDocument(source, "Answer")!);
+
+      expect(settings()).toContain("\"text\" \"Buy now\"");
+      expect(useSheetStore.getState().note).toBeNull();
+    });
+
     it("should be what those say where it is pasted on the canvas", () => {
       const { groups, textdraws } = readCopied(answer())!;
 
