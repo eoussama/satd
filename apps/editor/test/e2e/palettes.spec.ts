@@ -140,6 +140,31 @@ test.describe("palettes", () => {
     expect(await readColors(page)).toEqual([RED]);
   });
 
+  test("are in the browser as the project has them when the window is closed while a color of one is dragged", async ({ page, context }) => {
+    await page.keyboard.press("Escape");
+    await section(page).getByRole("button", { name: /^Los Santos, / }).click();
+    await section(page).getByText("gold", { exact: true }).click();
+
+    const hue = (await page.getByRole("dialog", { name: "gold" }).getByRole("slider", { name: "Hue" }).boundingBox())!;
+
+    await page.mouse.move(hue.x + 20, hue.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(hue.x + hue.width / 2, hue.y + 8, { steps: 4 });
+    await expect.poll(async () => readColors(page)).not.toEqual([GOLD]);
+
+    const colors = await readColors(page);
+
+    await page.close({ runBeforeUnload: true });
+
+    const next = await context.newPage();
+
+    await next.goto("/");
+    await expect(next.getByRole("img", { name: "Game screen" })).toBeVisible();
+    expect(await readColors(next)).toEqual(colors);
+    expect(await readPalettes(next)).toEqual([expect.stringContaining(`gold ${colors[0]?.split(" ")[0]}`)]);
+    await expect(next.getByText("This browser has other colors for Los Santos.")).toHaveCount(0);
+  });
+
   test("leave a project alone that was closed as a color was changed", async ({ page }) => {
     await openBeside(page, "Bank");
     await tab(page, "Shop").click();
