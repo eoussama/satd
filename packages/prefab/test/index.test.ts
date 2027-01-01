@@ -51,6 +51,7 @@ describe("the package", () => {
       "listCopies",
       "makeUnique",
       "moveSetting",
+      "notePieces",
       "placeParts",
       "placePrefab",
       "putBack",

@@ -159,12 +159,10 @@ function readLetters(parts: Iterable<ITextDraw>): Partial<TPieceLetters> {
  * Tell which parts of something stay as they are though the rest of it changes: those that are locked, unless all of them are
  *
  * @param parts - Its TextDraws
- * @param settling - What tells what is locked
+ * @param isLocked - Tells of a TextDraw, by its id, whether it is locked. None is unless it is given.
  * @returns Tells of a TextDraw, by its id, whether it stays
  */
-function readKept(parts: ReadonlyMap<string, ITextDraw>, settling: IPieceSettling): (id: string) => boolean {
-  const { isLocked = () => false } = settling;
-
+function readKept(parts: ReadonlyMap<string, ITextDraw>, isLocked: IPieceSettling["isLocked"] = () => false): (id: string) => boolean {
   return [...parts.values()].every(({ id }) => isLocked(id)) ? () => false : isLocked;
 }
 
@@ -234,8 +232,8 @@ function withOwn(textdraw: ITextDraw, fields: ReadonlyArray<TOwnField>): ITextDr
  * @returns The group with what stands in it then
  */
 function layAnew(member: IGroupMember, piece: IPiece, parts: ReadonlyMap<string, ITextDraw>, settling: IPieceSettling): IGroupMember {
-  const { toNames } = settling;
-  const isKept = readKept(parts, settling);
+  const { isLocked, toNames } = settling;
+  const isKept = readKept(parts, isLocked);
   const shape = fitPiece(piece);
   const [first] = parts.values();
   const stays = new Map([...parts].filter(([, { id }]) => isKept(id)));
@@ -404,25 +402,21 @@ function readChange(was: IStanding, now: IStanding, pairs: ReadonlyArray<TPair>,
 
 /**
  * @description
- * Have everything ready-made in a document hold together, once the document was changed, whatever changed it: what its group says and what its TextDraws are
- * is brought together again, and what was changed by hand is noted. What was not there before, as something that was pasted, is left as it came.
+ * Tell what became of everything ready-made in a document that is other since the document was changed
  *
  * @param before - The document before the change
  * @param after - The document after it
- * @param settling - What gives names, and tells what is locked
- * @returns The document after, which is the very one where nothing of it is other
+ * @param isLocked - Tells of a TextDraw, by its id, whether it is to stay as it is
+ * @returns What the group of each is to say, and its parts with what is by hand on each, by the id of the group. What was not there before is not in it.
  */
-export function settlePieces(before: IDocument, after: IDocument, settling: IPieceSettling): IDocument {
-  if (before === after || !after.groups.some(isPiece) || (before.textdraws === after.textdraws && before.groups === after.groups)) {
-    return after;
-  }
-
+function readChanges(before: IDocument, after: IDocument, isLocked: IPieceSettling["isLocked"]): ReadonlyMap<string, IStanding> {
+  const changes = new Map<string, IStanding>();
   const [olds, holders] = [readHolders(before.groups), readHolders(after.groups)];
   const touched = findTouched(before, after, olds, holders);
   const standing = readStanding(after, holders, id => touched.has(id));
 
   if (standing.size === 0) {
-    return after;
+    return changes;
   }
 
   const known = new Map(before.textdraws.map(textdraw => [textdraw.id, textdraw]));
@@ -434,7 +428,6 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
   }));
   const was = readStanding(before, olds, id => [...homes.values()].includes(id));
   const isRearranged = createArrangement(before, after);
-  const changes = new Map<string, IStanding>();
 
   for (const [id, now] of standing) {
     const old = was.get(homes.get(id) ?? id);
@@ -460,9 +453,37 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
     const isOther = isRearranged(pairs);
 
     if (isOther || old.piece !== now.piece || old.parts.size !== now.parts.size || pairs.some(([first, second]) => first !== second)) {
-      changes.set(id, readChange(old, now, pairs, after, isOther, readKept(now.parts, settling)));
+      changes.set(id, readChange(old, now, pairs, after, isOther, readKept(now.parts, isLocked)));
     }
   }
+
+  return changes;
+}
+
+/**
+ * @description
+ * Check if nothing ready-made in a document can be other than it was in the one before
+ *
+ * @param before - The document before the change
+ * @param after - The document after it
+ * @returns True if nothing can, false otherwise
+ */
+function isUntouched(before: IDocument, after: IDocument): boolean {
+  return before === after || !after.groups.some(isPiece) || (before.textdraws === after.textdraws && before.groups === after.groups);
+}
+
+/**
+ * @description
+ * Have everything ready-made in a document hold together, once the document was changed, whatever changed it: what its group says and what its TextDraws are
+ * is brought together again, and what was changed by hand is noted. What was not there before, as something that was pasted, is left as it came.
+ *
+ * @param before - The document before the change
+ * @param after - The document after it
+ * @param settling - What gives names, and tells what is locked
+ * @returns The document after, which is the very one where nothing of it is other
+ */
+export function settlePieces(before: IDocument, after: IDocument, settling: IPieceSettling): IDocument {
+  const changes = isUntouched(before, after) ? new Map<string, IStanding>() : readChanges(before, after, settling.isLocked);
 
   return changes.size === 0
     ? after
@@ -471,6 +492,35 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
 
         return change === undefined ? null : layAnew(member, change.piece, change.parts, settling);
       }));
+}
+
+/**
+ * @description
+ * Have everything ready-made in a document say what was changed on it since the document was changed, and lay nothing out: every TextDraw stays where it is and as it is.
+ * It is for what comes to be ready-made right where it stands, which is laid out by where that is on the pixels of the screen once it is changed again, as what is moved is.
+ *
+ * @param before - The document before the change
+ * @param after - The document after it
+ * @returns The document after, which is the very one where nothing of it is other
+ */
+export function notePieces(before: IDocument, after: IDocument): IDocument {
+  const changes = isUntouched(before, after) ? new Map<string, IStanding>() : readChanges(before, after, undefined);
+
+  if (changes.size === 0) {
+    return after;
+  }
+
+  const noted = new Map([...changes.values()].flatMap(({ parts }) => [...parts.values()].map(textdraw => [textdraw.id, textdraw] as const)));
+
+  return {
+    ...after,
+    textdraws: after.textdraws.map(textdraw => noted.get(textdraw.id) ?? textdraw),
+    groups: after.groups.map((group) => {
+      const change = changes.get(group.id);
+
+      return change === undefined ? group : { ...group, piece: change.piece };
+    }),
+  };
 }
 
 /**
