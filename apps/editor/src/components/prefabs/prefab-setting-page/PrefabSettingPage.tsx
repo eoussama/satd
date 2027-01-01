@@ -92,7 +92,7 @@ function PrefabSettingPage(props: IPrefabSettingPageProps): JSX.Element {
                     <Unlink />
                   </TooltipTrigger>
 
-                  <TooltipContent side="top" align="end">{letGo}</TooltipContent>
+                  <TooltipContent side="top" align="end" className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">{letGo}</TooltipContent>
                 </Tooltip>
               </>
             )}

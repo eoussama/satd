@@ -53,7 +53,7 @@ describe("the section of the settings of a prefab", () => {
     expect(rows()).toEqual(["Name", "Price", "Accent", "Stock", "Corner"]);
     expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("Pistol");
     expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Accent" }).value).toBe("0xF2C14EFF");
-    expect(screen.getByRole("button", { name: "Pick the accent" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Pick a color for Accent" })).toBeDefined();
   });
 
   it("should give what takes one the value that is typed", () => {

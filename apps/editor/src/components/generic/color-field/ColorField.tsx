@@ -40,7 +40,7 @@ import LoadedPart from "../loaded-part/LoadedPart.tsx";
  * @returns The rendered field
  */
 function ColorField(props: IColorFieldProps): JSX.Element {
-  const { title, value, following, isSolid, asks = null, side = "left", isStep = false, toGoal, onSet, onDragStart, onDrag, onDragEnd } = props;
+  const { title, action = `Pick the ${title.toLowerCase()}`, value, following, isSolid, asks = null, side = "left", isStep = false, toGoal, onSet, onDragStart, onDrag, onDragEnd } = props;
   const { open, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
   const isTakingRef = useRef(false);
   const listed = useListedPalettes();
@@ -91,7 +91,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
             render={(
               <PopoverTrigger
                 ref={triggerRef}
-                aria-label={`Pick the ${title.toLowerCase()}`}
+                aria-label={action}
                 className={cn("relative size-6 shrink-0 overflow-hidden rounded-md border border-input bg-checker transition-colors hover:border-muted-foreground focus-frame data-popup-open:border-ring", name !== null && "rounded-full")}
               />
             )}
@@ -103,7 +103,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
             />
           </TooltipTrigger>
 
-          <TooltipContent align="start">{`Pick the ${title.toLowerCase()}`}</TooltipContent>
+          <TooltipContent align="start" className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">{action}</TooltipContent>
         </Tooltip>
 
         <PopoverContent aria-label={title} data-steps={isStep ? "" : undefined} initialFocus={findFirstFocus} finalFocus={findKeys} side={side} align="start" sideOffset={({ positioner, side: now }) => side === "left" ? getBesideOffset(triggerRef.current, positioner.width, now) : 12}>

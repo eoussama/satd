@@ -21,6 +21,13 @@ export interface IColorFieldProps {
 
   /**
    * @description
+   * What the swatch that opens the picker says it does, as "Pick the text color", which is made of what the color is called unless given.
+   * A name somebody gave is no word of the editor's, and has a sentence of its own that leaves it as it was typed.
+   */
+  action?: string | undefined;
+
+  /**
+   * @description
    * The color the field shows, or the mark that the things it edits do not share one
    */
   value: TShared<TColor>;
