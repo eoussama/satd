@@ -585,6 +585,23 @@ test.describe("the ways into a text on the canvas", () => {
     await type("The command menu");
   });
 
+  test("type nothing by themselves, however long Enter is held", async ({ page }) => {
+    await setText(page, "Item");
+    await layer(page, "Title").click();
+    await page.getByRole("application", { name: "Canvas" }).focus();
+
+    for (let count = 0; count < 5; count++) {
+      await page.keyboard.down("Enter");
+    }
+
+    await expect(canvasText(page)).toBeFocused();
+    await page.keyboard.up("Enter");
+    expect(await readFirst(page)).toBe("Item");
+
+    await press(page, "Enter");
+    expect(await readFirst(page)).toBe("~n~");
+  });
+
   test("open no panel, and go through a group first", async ({ page }) => {
     await setText(page, "Item");
     await press(page, "ControlOrMeta+a", "ControlOrMeta+g", "Escape", "ControlOrMeta+b");
