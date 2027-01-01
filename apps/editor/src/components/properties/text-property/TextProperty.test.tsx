@@ -428,12 +428,18 @@ describe("the text property", () => {
       expect(texts()[1]).toBe("~r~~h~Busted");
       expect(document.activeElement).toBe(red);
       expect(steps()).toBe(before);
-      // The dot that has the focus says by itself what it is.
-      expect(useAnnounceStore.getState().said).toHaveLength(1);
+      // It was on already, and has nothing else to say of itself.
+      expect(useAnnounceStore.getState().said.map(({ message }) => message)).toEqual(["The words are red.", "The words are a lighter red."]);
 
-      fireEvent.keyDown(red, { key: "Escape" });
+      // One that comes on with the press says so by itself.
+      fireEvent.keyDown(red, { key: "ArrowRight" });
+      fireEvent.click(document.activeElement!);
+      expect(texts()[1]).toBe("~g~Busted");
+      expect(useAnnounceStore.getState().said).toHaveLength(2);
+
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
       expect(document.activeElement).toBe(input);
-      expect([input.selectionStart, input.selectionEnd]).toEqual([6, 12]);
+      expect([input.selectionStart, input.selectionEnd]).toEqual([3, 9]);
     });
 
     it("should be a place the command that colors the words leads to, for as long as they are there", () => {

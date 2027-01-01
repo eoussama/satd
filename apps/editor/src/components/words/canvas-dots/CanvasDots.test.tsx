@@ -137,9 +137,14 @@ describe("the row of dots on the canvas", () => {
     expect(document.activeElement).toBe(await screen.findByRole("button", { name: "Red, lighter with each click" }));
     expect(useAnnounceStore.getState().said).toEqual([]);
 
+    // The dot is on already, and is called what it was.
+    fireEvent.click(document.activeElement!);
+    expect(readText()).toBe("one ~r~~h~two ~w~three");
+    expect(useAnnounceStore.getState().said.at(-1)?.message).toBe("The words are a lighter red.");
+
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     expect(document.activeElement).toBe(field);
-    expect([field.selectionStart, field.selectionEnd]).toEqual([7, 10]);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([10, 13]);
     expect(useTypingStore.getState().typed).not.toBeNull();
   });
 
