@@ -4,7 +4,7 @@ import type { RefObject } from "react";
 import type { TPopupFocus, TPopupWay } from "../core/types/focus.type.ts";
 
 import { useLayoutEffect, useRef } from "react";
-import { findAskedFocus, isFocusFree, watchClosing } from "../core/dialog/focus.helper.ts";
+import { findAskedFocus, isFocusFree, isInMenu, watchClosing } from "../core/dialog/focus.helper.ts";
 import { isReachable, listStops } from "../core/focus/stops.helper.ts";
 
 
@@ -106,6 +106,12 @@ export function usePopupFocus(first: TPopupFocus | undefined, last: TPopupFocus 
 
       if (target instanceof HTMLElement) {
         target.focus({ preventScroll: true });
+
+        // A menu it was opened from closes in the same moment. It gives the focus back to its button right after this, since it had it as it was told to close.
+        if (isInMenu(held)) {
+          queueMicrotask(() => !popup.contains(document.activeElement) && target.focus({ preventScroll: true }));
+        }
+
         // It is where it belongs with the next frame, and only then can what has the focus be brought into view.
         requestAnimationFrame(() => document.activeElement === target && target.scrollIntoView({ block: "nearest", inline: "nearest" }));
       }

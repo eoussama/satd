@@ -55,6 +55,17 @@ export function isFocusFree(popup: TNullable<Element>): boolean {
 
 /**
  * @description
+ * Check if something is in a menu, as an item that was picked is
+ *
+ * @param element - What is checked, or null for nothing
+ * @returns True if a menu has it, false otherwise
+ */
+export function isInMenu(element: TNullable<Element>): boolean {
+  return element?.closest("[role=menu]") != null;
+}
+
+/**
+ * @description
  * Wait for a dialog, or for what opens beside a field, to be told to close, which it says of itself for as long as it fades.
  * It is heard of right after the page was changed for that, and before the browser tells of another key.
  *
