@@ -456,7 +456,8 @@ function writeNearest(draft: IDraft, unit: number, ways: ReadonlyArray<string>, 
  *   none that changes nothing, and none at the end.
  * - No token gives a text the color of its TextDraw again. Where what comes after the part had that color, and no token writes it, it gets the one
  *   that looks most like it, and the result says so. The part itself can have it back only where no token before it gave another color.
- * - The first word of a line that wrapped cannot have every lighter color: the game makes the last one lighter once more there. It gets the nearest it has.
+ * - The first word of a line that wrapped cannot have every lighter color: the game makes the last one lighter once more there. It gets the nearest it has,
+ *   and where that is a word outside of the part the result says so.
  * - A part that starts within a token starts after it, and one that ends within a token ends before it.
  *
  * What the client does not take is not done. See "Giving a part of a text a color" in docs/rendering/tokens.md.
@@ -473,7 +474,7 @@ export function colorText(textdraw: ITextDraw, part: readonly [start: number, en
   const { text } = textdraw;
   const state = toFontState(textdraw, data, screen, NO_KEY_NAMES);
 
-  const refuse = (problem: TColoringProblem, length: number = encodeText(text).bytes.length): IColoredText => ({ text, start: part[0], end: part[1], rest: null, problem, length });
+  const refuse = (problem: TColoringProblem, length: number = encodeText(text).bytes.length): IColoredText => ({ text, start: part[0], end: part[1], rest: null, hasStrays: false, problem, length });
 
   if (isNil(state)) {
     return refuse(EColoringProblem.NO_LETTER);
@@ -603,8 +604,11 @@ export function colorText(textdraw: ITextDraw, part: readonly [start: number, en
       draft.write(unit, "");
     }
 
-    if (found.length > 0 && draft.isIdle(unit, found) && !original.isIdle(unit, found)) {
-      draft.drop(found);
+    // All of them at once, or else each by itself: after a yellow that is new ~y~~h~ needs its second one alone.
+    for (const tokens of found.length > 1 ? [found, ...found.map(token => [token])] : [found]) {
+      if (tokens.length > 0 && tokens.every(draft.holds) && draft.isIdle(unit, tokens) && !original.isIdle(unit, tokens)) {
+        draft.drop(tokens);
+      }
     }
   }
 
@@ -626,5 +630,13 @@ export function colorText(textdraw: ITextDraw, part: readonly [start: number, en
   const kept = Array.from(inside).filter(draft.holds);
   const [from = 0, to = from] = [kept[0], kept.at(-1)];
 
-  return { text: colored, start: draft.readPlace(from), end: draft.readPlace(to) + (units[to]?.end ?? 0) - (units[to]?.start ?? 0), rest, problem: null, length };
+  return {
+    text: colored,
+    start: draft.readPlace(from),
+    end: draft.readPlace(to) + (units[to]?.end ?? 0) - (units[to]?.start ?? 0),
+    rest,
+    hasStrays: letters.some((_, order) => (order < first || order > last) && !isRight(order)),
+    problem: null,
+    length,
+  };
 }

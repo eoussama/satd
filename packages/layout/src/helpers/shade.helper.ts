@@ -100,13 +100,12 @@ export function writeShade(shade: ITextShade): string {
 
 /**
  * @description
- * List the shades of one of the game's colors, from the color itself to the last one that is still told from white.
- * Black is never lighter, and pure white is the lighter shade of white alone.
+ * Make one of the game's colors lighter until it is no longer told from white. Black is never lighter, and pure white is the lighter shade of white alone.
  *
  * @param color - The color
- * @returns The shades, from the darkest on
+ * @returns What it comes to, from the color itself on
  */
-export function listShades(color: TTextColor): ReadonlyArray<ITextShade> {
+function lighten(color: TTextColor): ReadonlyArray<ITextShade> {
   const shades: Array<ITextShade> = [{ color, lighter: 0 }];
   let last = toShadeColor({ color, lighter: 0 });
   let next = toLighter(last);
@@ -122,10 +121,10 @@ export function listShades(color: TTextColor): ReadonlyArray<ITextShade> {
 
 /**
  * @description
- * Every shade there is, with the color it is drawn in. What takes fewer tokens comes first: a few are the same color as another.
+ * Every shade there is, with the color it is drawn in. What takes fewer tokens comes first: the lightest green is the same color as a yellow.
  */
 const SHADES: ReadonlyArray<readonly [shade: ITextShade, color: TColor]> = Object.values(ETextColor)
-  .flatMap(color => listShades(color).map(shade => [shade, toShadeColor(shade)] as const))
+  .flatMap(color => lighten(color).map(shade => [shade, toShadeColor(shade)] as const))
   .sort(([first], [second]) => first.lighter - second.lighter);
 
 /**
@@ -137,6 +136,18 @@ const SHADES: ReadonlyArray<readonly [shade: ITextShade, color: TColor]> = Objec
  */
 export function findShade(color: TColor): TNullable<ITextShade> {
   return SHADES.find(([, other]) => isSameShade(color, other))?.[0] ?? null;
+}
+
+/**
+ * @description
+ * List the shades of one of the game's colors, from the color itself to the last one that is still told from white and is no shade of another color:
+ * what green comes to in the end is a yellow. Each is what `findShade` finds for its color.
+ *
+ * @param color - The color
+ * @returns The shades, from the darkest on
+ */
+export function listShades(color: TTextColor): ReadonlyArray<ITextShade> {
+  return SHADES.flatMap(([shade, drawn]) => shade.color === color && findShade(drawn) === shade ? [shade] : []);
 }
 
 /**
