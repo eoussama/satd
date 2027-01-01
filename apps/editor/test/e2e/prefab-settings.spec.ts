@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { openText, readText } from "./helpers/code.helper.ts";
-import { canvasText, canvasToWindow, layer, readSteps, readTextDraws } from "./helpers/document.helper.ts";
+import { canvasText, canvasToWindow, layer, property, readSteps, readTextDraws } from "./helpers/document.helper.ts";
 import { groupRow } from "./helpers/group.helper.ts";
 import { command, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { pick } from "./helpers/piece.helper.ts";
@@ -366,6 +366,25 @@ test.describe("the settings of a prefab", () => {
     expect(await readGiven(page)).toEqual([{ text: "Buy", corner: 0 }]);
     // With no corner it is drawn of its fill and its text alone.
     expect(await page.evaluate("window.__SATD__.document.getState().history.present.state.textdraws.length")).toBe(2);
+  });
+
+  test("reach a copy that shows more than the original does, as the color of a ring that is empty there", async ({ page }) => {
+    await pick(page, "radial");
+    await page.keyboard.press("Enter");
+    await property(page, "Full").fill("0");
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Make a prefab" }).click();
+    await expect(prefabSection(page)).toContainText("Copy of Radial progress");
+    await givenField(page, "Full").fill("50");
+    await page.keyboard.press("Enter");
+
+    await editOriginal(page, "Radial progress");
+    await settingsSection(page).getByRole("textbox", { name: "Color", exact: true }).fill("0xE5484DFF");
+    await page.keyboard.press("Enter");
+    await waitUntilSaved(page);
+    await tab(page, "Untitled").click();
+
+    await expect.poll(async () => (await readTextDraws(page)).filter(({ color }) => color === RED)).toHaveLength(12);
   });
 
   test("are made, set and put back with the keys alone", async ({ page }) => {
