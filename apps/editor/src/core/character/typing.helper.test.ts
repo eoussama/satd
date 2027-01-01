@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { watchTyping } from "./typing.helper.ts";
+import { typeKey, watchTyping } from "./typing.helper.ts";
 
 
 
@@ -49,6 +49,12 @@ function type(field: HTMLInputElement | HTMLTextAreaElement, letters: string): v
     enter(field, "insertText", letter);
   }
 }
+
+/**
+ * @description
+ * A key press with nothing else held
+ */
+const HIT = { key: "", ctrlKey: false, metaKey: false, shiftKey: false };
 
 describe("what is typed in a field", () => {
   let stop: () => void = () => {};
@@ -299,6 +305,81 @@ describe("what is typed in a field", () => {
 
     Reflect.deleteProperty(document, "execCommand");
     vi.unstubAllGlobals();
+  });
+
+  it("should have a key of the editor's own typed as one of the keyboard is, in a field of code as well, and nowhere else", () => {
+    const field = make("<input>", "a");
+    const code = document.createElement("div");
+    const run = vi.fn(() => true);
+
+    code.contentEditable = "true";
+    Object.assign(document, { execCommand: run });
+    typeKey(field, { ...HIT, key: "b" }, true);
+    typeKey(code, { ...HIT, key: "c" }, true);
+    typeKey(field, { ...HIT, key: "Backspace" }, false);
+    typeKey(code, { ...HIT, key: "Backspace" }, false);
+    typeKey(field, { ...HIT, key: "z", ctrlKey: true }, false);
+    typeKey(field, { ...HIT, key: "Z", metaKey: true, shiftKey: true }, false);
+    typeKey(document.body, { ...HIT, key: "b" }, true);
+    typeKey(null, { ...HIT, key: "b" }, true);
+
+    expect(run.mock.calls).toEqual([["insertText", false, "b"], ["insertText", false, "c"], ["delete", false, ""], ["undo"], ["redo"]]);
+
+    Reflect.deleteProperty(document, "execCommand");
+  });
+
+  it("should have the other keys do in a field what they do in a browser", () => {
+    const field = make("<textarea></textarea>", "one\nfour\n\u{1F600}");
+
+    /**
+     * @description
+     * Press keys one after the other from a place in the text
+     *
+     * @param at - Where the caret is
+     * @param keys - The keys, those with Shift behind a caret
+     * @returns What is selected then, and which way
+     */
+    const press = (at: number, ...keys: ReadonlyArray<string>): ReadonlyArray<unknown> => {
+      field.setSelectionRange(at, at);
+      keys.forEach(key => typeKey(field, { ...HIT, key: key.replace("^", ""), shiftKey: key.startsWith("^") }, false));
+
+      return [field.selectionStart, field.selectionEnd, field.selectionDirection];
+    };
+
+    expect(press(1, "ArrowLeft", "ArrowLeft")).toEqual([0, 0, "forward"]);
+    expect(press(9, "ArrowRight")).toEqual([11, 11, "forward"]);
+    expect(press(6, "Home")).toEqual([4, 4, "forward"]);
+    expect(press(6, "End")).toEqual([8, 8, "forward"]);
+    expect(press(8, "ArrowUp")).toEqual([3, 3, "forward"]);
+    expect(press(2, "ArrowUp")).toEqual([0, 0, "forward"]);
+    expect(press(2, "ArrowDown")).toEqual([6, 6, "forward"]);
+    expect(press(5, "ArrowDown", "ArrowDown")).toEqual([11, 11, "forward"]);
+    expect(press(2, "^ArrowLeft", "^Home")).toEqual([0, 2, "backward"]);
+    expect(press(2, "^ArrowLeft", "^ArrowRight", "^ArrowRight")).toEqual([2, 3, "forward"]);
+    expect(press(1, "^ArrowRight", "ArrowLeft")).toEqual([1, 1, "forward"]);
+    expect(press(1, "^ArrowRight", "ArrowRight")).toEqual([2, 2, "forward"]);
+    expect(press(1, "PageUp").slice(0, 2)).toEqual([1, 1]);
+
+    typeKey(field, { ...HIT, key: "a", ctrlKey: true }, false);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 11]);
+  });
+
+  it("should have Backspace and Delete take out a character beside the caret, or what is selected", () => {
+    const field = make("<input>", "abcd");
+
+    field.setSelectionRange(2, 2);
+    typeKey(field, { ...HIT, key: "Delete" }, false);
+    expect(field.value).toBe("abd");
+    typeKey(field, { ...HIT, key: "Backspace" }, false);
+    expect(field.value).toBe("ad");
+    field.setSelectionRange(2, 2);
+    typeKey(field, { ...HIT, key: "Delete" }, false);
+    field.setSelectionRange(0, 0);
+    typeKey(field, { ...HIT, key: "Backspace" }, false);
+    expect(field.value).toBe("ad");
+    field.select();
+    typeKey(field, { ...HIT, key: "Delete" }, false);
+    expect(field.value).toBe("");
   });
 
   it("should end what was typed before what is pasted, for an undo to take back the paste alone", () => {

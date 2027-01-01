@@ -321,6 +321,13 @@
 /* A window with little height to give away, as one of a laptop at a zoom of 200% */
 @custom-variant low (@media (max-height: 35rem));
 
+/* A window of the editor's own, as it has once it is installed. Its title bar has the logo and the name. In full screen it has none, and is no such window then. */
+@custom-variant installed {
+  @media (display-mode: standalone), (display-mode: minimal-ui) {
+    @slot;
+  }
+}
+
 /* Where the frame of the focus lies and what color it has are for the one thing they are set on, and not for what is in it */
 @property --frame-offset {
   syntax: "<length>";

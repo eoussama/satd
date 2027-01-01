@@ -25,4 +25,10 @@ export interface ICopy {
    * What can be done about it from what is said, or nothing unless given
    */
   readonly action?: IToastAction;
+
+  /**
+   * @description
+   * Called once the clipboard has it, nothing unless given
+   */
+  readonly onCopied?: () => void;
 }

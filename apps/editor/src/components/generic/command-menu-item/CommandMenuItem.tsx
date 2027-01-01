@@ -10,17 +10,17 @@ import { DropdownMenuItem, DropdownMenuShortcut } from "../../ui/dropdown-menu.t
 /**
  * @description
  * An item of a menu that runs a command: an icon, the command's title or the label it is given in its place, and its shortcut at the end.
- * It is disabled while the command is not available.
+ * It is disabled while the command is not available. One that takes something away is red, as every such item of a menu is.
  *
  * @param props - The command menu item props
  * @returns The rendered item
  */
 function CommandMenuItem(props: ICommandMenuItemProps): JSX.Element {
-  const { command, label, children } = props;
+  const { command, label, isDestructive = false, children } = props;
   const { title, shortcut, available, run } = useCommand(command);
 
   return (
-    <DropdownMenuItem disabled={!available} onClick={run}>
+    <DropdownMenuItem variant={isDestructive ? "destructive" : "default"} disabled={!available} onClick={run}>
       {children}
       {label ?? title}
       {shortcut !== null && <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>}

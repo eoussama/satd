@@ -1,6 +1,7 @@
 import { fireEvent, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { holdKey } from "../core/ahead/ahead.helper.ts";
 import { addNewTextDraw } from "../core/commands/create.helper.ts";
 import { EAway } from "../core/enums/away.enum.ts";
 import { ECommand } from "../core/enums/command.enum.ts";
@@ -14,6 +15,7 @@ import { useSettingsStore } from "../state/settings.state.ts";
 import { useTabsStore } from "../state/tabs.state.ts";
 import { useToolStore } from "../state/tool.state.ts";
 import { useViewStore } from "../state/view.state.ts";
+import { pressAhead } from "../test/keys.ts";
 import { useShortcuts } from "./shortcuts.hook.ts";
 
 
@@ -263,5 +265,14 @@ describe("useShortcuts", () => {
     fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true });
 
     expect(count()).toBe(1);
+  });
+
+  it("should have its shortcuts wait behind a key that is held for something on its way, for as long as the editor is there", () => {
+    const { unmount } = renderHook(() => useShortcuts());
+    const undo = new KeyboardEvent("keydown", { key: "z", code: "KeyZ", ctrlKey: true });
+
+    expect(holdKey(undo, pressAhead("Enter"), false)).toHaveLength(2);
+    unmount();
+    expect(holdKey(undo, pressAhead("Enter"), false)).toBeNull();
   });
 });

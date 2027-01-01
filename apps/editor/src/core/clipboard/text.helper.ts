@@ -21,6 +21,7 @@ import { writeClipboard } from "./write.helper.ts";
 function tell(error: TNullable<Error>, copy: ICopy, isAgain: boolean): void {
   if (error === null) {
     notify(copy.said, { action: copy.action });
+    copy.onCopied?.();
   }
   else if (isAgain) {
     notify("The browser does not let the editor write to the clipboard. The text can still be selected and copied by hand.", { tone: EToastTone.ERROR });

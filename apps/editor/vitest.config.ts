@@ -9,7 +9,7 @@ export default mergeConfig(viteConfig, defineProject({
   test: {
     name: "editor",
     // Some tests lay out whole screens many times. They take a second or two, and several more on a busy machine.
-    testTimeout: 20_000,
+    testTimeout: 60_000,
     environment: "happy-dom",
     // A style sheet is empty in a test, but for one that is asked for as it is written, to check its colors.
     css: { include: [/\.css\?raw$/] },

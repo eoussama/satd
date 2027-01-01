@@ -23,16 +23,19 @@ const MIDDLE_BUTTON = 1;
  * @returns The rendered link
  */
 function WebLink(props: IWebLinkProps): JSX.Element {
-  const { children, onClick, onAuxClick, ...rest } = props;
+  const { children, onClick, onAuxClick, onFollow, ...rest } = props;
 
   /**
    * @description
-   * Keep the link from opening when there is no network, and say so
+   * Keep the link from opening when there is no network, and say so. Whoever is to know that it opens is told.
    *
    * @param event - The click that would open the link
    */
   const onOpen = (event: MouseEvent<HTMLAnchorElement>): void => {
-    if (!hasNetwork()) {
+    if (hasNetwork()) {
+      onFollow?.();
+    }
+    else {
       event.preventDefault();
     }
   };

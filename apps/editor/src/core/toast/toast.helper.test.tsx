@@ -130,4 +130,32 @@ describe("the toasts of the editor", () => {
 
     expect(onExpire).toHaveBeenCalledOnce();
   });
+
+  it("should stay for as long as it is told to", () => {
+    const toasts = read();
+
+    act(() => void notify("You can leave a tip", { action: { label: "Leave a tip", run: vi.fn() }, duration: 15_000 }));
+
+    expect(toasts()[0]?.timeout).toBe(15_000);
+  });
+
+  it("should go as another one comes, where it gives way to others, and not stay out of sight behind them", () => {
+    const toasts = read();
+    const onExpire = vi.fn();
+
+    act(() => void notify("Settings imported"));
+    act(() => void notify("You can leave a tip", { givesWay: true, onExpire }));
+
+    expect(toasts().map(toast => toast.description)).toEqual(["You can leave a tip", "Settings imported"]);
+    expect(onExpire).not.toHaveBeenCalled();
+
+    act(() => void notify("Saved to hud.satd.json"));
+
+    expect(toasts().map(toast => toast.description)).toEqual(["Saved to hud.satd.json", "Settings imported"]);
+    expect(onExpire).toHaveBeenCalledOnce();
+
+    act(() => void notify("Duplicated as Hud 2"));
+
+    expect(toasts()).toHaveLength(3);
+  });
 });

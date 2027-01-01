@@ -1,6 +1,7 @@
 import type * as React from "react";
 
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
+import { keepTaken } from "@/core/dialog/focus.helper";
 import { cn } from "@/core/utils/cn";
 
 
@@ -17,6 +18,7 @@ function ContextMenuTrigger({ ...props }: ContextMenuPrimitive.Trigger.Props) {
 
 function ContextMenuContent({
   className,
+  finalFocus,
   ...props
 }: ContextMenuPrimitive.Popup.Props) {
   return (
@@ -31,6 +33,7 @@ function ContextMenuContent({
             "z-50 max-h-(--available-height) min-w-48 overflow-x-hidden overflow-y-auto rounded-xl border border-edge bg-popover p-1 text-popover-foreground shadow-md outline-none",
             className,
           )}
+          finalFocus={keepTaken(finalFocus)}
           {...props}
         />
       </ContextMenuPrimitive.Positioner>

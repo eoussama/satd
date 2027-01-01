@@ -131,6 +131,17 @@ describe("what is ready-made in the text whose colors follow a palette", () => {
     expect(settings()).toBe("\"text\" \"Button\" \"text-color\" $gold \"color\" #112233FF \"corner\" (2 * 3); // round");
   });
 
+  it("should be written as the number it is once it is let go of with the color kept, or as another color that has that number", () => {
+    followPieces(COLOR, null);
+    expect(settings()).toBe("\"text\" \"Button\" \"text-color\" $gold 128 \"color\" #F2C14EFF \"corner\" (2 * 3); // round");
+
+    changePalette("shop", palette => ({ ...palette, colors: [...palette.colors, { id: "sun", name: "sun", color: 0xF2C14EFF }] }));
+    followPieces(COLOR, follow("sun"));
+    expect(settings()).toBe("\"text\" \"Button\" \"text-color\" $gold 128 \"color\" $sun \"corner\" (2 * 3); // round");
+    followPieces(COLOR, follow("gold"));
+    expect(settings()).toBe("\"text\" \"Button\" \"text-color\" $gold 128 \"color\" $gold \"corner\" (2 * 3); // round");
+  });
+
   it("should follow what is typed there, and be free with a color that is", () => {
     type("\"color\" $gold", "\"color\" $ink 9");
     expect(colors()).toEqual([[0x10141F09, follow("ink", 9)], HALF]);

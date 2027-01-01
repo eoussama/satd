@@ -153,6 +153,19 @@ export const PALETTES_VERSION = 1;
 
 /**
  * @description
+ * The key it is kept under how much the editor was used, and what was answered to the reminder that a tip can be left.
+ * It is no setting, so resetting those leaves it as it is.
+ */
+export const TIP_STORAGE_KEY = "satd.tip";
+
+/**
+ * @description
+ * The version of the format that is kept in. It goes up when the format changes in a way an older build cannot read.
+ */
+export const TIP_VERSION = 1;
+
+/**
+ * @description
  * The key it is kept under when the browser was last asked to keep the storage for good
  */
 export const PERSISTENCE_STORAGE_KEY = "satd.persistence";

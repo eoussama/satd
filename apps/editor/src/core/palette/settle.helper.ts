@@ -39,6 +39,17 @@ export function markWritten(document: IDocument): void {
 
 /**
  * @description
+ * Check if a document was made of the text it is written as
+ *
+ * @param document - The document, as the store has it
+ * @returns True if it was, false for one that anything else made
+ */
+export function isWritten(document: IDocument): boolean {
+  return written.has(document);
+}
+
+/**
+ * @description
  * Bring the colors of a document together with its palettes, once it was changed
  *
  * @param before - The document before
@@ -68,7 +79,14 @@ export function settlePalettes(before: IDocument, after: IDocument, given: Reado
  * @returns The document after without them, which is the very one it was where there are none
  */
 export function dropSpentPalettes(before: IDocument, after: IDocument, made: IDocument = after, beside: TNullable<INamedColor> = null): IDocument {
-  if (before === after || after.palettes.length === 0 || written.has(made)) {
+  if (written.has(made)) {
+    // The store can have made another one of it by now.
+    written.add(after);
+
+    return after;
+  }
+
+  if (before === after || after.palettes.length === 0) {
     return after;
   }
 

@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { JSX } from "react";
 
+import { Coffee } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { TOUR_KEYS, TOUR_STEPS } from "../../../core/consts/tour.const.ts";
 import { isCovered } from "../../../core/dialog/dialog.helper.ts";
@@ -10,6 +11,7 @@ import { pressOnce } from "../../../core/setup/press.helper.ts";
 import { useCommand } from "../../../hooks/command.hook.ts";
 import { useTourPlace } from "../../../hooks/tour-place.hook.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
+import TipLink from "../../generic/tip-link/TipLink.tsx";
 import { Button } from "../../ui/button.tsx";
 import { Kbd } from "../../ui/kbd.tsx";
 import { Popover, PopoverContent } from "../../ui/popover.tsx";
@@ -25,6 +27,7 @@ import { Popover, PopoverContent } from "../../ui/popover.tsx";
  * - Escape ends the tour while the focus is in the card. On the canvas it does what it always does there.
  * - While something lies over the editor, as the preview does, the card is gone. It is there again after that, and has the focus only where it had it before.
  * - A step whose part of the editor is not in view points at what brings it, and says so.
+ * - The last one has a link to leave a tip over its buttons. It has the focus only for whoever goes to it, and the card stays as it is followed.
  *
  * @returns The rendered step, or nothing while something lies over the editor
  */
@@ -36,12 +39,19 @@ function TourCard(): TNullable<JSX.Element> {
   const step = TOUR_STEPS[index] ?? TOUR_STEPS[0];
   const place = useTourPlace(step, !isHidden);
   const id = useId();
-  const cardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   // It begins with the focus.
   const isFocusedRef = useRef(true);
   const isLast = index === TOUR_STEPS.length - 1;
   const [beforeKeys = "", afterKeys = ""] = step.keys?.split(TOUR_KEYS) ?? [];
+
+  /**
+   * @description
+   * Check if the focus is in the card, by the button that is in every step
+   *
+   * @returns True if something in the card has it, false otherwise
+   */
+  const hasFocus = (): boolean => nextRef.current?.closest("[data-area=tour]")?.contains(document.activeElement) === true;
 
   // The store tells that something comes over the editor while the card is still there, with what has the focus in it.
   // Where one thing makes room for the next, as the command menu does for what is run from it, the card did not come back in between.
@@ -50,8 +60,8 @@ function TourCard(): TNullable<JSX.Element> {
       // It was started over.
       isFocusedRef.current = true;
     }
-    else if (isCovered(state) && !isCovered(last) && cardRef.current !== null) {
-      isFocusedRef.current = cardRef.current.contains(document.activeElement);
+    else if (isCovered(state) && !isCovered(last) && nextRef.current !== null) {
+      isFocusedRef.current = hasFocus();
     }
   }), []);
 
@@ -75,7 +85,7 @@ function TourCard(): TNullable<JSX.Element> {
       <Popover
         open
         onOpenChange={(_, details) => {
-          if (details.reason === "escape-key" && cardRef.current?.contains(document.activeElement) === true) {
+          if (details.reason === "escape-key" && hasFocus()) {
             endTour();
           }
           else {
@@ -86,7 +96,6 @@ function TourCard(): TNullable<JSX.Element> {
         }}
       >
         <PopoverContent
-          ref={cardRef}
           data-area="tour"
           aria-labelledby={`${id}-title`}
           aria-describedby={`${id}-text`}
@@ -112,6 +121,17 @@ function TourCard(): TNullable<JSX.Element> {
               )}
             </p>
           </div>
+
+          {isLast && (
+            <div className="flex flex-wrap items-center justify-between gap-x-2 border-t pt-2 text-xs">
+              <p className="text-muted-foreground">SATD is free and open source.</p>
+
+              <TipLink className="-mx-1.5 inline-flex h-6 items-center gap-1 rounded-md px-1.5 font-medium whitespace-nowrap transition-colors hover:bg-muted active:bg-accent focus-frame">
+                <Coffee className="size-3.5 shrink-0" />
+                Leave a tip
+              </TipLink>
+            </div>
+          )}
 
           <div className="flex items-center gap-1">
             <span className="flex-1 text-xs text-muted-foreground tabular-nums">{`${index + 1} of ${TOUR_STEPS.length}`}</span>

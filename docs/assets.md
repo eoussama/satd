@@ -546,7 +546,7 @@ The radar icons in `hud` are 16 by 16. `ld_spac:white`, which the comments of op
 
 Not measured, because the copy examined does not have them: `intro1` to `intro4`, `ld_chat`, `ld_dual`, `ld_race`, `loadscs`, `outro`, `splash1` and `splash2` in `models/txd`, and the two files in `SAMP`. The documentation lists them, except `vehicleprev`, which it does not mention. Another tool's extraction gives 57 libraries and 626 textures in all, with the loading screens (`loadscs` and its relatives, 512 by 512 and larger) making up more than half of the pixels. Its sizes are not the stock ones: the tool that made it can merge several installs and keeps the largest version of each texture, and its `hud` icons are 64 by 64.
 
-The documentation's own list is shorter than the files. It gives 7 textures for `LD_POKE`, which has 61, and 1 for `LD_PLAN`, which has 4; it has no entry for `LD_SPAC` or `particle`. The picker of sprites should be built from the user's files, not from that list.
+The documentation's own list is shorter than the files. It gives 7 textures for `LD_POKE`, which has 61, and 1 for `LD_PLAN`, which has 4; it has no entry for `LD_SPAC` or `particle`. The picker of sprites is built from the user's files, and only without them from the list of `@satd/catalog`, which has the names the documentation leaves out as well.
 
 ### What gets used
 

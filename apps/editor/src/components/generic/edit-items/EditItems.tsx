@@ -46,7 +46,7 @@ function toItems(commands: ReadonlyArray<TArrangeCommand>): ReadonlyArray<JSX.El
  * The items of a menu for what can be done with the selected TextDraws. They are the same in the Edit menu of the top bar,
  * in the menu of the canvas and in the one of the list of layers.
  *
- * - Cut, copy, paste, duplicate and delete.
+ * - Cut, copy, paste, duplicate and delete, which is red.
  * - Change what one shows, by what it is: its text, its texture, its model or the color of its box, or go into a group. And rename it.
  * - Hold them together in a group, take a group apart, and make a prefab of them.
  * - Of what is ready-made: put back what was changed on it by hand, where anything was.
@@ -94,7 +94,7 @@ function EditItems(props: IEditItemsProps): JSX.Element {
         <Grid2x2Plus />
       </CommandMenuItem>
 
-      <CommandMenuItem command={ECommand.DELETE}>
+      <CommandMenuItem command={ECommand.DELETE} isDestructive>
         <Trash2 />
       </CommandMenuItem>
 

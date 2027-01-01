@@ -173,6 +173,22 @@ describe("what is ready-made and follows a palette", () => {
     expect(read(findWork("one")?.document.history.present.state)).toEqual(toWhole(GOLD, INK));
   });
 
+  it("should have what is worked out between two colors made anew in a tab that is not on as well, as it is in the one that is", async () => {
+    const { change } = useDocumentStore.getState();
+    const strips = (from: IDocument | undefined): ReadonlyArray<number> | undefined => from?.textdraws.filter(({ group }) => group === "gradient").map(({ color }) => color);
+
+    change("Add Gradient", before => putPiece(before, EPieceKind.GRADIENT, { from: 0x000000FF, steps: 3 }));
+    change("Change to", before => editPieces(before, ["gradient"], piece => withNamedSetting(piece, EPieceSetting.TO, follow("gold"))));
+    changePalette("shop", () => regild(0x808080FF));
+
+    expect(strips(document())).toEqual([0x000000FF, 0x404040FF, 0x808080FF]);
+
+    await goToTab("two");
+    changePalette("shop", () => regild(0x404040FF));
+
+    expect(strips(findWork("one")?.document.history.present.state)).toEqual([0x000000FF, 0x202020FF, 0x404040FF]);
+  });
+
   it("should follow it still from a prefab that is made of it, and its copies with it", async () => {
     const steps = useDocumentStore.getState().history.past.length;
     const prefab = await makePrefab();

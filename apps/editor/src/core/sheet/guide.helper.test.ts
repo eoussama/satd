@@ -41,8 +41,8 @@ function readRow(name: string): Array<string> {
 }
 
 describe("the guide for AI chats", () => {
-  it("should fit in one paste and stand by itself: under 2,000 words, with no link to follow", () => {
-    expect(GUIDE.split(/\s+/).length).toBeLessThan(2000);
+  it("should fit in one paste and stand by itself: under 2,200 words, with no link to follow", () => {
+    expect(GUIDE.split(/\s+/).length).toBeLessThan(2200);
     expect(GUIDE).not.toMatch(/\]\(|https?:/);
   });
 

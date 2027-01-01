@@ -55,6 +55,8 @@ function RepeatButton(): JSX.Element {
             data-command={ECommand.REPEAT_IN_GRID}
             disabled={!available}
             focusableWhenDisabled
+            // The numbers have the keys since the first click of a double click, and go on having them.
+            onMouseDown={event => event.detail > 1 && event.preventDefault()}
             onClick={onClick}
           />
         )}

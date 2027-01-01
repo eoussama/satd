@@ -62,14 +62,14 @@ test.describe("the editor", () => {
     await page.setViewportSize({ width: 720, height: 450 });
 
     const banner = page.getByRole("banner");
-    const controls = banner.getByRole("button").or(banner.getByRole("textbox"));
+    const controls = banner.getByRole("button").or(banner.getByRole("textbox")).or(banner.getByRole("link"));
     const boxes = await controls.evaluateAll(elements => elements.map((element) => {
       const { left, right } = element.getBoundingClientRect();
 
       return { left, right };
     }));
 
-    expect(boxes).toHaveLength(10);
+    expect(boxes).toHaveLength(11);
 
     for (const [index, box] of boxes.entries()) {
       expect(box.left).toBeGreaterThanOrEqual(index === 0 ? 0 : boxes[index - 1]!.right);
@@ -93,9 +93,9 @@ test.describe("the editor", () => {
   test("reaches every control of the top bar with the keyboard, in order", async ({ page }) => {
     const banner = page.getByRole("banner");
 
-    for (const name of ["File", "Edit", "View", "Undo", "Redo", "Search or do anything", "Toggle side panel", "Preview", "Export", "Settings"]) {
+    for (const name of ["File", "Edit", "View", "Undo", "Redo", "Search or do anything", "Leave a tip", "Toggle side panel", "Preview", "Export", "Settings"]) {
       await page.keyboard.press("Tab");
-      await expect(banner.getByRole("button", { name, exact: true })).toBeFocused();
+      await expect(banner.getByRole(name === "Leave a tip" ? "link" : "button", { name, exact: true })).toBeFocused();
     }
   });
 });

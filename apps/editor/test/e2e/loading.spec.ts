@@ -122,6 +122,49 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await expect(dialog.getByText("Loading")).toHaveCount(0);
   });
 
+  test("have the keys from the very moment they open, before the browser tells of the next one, and give them back as they close", async ({ page }) => {
+    // What each holds is still on its way as it opens.
+    await page.route(/\/assets\/(?:PawnImport|CodeField|MenuPanel|SettingsSection|PawnExport|PlayView)-[^/]+\.js$/, async () => {});
+    await openEditor(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+
+    // All of it is done in one go: neither a frame nor another key comes in between.
+    const pressAt = async (key: string, isHeld: boolean = false): Promise<string> => page.evaluate(`(async () => {
+      document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "${key}", code: "${key}", ctrlKey: ${isHeld}, bubbles: true, cancelable: true }));
+
+      for (let turn = 0; turn < 50; turn++) {
+        await null;
+      }
+
+      const dialog = document.activeElement.closest("[role=dialog]");
+
+      return dialog === null ? document.activeElement.getAttribute("aria-label") : "in " + document.getElementById(dialog.getAttribute("aria-labelledby"))?.textContent;
+    })()`);
+
+    for (const [key, title] of [["k", "Command menu"], ["i", "Import from Pawn"], [",", "Settings"], ["e", "Export to Pawn"], ["Enter", "Preview"]] as const) {
+      expect(await pressAt(key, true)).toBe(`in ${title}`);
+      expect(await pressAt("Escape")).toBe("Canvas");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+  });
+
+  test("have the keys as well where a menu opened them, which closes a moment later and gave the focus back to its button", async ({ page }) => {
+    await openEditor(page);
+    await addTextDraw(page, "Box");
+
+    const area = page.getByRole("dialog").getByRole("slider", { name: "Saturation and brightness" });
+
+    // The second time there is nothing left to load.
+    for (let time = 0; time < 2; time++) {
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await page.getByRole("menuitem", { name: /^Change box color/ }).click();
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await expect(area).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+  });
+
   test("have the picker of a color open at once on a slow line, and give its keys to the area of it as that arrives", async ({ page }) => {
     const arrive = await holdFile(page, "ColorPicker");
 
@@ -222,6 +265,183 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await expect.poll(async () => (await readTextDraws(page))[0]?.text).toBe("hud:radarRingPlane");
   });
 
+  test("have each key that came before a picker do what it would have done, those after the Enter that picks as well", async ({ page }) => {
+    const arrive = await holdFile(page, "SpriteShelves");
+    const picker = page.locator("[data-slot=tool-picker]");
+
+    await openEditor(page);
+    await page.keyboard.type("ssbeat:cross");
+
+    // The first picks it, and the second is for the canvas by then, where it puts it in the middle.
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(picker.getByRole("searchbox")).toHaveValue("beat:cross");
+    expect(await readTextDraws(page)).toEqual([]);
+    arrive();
+    await expect.poll(async () => (await readTextDraws(page)).map(({ text }) => text)).toEqual(["LD_BEAT:cross"]);
+    await expect(picker).toHaveCount(0);
+  });
+
+  test("have what comes after a pick wait for it, shortcuts and the Escape that leaves a field as well, and do each of it in its turn", async ({ page }) => {
+    const arrive = await holdFile(page, "SpriteShelves");
+
+    await openEditor(page);
+    await addTextDraw(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.type("ssbeat:cross");
+
+    // It is picked, put on the canvas and duplicated. Then a text is made and typed, with a letter put in before the last one.
+    for (const key of ["Enter", "Enter", "Escape", "ControlOrMeta+d", "t", "Enter", "h", "o", "ArrowLeft", "i", "Escape"]) {
+      await page.keyboard.press(key);
+    }
+
+    expect(await readTextDraws(page)).toHaveLength(1);
+    arrive();
+    await expect.poll(async () => (await readTextDraws(page)).slice(1).map(({ text }) => text)).toEqual(["LD_BEAT:cross", "LD_BEAT:cross", "hio"]);
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+  });
+
+  test("keep the Tab key in a picker that is on its way, where it went to the tabs and Enter made a new project, and go on with it from there", async ({ page }) => {
+    const arrive = await holdFile(page, "SpriteShelves");
+    const picker = page.getByRole("dialog", { name: "Pick a sprite" });
+
+    await openEditor(page);
+    await page.keyboard.type("ssbeat:");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    arrive();
+    await expect(picker).toHaveCount(0);
+    await expect(page.getByRole("tablist", { name: "Open projects" }).getByRole("tab")).toHaveCount(1);
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await readTextDraws(page)).map(({ text }) => text)).toEqual(["LD_BEAT:chit"]);
+  });
+
+  test("leave the keys to the command menu where it was opened over what is on its way", async ({ page }) => {
+    const [arriveSprites, arriveCode] = [await holdFile(page, "SpriteShelves"), await holdFile(page, "CodeField")];
+    const menu = page.getByRole("dialog", { name: "Command menu" }).getByRole("combobox");
+
+    await openEditor(page);
+    await page.keyboard.type("ss");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("gr");
+    arriveSprites();
+    await expect(page.locator("[data-slot=sprite-names]")).toHaveCount(1);
+    await page.keyboard.type("id");
+    await expect(menu).toHaveValue("grid");
+    await expect(menu).toBeFocused();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+
+    await page.keyboard.press("ControlOrMeta+i");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("gr");
+    arriveCode();
+    await expect(page.locator("[data-slot=code-field]")).toHaveCount(1);
+    await page.keyboard.type("id");
+    await expect(menu).toHaveValue("grid");
+  });
+
+  test("have the keys pressed in a dialog before what it shows pressed on that, once it is there", async ({ page }) => {
+    const arrive = await holdFile(page, "PlayView");
+    const dialog = page.getByRole("dialog", { name: "Preview" });
+
+    await openEditor(page);
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(dialog.getByText("Loading")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Space");
+    arrive();
+    await expect(dialog.getByRole("switch", { name: "HUD" })).toBeFocused();
+    await expect(dialog.getByRole("switch", { name: "HUD" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  test("have the command menu do all that was typed and pressed before it, in the levels it opens as well", async ({ page }) => {
+    const arrive = await holdFile(page, "MenuPanel");
+
+    await openEditor(page);
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("background");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("whitee");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Enter");
+    arrive();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Background" })).toHaveText("White");
+    await expect(page.locator("[data-slot=tool-status]")).toHaveCount(0);
+  });
+
+  test("have the numbers of a grid take what is typed for them before they are asked for, and give up on them with Escape", async ({ page }) => {
+    const arrive = await holdFile(page, "RepeatPopover");
+    const popover = page.getByRole("dialog", { name: "Repeat in a grid" });
+
+    await openEditor(page);
+    await addTextDraw(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("ControlOrMeta+Shift+d");
+    await page.keyboard.type("bv");
+    await page.keyboard.press("Escape");
+
+    // From here on the keys are the canvas's again.
+    await page.keyboard.press("b");
+    await expect(page.locator("[data-tool=box]")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("v");
+    await page.keyboard.press("ControlOrMeta+Shift+d");
+    await page.keyboard.type("2");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("5");
+    await page.keyboard.press("Enter");
+    await expect(popover).toHaveCount(0);
+    arrive();
+    await expect(popover.getByRole("spinbutton", { name: "Columns" })).toHaveValue("2");
+    await expect(popover.getByRole("spinbutton", { name: "Rows" })).toHaveValue("5");
+    await expect(popover.getByRole("spinbutton", { name: "Rows" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(popover).toHaveCount(0);
+    expect(await readTextDraws(page)).toHaveLength(10);
+  });
+
+  test("have an undo for a grid that is on its way wait for it, where it took back what was done before", async ({ page }) => {
+    const arrive = await holdFile(page, "RepeatPopover");
+
+    await openEditor(page);
+    await addTextDraw(page);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+
+    for (const key of ["ControlOrMeta+Shift+d", "3", "Enter", "Enter", "ControlOrMeta+z", "ControlOrMeta+Shift+d", "2", "Tab", "1", "Enter", "Enter"]) {
+      await page.keyboard.press(key);
+    }
+
+    expect(await readTextDraws(page)).toHaveLength(1);
+    arrive();
+    await expect.poll(async () => (await readTextDraws(page)).length).toBe(2);
+  });
+
+  test("open the grid once for a double click on its button while it is on its way, and not at all once something else is pressed", async ({ page }) => {
+    const arrive = await holdFile(page, "RepeatPopover");
+    const popover = page.getByRole("dialog", { name: "Repeat in a grid" });
+    const button = page.locator("[data-slot=selection-head]").getByRole("button", { name: "Repeat in a grid" });
+    const canvas = page.getByRole("application", { name: "Canvas" });
+
+    await openEditor(page);
+    await addTextDraw(page);
+    await button.click();
+    await canvas.click({ position: { x: 60, y: 200 } });
+    await page.keyboard.press("b");
+    await expect(page.locator("[data-tool=box]")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("v");
+    await page.keyboard.press("ControlOrMeta+a");
+    await button.dblclick();
+    await page.keyboard.type("4");
+    await expect(page.locator("[data-slot=tool-status]")).toHaveCount(0);
+    arrive();
+    await expect(popover.getByRole("spinbutton", { name: "Columns" })).toHaveValue("4");
+    await canvas.click({ position: { x: 60, y: 200 } });
+    await expect(popover).toHaveCount(0);
+    expect(await readTextDraws(page)).toHaveLength(12);
+  });
+
   test("leave the keys to the canvas as soon as a picker closes, on a computer far too slow for it to be gone by then", async ({ page }) => {
     await openEditor(page);
     await page.waitForLoadState("networkidle");
@@ -290,15 +510,38 @@ test.describe("the parts of the editor that show only once they are opened", () 
     });
     await openEditor(page);
     await page.keyboard.press("ControlOrMeta+j");
-    await page.keyboard.type("tbsm {", { delay: 0 });
-    await expect(page.getByRole("textbox", { name: TEXT_FIELD })).toHaveValue("tbsm {");
+    await page.keyboard.type("tbsm {}", { delay: 0 });
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("textbox", { name: TEXT_FIELD })).toHaveValue("tbsm {}");
     await expect(page.locator("[data-slot=tool-status]")).toHaveCount(0);
 
     arrive();
-    await expect(codeField(page, TEXT_FIELD)).toContainText("tbsm {");
+    await expect(codeField(page, TEXT_FIELD)).toContainText("tbsm {}");
     await expect(codeField(page, TEXT_FIELD)).toBeFocused();
+    // It goes on where the caret is, which is between the braces.
     await page.keyboard.type(" text: \"Hi\"");
     await expect.poll(async () => (await readTextDraws(page)).map(({ name, text }) => [name, text])).toEqual([["tbsm", "Hi"]]);
+    await expect(codeField(page, TEXT_FIELD)).toContainText("tbsm { text: \"Hi\"");
+  });
+
+  test("have what was typed for the text before its field was there come into it, though the keys went elsewhere since", async ({ page }) => {
+    let arrive: () => void = () => {};
+    const held = new Promise<void>(resolve => void (arrive = resolve));
+
+    await page.route(TEXT_FILES, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await openEditor(page);
+    await page.keyboard.press("ControlOrMeta+j");
+    await page.keyboard.type("one {}");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("b");
+    await expect(page.locator("[data-tool=box]")).toHaveAttribute("aria-pressed", "true");
+    arrive();
+    await expect.poll(async () => (await readTextDraws(page)).map(({ name }) => name)).toEqual(["one"]);
+    await expect(codeField(page, TEXT_FIELD)).toContainText("one {}");
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
   });
 
   test("have the text of the document in its panel once the network is back, and say only there that it was missing", async ({ page }) => {

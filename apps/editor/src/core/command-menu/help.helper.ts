@@ -7,6 +7,7 @@ import { reloadIntoUpdate } from "../app/worker.helper.ts";
 import { LICENSE_NAME, LICENSE_URL, REFERENCE_LINKS, REPOSITORY_URL, SPONSOR_URL, TIP_URL } from "../consts/about.const.ts";
 import { EMenuGroup } from "../enums/menu-group.enum.ts";
 import { ESettingsSection } from "../enums/settings-section.enum.ts";
+import { leaveTip } from "../support/tip.helper.ts";
 
 
 
@@ -24,7 +25,7 @@ const PAGES: ReadonlyArray<Omit<IMenuItem, "group"> & { readonly url: string }> 
   ...REFERENCE_LINKS.map(({ title, hint, url }) => ({ id: `help:${url.slice(url.lastIndexOf("/") + 1)}`, title, words: `help, documentation, docs, reference, manual, ${hint.replaceAll(",", " ")}`, url })),
   { id: "help:repository", title: "Repository", words: "source code, github, report a bug, issues", url: REPOSITORY_URL },
   { id: "help:license", title: LICENSE_NAME, words: "license, copyright", url: LICENSE_URL },
-  { id: "help:tip", title: "Leave a tip", words: "support, donate, coffee", url: TIP_URL },
+  { id: "help:tip", title: "Leave a tip", words: "support, donate, coffee", url: TIP_URL, run: leaveTip },
   { id: "help:sponsor", title: "Sponsor on GitHub", words: "support, donate, heart", url: SPONSOR_URL },
 ];
 
@@ -36,7 +37,7 @@ const PAGES: ReadonlyArray<Omit<IMenuItem, "group"> & { readonly url: string }> 
  */
 export function listHelpItems(): ReadonlyArray<IMenuItem> {
   return [
-    ...PAGES.map(({ url, ...page }): IMenuItem => ({ ...ABOUT, ...page, value: "Opens on the web", run: () => openPage(url) })),
+    ...PAGES.map(({ url, run = () => void openPage(url), ...page }): IMenuItem => ({ ...ABOUT, ...page, value: "Opens on the web", run })),
     {
       ...ABOUT,
       id: "help:about",

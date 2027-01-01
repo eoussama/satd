@@ -31,6 +31,7 @@ import { findCommonMove } from "./version.helper.ts";
  * - A part that is gone was taken out and stays away, and parts in another order or in other groups stay where they were put.
  * - A part that is locked stays as it is, and what it would have become is by hand from then on. Where all of them are locked, whatever reaches it was meant
  *   for all of it, as its numbers in the properties are, and it goes along whole.
+ * - A color of a palette that changes reaches what is locked as well, here as in everything that follows one: what is made of it is made of the color it is now.
  */
 
 /**
@@ -47,7 +48,8 @@ export interface IPieceSettling {
 
   /**
    * @description
-   * Makes what gives a part that comes in a name and an id that are free in the document. It is asked for where one does, and not before.
+   * Makes what gives a part that comes in a name and an id that are free in the document, and takes note of each it gives.
+   * It is asked for once for all that comes in with a change, and only where something does.
    */
   readonly toNames: () => Pick<IFollowing, "nameTextDraw">;
 
@@ -75,6 +77,19 @@ interface IStanding {
    * Its TextDraws, each by the part it is, in the order of the document
    */
   readonly parts: ReadonlyMap<string, ITextDraw>;
+}
+
+/**
+ * @description
+ * What became of something ready-made as the document was changed
+ */
+interface IChanged extends IStanding {
+
+  /**
+   * @description
+   * Whether nothing of what its group says is other but the numbers of colors that follow a palette, which reach what is locked as well
+   */
+  readonly isRepainted: boolean;
 }
 
 /**
@@ -136,6 +151,40 @@ function isSameShape(first: IPieceShape, second: IPieceShape): boolean {
     && isSameValue(first.place, second.place) && isSameValue(first.size, second.size)
     && first.screen.width === second.screen.width && first.screen.height === second.screen.height
     && keys.every(key => first.values[key] === second.values[key] && isSameNamed(first.named?.[key], second.named?.[key])));
+}
+
+/**
+ * @description
+ * Check if nothing of what a group says is other but the numbers of colors that follow the same of a palette as before, which is another one by now
+ *
+ * @param before - What it said
+ * @param after - What it says
+ * @returns True if so, false otherwise, as where it says the same
+ */
+function isRepainted(before: IPieceShape, after: IPieceShape): boolean {
+  const followed = (Object.keys(after.named ?? {}) as Array<TPieceSetting>).filter(key => isSameNamed(before.named?.[key], after.named?.[key]));
+
+  return !isSameShape(before, after) && isSameShape({ ...before, values: { ...before.values, ...Object.fromEntries(followed.map(key => [key, after.values[key]])) } }, after);
+}
+
+/**
+ * @description
+ * Have all that comes into a document with one change named by one, which knows what it gave to the first thing as it names what comes into the next
+ *
+ * @param settling - What gives names, and tells what is locked
+ * @returns The same with that
+ */
+function nameTogether(settling: IPieceSettling): IPieceSettling {
+  let names: TNullable<ReturnType<IPieceSettling["toNames"]>> = null;
+
+  return {
+    ...settling,
+    toNames: () => {
+      names ??= settling.toNames();
+
+      return names;
+    },
+  };
 }
 
 /**
@@ -409,8 +458,8 @@ function readChange(was: IStanding, now: IStanding, pairs: ReadonlyArray<TPair>,
  * @param isLocked - Tells of a TextDraw, by its id, whether it is to stay as it is
  * @returns What the group of each is to say, and its parts with what is by hand on each, by the id of the group. What was not there before is not in it.
  */
-function readChanges(before: IDocument, after: IDocument, isLocked: IPieceSettling["isLocked"]): ReadonlyMap<string, IStanding> {
-  const changes = new Map<string, IStanding>();
+function readChanges(before: IDocument, after: IDocument, isLocked: IPieceSettling["isLocked"]): ReadonlyMap<string, IChanged> {
+  const changes = new Map<string, IChanged>();
   const [olds, holders] = [readHolders(before.groups), readHolders(after.groups)];
   const touched = findTouched(before, after, olds, holders);
   const standing = readStanding(after, holders, id => touched.has(id));
@@ -445,7 +494,7 @@ function readChanges(before: IDocument, after: IDocument, isLocked: IPieceSettli
 
     // One that says it is something else, as the text can have it say, is laid out as that. It has none of the parts it had then, nor what was changed on them.
     if (old.piece.kind !== now.piece.kind) {
-      changes.set(id, { piece: now.piece, parts: new Map(Array.from(now.parts, ([part, { own: _own, ...textdraw }]) => [part, textdraw])) });
+      changes.set(id, { piece: now.piece, parts: new Map(Array.from(now.parts, ([part, { own: _own, ...textdraw }]) => [part, textdraw])), isRepainted: false });
 
       continue;
     }
@@ -453,7 +502,7 @@ function readChanges(before: IDocument, after: IDocument, isLocked: IPieceSettli
     const isOther = isRearranged(pairs);
 
     if (isOther || old.piece !== now.piece || old.parts.size !== now.parts.size || pairs.some(([first, second]) => first !== second)) {
-      changes.set(id, readChange(old, now, pairs, after, isOther, readKept(now.parts, isLocked)));
+      changes.set(id, { ...readChange(old, now, pairs, after, isOther, readKept(now.parts, isLocked)), isRepainted: isRepainted(old.piece, now.piece) });
     }
   }
 
@@ -483,14 +532,15 @@ function isUntouched(before: IDocument, after: IDocument): boolean {
  * @returns The document after, which is the very one where nothing of it is other
  */
 export function settlePieces(before: IDocument, after: IDocument, settling: IPieceSettling): IDocument {
-  const changes = isUntouched(before, after) ? new Map<string, IStanding>() : readChanges(before, after, settling.isLocked);
+  const changes = isUntouched(before, after) ? new Map<string, IChanged>() : readChanges(before, after, settling.isLocked);
+  const naming = nameTogether(settling);
 
   return changes.size === 0
     ? after
     : withMembers(after, changeGroups(toMembers(after), (member) => {
         const change = changes.get(member.group.id);
 
-        return change === undefined ? null : layAnew(member, change.piece, change.parts, settling);
+        return change === undefined ? null : layAnew(member, change.piece, change.parts, change.isRepainted ? { toNames: naming.toNames } : naming);
       }));
 }
 
@@ -504,7 +554,7 @@ export function settlePieces(before: IDocument, after: IDocument, settling: IPie
  * @returns The document after, which is the very one where nothing of it is other
  */
 export function notePieces(before: IDocument, after: IDocument): IDocument {
-  const changes = isUntouched(before, after) ? new Map<string, IStanding>() : readChanges(before, after, undefined);
+  const changes = isUntouched(before, after) ? new Map<string, IChanged>() : readChanges(before, after, undefined);
 
   if (changes.size === 0) {
     return after;
@@ -535,13 +585,14 @@ export function notePieces(before: IDocument, after: IDocument): IDocument {
 export function layPieces(document: IDocument, groups: Iterable<string>, settling: IPieceSettling): IDocument {
   const meant = new Set(groups);
   const standing = readStanding(document, readHolders(document.groups), id => meant.has(id));
+  const naming = nameTogether(settling);
 
   return standing.size === 0
     ? document
     : withMembers(document, changeGroups(toMembers(document), (member) => {
         const known = standing.get(member.group.id);
 
-        return known === undefined ? null : layAnew(member, known.piece, known.parts, settling);
+        return known === undefined ? null : layAnew(member, known.piece, known.parts, naming);
       }));
 }
 
