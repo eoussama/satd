@@ -2,7 +2,7 @@ import type { IDocument } from "@satd/model";
 
 import type { TCopyChanged } from "../../src/index.ts";
 
-import { moveTextDraw, toMembers, withMembers } from "@satd/model";
+import { createTextDraw, groupMembers, moveTextDraw, toMembers, withMembers } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
 import { ECopyChange, listChanges, putBack, trackCopies } from "../../src/index.ts";
@@ -49,6 +49,17 @@ describe("what was changed on a copy", () => {
     for (const change of listChanges(changeAll(), "Button")) {
       expect(back([change])).toEqual(listChanges(changeAll(), "Button").filter(other => JSON.stringify(other) !== JSON.stringify(change)).toSorted((first, second) => change.kind === ECopyChange.ORDER ? Number(second.kind === ECopyChange.FIELD && second.part === "back") - Number(first.kind === ECopyChange.FIELD && first.part === "back") : 0));
     }
+  });
+
+  it("should take its parts out of a group somebody put them in as their order is put back, and leave there what was put in beside them", () => {
+    const back = (document: IDocument): string => tell(trackCopies(document, putBack(document, "Button", BUTTON, nameIn(document), [{ kind: ECopyChange.ORDER }])));
+    const group = (document: IDocument, ...textdraws: ReadonlyArray<string>): IDocument => trackCopies(document, groupMembers(document, { groups: [], textdraws }, { id: "own", name: "own" }));
+    const more = { ...SCREEN, textdraws: SCREEN.textdraws.toSpliced(3, 0, createTextDraw({ id: "badge", name: "badge", group: "Button" })) };
+
+    expect(tell(group(SCREEN, "back"))).toBe("a Button(own(back) label art(icon))");
+    expect(back(group(SCREEN, "back"))).toBe(tell(SCREEN));
+    expect(tell(group(more, "label", "badge"))).toBe("a Button(back own(label badge) art(icon))");
+    expect(back(group(more, "label", "badge"))).toBe("a Button(back label own(badge) art(icon))");
   });
 
   it("should be put back all at once, for the copy to be as a new one, but for its names and where it stands", () => {
