@@ -1,0 +1,41 @@
+import type { TNullable } from "@eoussama/core";
+
+import { useDocumentStore } from "../../state/document.state.ts";
+import { countDay, countUse, toDay } from "./due.helper.ts";
+import { changeTip } from "./storage.helper.ts";
+
+
+
+/**
+ * @description
+ * Count that something was taken out of the editor: Pawn code that was copied or downloaded, or a project that was saved as a file.
+ * It is counted in this browser alone, for the reminder that a tip can be left.
+ */
+export function noteUse(): void {
+  changeTip(record => countUse(record, Date.now()));
+}
+
+/**
+ * @description
+ * Count the days the editor is used on, each as the document changes for the first time on it: a window that is only open is not used.
+ * While something is dragged the document changes with every move of the pointer, so what was counted is asked of the browser once a day.
+ *
+ * @returns Stops the counting
+ */
+export function watchDays(): () => void {
+  let counted: TNullable<number> = null;
+
+  return useDocumentStore.subscribe(({ history }, { history: before }) => {
+    if (history === before) {
+      return;
+    }
+
+    const now = Date.now();
+    const today = toDay(now);
+
+    if (today !== counted) {
+      counted = today;
+      changeTip(record => countDay(record, now));
+    }
+  });
+}

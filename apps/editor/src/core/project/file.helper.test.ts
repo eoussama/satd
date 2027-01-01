@@ -11,6 +11,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { createProjectFile, FakeFileHandle } from "../../test/file.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { DEFAULT_EDITOR_SETTINGS } from "../consts/settings.const.ts";
+import { TIP_STORAGE_KEY } from "../consts/storage.const.ts";
 import { addTextDraw, renameDocument } from "../document/document.helper.ts";
 import { EAnswer } from "../enums/answer.enum.ts";
 import { EConfirmation } from "../enums/confirmation.enum.ts";
@@ -118,6 +119,13 @@ describe("the file of the project", () => {
       expect(downloads.names).toEqual(["Speedometer.satd.json"]);
       expect(await downloads.blobs[0]?.text()).toBe(serializeFile(snapshotProject(), useProjectStore.getState().id));
       expect(parseProject(await downloads.blobs[0]?.text() ?? "")[1]).toEqual(snapshotProject());
+    });
+
+    it("should be counted as a use of the editor", async () => {
+      recordDownloads();
+      await saveProjectFile();
+
+      expect(localStorage.getItem(TIP_STORAGE_KEY)).toContain("\"uses\":1");
     });
 
     it("should tie the project to the file, which is then not behind, and say where it was saved", async () => {

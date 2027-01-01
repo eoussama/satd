@@ -16,6 +16,7 @@ import { canWriteFile, saveFile, toFileName } from "../file/file.helper.ts";
 import { describeFileError } from "../file/problem.helper.ts";
 import { listWithHeld, serializePrefabs } from "../prefab/file.helper.ts";
 import { toPrefab } from "../prefab/library.helper.ts";
+import { noteUse } from "../support/use.helper.ts";
 import { changeKeeping, findWork } from "../tabs/work.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 import { keepProject } from "./autosave.helper.ts";
@@ -141,6 +142,7 @@ export async function saveProjectFile(anew: boolean = false, id: string = usePro
   changeKeeping(id, { file: { ...tie, mark, left: null } });
   await keepTie(id, tie);
   notify(`Saved to ${saved.name}`);
+  noteUse();
 
   return true;
 }

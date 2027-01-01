@@ -13,6 +13,7 @@ import { WRITER_PART } from "../consts/part.const.ts";
 import { TARGET_CHOICES } from "../consts/pawn-options.const.ts";
 import { downloadFile, toFileName } from "../file/file.helper.ts";
 import { formatCount } from "../project/time.helper.ts";
+import { noteUse } from "../support/use.helper.ts";
 import { notify } from "../toast/toast.helper.ts";
 
 
@@ -77,6 +78,7 @@ export async function copyScript(): Promise<void> {
       text: code,
       said: `Copied the code of ${formatCount(textdraws.length)} for ${server?.label ?? target}`,
       action: other === undefined ? undefined : { label: `Copy for ${other.label}`, run: () => copyFor(id, other) },
+      onCopied: noteUse,
     };
   };
 
@@ -96,5 +98,6 @@ export async function downloadScript(): Promise<void> {
 
   if (writer !== null) {
     downloadFile(PAWN_FILE, toFileName(useDocumentStore.getState().history.present.state.name, PAWN_FILE), writer.readScriptContent());
+    noteUse();
   }
 }
