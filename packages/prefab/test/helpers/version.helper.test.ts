@@ -1,4 +1,6 @@
-import type { IDocument } from "@satd/model";
+import type { ICopy, IDocument } from "@satd/model";
+
+import type { IPrefabMark } from "../../src/index.ts";
 
 import { describe, expect, it } from "vitest";
 
@@ -39,6 +41,19 @@ describe("the versions of a prefab", () => {
     for (const change of [{ text: "More words than there were" }, { useBox: true }, { proportional: false }]) {
       expect(countVersion(MARK, BEFORE, edit(BEFORE, "a", change), 200)).toEqual({ ...MARK, version: 200, shaped: 200 });
     }
+  });
+
+  it("should be one in which places changed where a copy of another that is in it is as another version of that, or was given something, though nothing of it tells", () => {
+    const say = (copy: Partial<ICopy>): IDocument => ({ ...BEFORE, groups: [...BEFORE.groups, { id: "c", name: "c", group: null, copy: { prefab: "other", name: "Other", version: 1, place: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, without: [], isArranged: false, ...copy } }] });
+    const gold = { palette: "shop", color: "gold" };
+    const count = (before: IDocument, after: IDocument): IPrefabMark => countVersion(MARK, before, after, 200);
+
+    for (const copy of [{ version: 2 }, { values: { corner: 9 } }, { scale: { x: 2, y: 1 } }, { without: ["corner"] }]) {
+      expect(count(say({}), say(copy))).toEqual({ ...MARK, version: 200, shaped: 200 });
+    }
+
+    expect(count(say({ values: { accent: 1 }, named: { accent: gold } }), say({ values: { accent: 2 }, named: { accent: gold } }))).toEqual(MARK);
+    expect(count(say({ name: "Other" }), say({ name: "Else" }))).toEqual(MARK);
   });
 
   it("should be the same one for a name, and for nothing", () => {
