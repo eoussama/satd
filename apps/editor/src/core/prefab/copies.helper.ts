@@ -204,7 +204,8 @@ export function putBackOn(changed: ReadonlyArray<readonly [meant: IMeantCopy, ch
 
 /**
  * @description
- * Check if a lock keeps what was changed on a copy: a TextDraw that is locked keeps what it has of its own, and a copy with one in it its size and its order
+ * Check if a lock keeps what was changed on a copy: a TextDraw that is locked keeps what it has of its own, and a copy with one in it its size and its order.
+ * What a copy was given for a setting is of all of it, and is kept where all of it is locked.
  *
  * @param document - The document
  * @param group - The id of the group of the copy
@@ -219,7 +220,18 @@ function isKeptByLock(document: IDocument, group: string, change: TCopyChanged):
     return false;
   }
 
-  return change.kind === ECopyChange.FIELD ? locked.has(parts.get(change.part)?.id ?? "") : Array.from(parts.values()).some(({ id }) => locked.has(id));
+  const inside = Array.from(parts.values());
+
+  switch (change.kind) {
+    case ECopyChange.FIELD:
+      return locked.has(parts.get(change.part)?.id ?? "");
+
+    case ECopyChange.SETTING:
+      return inside.every(({ id }) => locked.has(id));
+
+    default:
+      return inside.some(({ id }) => locked.has(id));
+  }
 }
 
 /**
