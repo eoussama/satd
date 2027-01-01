@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TIP_STORAGE_KEY } from "../../../core/consts/storage.const.ts";
 import { recordToasts } from "../../../test/toasts.ts";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "../../ui/dropdown-menu.tsx";
 import SupportMenu from "./SupportMenu.tsx";
@@ -39,6 +40,13 @@ describe("the menu of the ways to support the author", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Leave a tip" }));
 
     await vi.waitFor(() => expect(screen.queryAllByRole("menu")).toEqual([]));
+  });
+
+  it("should have it noted that somebody went to leave a tip, who is not reminded of it then", () => {
+    window.addEventListener("click", event => event.preventDefault(), { once: true });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Leave a tip" }));
+
+    expect(localStorage.getItem(TIP_STORAGE_KEY)).toContain("tippedAt");
   });
 
   it("should open nothing with no network, and say why", () => {

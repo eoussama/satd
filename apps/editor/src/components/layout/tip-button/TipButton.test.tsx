@@ -3,6 +3,7 @@ import type { IToastRecording } from "../../../test/toasts.ts";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TIP_STORAGE_KEY } from "../../../core/consts/storage.const.ts";
 import { recordToasts } from "../../../test/toasts.ts";
 import { TooltipProvider } from "../../ui/tooltip.tsx";
 import TipButton from "./TipButton.tsx";
@@ -27,6 +28,14 @@ describe("the tip button", () => {
 
     expect([link.href, link.target, link.tabIndex]).toEqual(["https://to.ouss.es/tip", "_blank", 0]);
     expect(link.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("should have it noted that somebody went to leave a tip, who is not reminded of it then", () => {
+    // The link itself is kept from opening: a test asks nothing of the web.
+    window.addEventListener("click", event => event.preventDefault(), { once: true });
+    fireEvent.click(screen.getByRole("link"));
+
+    expect(localStorage.getItem(TIP_STORAGE_KEY)).toContain("tippedAt");
   });
 
   it("should say what it is for in a tooltip, which has the words where it is an icon alone", async () => {

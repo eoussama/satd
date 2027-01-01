@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { TIP_STORAGE_KEY } from "../../../core/consts/storage.const.ts";
 import { EOfflineStatus } from "../../../core/enums/offline-status.enum.ts";
 import { useAppStore } from "../../../state/app.state.ts";
 import { recordToasts } from "../../../test/toasts.ts";
@@ -38,6 +39,15 @@ describe("the about section of the settings", () => {
       ["TextDraws written as text", "https://github.com/eoussama/satd/blob/master/docs/dsl.md"],
     ]);
     expect(links.every(link => link.target === "_blank" && link.rel === "noreferrer")).toBe(true);
+  });
+
+  it("should have it noted that somebody went to leave a tip, who is not reminded of it then", () => {
+    render(<AboutSettings />);
+    // The link itself is kept from opening: a test asks nothing of the web.
+    window.addEventListener("click", event => event.preventDefault(), { once: true });
+    fireEvent.click(screen.getByRole("link", { name: "Leave a tip" }));
+
+    expect(localStorage.getItem(TIP_STORAGE_KEY)).toContain("tippedAt");
   });
 
   it("should open none of its links with no network, and say why for the one that is asked for", () => {

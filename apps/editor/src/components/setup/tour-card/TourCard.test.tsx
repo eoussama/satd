@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TIP_STORAGE_KEY } from "../../../core/consts/storage.const.ts";
 import { useDialogStore } from "../../../state/dialog.state.ts";
 import { useSettingsStore } from "../../../state/settings.state.ts";
 import TourCard from "./TourCard.tsx";
@@ -150,7 +151,7 @@ describe("a card of the tour", () => {
     expect(read()[1]).toBe("Type what you want to do or what you are looking for.");
   });
 
-  it("should have a link to leave a tip in the last step alone, before its buttons and without the focus, which leaves the card where it is", async () => {
+  it("should have a link to leave a tip in the last step alone, before its buttons and without the focus, which is noted as it is followed and leaves the card where it is", async () => {
     useDialogStore.getState().goTour(3);
     render(<Page />);
 
@@ -170,6 +171,7 @@ describe("a card of the tour", () => {
     window.addEventListener("click", event => event.preventDefault(), { once: true });
     fireEvent.click(link);
 
+    expect(localStorage.getItem(TIP_STORAGE_KEY)).toContain("tippedAt");
     expect(useDialogStore.getState().tour).toBe(4);
   });
 
