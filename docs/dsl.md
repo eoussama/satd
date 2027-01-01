@@ -379,7 +379,7 @@ card_price {
 - `@settings` has no name: a prefab has them once. A second block is read as more of the first.
 - A line is `$name: value;`. The value is a color, a text or a number, and that is what the setting is. A color can be one of a [palette](#palettes), and follows it, with an alpha of its own behind it if it has one.
 - The name is the id of the setting: letters, digits and `_`, and 31 characters at most. Everything that takes the setting goes by it, and the copies in every project as well.
-- What people call the setting comes of the id, as `$text_color` is Text color. Where it is called otherwise, that stands behind the value as a text: `$c2: #FFFFFFFF "Colour of the lid";`.
+- What people call the setting comes of the id, as `$text_color` is Text color. Where it is called otherwise, that stands behind the value as a text: `$c2: #FFFFFFFF "Color of the lid";`.
 - A number has the least and the most it can be behind it. They are what everything that takes it allows, and the editor writes them.
 - A setting can take its value from a name that stands above it, and is a setting of its own all the same.
 - `text`, `color`, `box-color` and `background-color` take one, and so does what something [ready-made](#what-comes-ready-made) is set to: `piece-settings: "full" $stock "color" $accent;`. Anywhere else, and in a sum, the name is the value and nothing more. So is it in a `text` that is the name of a sprite. With an alpha of its own behind it a color takes no setting, and follows the color of the palette alone.
