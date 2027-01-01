@@ -224,6 +224,12 @@ export function useSelectedWords(fieldRef: RefObject<TNullable<HTMLTextAreaEleme
     rowRef,
     pick,
     leave: () => fieldRef.current?.focus({ preventScroll: true }),
-    travel: isRedo => fieldRef.current !== null && travel(fieldRef.current, isRedo),
+    travel: (isRedo) => {
+      if (fieldRef.current !== null) {
+        travel(fieldRef.current, isRedo);
+        // The row would go for a moment otherwise, and the keys with it: the next one is for the dot, and would be typed over the words.
+        follow();
+      }
+    },
   };
 }

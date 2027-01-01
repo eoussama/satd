@@ -635,6 +635,24 @@ test.describe("the command that colors the selected words", () => {
     await expect(property(page, "Text")).toBeFocused();
   });
 
+  test("leaves the keys on the dot of the field as what it did is taken back, where the next Enter is for it and not typed over the words", async ({ page }) => {
+    await property(page, "Text").click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await expect(dot(page, "own")).toBeVisible();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect(property(page, "Text")).toHaveValue("~r~one two three");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(property(page, "Text")).toHaveValue("one two three");
+    await page.waitForTimeout(100);
+    await expect(dot(page, "r")).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect(property(page, "Text")).toHaveValue("~r~one two three");
+    await expect(dot(page, "r")).toBeFocused();
+  });
+
   test("says that no words are selected while none are, and after the menu was closed, and knows of those that were selected since", async ({ page }) => {
     await openMenu(page);
     await menuField(page).fill("color the selected words");
