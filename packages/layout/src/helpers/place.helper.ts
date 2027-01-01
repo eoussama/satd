@@ -252,7 +252,7 @@ export function getTextBounds(place: ITextPlace, box: TNullable<IBox>): TNullabl
  * Find what shows of a text: all of it, and each of its lines without the copies, with every glyph as wide as it is.
  * A glyph with no width, or with no height, shows nothing. It counts only where the text shows nothing else.
  * The glyphs are not kept: what is drawn in outline is framed and measured with every move of a drag, and has no use for them.
- * Of a line that goes past an edge of the screen it tells where the rest of it would be. Nearly every line is whole, and nothing is worked out for that.
+ * Of a line that goes past an edge of the screen it tells which part of it is there. Nearly every line is whole, and nothing is worked out for that.
  *
  * @param place - Where the text stands
  * @param box - The box of the text, or null when it has none

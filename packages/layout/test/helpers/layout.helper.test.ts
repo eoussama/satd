@@ -198,7 +198,7 @@ describe("layoutTextDraw", () => {
         box: null,
         clickArea: null,
         bounds: { left: 100, top: 50, right: 151, bottom: 60 },
-        extent: { bounds: { left: 100, top: 50, right: 143, bottom: 60 }, lines: [{ left: 100, top: 50, right: 143, bottom: 60 }] },
+        extent: { bounds: { left: 100, top: 50, right: 143, bottom: 60 }, lines: [{ left: 100, top: 50, right: 143, bottom: 60 }], cuts: [null] },
         buffer: { used: 52, sheet: EFontSheet.FONT1, endsOnCopy: false, emptiedOnCopy: false },
       });
     });
@@ -282,7 +282,7 @@ describe("layoutTextDraw", () => {
 
     it("should tell of a line the game draws nothing of that there is nothing", () => {
       expect(layoutText({ text: "A~n~_~n~B" }).extent.lines.map(line => line === null)).toEqual([false, true, false]);
-      expect(layoutText({ text: "A", position: { x: 100, y: -5 } }).extent).toEqual({ bounds: null, lines: [null] });
+      expect(layoutText({ text: "A", position: { x: 100, y: -5 } }).extent).toEqual({ bounds: null, lines: [null], cuts: [null] });
     });
 
     it("should count a button as wide as it is", () => {
@@ -307,7 +307,7 @@ describe("layoutTextDraw", () => {
         box: null,
         clickArea: null,
         bounds: null,
-        extent: { bounds: null, lines: [] },
+        extent: { bounds: null, lines: [], cuts: [] },
         buffer: EMPTY_FONT_BUFFER,
       });
     });
@@ -606,7 +606,7 @@ describe("layoutTextDraw", () => {
           box: { rectangle: { left: 96, top: 46, right: 164, bottom: 63 }, color: 0x11223344 },
           clickArea: { left: 100, top: 50, right: 160, bottom: 80 },
           bounds: { left: 96, top: 46, right: 164, bottom: 63 },
-          extent: { bounds: { left: 96, top: 46, right: 164, bottom: 63 }, lines: [null] },
+          extent: { bounds: { left: 96, top: 46, right: 164, bottom: 63 }, lines: [null], cuts: [null] },
           buffer: { used: 64, sheet: font, endsOnCopy: false, emptiedOnCopy: false },
         });
       }

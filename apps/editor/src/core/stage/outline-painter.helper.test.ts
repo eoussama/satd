@@ -213,7 +213,8 @@ describe("the outline painter", () => {
       const written = calls.filter(call => call.method === "fillText").map(call => [call.args[0], call.state.fillStyle]);
       const clips = calls.filter(call => call.method === "clip");
 
-      expect(written).toEqual([["Hello", "text"], ["Over", "name"], ["Hello", "outer-text"], ["Over", "outer-outline"]]);
+      // The game leaves out the last two letters, which would start right of its screen.
+      expect(written).toEqual([["Hel", "text"], ["Over", "name"], ["Hel", "outer-text"], ["Over", "outer-outline"]]);
       expect(clips.map(call => call.args)).toEqual([["evenodd"], ["evenodd"]]);
 
       // The first is the screen, 640 by 448 from the corner of the canvas, and the second all of the canvas but that.
@@ -228,7 +229,7 @@ describe("the outline painter", () => {
     it("should shade what lies on a screen that may be light, and nothing beyond it", () => {
       const calls = paintLight([ACROSS], { background: { kind: EBackground.COLOR, color: 0xFFFFFFFF } });
 
-      expect(calls.filter(call => call.method === "strokeText").map(call => call.args[0])).toEqual(["Hello", "Over"]);
+      expect(calls.filter(call => call.method === "strokeText").map(call => call.args[0])).toEqual(["Hel", "Over"]);
       expect(calls.filter(call => call.method === "fillText").map(call => call.state.fillStyle)).toEqual(["text", "text", "outer-text", "outer-outline"]);
     });
 
@@ -239,7 +240,7 @@ describe("the outline painter", () => {
       const written = calls.slice(calls.indexOf(second!)).filter(call => call.method === "fillText").map(call => call.args[0]);
 
       // The sprite is all on the screen, and the name of the box would lie on what the text says.
-      expect(written).toEqual(["Hello", "Over"]);
+      expect(written).toEqual(["Hel", "Over"]);
     });
 
     it("should draw once where nothing lies beyond it, a name over the top edge included, and where both sides have the same colors", () => {
@@ -436,7 +437,7 @@ describe("the outline painter", () => {
     });
 
     it("should make a line as wide as the game does, squeezed or stretched, whatever it is in the interface font", () => {
-      for (const letterSize of [{ x: 0.05, y: 4 }, { x: 0.48, y: 1.12 }, { x: 0.98, y: 2.76 }, { x: 3, y: 1 }]) {
+      for (const letterSize of [{ x: 0.05, y: 4 }, { x: 0.48, y: 1.12 }, { x: 0.98, y: 2.76 }, { x: 1.1, y: 1 }]) {
         const calls = paint(frame([{ ...TEXT, text: "A line of letters", letterSize }]));
         const [transform] = calls.filter(call => call.method === "setTransform");
         const [, , width] = numbers({ method: "", args: rects(calls, 0.5)[0] ?? [], state: {} });
@@ -444,6 +445,27 @@ describe("the outline painter", () => {
         // Every letter is 60 wide at the size they are measured at.
         expect(Number(numbers(transform)[0]) * 60 * "A line of letters".length).toBeCloseTo(Number(width), 6);
       }
+    });
+
+    it("should keep the letters of a line that goes past an edge of the screen as wide as they are on it, and leave out those the game does", () => {
+      const read = (x: number): readonly [said: unknown, squeeze: number, at: number] => {
+        const calls = paint(frame([{ ...TEXT, text: "A line of letters", position: { x, y: 100 } }]));
+        const [transform] = calls.filter(call => call.method === "setTransform");
+
+        return [texts(calls, "text")[0]?.args[0], Number(numbers(transform)[0]), Number(numbers(transform)[4])];
+      };
+
+      const [whole, squeeze, at] = read(100);
+      const [right, squeezedRight, atRight] = read(600);
+      const [left, squeezedLeft] = read(-20);
+
+      expect(whole).toBe("A line of letters");
+      expect(String(whole).startsWith(String(right))).toBe(true);
+      expect(String(whole).endsWith(String(left))).toBe(true);
+      expect([String(right).length, String(left).length].every(length => length > 0 && length < 17)).toBe(true);
+      expect(squeezedRight).toBeCloseTo(squeeze, 2);
+      expect(squeezedLeft).toBeCloseTo(squeeze, 2);
+      expect(atRight - at).toBe(500);
     });
 
     it("should measure what a line says as a whole, as it is drawn, and only once for as long as it says that", () => {

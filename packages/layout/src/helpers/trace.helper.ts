@@ -2,12 +2,12 @@ import type { TNullable } from "@eoussama/core";
 import type { IFontData } from "@satd/fonts";
 import type { ITextDraw } from "@satd/model";
 
-import type { IFontState, ILineSpan, IScreen, ITextCode, ITextTrace, ITracedLine, TKeyNames } from "../types/index.ts";
+import type { ILineSpan, IScreen, ITextCode, ITextTrace, ITracedLine, TKeyNames } from "../types/index.ts";
 
-import { isDefined, isNil } from "@eoussama/core";
-import { encodeText, FIRST_GLYPH_BYTE, TILDE_BYTE } from "@satd/fonts";
+import { isNil } from "@eoussama/core";
+import { encodeText, FIRST_GLYPH_BYTE } from "@satd/fonts";
 
-import { BUTTON_WIDTH, EMPTY_FONT_BUFFER, NO_KEY_NAMES, TOKEN_LENGTH } from "../consts/index.ts";
+import { EMPTY_FONT_BUFFER, NO_KEY_NAMES, TOKEN_LENGTH } from "../consts/index.ts";
 import { getAdvance, toFontState } from "./font-state.helper.ts";
 import { insertKeyNames, isKeyToken } from "./key.helper.ts";
 import { breakLines, getLinePitch } from "./line.helper.ts";
