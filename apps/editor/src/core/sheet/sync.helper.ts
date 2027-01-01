@@ -24,7 +24,7 @@ import { ESheetTab } from "../enums/sheet-tab.enum.ts";
 import { carryOpen } from "../layers/fold.helper.ts";
 import { markWritten } from "../palette/settle.helper.ts";
 import { isSheetShown } from "../panel/sheet.helper.ts";
-import { claimCopies } from "../prefab/own.helper.ts";
+import { claimCopies } from "../prefab/claim.helper.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { readWork } from "../tabs/work.helper.ts";
 import { findChange, findChanges } from "./diff.helper.ts";
