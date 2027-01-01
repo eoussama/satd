@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { holdPress, isMainHeld, isMainPress } from "./press.ts";
+import { holdPress, isMainHeld, isMainPress, isMenuPress } from "./press.ts";
 
 
 
@@ -21,6 +21,14 @@ describe("a press of the main button", () => {
     vi.stubGlobal("navigator", { platform: "MacIntel" });
     expect(isMainPress(new PointerEvent("pointerdown", { button: 0, ctrlKey: true }))).toBe(false);
     expect(isMainPress(new PointerEvent("pointerdown", { button: 0, metaKey: true }))).toBe(true);
+  });
+
+  it("should ask for a menu with the right button, and with Control held on Apple's systems", () => {
+    vi.stubGlobal("navigator", { platform: "Win32" });
+    expect([{ button: 2 }, { button: 0 }, { button: 1 }, { button: 0, ctrlKey: true }].map(init => isMenuPress(new PointerEvent("pointerdown", init)))).toEqual([true, false, false, false]);
+
+    vi.stubGlobal("navigator", { platform: "MacIntel" });
+    expect(isMenuPress(new PointerEvent("pointerdown", { button: 0, ctrlKey: true }))).toBe(true);
   });
 
   it("should be all for what it is on where that is dragged, which has the focus then", () => {

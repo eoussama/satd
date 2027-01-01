@@ -11,6 +11,7 @@ import { isCovered } from "../dialog/dialog.helper.ts";
 import { fillPlace, toPlace } from "../focus/keep.helper.ts";
 import { isReachable } from "../focus/stops.helper.ts";
 import { settleTyping } from "../sheet/engine.helper.ts";
+import { findCanvas } from "../utils/focus.ts";
 import { isKeyboardWorked, workKeyboard } from "../utils/keyboard.ts";
 
 
@@ -106,9 +107,12 @@ function letGo(): void {
  * @description
  * Remember what has the focus, and hold it if it is a field, from before the menu takes the focus.
  * The window hears of the focus before anything in it does, which is where the field is kept from hearing.
+ * The field of a text that is typed right on the canvas goes away with the focus: the canvas has it again in its place.
  */
 export function holdFocus(): void {
-  const field = document.activeElement;
+  const active = document.activeElement;
+  const canvas = findCanvas();
+  const field = canvas?.contains(active) === true ? canvas : active;
 
   letGo();
   origin = field instanceof HTMLElement && field !== document.body ? field : null;
@@ -120,6 +124,16 @@ export function holdFocus(): void {
     window.addEventListener("focusout", onFocusOut, true);
     window.addEventListener("focusin", onFocusIn, true);
   }
+}
+
+/**
+ * @description
+ * Have a dialog give the focus to something else than what had it as the dialog opened, where that is gone by the time it closes
+ *
+ * @param element - What is to have it
+ */
+export function awaitFocus(element: HTMLElement): void {
+  awaited = element;
 }
 
 /**

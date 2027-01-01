@@ -480,17 +480,17 @@ describe("the shortcuts", () => {
   describe("enter on a button", () => {
     /**
      * @description
-     * Press Enter on a button, with a text selected or nothing
+     * Press Enter on a button, with a sprite selected or nothing
      *
      * @param tabbed - Whether the Tab key brought the focus to the button
-     * @param selected - Whether a text is selected, which Enter edits
+     * @param selected - Whether a sprite is selected, which Enter changes
      * @returns Whether the press was kept from the button
      */
     function pressEnter(tabbed: boolean, selected: boolean): boolean {
       const unwatch = watchKeyboard();
       const button = mount("<button></button>");
 
-      addNewTextDraw(ETextDrawKind.TEXT);
+      addNewTextDraw(ETextDrawKind.SPRITE);
 
       if (!selected) {
         useDocumentStore.getState().select([]);
@@ -518,7 +518,7 @@ describe("the shortcuts", () => {
 
     it("should be the canvas's on a button a click left the focus on", () => {
       expect(pressEnter(false, true)).toBe(true);
-      expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
+      expect(usePropertiesStore.getState().asked).toBe(EAsk.SPRITE);
     });
 
     it("should press the button when the canvas has no use for it", () => {

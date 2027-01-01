@@ -4,11 +4,11 @@ import type { ICarried } from "../types/tool.type.ts";
 import { undoLabel } from "@satd/history";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
-import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { addSprite, key, mountStage } from "../../test/pointer.ts";
-import { EAsk } from "../enums/ask.enum.ts";
+import { TYPING_PART } from "../consts/part.const.ts";
 import { ETextDrawKind } from "../enums/textdraw-kind.enum.ts";
 import { carryTool, followCarried } from "./carry.helper.ts";
 import { placeTextDraw } from "./draw-drag.helper.ts";
@@ -217,14 +217,15 @@ describe("carrying a tool onto the canvas", () => {
     field.remove();
   });
 
-  it("should have a text take what is typed next, and put down the hand and the tool that was taken up", () => {
+  it("should have a text take what is typed next, and put down the hand and the tool that was taken up", async () => {
+    await TYPING_PART.load();
     useViewStore.getState().toggleHand();
     useToolStore.getState().take(ETextDrawKind.BOX);
     press({ kind: ETextDrawKind.TEXT, name: "Text", picked: null });
     point("pointermove", 300, 200);
     point("pointerup", 300, 200);
 
-    expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
+    expect(useTypingStore.getState().typed?.id).toBe(useDocumentStore.getState().selection[0]);
     expect(useToolStore.getState().tool).toBeNull();
     expect(useViewStore.getState().hand).toBe(false);
   });

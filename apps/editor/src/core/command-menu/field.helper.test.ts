@@ -7,7 +7,7 @@ import { EAnswer } from "../enums/answer.enum.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { isKeyboardWorked, workKeyboard } from "../utils/keyboard.ts";
-import { findLastFocus, holdFocus, returnFocus, takeTyped } from "./field.helper.ts";
+import { awaitFocus, findLastFocus, holdFocus, returnFocus, takeTyped } from "./field.helper.ts";
 
 
 
@@ -51,6 +51,19 @@ describe("the focus while the command menu is open", () => {
 
     expect(document.activeElement).toBe(field);
     expect(heard).not.toHaveBeenCalled();
+  });
+
+  it("should go back to the canvas from a text that was typed there, which ends as the menu has the focus", () => {
+    const canvas = put("<main data-slot='canvas' tabindex='0'><textarea></textarea></main>");
+    const text = canvas.querySelector("textarea");
+
+    text?.addEventListener("blur", () => text.remove());
+    text?.focus();
+    holdFocus();
+    input.focus();
+    returnFocus();
+
+    expect(document.activeElement).toBe(canvas);
   });
 
   it("should tell the field again of everything after that", () => {
@@ -286,6 +299,13 @@ describe("the focus while the command menu is open", () => {
       goThrough(() => useDialogStore.getState().openPreview(), () => useDialogStore.getState().closePreview());
       field.remove();
 
+      expect(findLastFocus()).toBe(true);
+    });
+
+    it("should go to what it was told of in place of what had it, once", () => {
+      awaitFocus(field);
+
+      expect(findLastFocus()).toBe(field);
       expect(findLastFocus()).toBe(true);
     });
 
