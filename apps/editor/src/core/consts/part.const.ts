@@ -288,6 +288,12 @@ export const ISSUES_PART = createPart(async () => {
 
 /**
  * @description
+ * What opens the files somebody hands over, each for what it is: one that is picked, dropped on the window or opened with the editor from the system
+ */
+export const OPENING_PART = createPart(async () => import("../project/batch.helper.ts"));
+
+/**
+ * @description
  * What tells a screen reader what changes. The first change is told of too, so it is there before the editor shows.
  */
 export const ANNOUNCE_PART = createPart(async () => import("../announce/watch.helper.ts"));
@@ -313,6 +319,7 @@ export const PARTS: ReadonlyArray<IPart<object>> = [
   ISSUES_PART,
   ANNOUNCE_PART,
   SELECTION_PART,
+  OPENING_PART,
   CATALOG_PART,
   PALETTES_PART,
   PALETTE_SECTION_PART,

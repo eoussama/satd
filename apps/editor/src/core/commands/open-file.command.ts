@@ -2,7 +2,7 @@ import type { ICommand } from "../types/command.type.ts";
 
 import { ECommandGroup } from "../enums/command-group.enum.ts";
 import { ECommand } from "../enums/command.enum.ts";
-import { openProjectFile } from "../project/batch.helper.ts";
+import { openProjectFile } from "../project/handed.helper.ts";
 
 
 
