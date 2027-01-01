@@ -12,9 +12,10 @@ import { addTextDraw, layer, property, setTextDraws, tool } from "./helpers/docu
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { groupRow, setNest } from "./helpers/group.helper.ts";
 import { pullGuide } from "./helpers/guide.helper.ts";
-import { activeRow, menuRow, openMenu } from "./helpers/menu.helper.ts";
+import { activeRow, command, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { editOriginal, makePrefab, prefabNotice, prefabPicker, sayText } from "./helpers/prefab.helper.ts";
 import { openEditor, openSettings, pickFromMenu, renameDocument, tab, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { haveUsed, reminder } from "./helpers/support.helper.ts";
 import { goToStep, NEVER_VISITED, visitFirst } from "./helpers/visit.helper.ts";
 
 
@@ -466,6 +467,32 @@ test.describe("every screen, for everybody", () => {
     await pickFromMenu(page, "Duplicate project");
     await expect(toast(page, /^Duplicated/)).toBeVisible();
     await expectAccessible(page, "a toast");
+  });
+
+  test("holds for the reminder that a tip can be left, in both looks and in a narrow window, where the keyboard gets to it as to any toast", async ({ page }) => {
+    const reminded = reminder(page);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await addTextDraw(page, "Box");
+    await haveUsed(page);
+    await Promise.all([page.waitForEvent("download"), command(page, "download as pawn", /^Download as Pawn/)]);
+    await expect(reminded).toBeVisible({ timeout: 20_000 });
+    await expect(async () => {
+      await page.keyboard.press("F6");
+      await expect(page.getByRole("group", { name: "SATD is free. If it saves you time, you can leave a tip." })).toBeFocused({ timeout: 200 });
+    }).toPass();
+
+    for (const name of ["Leave a tip", "Don't remind me", "Dismiss"]) {
+      await page.keyboard.press("Tab");
+      await expect(reminded.getByRole("button", { name })).toBeFocused();
+    }
+
+    await expectAccessible(page, "the reminder of a tip");
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 360, height: 640 });
+    await expectAccessible(page, "the reminder of a tip in a narrow window, in the light look");
+    await page.keyboard.press("Enter");
+    await expect(reminded).toHaveCount(0);
   });
 
   test("holds for a window whose project another one has", async ({ page }) => {
