@@ -1025,7 +1025,7 @@ test.describe("palettes in the command menu", () => {
   });
 
   test("gives the number of a color its room beside a palette with a long name, which the text breaks at the edge of its panel", async ({ page }) => {
-    const isCut = (element: Element): boolean => element.scrollWidth > element.clientWidth;
+    const isCut = ({ clientWidth, scrollWidth }: { readonly clientWidth: number; readonly scrollWidth: number }): boolean => scrollWidth > clientWidth;
 
     await keepShop(page);
     await page.evaluate("window.__SATD__.palette.getState().put('long', { id: 'long', name: 'Los Santos Police Department and the sheriffs of Red County and Flint County', colors: [{ id: 'gold', name: 'gold', color: 0xF2C14EFF }] })");
