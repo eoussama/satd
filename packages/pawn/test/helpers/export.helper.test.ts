@@ -752,6 +752,12 @@ describe("exportPawn", () => {
           expect(tell(rewrite(source.replaceAll("CreatePlayerHud", "CreateGlobalHud")).written)).toEqual([[], []]);
         });
 
+        it("should give way to no variable of the script that the code does not have, as where the TextDraws are in an array", () => {
+          const source = "new Text:CreateGlobalHud;\nCreateGlobalHud = TextDrawCreate(1.0, 2.0, \"A\");";
+
+          expect(tell(rewrite(source, { ...functions, variables: EVariableShape.ARRAY }).written)).toEqual([["CreateGlobalHud", "ShowGlobalHud", "HideGlobalHud"], []]);
+        });
+
         it("should give the functions of a script that was written here the names they have there, since they take their place", () => {
           const design = [make("logo"), make("CreateGlobalHud"), make("clock", { scope: EScope.PLAYER }), make("HidePlayerHud", { scope: EScope.PLAYER })];
           const scripts = [
