@@ -7,9 +7,10 @@ import { EAlignment } from "@satd/model";
 
 import { canvasText, canvasToWindow, layer, property, readSelection, readSteps, readTextDraws, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { giveFolder, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
-import { setNest } from "./helpers/group.helper.ts";
+import { readUnits, setNest } from "./helpers/group.helper.ts";
 import { beOnSystem, compose, paste } from "./helpers/keyboard.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
+import { pick, readPieces } from "./helpers/piece.helper.ts";
 import { makePrefab, prefabPicker, readParts, sayText } from "./helpers/prefab.helper.ts";
 import { closeSettings, openEditor, openSettings, pickFromMenu, shortcut, tab, toast, waitUntilSaved, withoutFilePickers } from "./helpers/project.helper.ts";
 import { readCamera, readStage, readStageCursor } from "./helpers/stores.helper.ts";
@@ -747,6 +748,145 @@ test.describe("the ways into a text on the canvas", () => {
       await expect.poll(async () => readCaret(page)).toEqual([1, 1]);
       await expect(canvasText(page)).toBeFocused();
     });
+  });
+});
+
+test.describe("the words of what is ready-made", () => {
+  test.beforeEach(async ({ page }) => {
+    await openEditor(page);
+    await setTextDraws(page, []);
+  });
+
+  test("are typed right where they are once a button is drawn, and are what it is set to, with all of it selected as one", async ({ page }) => {
+    await pick(page, "rounded button");
+    await dragCanvas(page, { x: 200, y: 200 }, { x: 360, y: 260 });
+    await expect(canvasText(page)).toBeFocused();
+    await expect(canvasText(page)).toHaveAccessibleName("Text of Rounded button");
+    await expect.poll(async () => readCaret(page)).toEqual([0, 6]);
+
+    const steps = await readSteps(page);
+
+    await page.keyboard.type("Buy");
+    await expect(property(page, "Text")).toHaveValue("Buy");
+    expect(await readUnits(page)).toEqual(["[Rounded button]"]);
+    expect((await readPieces(page))[0]?.values).toMatchObject({ text: "Buy" });
+    expect(await readSteps(page)).toBe(steps + 1);
+
+    // The words are in the middle, so each letter moves the ones before it.
+    await press(page, "Home", "Shift+End");
+    await expect.poll(async () => readCaret(page)).toEqual([0, 3]);
+    await press(page, "End");
+    await page.keyboard.type(" it");
+    await press(page, "Escape");
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+    expect((await readPieces(page))[0]?.values).toMatchObject({ text: "Buy it" });
+    expect(await readUnits(page)).toEqual(["[Rounded button]"]);
+    await expect(page.getByRole("list", { name: "Changed by hand" })).toHaveCount(0);
+
+    await press(page, "ControlOrMeta+z");
+    expect((await readPieces(page))[0]?.values).toMatchObject({ text: "Button" });
+    await press(page, "ControlOrMeta+z");
+    expect(await readPieces(page)).toEqual([]);
+  });
+
+  test("take the button away again with the first undo, where nothing was typed yet", async ({ page }) => {
+    await pick(page, "rounded button");
+    await press(page, "Enter");
+    await expect(canvasText(page)).toBeFocused();
+    await press(page, "ControlOrMeta+z");
+    expect(await readPieces(page)).toEqual([]);
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+  });
+
+  test("are typed in with a double click right on them, and anywhere else one goes into it", async ({ page }) => {
+    await pick(page, "window");
+    await dragCanvas(page, { x: 200, y: 200 }, { x: 360, y: 300 });
+    await expect(canvasText(page)).toBeFocused();
+    await press(page, "Escape", "Escape");
+
+    const title = await canvasToWindow(page, { x: 215, y: 210 });
+    const body = await canvasToWindow(page, { x: 300, y: 270 });
+
+    await page.mouse.dblclick(title.x, title.y);
+    await expect(canvasText(page)).toBeFocused();
+    await expect.poll(async () => readCaret(page)).toEqual([0, 6]);
+    await page.keyboard.type("Shop");
+    await expect(property(page, "Title")).toHaveValue("Shop");
+    expect(await readUnits(page)).toEqual(["[Window]"]);
+
+    await page.mouse.dblclick(body.x, body.y);
+    await expect(canvasText(page)).toHaveCount(0);
+    expect(await readUnits(page)).toHaveLength(1);
+    expect(await readUnits(page)).not.toEqual(["[Window]"]);
+    expect((await readPieces(page))[0]?.values).toMatchObject({ text: "Shop" });
+  });
+
+  test("are the number of a ring until the first letter, and that again once it is taken back", async ({ page }) => {
+    await pick(page, "radial progress");
+    await dragCanvas(page, { x: 200, y: 200 }, { x: 320, y: 320 });
+    // It says how full it is, and goes on with that.
+    await expect(canvasText(page)).toHaveCount(0);
+    await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
+
+    const [ring] = await readPieces(page);
+    const middle = await canvasToWindow(page, { x: (ring?.place.x ?? 0) + (ring?.size.x ?? 0) / 2, y: (ring?.place.y ?? 0) + (ring?.size.y ?? 0) / 2 });
+    const steps = await readSteps(page);
+
+    await page.mouse.dblclick(middle.x, middle.y);
+    await expect(canvasText(page)).toHaveValue("60%");
+    await page.keyboard.type("HP");
+    expect((await readPieces(page))[0]?.values).toMatchObject({ "text": "HP", "text-kind": "own" });
+    await expect(property(page, "Own text")).toHaveValue("HP");
+    expect(await readSteps(page)).toBe(steps + 1);
+
+    // Some browsers take typing back letter by letter.
+    await expect(async () => {
+      await press(page, "ControlOrMeta+z");
+      await expect(canvasText(page)).toHaveValue("60%", { timeout: 200 });
+    }).toPass();
+    expect((await readPieces(page))[0]?.values["text-kind"]).toBe("percent");
+    await expect(property(page, "Own text")).toHaveCount(0);
+    expect(await readSteps(page)).toBe(steps);
+  });
+
+  test("are reached from the menus and the command menu, while Enter goes into it", async ({ page }) => {
+    await pick(page, "rounded button");
+    await press(page, "Enter");
+    await expect(canvasText(page)).toBeFocused();
+    await press(page, "Escape");
+
+    await pickFromMenu(page, /^Edit text$/, "Edit");
+    await expect(canvasText(page)).toBeFocused();
+    await page.keyboard.type("Menu");
+    await press(page, "Escape");
+    expect((await readPieces(page))[0]?.values).toMatchObject({ text: "Menu" });
+
+    await command(page, "type on the canvas", /^Edit content/);
+    await expect(canvasText(page)).toBeFocused();
+    await page.keyboard.type("Command");
+    await press(page, "Escape");
+    expect((await readPieces(page))[0]?.values).toMatchObject({ text: "Command" });
+
+    await press(page, "Enter");
+    await expect(canvasText(page)).toHaveCount(0);
+    expect(await readUnits(page)).toHaveLength(7);
+  });
+
+  test("follow in the text beside the canvas and in the Pawn code with each letter", async ({ page }) => {
+    await pick(page, "rounded button");
+    await press(page, "Enter");
+    await expect(canvasText(page)).toBeFocused();
+    await press(page, "Escape", "ControlOrMeta+j");
+    await expect(page.locator(".cm-content")).toContainText("\"text\" \"Button\"");
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await pickFromMenu(page, /^Edit text$/, "Edit");
+    await expect(canvasText(page)).toBeFocused();
+    await page.keyboard.type("Buy~n~now");
+    await expect(page.locator(".cm-content")).toContainText("\"text\" \"Buy~n~now\"");
+    await expect(canvasText(page)).toBeFocused();
+
+    await page.getByRole("tab", { name: "Pawn" }).click();
+    await expect(page.locator(".cm-content")).toContainText("\"Buy~n~now\"");
   });
 });
 

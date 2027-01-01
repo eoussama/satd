@@ -1,14 +1,15 @@
 import type { TNullable } from "@eoussama/core";
-import type { IDocument, ITextDraw } from "@satd/model";
+import type { IDocument, IPiece, ITextDraw } from "@satd/model";
 import type { TPieceGroup } from "@satd/prefab";
 
 import type { ITypingAim } from "../types/typing.type.ts";
 
-import { EOwnField, EPieceSetting } from "@satd/model";
+import { EOwnField, EPieceSetting, EPieceText } from "@satd/model";
+import { withPieceValue } from "@satd/piece";
 import { TEXT_FIELD } from "../consts/fields.const.ts";
 import { PIECE_FIELDS } from "../consts/piece-fields.const.ts";
 import { findPieceLabel } from "../piece/label.helper.ts";
-import { editPieces, toValueEdit } from "../piece/value.helper.ts";
+import { editPieces } from "../piece/value.helper.ts";
 import { editTextDraws, toSetEdit } from "../properties/edit.helper.ts";
 
 
@@ -37,6 +38,20 @@ export function toTextAim(textdraw: ITextDraw): ITypingAim {
 
 /**
  * @description
+ * Set something ready-made to say a text. A ring that says how full it is can have that very text from before, which nobody sees, and says it only once it is told to.
+ *
+ * @param piece - What its group says
+ * @param text - The text
+ * @returns What its group says then, which is the very same where it says that text already
+ */
+function toText(piece: IPiece, text: string): IPiece {
+  const { [EPieceSetting.TEXT]: said, [EPieceSetting.TEXT_KIND]: kind = EPieceText.OWN } = piece.values;
+
+  return said === text && kind === EPieceText.OWN ? piece : { ...piece, values: withPieceValue(piece, EPieceSetting.TEXT, text) };
+}
+
+/**
+ * @description
  * Have what is typed be what something ready-made is set to say. A ring that says how full it is says its own text from the first letter on.
  *
  * @param document - The document
@@ -54,6 +69,6 @@ export function toPieceAim(document: IDocument, group: TPieceGroup, locked: Read
         textdraw,
         name: group.name,
         action: field.action,
-        write: (now, text) => editPieces(now, [group.id], toValueEdit(() => EPieceSetting.TEXT, () => text)),
+        write: (now, text) => editPieces(now, [group.id], piece => toText(piece, text)),
       };
 }

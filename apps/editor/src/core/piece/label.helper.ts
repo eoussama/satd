@@ -2,11 +2,23 @@ import type { TNullable } from "@eoussama/core";
 import type { IDocument, ITextDraw } from "@satd/model";
 import type { TPieceGroup } from "@satd/prefab";
 
-import { EPieceSetting, isTextFont, listGroupTextDraws, readHolders } from "@satd/model";
+import { EPieceSetting, EPieceValue, isTextFont, listGroupTextDraws, readHolders } from "@satd/model";
 import { readPartSettings } from "@satd/piece";
 import { isPiece } from "@satd/prefab";
+import { listPieceFields } from "./value.helper.ts";
 
 
+
+/**
+ * @description
+ * Check if something ready-made says a text of its own, which has a field in the properties: the words of a button, or the title of a window. A ring that says how full it is has none.
+ *
+ * @param piece - Its group
+ * @returns True if it does, false otherwise
+ */
+export function hasOwnText(piece: TPieceGroup): boolean {
+  return listPieceFields([piece]).some(({ setting }) => setting.kind === EPieceValue.TEXT);
+}
 
 /**
  * @description

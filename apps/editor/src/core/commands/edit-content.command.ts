@@ -4,7 +4,7 @@ import type { TPieceGroup } from "@satd/prefab";
 import type { ICommand } from "../types/command.type.ts";
 import type { ITypingAim } from "../types/typing.type.ts";
 
-import { EPieceSetting, EPieceValue, listGroupTextDraws } from "@satd/model";
+import { EPieceSetting, listGroupTextDraws } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
@@ -17,8 +17,8 @@ import { ECommand } from "../enums/command.enum.ts";
 import { EHalf } from "../enums/half.enum.ts";
 import { readSelectedGuide } from "../guide/change.helper.ts";
 import { showHalf } from "../panel/half.helper.ts";
+import { hasOwnText } from "../piece/label.helper.ts";
 import { readPieces } from "../piece/read.helper.ts";
-import { listPieceFields } from "../piece/value.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { isDrawTool } from "../tool/kind.helper.ts";
 import { toPieceAim, toTextAim } from "../typing/aim.helper.ts";
@@ -51,17 +51,6 @@ function readPiece(): TNullable<TPieceGroup> {
   const [piece, ...others] = readPieces();
 
   return piece === undefined || others.length > 0 || listGroupTextDraws(history.present.state, [piece.id]).every(id => locked.has(id)) ? null : piece;
-}
-
-/**
- * @description
- * Check if something ready-made says a text of its own, which has a field in the properties: the words of a button, or the title of a window. A ring that says how full it is has none.
- *
- * @param piece - Its group
- * @returns True if it does, false otherwise
- */
-function hasOwnText(piece: TPieceGroup): boolean {
-  return listPieceFields([piece]).some(({ setting }) => setting.kind === EPieceValue.TEXT);
 }
 
 /**

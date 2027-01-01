@@ -13,6 +13,8 @@ import { EAsk } from "../enums/ask.enum.ts";
 import { EHalf } from "../enums/half.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { showHalf } from "../panel/half.helper.ts";
+import { hasOwnText } from "../piece/label.helper.ts";
+import { readPieces } from "../piece/read.helper.ts";
 import { getTextExtent } from "../textdraw/extent.helper.ts";
 import { isBlankText } from "../textdraw/kind.helper.ts";
 import { findCanvas } from "../utils/focus.ts";
@@ -184,7 +186,11 @@ async function waitForPart(aim: ITypingAim, field: HTMLTextAreaElement, stay: st
 
   end();
   showHalf(EHalf.PROPERTIES);
-  usePropertiesStore.getState().ask(EAsk.TEXT);
+
+  // A ring that still says how full it is has no field for what it says.
+  if (readPieces().every(hasOwnText)) {
+    usePropertiesStore.getState().ask(EAsk.TEXT);
+  }
 }
 
 /**

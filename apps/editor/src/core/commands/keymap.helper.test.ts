@@ -97,6 +97,14 @@ describe("the keymap of the editor", () => {
       expect(formatCommandShortcut(KEYMAP, ECommand.EDIT_CONTENT, EPlatform.OTHER)).toBe("Enter");
     });
 
+    it("should be nothing for a command whose shortcut runs another one as things are", () => {
+      const contexts = [EShortcutContext.GROUPS];
+
+      expect(formatCommandShortcut(KEYMAP, ECommand.EDIT_CONTENT, EPlatform.OTHER, contexts)).toBeNull();
+      expect(formatCommandShortcut(KEYMAP, ECommand.SELECT_INSIDE, EPlatform.OTHER, contexts)).toBe("Enter");
+      expect(formatCommandShortcut(KEYMAP, ECommand.REDO, EPlatform.OTHER, contexts)).toBe("Ctrl+Shift+Z");
+    });
+
     it("should be nothing for a command no shortcut runs", () => {
       expect(formatCommandShortcut(KEYMAP, ECommand.TOGGLE_SCOPE, EPlatform.OTHER)).toBeNull();
       expect(formatCommandShortcut(KEYMAP, "edit.nothing", EPlatform.OTHER)).toBeNull();

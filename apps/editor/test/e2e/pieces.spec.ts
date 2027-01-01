@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { openPawn, openText, readPawn } from "./helpers/code.helper.ts";
-import { canvasToWindow, property, readSteps, readTextDraws, tool } from "./helpers/document.helper.ts";
+import { canvasText, canvasToWindow, property, readSteps, readTextDraws, tool } from "./helpers/document.helper.ts";
 import { readNest, readUnits, setNest } from "./helpers/group.helper.ts";
 import { menuField, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { pick, readFrame, readPieces } from "./helpers/piece.helper.ts";
@@ -143,11 +143,12 @@ test.describe("what comes ready-made", () => {
     expect((await readPieces(page)).map(({ kind }) => kind)).toEqual(["gradient", "bar", "window"]);
   });
 
-  test("has its settings in the properties, with the caret in the text of a button as it is put there", async ({ page }) => {
+  test("has its settings in the properties, which follow the text of a button that is typed on the canvas as it is put there", async ({ page }) => {
     await pick(page, "rounded button");
     await dragCanvas(page, { x: 300, y: 300 }, { x: 420, y: 330 });
-    await expect(property(page, "Text")).toBeFocused();
+    await expect(canvasText(page)).toBeFocused();
     await page.keyboard.type("Buy");
+    await expect(property(page, "Text")).toHaveValue("Buy");
     await page.keyboard.press("Escape");
     expect(await readPieces(page)).toMatchObject([{ values: { text: "Buy" } }]);
 
@@ -168,10 +169,12 @@ test.describe("what comes ready-made", () => {
     expect(await readSteps(page)).toBe(steps - 2);
     await page.keyboard.press("ControlOrMeta+Shift+z");
 
-    // A part that is changed by itself keeps that, whatever is set on the whole.
+    // A part that is changed by itself keeps that, whatever is set on the whole. One goes into it beside its words, and takes the one that is meant then.
     const label = await canvasToWindow(page, { x: 360, y: 315 });
+    const ground = await canvasToWindow(page, { x: 310, y: 315 });
 
-    await page.mouse.dblclick(label.x, label.y);
+    await page.mouse.dblclick(ground.x, ground.y);
+    await page.mouse.click(label.x, label.y);
     expect(await readUnits(page)).toEqual(["button_label"]);
     await expect(page.getByRole("heading", { name: "In a rounded button" })).toBeVisible();
     await property(page, "Outline size").fill("1");

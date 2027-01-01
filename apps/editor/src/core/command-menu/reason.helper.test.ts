@@ -1,6 +1,6 @@
 import type { TNest } from "../../test/groups.ts";
 
-import { EFont, MAX_GROUP_DEPTH } from "@satd/model";
+import { EFont, EPieceKind, MAX_GROUP_DEPTH } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { describe, expect, it } from "vitest";
 
@@ -11,6 +11,7 @@ import { useViewStore } from "../../state/view.state.ts";
 import { editNest } from "../../test/groups.ts";
 import { layGuides } from "../../test/guides.ts";
 import { fillDocument } from "../../test/menu.ts";
+import { editPiece } from "../../test/pieces.ts";
 import { findCommand } from "../commands/command.helper.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
 import { ECommand } from "../enums/command.enum.ts";
@@ -98,6 +99,17 @@ describe("why a command cannot run", () => {
 
     expect(COMMANDS_OF_GROUPS.map(explain)).toEqual([null, null, null, null]);
     expect(explain(ECommand.EDIT_CONTENT)).toBe("One TextDraw is edited at a time, and no group");
+  });
+
+  it("should be that what is ready-made says nothing, or is locked", () => {
+    editPiece(EPieceKind.BUTTON);
+    expect(explain(ECommand.EDIT_CONTENT)).toBeNull();
+
+    useDocumentStore.getState().setLocked(useDocumentStore.getState().selection, true);
+    expect(explain(ECommand.EDIT_CONTENT)).toBe("What is selected is locked");
+
+    editPiece(EPieceKind.FRAME);
+    expect(explain(ECommand.EDIT_CONTENT)).toBe("It has no text of its own");
   });
 
   it("should be that groups go no deeper than they can", () => {
