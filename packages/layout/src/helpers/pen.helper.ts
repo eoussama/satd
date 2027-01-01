@@ -3,14 +3,12 @@ import type { TNullable } from "@eoussama/core";
 import type { ICutLine, IFontState, ILine, IToken } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { CELL_WIDTH, getGlyph, TILDE_BYTE } from "@satd/fonts";
+import { getGlyph, TILDE_BYTE } from "@satd/fonts";
 
 import { BUTTON_WIDTH } from "../consts/index.ts";
 import { getAdvance } from "./font-state.helper.ts";
-import { createSpan, growSpan } from "./rectangle.helper.ts";
 import { isOnScreen } from "./screen.helper.ts";
 import { parseToken } from "./token.helper.ts";
-import { getGlyphShare } from "./walk.helper.ts";
 
 
 
@@ -80,27 +78,23 @@ export function readPens(state: IFontState, line: Pick<ILine, "bytes" | "x">): A
 
 /**
  * @description
- * Tell what there is to a line that goes past an edge of the screen beside what the game draws of it. The glyphs and the buttons it leaves out are where they would be.
+ * Tell which part of a line the game draws that goes past an edge of the screen.
  * See "Glyphs that start off the screen" in docs/rendering/text.md.
  *
  * @param state - The state of the font code
  * @param line - The line
- * @returns Where all of it is and which part of it is drawn, or null for a line that is drawn whole or not at all
+ * @returns The part that is drawn, and where the pen is all along the line, or null for a line that is drawn whole or not at all
  */
 export function readCut(state: IFontState, line: ILine): TNullable<ICutLine> {
   const { bytes, y } = line;
-  const { data, scale, screen, source } = state;
-  const width = Math.fround(scale.x * CELL_WIDTH);
-  const span = createSpan();
+  const { screen, source } = state;
   let start = bytes.length;
   let end = 0;
   let isCut = false;
   let isAfterToken = false;
 
-  const add = (from: number, to: number, place: number, next: number): void => {
-    growSpan(span, from, y, to, y);
-
-    if (isOnScreen(from, y, screen)) {
+  const add = (pen: number, place: number, next: number): void => {
+    if (isOnScreen(pen, y, screen)) {
       start = Math.min(start, place);
       end = next;
     }
@@ -109,28 +103,19 @@ export function readCut(state: IFontState, line: ILine): TNullable<ICutLine> {
     }
   };
 
-  const addByte = (byte: number, pen: number, place: number, next: number): void => {
-    const cell = isNil(source) ? null : getGlyph(source, byte).cell;
-
-    if (isDefined(source) && isDefined(cell)) {
-      add(pen, pen + (Math.fround(pen + width) - pen) * getGlyphShare(cell, source, data), place, next);
-    }
-  };
+  const hasGlyph = (byte: number): boolean => isDefined(source) && isDefined(getGlyph(source, byte).cell);
 
   const last = walkPen(state, line, (pen, place, next, token) => {
     isAfterToken = isDefined(token) && isNil(token.button);
 
-    if (isNil(token)) {
-      addByte(bytes[place] ?? END_OF_TEXT, pen, place, next);
-    }
-    else if (isDefined(token.button)) {
-      add(pen, Math.fround(pen + Math.fround(scale.y * BUTTON_WIDTH)), place, next);
+    if (isNil(token) ? hasGlyph(bytes[place] ?? END_OF_TEXT) : isDefined(token.button)) {
+      add(pen, place, next);
     }
   });
 
-  if (isAfterToken) {
-    addByte(END_OF_TEXT, last, bytes.length, bytes.length);
+  if (isAfterToken && hasGlyph(END_OF_TEXT)) {
+    add(last, bytes.length, bytes.length);
   }
 
-  return isCut && start < end ? { left: span.left, right: span.right, pens: readPens(state, line), start, end } : null;
+  return isCut && start < end ? { pens: readPens(state, line), start, end } : null;
 }

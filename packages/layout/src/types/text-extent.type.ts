@@ -31,7 +31,7 @@ export interface ITextExtent {
 
   /**
    * @description
-   * What there is to each of those lines beside what is drawn of it, for one that goes past an edge of the screen.
+   * Which part of each of those lines is drawn, for one that goes past an edge of the screen.
    * It is null for a line the game draws all or nothing of.
    */
   readonly cuts: ReadonlyArray<TNullable<ICutLine>>;

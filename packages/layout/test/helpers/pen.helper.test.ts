@@ -56,13 +56,13 @@ function lay(text: string, x: number, init: Partial<TTextDrawInit> = {}): ITextL
 
 /**
  * @description
- * Tell what there is to the lines of a text beside what is drawn of it, as far as the tests compare it
+ * Tell what of each line of a text is drawn that is cut
  *
  * @param layout - The text
- * @returns For each line that is cut: its left and its right edge, and what of it is drawn. It is null for any other.
+ * @returns What is drawn of each, as it is written. It is null for a line that is not cut.
  */
-function readCuts(layout: ITextLayout): Array<readonly [left: number, right: number, said: string] | null> {
-  return layout.extent.cuts.map((cut, index) => cut === null ? null : [cut.left, cut.right, String.fromCharCode(...(layout.lines[index]?.bytes ?? []).slice(cut.start, cut.end))]);
+function readCuts(layout: ITextLayout): Array<string | null> {
+  return layout.extent.cuts.map((cut, index) => cut === null ? null : String.fromCharCode(...(layout.lines[index]?.bytes ?? []).slice(cut.start, cut.end)));
 }
 
 describe("where the pen is along a line", () => {
@@ -77,11 +77,11 @@ describe("where the pen is along a line", () => {
 });
 
 describe("a line that goes past an edge of the screen", () => {
-  it("should be told of with where all of it would be, and with what the pen comes to on the screen", () => {
+  it("should be told of with what the pen comes to on the screen, and with where the pen is all along it", () => {
     // The pen is at 600, 619, 643 and 653: the C and the D start right of the screen.
-    expect(readCuts(lay("ABCD", 600))).toEqual([[600, 668, "AB"]]);
+    expect(readCuts(lay("ABCD", 600))).toEqual(["AB"]);
     // It is at -30, -11, 13 and 23.
-    expect(readCuts(lay("ABCD", -30))).toEqual([[-30, 38, "CD"]]);
+    expect(readCuts(lay("ABCD", -30))).toEqual(["CD"]);
     expect(lay("ABCD", -30).extent.lines).toEqual([{ left: 13, top: 50, right: 38, bottom: 60 }]);
     expect(lay("ABCD", 600).extent.cuts[0]?.pens).toEqual([600, 619, 643, 653, 668]);
   });
@@ -100,25 +100,24 @@ describe("a line that goes past an edge of the screen", () => {
   });
 
   it("should have its tokens and its buttons where they are", () => {
-    expect(readCuts(lay("~r~AB~g~CD", 600))).toEqual([[600, 668, "AB"]]);
+    expect(readCuts(lay("~r~AB~g~CD", 600))).toEqual(["AB"]);
     // A button that starts on the screen is there, and one that does not is not.
-    expect(readCuts(lay("AB~u~C", 590))).toEqual([[590, 651.5, "AB~u~"]]);
-    expect(readCuts(lay("AB~u~C", 600))).toEqual([[600, 661.5, "AB"]]);
+    expect(readCuts(lay("AB~u~C", 590))).toEqual(["AB~u~"]);
+    expect(readCuts(lay("AB~u~C", 600))).toEqual(["AB"]);
     expect(readCuts(lay("AB~u~", 500))).toEqual([null]);
   });
 
   it("should be told of line by line, and by the line itself where it has copies", () => {
-    expect(readCuts(lay("A~n~ABCD~n~B", 600, { outline: 1 })).map(cut => cut?.[2])).toEqual([undefined, "AB", undefined]);
+    expect(readCuts(lay("A~n~ABCD~n~B", 600, { outline: 1 }))).toEqual([null, "AB", null]);
     // The shadow of the first letter is on the screen, and the letter is not.
-    expect(readCuts(lay("AB", -1, { shadow: 2 }))).toEqual([[-1, 42, "B"]]);
+    expect(readCuts(lay("AB", -1, { shadow: 2 }))).toEqual(["B"]);
   });
 
   it("should be cut at the left where the text is centered or aligned to the right", () => {
     for (const alignment of [EAlignment.CENTER, EAlignment.RIGHT]) {
       const [cut] = readCuts(lay("ABCD", 20, { alignment, textSize: { x: 0, y: 1280 } }));
 
-      expect(cut?.[0]).toBeLessThan(0);
-      expect("ABCD".endsWith(cut?.[2] ?? "-")).toBe(true);
+      expect("ABCD".endsWith(cut ?? "-")).toBe(true);
     }
   });
 
@@ -162,8 +161,6 @@ describe("a line that goes past an edge of the screen", () => {
         expect(drawn.every(left => inside.includes(left) || left === pens.at(-1))).toBe(true);
         expect(drawn).toContain(pens[cut.start]);
         expect(pens.every(pen => isOnScreen(pen, line.y, screen))).toBe(false);
-        expect(cut.left).toBeLessThanOrEqual(layout.extent.lines[index]?.left ?? -Infinity);
-        expect(cut.right).toBeGreaterThanOrEqual(layout.extent.lines[index]?.right ?? Infinity);
       });
     }
 

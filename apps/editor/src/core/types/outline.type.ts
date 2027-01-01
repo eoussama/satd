@@ -29,7 +29,7 @@ export interface IPieceOutline extends IPieceWords {
 
   /**
    * @description
-   * How many spaces the line starts with, which are left out of what it says
+   * How many letters it starts after: the spaces the line starts with, and what the game leaves out of it at the left edge of the screen
    */
   readonly skipped: number;
 
