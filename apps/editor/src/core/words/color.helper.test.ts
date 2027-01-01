@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EWordColor } from "../enums/word-color.enum.ts";
-import { getDotColor, giveWordColor, readWordColors } from "./color.helper.ts";
+import { getDotColor, giveWordColor, isLight, readWordColors } from "./color.helper.ts";
 
 
 
@@ -146,6 +146,11 @@ describe("the colors of the selected words", () => {
       expect(give(`[one] ~k~~GO_LEFT~${"a".repeat(236)}`, EWordColor.RED)).toBe("That would be 258 characters, and with a key in it the game takes 255.");
       expect(give("~k~~GO_LEFT~ ma[k]e", EWordColor.RED)).toBe("The game would lose some of the letters with a color there.");
     });
+  });
+
+  it("should have a dark line over a light color, and a light one over a dark color", () => {
+    expect([GOLD, 0xE1E1E1FF, 0xFFFFFF00, 0x00FF00FF].map(isLight)).toEqual([true, true, true, true]);
+    expect([0x000000FF, 0xB4191DFF, 0x323C7FFF, 0x161D2EFF].map(isLight)).toEqual([false, false, false, false]);
   });
 
   it("should draw each dot in the very color of the game, in the shade that is on, and that of the text solid", () => {

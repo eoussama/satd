@@ -8,7 +8,7 @@ import type { IGivenWords, IWordColors } from "../types/words.type.ts";
 
 import { isDefined } from "@eoussama/core";
 import { colorText, EColoringProblem, ELayoutKind, EMPTY_FONT_BUFFER, ETextColor, findShade, getNextShade, isSameShade, listLetterColors, toShadeColor } from "@satd/layout";
-import { MAX_KEY_TOKEN_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/model";
+import { MAX_KEY_TOKEN_TEXT_LENGTH, MAX_TEXT_LENGTH, toChannels } from "@satd/model";
 import { GIVEN_WORDS, NO_OWN_TITLE, REST_NOTES } from "../consts/words.const.ts";
 import { EWordColor } from "../enums/word-color.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
@@ -200,4 +200,18 @@ export function getDotColor(dot: TWordColor, colors: Pick<IWordColors, "on" | "o
   const { on, own, shade } = colors;
 
   return dot === EWordColor.OWN ? (own | 0xFF) >>> 0 : toShadeColor(on === dot && shade !== null ? shade : { color: dot, lighter: 0 });
+}
+
+/**
+ * @description
+ * Tell whether a line over a color has to be dark to be seen
+ *
+ * @param color - The color, of which the alpha does not count
+ * @returns True if it has to be, false if it has to be light
+ */
+export function isLight(color: TColor): boolean {
+  const { blue, green, red } = toChannels(color);
+
+  // How much of the light of a screen comes from each of the three.
+  return red * 0.299 + green * 0.587 + blue * 0.114 > 128;
 }
