@@ -1,12 +1,11 @@
 import type { TNullable } from "@eoussama/core";
 import type { IHistory } from "@satd/history";
-import type { IDocument, IGroup, INamedColor, INamedPlace, IPalette, ITextDraw } from "@satd/model";
+import type { IDocument, IGroup, INamedColor, INamedPlace, IPalette, ITextDraw, TNamedColors } from "@satd/model";
 
 import type { IPaletteChange } from "../types/palette.type.ts";
 
 import { record } from "@satd/history";
 import { EColorField, followAgain, getNamedColor, isSameNamed, isSamePalette, listNamed, readUsedPalettes, settleColors, withPalette } from "@satd/model";
-import { settlePieces } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePaletteStore } from "../../state/palette.state.ts";
 import { usePrefabStore } from "../../state/prefab.state.ts";
@@ -15,8 +14,9 @@ import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { ENGINE_PART } from "../consts/part.const.ts";
 import { carryGuides, getGuides } from "../guide/keep.helper.ts";
+import { readPrefabs } from "../prefab/known.helper.ts";
 import { toPrefab } from "../prefab/library.helper.ts";
-import { readPrefabs, toSettling } from "../prefab/own.helper.ts";
+import { layAside } from "../prefab/own.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { changeWork, findWork, listLoaded } from "../tabs/work.helper.ts";
 import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
@@ -141,7 +141,7 @@ export function followPalettes(document: IDocument, changes: ReadonlyArray<IPale
 
   const kept = needed.length === again.palettes.length ? again : { ...again, palettes: needed };
   // What lies between two colors that something ready-made is set to follows neither, and is made anew of them.
-  const next = dropSpentPalettes(document, settlePieces(document, kept, toSettling(kept)), undefined, beside);
+  const next = dropSpentPalettes(document, layAside(document, kept), undefined, beside);
   const followed = new Set(listNamed(next).map(toKey));
   const gone = new Map([...left, ...listNamed(document)].map(place => [toKey(place), place]));
 
@@ -181,7 +181,8 @@ function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
  */
 function isSameGroup(first: IGroup, second: IGroup): boolean {
   // The order in which its links stand says nothing, and is another one for a color that follows again.
-  const write = (group: IGroup): string => JSON.stringify({ ...group, piece: { ...group.piece, named: Object.entries(group.piece?.named ?? {}).toSorted(([one], [other]) => one < other ? -1 : 1) } });
+  const sort = (named: TNamedColors<string> = {}): ReadonlyArray<unknown> => Object.entries(named).toSorted(([one], [other]) => one < other ? -1 : 1);
+  const write = (group: IGroup): string => JSON.stringify({ ...group, piece: { ...group.piece, named: sort(group.piece?.named) }, copy: { ...group.copy, named: sort(group.copy?.named) } });
 
   return first === second || write(first) === write(second);
 }
@@ -199,6 +200,7 @@ function isBack(document: IDocument, before: IDocument): boolean {
   return document.name === before.name
     && document.groups.length === before.groups.length
     && document.groups.every((group, index) => isSameGroup(group, before.groups[index] ?? group))
+    && JSON.stringify(document.settings) === JSON.stringify(before.settings)
     && getGuides(document) === getGuides(before)
     && document.palettes.length === before.palettes.length
     && document.palettes.every(palette => isSamePalette(palette, before.palettes.find(({ id }) => id === palette.id)))

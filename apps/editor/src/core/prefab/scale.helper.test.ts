@@ -12,7 +12,6 @@ import { useViewStore } from "../../state/view.state.ts";
 import { nest } from "../../test/groups.ts";
 import { editCopies, knowPrefabs, makePrefab } from "../../test/prefabs.ts";
 import { changeFrame } from "../group/frame.helper.ts";
-import { createLayouter } from "../layout/layouter.helper.ts";
 import { createScaler } from "./scale.helper.ts";
 
 
@@ -46,7 +45,12 @@ describe("a copy that is larger than its prefab", () => {
     }
   });
 
-  it("should have the prefab laid out once, however many copies there are of it, and again for another one", () => {
+  it("should have the prefab laid out once, however many copies there are of it, and again for another one", async () => {
+    // What lays it out was there before it could be watched.
+    vi.resetModules();
+
+    const { createLayouter } = await import("../layout/layouter.helper.ts");
+    const { createScaler } = await import("./scale.helper.ts");
     const [prefab, other] = [makePrefab(), makePrefab("p2")];
     const scale = createScaler(APPROXIMATE_FONT_DATA, SCREEN);
     const place = (from: IKnownPrefab, factor: number): ReadonlyArray<ITextDraw> => placeParts(from, { place: { x: 30, y: 40 }, scale: { x: factor, y: factor } }, scale);

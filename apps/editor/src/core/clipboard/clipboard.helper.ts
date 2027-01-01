@@ -8,7 +8,7 @@ import type { IExportSettings } from "../types/export.type.ts";
 import { isObject, tryCatch } from "@eoussama/core";
 import { formatShortcut } from "@satd/keymap";
 import { createDocument, dropUnusedPalettes, getMemberDepth, listGroupsAround, toMembers } from "@satd/model";
-import { settlePieces, shiftCopies, trackCopies } from "@satd/prefab";
+import { dropSettings, settlePieces, settleSettings, shiftCopies, trackCopies } from "@satd/prefab";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -142,7 +142,7 @@ export function readTextDraws(text: string): TResult<Error, TContent> {
  */
 export async function copySelection(ids: ReadonlyArray<string> = useDocumentStore.getState().selection): Promise<void> {
   const { history, selectedGroups } = useDocumentStore.getState();
-  const { groups, name, palettes, textdraws } = history.present.state;
+  const { groups, name, palettes, settings = [], textdraws } = history.present.state;
   const selected = new Set(ids);
   const whole = new Set(selectedGroups);
 
@@ -151,10 +151,11 @@ export async function copySelection(ids: ReadonlyArray<string> = useDocumentStor
   const taken = trackCopies(history.present.state, dropUnusedPalettes(createDocument({
     name,
     palettes,
+    settings,
     textdraws: textdraws.filter(textdraw => selected.has(textdraw.id)),
     groups: whole.size === 0 ? [] : groups.filter(({ id }) => listGroupsAround({ groups }, id).some(around => whole.has(around))),
   })));
-  const document = settlePieces(history.present.state, taken, toSettling(taken));
+  const document = settleSettings(history.present.state, settlePieces(history.present.state, taken, toSettling(taken)));
   const text = serializeProject(createProject(document, { screen: useViewStore.getState().screen }));
 
   copied = { text, project: useProjectStore.getState().id, read: useExportStore.getState().settings.read };
@@ -211,7 +212,9 @@ export function readPastePlace(): TNullable<IPoint> {
  * @param name - What the text calls its document, or null when it says no name, as one that was copied on the canvas
  */
 function insertPasted(content: TContent, text: string, place: TNullable<IPoint>, name: TNullable<string> = null): void {
-  const { groups, palettes, textdraws } = content;
+  const isOwn = copied !== null && copied.text === text && copied.project === useProjectStore.getState().id;
+  // What takes a setting of a prefab goes on taking it there. Anywhere else, one of the same name is another one.
+  const { groups, palettes, textdraws } = isOwn ? content : dropSettings(createDocument({ name: "", ...content }));
   const { history, change } = useDocumentStore.getState();
   const document = takeName(history.present.state, name);
   const offset = place === null ? { x: 0, y: 0 } : centerOn(textdraws, place, groups);
@@ -219,7 +222,6 @@ function insertPasted(content: TContent, text: string, place: TNullable<IPoint>,
   const free = findFreeOffset(document.textdraws.map(textdraw => textdraw.position), moved.map(textdraw => textdraw.position), 0);
   const [next, ids, pasted] = insertTextDraws(document, moved.map(textdraw => shiftTextDraw(textdraw, free)), shiftCopies(groups, { x: offset.x + free.x, y: offset.y + free.y }), readEntered(getMemberDepth(toMembers(content))), palettes);
   const made = new Map(next.textdraws.map(textdraw => [textdraw.id, textdraw]));
-  const isOwn = copied !== null && copied.text === text && copied.project === useProjectStore.getState().id;
 
   copyTraces(ids.flatMap(id => made.get(id) ?? []), textdraws.map(textdraw => textdraw.id), isOwn && copied !== null ? copied.read : {});
   change("Paste", () => next, null, ids, pasted);

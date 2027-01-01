@@ -15,10 +15,11 @@ import { useViewStore } from "../../state/view.state.ts";
 import { getSelectedUnits } from "../group/unit.helper.ts";
 import { withoutByHand } from "../piece/own.helper.ts";
 import { switchProject } from "../project/manage.helper.ts";
-import { findPrefab, readUnlike, startTraces, updateHere } from "./follow.helper.ts";
+import { findPrefab, startTraces, updateHere } from "./follow.helper.ts";
 import { followIn } from "./naming.helper.ts";
 import { isPlaceable } from "./own.helper.ts";
 import { createScaler } from "./scale.helper.ts";
+import { readUnlike } from "./unlike.helper.ts";
 
 
 
@@ -254,10 +255,24 @@ export function listMeantOwn(): ReadonlyArray<readonly [meant: IMeantCopy, chang
 
 /**
  * @description
+ * Turn copies of prefabs in the project that is on into plain groups that follow nothing. What is ready-made in the prefab is that in the group as well, with what the copy had.
+ *
+ * @param document - The document
+ * @param groups - The ids of their groups. One that is no copy of a prefab this browser has stays as it is.
+ * @returns The document, which is the very one it was where none of them is one
+ */
+export function unfollow(document: IDocument, groups: ReadonlyArray<string>): IDocument {
+  const meant = document.groups.filter(({ copy, id }) => groups.includes(id) && findPrefab(copy) !== null).map(({ id }) => id);
+
+  return meant.length === 0 ? document : makeUnique(document, meant, { toPrefab: findPrefab, following: followIn(document, createScaler(useGameStore.getState().data, useViewStore.getState().screen)) });
+}
+
+/**
+ * @description
  * Turn the copies that are meant into plain groups that follow nothing, as one step. Nothing that is drawn changes.
  */
 export function makeMeantUnique(): void {
   const ids = readCopies().map(({ id }) => id);
 
-  useDocumentStore.getState().change(UNIQUE_LABEL, document => makeUnique(document, ids));
+  useDocumentStore.getState().change(UNIQUE_LABEL, document => unfollow(document, ids));
 }

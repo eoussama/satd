@@ -2,12 +2,12 @@ import type { TNullable } from "@eoussama/core";
 import type { ICopy, IDocument } from "@satd/model";
 import type { ISize } from "@satd/viewport";
 
-import type { IKnownPrefab, ILaidBy } from "../types/prefab.type.ts";
+import type { IKnownPrefab } from "../types/prefab.type.ts";
 import type { ITabWork } from "../types/tab.type.ts";
 
 import { record } from "@satd/history";
 import { listGroupsAround, listGroupTextDraws } from "@satd/model";
-import { canHold, countVersion, createUnlikeList, isBehind, isCopy, listCopies, updateCopies } from "@satd/prefab";
+import { canHold, countVersion, isBehind, isCopy, listCopies, updateCopies } from "@satd/prefab";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useGameStore } from "../../state/game.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -20,11 +20,12 @@ import { settleAside } from "../palette/settle.helper.ts";
 import { readProject, writeProject } from "../storage/projects.helper.ts";
 import { changeWork, findWork, listLoaded } from "../tabs/work.helper.ts";
 import { withMembers } from "../utils/set.ts";
-import { isSameSize } from "../view/screen.helper.ts";
 import { holdProject, isHeld, releaseProject } from "../window/hold.helper.ts";
+import { readPrefabs } from "./known.helper.ts";
 import { followIn } from "./naming.helper.ts";
-import { isPlaceable, readPrefabs } from "./own.helper.ts";
+import { isPlaceable } from "./own.helper.ts";
 import { createScaler } from "./scale.helper.ts";
+import { readUnlike } from "./unlike.helper.ts";
 
 
 
@@ -48,50 +49,6 @@ import { createScaler } from "./scale.helper.ts";
  * @returns True if it is, false otherwise
  */
 export type TIsMeant = (copy: ICopy, id: string) => boolean;
-
-/**
- * @description
- * What lists the copies that are not as a prefab is, with what it lays them out by
- */
-interface ICompared extends ILaidBy {
-
-  /**
-   * @description
-   * Lists those of a document, and remembers what it found
-   */
-  readonly list: (document: IDocument) => ReadonlySet<string>;
-}
-
-/**
- * @description
- * What each prefab was compared with last. All that tells of copies asks for it, some of that with every move of the camera, and a prefab is never changed in place.
- */
-const compared = new WeakMap<IKnownPrefab, ICompared>();
-
-/**
- * @description
- * List the copies of a document that are not as a prefab is, but for what is their own, whatever the versions of the two say.
- * After a change of the document only the copies that changed are looked at again, until it is shown on another screen or with other game files.
- *
- * @param document - The document
- * @param prefab - The prefab
- * @param ground - What the copies are laid out by, as they are in the project that is on unless given
- * @returns The ids of their groups
- */
-export function readUnlike(document: IDocument, prefab: IKnownPrefab, ground: ILaidBy = { data: useGameStore.getState().data, screen: useViewStore.getState().screen }): ReadonlySet<string> {
-  const { data, screen } = ground;
-  const known = compared.get(prefab);
-
-  if (known !== undefined && known.data === data && isSameSize(known.screen, screen)) {
-    return known.list(document);
-  }
-
-  const list = createUnlikeList(prefab, createScaler(data, screen));
-
-  compared.set(prefab, { data, screen, list });
-
-  return list(document);
-}
 
 /**
  * @description
