@@ -243,8 +243,8 @@ test.describe("the settings of a prefab", () => {
     await makePrefab(page, "Card");
     await editOriginal(page, "Card");
     await layer(page, "Title").click();
-    await page.getByRole("textbox", { name: "Text", exact: true }).focus();
-    await page.keyboard.press("Shift+Tab");
+    await page.getByRole("button", { name: "Toggle properties panel" }).focus();
+    await page.keyboard.press("Tab");
     await expect(settingButton(page, "Text")).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("textbox", { name: "Name of the new setting" })).toBeFocused();
