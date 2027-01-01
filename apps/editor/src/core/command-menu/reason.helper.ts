@@ -202,7 +202,7 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.SELECT_ALL]: () => "Everything that can be is selected, or there is nothing",
   [ECommand.FIND_LAYER]: () => hasLayers() ? "A dialog is open over the layers" : "There is no TextDraw to find",
   [ECommand.REPEAT_IN_GRID]: () => explainNothing() ?? HIDDEN,
-  [ECommand.EDIT_CONTENT]: () => explainNothing() ?? "One TextDraw is edited at a time, and no group",
+  [ECommand.EDIT_CONTENT]: () => explainNothing() ?? explainEdit(),
   [ECommand.RENAME]: () => explainNothing() ?? "A name is given to one TextDraw or one group",
   [ECommand.GROUP]: () => explainNothing() ?? `Groups go ${MAX_GROUP_DEPTH} deep at most`,
   [ECommand.UNGROUP]: () => explainNothing() ?? NO_GROUP,
@@ -241,6 +241,16 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   ...Object.fromEntries(PLACE_COMMANDS.map((id, index) => [id, () => explainPlace(index)])),
   [ECommand.INSTALL]: () => "This browser does not offer to, or it is installed",
 };
+
+/**
+ * @description
+ * Tell why the content of what is selected cannot be changed: it is ready-made and has no text, or nothing of it can be changed, or it is more than one TextDraw
+ *
+ * @returns The reason
+ */
+function explainEdit(): string {
+  return readPieces().length === 1 ? explainLocked() ?? "It has no text of its own" : "One TextDraw is edited at a time, and no group";
+}
 
 /**
  * @description

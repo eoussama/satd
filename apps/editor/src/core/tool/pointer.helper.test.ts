@@ -3,7 +3,7 @@ import type { ITextDraw } from "@satd/model";
 import type { ITestStage } from "../../test/pointer.ts";
 
 import { undoLabel } from "@satd/history";
-import { createTextDraw, EFont, EScope, groupMembers } from "@satd/model";
+import { createTextDraw, EFont, EPieceKind, EScope, groupMembers } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +18,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { layGuides } from "../../test/guides.ts";
+import { putPiece } from "../../test/pieces.ts";
 import { addSprite, key, mountStage } from "../../test/pointer.ts";
 import { runCommand } from "../commands/command.helper.ts";
 import { TYPING_PART } from "../consts/part.const.ts";
@@ -548,6 +549,79 @@ describe("the pointer on the canvas", () => {
 
         expect(getSelectedUnits()).toEqual([toTextDrawUnit("a"), toTextDrawUnit("b")]);
       }
+    });
+  });
+
+  describe("something ready-made", () => {
+    // A button of 80 by 24 in the free part at the bottom, whose words are around its middle.
+    const WORDS = [140, 412] as const;
+    const GROUND = [110, 412] as const;
+
+    beforeEach(async () => {
+      await TYPING_PART.load();
+      beCanvas();
+      useDocumentStore.getState().change("Put", document => putPiece(document, EPieceKind.BUTTON, {}, { x: 100, y: 400 }));
+      useDocumentStore.getState().select([]);
+    });
+
+    it("should have its words typed into with a double click right on them, and stay selected as one", () => {
+      stage.click(...WORDS, { detail: 1 });
+      expect(getSelectedUnits()).toEqual([toGroupUnit("button")]);
+
+      stage.click(...WORDS, { detail: 2 });
+      expect(typedOn()).toBe("button_label");
+      expect(getSelectedUnits()).toEqual([toGroupUnit("button")]);
+      expect(usePropertiesStore.getState().asked).toBeNull();
+    });
+
+    it("should be gone into with a double click anywhere else in it, as any group", () => {
+      stage.click(...GROUND, { detail: 1 });
+      stage.click(...GROUND, { detail: 2 });
+
+      expect(typedOn()).toBeUndefined();
+      expect(getSelectedUnits()).toEqual([toTextDrawUnit(selected()[0] ?? "")]);
+      expect(selected()).not.toEqual(["button_label"]);
+    });
+
+    it("should have its words gone into as a text of their own once it was gone into", () => {
+      useDocumentStore.getState().select(["button_fill"]);
+      stage.click(...WORDS, { detail: 1 });
+      expect(getSelectedUnits()).toEqual([toTextDrawUnit("button_label")]);
+
+      stage.click(...WORDS, { detail: 2 });
+      expect(typedOn()).toBe("button_label");
+      expect(getSelectedUnits()).toEqual([toTextDrawUnit("button_label")]);
+    });
+
+    it("should be taken out of a group around it with the first double click, and have its words typed into with the next", () => {
+      useDocumentStore.getState().change("Group", document => groupMembers(document, { textdraws: ["a"], groups: ["button"] }, { id: "card", name: "card" }));
+      stage.click(...WORDS, { detail: 1 });
+      stage.click(...WORDS, { detail: 2 });
+      expect([getSelectedUnits(), typedOn()]).toEqual([[toGroupUnit("button")], undefined]);
+
+      stage.click(...WORDS, { detail: 1 });
+      stage.click(...WORDS, { detail: 2 });
+      expect([getSelectedUnits(), typedOn()]).toEqual([[toGroupUnit("button")], "button_label"]);
+    });
+
+    it("should have words that were changed by hand typed into at once as well, as the text of the TextDraw that has them", () => {
+      const { state } = useDocumentStore.getState().history.present;
+
+      useDocumentStore.getState().open({ ...state, textdraws: state.textdraws.map(textdraw => textdraw.id === "button_label" ? { ...textdraw, text: "Mine", own: ["text"] } : textdraw) });
+      stage.click(...WORDS, { detail: 1 });
+      stage.click(...WORDS, { detail: 2 });
+
+      expect(typedOn()).toBe("button_label");
+      expect(getSelectedUnits()).toEqual([toTextDrawUnit("button_label")]);
+    });
+
+    it("should be gone into where its words are a number nobody can see", () => {
+      useDocumentStore.getState().change("Put", document => putPiece(document, EPieceKind.RADIAL, { "text-color": 0xFFFFFF00 }, { x: 500, y: 300 }, { x: 80, y: 80 }));
+      stage.click(540, 340, { detail: 1 });
+      stage.click(540, 340, { detail: 2 });
+
+      expect(typedOn()).toBeUndefined();
+      expect(getSelectedUnits()).toEqual([toTextDrawUnit(selected()[0] ?? "")]);
     });
   });
 

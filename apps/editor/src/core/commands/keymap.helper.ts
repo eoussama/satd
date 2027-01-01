@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 import type { ICommandDefault, TKeymap, TPlatform } from "@satd/keymap";
 
+import type { TShortcutContext } from "../enums/shortcut-context.enum.ts";
 import type { ICommand } from "../types/command.type.ts";
 
 import { invariant } from "@eoussama/core";
@@ -39,11 +40,13 @@ export function toCommandDefaults(commands: ReadonlyArray<ICommand>): ReadonlyAr
  * @param keymap - The keymap in force
  * @param command - The id of the command
  * @param platform - The kind of platform the shortcut is shown on
+ * @param contexts - What holds now of what a shortcut can go by, for one that runs another command while that holds not to be shown. Nothing does unless given.
  * @returns The shortcut as people read it there, or null if nothing runs the command
  */
-export function formatCommandShortcut(keymap: TKeymap, command: string, platform: TPlatform): TNullable<string> {
+export function formatCommandShortcut(keymap: TKeymap, command: string, platform: TPlatform, contexts: ReadonlyArray<TShortcutContext> = []): TNullable<string> {
+  const isTaken = ({ context, shortcut }: TKeymap[number]): boolean => context === null && contexts.some(holding => resolveCommand(keymap, shortcut, holding) !== command);
   const shortcuts = keymap
-    .filter(binding => binding.command === command && resolveCommand(keymap, binding.shortcut, binding.context) === command)
+    .filter(binding => binding.command === command && resolveCommand(keymap, binding.shortcut, binding.context) === command && !isTaken(binding))
     .map(binding => binding.shortcut);
   const [shortcut] = platform === EPlatform.APPLE ? shortcuts.toSorted((first, second) => Number(first.key === ENamedKey.DELETE) - Number(second.key === ENamedKey.DELETE)) : shortcuts;
 

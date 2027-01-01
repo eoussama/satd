@@ -10,7 +10,7 @@ import type { IDragKeys, IToolDrag, TTool } from "../types/tool.type.ts";
 import type { IEdgePan } from "./edge-pan.helper.ts";
 import type { IPick, IPickedPlace } from "./pick.helper.ts";
 
-import { EMemberKind } from "@satd/model";
+import { EMemberKind, EOwnField } from "@satd/model";
 import { EAxis } from "@satd/snap";
 import { screenToWorld } from "@satd/viewport";
 import { useCursorStore } from "../../state/cursor.state.ts";
@@ -22,7 +22,7 @@ import { useToolStore } from "../../state/tool.state.ts";
 import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { runCommand } from "../commands/command.helper.ts";
-import { askPieceText } from "../commands/edit-content.command.ts";
+import { editNewPieceText, getPieceTextLabel } from "../commands/edit-content.command.ts";
 import { takesKeys } from "../commands/shortcut.helper.ts";
 import { GUIDE_REACH, GUIDE_TOUCH_REACH, RULER_TOUCH_SLACK } from "../consts/guide.const.ts";
 import { SAMPLE_PART, TYPING_PART } from "../consts/part.const.ts";
@@ -34,10 +34,11 @@ import { ECommand } from "../enums/command.enum.ts";
 import { EStageTool } from "../enums/stage-tool.enum.ts";
 import { EToolKind } from "../enums/tool-kind.enum.ts";
 import { findInside, toThings, withAdded } from "../group/reach.helper.ts";
-import { getSelectedUnits, readUnitText, selectUnits, toUnitText } from "../group/unit.helper.ts";
+import { getSelectedUnits, readUnitText, selectUnits, toTextDrawUnit, toUnitText } from "../group/unit.helper.ts";
 import { readGuideList } from "../guide/change.helper.ts";
 import { findGuide } from "../guide/guide.helper.ts";
 import { findRuler } from "../guide/place.helper.ts";
+import { findLabelAt } from "../piece/label.helper.ts";
 import { isSampleKey } from "../sample/tool.helper.ts";
 import { findHandleAt, HANDLE_CURSORS, toStageRect } from "../stage/handle.helper.ts";
 import { noteAltUsed } from "../utils/alt-key.ts";
@@ -351,7 +352,7 @@ export function finishDrawing(kind: TToolKind): void {
     runCommand(ECommand.EDIT_CONTENT);
   }
   else if (kind === EToolKind.PREFAB) {
-    askPieceText();
+    editNewPieceText();
   }
 }
 
@@ -371,6 +372,7 @@ export function finishDrawing(kind: TToolKind): void {
  * - A TextDraw in a group is clicked as that group, which a double click goes into: it selects what is right in it there, another group or the TextDraw.
  *   What stands in the same group is clicked by itself from then on (core/group/reach.helper.ts). With Control or Command a click takes the TextDraw itself
  *   at once, in place of what is selected, or beside it with Shift too.
+ * - What is ready-made is one thing: a double click right on its words goes into those at once, and it stays selected as one. Anywhere else it goes into it, as into any group.
  * - A drag of what is selected moves it, a drag of a handle resizes it, and a drag on nothing draws a rectangle that selects.
  * - A drag out of a ruler makes a guide, whatever tool is taken up. A drag of a guide moves it, and a click on one selects it. A second click right after it
  *   reaches the TextDraw below, and a double click has its number typed.
@@ -768,7 +770,8 @@ export function attachPointer(container: HTMLElement): () => void {
    * @description
    * Put a TextDraw where a tool that draws is clicked, zoom where the one that zooms is, take the color where the color picker is, select what a click picks, or change what the TextDraw shows that a double click is on. The browser counts the clicks, by the pace
    * the user has set the system to. The first click of a double click may have reached a TextDraw below
-   * the one that was selected, which is the one that was meant. A double click on a group goes into it, and another one right after that further in.
+   * the one that was selected, which is the one that was meant. A double click on a group goes into it, and another one right after that further in,
+   * but for the words of what is ready-made, which are typed into at once. Words that were changed by hand there are those of the TextDraw, which is selected for it.
    *
    * @param event - The click
    */
@@ -821,14 +824,21 @@ export function attachPointer(container: HTMLElement): () => void {
     const meant = text === null ? null : readUnitText(text);
 
     if (meant !== null) {
-      const inside = meant.kind === EMemberKind.GROUP ? findInside(history.present.state, meant.id, stack) : meant;
-      const next = toUnitText(inside ?? meant);
+      const { state } = history.present;
+      const label = meant.kind === EMemberKind.GROUP ? findLabelAt(state, meant.id, stack) : null;
+      const byHand = label?.own?.includes(EOwnField.TEXT) === true ? label : null;
 
-      selectUnits([inside ?? meant]);
+      selectUnits([meant]);
+
+      const isText = meant.kind === EMemberKind.TEXTDRAW || byHand !== null || (label !== null && getPieceTextLabel() !== null);
+      const inside = byHand !== null ? toTextDrawUnit(byHand.id) : isText ? meant : findInside(state, meant.id, stack) ?? meant;
+      const next = toUnitText(inside);
+
+      selectUnits([inside]);
       reach(next === toThings(stack, false)[0] ? null : next);
       picked = null;
 
-      if (meant.kind === EMemberKind.TEXTDRAW) {
+      if (isText) {
         runCommand(ECommand.EDIT_CONTENT);
       }
 
