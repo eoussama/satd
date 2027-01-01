@@ -275,6 +275,12 @@ describe("a larger copy", () => {
     const placed = placePrefab(shelf, { ...copyOf(screen, "Shelf"), scale: { x: 2, y: 2 } }, { nameWithin: nameIn, toPrefab: id => id === "card" ? ROUND : undefined });
 
     expect(placed.textdraws.find(({ name }) => name === "button_top_left")?.textSize).toEqual(find(SCREEN, "button_top_left").textSize);
+
+    // The prefab in there got a setting since, which makes none of its copies another one, or is another by now, which the copy in there waits for.
+    const place = (now: IPrefab): number | undefined => placePrefab(shelf, { ...copyOf(screen, "Shelf"), scale: { x: 2, y: 2 } }, { nameWithin: nameIn, toPrefab: () => now }).textdraws.find(({ name }) => name === "button_top_left")?.textSize.y;
+
+    expect(place({ ...ROUND, version: 2000, shaped: 2000, document: settle(ROUND.document, addSetting(ROUND.document, [onTextDraw("price", "text")], "Price")[0]) })).toBe(find(SCREEN, "button_top_left").textSize.y);
+    expect(place({ ...ROUND, version: 2000, shaped: 2000, document: edit(ROUND.document, "price", { text: "$5" }) })).toBeCloseTo(find(SCREEN, "button_top_left").textSize.y * 2, 3);
     expect(placePrefab(shelf, { ...copyOf(screen, "Shelf"), scale: { x: 2, y: 2 } }, {}).textdraws.find(({ name }) => name === "button_top_left")?.textSize.y).toBeCloseTo(find(SCREEN, "button_top_left").textSize.y * 2, 3);
   });
 });
