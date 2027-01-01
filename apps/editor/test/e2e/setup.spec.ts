@@ -273,7 +273,8 @@ test.describe("the setup", () => {
         await page.goto("/");
 
         const dialog = page.getByRole("dialog");
-        const readX = async (key: string): Promise<number> => (await dialog.getByRole("button", { name: await readText("ar", key) }).boundingBox())?.x ?? 0;
+        // The files of the game have its name in theirs, and come after it.
+        const readX = async (key: string): Promise<number> => (await dialog.getByRole("button", { name: await readText("ar", key) }).first().boundingBox())?.x ?? 0;
 
         await expect(dialog).toBeVisible();
         expect(await readX("common.editor")).toBeGreaterThan(await readX("common.game"));

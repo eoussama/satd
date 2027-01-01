@@ -202,6 +202,26 @@ test.describe("the editor as an app", () => {
     await expect(toast(page, "SATD now works with no network")).toHaveCount(0);
   });
 
+  test.describe("in another language than English", () => {
+    test.use({ locale: "de-DE" });
+
+    test("speaks it with no network from the first visit on", async ({ page, context }) => {
+      const canvas = page.locator("[data-slot=canvas]");
+
+      await visitBefore(page);
+      await page.goto(site.url);
+      await expect(canvas).toBeVisible();
+      await waitForWorker(page);
+      await expect.poll(async () => page.evaluate<boolean>("caches.match(performance.getEntriesByType('resource').map(({ name }) => name).find(name => name.includes('/texts-de-')), { ignoreSearch: true }).then(found => found !== undefined)")).toBe(true);
+
+      await context.setOffline(true);
+      await site.close();
+      await page.reload();
+      await expect(canvas).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("lang", "de");
+    });
+  });
+
   test("works with no network once it is kept: the project that was open, the settings, a new TextDraw and a second project", async ({ page, context }) => {
     const failed: Array<string> = [];
 
