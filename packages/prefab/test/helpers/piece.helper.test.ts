@@ -366,12 +366,14 @@ describe("the parts of something ready-made", () => {
     expect(tell(act(turned, document => putPieceBack(document, "bar", [{ kind: "order" }])))).toBe("bar(star bar_back bar_fill)");
   });
 
-  it("should stay in groups of their own", () => {
-    const grouped = act(make(EPieceKind.BUTTON), document => groupMembers(document, { groups: [], textdraws: ["button_fill", "button_sides"] }, { id: "middle", name: "middle" }));
+  it("should stay in groups of their own, until their order is put back", () => {
+    const button = make(EPieceKind.BUTTON);
+    const grouped = act(button, document => groupMembers(document, { groups: [], textdraws: ["button_fill", "button_sides"] }, { id: "middle", name: "middle" }));
 
     expect(readPiece(grouped).piece.isArranged).toBe(true);
     expect(tell(act(grouped, set({ corner: 9 })))).toBe("button(button_top_left button_top_right button_bottom_left button_bottom_right middle(button_fill button_sides) button_label)");
     expect(listOff(act(grouped, set({ corner: 9 })))).toEqual([]);
+    expect(act(grouped, document => putPieceBack(document, "button", listByHand(document, "button")))).toEqual(button);
   });
 
   it("should stay as they are while they are locked, with what they would have become by hand", () => {
