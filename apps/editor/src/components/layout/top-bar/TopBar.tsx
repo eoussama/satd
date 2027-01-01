@@ -20,6 +20,7 @@ import ViewMenu from "../view-menu/ViewMenu.tsx";
  * The top bar, along the top of the window. At its start are the editor's logo and name, the File, Edit and View menus,
  * undo and redo. In its middle is the search, which opens the command menu,
  * and at its end the button that shows the side panel, over which it stands, the preview, what exports, and the button that opens the settings.
+ * In a window that is the app's own the logo and the name are left out, since the title bar of that window has both: the File menu is first then.
  * The search is in the exact middle of the window, whatever stands at the two ends: they have as much room as each other, and it is never wider than what they leave.
  * In a window narrower than 1024 pixels, as one zoomed to twice its size is, the editor's name, the arrows of the menus and the lines between the groups
  * are left out, and the search gets narrower. In one narrower than 640 pixels the search is an icon, and the bar scrolls sideways
@@ -31,12 +32,12 @@ function TopBar(): JSX.Element {
   return (
     <header data-area="top-bar" onFocus={revealFocused} className="grid h-11 low:h-9 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b bg-panel px-2 pt-px max-sm:flex max-sm:h-auto max-sm:min-h-11 low:max-sm:min-h-9 max-sm:justify-between max-sm:overflow-x-auto max-sm:*:shrink-0 max-sm:scroll-px-2 max-sm:[scrollbar-width:thin]">
       <div className="flex items-center gap-0.5 *:data-command:text-foreground">
-        <div className="flex shrink-0 items-center gap-2 px-1">
-          <img className="block size-5" src="./favicon.svg" alt="" width="20" height="20" draggable={false} />
-          <h1 className="text-sm font-semibold tracking-wide max-lg:sr-only">SATD</h1>
+        <div className="flex shrink-0 items-center gap-2 px-1 installed:contents">
+          <img className="block size-5 installed:hidden" src="./favicon.svg" alt="" width="20" height="20" draggable={false} />
+          <h1 className="text-sm font-semibold tracking-wide max-lg:sr-only installed:sr-only">SATD</h1>
         </div>
 
-        <Separator orientation="vertical" className="mx-1 max-lg:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
+        <Separator orientation="vertical" className="mx-1 max-lg:hidden installed:hidden data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
 
         <FileMenu />
         <EditMenu />
