@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { openText, readText } from "./helpers/code.helper.ts";
-import { layer, readSteps } from "./helpers/document.helper.ts";
+import { canvasText, layer, readSteps } from "./helpers/document.helper.ts";
 import { groupRow } from "./helpers/group.helper.ts";
 import { command, menuRow, openMenu } from "./helpers/menu.helper.ts";
 import { pick } from "./helpers/piece.helper.ts";
@@ -98,6 +98,62 @@ test.describe("the settings of a prefab", () => {
     await prefabSection(page).getByRole("button", { name: "Bring up to date" }).click();
     await expect(givenField(page, "Name")).toBeEnabled();
     await expect(givenField(page, "Name")).toHaveValue("Rifle");
+  });
+
+  test("are typed right on the canvas where a text takes one: what the copy is given there, and the setting itself on the tab of the prefab", async ({ page }) => {
+    test.slow();
+    await makeCard(page);
+    await waitUntilSaved(page);
+    await tab(page, "Untitled").click();
+    await groupRow(page, "Card").click();
+    await page.keyboard.press("ControlOrMeta+d");
+
+    /**
+     * @description
+     * Type in the title of the copy that is selected
+     *
+     * @param text - What it says from then on
+     * @returns A promise that settles once the canvas has the keys again
+     */
+    const type = async (text: string): Promise<void> => {
+      await page.getByRole("application", { name: "Canvas" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(canvasText(page)).toBeFocused();
+      await page.keyboard.type(text);
+    };
+
+    await page.evaluate("(({ history, select }) => select([history.present.state.textdraws.filter(textdraw => textdraw.part === 'Title').at(-1).id]))(window.__SATD__.document.getState())");
+    await expect(prefabSection(page)).toContainText("Nothing was changed on it.");
+
+    const steps = await readSteps(page);
+
+    await type("Rifle");
+    expect(await readGiven(page)).toEqual([{}, { name: "Rifle" }]);
+    expect(await readSteps(page)).toBe(steps + 1);
+    await expect(prefabSection(page)).toContainText("It has what the copy was given.");
+    await page.keyboard.press("Escape");
+
+    // It is in the row of the setting, and no change by hand.
+    await groupRow(page, "Card 2").click();
+    await expect(givenField(page, "Name")).toHaveValue("Rifle");
+    await expect(prefabSection(page).getByRole("list")).toHaveCount(0);
+    await prefabSection(page).getByRole("button", { name: "Put back Name" }).click();
+    expect(await readGiven(page)).toEqual([{}, {}]);
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await page.keyboard.press("ControlOrMeta+z");
+    await waitUntilSaved(page);
+
+    // On the tab of the prefab every copy that has none of its own follows.
+    await tab(page, "Card").click();
+    await page.evaluate("window.__SATD__.document.getState().select(['Title'])");
+    await type("Knife");
+    expect((await readSettings(page))[0]).toEqual(["Name", "Knife"]);
+    await page.keyboard.press("Escape");
+    await selectNothing(page);
+    await expect(settingsSection(page).getByRole("textbox", { name: "Name" })).toHaveValue("Knife");
+    await waitUntilSaved(page);
+    await tab(page, "Untitled").click();
+    await expect.poll(async () => (await readPart(page, "Title")).map(([text]) => text)).toEqual(["Knife", "Rifle"]);
   });
 
   test("are there again with what each copy was given as the original takes one out and brings it back", async ({ page }) => {
