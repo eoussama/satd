@@ -72,14 +72,24 @@ function paint(painted: IContentFrame, isOutlined?: (id: string) => boolean): Ar
 
 /**
  * @description
- * Pick the rectangles a painting filled in the color of the outlines, at one opacity
+ * Pick the rectangles a painting drew in the color of the outlines, at one opacity, by the lines along their sides
  *
  * @param calls - The calls of the painting
  * @param alpha - The opacity: 1 for a box or a picture, 0.5 for the rectangle around a line of text
- * @returns The rectangles, each as x, y, width and height
+ * @returns The lines, each as x, y, width and height: the top, the bottom, the left and the right one of each rectangle, and one alone for a rectangle that is no wider or higher than that
  */
 function rects(calls: ReadonlyArray<IContextCall>, alpha: number = 1): Array<ReadonlyArray<unknown>> {
-  return calls.filter(call => call.method === "fillRect" && call.state.fillStyle === "outline" && call.state.globalAlpha === alpha).map(call => call.args);
+  return calls.filter(({ state }) => state.globalAlpha === alpha).flatMap(({ args, method, state }) => {
+    if (method === "strokeRect" && state.strokeStyle === "outline" && state.lineJoin === "miter") {
+      const [x = 0, y = 0, width = 0, height = 0] = args.map(Number);
+      const line = Number(state.lineWidth);
+      const [left, top] = [x - line / 2, y - line / 2];
+
+      return [[left, top, width + line, line], [left, top + height, width + line, line], [left, top, line, height + line], [left + width, top, line, height + line]];
+    }
+
+    return method === "fillRect" && state.fillStyle === "outline" ? [args] : [];
+  });
 }
 
 /**
@@ -606,7 +616,7 @@ describe("the outline painter", () => {
     it("should be a dot where it is when the game draws nothing of it", () => {
       const empty = createTextDraw({ id: "e", name: "Empty", text: "", position: { x: 100, y: 100 } });
 
-      expect(rects(paint(frame([empty])))).toEqual([[100, 100, 1, 1], [100, 100, 1, 1], [100, 100, 1, 1], [100, 100, 1, 1]]);
+      expect(rects(paint(frame([empty])))).toEqual([[100, 100, 1, 1]]);
     });
   });
 
