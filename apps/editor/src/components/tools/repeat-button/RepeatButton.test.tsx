@@ -59,6 +59,11 @@ describe("the button that repeats what is selected in a grid", () => {
     );
   });
 
+  it("should leave the keys to the numbers with the second press of a double click", () => {
+    expect(fireEvent.mouseDown(button(), { detail: 1 })).toBe(true);
+    expect(fireEvent.mouseDown(button(), { detail: 2 })).toBe(false);
+  });
+
   it("should ask for the numbers of a grid, and say that it does while they are asked for", () => {
     expect(button().getAttribute("aria-expanded")).toBe("false");
     click();

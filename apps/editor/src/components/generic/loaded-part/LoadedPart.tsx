@@ -6,7 +6,7 @@ import type { ILoadedPartProps } from "../../../core/types/props/loaded-part.pro
 
 import { createElement, useLayoutEffect, useRef } from "react";
 import { holdKey, isGivingUp, playKeys } from "../../../core/ahead/ahead.helper.ts";
-import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
+import { findFirstFocus, POPUP } from "../../../core/dialog/focus.helper.ts";
 import { isShortcutPress } from "../../../core/utils/keyboard.ts";
 import { useLoadedComponent } from "../../../hooks/loaded-component.hook.ts";
 import LoadFailure from "../load-failure/LoadFailure.tsx";
@@ -51,7 +51,7 @@ function LoadedPart<TProps extends object>(props: ILoadedPartProps<TProps>): JSX
       queueMicrotask(() => !dialog.hasAttribute("data-closed") && dialog.contains(document.activeElement) && void playKeys(keys));
     }
 
-    dialogRef.current = placeRef.current?.closest<HTMLElement>(":is([data-slot=dialog-content], [data-slot=popover-content])") ?? null;
+    dialogRef.current = placeRef.current?.closest<HTMLElement>(POPUP) ?? null;
   }, [component, error]);
 
   if (component !== null) {
