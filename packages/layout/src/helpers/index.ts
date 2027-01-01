@@ -1,6 +1,7 @@
 export * from "./box.helper.ts";
 export * from "./buffer.helper.ts";
 export * from "./click.helper.ts";
+export * from "./coloring.helper.ts";
 export * from "./display.helper.ts";
 export * from "./flush.helper.ts";
 export * from "./font-state.helper.ts";
