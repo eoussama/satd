@@ -1,9 +1,9 @@
-import type { TColorField } from "@satd/model";
+import type { TColorField, TSettingField } from "@satd/model";
 
 import type { TSheetProperty } from "../enums/index.ts";
 import type { TSheetFields } from "../types/index.ts";
 
-import { DEFAULT_TEXTDRAW, EColorField } from "@satd/model";
+import { DEFAULT_TEXTDRAW, EColorField, ESettingField } from "@satd/model";
 
 import { ESheetProperty } from "../enums/index.ts";
 
@@ -45,6 +45,7 @@ export const DEFAULT_SHEET_FIELDS: TSheetFields = {
   [ESheetProperty.PREFAB_SCALE]: [1, 1],
   [ESheetProperty.PREFAB_WITHOUT]: [""],
   [ESheetProperty.PREFAB_ARRANGED]: [false],
+  [ESheetProperty.PREFAB_SETTINGS]: [],
   [ESheetProperty.PIECE]: ["", 0],
   [ESheetProperty.PIECE_PLACE]: [0, 0, 0, 0],
   [ESheetProperty.PIECE_SCREEN]: [0, 0],
@@ -86,6 +87,15 @@ export const COLOR_FIELDS: ReadonlyMap<TSheetProperty, TColorField> = new Map<TS
   [ESheetProperty.COLOR, EColorField.COLOR],
   [ESheetProperty.BOX_COLOR, EColorField.BOX_COLOR],
   [ESheetProperty.BACKGROUND_COLOR, EColorField.BACKGROUND_COLOR],
+]);
+
+/**
+ * @description
+ * The field each property sets that can take a setting of a prefab
+ */
+export const SETTING_FIELDS: ReadonlyMap<TSheetProperty, TSettingField> = new Map<TSheetProperty, TSettingField>([
+  [ESheetProperty.TEXT, ESettingField.TEXT],
+  ...COLOR_FIELDS,
 ]);
 
 /**

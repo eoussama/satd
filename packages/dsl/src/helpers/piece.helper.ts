@@ -1,8 +1,8 @@
 import type { TNullable } from "@eoussama/core";
-import type { INamedColor, IPiece, TPieceSetting, TPieceSettingInfo } from "@satd/model";
+import type { IPiece, TPieceSetting, TPieceSettingInfo, TSettingLinks } from "@satd/model";
 
 import type { TSheetProperty } from "../enums/index.ts";
-import type { ISheetChange, ISheetDeclaration, ISheetValue, TSheetScalar } from "../types/index.ts";
+import type { ISheetChange, ISheetDeclaration, ISheetOrigin, ISheetValue, TSheetScalar } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
 import { createPieceValues, EPieceKind, EPieceValue, isPieceValue, isSameNamed, PIECE_SETTINGS, PIECE_VERSION, toFloat32, withNamedSetting } from "@satd/model";
@@ -119,7 +119,7 @@ export function explainSheetSettingValue(name: string, value: TSheetScalar, kind
  * Write what something ready-made is set to
  *
  * @param values - The name of each setting, and what it is set to after it
- * @param followed - How each color is written that follows one of a palette, by the name of its setting. None does unless given.
+ * @param followed - How each is written that follows a color of a palette or takes a setting of a prefab, by its name. None does unless given.
  * @returns The values as a sheet has them
  */
 export function formatSheetSettings(values: ReadonlyArray<TSheetScalar>, followed: ReadonlyMap<string, string> = new Map()): string {
@@ -201,7 +201,7 @@ function listSettings(declaration: ISheetDeclaration): TNullable<ReadonlyArray<I
  * @param source - The text of the sheet
  * @param declaration - The line
  * @param piece - What it is to say
- * @param followed - How each color is written that follows one of a palette, by the name of its setting
+ * @param followed - How each is written that follows a color of a palette or takes a setting of a prefab, by its name
  * @returns What to replace, or null where all of the line is to be written anew: something in it cannot be read, or is no setting of the kind
  */
 export function writeSheetSettings(source: string, declaration: ISheetDeclaration, piece: IPiece, followed: ReadonlyMap<string, string>): TNullable<Array<ISheetChange>> {
@@ -221,10 +221,10 @@ export function writeSheetSettings(source: string, declaration: ISheetDeclaratio
     const setting = settings.find(({ name }) => name === key);
     const written = followed.get(key) ?? formatSetting(key, value);
 
-    if (setting === undefined && (value !== initial || named !== undefined)) {
+    if (setting === undefined && (value !== initial || named !== undefined || piece.settings?.[key] !== undefined)) {
       added.push(` ${formatSheetText(key)} ${written}`);
     }
-    else if (setting !== undefined && (setting.value.value !== value || !isSameNamed(setting.value.named, named))) {
+    else if (setting !== undefined && (setting.value.value !== value || setting.value.setting !== piece.settings?.[key] || (piece.settings?.[key] === undefined && !isSameNamed(setting.value.named, named)))) {
       changes.push({ start: setting.value.start, end: setting.end, text: written });
     }
   }
@@ -259,11 +259,11 @@ export function getSheetPieceFields(piece: IPiece): ReadonlyArray<readonly [prop
  * Take what a group writes of what it is of what comes ready-made
  *
  * @param read - Reads a value of a property, by its place among those the property has: nothing where none was written, or none that can be read
- * @param followed - What the colors follow that it is set to, by the names of the settings. None does unless given.
+ * @param followed - Where the values come from that it is set to, by the names of the settings. Each is what it is written as unless given.
  * @returns What it is, or null for a plain group: one that does not say what it is, or not where and how large, or for which screen.
  * What it is not set to is what it starts with.
  */
-export function readSheetPiece(read: (property: TSheetProperty, component?: number) => TNullable<TSheetScalar>, followed: ReadonlyMap<string, INamedColor> = new Map()): TNullable<IPiece> {
+export function readSheetPiece(read: (property: TSheetProperty, component?: number) => TNullable<TSheetScalar>, followed: ReadonlyMap<string, ISheetOrigin> = new Map()): TNullable<IPiece> {
   const kind = Object.values(EPieceKind).find(known => known === read(ESheetProperty.PIECE, 0));
   const version = Number(read(ESheetProperty.PIECE, 1) ?? 0);
   const [x, y, width, height] = [0, 1, 2, 3].map(component => toFloat32(Number(read(ESheetProperty.PIECE_PLACE, component) ?? 0)));
@@ -303,5 +303,12 @@ export function readSheetPiece(read: (property: TSheetProperty, component?: numb
     isArranged: read(ESheetProperty.PIECE_ARRANGED) === true,
   };
 
-  return PIECE_SETTINGS[kind].reduce((next, { key }) => said[key] === undefined ? next : withNamedSetting(next, key, followed.get(key)), piece);
+  const taken = PIECE_SETTINGS[kind].flatMap(({ key, kind: takes }) => {
+    const setting = followed.get(key)?.setting;
+
+    return said[key] === undefined || setting === undefined || takes === EPieceValue.CHOICE ? [] : [[key, setting] as const];
+  });
+  const colored = PIECE_SETTINGS[kind].reduce((next, { key }) => said[key] === undefined ? next : withNamedSetting(next, key, followed.get(key)?.named), piece);
+
+  return taken.length === 0 ? colored : { ...colored, settings: Object.fromEntries(taken) as TSettingLinks<TPieceSetting> };
 }

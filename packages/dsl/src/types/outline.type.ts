@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { ICopy, INamedColor, IPiece, IVector2 } from "@satd/model";
+import type { ICopy, INamedColor, IPiece, ISetting, IVector2 } from "@satd/model";
 
 import type { TSheetProperty, TSheetValueKind } from "../enums/index.ts";
 import type { ISheetRange } from "./range.type.ts";
@@ -9,9 +9,28 @@ import type { TSheetScalar } from "./scalar.type.ts";
 
 /**
  * @description
+ * What a value is beside what it comes to: a color of a palette, a setting of a prefab, or both where the setting is a color of a palette
+ */
+export interface ISheetOrigin {
+
+  /**
+   * @description
+   * The color of a palette it is, for a color that follows one. It is left out for any other value.
+   */
+  readonly named?: INamedColor;
+
+  /**
+   * @description
+   * The id of the setting of a prefab it is, which is its name without the dollar sign. It is left out for a value that is none.
+   */
+  readonly setting?: string;
+}
+
+/**
+ * @description
  * A value of a declaration or of a definition, where it stands and what it set
  */
-export interface ISheetValue extends ISheetRange {
+export interface ISheetValue extends ISheetOrigin, ISheetRange {
 
   /**
    * @description
@@ -26,12 +45,6 @@ export interface ISheetValue extends ISheetRange {
    * one too many, or one of a declaration that sets nothing. A color that has an alpha of its own is the color with that.
    */
   readonly value: TNullable<TSheetScalar>;
-
-  /**
-   * @description
-   * The color of a palette it is, for a color that follows one. It is left out for any other value.
-   */
-  readonly named?: INamedColor;
 }
 
 /**
@@ -273,6 +286,45 @@ export interface ISheetPalette extends ISheetRange {
 
 /**
  * @description
+ * A setting of a prefab as it is defined, and where that stands
+ */
+export interface ISheetSetting extends ISheetRange {
+
+  /**
+   * @description
+   * The name it is defined under, dollar sign included, which without that is its id
+   */
+  readonly name: string;
+
+  /**
+   * @description
+   * What stands behind its name, in the order it is written: its value, the alpha of its own behind a color of a palette, the least and the most of a number,
+   * and what it is called where its id does not say that
+   */
+  readonly values: ReadonlyArray<ISheetValue>;
+
+  /**
+   * @description
+   * The setting, or null for a definition that could not be read
+   */
+  readonly setting: TNullable<ISetting>;
+}
+
+/**
+ * @description
+ * A block of settings of a prefab, and where it stands
+ */
+export interface ISheetSettings extends Pick<ISheetPalette, "closed" | "end" | "head" | "open" | "start"> {
+
+  /**
+   * @description
+   * What it defines, in the order it is written. Of two of one name the later is the setting, unless that could not be read.
+   */
+  readonly definitions: ReadonlyArray<ISheetSetting>;
+}
+
+/**
+ * @description
  * The statement that names the document, and where it stands
  */
 export interface ISheetTitle extends ISheetRange {
@@ -305,7 +357,7 @@ export interface ISheetOutline {
 
   /**
    * @description
-   * The definitions of named values that stand in no palette, in the order they are written
+   * The definitions of named values that stand in no palette and are no setting, in the order they are written
    */
   readonly definitions: ReadonlyArray<ISheetDefinition>;
 
@@ -314,6 +366,12 @@ export interface ISheetOutline {
    * The palettes, in the order they are written, which is that of the palettes of the document
    */
   readonly palettes: ReadonlyArray<ISheetPalette>;
+
+  /**
+   * @description
+   * The blocks of settings of a prefab, in the order they are written. There is one unless somebody wrote more.
+   */
+  readonly settings: ReadonlyArray<ISheetSettings>;
 
   /**
    * @description

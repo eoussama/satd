@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { INamedColor, IPalette, ITextDraw, IVector2, TColor, TNamedColors } from "@satd/model";
+import type { INamedColor, IPalette, ISetting, ITextDraw, IVector2, TColor, TNamedColors, TSettingField, TSettingLinks } from "@satd/model";
 
 import type { TSheetProblemCode, TSheetProperty } from "../enums/index.ts";
 import type {
@@ -7,8 +7,10 @@ import type {
   ISheetDeclaration,
   ISheetDeclarationStatement,
   ISheetDefinition,
+  ISheetDefinitionStatement,
   ISheetGroup,
   ISheetGroupStatement,
+  ISheetOrigin,
   ISheetPalette,
   ISheetPaletteStatement,
   ISheetProblem,
@@ -16,6 +18,9 @@ import type {
   ISheetRange,
   ISheetRule,
   ISheetRuleStatement,
+  ISheetSetting,
+  ISheetSettings,
+  ISheetSettingsStatement,
   ISheetTitle,
   ISheetToken,
   ISheetWrittenValue,
@@ -24,9 +29,9 @@ import type {
 } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { createDocument, DEFAULT_TEXTDRAW, EAlignment, EFont, isColorName, MAX_NAME_LENGTH, MAX_PALETTE_COLORS, MAX_PALETTES, PIECE_VERSION, toFloat32, withAlpha } from "@satd/model";
+import { createDocument, DEFAULT_TEXTDRAW, EAlignment, EFont, EPieceValue, getSettingKind, isColorName, MAX_NAME_LENGTH, MAX_PALETTE_COLORS, MAX_PALETTES, PIECE_VERSION, toFloat32, toSettingName, withAlpha } from "@satd/model";
 
-import { COLOR_FIELDS, COLOR_NAMES, MAX_SUGGESTION_SEARCHES, SHEET_KEYWORDS, SHEET_PROPERTIES, SHEET_PROPERTY_SPECS } from "../consts/index.ts";
+import { COLOR_NAMES, MAX_SUGGESTION_SEARCHES, SETTING_FIELDS, SHEET_KEYWORDS, SHEET_PROPERTIES, SHEET_PROPERTY_SPECS } from "../consts/index.ts";
 import { ESheetAtWord, ESheetProblemCode, ESheetProperty, ESheetPropertyKind, ESheetStatementKind, ESheetValueKind } from "../enums/index.ts";
 import { evaluateSheetArithmetic } from "./arithmetic.helper.ts";
 import { findColorName } from "./color.helper.ts";
@@ -54,7 +59,7 @@ type TOperandKind = typeof ESheetValueKind.NUMBER | typeof ESheetValueKind.COLOR
  * @description
  * What a value comes to before a property takes it: a number, a color, a text or a word
  */
-interface IOperand {
+interface IOperand extends ISheetOrigin {
 
   /**
    * @description
@@ -67,12 +72,6 @@ interface IOperand {
    * The number, the color as a number, or the characters of the text or of the word
    */
   readonly value: number | string;
-
-  /**
-   * @description
-   * The color of a palette it is, which is left out for one that is of none
-   */
-  readonly named?: INamedColor;
 }
 
 /**
@@ -152,15 +151,15 @@ type TWritten = Map<TSheetProperty, Array<TNullable<TSheetScalar>>>;
 
 /**
  * @description
- * What the colors among them follow, for those that follow a color of a palette
+ * Where the values among them come from, for those that follow a color of a palette or take a setting of a prefab
  */
-type TFollowed = Map<TSheetProperty, INamedColor>;
+type TFollowed = Map<TSheetProperty, ISheetOrigin>;
 
 /**
  * @description
- * What the colors something ready-made is set to follow, by the names of the settings, for those that follow a color of a palette
+ * Where what a line of settings says comes from, by the property of the line and the name of each setting in it
  */
-type TSetLinks = Map<string, INamedColor>;
+type TSetLinks = Map<TSheetProperty, ReadonlyMap<string, ISheetOrigin>>;
 
 /**
  * @description
@@ -176,9 +175,9 @@ interface IReadValues {
 
   /**
    * @description
-   * What each follows of a palette, by its place, for a color that does
+   * Where each comes from, by its place, for one that follows a color of a palette or takes a setting
    */
-  readonly links: ReadonlyMap<number, INamedColor>;
+  readonly links: ReadonlyMap<number, ISheetOrigin>;
 }
 
 /**
@@ -207,7 +206,7 @@ interface IFrame {
 
   /**
    * @description
-   * What the colors among that follow
+   * Where the values among that come from
    */
   readonly followed: TFollowed;
 }
@@ -273,6 +272,12 @@ interface IState {
    * What each named value holds that is defined outside every palette. A name whose definition could not be read holds null.
    */
   readonly variables: Map<string, TNullable<IOperand>>;
+
+  /**
+   * @description
+   * The settings of a prefab, by their names with the dollar sign. One whose definition could not be read holds null.
+   */
+  readonly settings: Map<string, TNullable<ISetting>>;
 
   /**
    * @description
@@ -424,7 +429,7 @@ function suggest(name: string, known: ReadonlyArray<string>, quote: string = "")
 function suggestVariable(state: IState, name: string, isDefinition: boolean): string {
   const isKept = !isDefinition && state.meant.has(name);
   const isSearched = !isKept && state.searches < MAX_SUGGESTION_SEARCHES;
-  const found = isSearched ? findNearestName(name.slice(1), [...state.variables.keys(), ...state.colors.keys()].map(known => known.slice(1))) : null;
+  const found = isSearched ? findNearestName(name.slice(1), [...state.settings.keys(), ...state.variables.keys(), ...state.colors.keys()].map(known => known.slice(1))) : null;
   const nearest = isKept ? state.meant.get(name) : found;
 
   if (isSearched) {
@@ -440,7 +445,17 @@ function suggestVariable(state: IState, name: string, isDefinition: boolean): st
 
 /**
  * @description
- * Take what a named value holds. One the text defines outside every palette is meant before a color of a palette.
+ * The kind of value each kind of setting is
+ */
+const SETTING_OPERANDS = {
+  [EPieceValue.COLOR]: ESheetValueKind.COLOR,
+  [EPieceValue.NUMBER]: ESheetValueKind.NUMBER,
+  [EPieceValue.TEXT]: ESheetValueKind.TEXT,
+} as const;
+
+/**
+ * @description
+ * Take what a named value holds. A setting of a prefab is meant before one the text defines by itself, and that before a color of a palette.
  *
  * @param state - The reading
  * @param token - The variable
@@ -449,7 +464,8 @@ function suggestVariable(state: IState, name: string, isDefinition: boolean): st
  */
 function resolveVariable(state: IState, token: ISheetToken, isDefinition: boolean): TNullable<IOperand> {
   const name = textOf(state, token);
-  const held = state.variables.get(name);
+  const setting = state.settings.get(name);
+  const held = setting === undefined ? state.variables.get(name) : toSettingOperand(setting);
   const entries = state.colors.get(name) ?? [];
   const [entry] = entries;
 
@@ -471,6 +487,30 @@ function resolveVariable(state: IState, token: ISheetToken, isDefinition: boolea
   }
 
   return held ?? report(state, ESheetProblemCode.UNKNOWN_VARIABLE, `${name} has no value: what defines it could not be read.`, token);
+}
+
+/**
+ * @description
+ * Take a setting of a prefab as what its name holds
+ *
+ * @param setting - The setting, or null for one whose definition could not be read
+ * @returns What it holds
+ */
+function toSettingOperand(setting: TNullable<ISetting>): TNullable<IOperand> {
+  return setting === null ? null : { kind: SETTING_OPERANDS[setting.kind], value: setting.value, setting: setting.id, ...setting.named === undefined ? null : { named: setting.named } };
+}
+
+/**
+ * @description
+ * Take where a value comes from, apart from what it comes to
+ *
+ * @param operand - What it comes to
+ * @returns Where it comes from, or undefined for a value that is what it is written as
+ */
+function toOrigin(operand: TNullable<ISheetOrigin>): ISheetOrigin | undefined {
+  const { named, setting } = operand ?? {};
+
+  return named === undefined && setting === undefined ? undefined : { ...named === undefined ? null : { named }, ...setting === undefined ? null : { setting } };
 }
 
 /**
@@ -662,6 +702,16 @@ function coerce(state: IState, value: ISheetWrittenValue, operand: IOperand, spe
         : reject(`The second value of ${spec.name} is the version of its recipe, and ${written} is none there is. The latest is ${PIECE_VERSION}.`);
     }
 
+    case ESheetPropertyKind.GIVEN: {
+      if (component === 0) {
+        return operand.kind === ESheetValueKind.TEXT
+          ? operand.value
+          : reject(`${spec.name} takes the name of a setting of the prefab between double quotes and what the copy has for it after it, and ${written} is ${KIND_NAMES[operand.kind]}.`);
+      }
+
+      return operand.kind === ESheetValueKind.WORD ? coerceColor(state, value, operand, spec.name) : operand.value;
+    }
+
     case ESheetPropertyKind.SETTINGS: {
       if (component === 0) {
         return operand.kind === ESheetValueKind.TEXT
@@ -692,7 +742,7 @@ function coerce(state: IState, value: ISheetWrittenValue, operand: IOperand, spe
  * @param operand - What the color came to
  * @param value - The alpha as written
  * @param end - Where the problem ends that a color of no palette has one, which is where the alpha ends unless given
- * @returns The color and its alpha, each null when it sets nothing, and what the color follows, if it does
+ * @returns The color and its alpha, each null when it sets nothing, and what the color follows, if it does. With an alpha of its own it is no setting anymore.
  */
 function readOwnAlpha(state: IState, color: TNullable<TColor>, operand: TNullable<IOperand>, value: ISheetWrittenValue, end: number = value.end): readonly [color: TNullable<TColor>, alpha: TNullable<number>, named: INamedColor | undefined] {
   const named = operand?.named;
@@ -723,19 +773,34 @@ function readOwnAlpha(state: IState, color: TNullable<TColor>, operand: TNullabl
  * @param state - The reading
  * @param values - The values as they are written
  * @param spec - The property
- * @returns The color and its alpha, as far as they are written, and what the color follows, if it does
+ * @returns The color and its alpha, as far as they are written, and where the color comes from
  */
 function readColorValue(state: IState, values: ReadonlyArray<ISheetWrittenValue>, spec: ISheetPropertySpec): IReadValues {
   const [first, second, extra] = values;
   const operand = isDefined(first) ? readOperand(state, first, false) : null;
   const plain = isDefined(first) && isDefined(operand) ? coerceColor(state, first, operand, spec.name) : null;
-  const [color, alpha, named] = isDefined(second) ? readOwnAlpha(state, plain, operand, second, isNil(operand?.named) ? values.at(-1)?.end : second.end) : [plain, null, operand?.named];
+  const [color, alpha, named] = isDefined(second) ? readOwnAlpha(state, plain, operand, second, isNil(operand?.named) ? values.at(-1)?.end : second.end) : [plain, null];
+  const origin = isDefined(second) ? toOrigin({ named }) : toOrigin(operand);
 
   if (isDefined(extra) && isDefined(operand?.named)) {
     report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${spec.name} takes a color and an alpha of its own. What follows is not read.`, extra.tokens[0], values.at(-1)?.end);
   }
 
-  return { read: isDefined(second) ? [color, alpha] : [color], links: new Map(isDefined(named) ? [[0, named]] : []) };
+  return { read: isDefined(second) ? [color, alpha] : [color], links: new Map(isDefined(origin) ? [[0, origin]] : []) };
+}
+
+/**
+ * @description
+ * Check if a named value is a number
+ *
+ * @param state - The reading
+ * @param name - The name, dollar sign included
+ * @returns True if it is, false otherwise
+ */
+function holdsNumber(state: IState, name: string): boolean {
+  const setting = state.settings.get(name);
+
+  return setting === undefined ? state.variables.get(name)?.kind === ESheetValueKind.NUMBER : setting?.kind === EPieceValue.NUMBER;
 }
 
 /**
@@ -748,25 +813,25 @@ function readColorValue(state: IState, values: ReadonlyArray<ISheetWrittenValue>
  */
 function isNumeric(state: IState, value: ISheetWrittenValue | undefined): value is ISheetWrittenValue {
   return value?.kind === ESheetValueKind.NUMBER || value?.kind === ESheetValueKind.ARITHMETIC
-    || (value?.kind === ESheetValueKind.VARIABLE && state.variables.get(textOf(state, value))?.kind === ESheetValueKind.NUMBER);
+    || (value?.kind === ESheetValueKind.VARIABLE && holdsNumber(state, textOf(state, value)));
 }
 
 /**
  * @description
- * Read what something ready-made is set to: the name of each setting, and what it is set to after it. A color of a palette can have an alpha of its own behind it.
+ * Read what something ready-made is set to, or what a copy of a prefab was given: the name of each setting, and what it is after it. A color of a palette can have an alpha of its own behind it.
  * No name is a number, so one that stands behind a color is that alpha.
  *
  * @param state - The reading
  * @param values - The values as they are written
  * @param spec - The property
  * @param word - The name of the property, which is told of where nothing is behind it
- * @returns What each value set, the names and the alphas among them, and what it is set to with that: a name and a value each, and what the colors follow by their names
+ * @returns What each value set, the names and the alphas among them, and what it is set to with that: a name and a value each, and where the values come from by their names
  */
-function readSettings(state: IState, values: ReadonlyArray<ISheetWrittenValue>, spec: ISheetPropertySpec, word: ISheetToken): IReadValues & { readonly pairs: Array<TNullable<TSheetScalar>>; readonly followed: TSetLinks } {
+function readSettings(state: IState, values: ReadonlyArray<ISheetWrittenValue>, spec: ISheetPropertySpec, word: ISheetToken): IReadValues & { readonly pairs: Array<TNullable<TSheetScalar>>; readonly followed: ReadonlyMap<string, ISheetOrigin> } {
   const read: Array<TNullable<TSheetScalar>> = [];
   const pairs: Array<TNullable<TSheetScalar>> = [];
-  const links = new Map<number, INamedColor>();
-  const followed: TSetLinks = new Map();
+  const links = new Map<number, ISheetOrigin>();
+  const followed = new Map<string, ISheetOrigin>();
 
   while (read.length < values.length) {
     const [head, value, next] = values.slice(read.length);
@@ -782,17 +847,18 @@ function readSettings(state: IState, values: ReadonlyArray<ISheetWrittenValue>, 
 
     const operand = readOperand(state, value, false);
     const plain = isDefined(operand) ? coerce(state, value, operand, spec, 1, name) : null;
-    const isColor = operand?.kind === ESheetValueKind.COLOR || isColorSetting(name) || (isNil(name) && isNil(operand));
+    const isColor = operand?.kind === ESheetValueKind.COLOR || (spec.kind === ESheetPropertyKind.SETTINGS && isColorSetting(name)) || ((isNil(name) || spec.kind === ESheetPropertyKind.GIVEN) && isNil(operand));
     const isOwn = isColor && isNumeric(state, next);
-    const [set, alpha, named] = isOwn ? readOwnAlpha(state, plain as TNullable<TColor>, operand, next) : [plain, null, operand?.named];
+    const [set, alpha, named] = isOwn ? readOwnAlpha(state, plain as TNullable<TColor>, operand, next) : [plain, null];
+    const origin = isOwn ? toOrigin({ named }) : toOrigin(operand);
 
     if (set !== null) {
       followed.delete(String(name));
     }
 
-    if (set !== null && isDefined(named)) {
-      links.set(read.length, named);
-      followed.set(String(name), named);
+    if (set !== null && isDefined(origin)) {
+      links.set(read.length, origin);
+      followed.set(String(name), origin);
     }
 
     pairs.push(name, set);
@@ -809,7 +875,7 @@ function readSettings(state: IState, values: ReadonlyArray<ISheetWrittenValue>, 
  * @param state - The reading
  * @param values - The values as they are written
  * @param spec - The property
- * @returns What each value set, and which of them follows a color of a palette
+ * @returns What each value set, and where those come from that take a setting
  */
 function readValues(state: IState, values: ReadonlyArray<ISheetWrittenValue>, spec: ISheetPropertySpec): IReadValues {
   const { count, kind, name } = spec;
@@ -820,10 +886,17 @@ function readValues(state: IState, values: ReadonlyArray<ISheetWrittenValue>, sp
     return readColorValue(state, values, spec);
   }
 
+  const links = new Map<number, ISheetOrigin>();
+
   const read = values.slice(0, count).map((value, component) => {
     const operand = readOperand(state, value, false);
+    const set = isNil(operand) ? null : coerce(state, value, operand, spec, component);
 
-    return isNil(operand) ? null : coerce(state, value, operand, spec, component);
+    if (set !== null && operand?.setting !== undefined && SETTING_FIELDS.has(name)) {
+      links.set(component, { setting: operand.setting });
+    }
+
+    return set;
   });
 
   if (isDefined(first) && values.length < count) {
@@ -834,7 +907,7 @@ function readValues(state: IState, values: ReadonlyArray<ISheetWrittenValue>, sp
     report(state, ESheetProblemCode.WRONG_VALUE_COUNT, `${name} takes ${countValues(count)}. What follows is not read.`, extra.tokens[0], values.at(-1)?.end);
   }
 
-  return { read, links: new Map() };
+  return { read, links };
 }
 
 /**
@@ -848,12 +921,12 @@ function readValues(state: IState, values: ReadonlyArray<ISheetWrittenValue>, sp
  * @param state - The reading
  * @param statements - The declarations, in the order they are written
  * @param isGroup - Whether the block is a group, which takes an origin and no position
- * @returns What the declarations give, each of them as the outline holds it, what the colors among them follow, and what those of something ready-made follow
+ * @returns What the declarations give, each of them as the outline holds it, where the values among them come from, and where those of something ready-made and of a copy do
  */
 function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclarationStatement>, isGroup: boolean): readonly [written: TWritten, declarations: Array<ISheetDeclaration>, followed: TFollowed, set: TSetLinks] {
   const written: TWritten = new Map();
   const followed: TFollowed = new Map();
-  let set: TSetLinks = new Map();
+  const set: TSetLinks = new Map();
   const seen = new Set<TSheetProperty>();
 
   const declarations = statements.map((statement): ISheetDeclaration => {
@@ -883,23 +956,23 @@ function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclara
 
       seen.add(spec.name);
 
-      if (spec.kind === ESheetPropertyKind.SETTINGS) {
-        // There are as many as something ready-made has, and those of a line before this one are none of it.
+      if (spec.kind === ESheetPropertyKind.SETTINGS || spec.kind === ESheetPropertyKind.GIVEN) {
+        // There are as many as something ready-made or a prefab has, and those of a line before this one are none of it.
         const settings = readSettings(state, values, spec, word);
 
         ({ links, read } = settings);
         written.set(spec.name, settings.pairs);
-        set = settings.followed;
+        set.set(spec.name, settings.followed);
       }
       else {
         ({ links, read } = readValues(state, values, spec));
 
-        const [kept = [], named] = [written.get(spec.name), links.get(0)];
+        const [kept = [], origin] = [written.get(spec.name), links.get(0)];
 
         written.set(spec.name, Array.from({ length: spec.count }, (_, component) => read[component] ?? kept[component] ?? null));
 
-        if (isDefined(named)) {
-          followed.set(spec.name, named);
+        if (isDefined(origin)) {
+          followed.set(spec.name, origin);
         }
         else if (isDefined(read[0])) {
           followed.delete(spec.name);
@@ -910,7 +983,7 @@ function readDeclarations(state: IState, statements: ReadonlyArray<ISheetDeclara
     return {
       property: spec?.name ?? null,
       name: { start: word.start, end: word.end },
-      values: values.map((value, component) => ({ kind: value.kind, value: read[component] ?? null, ...links.has(component) ? { named: links.get(component) } : null, start: value.start, end: value.end })),
+      values: values.map((value, component) => ({ kind: value.kind, value: read[component] ?? null, ...links.get(component), start: value.start, end: value.end })),
       start: statement.start,
       end: statement.end,
     };
@@ -1047,17 +1120,118 @@ function toPalettes(state: IState): Array<IPalette> {
 
 /**
  * @description
- * Read the definitions of named values, the palettes and the name of the document, which stand outside every block.
+ * Read a setting of a prefab: its value, and behind that the alpha of its own for a color of a palette, or the least and the most of a number,
+ * and then what it is called where its name here does not say that. Of two of one name the later counts, unless it could not be read.
+ *
+ * @param state - The reading, to which the setting is added
+ * @param definition - The definition
+ * @returns The setting as the outline holds it
+ */
+function readSetting(state: IState, definition: ISheetDefinitionStatement): ISheetSetting {
+  const { end, start, values, word } = definition;
+  const [first, ...rest] = values;
+  const written = textOf(state, word);
+  const id = written.slice(1);
+  const operand = isDefined(first) ? readOperand(state, first, true) : null;
+  const kind = operand?.kind === ESheetValueKind.NUMBER ? EPieceValue.NUMBER : operand?.kind === ESheetValueKind.TEXT ? EPieceValue.TEXT : EPieceValue.COLOR;
+  const plain = isNil(first) || isNil(operand) ? null : kind === EPieceValue.COLOR ? coerceColor(state, first, operand, "A setting") : operand.value;
+
+  // A text has no numbers behind it, a color the alpha of its own, and a number its limits.
+  const most = isNil(operand) || kind === EPieceValue.NUMBER ? 2 : kind === EPieceValue.COLOR ? 1 : 0;
+  const isBehind = (place: number): boolean => place < most && rest.slice(0, place + 1).every(value => isNumeric(state, value));
+  const numbers = rest.filter((_, place) => isBehind(place));
+  const [alpha, ...others] = [numbers[0], ...rest.slice(numbers.length)];
+  const [called] = others;
+  const extra = others[called?.kind === ESheetValueKind.TEXT ? 1 : 0];
+  const name = called?.kind === ESheetValueKind.TEXT ? String(called.tokens[0].value) : null;
+
+  const isOwn = kind === EPieceValue.COLOR && isDefined(operand) && isDefined(alpha);
+  const [value, own, named] = isOwn ? readOwnAlpha(state, plain as TNullable<TColor>, operand, alpha) : [plain, null, operand?.named];
+  const limits = isOwn || isNil(operand) ? [] : numbers.map(limit => readOperand(state, limit, true)?.value ?? null);
+  const [min, max] = limits;
+
+  if (limits.length === 1) {
+    report(state, ESheetProblemCode.WRONG_VALUE_COUNT, "A setting that is a number has both the least and the most it can be behind it, or neither.", numbers[0]?.tokens[0] ?? word);
+  }
+
+  if (isDefined(operand) && isDefined(extra)) {
+    report(state, ESheetProblemCode.WRONG_VALUE_COUNT, "Behind a setting stands nothing but what it is called, as a text. What follows is not read.", extra.tokens[0], values.at(-1)?.end);
+  }
+
+  if (!isColorName(id)) {
+    report(state, ESheetProblemCode.INVALID_NAME, id.includes(".") ? "The name of a setting has no point in it. This one was not read." : `The name of a setting has ${MAX_NAME_LENGTH} characters at most. This one was not read.`, word);
+  }
+  else if (state.settings.has(written)) {
+    report(state, ESheetProblemCode.DUPLICATE_DEFINITION, `${written} is defined twice among the settings. The later definition counts.`, word);
+  }
+
+  const setting: TNullable<ISetting> = isNil(value) || !isColorName(id)
+    ? null
+    : { id, name: name ?? toSettingName(id), kind, value, ...isNil(named) ? null : { named }, ...typeof min === "number" && typeof max === "number" ? { min, max } : null };
+
+  if (isColorName(id)) {
+    state.settings.set(written, setting ?? state.settings.get(written) ?? null);
+  }
+
+  const read = [value, ...isOwn ? [own] : limits, ...name === null ? [] : [name]];
+
+  return {
+    name: written,
+    values: values.map((other, place) => ({ kind: other.kind, value: read[place] ?? null, ...place === 0 && isDefined(value) && isDefined(named) ? { named } : null, start: other.start, end: other.end })),
+    setting,
+    start,
+    end,
+  };
+}
+
+/**
+ * @description
+ * Read a block of settings of a prefab
+ *
+ * @param state - The reading, to which the settings are added
+ * @param statement - The block
+ * @returns The block as the outline holds it
+ */
+function readSettingsBlock(state: IState, statement: ISheetSettingsStatement): ISheetSettings {
+  const { closed, definitions, end, head, open, start } = statement;
+
+  return { head, open: open.start, closed, definitions: definitions.map(definition => readSetting(state, definition)), start, end };
+}
+
+/**
+ * @description
+ * Take the settings that were read as those of the document, in the order of the definitions that count
+ *
+ * @param blocks - The blocks they stand in
+ * @returns The settings, each once
+ */
+function toSettings(blocks: ReadonlyArray<ISheetSettings>): Array<ISetting> {
+  const settings = new Map<string, ISetting>();
+
+  for (const { setting } of blocks.flatMap(({ definitions }) => definitions)) {
+    if (setting !== null) {
+      settings.delete(setting.id);
+      settings.set(setting.id, setting);
+    }
+  }
+
+  return [...settings.values()];
+}
+
+/**
+ * @description
+ * Read the definitions of named values, the palettes, the settings of a prefab and the name of the document, which stand outside every block.
  * A definition knows the names above it, as they are at its line. When a name is defined twice, or the document
  * named twice, the later one counts, unless it could not be read.
  *
  * @param state - The reading
  * @param statements - The statements that stand outside every block
- * @returns The name of the document, and what the outline holds of the definitions, of the palettes and of the name
+ * @returns The name of the document, and what the outline holds of the definitions, of the palettes, of the settings and of the name
  */
-function readDefinitions(state: IState, statements: ReadonlyArray<TSheetStatement>): readonly [name: string, definitions: Array<ISheetDefinition>, palettes: Array<ISheetPalette>, title: TNullable<ISheetTitle>] {
+function readDefinitions(state: IState, statements: ReadonlyArray<TSheetStatement>): readonly [name: string, definitions: Array<ISheetDefinition>, palettes: Array<ISheetPalette>, settings: Array<ISheetSettings>, title: TNullable<ISheetTitle>] {
   const definitions: Array<ISheetDefinition> = [];
   const palettes: Array<ISheetPalette> = [];
+  const settings: Array<ISheetSettings> = [];
   let name = "";
   let title: TNullable<ISheetTitle> = null;
 
@@ -1068,6 +1242,10 @@ function readDefinitions(state: IState, statements: ReadonlyArray<TSheetStatemen
 
     if (isDefined(palette)) {
       palettes.push(readPalette(state, palette));
+    }
+
+    if (statement.kind === ESheetStatementKind.SETTINGS) {
+      settings.push(readSettingsBlock(state, statement));
     }
 
     if (statement.kind !== ESheetStatementKind.NAME && statement.kind !== ESheetStatementKind.DEFINITION) {
@@ -1110,7 +1288,7 @@ function readDefinitions(state: IState, statements: ReadonlyArray<TSheetStatemen
       state.variables.set(written, operand ?? state.variables.get(written) ?? null);
       definitions.push({
         name: written,
-        value: isNil(first) || isNil(range) ? null : { ...range, kind: first.kind, value: operand?.value ?? null, ...isNil(operand?.named) ? null : { named: operand.named } },
+        value: isNil(first) || isNil(range) ? null : { ...range, kind: first.kind, value: operand?.value ?? null, ...toOrigin(operand) },
         holds: operand?.kind ?? null,
         start: statement.start,
         end: statement.end,
@@ -1118,7 +1296,7 @@ function readDefinitions(state: IState, statements: ReadonlyArray<TSheetStatemen
     }
   }
 
-  return [name, definitions, palettes, title];
+  return [name, definitions, palettes, settings, title];
 }
 
 /**
@@ -1140,23 +1318,41 @@ function findWritten(own: TWritten, frames: ReadonlyArray<IFrame>, property: TSh
 
 /**
  * @description
- * Find which colors of a rule follow a color of a palette: those whose value comes from a block that says one
+ * Find where the values of a rule come from that can follow a color of a palette or take a setting of a prefab: each from the block that says it
  *
  * @param own - What the declarations of the rule give
- * @param followed - What the colors among that follow
+ * @param followed - Where the values among that come from
  * @param frames - The groups around the rule, the outermost first
- * @returns What each follows, or undefined when none does
+ * @returns The origin of each that has one, by its field
  */
-function findNamed(own: TWritten, followed: TFollowed, frames: ReadonlyArray<IFrame>): TNamedColors | undefined {
+function findOrigins(own: TWritten, followed: TFollowed, frames: ReadonlyArray<IFrame>): ReadonlyArray<readonly [field: TSettingField, origin: ISheetOrigin]> {
   const blocks = [{ written: own, followed }, ...frames.toReversed()];
 
-  const links = [...COLOR_FIELDS].flatMap(([property, field]) => {
-    const named = blocks.find(({ written }) => isDefined(written.get(property)?.[0]))?.followed.get(property);
+  return [...SETTING_FIELDS].flatMap(([property, field]) => {
+    const origin = blocks.find(({ written }) => isDefined(written.get(property)?.[0]))?.followed.get(property);
 
-    return isNil(named) ? [] : [[field, named] as const];
+    return isNil(origin) ? [] : [[field, origin] as const];
   });
+}
 
-  return links.length === 0 ? undefined : Object.fromEntries(links) as TNamedColors;
+/**
+ * @description
+ * Have a TextDraw follow the colors and take the settings its values come from
+ *
+ * @param state - The reading
+ * @param textdraw - The TextDraw, with the values
+ * @param origins - Where they come from
+ * @returns The TextDraw. It takes no setting in the place of what is none to it, as the text of a sprite is.
+ */
+function withOrigins(state: IState, textdraw: ITextDraw, origins: ReturnType<typeof findOrigins>): ITextDraw {
+  const named = origins.flatMap(([field, origin]) => origin.named === undefined ? [] : [[field, origin.named] as const]);
+  const settings = origins.flatMap(([field, { setting }]) => setting !== undefined && state.settings.get(`$${setting}`)?.kind === getSettingKind(textdraw, field) ? [[field, setting] as const] : []);
+
+  return {
+    ...textdraw,
+    ...named.length === 0 ? null : { named: Object.fromEntries(named) as TNamedColors },
+    ...settings.length === 0 ? null : { settings: Object.fromEntries(settings) as TSettingLinks },
+  };
 }
 
 /**
@@ -1199,7 +1395,7 @@ function withoutClaim(declarations: ReadonlyArray<ISheetDeclaration>): Array<ISh
  */
 function readRule(state: IState, statement: ISheetRuleStatement, frames: ReadonlyArray<IFrame>): void {
   const [own, declarations, followed] = readDeclarations(state, statement.declarations, false);
-  const named = state.palettes.length === 0 ? undefined : findNamed(own, followed, frames);
+  const origins = state.palettes.length + state.settings.size === 0 ? [] : findOrigins(own, followed, frames);
   const offset = frames.reduce((sum, frame) => ({ x: sum.x + frame.origin.x, y: sum.y + frame.origin.y }), { x: 0, y: 0 });
   const find = (property: TSheetProperty, component: number = 0) => findWritten(own, SHEET_PROPERTY_SPECS[property].shared ? frames : [], property, component);
   const font = Object.values(EFont).find(candidate => candidate === find(ESheetProperty.FONT)) ?? DEFAULT_TEXTDRAW.font;
@@ -1233,7 +1429,7 @@ function readRule(state: IState, statement: ISheetRuleStatement, frames: Readonl
   }
 
   state.taken.add(id);
-  state.textdraws.push({ ...toSheetTextDraw(id, statement.name, fields), ...isNil(named) ? null : { named } });
+  state.textdraws.push(withOrigins(state, toSheetTextDraw(id, statement.name, fields), origins));
   state.rules.push({
     id,
     name: statement.name,
@@ -1352,8 +1548,8 @@ function identifyGroups(state: IState): Array<ISheetGroup> {
 export function parseSheet(source: string): ISheet {
   const { problems: lexical, tokens } = tokenizeSheet(source);
   const { problems: structural, statements } = readSheetStatements(source, tokens);
-  const state: IState = { source, problems: [...lexical, ...structural], variables: new Map(), palettes: [], colors: new Map(), meant: new Map(), textdraws: [], rules: [], groups: [], taken: new Set(), cursors: new Map(), searches: 0 };
-  const [name, definitions, palettes, title] = readDefinitions(state, statements);
+  const state: IState = { source, problems: [...lexical, ...structural], variables: new Map(), settings: new Map(), palettes: [], colors: new Map(), meant: new Map(), textdraws: [], rules: [], groups: [], taken: new Set(), cursors: new Map(), searches: 0 };
+  const [name, definitions, palettes, settings, title] = readDefinitions(state, statements);
 
   readBlocks(state, statements, []);
 
@@ -1367,8 +1563,8 @@ export function parseSheet(source: string): ISheet {
   });
 
   return {
-    document: createDocument({ name, textdraws, groups: groups.flatMap(({ copy, id, name: called, parent, part, piece }) => id === null ? [] : [{ id, name: called ?? "", group: toGroupId(parent), ...copy === undefined ? null : { copy }, ...piece === undefined ? null : { piece }, ...part === undefined ? null : { part } }]), palettes: toPalettes(state) }),
+    document: createDocument({ name, textdraws, groups: groups.flatMap(({ copy, id, name: called, parent, part, piece }) => id === null ? [] : [{ id, name: called ?? "", group: toGroupId(parent), ...copy === undefined ? null : { copy }, ...piece === undefined ? null : { piece }, ...part === undefined ? null : { part } }]), palettes: toPalettes(state), settings: toSettings(settings) }),
     problems: sortSheetProblems(state.problems),
-    outline: { rules: state.rules, groups, definitions, palettes, name: title },
+    outline: { rules: state.rules, groups, definitions, palettes, settings, name: title },
   };
 }

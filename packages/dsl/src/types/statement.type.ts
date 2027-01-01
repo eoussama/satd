@@ -71,7 +71,7 @@ export interface ISheetDefinitionStatement extends ISheetRange {
 
   /**
    * @description
-   * What stands after the colon, which is one value when the statement is right
+   * What stands after the colon, which is one value when the statement is right, and can be more for a setting of a prefab
    */
   readonly values: ReadonlyArray<ISheetWrittenValue>;
 }
@@ -117,6 +117,19 @@ export interface ISheetPaletteStatement extends ISheetRange {
    * What it defines, in the order it is written
    */
   readonly definitions: ReadonlyArray<ISheetDefinitionStatement>;
+}
+
+/**
+ * @description
+ * The settings of a prefab: an at-word and a block of definitions, each of which names one
+ */
+export interface ISheetSettingsStatement extends Omit<ISheetPaletteStatement, "kind" | "name"> {
+
+  /**
+   * @description
+   * What tells it from the other statements
+   */
+  readonly kind: typeof ESheetStatementKind.SETTINGS;
 }
 
 /**
@@ -241,7 +254,7 @@ export interface ISheetGroupStatement extends ISheetRange {
  * @description
  * A statement that stands outside every block
  */
-export type TSheetStatement = ISheetNameStatement | ISheetDefinitionStatement | ISheetPaletteStatement | ISheetRuleStatement | ISheetGroupStatement;
+export type TSheetStatement = ISheetNameStatement | ISheetDefinitionStatement | ISheetPaletteStatement | ISheetSettingsStatement | ISheetRuleStatement | ISheetGroupStatement;
 
 /**
  * @description

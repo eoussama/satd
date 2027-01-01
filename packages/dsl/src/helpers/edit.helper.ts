@@ -10,6 +10,7 @@ import {
   createTextDraw,
   EColorField,
   EMemberKind,
+  ESettingField,
   groupMembers,
   isColorName,
   isSameNamed,
@@ -24,7 +25,7 @@ import {
   ungroupMembers,
 } from "@satd/model";
 
-import { COLOR_FIELDS, DEFAULT_SHEET_FIELDS, FIELD_PROPERTIES, PREVIEW_FIELD_PROPERTIES, SHEET_COPY_PROPERTIES, SHEET_PROPERTIES } from "../consts/index.ts";
+import { COLOR_FIELDS, DEFAULT_SHEET_FIELDS, FIELD_PROPERTIES, PREVIEW_FIELD_PROPERTIES, SETTING_FIELDS, SHEET_COPY_PROPERTIES, SHEET_PROPERTIES } from "../consts/index.ts";
 import { ESheetEditErrorCode, ESheetEditKind, ESheetEffectKind, ESheetProperty, ESheetPropertyKind, ESheetValueKind } from "../enums/index.ts";
 import { SheetEditError } from "../errors/index.ts";
 import { arrangeSheet } from "./arrange.helper.ts";
@@ -39,9 +40,10 @@ import { getIndentUnit, getLineEnding } from "./line.helper.ts";
 import { formatSheetName } from "./name.helper.ts";
 import { toLocalNumber } from "./number.helper.ts";
 import { findSheetValue } from "./outline.helper.ts";
-import { createOutlineNamer, formatSheetNamed, nameSheetPalettes, relinkPalettes } from "./palette.helper.ts";
+import { createOutlineNamer, nameSheetPalettes, relinkPalettes } from "./palette.helper.ts";
 import { isPlaceTextSize } from "./place.helper.ts";
-import { printSheet } from "./print.helper.ts";
+import { formatSheetOrigin, printSheet } from "./print.helper.ts";
+import { isSameSheetSettings, letGoOfSettings } from "./setting.helper.ts";
 import { parseSheet } from "./sheet.helper.ts";
 import { readSheetText } from "./text.helper.ts";
 import { orderSheetPalettes, writeSheetPalettes } from "./write-palette.helper.ts";
@@ -87,7 +89,7 @@ interface ILayout {
 
   /**
    * @description
-   * The named values it defines outside every palette
+   * The named values it defines that are no color of a palette and no setting
    */
   readonly own: ReadonlySet<string>;
 }
@@ -144,7 +146,7 @@ interface IStep extends IReconciled {
  *
  * @param first - A TextDraw
  * @param second - Another TextDraw
- * @returns True if they have the same name, the same value in every field, and colors that follow the same ones, false otherwise
+ * @returns True if they have the same name, the same value in every field, colors that follow the same ones, and take the same settings of a prefab, false otherwise
  */
 function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
   const fields = getSheetFields(first);
@@ -152,12 +154,13 @@ function isSameTextDraw(first: ITextDraw, second: ITextDraw): boolean {
 
   return first.name === second.name
     && Object.values(EColorField).every(field => isSameNamed(first.named?.[field], second.named?.[field]))
+    && Object.values(ESettingField).every(field => first.settings?.[field] === second.settings?.[field])
     && SHEET_PROPERTIES.every(spec => fields[spec.name].every((value, component) => value === others[spec.name][component]));
 }
 
 /**
  * @description
- * Check if two documents are the same: the same name, the same palettes, and the same TextDraws in the same order and in the same groups
+ * Check if two documents are the same: the same name, the same palettes and settings, and the same TextDraws in the same order and in the same groups
  *
  * @param first - A document
  * @param second - Another document
@@ -169,6 +172,7 @@ function isSameDocument(first: IDocument, second: IDocument): boolean {
     && first.groups.length === second.groups.length
     && first.palettes.length === second.palettes.length
     && first.palettes.every((palette, index) => isSamePalette(palette, second.palettes[index]))
+    && isSameSheetSettings(first.settings ?? [], second.settings ?? [])
     && first.groups.every((group, index) => {
       const other = second.groups[index];
 
@@ -181,14 +185,14 @@ function isSameDocument(first: IDocument, second: IDocument): boolean {
  * @description
  * Check if a sheet can hold a TextDraw: printing it and reading the print gives it back.
  * It cannot when a number of it is not finite, a color no whole number of 32 bits, or a font, an alignment
- * or a scope none there is. Which part of a prefab it is, a text can always hold, and what its colors follow is not for it to say.
+ * or a scope none there is. Which part of a prefab it is, a text can always hold, and what its colors follow and which settings it takes is not for it to say.
  *
  * @param textdraw - The TextDraw
  * @returns True if a sheet can hold it, false otherwise
  */
 function isHoldable(textdraw: ITextDraw): boolean {
-  // By itself it stands in no copy, and is a part of nothing, and there is no palette.
-  const { named: _named, own: _own, part: _part, ...loose } = textdraw;
+  // By itself it stands in no copy, and is a part of nothing, and there is no palette and no setting.
+  const { named: _named, own: _own, part: _part, settings: _settings, ...loose } = textdraw;
   const [read] = parseSheet(printSheet(createDocument({ name: "", textdraws: [loose] }))).document.textdraws;
 
   return isDefined(read) && isSameTextDraw(read, loose);
@@ -362,7 +366,7 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
     }
 
     return isHoldable(textdraw)
-      ? [null, settleColors(document, added)]
+      ? [null, letGoOfSettings(settleColors(document, added))]
       : fail(ESheetEditErrorCode.INVALID_VALUE, `The TextDraw "${id}" holds a value a sheet cannot hold.`);
   }
 
@@ -374,7 +378,7 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
     case ESheetEditKind.SET: {
       const textdraw = createTextDraw({ ...current, ...edit.fields, preview: { ...current.preview, ...edit.fields.preview } });
 
-      const next = settleColors(document, { ...document, textdraws: textdraws.with(index, textdraw) });
+      const next = letGoOfSettings(settleColors(document, { ...document, textdraws: textdraws.with(index, textdraw) }));
 
       // A copy of a prefab is none anymore once the last part in it is none.
       return isHoldable(textdraw)
@@ -432,6 +436,7 @@ function toNamed(edit: TSheetEdit, target: IDocument): TNamed {
   const at = target.textdraws.findIndex(textdraw => textdraw.id === edit.id);
   const names = [
     ...edit.fields.named === undefined ? [] : COLOR_FIELDS.keys(),
+    ...edit.fields.settings === undefined ? [] : SETTING_FIELDS.keys(),
     ...Object.keys(edit.fields).map(field => FIELD_PROPERTIES[field]),
     ...Object.keys(edit.fields.preview ?? {}).map(field => PREVIEW_FIELD_PROPERTIES[field]),
   ];
@@ -489,8 +494,9 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
 
   for (const spec of SHEET_PROPERTIES.filter(candidate => candidate.rule)) {
     const { count, kind, name } = spec;
-    const field = COLOR_FIELDS.get(name);
-    const named = field === undefined ? undefined : wanted.named?.[field];
+    const [colored, settable] = [COLOR_FIELDS.get(name), SETTING_FIELDS.get(name)];
+    const named = colored === undefined ? undefined : wanted.named?.[colored];
+    const setting = settable === undefined ? undefined : wanted.settings?.[settable];
     const own = rule.declarations.filter(declaration => declaration.property === name);
     const last = own.at(-1);
     const components = Array.from({ length: count }, (_, component) => component);
@@ -512,7 +518,7 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
       return isNil(written) ? DEFAULT_SHEET_FIELDS[name][component] ?? 0 : toSheetField(name, component, written, rule.offset, isPlace);
     };
 
-    const isSaying = (value: TNullable<ISheetValue>, component: number): boolean => read(value, component) === fields[name][component] && isSameNamed(value?.named, named);
+    const isSaying = (value: TNullable<ISheetValue>, component: number): boolean => read(value, component) === fields[name][component] && isSameNamed(value?.named, named) && value?.setting === setting;
     const isUsers = isNil(typed) || (typed.get(wanted.id)?.has(name) ?? false);
     const isGiven = (component: number) => isSaying(findSheetValue(sheet.outline, index, name, component, true), component);
     const changed = components.filter(component => !isSaying(findSheetValue(sheet.outline, index, name, component), component));
@@ -522,9 +528,9 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
       ? []
       : components.map((component) => {
           const value = fields[name][component] ?? 0;
-          const followed = named === undefined ? null : formatSheetNamed(layout.namer, named);
+          const origin = formatSheetOrigin(wanted, name, layout.namer);
 
-          return followed !== null ? followed : isMoved(component) ? toLocalNumber(component === 0 ? rule.offset.x : rule.offset.y, Number(value)) : formatSheetValue(kind, value);
+          return origin !== null ? origin : isMoved(component) ? toLocalNumber(component === 0 ? rule.offset.x : rule.offset.y, Number(value)) : formatSheetValue(kind, value);
         });
 
     // What is a part of nothing, or has nothing of its own, says nothing of that, whoever wrote it.
@@ -556,7 +562,7 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
       const isRead = isWhole(last.values, count, isColor);
       const isJoined = source.charAt(last.end - 1) !== ";" && /^[^ \t\r\n;}]/.test(source.charAt(last.end));
       const replaced = isRead ? changed.map(component => last.values[component]).filter(isDefined) : last.values;
-      const isOwn = (value: ISheetValue): boolean => !isColor || (named === undefined && layout.own.has(source.slice(value.start, value.end)));
+      const isOwn = (value: ISheetValue): boolean => value.setting === undefined && (!isColor || (named === undefined && layout.own.has(source.slice(value.start, value.end))));
       const written = isRead
         ? changed.map(component => ({
             start: last.values[component]?.start ?? last.end,
@@ -572,7 +578,7 @@ function reconcileRule(source: string, sheet: ISheet, index: number, rule: IShee
         note(ESheetEffectKind.ADJUSTED, name);
       }
 
-      // A name that is none of a palette, or a sum. A color that follows another, or nothing, was let go of by the user.
+      // A name that is none of a palette and no setting, or a sum. A color that follows another, or nothing, was let go of by the user.
       if (differing.length > 0 && replaced.some(value => (value.kind === ESheetValueKind.VARIABLE && isOwn(value)) || (value.kind === ESheetValueKind.ARITHMETIC && !isColor))) {
         note(ESheetEffectKind.DETACHED, name);
       }

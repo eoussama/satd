@@ -641,7 +641,8 @@ function readSettings(value: unknown): Array<ISetting> {
     const kind = ([EPieceValue.COLOR, EPieceValue.NUMBER, EPieceValue.TEXT] as const).find(known => known === said);
     const link = kind === EPieceValue.COLOR ? readNamedColor(named) : undefined;
 
-    if (kind === undefined || typeof id !== "string" || typeof name !== "string" || ids.has(id) || !isSettingValue(kind, given)) {
+    // The text of a prefab names a setting by its id, which has to be a name there.
+    if (kind === undefined || typeof id !== "string" || !isColorName(id) || typeof name !== "string" || ids.has(id) || !isSettingValue(kind, given)) {
       return [];
     }
 

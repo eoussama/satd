@@ -2,11 +2,11 @@ import type { TNullable } from "@eoussama/core";
 import type { IDocument, IPalette, ITextDraw, TMember } from "@satd/model";
 
 import type { TSheetProperty } from "../enums/index.ts";
-import type { ISheetPropertySpec, TSheetNamer } from "../types/index.ts";
+import type { ISheetPropertySpec, TSheetColorTeller, TSheetNamer } from "../types/index.ts";
 
-import { dropLooseColors, EMemberKind, toMembers } from "@satd/model";
+import { dropLooseColors, EMemberKind, ESettingField, toMembers } from "@satd/model";
 
-import { COLOR_FIELDS, DEFAULT_SHEET_FIELDS, SHEET_COPY_PROPERTIES, SHEET_INDENT, SHEET_PROPERTIES } from "../consts/index.ts";
+import { DEFAULT_SHEET_FIELDS, SETTING_FIELDS, SHEET_COPY_PROPERTIES, SHEET_INDENT, SHEET_PROPERTIES } from "../consts/index.ts";
 import { ESheetAtWord, ESheetProperty } from "../enums/index.ts";
 import { formatSheetColor } from "./color.helper.ts";
 import { printSheetCopy } from "./copy.helper.ts";
@@ -15,6 +15,7 @@ import { formatSheetValue } from "./format.helper.ts";
 import { toDerivedId } from "./id.helper.ts";
 import { formatSheetName } from "./name.helper.ts";
 import { createSheetNamer, formatSheetNamed } from "./palette.helper.ts";
+import { letGoOfSettings, printSheetSettings } from "./setting.helper.ts";
 import { formatSheetText } from "./text.helper.ts";
 
 
@@ -32,23 +33,24 @@ function rank(spec: ISheetPropertySpec): number {
 
 /**
  * @description
- * Write what a color of a TextDraw follows
+ * Write where a value of a TextDraw comes from: the setting of a prefab it takes, or the color of a palette it follows
  *
  * @param textdraw - The TextDraw
- * @param property - The property its color is written as
+ * @param property - The property the value is written as
  * @param namer - What writes the colors of the palettes
- * @returns The value, or null for a color that follows nothing, and for what is no color
+ * @returns The value as it is written then, or null for one that is what it is, and for what can be neither
  */
-function printNamed(textdraw: ITextDraw, property: TSheetProperty, namer: TSheetNamer): TNullable<string> {
-  const field = COLOR_FIELDS.get(property);
-  const named = field === undefined ? undefined : textdraw.named?.[field];
+export function formatSheetOrigin(textdraw: Pick<ITextDraw, "named" | "settings">, property: TSheetProperty, namer: TSheetNamer): TNullable<string> {
+  const field = SETTING_FIELDS.get(property);
+  const setting = field === undefined ? undefined : textdraw.settings?.[field];
+  const named = field === undefined || field === ESettingField.TEXT ? undefined : textdraw.named?.[field];
 
-  return named === undefined ? null : formatSheetNamed(namer, named);
+  return setting !== undefined ? `$${setting}` : named === undefined ? null : formatSheetNamed(namer, named);
 }
 
 /**
  * @description
- * Print the rule of a TextDraw: its name, and a declaration for each property that differs from the defaults, and for each color that follows one of a palette.
+ * Print the rule of a TextDraw: its name, and a declaration for each property that differs from the defaults, for each color that follows one of a palette and for whatever takes a setting of a prefab.
  * A property is compared as it is written, so a float is compared as the float32 it is held as.
  *
  * @param textdraw - The TextDraw
@@ -59,10 +61,10 @@ function printNamed(textdraw: ITextDraw, property: TSheetProperty, namer: TSheet
 function printRule(textdraw: ITextDraw, derived: string, namer: TSheetNamer): Array<string> {
   const fields = getSheetFields(textdraw);
   const lines = SHEET_PROPERTIES.filter(spec => spec.rule).toSorted((first, second) => rank(first) - rank(second)).flatMap((spec) => {
-    const named = printNamed(textdraw, spec.name, namer);
-    const values = named ?? fields[spec.name].map(value => formatSheetValue(spec.kind, value)).join(" ");
+    const origin = formatSheetOrigin(textdraw, spec.name, namer);
+    const values = origin ?? fields[spec.name].map(value => formatSheetValue(spec.kind, value)).join(" ");
     const defaults = DEFAULT_SHEET_FIELDS[spec.name].map(value => formatSheetValue(spec.kind, value)).join(" ");
-    const isWritten = spec.name === ESheetProperty.ID ? textdraw.id !== derived : spec.name === ESheetProperty.PART ? textdraw.part !== undefined : named !== null || values !== defaults;
+    const isWritten = spec.name === ESheetProperty.ID ? textdraw.id !== derived : spec.name === ESheetProperty.PART ? textdraw.part !== undefined : origin !== null || values !== defaults;
 
     return isWritten ? [`${SHEET_INDENT}${spec.name}: ${values};`] : [];
   });
@@ -96,7 +98,7 @@ export function printSheetPalette(palette: Pick<IPalette, "colors" | "name">, un
 /**
  * @description
  * Print a document as a sheet, in the one form a document has: the canonical form.
- * The name of the document comes first, when it has one, then its palettes, then one rule for each TextDraw in the order of the
+ * The name of the document comes first, when it has one, then its palettes, then the settings of a prefab, then one rule for each TextDraw in the order of the
  * document, with only what differs from the defaults, and around those of a group the group. A group is printed with its name,
  * and shares nothing and has no origin: a document does not remember those, nor a named value of no palette, arithmetic or a comment.
  * Reading the print gives the document back, field for field, for every document the model accepts, with each palette
@@ -106,13 +108,16 @@ export function printSheetPalette(palette: Pick<IPalette, "colors" | "name">, un
  * See "The canonical form" in docs/dsl.md.
  *
  * @param document - The document to print
- * @returns The text of the sheet, which is empty for a document with no name, no palette and no TextDraw
+ * @param isColor - Tells whether a setting of a prefab is a color, for what the copies of it were given. It gives null for one nobody knows, which it does for each unless given.
+ * @returns The text of the sheet, which is empty for a document with no name, no palette, no setting and no TextDraw
  */
-export function printSheet(document: IDocument): string {
+export function printSheet(document: IDocument, isColor?: TSheetColorTeller): string {
   const { palettes } = document;
-  const namer = createSheetNamer(palettes);
-  // A color that does not have the number that comes of what it says it follows is that number.
-  const members = toMembers(dropLooseColors(document));
+  // A color that does not have the number that comes of what it says it follows is that number, and so is what does not have the value of the setting it says it takes.
+  const settled = letGoOfSettings(dropLooseColors(document));
+  const { settings = [] } = settled;
+  const namer = createSheetNamer(palettes, new Set(settings.map(({ id }) => `$${id}`)));
+  const members = toMembers(settled);
   const [taken, cursors] = [new Set<string>(), new Map<string, number>()];
   const [takenGroups, groupCursors] = [new Set<string>(), new Map<string, number>()];
 
@@ -136,7 +141,7 @@ export function printSheet(document: IDocument): string {
 
     const { id, name } = member.group;
     const claim = id === toDerivedId(name, takenGroups, groupCursors) ? [] : [`${ESheetProperty.ID}: ${formatSheetText(id)};`];
-    const own = [...claim, ...printSheetCopy(member.group, namer)];
+    const own = [...claim, ...printSheetCopy(member.group, namer, isColor)];
 
     takenGroups.add(id);
 
@@ -144,7 +149,7 @@ export function printSheet(document: IDocument): string {
   });
 
   const title = document.name === "" ? [] : [`${ESheetAtWord.NAME} ${formatSheetText(document.name)};`];
-  const parts = [title, ...palettes.map(palette => printSheetPalette(palette)), print(members)].filter(lines => lines.length > 0);
+  const parts = [title, ...palettes.map(palette => printSheetPalette(palette)), settings.length === 0 ? [] : printSheetSettings(settings, namer), print(members)].filter(lines => lines.length > 0);
 
   return parts.length === 0 ? "" : `${parts.map(lines => lines.join("\n")).join("\n\n")}\n`;
 }

@@ -26,7 +26,7 @@ describe("the properties of a sheet", () => {
   it("should take two numbers for a place and a size, three for a rotation, four for the frame of what is ready-made, and one value for the rest", () => {
     const counts = Object.fromEntries(SHEET_PROPERTIES.filter(spec => spec.count !== 1).map(spec => [spec.name, spec.count]));
 
-    expect(counts).toEqual({ "position": 2, "letter-size": 2, "text-size": 2, "preview-rotation": 3, "preview-vehicle-colors": 2, "origin": 2, "prefab": 2, "prefab-place": 2, "prefab-scale": 2, "piece": 2, "piece-place": 4, "piece-screen": 2, "piece-settings": 0 });
+    expect(counts).toEqual({ "position": 2, "letter-size": 2, "text-size": 2, "preview-rotation": 3, "preview-vehicle-colors": 2, "origin": 2, "prefab": 2, "prefab-place": 2, "prefab-scale": 2, "prefab-settings": 0, "piece": 2, "piece-place": 4, "piece-screen": 2, "piece-settings": 0 });
   });
 
   it("should hold as floats what the game holds in 32 bits", () => {
