@@ -45,7 +45,7 @@ async function readBar(page: Page, area: string): Promise<Array<IBox>> {
   return page.evaluate<Array<IBox>>(`(() => {
     const bar = document.querySelector("[data-area=${area}]");
     const scroller = bar.querySelector("[data-slot=tab-scroller]");
-    const controls = [...bar.querySelectorAll("button, input, h1")].filter(element => element.getBoundingClientRect().width > 1);
+    const controls = [...bar.querySelectorAll("a, button, input, h1")].filter(element => element.getBoundingClientRect().width > 1);
 
     return [...controls, ...scroller === null ? [] : [scroller]].map((element) => {
       const { left, right } = element.getBoundingClientRect();
@@ -101,7 +101,7 @@ test.describe("the frame of the editor", () => {
 
   test("has every control of its bars and its toolbox on whole pixels, and the button that is filled as tall as the outlined one beside it", async ({ page }) => {
     // One between two pixels has its icon and its edges blurred on a screen that is not a sharp one.
-    expect(await page.evaluate(`[...document.querySelectorAll("[data-area=top-bar] button, [data-area=stage-bar] button, [data-area=stage-bar] input")].filter(element => element.getBoundingClientRect().y % 1 !== 0).map(element => element.textContent)`)).toEqual([]);
+    expect(await page.evaluate(`[...document.querySelectorAll("[data-area=top-bar] a, [data-area=top-bar] button, [data-area=stage-bar] button, [data-area=stage-bar] input")].filter(element => element.getBoundingClientRect().y % 1 !== 0).map(element => element.textContent)`)).toEqual([]);
     expect(await page.evaluate(`[...document.querySelectorAll("[data-tool]")].map(element => element.getBoundingClientRect()).filter(({ x, y }) => x % 1 !== 0 || y % 1 !== 0).length`)).toBe(0);
     await expect(page.getByRole("button", { name: "Export", exact: true })).toHaveCSS("background-clip", "border-box");
     await expect(tool(page, "Select")).toHaveCSS("background-clip", "border-box");
