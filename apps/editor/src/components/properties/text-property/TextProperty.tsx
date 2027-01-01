@@ -5,6 +5,7 @@ import type { ITextPropertyProps } from "../../../core/types/props/text-property
 import { isSpriteFont, MAX_SPRITE_TEXT_LENGTH, MAX_TEXT_LENGTH } from "@satd/model";
 import { useId, useLayoutEffect, useRef } from "react";
 import { TEXT_FIELD } from "../../../core/consts/fields.const.ts";
+import { LINE_BREAK } from "../../../core/consts/typing.const.ts";
 import { EAsk } from "../../../core/enums/ask.enum.ts";
 import { toSetEdit } from "../../../core/properties/edit.helper.ts";
 import { isMixed } from "../../../core/properties/mixed.helper.ts";
@@ -20,12 +21,6 @@ import SpritePicker from "../../sprites/sprite-picker/SpritePicker.tsx";
 import { Textarea } from "../../ui/textarea.tsx";
 
 
-
-/**
- * @description
- * The token at which the game always breaks a line of text
- */
-const LINE_BREAK = "~n~";
 
 /**
  * @description

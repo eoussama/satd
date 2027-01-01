@@ -17,6 +17,7 @@ import { useLookStore } from "../../state/look.state.ts";
 import { usePictureStore } from "../../state/picture.state.ts";
 import { useSettingsStore } from "../../state/settings.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
 import { GAME_VIEW_PART } from "../consts/part.const.ts";
@@ -24,6 +25,7 @@ import { EViewMode } from "../enums/view-mode.enum.ts";
 import { getGuides } from "../guide/keep.helper.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { isDrawTool } from "../tool/kind.helper.ts";
+import { readShownDocument } from "../typing/shown.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
 import { getViewMode } from "../view/mode.helper.ts";
 import { getScreenRect } from "../view/units.helper.ts";
@@ -173,7 +175,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     const { game: known, revision } = useGameStore.getState();
 
     return {
-      document: history.present.state,
+      document: readShownDocument(),
       hidden,
       layout: readScreenLayout(),
       mode: getViewMode(options, known !== null, webgl),
@@ -409,6 +411,7 @@ export function createRenderer(container: HTMLElement): IRenderer {
     useHoverStore.subscribe(schedule),
     useGuideStore.subscribe(schedule),
     useToolStore.subscribe(schedule),
+    useTypingStore.subscribe(schedule),
     useGameStore.subscribe(schedule),
     usePictureStore.subscribe(schedule),
     useHudStore.subscribe(schedule),

@@ -36,6 +36,7 @@ import { useSettingsStore } from "../state/settings.state.ts";
 import { useSheetStore } from "../state/sheet.state.ts";
 import { useTabsStore } from "../state/tabs.state.ts";
 import { useToolStore } from "../state/tool.state.ts";
+import { useTypingStore } from "../state/typing.state.ts";
 import { useViewStore } from "../state/view.state.ts";
 import { giveWebgl, installRecordingContexts } from "./context.ts";
 
@@ -55,7 +56,7 @@ configure({ asyncUtilTimeout: 15_000 });
 beforeEach(() => useModelStore.getState().know(findCatalogModel));
 
 // Each test starts from an editor nobody has touched: nothing rendered, nothing kept in the browser, nothing known of the editor as an app,
-// an empty document with nothing to undo, the default settings, the dark look, a view nobody has moved, the pointer off the stage, over no TextDraw and dragging nothing, no color taken for anything,
+// an empty document with nothing to undo, the default settings, the dark look, a view nobody has moved, the pointer off the stage, over no TextDraw and dragging nothing, nothing typed on the canvas, no color taken for anything,
 // nothing of the HUD painted, no guide selected,
 // nothing told to a screen reader, the side panel not measured yet, the layers on their list, nothing asked of the properties panel, no issue found, the settings dialog closed, nothing asked,
 // nothing used from the command menu, the preview as it first opens,
@@ -78,6 +79,7 @@ afterEach(() => {
   useAnnounceStore.setState(useAnnounceStore.getInitialState(), true);
   useAppStore.setState(useAppStore.getInitialState(), true);
   useToolStore.setState(useToolStore.getInitialState(), true);
+  useTypingStore.setState(useTypingStore.getInitialState(), true);
   useSampleStore.setState(useSampleStore.getInitialState(), true);
   useRepeatStore.setState(useRepeatStore.getInitialState(), true);
   useLayersStore.setState(useLayersStore.getInitialState(), true);
