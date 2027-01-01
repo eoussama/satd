@@ -78,6 +78,37 @@ interface IFollowed extends IFollowInit {
 
 /**
  * @description
+ * What was said of some words before a dot was pressed
+ */
+interface ITold {
+
+  /**
+   * @description
+   * What was said
+   */
+  readonly note: string;
+
+  /**
+   * @description
+   * The text the words are in
+   */
+  readonly text: string;
+
+  /**
+   * @description
+   * Where they start in it
+   */
+  readonly start: number;
+
+  /**
+   * @description
+   * Where they end
+   */
+  readonly end: number;
+}
+
+/**
+ * @description
  * What lies over the stage in a narrow window
  */
 const PANEL = "[data-slot=panel]";
@@ -99,6 +130,12 @@ let row: TNullable<HTMLElement> = null;
  * What follows the words, or null while nothing is typed
  */
 let current: TNullable<IFollowed> = null;
+
+/**
+ * @description
+ * What is said of the words that are selected, or was said before they got the color they have, or null where nothing was
+ */
+let told: TNullable<ITold> = null;
 
 /**
  * @description
@@ -125,15 +162,34 @@ function findTyped(typed: ITyped): TNullable<ITextDraw> {
 
 /**
  * @description
- * Read what the row shows of the words that are selected now
+ * Read what was said of some words
+ *
+ * @param selected - What is typed, with the words selected
+ * @returns What was said, or null where nothing was
+ */
+function findTold(selected: ITyped): TNullable<ITold> {
+  return told !== null && told.text === selected.text && told.start === selected.start && told.end === selected.end ? told : null;
+}
+
+/**
+ * @description
+ * Read what the row shows of the words that are selected now. What was said of them stays as they get a color: without it the row is smaller,
+ * and the dot would be gone from under the pointer before it is pressed again.
  *
  * @returns What it shows, or null while there is nothing to color
  */
 function readColors(): TNullable<IWordColors> {
   const selected = readSelected();
   const textdraw = selected === null ? null : findTyped(selected);
+  const colors = selected === null || textdraw === null ? null : readWordColors(textdraw, [selected.start, selected.end]);
 
-  return selected === null || textdraw === null ? null : readWordColors(textdraw, [selected.start, selected.end]);
+  if (selected === null || colors === null) {
+    return null;
+  }
+
+  told = colors.note === null ? findTold(selected) : { note: colors.note, text: selected.text, start: selected.start, end: selected.end };
+
+  return told === null ? colors : { ...colors, note: told.note };
 }
 
 /**
@@ -264,6 +320,7 @@ export function followWords(init: IFollowInit): (heir?: TNullable<EventTarget>) 
 
     listening.abort();
     stops.forEach(stop => stop());
+    told = null;
     current = current === followed ? null : current;
     show(null);
     retract(goTo);
@@ -320,6 +377,9 @@ export function pickOnCanvas(dot: TWordColor): void {
     show({ ...colors, note: said });
   }
   else {
+    const known = findTold(selected);
+
+    told = known === null ? null : { ...known, text, start, end };
     field.put(text, start, end);
   }
 

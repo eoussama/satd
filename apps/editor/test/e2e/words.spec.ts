@@ -376,9 +376,17 @@ test.describe("the words that are selected on the canvas", () => {
     await expect(note).toBeVisible();
     await expect(page.getByRole("toolbar", { name: "Color of the selected words" })).toHaveAccessibleDescription("The rest turns yellow: the game has no way back to this text's own color.");
 
-    await dot(page, "r").click();
-    await expect.poll(async () => readFirst(page)).toBe("one ~r~two ~y~three");
-    await expect(note).toHaveCount(0);
+    // It stays as it is for as long as the words are selected, and the dots with it: a pointer that rests presses the same one again.
+    const { x, y } = (await dot(page, "r").boundingBox())!;
+
+    for (const text of ["one ~r~two ~y~three", "one ~r~~h~two ~y~three", "one ~r~~h~~h~two ~y~three"]) {
+      await page.mouse.click(x + 12, y + 12);
+      await expect.poll(async () => readFirst(page)).toBe(text);
+      await expect(dot(page, "r")).toHaveAccessibleName("Red, lighter with each click");
+    }
+
+    expect(await dot(page, "r").boundingBox()).toMatchObject({ x, y });
+    await expect(canvasText(page)).toBeFocused();
 
     await page.keyboard.press("PageDown");
     await page.keyboard.press("Shift+ArrowLeft");
