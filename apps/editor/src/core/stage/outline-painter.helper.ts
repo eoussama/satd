@@ -27,7 +27,7 @@ import { DISC_REACH } from "../textdraw/joint.helper.ts";
 import { labelScreen } from "../view/screen.helper.ts";
 import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
 import { CONTOUR_MOST, readShape, traceContours, traceLines } from "./contour.helper.ts";
-import { createLineMeasure, MEASURE_SIZE, placePieces, splitAtButtons } from "./outline-line.helper.ts";
+import { createLineMeasure, createLineSplitter, MEASURE_SIZE, OWN_RUNS, placePieces } from "./outline-line.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 import { createTaken } from "./taken.helper.ts";
 
@@ -197,7 +197,7 @@ interface IInkedWords {
 
   /**
    * @description
-   * How far the letters before them reach, as a multiple of the size they are set at
+   * How far the letters before them reach at the size they are measured at, in pixels
    */
   readonly offset: number;
 
@@ -379,7 +379,10 @@ function toShape(outline: Pick<IOutline, "color" | "shape" | "size">, rect: IRec
  */
 export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
   const outlines = new WeakMap<ITextDraw, IOutline>();
+  const splitLine = createLineSplitter();
   const inks = new Map<TColor, IInk>();
+  // What stretches say color by color, by the colors they have, which are the same ones for as long as a line says the same.
+  const inked = new WeakMap<IPieceOutline["runs"], { readonly text: string; readonly inks: ReadonlyArray<IInkedWords> }>();
   const isLightAround = getLuminance(readColor(theme.surround)[1] ?? 0) > MIDDLE_LUMINANCE;
   const textAdvances = new Map<string, number>();
   const nameAdvances = new Map<string, number>();
@@ -455,13 +458,25 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
    */
   const toInked = (piece: IPieceOutline, measureWords: (text: string) => number): IInkedPiece => {
     const { runs, text } = piece;
+    const known = inked.get(runs);
 
-    return {
-      ...piece,
-      inks: runs.every(({ color }) => color === null)
-        ? null
-        : runs.map(({ color, start }, index) => ({ text: text.slice(start, runs[index + 1]?.start), offset: start === 0 ? 0 : measureWords(text.slice(0, start)), ink: color === null ? null : readInk(color) })),
-    };
+    if (runs === OWN_RUNS) {
+      return { ...piece, inks: null };
+    }
+
+    if (known?.text === text) {
+      return { ...piece, inks: known.inks };
+    }
+
+    const inks = runs.map(({ color, start }, index) => ({
+      text: text.slice(start, runs[index + 1]?.start),
+      offset: start === 0 ? 0 : measureWords(text.slice(0, start)) * MEASURE_SIZE,
+      ink: color === null ? null : readInk(color),
+    }));
+
+    inked.set(runs, { text, inks });
+
+    return { ...piece, inks };
   };
 
   /**
@@ -491,7 +506,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       // A line goes on in the color the one before it ends in, or starts in that one's once more, which is up to the font buffer of the game.
       started = ended === null || ended >>> 8 === color >>> 8 ? ended : started;
 
-      const [parts, after] = splitAtButtons(decodeText(bytes), started);
+      const [parts, after] = splitLine(decodeText(bytes), started);
 
       ended = after;
 
@@ -892,6 +907,14 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
         let side: TNullable<CanvasTextAlign> = null;
         // What a token colors keeps its color in the game while the rest is pointed at.
         const own = tint ?? colors.text;
+        let filled = own;
+
+        const fill = (style: string): void => {
+          if (style !== filled) {
+            filled = style;
+            context.fillStyle = style;
+          }
+        };
 
         taken.clear(pixels, TAKEN_CELL * ratio);
         context.strokeStyle = theme.shade;
@@ -936,6 +959,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
             context.lineWidth = shade;
 
             if (text.inks === null) {
+              fill(own);
               write(context, text.text, 0, 0, isShaded);
 
               continue;
@@ -948,17 +972,15 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
               if (edge !== null) {
                 context.lineWidth = edge === theme.shade ? shade : shade * LIGHT_EDGE;
                 context.strokeStyle = edge;
-                context.strokeText(words, offset * MEASURE_SIZE, 0);
+                context.strokeText(words, offset, 0);
+                context.strokeStyle = theme.shade;
               }
             }
 
             for (const { ink, offset, text: words } of text.inks) {
-              context.fillStyle = ink?.style ?? own;
-              context.fillText(words, offset * MEASURE_SIZE, 0);
+              fill(ink?.style ?? own);
+              context.fillText(words, offset, 0);
             }
-
-            context.strokeStyle = theme.shade;
-            context.fillStyle = own;
           }
         }
 

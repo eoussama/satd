@@ -38,6 +38,12 @@ const TOKEN = /~[^~]*~/g;
 
 /**
  * @description
+ * A line that was parted at its buttons: what stands before, between and after them, and the color the line ends in, or null for that of the TextDraw
+ */
+type TSplitLine = readonly [parts: ReadonlyArray<IPieceWords>, color: TNullable<TColor>];
+
+/**
+ * @description
  * The colors of a stretch no token colors, which nearly every one is
  */
 export const OWN_RUNS: ReadonlyArray<IPieceRun> = [{ start: 0, color: null }];
@@ -93,7 +99,9 @@ function addRun(runs: ReadonlyArray<IPieceRun>, start: number, color: TNullable<
  */
 function sliceWords(words: IPieceWords, start: number, end: number): IPieceWords {
   const { runs, text } = words;
-  const inside = runs.length === 1 && runs[0]?.start === 0
+  const isWhole = runs.length === 1 || (start === 0 && (runs.at(-1)?.start ?? 0) < end);
+  // Nearly every stretch is taken whole, or without the spaces after it.
+  const inside = isWhole
     ? runs
     : runs.filter((run, index) => run.start < Math.max(end, start + 1) && (runs[index + 1]?.start ?? Infinity) > start).map(run => ({ ...run, start: Math.max(0, run.start - start) }));
 
@@ -109,7 +117,11 @@ function sliceWords(words: IPieceWords, start: number, end: number): IPieceWords
  * @param color - The color the line starts in where a token before it gave it that, or null for the color of the TextDraw
  * @returns What stands before, between and after its buttons, all of it where it has none, and the color the line ends in
  */
-export function splitAtButtons(text: string, color: TNullable<TColor>): readonly [parts: ReadonlyArray<IPieceWords>, color: TNullable<TColor>] {
+export function splitAtButtons(text: string, color: TNullable<TColor>): TSplitLine {
+  if (!text.includes("~")) {
+    return [[{ text, runs: addRun([], 0, color) }], color];
+  }
+
   const parts: Array<IPieceWords> = [];
   let said = "";
   let now = color;
@@ -132,6 +144,33 @@ export function splitAtButtons(text: string, color: TNullable<TColor>): readonly
   }
 
   return [[...parts, { text: said + text.slice(last), runs }], now];
+}
+
+/**
+ * @description
+ * Create what parts lines at their buttons, and keeps what came of each that has a token in it: the lines of a TextDraw that is dragged say the same with every frame
+ *
+ * @returns Parts a line, as splitAtButtons does
+ */
+export function createLineSplitter(): typeof splitAtButtons {
+  const split = new Map<string, TSplitLine>();
+
+  return (text, color) => {
+    // One that starts in the color of a token is the next line of a text that has several.
+    if (color !== null || !text.includes("~")) {
+      return splitAtButtons(text, color);
+    }
+
+    const known = split.get(text) ?? splitAtButtons(text, color);
+
+    if (split.size >= LINES_KEPT) {
+      split.clear();
+    }
+
+    split.set(text, known);
+
+    return known;
+  };
 }
 
 /**
