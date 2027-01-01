@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { ILiveScript, IScript, IScriptSource } from "../types/script.type.ts";
 
+import { createDocument } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
@@ -10,6 +11,7 @@ import { readSettledDocument, subscribeToSettledDocument } from "../../state/sto
 import { LONG_SCRIPT, WRITING_DELAY, WRITING_MISSES, WRITING_SHARE, WRITING_SLICE, WRITING_SLICE_SHORT } from "../consts/export.const.ts";
 import { getSelectedTextDraws } from "../document/selection.helper.ts";
 import { EReach } from "../enums/reach.enum.ts";
+import { revealPieces } from "../prefab/copies.helper.ts";
 import { keepWithTab } from "../tabs/keeper.helper.ts";
 import { onceChanged } from "../utils/at-once.ts";
 import { toNotes } from "./note.helper.ts";
@@ -164,7 +166,11 @@ function giveUp(): void {
  * @returns The code, with what there is to say of it
  */
 function writeSource(source: IScriptSource): IScript {
-  return writeScript(source.textdraws, source.settings, source.design, source.groups, source.palettes);
+  const { design, palettes, settings } = source;
+  const { groups, textdraws: whole } = revealPieces(createDocument({ name: "", textdraws: [...design], groups: [...source.groups], palettes: [...palettes] }));
+  const ids = new Set(source.textdraws.map(({ id }) => id));
+
+  return writeScript(source.textdraws.length === design.length ? whole : whole.filter(({ id }) => ids.has(id)), settings, whole, groups, palettes);
 }
 
 /**
