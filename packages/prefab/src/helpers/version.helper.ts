@@ -1,9 +1,9 @@
 import type { TNullable } from "@eoussama/core";
-import type { ICopy, IDocument, IGroup, IPiece, ITextDraw, IVector2, TOwnField, TPieceSetting } from "@satd/model";
+import type { ICopy, IDocument, IGroup, IPalette, IPiece, ITextDraw, IVector2, TOwnField, TPieceSetting } from "@satd/model";
 
 import type { IPrefab, IPrefabMark } from "../types/index.ts";
 
-import { EOwnField, EPieceValue, findPieceSetting, isSameNamed, listTakers } from "@satd/model";
+import { EOwnField, EPieceValue, findPaletteColor, findPieceSetting, isSameNamed, listTakers } from "@satd/model";
 
 import { isReleased, isSameField, isSameValue } from "./field.helper.ts";
 import { shiftPart, tidyNumber } from "./place.helper.ts";
@@ -79,6 +79,42 @@ function describeSettings(document: IDocument): string {
 
 /**
  * @description
+ * Read what is ready-made in a prefab
+ *
+ * @param document - What is in the prefab
+ * @returns What each group that is says, by its id
+ */
+function readPieces({ groups }: Pick<IDocument, "groups">): ReadonlyMap<string, IPiece> {
+  return new Map(groups.flatMap(({ id, piece }) => piece === undefined ? [] : [[id, piece]]));
+}
+
+/**
+ * @description
+ * Check if what is ready-made in a prefab has the same colors as before, those as well that no part of it has for now: a ring that is empty in the prefab
+ * shows its color on a copy that is half full. What a palette does to one is no other color, as with everything else in a prefab.
+ *
+ * @param before - What was in the prefab
+ * @param after - What is in it now
+ * @param palettes - The palettes there are, with those that went with the last thing that followed them
+ * @returns True if it has, and where one only follows nothing anymore since what it followed is gone, false otherwise
+ */
+function isSamePainted(before: IDocument, after: IDocument, palettes: ReadonlyArray<IPalette>): boolean {
+  const olds = readPieces(before);
+
+  return Array.from(readPieces(after)).every(([id, piece]) => {
+    const old = olds.get(id);
+
+    return old === undefined || old === piece || (Object.keys(piece.values) as Array<TPieceSetting>).filter(key => findPieceSetting(piece.kind, key)?.kind === EPieceValue.COLOR).every((key) => {
+      const [was, now] = [old.named?.[key], piece.named?.[key]];
+      const isSame = old.values[key] === piece.values[key];
+
+      return isSameNamed(was, now) ? now !== undefined || isSame : isSame && now === undefined && was !== undefined && findPaletteColor(palettes, was) === undefined;
+    });
+  });
+}
+
+/**
+ * @description
  * Check if what is ready-made in a prefab is laid out from the same, wherever it stands. A larger copy lays it out anew, in which a corner can show
  * that had no room in the prefab.
  *
@@ -87,13 +123,12 @@ function describeSettings(document: IDocument): string {
  * @returns True if all of it is, false otherwise
  */
 function isSamePieces(before: IDocument, after: IDocument): boolean {
-  const read = ({ groups }: IDocument): ReadonlyMap<string, IPiece> => new Map(groups.flatMap(({ id, piece }) => piece === undefined ? [] : [[id, piece]]));
-  const [olds, pieces] = [read(before), read(after)];
+  const [olds, pieces] = [readPieces(before), readPieces(after)];
 
   return olds.size === pieces.size && Array.from(pieces).every(([id, { isArranged, kind, screen, size, values, version, without }]) => {
     const old = olds.get(id);
 
-    // A color that follows one of a palette is told by the parts that have it.
+    // A color moves nothing.
     return old !== undefined && (old.values === values || Object.entries(values).every(([key, value]) => old.values[key as TPieceSetting] === value || findPieceSetting(kind, key as TPieceSetting)?.kind === EPieceValue.COLOR))
       && old.kind === kind && old.version === version && isSameValue(old.size, size) && isSameValue(old.screen, screen)
       // A corner that was taken out while there is none in the prefab is missing on a copy that is round.
@@ -170,7 +205,7 @@ export function countVersion(mark: IPrefabMark, before: IDocument, after: IDocum
   const isShaped = pairs.length < after.textdraws.length || isSet || !isSame([...SHAPE]);
   const origin = offset.x === 0 && offset.y === 0 ? corner : { x: tidyNumber(corner.x + offset.x), y: tidyNumber(corner.y + offset.y) };
 
-  return isWhole && !isSet && isSame(Object.values(EOwnField)) ? { version: known, shaped, origin } : { version, shaped: isShaped ? version : shaped, origin };
+  return isWhole && !isSet && isSame(Object.values(EOwnField)) && isSamePainted(before, after, palettes) ? { version: known, shaped, origin } : { version, shaped: isShaped ? version : shaped, origin };
 }
 
 /**

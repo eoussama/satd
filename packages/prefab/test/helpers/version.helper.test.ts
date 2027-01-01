@@ -1,4 +1,4 @@
-import type { ICopy, IDocument } from "@satd/model";
+import type { ICopy, IDocument, IPiece } from "@satd/model";
 
 import type { IPrefabMark } from "../../src/index.ts";
 
@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { countTaken, countVersion, createMark, updateCopies } from "../../src/index.ts";
 import { draw, edit, hold, listUnlike, nameIn, put } from "../fixtures/prefab.fixture.ts";
+import { putPiece } from "../fixtures/setting.fixture.ts";
 
 
 
@@ -54,6 +55,17 @@ describe("the versions of a prefab", () => {
 
     expect(count(say({ values: { accent: 1 }, named: { accent: gold } }), say({ values: { accent: 2 }, named: { accent: gold } }))).toEqual(MARK);
     expect(count(say({ name: "Other" }), say({ name: "Else" }))).toEqual(MARK);
+  });
+
+  it("should be another one for a color of what is ready-made that no part of it has for now, and the same one for what a palette does to that", () => {
+    const SHOP = { id: "shop", name: "Shop", colors: [{ id: "gold", name: "gold", color: 5 }] };
+    const gold = { color: { palette: "shop", color: "gold" } };
+    const ring = putPiece(draw(), "radial", [100, 100, 60, 60], { dots: 8, full: 0 });
+    const set = (color: number, named?: IPiece["named"], palettes: IDocument["palettes"] = [SHOP]): IDocument => ({ ...ring, palettes, groups: ring.groups.map(group => ({ ...group, piece: { ...group.piece!, values: { ...group.piece!.values, color }, ...named === undefined ? null : { named } } })) });
+    const count = (before: IDocument, after: IDocument): number => countVersion(createMark(before, 100), before, after, 200).version;
+
+    expect([count(set(1), set(2)), count(set(5), set(5, gold)), count(set(5, gold), set(5))]).toEqual([200, 200, 200]);
+    expect([count(set(1), set(1)), count(set(5, gold), set(7, gold)), count(set(5, gold), set(5, undefined, [{ ...SHOP, colors: [] }]))]).toEqual([100, 100, 100]);
   });
 
   it("should be the same one for a name, and for nothing", () => {
