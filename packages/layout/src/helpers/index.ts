@@ -22,4 +22,5 @@ export * from "./slot.helper.ts";
 export * from "./sprite.helper.ts";
 export * from "./text.helper.ts";
 export * from "./token.helper.ts";
+export * from "./trace.helper.ts";
 export * from "./walk.helper.ts";
