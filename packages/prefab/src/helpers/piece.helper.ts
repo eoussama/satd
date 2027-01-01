@@ -363,7 +363,11 @@ function findTouched(before: IDocument, after: IDocument, olds: ReadonlyMap<stri
  */
 function readChange(was: IStanding, now: IStanding, pairs: ReadonlyArray<TPair>, document: IDocument, isRearranged: boolean, isLocked: (id: string) => boolean): IStanding {
   const { piece, parts } = now;
-  const missing = [...was.parts.keys()].filter(part => !parts.has(part) && !piece.without.includes(part));
+  const isSame = isSameShape(was.piece, piece);
+  const gone = [...was.parts.keys()].filter(part => !parts.has(part) && !piece.without.includes(part));
+  // Where it is something else in the same step, as where a text is pasted over another, what it has no longer by that was not taken out by anybody.
+  const names = gone.length === 0 || isSame ? null : new Set(layPiece(fitPiece(piece)).map(({ id }) => id));
+  const missing = names === null ? gone : gone.filter(part => names.has(part));
   const isBack = piece.without.some(part => parts.has(part));
   const settled: IPiece = {
     ...piece,
@@ -371,7 +375,7 @@ function readChange(was: IStanding, now: IStanding, pairs: ReadonlyArray<TPair>,
     isArranged: piece.isArranged || (!was.piece.isArranged && isRearranged),
   };
   // Whoever says how it stands, as scaling it, setting it and putting something back do, is taken at their word.
-  const isSaid = !isSameShape(was.piece, piece)
+  const isSaid = !isSame
     || (was.piece.isArranged && !piece.isArranged)
     || was.piece.without.some(part => !piece.without.includes(part))
     || pairs.some(([before, after]) => before.own?.some(field => after.own?.includes(field) !== true) === true);
