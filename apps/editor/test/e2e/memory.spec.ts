@@ -28,7 +28,8 @@ async function noteTextDraws(page: Page): Promise<void> {
 
 /**
  * @description
- * Count the TextDraws that are still in memory of those the note was taken of, once the browser let go of what nothing holds
+ * Count the TextDraws that are still in memory of those the note was taken of, once the browser let go of what nothing holds.
+ * A browser that cannot be told to do that has nothing to count, and the test is left out there.
  *
  * @param page - The page the editor is on
  * @returns A promise that settles with how many there were, and how many of them are still there
@@ -36,8 +37,7 @@ async function noteTextDraws(page: Page): Promise<void> {
 async function countTextDraws(page: Page): Promise<{ readonly all: number; readonly kept: number }> {
   const session = await page.context().newCDPSession(page);
 
-  await session.send("HeapProfiler.collectGarbage");
-  await session.detach();
+  test.skip(!await session.send("HeapProfiler.collectGarbage").then(() => true, () => false), "This browser lets go of things when it wants to");
 
   return page.evaluate("({ all: window.noted.size, kept: new Set([...window.noted.values()].flatMap(textdraw => textdraw.deref() ?? [])).size })");
 }
