@@ -217,6 +217,16 @@ describe("what is changed on a copy that takes a setting", () => {
     expect([find(red, "price2").color, find(red, "button_fill2").color]).toEqual([5, 7]);
   });
 
+  it("should be that a part was taken out as well where the prefab itself has none such, as a corner that is round on the copy alone", () => {
+    const round = act(SHOP, document => give(document, "Card2", "corner", 6));
+    const cut = act(round, document => settleGroups({ ...document, textdraws: document.textdraws.filter(({ name }) => name !== "button_top_left") }));
+    const after = follow(cut, revise(document => edit(document, "price", { text: "$1" })));
+
+    expect(copyOf(cut, "Card2").without).toEqual(["button_top_left"]);
+    expect([find(after, "button_top_left"), find(after, "price2").text]).toEqual([undefined, "$1"]);
+    expect(copyOf(after, "Card2").without).toEqual(["button_top_left"]);
+  });
+
   it("should be put back with the setting alone, or with everything else", () => {
     const given = act(act(SHOP, document => give(give(document, "Card2", "accent", 7), "Card2", "stock", 10)), document => edit(document, "price2", { text: "$5" }));
     const one = act(given, document => putBack(document, "Card2", CARD, followIn(document), [{ kind: ECopyChange.SETTING, setting: "stock" }]));

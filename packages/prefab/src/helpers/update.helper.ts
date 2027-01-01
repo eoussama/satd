@@ -267,7 +267,7 @@ export function layHeld(before: IDocument, after: IDocument, settling: ISettling
  * @returns The document after, which is the very one it was where nothing of it is other
  */
 export function settleHeld(before: IDocument, after: IDocument, settling: ISettling): IDocument {
-  const { isPart, isStanding = () => true, toFollowing, toPrefab } = settling;
+  const { isPart = () => true, isStanding = () => true, toFollowing, toPrefab } = settling;
 
   if (before === after) {
     return after;
@@ -285,7 +285,9 @@ export function settleHeld(before: IDocument, after: IDocument, settling: ISettl
 
     return prefab === null ? null : placePrefab(prefab, copy, toFollowing(claimed));
   };
-  const tracked = claimed.groups.some(isCopy) ? dropCopies(trackCopies(before, claimed, { ...isPart === undefined ? null : { isPart }, toDocument, toPlaced }), copy => !isStanding(copy)) : claimed;
+  // A corner that is only on the copy, which is rounder or larger than the prefab, is one of its parts as well.
+  const isPartThere = (copy: ICopy, part: string, id: string): boolean => isPart(copy, part) || toPlaced(copy, id)?.textdraws.some(textdraw => textdraw.id === part) === true;
+  const tracked = claimed.groups.some(isCopy) ? dropCopies(trackCopies(before, claimed, { isPart: isPartThere, toDocument, toPlaced }), copy => !isStanding(copy)) : claimed;
 
   return layHeld(before, tracked, settling);
 }

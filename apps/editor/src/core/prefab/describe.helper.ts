@@ -26,12 +26,12 @@ export function describeChanges(document: IDocument, meant: IMeantCopy): Readonl
    * Tell what something is called in the prefab that is not in the copy
    *
    * @param part - The id it has there
-   * @returns The name
+   * @returns The name, or the id of a part the prefab itself has not, as a corner that is round on the copy alone
    */
   const readName = (part: string): string => {
     const group = prefab.document.groups.find(other => other.id === part);
 
-    return group === undefined ? prefab.document.textdraws.find(textdraw => textdraw.id === part)?.name ?? "Something" : getGroupTitle(group);
+    return group === undefined ? prefab.document.textdraws.find(textdraw => textdraw.id === part)?.name ?? part : getGroupTitle(group);
   };
 
   // One that is there goes by the name it has here, and one that was taken out by that of the original.
