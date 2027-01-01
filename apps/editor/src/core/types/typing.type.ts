@@ -44,6 +44,14 @@ export interface ITypingAim {
    * @returns The document, which is the very one it was where it says that already
    */
   readonly write: (document: IDocument, text: string) => IDocument;
+
+  /**
+   * @description
+   * Tells whether what is typed still goes there, as the document is now. It does for as long as the TextDraw is there, unless this is given.
+   *
+   * @returns True if it does, false otherwise
+   */
+  readonly isOpen?: () => boolean;
 }
 
 /**
