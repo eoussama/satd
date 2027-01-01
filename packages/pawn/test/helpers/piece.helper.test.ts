@@ -135,6 +135,15 @@ describe("a ring in the code", () => {
     expect(code).toMatch(/hud\[2\] = TextDrawCreate\([^)]*"60%"/);
   });
 
+  it("should have room in the array for a step that stayed as the ring was given fewer, which one does that was locked", () => {
+    const { groups, textdraws } = make(EPieceKind.RADIAL, { dots: 8 });
+    const left = { ...createTextDraw({ id: "radial_step_20", name: "radial_step_20" }), part: "radial_step_20", group: "radial" };
+    const code = write({ groups, textdraws: [...textdraws, left] });
+
+    expect(code).toContain("new Text:radial_step[20];\n");
+    expect(code).toContain("radial_step[19] = ");
+  });
+
   it("should be kept for each player where it is made for each, and written so", () => {
     const code = write(make(EPieceKind.RADIAL, { dots: 12, full: 0 }, "radial", textdraw => ({ ...textdraw, scope: EScope.PLAYER })), { colorStyle: EColorStyle.DECIMAL });
 
