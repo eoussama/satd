@@ -157,7 +157,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
 
         <Input
           ref={inputRef}
-          autoFocus
+          data-first-focus
           type="search"
           aria-label={MODEL_SEARCH.label}
           placeholder={MODEL_SEARCH.placeholder}

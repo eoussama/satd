@@ -132,7 +132,7 @@ function SpriteBrowser(props: ISpriteBrowserProps): JSX.Element {
 
         <Input
           ref={inputRef}
-          autoFocus
+          data-first-focus
           type="search"
           aria-label={SPRITE_SEARCH.label}
           placeholder={SPRITE_SEARCH.placeholder}

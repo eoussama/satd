@@ -300,6 +300,31 @@ test.describe("the parts of the editor that show only once they are opened", () 
     await expect.poll(async () => (await readTextDraws(page)).map(({ text }) => text)).toEqual(["LD_BEAT:chit"]);
   });
 
+  test("leave the keys to the command menu where it was opened over what is on its way", async ({ page }) => {
+    const [arriveSprites, arriveCode] = [await holdFile(page, "SpriteShelves"), await holdFile(page, "CodeField")];
+    const menu = page.getByRole("dialog", { name: "Command menu" }).getByRole("combobox");
+
+    await openEditor(page);
+    await page.keyboard.type("ss");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("gr");
+    arriveSprites();
+    await expect(page.locator("[data-slot=sprite-names]")).toHaveCount(1);
+    await page.keyboard.type("id");
+    await expect(menu).toHaveValue("grid");
+    await expect(menu).toBeFocused();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+
+    await page.keyboard.press("ControlOrMeta+i");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("gr");
+    arriveCode();
+    await expect(page.locator("[data-slot=code-field]")).toHaveCount(1);
+    await page.keyboard.type("id");
+    await expect(menu).toHaveValue("grid");
+  });
+
   test("have the keys pressed in a dialog before what it shows pressed on that, once it is there", async ({ page }) => {
     const arrive = await holdFile(page, "PlayView");
     const dialog = page.getByRole("dialog", { name: "Preview" });

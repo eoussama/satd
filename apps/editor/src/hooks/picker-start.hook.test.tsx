@@ -25,7 +25,7 @@ function Picker(props: { readonly ahead?: ITypedAhead; readonly isReady: boolean
   const ref = useRef<HTMLInputElement>(null);
   const { hold, forget } = usePickerStart(ref, props.ahead?.keys, props.isReady);
 
-  return <input ref={ref} autoFocus defaultValue={props.ahead?.text} onChange={forget} onKeyDown={event => !hold(event, !props.isReady) && onKey(event.key)} />;
+  return <input ref={ref} defaultValue={props.ahead?.text} onChange={forget} onKeyDown={event => !hold(event, !props.isReady) && onKey(event.key)} />;
 }
 
 describe("usePickerStart", () => {
@@ -44,6 +44,20 @@ describe("usePickerStart", () => {
 
     expect([field.selectionStart, field.selectionEnd]).toEqual([6, 6]);
     expect(onKey).not.toHaveBeenCalled();
+  });
+
+  it("should take the focus where nothing has it, and leave it to what was gone to before the picker was there", () => {
+    const { unmount } = render(<Picker isReady />);
+
+    expect(document.activeElement).toBe(screen.getByRole("textbox"));
+    unmount();
+
+    const menu = document.body.appendChild(document.createElement("button"));
+
+    menu.focus();
+    render(<Picker isReady />);
+    expect(document.activeElement).toBe(menu);
+    menu.remove();
   });
 
   it("should have the keys that came before it pressed once, in their order, with no frame for another to come in between", async () => {

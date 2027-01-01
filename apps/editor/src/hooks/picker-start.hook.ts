@@ -5,6 +5,7 @@ import type { IAheadKey } from "../core/types/ahead.type.ts";
 
 import { useLayoutEffect, useRef } from "react";
 import { holdKey, isGivingUp, isPickerKey, playKeys, readLeftCaret } from "../core/ahead/ahead.helper.ts";
+import { isFocusFree } from "../core/dialog/focus.helper.ts";
 
 
 
@@ -51,6 +52,11 @@ export function usePickerStart(ref: RefObject<TNullable<HTMLInputElement>>, keys
 
     if (field !== null) {
       field.setSelectionRange(...readLeftCaret(field.value) ?? [field.value.length, field.value.length]);
+
+      // What opens with the picker in it gives it the focus. One that arrives later has it from the field that stood in for it, unless that lost it by then.
+      if (isFocusFree(null)) {
+        field.focus();
+      }
     }
   }, [ref]);
 
