@@ -425,7 +425,7 @@ export function pickOnCanvas(dot: TWordColor): void {
   }
 
   const { element, field } = current;
-  const { end, said, start, text } = giveWordColor(textdraw, [selected.start, selected.end], dot);
+  const { end, said, start, text, wasOn } = giveWordColor(textdraw, [selected.start, selected.end], dot);
 
   if (text === null) {
     show({ ...colors, note: said });
@@ -438,8 +438,8 @@ export function pickOnCanvas(dot: TWordColor): void {
     field.put(text, start, end);
   }
 
-  // With the keys on the dot that is on from now on, it is said there. One that was on already has nothing else to say.
-  if (text === null || document.activeElement === element || colors.on === dot) {
+  // With the keys on the dot that is on from now on, it is said there. One that was on already has nothing else to say, and the row may be yet to show that it was.
+  if (text === null || document.activeElement === element || wasOn) {
     useAnnounceStore.getState().say(said);
   }
 }

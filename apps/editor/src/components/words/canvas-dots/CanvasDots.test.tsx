@@ -151,6 +151,18 @@ describe("the row of dots on the canvas", () => {
     expect(useTypingStore.getState().typed).not.toBeNull();
   });
 
+  it("should say what a second press gave the words before the row shows the first", async () => {
+    await begin("one two three", 4, 7);
+
+    act(() => useWordsStore.getState().goTo?.());
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    fireEvent.click(document.activeElement!);
+    fireEvent.click(document.activeElement!);
+    expect(readText()).toBe("one ~r~~h~two ~w~three");
+    expect(screen.queryByRole("button", { name: "Red", pressed: false })).not.toBeNull();
+    expect(useAnnounceStore.getState().said.map(({ message }) => message)).toEqual(["The words are a lighter red."]);
+  });
+
   it("should end the typing as the focus goes on from it to something else", async () => {
     await begin("one two three", 4, 7);
 

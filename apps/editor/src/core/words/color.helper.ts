@@ -92,6 +92,22 @@ function findWordColor(textdraw: ITextDraw, part: TTextRange, colors: ReadonlyAr
 
 /**
  * @description
+ * Tell which dot the color of some words is. The color of the text is that of the text, whichever of the others it is as well.
+ *
+ * @param textdraw - The TextDraw
+ * @param color - The color they have, or null where they have several
+ * @returns The dot, or null where none is
+ */
+function findDot(textdraw: ITextDraw, color: TNullable<TColor>): TNullable<TWordColor> {
+  if (color === null) {
+    return null;
+  }
+
+  return isSameShade(color, textdraw.color) ? EWordColor.OWN : findShade(color)?.color ?? null;
+}
+
+/**
+ * @description
  * Check if some words were given a color, whatever the game makes of it
  *
  * @param textdraw - The TextDraw
@@ -248,14 +264,14 @@ export function readWordColors(textdraw: ITextDraw, part: TTextRange): TNullable
 
   const isBlocked = problem === EColoringProblem.LOOSE_TILDE;
   const color = findWordColor(textdraw, part, colors);
-  const isOwn = color !== null && isSameShade(color, textdraw.color);
-  const shade = color === null || isOwn ? null : findShade(color);
+  const on = findDot(textdraw, color);
+  const shade = color === null || on === EWordColor.OWN ? null : findShade(color);
   const rest = tried?.rest ?? null;
   const warning = rest !== null ? REST_NOTES[rest.color][rest.lighter > 0 ? 1 : 0] : !isBlocked && canStray(textdraw, part, color) ? STRAY_NOTE : null;
 
   return {
     own: textdraw.color,
-    on: isOwn ? EWordColor.OWN : shade?.color ?? null,
+    on,
     shade,
     hasLighter: shade !== null && !isBlocked && giveNextShade(textdraw, part, shade.color, toShadeColor({ ...shade, lighter: 0 })).shade.lighter > 0,
     hasOwn: !isBlocked && canHaveOwn(textdraw, part),
@@ -275,13 +291,14 @@ export function readWordColors(textdraw: ITextDraw, part: TTextRange): TNullable
  * @returns The text with the words in that color, or why they do not have it
  */
 export function giveWordColor(textdraw: ITextDraw, part: TTextRange, dot: TWordColor): IGivenWords {
-  const current = dot === EWordColor.OWN ? null : findWordColor(textdraw, part, listWordColors(textdraw, part));
+  const current = findWordColor(textdraw, part, listWordColors(textdraw, part));
+  const wasOn = findDot(textdraw, current) === dot;
   const { colored, shade } = dot === EWordColor.OWN ? { colored: giveShade(textdraw, part, null), shade: null } : giveNextShade(textdraw, part, dot, current);
   const { end, problem, start, text } = colored;
 
   return problem === null
-    ? { text, start, end, said: GIVEN_WORDS[dot][(shade?.lighter ?? 0) > 0 ? 1 : 0] }
-    : { text: null, start: part[0], end: part[1], said: describeProblem(colored) };
+    ? { text, start, end, wasOn, said: GIVEN_WORDS[dot][(shade?.lighter ?? 0) > 0 ? 1 : 0] }
+    : { text: null, start: part[0], end: part[1], wasOn, said: describeProblem(colored) };
 }
 
 /**

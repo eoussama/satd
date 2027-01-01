@@ -81,6 +81,12 @@ export interface IGivenWords {
 
   /**
    * @description
+   * Whether the words had the color of the dot before already
+   */
+  readonly wasOn: boolean;
+
+  /**
+   * @description
    * What is said of it: the color they have, or why they do not have it
    */
   readonly said: string;
