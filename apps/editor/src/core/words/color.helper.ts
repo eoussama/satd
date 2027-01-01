@@ -1,5 +1,5 @@
 import type { TNullable } from "@eoussama/core";
-import type { IColoredText, IFontBuffer, ITextShade } from "@satd/layout";
+import type { IColoredText, IFontBuffer, ITextShade, TTextColor } from "@satd/layout";
 import type { ITextDraw, TColor } from "@satd/model";
 
 import type { TWordColor } from "../enums/word-color.enum.ts";
@@ -107,6 +107,47 @@ function isGiven(textdraw: ITextDraw, part: TTextRange, color: TColor): boolean 
 
 /**
  * @description
+ * What came of giving some words the shade that a dot has next for them
+ */
+interface INextShade {
+
+  /**
+   * @description
+   * The shade
+   */
+  readonly shade: ITextShade;
+
+  /**
+   * @description
+   * What came of it
+   */
+  readonly colored: IColoredText;
+}
+
+/**
+ * @description
+ * Give some words the next shade of a color. One that none of them can have where they stand, as a word that starts a line has not every lighter color,
+ * is passed by: a press that changes nothing would be the same press for good.
+ *
+ * @param textdraw - The TextDraw
+ * @param part - Where the words start and end in its text
+ * @param dot - The color
+ * @param current - The color they have, or null where they have several
+ * @returns The shade, and what came of it
+ */
+function giveNextShade(textdraw: ITextDraw, part: TTextRange, dot: TTextColor, current: TNullable<TColor>): INextShade {
+  const shade = getNextShade(dot, current);
+  const colored = giveShade(textdraw, part, shade);
+  const color = toShadeColor(shade);
+
+  // Every word can have the color itself, so this comes to an end.
+  return shade.lighter === 0 || colored.problem !== null || listWordColors({ ...textdraw, text: colored.text }, [colored.start, colored.end]).some(drawn => isSameShade(drawn, color))
+    ? { shade, colored }
+    : giveNextShade(textdraw, part, dot, color);
+}
+
+/**
+ * @description
  * Say why some words were not given a color
  *
  * @param colored - What came of it
@@ -162,6 +203,7 @@ export function readWordColors(textdraw: ITextDraw, part: TTextRange): TNullable
     own: textdraw.color,
     on: isOwn ? EWordColor.OWN : shade?.color ?? null,
     shade,
+    hasLighter: shade !== null && !isBlocked && giveNextShade(textdraw, part, shade.color, toShadeColor({ ...shade, lighter: 0 })).shade.lighter > 0,
     hasOwn: isLasting || (!isBlocked && giveShade(textdraw, part, null).problem !== EColoringProblem.NO_WAY_BACK),
     note: tried !== null && isBlocked ? describeProblem(tried) : rest === null ? null : REST_NOTES[rest.color][rest.lighter > 0 ? 1 : 0],
     isBlocked,
@@ -179,8 +221,8 @@ export function readWordColors(textdraw: ITextDraw, part: TTextRange): TNullable
  * @returns The text with the words in that color, or why they do not have it
  */
 export function giveWordColor(textdraw: ITextDraw, part: TTextRange, dot: TWordColor): IGivenWords {
-  const shade = dot === EWordColor.OWN ? null : getNextShade(dot, findWordColor(textdraw, part, listWordColors(textdraw, part)));
-  const colored = giveShade(textdraw, part, shade);
+  const current = dot === EWordColor.OWN ? null : findWordColor(textdraw, part, listWordColors(textdraw, part));
+  const { colored, shade } = dot === EWordColor.OWN ? { colored: giveShade(textdraw, part, null), shade: null } : giveNextShade(textdraw, part, dot, current);
   const { end, problem, start, text } = colored;
 
   return problem === null

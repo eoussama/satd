@@ -11,7 +11,7 @@ import { useWordsStore } from "./words.state.ts";
  * @description
  * What the row of dots shows of words that have the color of their text
  */
-const COLORS: IWordColors = { own: 0xFFFFFFFF, on: EWordColor.OWN, shade: null, hasOwn: true, note: null, isBlocked: false };
+const COLORS: IWordColors = { own: 0xFFFFFFFF, on: EWordColor.OWN, shade: null, hasLighter: false, hasOwn: true, note: null, isBlocked: false };
 
 describe("the words that are selected", () => {
   it("should be told of only as what the row shows changes", () => {

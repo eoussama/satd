@@ -32,6 +32,12 @@ export interface IWordColors {
 
   /**
    * @description
+   * Whether another press of the dot that is on makes the words lighter, which the game has not for every color, nor for every place of a line
+   */
+  readonly hasLighter: boolean;
+
+  /**
+   * @description
    * Whether the words can have the color of the text, which the game has no way back to once another was given before them
    */
   readonly hasOwn: boolean;
