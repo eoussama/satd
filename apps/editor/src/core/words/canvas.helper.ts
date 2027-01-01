@@ -438,8 +438,8 @@ export function pickOnCanvas(dot: TWordColor): void {
     field.put(text, start, end);
   }
 
-  // With the keys on the dot that is on from now on, it is said there. One that was on already has nothing else to say, and the row may be yet to show that it was.
-  if (text === null || document.activeElement === element || wasOn) {
+  // With the keys on the dot that is on from now on, it is said there. One that was on already has nothing else to say, and neither has one that the row shows as on still.
+  if (text === null || document.activeElement === element || wasOn || colors.on === dot) {
     useAnnounceStore.getState().say(said);
   }
 }

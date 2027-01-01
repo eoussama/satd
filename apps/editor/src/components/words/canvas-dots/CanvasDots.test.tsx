@@ -163,6 +163,22 @@ describe("the row of dots on the canvas", () => {
     expect(useAnnounceStore.getState().said.map(({ message }) => message)).toEqual(["The words are a lighter red."]);
   });
 
+  it("should say what a dot gave the words again that the row showed as on all the while", async () => {
+    await begin("one two three", 4, 7);
+
+    act(() => useWordsStore.getState().goTo?.());
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    fireEvent.click(document.activeElement!);
+
+    const red = await screen.findByRole("button", { name: "Red, lighter with each click" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Green" }));
+    fireEvent.click(red);
+    expect(readText()).toBe("one ~r~two ~w~three");
+    expect(red.getAttribute("aria-pressed")).toBe("true");
+    expect(useAnnounceStore.getState().said.map(({ message }) => message)).toEqual(["The words are red."]);
+  });
+
   it("should end the typing as the focus goes on from it to something else", async () => {
     await begin("one two three", 4, 7);
 
