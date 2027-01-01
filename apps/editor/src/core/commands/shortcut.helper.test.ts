@@ -261,6 +261,24 @@ describe("the shortcuts", () => {
       expect(useDocumentStore.getState().selection).toHaveLength(1);
     });
 
+    it("should run nothing either with a shortcut a field has no use for, and keep it from the browser, which would bookmark the page or go to another", () => {
+      addNewTextDraw(ETextDrawKind.TEXT);
+
+      for (const target of [mount("<textarea></textarea>"), mount("<div role='menu'><button></button></div>").firstElementChild!]) {
+        for (const init of [{ key: "d", code: "KeyD" }, { key: "D", code: "KeyD", shiftKey: true }, { key: "g", code: "KeyG" }, { key: "[", code: "BracketLeft" }, { key: "H", code: "KeyH", shiftKey: true }]) {
+          const event = press({ ...init, ctrlKey: true }, target);
+
+          expect(runKeyPress(event, KEYMAP, EPlatform.OTHER), init.key).toBeNull();
+          expect(event.defaultPrevented, init.key).toBe(true);
+        }
+      }
+
+      // What is the shortcut of nothing is the browser's.
+      expect(runKeyPress(press({ key: "t", code: "KeyT", ctrlKey: true }), KEYMAP, EPlatform.OTHER)).toBeNull();
+      expect(count()).toBe(1);
+      expect(useDocumentStore.getState().hidden.size).toBe(0);
+    });
+
     it("should type what AltGr types and run nothing, for any command and any shortcut it was given", () => {
       // Every command that runs while typing is given a shortcut with Control and Alt, which is how a browser of Windows tells of AltGr.
       const keys = ["n", "l", "e", "a", "s", "c", "o", "z", "7", "8", "9", "0", "q"];

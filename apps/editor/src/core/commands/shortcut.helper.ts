@@ -83,6 +83,12 @@ const PRESSING_KEYS: ReadonlyArray<string> = [ENamedKey.ENTER, ENamedKey.SPACE];
 
 /**
  * @description
+ * The letters a field does something with by itself as Control or Command is held: all of it is selected, copied, cut, pasted, undone and redone
+ */
+const EDITING_KEYS: ReadonlyArray<string> = ["a", "c", "v", "x", "y", "z"];
+
+/**
+ * @description
  * What a function key is written as in a shortcut, f1 to f24
  */
 const FUNCTION_KEY = /^f\d{1,2}$/;
@@ -123,6 +129,17 @@ export function isField(target: TNullable<EventTarget>): boolean {
  */
 export function isFieldKey(shortcut: IShortcut): boolean {
   return !shortcut.mod && !FUNCTION_KEY.test(shortcut.key);
+}
+
+/**
+ * @description
+ * Check if a shortcut is one that nothing is done with where keys are taken, but by the browser: it would bookmark the page, or go to another one.
+ *
+ * @param shortcut - The shortcut of a command that does not run there
+ * @returns True if it is, false for a key that is typed, that moves the caret or that edits
+ */
+function isIdle(shortcut: IShortcut): boolean {
+  return shortcut.mod && shortcut.key.length === 1 && !EDITING_KEYS.includes(shortcut.key);
 }
 
 /**
@@ -290,7 +307,7 @@ export function isOwnShortcut(press: IToldPress, keymap: TKeymap, platform: TPla
  *   One a control that does nothing now kept from the browser was handled by nothing.
  * - What AltGr types is what it types, and no shortcut with Control and Alt.
  * - A press on what takes keys for itself runs only a command whose shortcuts run while typing.
- *   Any other is left to what it is pressed on, so mod+z in a field undoes the typing.
+ *   Any other is left to what it is pressed on, so mod+z in a field undoes the typing. One that does nothing there is kept from the browser all the same.
  * - A field in which nothing is being typed has no typing to undo: undo and redo run from it, and from the picker of a color and the like,
  *   where each change is a step of the document.
  * - Enter and the space bar press the control the focus was brought to, whatever command has them, unless a click left it there.
@@ -331,6 +348,10 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
   const allowed = !isFieldKey(shortcut) && (command.whileTyping || (isAmongSteps(event.target) && HISTORY_COMMANDS.includes(command.id)));
 
   if ((takesKeys(event.target) && !allowed) || isPress(shortcut, event.target, command)) {
+    if (isIdle(shortcut)) {
+      event.preventDefault();
+    }
+
     return null;
   }
 
