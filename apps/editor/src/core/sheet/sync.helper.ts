@@ -880,7 +880,7 @@ function changeAsTyped(document: IDocument, selected: ISelected): void {
  *
  * @param document - The document
  * @param isNew - Tells by the id of its group what came in whole, which is all of it unless it is given
- * @returns The document, in which every TextDraw is as the text says
+ * @returns The document, in which every TextDraw is as the text says, but for a ring that said how full it was and has words by now
  */
 function claim(document: IDocument, isNew?: (group: string) => boolean): IDocument {
   return claimCopies(claimPieces(document, isNew), isNew);

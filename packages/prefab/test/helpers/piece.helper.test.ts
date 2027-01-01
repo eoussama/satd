@@ -510,6 +510,19 @@ describe("something ready-made that somebody wrote", () => {
     expect(readPiece(claimed).piece.values.color).toBe(0x2F7DEBFF);
   });
 
+  it("should have the words of a ring that said how full it was look as where they are typed over in it, with nothing of them by hand", () => {
+    const ring = make(EPieceKind.RADIAL, { dots: 8 });
+    const typeOver = (document: IDocument): IDocument => write(document, ({ part }) => part === "radial_label" ? { text: "HP" } : {});
+    const claimed = claimPieces(typeOver(ring));
+    const large = write(ring, ({ part }) => part === "radial_label" ? { letterSize: { x: 1, y: 4 } } : {});
+
+    expect(claimed).toEqual(act(ring, typeOver));
+    expect(listByHand(claimed, "radial")).toEqual([]);
+    expect(claimPieces(claimed)).toBe(claimed);
+    // Letters that were written for them are by hand all the same.
+    expect(listByHand(claimPieces(typeOver(large)), "radial")).toEqual([{ kind: "field", part: "radial_label", field: "letterSize" }]);
+  });
+
   it("should stand where all of its TextDraws say, and be without the one that is not written", () => {
     const bare = make(EPieceKind.WINDOW);
     const moved = claimPieces(write(bare, textdraw => moveTextDraw(textdraw, { x: 20, y: -30 })));

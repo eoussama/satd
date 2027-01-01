@@ -230,6 +230,23 @@ describe("what is ready-made in the text", () => {
     });
   });
 
+  it("should have the words a chat gave a ring that said how full it was look as where they are typed over on the canvas, in the text as well", () => {
+    useDocumentStore.getState().open(putPiece(nest(), EPieceKind.RADIAL, { dots: 8 }));
+
+    const answer = text().replace("text: \"60%\";", "text: \"HP\";");
+
+    useDocumentStore.getState().change("Type", document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.part === "radial_label" ? { ...textdraw, text: "HP" } : textdraw) }));
+
+    const { state } = useDocumentStore.getState().history.present;
+
+    expect(answer).toContain("letter-size: 0.338 1.408;");
+    useDocumentStore.getState().open(nest());
+    type("", answer);
+    expect(useDocumentStore.getState().history.present.state.textdraws).toEqual(state.textdraws);
+    expect(text()).toContain("letter-size: 0.31 1.408;");
+    expect(text()).not.toContain("own:");
+  });
+
   it("should be the document it was once its text is typed into another project whole", () => {
     const { state } = useDocumentStore.getState().history.present;
 
