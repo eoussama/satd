@@ -34,17 +34,17 @@ function ExportMenu(): JSX.Element {
           <Copy />
         </CommandMenuItem>
 
-        <CommandMenuItem command={ECommand.EXPORT_PAWN} label={t("layout.exportToPawn")}>
+        <CommandMenuItem command={ECommand.EXPORT_PAWN} label={`${t("common.exportToPawn")}…`}>
           <FileOutput />
         </CommandMenuItem>
 
         <DropdownMenuSeparator />
 
-        <CommandMenuItem command={ECommand.EXPORT_PICTURE} label={t("layout.exportAsAPicture")}>
+        <CommandMenuItem command={ECommand.EXPORT_PICTURE} label={`${t("common.exportAsAPicture")}…`}>
           <ImageDown />
         </CommandMenuItem>
 
-        <CommandMenuItem command={ECommand.SAVE_AS_TEXT} label={t("layout.saveAsText")}>
+        <CommandMenuItem command={ECommand.SAVE_AS_TEXT} label={`${t("commands.saveAsText")}…`}>
           <Braces />
         </CommandMenuItem>
 

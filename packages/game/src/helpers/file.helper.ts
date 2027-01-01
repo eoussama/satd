@@ -82,7 +82,7 @@ export async function loadGameFile(folder: TNullable<IGameFolder>, path: string,
   const [error, bytes] = await tryCatch<Error, Uint8Array>(() => file.read());
 
   if (error !== null) {
-    return { file: null, cache, problems: [{ code: EGameProblemCode.UNREADABLE_FILE, path, message: t("game.pathCouldNotBeReadMessage", { path, message: toError(error).message }) }] };
+    return { file: null, cache, problems: [{ code: EGameProblemCode.UNREADABLE_FILE, path, message: t("common.nameCouldNotBeRead", { name: path, reason: toError(error).message }) }] };
   }
 
   const source = toSourceFile(place, bytes);

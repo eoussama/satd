@@ -269,7 +269,7 @@ test.describe("the command menu", () => {
 
     test("waits for a question to be answered", async ({ page }) => {
       await addTextDraw(page);
-      await command(page, "delete the project", /^Delete the project/);
+      await command(page, "delete the project", /^Delete project/);
       await expect(page.getByRole("alertdialog", { name: "Delete Untitled?" })).toBeVisible();
 
       await page.keyboard.press("ControlOrMeta+k");
@@ -282,7 +282,7 @@ test.describe("the command menu", () => {
 
   test("does a whole small job with the keyboard alone: a project, a screen, texts, a sprite, a setting, an issue and the code", async ({ page }) => {
     await command(page, "new project", /^New project/);
-    await command(page, "rename the project Race hud", /^Rename the project: Race hud/);
+    await command(page, "rename the project Race hud", /^Rename project: Race hud/);
     await expect(onTab(page)).toHaveText("Race hud");
 
     await command(page, "1366x768", /^Resolution: 1366 × 768/);

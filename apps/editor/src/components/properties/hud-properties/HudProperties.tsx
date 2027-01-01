@@ -37,7 +37,7 @@ function HudProperties(): JSX.Element {
     <section aria-labelledby={id} className="flex flex-col gap-1.5 border-b px-3 py-2.5">
       <div className="flex h-5 items-center justify-between gap-1">
         <h3 id={id} className="text-xs font-semibold">{t("common.whatTheGameShows")}</h3>
-        <Button variant="ghost" size="sm" className="-me-2.25 h-6 px-2 text-xs" aria-label={t(isShown ? "properties.hideAllOfTheHud" : "properties.showAllOfTheHud")} onClick={() => showAllHud(!isShown)}>{all}</Button>
+        <Button variant="ghost" size="sm" className="-me-2.25 h-6 px-2 text-xs" aria-label={t(isShown ? "commands.hideTheWholeHud" : "commands.showTheWholeHud")} onClick={() => showAllHud(!isShown)}>{all}</Button>
       </div>
 
       <div className="grid grid-cols-2 gap-x-5 gap-y-1.5">

@@ -64,8 +64,8 @@ function CanvasSettings(): JSX.Element {
       </SettingGroup>
 
       <SettingGroup title={t("common.snapping")}>
-        <SettingRow label={t("common.snap")} hint={t("settings.whatIsMovedOrResizedCatchesOn")}>
-          <Switch aria-label={t("common.snap")} checked={options.snapping} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.SNAPPING)} />
+        <SettingRow label={t("common.snapping")} hint={t("settings.whatIsMovedOrResizedCatchesOn")}>
+          <Switch aria-label={t("common.snapping")} checked={options.snapping} onCheckedChange={() => useViewStore.getState().toggleOption(EViewOption.SNAPPING)} />
         </SettingRow>
 
         <SettingRow label={t("common.snappingDistance")} hint={t("settings.howNearSomethingHasToComeTo")}>

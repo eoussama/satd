@@ -39,7 +39,7 @@ export function toProjectNameControl(): IMenuText {
   return {
     id: "project:name",
     group: EMenuGroup.COMMANDS,
-    title: t(word === "prefab" ? "project.renameThePrefab" : "project.renameTheProject"),
+    title: t(word === "prefab" ? "project.renamePrefab" : "project.renameProject"),
     place: t("common.fileMenu"),
     words: t("commandMenu.projectNameDocumentNameTitle"),
     kind: EMenuControl.TEXT,
@@ -74,8 +74,8 @@ export function listProjectActions(): ReadonlyArray<IMenuItem> {
   const word = toProjectWord(useProjectStore.getState());
 
   return [
-    { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.duplicateThePrefab" : "project.duplicateTheProject"), place: t("common.fileMenu"), words: t("commandMenu.copyCloneProject"), run: () => void duplicateProject() },
-    { id: "project:delete", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.deleteThePrefab" : "project.deleteTheProject"), place: t("common.fileMenu"), words: t("commandMenu.removeEraseTrashProject"), run: () => void removeProject() },
+    { id: "project:duplicate", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.duplicatePrefab" : "project.duplicateProject"), place: t("common.fileMenu"), words: t("commandMenu.copyCloneProject"), run: () => void duplicateProject() },
+    { id: "project:delete", group: EMenuGroup.COMMANDS, title: t(word === "prefab" ? "project.deletePrefab" : "project.deleteProject"), place: t("common.fileMenu"), words: t("commandMenu.removeEraseTrashProject"), run: () => void removeProject() },
     { id: "project:script", group: EMenuGroup.COMMANDS, title: t("commandMenu.importAScriptFile"), place: t("common.importFromPawn"), words: t("commandMenu.openScriptPwnIncReadCode"), run: () => void importScript() },
   ];
 }

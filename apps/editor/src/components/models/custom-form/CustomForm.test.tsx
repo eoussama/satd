@@ -66,14 +66,14 @@ describe("the form of a custom model", () => {
 
   it("should take the two files together or one by one, and give the model to the project once both are there", async () => {
     form();
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Add model" }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Add a model" }).disabled).toBe(true);
 
     choose(SHAPE);
     expect(screen.getByText("chair.dff, 5 bytes")).toBeTruthy();
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Add model" }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Add a model" }).disabled).toBe(true);
 
     choose(TEXTURES);
-    fireEvent.click(screen.getByRole("button", { name: "Add model" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add a model" }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
     expect(addCustom).toHaveBeenCalledExactlyOnceWith({ model: -1000, base: 1337 }, SHAPE, TEXTURES);
@@ -98,7 +98,7 @@ describe("the form of a custom model", () => {
 
     choose(SHAPE, TEXTURES);
     expect(screen.queryByRole("alert")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Add model" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add a model" }));
 
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("The model file is not one the game reads."));
     expect(onDone).not.toHaveBeenCalled();

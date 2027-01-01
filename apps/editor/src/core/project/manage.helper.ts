@@ -298,6 +298,6 @@ export async function removeProject(id: string = useProjectStore.getState().id):
       }
     };
 
-    notify(t("project.deletedName", { name }), { action: { label: t("common.undo"), run: () => void bringBack().finally(letGo) }, onExpire: letGo });
+    notify(t("common.deletedName", { name }), { action: { label: t("common.undo"), run: () => void bringBack().finally(letGo) }, onExpire: letGo });
   }
 }

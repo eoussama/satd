@@ -128,7 +128,7 @@ export async function saveProjectFile(anew: boolean = false, id: string = usePro
   const [error, saved] = await saveFile(kind, name, text, handle);
 
   if (error !== null) {
-    notify(t("common.nameCouldNotBeSavedError", { name, error: describeFileError(error) }), { tone: EToastTone.ERROR });
+    notify(t("common.nameCouldNotBeSaved", { name, reason: describeFileError(error) }), { tone: EToastTone.ERROR });
 
     return false;
   }

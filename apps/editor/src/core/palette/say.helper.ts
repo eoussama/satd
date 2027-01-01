@@ -56,7 +56,7 @@ function describeColors(before: IPalette, after: IPalette, document: IDocument):
         ];
   });
 
-  return [...changed, ...before.colors.filter(({ id }) => !isKnown(after, id)).map(({ name }) => t("palette.nameDeleted", { name }))];
+  return [...changed, ...before.colors.filter(({ id }) => !isKnown(after, id)).map(({ name }) => t("common.deletedName", { name }))];
 }
 
 /**
@@ -80,7 +80,7 @@ export function describePalettes(before: IPaletteMoment, after: IPaletteMoment):
       const known = old.find(({ id }) => id === palette.id);
 
       if (known === undefined) {
-        return [t("palette.nameAdded", { name: palette.name })];
+        return [t("announce.subjectAdded", { subject: palette.name })];
       }
 
       if (isSamePalette(known, palette)) {
@@ -91,7 +91,7 @@ export function describePalettes(before: IPaletteMoment, after: IPaletteMoment):
 
       return [...known.name === palette.name ? [] : [t("common.nameRenamedToName2", { name: known.name, name2: palette.name })], ...colors.length > SAID ? [t("palette.nameChanged", { name: palette.name })] : colors];
     }),
-    ...old.filter(({ id }) => now.every(palette => palette.id !== id)).map(({ name }) => t("palette.nameDeleted", { name })),
+    ...old.filter(({ id }) => now.every(palette => palette.id !== id)).map(({ name }) => t("common.deletedName", { name })),
   ];
 
   return said.length === 0 ? null : said.join(". ");

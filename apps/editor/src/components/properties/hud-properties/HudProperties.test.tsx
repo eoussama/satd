@@ -59,14 +59,14 @@ describe("what the game shows, in the properties", () => {
 
   it("should show all at once, and hide all once any shows", () => {
     render(<Section />);
-    fireEvent.click(screen.getByRole("button", { name: "Show all of the HUD" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show the whole HUD" }));
 
     expect(listOn()).toHaveLength(HUD_OFFERS.length);
 
-    fireEvent.click(screen.getByRole("button", { name: "Hide all of the HUD" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide the whole HUD" }));
 
     expect(listOn()).toEqual([]);
-    expect(screen.getByRole("button", { name: "Show all of the HUD" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Show the whole HUD" })).toBeDefined();
   });
 
   it("should say which client it is shown as once anything shows", () => {

@@ -106,7 +106,7 @@ const LOOK: Extension = EditorView.theme({
 const PHRASES = {
   "next": t("code.field.next"),
   "previous": t("code.field.previous"),
-  "all": t("code.field.all"),
+  "all": t("common.all"),
   "match case": t("code.field.matchCase"),
   "regexp": t("code.field.pattern"),
   "by word": t("code.field.wholeWord"),

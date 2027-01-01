@@ -137,7 +137,7 @@ function ShortcutRow(props: IShortcutRowProps): JSX.Element {
         {keys.map(key => key.reserved !== null && (
           <p key={`reserved ${key.id}`} data-slot="shortcut-reserved" className="flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground">
             <TriangleAlert className="size-3.5 shrink-0 text-warning" />
-            <span className="min-w-0 flex-1">{t("settings.labelMayNeverReachTheEditorReserved", { label: key.label, reserved: key.reserved })}</span>
+            <span className="min-w-0 flex-1">{t("common.labelMayNeverReachTheEditor", { label: key.label, reason: key.reserved })}</span>
           </p>
         ))}
       </div>

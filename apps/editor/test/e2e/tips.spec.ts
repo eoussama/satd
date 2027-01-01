@@ -291,7 +291,7 @@ test.describe("every button that shows an icon alone", () => {
     await expect(page.getByRole("dialog", { name: "Custom models" })).toBeVisible();
     await tips.look("the custom models");
     await page.getByLabel("The model file and the texture dictionary").setInputFiles(CHAIR);
-    await page.getByRole("button", { name: "Add model" }).click();
+    await page.getByRole("button", { name: "Add a model" }).click();
     await expect(page.locator("[data-slot=custom-row]")).toContainText("chair");
     await tips.look("a custom model");
     await page.keyboard.press("Escape");

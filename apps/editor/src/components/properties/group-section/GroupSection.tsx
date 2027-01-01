@@ -21,7 +21,7 @@ function GroupSection(props: IGroupSectionProps): JSX.Element {
   const { isOne, hasGroup } = props;
 
   return (
-    <PropertySection title={isOne ? t("properties.groupSection.group") : t("properties.groupSection.together")}>
+    <PropertySection title={isOne ? t("common.group") : t("properties.groupSection.together")}>
       <div className="flex flex-wrap gap-1.5">
         {!isOne && <CommandTextButton command={ECommand.GROUP} hint={t("common.holdThemTogetherAsOne")} />}
         {hasGroup && <CommandTextButton command={ECommand.UNGROUP} hint={t("properties.takeTheGroupApartAndLeaveWhat")} />}
