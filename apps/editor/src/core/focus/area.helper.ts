@@ -15,6 +15,12 @@ const AREAS = "[data-area]";
 
 /**
  * @description
+ * The toasts, which are at hand beside a dialog as well
+ */
+const TOASTS = "[data-area=toasts]";
+
+/**
+ * @description
  * A dialog that is open and keeps the focus to itself
  */
 const DIALOGS = "[data-slot=dialog-content][data-open], [data-slot=alert-dialog-content][data-open]";
@@ -47,6 +53,34 @@ function findStart(area: Element): TNullable<HTMLElement> {
 
 /**
  * @description
+ * Find what has the focus first in the dialog that stands over the editor. Nothing under it is to have the keys, whatever a toast beside it does with them.
+ *
+ * @returns The element, or null while no dialog is open
+ */
+export function findDialogStart(): TNullable<HTMLElement> {
+  const dialog = [...document.querySelectorAll(DIALOGS)].at(-1);
+
+  return dialog === undefined ? null : findStart(dialog);
+}
+
+/**
+ * @description
+ * Check if the focus went under a dialog that is open, to a part of the editor that is not at hand then, as the Tab key takes it there from a toast
+ * and from the bars of the browser. The dialog keeps it only from what is gone to from within it.
+ *
+ * @param event - The focus going somewhere
+ * @returns True if it did, false otherwise
+ */
+export function isUnderDialog(event: FocusEvent): boolean {
+  const { relatedTarget, target } = event;
+  const area = target instanceof Element ? target.closest<HTMLElement>(AREAS) : null;
+  const isFromBeside = relatedTarget === null || (relatedTarget instanceof Element && relatedTarget.closest(TOASTS) !== null);
+
+  return area !== null && !area.matches(TOASTS) && isFromBeside && document.querySelector(DIALOGS) !== null;
+}
+
+/**
+ * @description
  * Give the focus to the next part of the editor or the one before, and go around at the ends. What has nothing to give it to is passed over,
  * as an empty list is. While nothing has the focus it is counted from the canvas, where the keys go then.
  * While a menu or a list of choices is open the focus stays in it.
@@ -59,7 +93,7 @@ export function goToArea(step: 1 | -1): void {
   }
 
   const dialogs = [...document.querySelectorAll(DIALOGS)];
-  const found = [...dialogs.slice(-1), ...document.querySelectorAll(AREAS)].filter(area => dialogs.length === 0 || dialogs.includes(area) || area.matches("[data-area=toasts]"));
+  const found = [...dialogs.slice(-1), ...document.querySelectorAll(AREAS)].filter(area => dialogs.length === 0 || dialogs.includes(area) || area.matches(TOASTS));
   const areas = found.flatMap((area) => {
     const start = findStart(area);
 

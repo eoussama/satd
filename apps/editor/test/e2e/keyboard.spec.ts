@@ -269,6 +269,19 @@ test.describe("the editor without a mouse", () => {
 
     expect(await readSelection(page)).toEqual(["TextDraw1"]);
     await expect(settings).toBeVisible();
+
+    // The Tab key goes from the toast to the dialog either way, and so does the focus once the toast is dismissed.
+    while (await toast(page, "Settings reset").locator(":focus").or(page.locator("[data-slot=toast]:focus")).count() === 0) {
+      await press(page, "F6");
+    }
+
+    await press(page, "Shift+Tab");
+    await expect(settings.locator(":focus")).toHaveCount(1);
+    await press(page, "F6");
+    await toast(page, "Settings reset").getByRole("button", { name: "Dismiss" }).press("Enter");
+    await expect(toast(page, "Settings reset")).toHaveCount(0);
+    await expect(settings.locator(":focus")).toHaveCount(1);
+
     await closeSettings(page);
     await expect(tool(page, "Select")).toHaveAttribute("aria-pressed", "true");
 
@@ -831,6 +844,10 @@ test.describe("the first use without a mouse", () => {
     await expect(card).toContainText("2 of 5");
     await press(page, "Shift+Tab");
     await expect(card.getByRole("button", { name: "Back" })).toBeFocused();
+
+    // From the end of the card the Tab key goes to the top of the page.
+    await press(page, "Tab", "Tab");
+    await expect(page.getByRole("button", { name: "File", exact: true })).toBeFocused();
 
     await page.getByRole("application", { name: "Canvas" }).focus();
     await press(page, "t", "Enter");
