@@ -28,7 +28,7 @@ import PaletteRow from "../palette-row/PaletteRow.tsx";
  * @description
  * The section of the properties with the palettes, while nothing is selected: those of the project first, then the others of the browser.
  * With none it is its heading and the way to make one, and nothing else.
- * A browser that does not keep them is said so under the heading. A screen reader hears of it once, and not each time the section shows again.
+ * That the browser does not keep them is said under the heading. A screen reader hears of it as it comes while the section shows, and not each time that shows again.
  *
  * A color opens the page it is changed on, beside the panel. What was pressed goes away with some of what is done here, and the keys are at what is in its place then.
  *
