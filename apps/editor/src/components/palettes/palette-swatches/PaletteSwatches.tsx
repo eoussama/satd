@@ -91,7 +91,7 @@ function PaletteSwatches(props: IPaletteSwatchesProps): JSX.Element {
                     />
                   )}
                 >
-                  <span className="absolute inset-0" style={{ backgroundColor: toCssColor(color.color) }} />
+                  <span className="absolute inset-0 rounded-[inherit] inset-ring-popover in-aria-pressed:inset-ring-2" style={{ backgroundColor: toCssColor(color.color) }} />
                 </TooltipTrigger>
 
                 <TooltipContent>{label}</TooltipContent>
