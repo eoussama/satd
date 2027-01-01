@@ -550,7 +550,12 @@ export function colorText(textdraw: ITextDraw, part: readonly [start: number, en
 
   // Those in the part, and those between it and the letters beside it. What of them is needed is written again.
   for (let order = first; order <= last + 1; order++) {
-    draft.drop(listBefore(order));
+    const found = listBefore(order);
+
+    // With none at its end a text can end in a space, for which the game draws nothing of its last line.
+    if (order < letters.length || draft.isIdle(units.length, found)) {
+      draft.drop(found);
+    }
   }
 
   for (let round = 0; round < MOST_ROUNDS && draft.readText() !== before; round++) {
