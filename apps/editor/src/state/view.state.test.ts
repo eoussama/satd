@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_BACKGROUND } from "../core/consts/background.const.ts";
 import { DEFAULT_HOVER_COLOR } from "../core/consts/play.const.ts";
 import { DEFAULT_SCREEN, SCREEN_MAX, SCREEN_MIN } from "../core/consts/screen.const.ts";
-import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY } from "../core/consts/settings.const.ts";
+import { DEFAULT_SETTINGS } from "../core/consts/settings.const.ts";
+import { SETTINGS_STORAGE_KEY } from "../core/consts/storage-prefix.const.ts";
 import { DEFAULT_VIEW_OPTIONS, FIT_PADDING, GRID_SIZE_MAX, RULER_SIZE } from "../core/consts/view.const.ts";
 import { EBackground } from "../core/enums/background.enum.ts";
 import { EViewOption } from "../core/enums/view-option.enum.ts";
@@ -40,8 +41,9 @@ function kept(): unknown {
 }
 
 describe("the view store", () => {
-  afterEach(() => {
+  afterEach(async () => {
     vi.resetModules();
+    await import("@satd/language/english");
   });
 
   describe("starting", () => {
@@ -64,6 +66,7 @@ describe("the view store", () => {
 
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 1, editor: { screen: { width: 1024, height: 768 } }, view }));
       vi.resetModules();
+      await import("@satd/language/english");
 
       const { useViewStore: fresh } = await import("./view.state.ts");
 

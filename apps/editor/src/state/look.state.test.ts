@@ -13,6 +13,7 @@ describe("the look store", () => {
   it("should start with the light look on a page that has it", async () => {
     document.documentElement.dataset.look = "light";
     vi.resetModules();
+    await import("@satd/language/english");
 
     const { useLookStore: store } = await import("./look.state.ts");
 

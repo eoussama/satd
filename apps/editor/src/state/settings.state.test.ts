@@ -2,7 +2,8 @@ import { EScope } from "@satd/model";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PANEL_DEFAULT_WIDTH, PANEL_MAX_WIDTH, PANEL_MIN_WIDTH, SHEET_PANEL_WIDTHS } from "../core/consts/panel.const.ts";
-import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY, SNAP_THRESHOLD_MAX } from "../core/consts/settings.const.ts";
+import { DEFAULT_SETTINGS, SNAP_THRESHOLD_MAX } from "../core/consts/settings.const.ts";
+import { SETTINGS_STORAGE_KEY } from "../core/consts/storage-prefix.const.ts";
 import { DEFAULT_VIEW_OPTIONS } from "../core/consts/view.const.ts";
 import { EHalf } from "../core/enums/half.enum.ts";
 import { EPanel } from "../core/enums/panel.enum.ts";
@@ -23,14 +24,16 @@ function kept(): unknown {
 }
 
 describe("the settings store", () => {
-  afterEach(() => {
+  afterEach(async () => {
     vi.unstubAllGlobals();
     vi.resetModules();
+    await import("@satd/language/english");
   });
 
   describe("starting", () => {
     it("should start from the defaults when the browser kept nothing", async () => {
       vi.resetModules();
+      await import("@satd/language/english");
 
       const { useSettingsStore: fresh } = await import("./settings.state.ts");
 
@@ -52,6 +55,7 @@ describe("the settings store", () => {
 
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(toSettingsRecord(settings)));
       vi.resetModules();
+      await import("@satd/language/english");
 
       const { useSettingsStore: fresh } = await import("./settings.state.ts");
 
@@ -61,6 +65,7 @@ describe("the settings store", () => {
     it("should start from the defaults when what the browser kept is corrupt", async () => {
       localStorage.setItem(SETTINGS_STORAGE_KEY, "{\"version\":1,\"panels\":{\"layers\":{\"wid");
       vi.resetModules();
+      await import("@satd/language/english");
 
       const { useSettingsStore: fresh } = await import("./settings.state.ts");
 
@@ -70,6 +75,7 @@ describe("the settings store", () => {
     it("should start from the defaults when what the browser kept is from another version", async () => {
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 0, layersWidth: 320 }));
       vi.resetModules();
+      await import("@satd/language/english");
 
       const { useSettingsStore: fresh } = await import("./settings.state.ts");
 
@@ -83,6 +89,7 @@ describe("the settings store", () => {
         },
       });
       vi.resetModules();
+      await import("@satd/language/english");
 
       const { useSettingsStore: fresh } = await import("./settings.state.ts");
 
