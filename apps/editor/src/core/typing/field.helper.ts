@@ -1,15 +1,13 @@
 import type { TNullable } from "@eoussama/core";
 import type { IPoint } from "@satd/viewport";
 
-import type { ITyped, ITypingField, TTextRange } from "../types/typing.type.ts";
+import type { ITyped, ITypingAim, ITypingField, TTextRange } from "../types/typing.type.ts";
 
 import { EPlatform } from "@satd/keymap";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useTypingStore } from "../../state/typing.state.ts";
 import { insert } from "../character/typing.helper.ts";
-import { TEXT_FIELD } from "../consts/fields.const.ts";
 import { MENU_FIELD_SIZE, MENU_FIELD_TIME } from "../consts/typing.const.ts";
-import { editTextDraws, toSetEdit } from "../properties/edit.helper.ts";
 import { changeAtOnce } from "../utils/at-once.ts";
 import { getPlatform } from "../utils/platform.ts";
 import { toDocumentText, toFieldPlace, toFieldText, toTextPlace } from "./break.helper.ts";
@@ -33,9 +31,9 @@ interface ITypingFieldInit {
 
   /**
    * @description
-   * The id of the TextDraw it is the text of
+   * The text it is the field of
    */
-  readonly id: string;
+  readonly aim: ITypingAim;
 
   /**
    * @description
@@ -92,7 +90,8 @@ const COMPOSING_KEY = 229;
  * @returns The field, for what the pointer does and for what else changes the text
  */
 export function createTypingField(init: ITypingFieldInit): ITypingField {
-  const { element: field, id, onEnd, onLeave, onRead, onType, stay } = init;
+  const { aim, element: field, onEnd, onLeave, onRead, onType, stay } = init;
+  const { id } = aim.textdraw;
   const isApple = getPlatform() === EPlatform.APPLE;
   const listening = new AbortController();
 
@@ -145,7 +144,7 @@ export function createTypingField(init: ITypingFieldInit): ITypingField {
       useTypingStore.getState().show(typed);
 
       if (isTyped) {
-        useDocumentStore.getState().change(TEXT_FIELD.action, document => editTextDraws(document, [id], toSetEdit(TEXT_FIELD, typed.text)), stay);
+        useDocumentStore.getState().change(aim.action, document => aim.write(document, typed.text), stay);
       }
     });
 

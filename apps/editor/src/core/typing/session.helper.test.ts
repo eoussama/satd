@@ -1,3 +1,5 @@
+import type { ITextDraw } from "@satd/model";
+
 import { createTextDraw } from "@satd/model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +13,7 @@ import { findLastFocus } from "../command-menu/field.helper.ts";
 import { CARET_BLINK } from "../consts/typing.const.ts";
 import { addTextDraw, removeTextDraws } from "../document/document.helper.ts";
 import { editTextDraws } from "../properties/edit.helper.ts";
+import { toTextAim } from "./aim.helper.ts";
 import { toFieldText } from "./break.helper.ts";
 import { beginTyping, isOverText, pressText, releaseText } from "./session.helper.ts";
 
@@ -34,6 +37,16 @@ function begin(text: string = "Item"): HTMLTextAreaElement {
 
 /**
  * @description
+ * Find the text in the document
+ *
+ * @returns The TextDraw
+ */
+function findText(): ITextDraw {
+  return useDocumentStore.getState().history.present.state.textdraws.find(({ id }) => id === "a") ?? createTextDraw({ id: "a", name: "title" });
+}
+
+/**
+ * @description
  * Go into the text that is there
  *
  * @returns The field behind it
@@ -44,7 +57,7 @@ function go(): HTMLTextAreaElement {
   field.value = toFieldText(readText() ?? "");
   field.focus();
   field.select();
-  beginTyping("a", field, `stay-${++stays}`);
+  beginTyping(toTextAim(findText()), field, `stay-${++stays}`);
 
   return field;
 }
@@ -310,7 +323,7 @@ describe("a stay in a text on the canvas", () => {
     const field = canvas.appendChild(document.createElement("textarea"));
 
     field.focus();
-    beginTyping("a", field, "stay");
+    beginTyping(toTextAim(findText()), field, "stay");
 
     expect(useTypingStore.getState().typed).toBeNull();
     expect(document.activeElement).toBe(canvas);

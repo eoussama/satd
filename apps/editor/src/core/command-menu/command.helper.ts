@@ -10,6 +10,7 @@ import { bindShortcut, rebindShortcut, resetCommand, unbindShortcut } from "@sat
 import { EAxis } from "@satd/snap";
 
 import { useSettingsStore } from "../../state/settings.state.ts";
+import { readContexts } from "../commands/context.helper.ts";
 import { formatCommandShortcut } from "../commands/keymap.helper.ts";
 import { COMMAND_GROUP_TITLES } from "../consts/command-group.const.ts";
 import { COMMANDS } from "../consts/commands.const.ts";
@@ -94,7 +95,7 @@ function toCommandItem(command: ICommand): IMenuItem {
     words,
     place: COMMAND_GROUP_TITLES[group],
     active,
-    shortcut: formatCommandShortcut(getKeymap(useSettingsStore.getState().settings.shortcuts), id, getPlatform()),
+    shortcut: formatCommandShortcut(getKeymap(useSettingsStore.getState().settings.shortcuts), id, getPlatform(), readContexts()),
     problem: available ? null : explainCommand(command),
     twin: TWINS[id],
     // What takes the keys as it opens takes them from the menu.

@@ -1,18 +1,18 @@
 import type { ITextDraw } from "@satd/model";
 
+import type { ITypingAim } from "../types/typing.type.ts";
+
 import { ELayoutKind } from "@satd/layout";
 import { isTextFont, toChannels } from "@satd/model";
 import { useDocumentStore } from "../../state/document.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
-import { TEXT_FIELD } from "../consts/fields.const.ts";
 import { TYPING_PART } from "../consts/part.const.ts";
 import { TYPING_HELP_ID } from "../consts/typing.const.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { EHalf } from "../enums/half.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
 import { showHalf } from "../panel/half.helper.ts";
-import { editTextDraws, toSetEdit } from "../properties/edit.helper.ts";
 import { getTextExtent } from "../textdraw/extent.helper.ts";
 import { isBlankText } from "../textdraw/kind.helper.ts";
 import { findCanvas } from "../utils/focus.ts";
@@ -109,10 +109,11 @@ function passHeldKey(field: HTMLTextAreaElement): void {
  * Make the field of a text on the canvas, which has the focus and all of the text selected, as the area in the properties has it:
  * most texts are a copy of another that is to say something else
  *
- * @param textdraw - The TextDraw
+ * @param aim - The text
  * @returns The field
  */
-function openField(textdraw: ITextDraw): HTMLTextAreaElement {
+function openField(aim: ITypingAim): HTMLTextAreaElement {
+  const { name: called, textdraw } = aim;
   const field = document.createElement("textarea");
 
   field.value = toFieldText(textdraw.text);
@@ -124,7 +125,7 @@ function openField(textdraw: ITextDraw): HTMLTextAreaElement {
   field.wrap = "off";
   field.dir = "ltr";
 
-  for (const [name, value] of Object.entries({ "aria-label": `Text of ${textdraw.name}`, "aria-describedby": TYPING_HELP_ID, "autocomplete": "off", "autocorrect": "off", "autocapitalize": "off" })) {
+  for (const [name, value] of Object.entries({ "aria-label": `Text of ${called}`, "aria-describedby": TYPING_HELP_ID, "autocomplete": "off", "autocorrect": "off", "autocapitalize": "off" })) {
     field.setAttribute(name, value);
   }
 
@@ -141,12 +142,12 @@ function openField(textdraw: ITextDraw): HTMLTextAreaElement {
  * Have the text say what is typed in its field until what shows it has arrived, and hand the field over to that.
  * Where it cannot be loaded, which is said, the text is typed in the properties.
  *
- * @param textdraw - The TextDraw
+ * @param aim - The text
  * @param field - Its field
  * @param stay - What tells the changes of this stay in it from all others, for them to be one step
  * @returns A promise that settles once the field is handed over or gone
  */
-async function waitForPart(textdraw: ITextDraw, field: HTMLTextAreaElement, stay: string): Promise<void> {
+async function waitForPart(aim: ITypingAim, field: HTMLTextAreaElement, stay: string): Promise<void> {
   const waiting = new AbortController();
 
   const end = (): void => {
@@ -164,7 +165,7 @@ async function waitForPart(textdraw: ITextDraw, field: HTMLTextAreaElement, stay
 
   field.addEventListener("input", () => {
     field.toggleAttribute("data-settled", false);
-    useDocumentStore.getState().change(TEXT_FIELD.action, document => editTextDraws(document, [textdraw.id], toSetEdit(TEXT_FIELD, toDocumentText(field.value))), stay);
+    useDocumentStore.getState().change(aim.action, document => aim.write(document, toDocumentText(field.value)), stay);
   }, { signal: waiting.signal });
   field.addEventListener("blur", () => document.activeElement !== field && end(), { signal: waiting.signal });
 
@@ -176,7 +177,7 @@ async function waitForPart(textdraw: ITextDraw, field: HTMLTextAreaElement, stay
 
   if (part !== null) {
     waiting.abort();
-    part.beginTyping(textdraw.id, field, stay);
+    part.beginTyping(aim, field, stay);
 
     return;
   }
@@ -190,17 +191,17 @@ async function waitForPart(textdraw: ITextDraw, field: HTMLTextAreaElement, stay
  * @description
  * Go into a text to type right on the canvas, with all of it selected
  *
- * @param textdraw - The TextDraw, which canTypeOn says yes of
+ * @param aim - The text, of whose TextDraw canTypeOn says yes
  */
-export function typeOn(textdraw: ITextDraw): void {
-  const field = openField(textdraw);
+export function typeOn(aim: ITypingAim): void {
+  const field = openField(aim);
   const stay = `canvas-text-${++stays}`;
   const part = TYPING_PART.get();
 
   if (part === null) {
-    void waitForPart(textdraw, field, stay);
+    void waitForPart(aim, field, stay);
   }
   else {
-    part.beginTyping(textdraw.id, field, stay);
+    part.beginTyping(aim, field, stay);
   }
 }
