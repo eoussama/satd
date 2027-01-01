@@ -127,9 +127,15 @@ export interface IStageTheme {
 
   /**
    * @description
-   * The color that lies on the two of them: the middle of a handle, and the words that tell the numbers of a drag
+   * The color that lies on the two of them: the middle of a handle, and the words that tell the numbers of a drag. It lies on the one below as well.
    */
   readonly onSelect: string;
+
+  /**
+   * @description
+   * The color of what the game has nothing for in a text that is typed, such as a tilde alone, and of what such a one is written out on
+   */
+  readonly wrong: string;
 
   /**
    * @description

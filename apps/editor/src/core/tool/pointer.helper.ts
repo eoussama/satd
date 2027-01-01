@@ -19,13 +19,15 @@ import { useGuideStore } from "../../state/guide.state.ts";
 import { useHoverStore } from "../../state/hover.state.ts";
 import { useSampleStore } from "../../state/sample.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { useTypingStore } from "../../state/typing.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { runCommand } from "../commands/command.helper.ts";
 import { takesKeys } from "../commands/shortcut.helper.ts";
 import { GUIDE_REACH, GUIDE_TOUCH_REACH, RULER_TOUCH_SLACK } from "../consts/guide.const.ts";
-import { SAMPLE_PART } from "../consts/part.const.ts";
+import { SAMPLE_PART, TYPING_PART } from "../consts/part.const.ts";
 import { DRAG_SLOP, HANDLE_REACH, HANDLE_TOUCH_REACH, SECOND_CLICK_TIME } from "../consts/stage.const.ts";
 import { DRAW_CURSOR, ZOOM_CURSORS } from "../consts/tool.const.ts";
+import { NEXT_CLICK_TIME } from "../consts/typing.const.ts";
 import { isSameSelection } from "../document/selection.helper.ts";
 import { ECommand } from "../enums/command.enum.ts";
 import { EStageTool } from "../enums/stage-tool.enum.ts";
@@ -68,6 +70,12 @@ interface IPress {
    * The pointer that pressed
    */
   readonly pointer: number;
+
+  /**
+   * @description
+   * Whether it is a finger or a pen
+   */
+  readonly isHand: boolean;
 
   /**
    * @description
@@ -237,6 +245,16 @@ function getToolCursor(tool: TNullable<TTool>, keys: IDragKeys): string {
 
 /**
  * @description
+ * Check if a text is typed right on the canvas, where Alt is a key that types and measures nothing
+ *
+ * @returns True if one is, false otherwise
+ */
+function isTyping(): boolean {
+  return useTypingStore.getState().typed !== null;
+}
+
+/**
+ * @description
  * Check if what is down is a finger or a pen, which covers what is under it or shows nothing of where it is
  *
  * @param event - What tells of it
@@ -318,6 +336,21 @@ function findOver(place: IPoint, isTouch: boolean, adds: boolean): Pick<IPress, 
 
 /**
  * @description
+ * Take a tap on a handle for one on what lies there. A finger reaches a handle from so far off that it covers most of a small TextDraw,
+ * and what it wants of the handle is to drag it.
+ *
+ * @param press - The press on the handle, which was let go of in the same place
+ * @returns The same press on what lies there, or null when nothing does
+ */
+function aimBelow(press: IPress): TNullable<IPress> {
+  const stack = findStack(press.place);
+  const things = toThings(stack, false);
+
+  return things.length === 0 ? null : { ...press, handle: null, stack, things, pick: pickOnPress(things, press.selected, press.adds, readHeld(things)) };
+}
+
+/**
+ * @description
  * Go on from something that was drawn or put there: the tool is put down, as it does that once, and a text takes what is typed next as its own
  *
  * @param kind - What was drawn or put there, which is selected
@@ -341,7 +374,8 @@ export function finishDrawing(kind: TToolKind): void {
  * - While the color picker is taken up, a click takes the color there, and so does a finger or a pen where it is lifted.
  * - A click selects the TextDraw on top, and a click on nothing selects nothing. With Shift, Control or Command it adds
  *   the TextDraw or takes it out. A second click right after it in the same place, with nothing in between, reaches the TextDraw below,
- *   and a double click changes what the TextDraw shows: it edits a text, and opens what picks a sprite, a model or the color of a box.
+ *   and a double click changes what the TextDraw shows: it goes into a text, and opens what picks a sprite, a model or the color of a box.
+ * - While a text is typed there, a press in it is for its caret and what is selected in it (core/typing/press.helper.ts). Any other ends the typing, and does what it does.
  * - A TextDraw in a group is clicked as that group, which a double click goes into: it selects what is right in it there, another group or the TextDraw.
  *   What stands in the same group is clicked by itself from then on (core/group/reach.helper.ts). With Control or Command a click takes the TextDraw itself
  *   at once, in place of what is selected, or beside it with Shift too.
@@ -394,6 +428,12 @@ export function attachPointer(container: HTMLElement): () => void {
     const { point, tool } = useToolStore.getState();
     const { position } = useCursorStore.getState();
     const ruler = drag !== null || position === null ? null : findRuler(position, useViewStore.getState().options);
+
+    if (position !== null && press === null && TYPING_PART.get()?.isOverText(position) === true) {
+      point("text", null);
+
+      return;
+    }
 
     if (ruler !== null) {
       point(GUIDE_CURSORS[ruler], null);
@@ -508,6 +548,7 @@ export function attachPointer(container: HTMLElement): () => void {
 
     if (fingers.size > 1) {
       release(false);
+      TYPING_PART.get()?.releaseText();
 
       return;
     }
@@ -515,6 +556,12 @@ export function attachPointer(container: HTMLElement): () => void {
     const place = locate(event);
 
     if (press !== null || !isMainPress(event) || (isTouch && useViewStore.getState().hand)) {
+      return;
+    }
+
+    if (TYPING_PART.get()?.pressText(event, place) === true) {
+      clicked = null;
+
       return;
     }
 
@@ -551,6 +598,7 @@ export function attachPointer(container: HTMLElement): () => void {
 
     press = {
       pointer: event.pointerId,
+      isHand: isHandHeld(event),
       place,
       point: screenToWorld(useViewStore.getState().camera, place),
       ruler,
@@ -628,7 +676,7 @@ export function attachPointer(container: HTMLElement): () => void {
   const onPointerMove = (event: PointerEvent): void => {
     if (press === null) {
       setKeys(readKeys(event));
-      useToolStore.getState().setMeasuring(event.altKey && event.buttons === 0 && event.pointerType !== "touch");
+      useToolStore.getState().setMeasuring(event.altKey && event.buttons === 0 && event.pointerType !== "touch" && !isTyping());
       refresh();
 
       return;
@@ -679,7 +727,7 @@ export function attachPointer(container: HTMLElement): () => void {
       SAMPLE_PART.get()?.takeColorAt(taken);
     }
 
-    useToolStore.getState().setMeasuring(event.altKey && event.pointerType !== "touch");
+    useToolStore.getState().setMeasuring(event.altKey && event.pointerType !== "touch" && !isTyping());
   };
 
   /**
@@ -731,7 +779,7 @@ export function attachPointer(container: HTMLElement): () => void {
    * @param event - The click
    */
   const onClick = (event: MouseEvent): void => {
-    const from = clicked;
+    const from = clicked !== null && clicked.handle !== null && clicked.isHand ? aimBelow(clicked) : clicked;
 
     clicked = null;
 
@@ -772,7 +820,9 @@ export function attachPointer(container: HTMLElement): () => void {
     const [top] = things;
     const click = { place, stack, history, time: event.timeStamp };
     const isAgain = isSecondClick(picked, { ...click, previous: from.selected });
-    const isDouble = event.detail > 0 && event.detail % 2 === 0 && isAgain && !from.adds;
+    // Firefox counts each tap of a finger and of a pen as a first one.
+    const isTappedAgain = from.isHand && picked !== null && event.timeStamp - picked.time <= NEXT_CLICK_TIME;
+    const isDouble = ((event.detail > 0 && event.detail % 2 === 0) || isTappedAgain) && isAgain && !from.adds;
     const text = isDouble ? picked?.from ?? picked?.id ?? null : null;
     const meant = text === null ? null : readUnitText(text);
 
@@ -981,6 +1031,7 @@ export function attachPointer(container: HTMLElement): () => void {
     useGuideStore.subscribe((state, previous) => drag === null && state.hovered !== previous.hovered && refresh()),
     useCursorStore.subscribe(() => drag === null && refresh()),
     useToolStore.subscribe((state, previous) => state.tool !== previous.tool && refresh()),
+    useTypingStore.subscribe(({ typed }, before) => (typed === null) !== (before.typed === null) && refresh()),
   ];
 
   container.addEventListener("pointerdown", onPointerDown);

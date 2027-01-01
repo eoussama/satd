@@ -2,7 +2,7 @@ import type { IPoint } from "@satd/viewport";
 
 import { expect, test } from "@playwright/test";
 
-import { addTextDraw, canvasToWindow, layer, property, readSelection, readSteps, readTextDraws, setTextDraws, takeTool, tool } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasText, canvasToWindow, layer, property, readSelection, readSteps, readTextDraws, setTextDraws, takeTool, tool } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { readStage, readStageCursor } from "./helpers/stores.helper.ts";
 import { clickCanvas, dragCanvas, showUnits } from "./helpers/tool.helper.ts";
@@ -105,7 +105,7 @@ test.describe("creating TextDraws", () => {
 
   test("adds each kind in the middle with its key and Enter, which go on to what it shows as they do for one that is there", async ({ page }) => {
     const opened = {
-      t: property(page, "Text"),
+      t: canvasText(page),
       b: page.getByRole("dialog", { name: "Box color" }),
       // Without game files there is no texture to pick from, and the field that names one has the caret.
       s: property(page, "Picture, texture"),
@@ -155,7 +155,7 @@ test.describe("creating TextDraws", () => {
     test("draws a text that wraps where the drag ends, and takes what is typed next", async ({ page }) => {
       await page.keyboard.press("t");
       await dragCanvas(page, { x: 30, y: 40 }, { x: 132, y: 90 }, { keys: ["ControlOrMeta"] });
-      await expect(property(page, "Text")).toBeFocused();
+      await expect(canvasText(page)).toBeFocused();
       await page.keyboard.type("Best speed on the board");
 
       const [text] = await readTextDraws(page);
