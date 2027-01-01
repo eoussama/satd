@@ -4,7 +4,7 @@ import type { IDocument, ISetting } from "@satd/model";
 import type { ISheetChange, ISheetDeclaration, ISheetOutline, ISheetPlaced, ISheetSetting, ISheetToken, ISheetValue, TSheetNamer } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
-import { EPieceValue } from "@satd/model";
+import { EPieceValue, isSameSettingValue } from "@satd/model";
 
 import { SHEET_PROPERTY_SPECS } from "../consts/index.ts";
 import { ESheetProperty, ESheetPropertyKind, ESheetTokenKind, ESheetValueKind } from "../enums/index.ts";
@@ -28,6 +28,7 @@ import { tokenizeSheet } from "./token.helper.ts";
  * 1. What stands in their block is changed where it stands: a value, a line for each that is new, and none for one that is gone. The first gets the block with it,
  *    and the last takes it along.
  * 2. What is written with the name of one that is gone is the value it had. So is what is written with a name that a new one takes, and that was something else.
+ * 3. The id of a setting stays as it is called otherwise. Where its name was typed over the line has that again, with what it is called then behind the value.
  * The rules come after that, and say which of them takes what. See "Settings of a prefab" in docs/dsl.md.
  */
 
@@ -116,13 +117,20 @@ function listValues(outline: ISheetOutline): ReadonlyArray<readonly [value: IShe
  * @param source - The text
  * @param outline - What stands where in it
  * @param others - The names, dollar sign included
+ * @param renamed - The names of settings that are called otherwise, each with the new one
  * @param namer - What writes the colors of the palettes then
  * @returns What to replace
  */
-function rewriteNames(source: string, outline: ISheetOutline, others: ReadonlySet<string>, namer: TSheetNamer): Array<ISheetChange> {
+function rewriteNames(source: string, outline: ISheetOutline, others: ReadonlySet<string>, renamed: ReadonlyMap<string, string>, namer: TSheetNamer): Array<ISheetChange> {
   return others.size === 0
     ? []
     : listValues(outline).flatMap(([value, next, write]) => {
+        const other = value.kind === ESheetValueKind.VARIABLE ? renamed.get(source.slice(value.start, value.end)) : undefined;
+
+        if (other !== undefined) {
+          return [{ start: value.start, end: value.end, text: other }];
+        }
+
         const isNamed = value.kind === ESheetValueKind.VARIABLE || value.kind === ESheetValueKind.ARITHMETIC;
         const isMeant = isNamed && (source.slice(value.start, value.end).match(VARIABLE) ?? []).some(name => others.has(name));
 
@@ -136,6 +144,32 @@ function rewriteNames(source: string, outline: ISheetOutline, others: ReadonlySe
 
         return [{ start: value.start, end: value.end, text: followed ?? write(value.value) }];
       });
+}
+
+/**
+ * @description
+ * Find the settings of a text whose names were typed over: a definition that the document does not know, and that says what one does which the text lacks.
+ * The id of a setting stays what it was, which the copies of the prefab go by, and the text has that again.
+ *
+ * @param defined - The definitions of the text
+ * @param known - The names of the settings the document has or had, dollar sign included
+ * @param wanted - The settings the text lacks
+ * @returns The name each setting has in the text, by its id
+ */
+function findRenamed(defined: ReadonlyArray<ISheetSetting>, known: ReadonlySet<string>, wanted: ReadonlyArray<ISetting>): ReadonlyMap<string, string> {
+  const strangers = defined.filter(({ name, setting }) => setting !== null && !known.has(name));
+  const renamed = new Map<string, string>();
+
+  for (const setting of wanted) {
+    const found = strangers.find(({ name, setting: said }) => said !== null && ![...renamed.values()].includes(name)
+      && said.name === setting.name && said.kind === setting.kind && isSameSettingValue({ value: said.value, named: said.named }, { value: setting.value, named: setting.named }));
+
+    if (found !== undefined) {
+      renamed.set(setting.id, found.name);
+    }
+  }
+
+  return renamed;
 }
 
 /**
@@ -182,9 +216,10 @@ export function writeSheetSettingsBlock(source: string, outline: ISheetOutline, 
   const names = new Set(defined.map(({ name }) => name));
   const lost = new Set(known.map(({ id }) => `$${id}`).filter(name => names.has(name) && !ids.has(name)));
   const fresh = new Set([...ids].filter(name => !names.has(name)));
+  const renamed = findRenamed(defined, new Set([...ids, ...known.map(({ id }) => `$${id}`)]), wanted.filter(({ id }) => fresh.has(`$${id}`)));
   const namer = createOutlineNamer({ ...outline, settings: [], definitions: [...outline.definitions, ...[...names, ...ids].filter(name => !lost.has(name)).map(name => ({ name, value: null, holds: null, start: 0, end: 0 }))] });
   const gone = defined.filter(({ name }) => lost.has(name));
-  const uses = rewriteNames(source, outline, new Set([...lost, ...fresh]), namer).filter(({ start }) => gone.every(definition => start < definition.start || start >= definition.end));
+  const uses = rewriteNames(source, outline, new Set([...lost, ...fresh]), new Map([...renamed].map(([id, name]) => [name, `$${id}`])), namer).filter(({ start }) => gone.every(definition => start < definition.start || start >= definition.end));
 
   /**
    * @description
@@ -194,7 +229,7 @@ export function writeSheetSettingsBlock(source: string, outline: ISheetOutline, 
    * @returns What the block is to have for it
    */
   const toPlaced = (setting: ISetting): ISheetPlaced => {
-    const definitions = defined.filter(({ name }) => name === `$${setting.id}`);
+    const definitions = defined.filter(({ name }) => name === (renamed.get(setting.id) ?? `$${setting.id}`));
     const main = definitions.findLast(definition => definition.setting !== null) ?? definitions.at(-1);
 
     return {

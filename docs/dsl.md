@@ -978,7 +978,7 @@ shop_title {
 1. A setting is changed where it stands: its value as it is written, after `0x` where it was, and the whole of its line where its name or its limits are others. The lines stay where they are when the order is another, and what stands in them trades places.
 2. One that is new goes in behind the one before it. The first brings the block with it, behind the last palette, or else under `@name`, or above everything. One that is gone goes with its line, and the last takes the block along.
 3. What is written with the name of one that is gone is what it was: the name of the color it followed, or its value. So is what is written with a name that a new one takes now, and that was a named value or a color of a palette.
-4. One that the document did not have before stays as it is written: nothing takes it yet, as while it is typed.
+4. One that the document did not have before stays as it is written: nothing takes it yet, as while it is typed. But where it says just what a setting does that the text lacks, its name was typed over: the line has the id again, with what the setting is called then behind the value.
 
 ### The last resort
 
