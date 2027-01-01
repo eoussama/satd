@@ -3,7 +3,7 @@ import type { IDocument, ITextDraw } from "@satd/model";
 import type { ITestClipboard } from "../../test/clipboard.ts";
 
 import { createDocument, findSetting, listGroupTextDraws, listTakers } from "@satd/model";
-import { changeSetting, takeSetting } from "@satd/prefab";
+import { changeSetting, removeSetting, takeSetting } from "@satd/prefab";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
@@ -22,8 +22,9 @@ import { changeFrame } from "../group/frame.helper.ts";
 import { closeDatabase } from "../storage/database.helper.ts";
 import { goToTab } from "../tabs/going.helper.ts";
 import { findWork } from "../tabs/work.helper.ts";
-import { makeMeantUnique } from "./copies.helper.ts";
+import { listMeantOwn, makeMeantUnique, readCopies } from "./copies.helper.ts";
 import { followEverywhere } from "./follow.helper.ts";
+import { hasGiven } from "./given.helper.ts";
 
 
 
@@ -124,6 +125,21 @@ describe("what a copy is given for a setting", () => {
     expect([find("price").color, find("price2").color]).toEqual([0x00FF00FF, 0xFF0000FF]);
     expect([find("title").text, find("title2").text]).toEqual(["Knife", "Knife"]);
     expect(readGiven("Card 2", "accent")).toBe(0xFF0000FF);
+  });
+
+  it("should be there again as a setting that was taken out of the prefab comes back with an undo, and show nowhere meanwhile", async () => {
+    giveCopy("Card 2", "accent", 0xFF0000FF);
+    useDocumentStore.getState().select([], ["Card 2"]);
+    await reviseCard(document => removeSetting(document, "accent"));
+
+    expect(find("price2").color).toBe(0xF2C14EFF);
+    expect(hasGiven(readCopies())).toBe(false);
+    expect(listMeantOwn()).toEqual([]);
+
+    await reviseCard(() => makeCard().document);
+
+    expect(find("price2").color).toBe(0xFF0000FF);
+    expect(hasGiven(readCopies())).toBe(true);
   });
 
   it("should be what a word is that is typed over the one text that takes it", () => {
