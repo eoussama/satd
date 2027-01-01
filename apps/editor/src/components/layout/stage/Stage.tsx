@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 
 import { useId } from "react";
+import { TYPING_HELP_ID } from "../../../core/consts/typing.const.ts";
 import { RULER_SIZE } from "../../../core/consts/view.const.ts";
 import { noteCanvasMenu, openCanvasMenu } from "../../../core/tool/menu.helper.ts";
 import { holdMenu } from "../../../core/utils/menu.ts";
@@ -22,6 +23,7 @@ import StageNotice from "../stage-notice/StageNotice.tsx";
  * It takes every gesture of a finger for itself, so that none scrolls or zooms the page.
  * The Tab key reaches it, so that the arrow keys move what is selected without a pointer. It is an application to a screen reader,
  * which otherwise keeps those keys to itself, and it is told in words what is on it.
+ * The field of a text that is typed right on it is put in it as well, and has the keys then. What a screen reader is told of it stands beside the canvas, hidden.
  * A right click opens its menu, which is about the TextDraw it is on, or about the place where there is none.
  * Beside it, over its top, stands what the stage has to say once: that it shows the document in outline, and why.
  * That is no part of the canvas, so that a click on it is not a click on the canvas. It stands in the middle of what the rulers leave of the stage,
@@ -57,6 +59,7 @@ function Stage(): JSX.Element {
       </ContextMenu>
 
       <CanvasDescription id={id} />
+      <p id={TYPING_HELP_ID} hidden>Enter for a new line, Escape when you are done</p>
 
       <div className="pointer-events-none absolute right-0 top-8 z-10 flex flex-col items-center gap-2 px-3 low:px-1" style={{ left: hasRulers ? RULER_SIZE : 0 }}>
         <StageNotice />

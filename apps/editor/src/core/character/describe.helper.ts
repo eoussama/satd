@@ -54,6 +54,17 @@ function toNumber(character: string): string {
 
 /**
  * @description
+ * Write a character so that somebody who reads it can tell what it is
+ *
+ * @param character - The character
+ * @returns The character, or its number, such as U+00A0, where it does not show
+ */
+export function showCharacter(character: string): string {
+  return isHidden(character) ? toNumber(character) : character;
+}
+
+/**
+ * @description
  * List some things the way a sentence does
  *
  * @param things - The things, at least one

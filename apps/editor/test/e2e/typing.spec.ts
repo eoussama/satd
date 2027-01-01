@@ -479,6 +479,55 @@ test.describe("typing right on the canvas", () => {
   });
 });
 
+test.describe("what the status bar says while one types on the canvas", () => {
+  test("is what there is to do, what the code at the caret does, and what is wrong, in the place of what is selected", async ({ page }) => {
+    const words = page.locator("[data-slot=typing-status]");
+
+    await openEditor(page);
+    await setText(page, SHOP);
+    await enter(page);
+    await expect(words).toHaveText("Type the text.Enter for a new line, Esc when you are done.");
+    await expect(page.getByTitle("Selection", { exact: true })).toHaveCount(0);
+
+    await press(page, "ArrowLeft", "ArrowRight");
+    await expect(words).toContainText("~r~ makes what comes after it red.");
+    await expect(words).toContainText("Backspace selects it, and takes it out when pressed again.");
+    await press(page, "Backspace");
+    await expect(words).toContainText("~r~ makes what comes after it red.");
+
+    await press(page, "ControlOrMeta+a");
+    await page.keyboard.type("~y");
+    await expect(words).toContainText("~y is a code once another ~ ends it.");
+    await page.keyboard.type("~");
+    await expect(words).toContainText("~y~ makes what comes after it yellow.");
+    await page.keyboard.type("~k~~PED_JUMPING~");
+    await expect(words).toContainText("~k~~PED_JUMPING~ shows the key the player has for it.");
+    await page.keyboard.type("50% ~off ");
+    await expect(words).toContainText("A ~ begins a code and needs another to end it.");
+
+    await press(page, "Escape");
+    await expect(words).toHaveCount(0);
+    await expect(page.getByTitle("Selection", { exact: true })).toBeVisible();
+
+    // Gone into again, it is no code that is being typed but one that is wrong.
+    await press(page, "Enter");
+    await expect(words).toContainText("A ~ begins a code and needs another to end it.");
+  });
+
+  test("keeps all of what comes first in a small window, and cuts what comes after it", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await openEditor(page);
+    await setText(page, "~k~~PED_JUMPING~");
+    await enter(page);
+    await press(page, "ArrowRight");
+
+    const first = page.getByTitle("~k~~PED_JUMPING~ shows the key the player has for it.");
+
+    await expect(first).toBeVisible();
+    expect(await first.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
+});
+
 test.describe("the ways into a text on the canvas", () => {
   test.beforeEach(async ({ page }) => {
     await openEditor(page);
@@ -847,5 +896,46 @@ test.describe("the caret on the canvas", () => {
 
     await expect.poll(async () => readCaret(page)).toEqual([10, 10]);
     await expect.poll(async () => count(color)).toBeGreaterThan(bare + 200);
+  });
+});
+
+test.describe("a letter on the canvas, among 2,304 TextDraws", () => {
+  test("is on the screen before anything around the canvas follows it", async ({ page }) => {
+    await openEditor(page);
+    await setTextDraws(page, Array.from({ length: 2304 }, (_, index) => ({ name: `td${index}`, text: `T${index}`, scope: index < 2048 ? 0 as const : 1 as const, position: { x: index % 48 * 13, y: Math.floor(index / 48) * 9 }, letterSize: { x: 0.2, y: 0.8 } })));
+    await page.evaluate("window.__SATD__.document.getState().select(['td1200'])");
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await press(page, "Enter");
+    await expect.poll(async () => readCaret(page)).toEqual([0, 5]);
+    await expect(page.locator("[data-slot=typing-status]")).toBeVisible();
+
+    // What is another on the page is listed from a letter to the frame it is drawn in. The field itself goes along with the caret,
+    // and a field with a number that follows a drag writes what it says already, which is no change.
+    await page.evaluate(`(() => {
+      const field = document.querySelector("[data-slot=canvas-text]");
+      const list = records => records
+        .filter(({ attributeName, oldValue, target, type }) => target !== field && (type !== "attributes" || target.getAttribute(attributeName) !== oldValue))
+        .map(({ target, type }) => type + " of " + (target.outerHTML ?? target.textContent).slice(0, 120));
+      const observer = new MutationObserver(records => changed.push(...list(records)));
+      let changed = [];
+
+      window.__frames__ = [];
+      observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
+      field.addEventListener("input", () => {
+        changed = [];
+        requestAnimationFrame(() => window.__frames__.push([...changed, ...list(observer.takeRecords())]));
+      }, { capture: true });
+    })()`);
+
+    let text = "";
+
+    for (const letter of "Sword") {
+      text += letter;
+      await page.keyboard.type(letter);
+      await expect(property(page, "Text")).toHaveValue(text);
+      await expect(layer(page, "td1200")).toContainText(text);
+    }
+
+    expect(await page.evaluate("window.__frames__")).toEqual([[], [], [], [], []]);
   });
 });

@@ -24,6 +24,7 @@ import { findCanvas } from "../utils/focus.ts";
 import { getRulerInsets } from "../view/camera.helper.ts";
 import { forgetWidths, placeField, revealCaret } from "./caret.helper.ts";
 import { createTypingField } from "./field.helper.ts";
+import { describeTyping } from "./hint.helper.ts";
 import { holdsLineEnd, removeField } from "./open.helper.ts";
 import { createTextPress } from "./press.helper.ts";
 import { readShownDocument } from "./shown.helper.ts";
@@ -111,13 +112,14 @@ function createBlink(): { readonly start: () => void; readonly stop: () => void 
 
 /**
  * @description
- * Create what keeps the panels as they are until a letter is on the screen, as they stay through a drag: all of them would be worked out first otherwise.
- * They follow right after the frame the letter shows in.
+ * Create what has everything around the canvas wait until a letter is on the screen. The panels are kept as they are, as they stay through a drag:
+ * all of them would be worked out first otherwise. They and the status bar follow right after the frame the letter shows in.
  *
- * @returns Holds them until after the next frame, and lets them go on at once
+ * @returns Keeps the panels as they are, has all of it follow after the next frame, and has the panels do so at once
  */
-function createHold(): { readonly hold: () => void; readonly settle: () => void } {
+function createFollowers(): { readonly hold: () => void; readonly follow: () => void; readonly settle: () => void } {
   let isHeld = false;
+  let isAsked = false;
 
   const settle = (): void => {
     if (isHeld) {
@@ -126,7 +128,23 @@ function createHold(): { readonly hold: () => void; readonly settle: () => void 
     }
   };
 
+  const follow = (): void => {
+    if (isAsked) {
+      return;
+    }
+
+    isAsked = true;
+    requestAnimationFrame(() => setTimeout(() => {
+      const { tell, typed } = useTypingStore.getState();
+
+      isAsked = false;
+      settle();
+      tell(typed === null ? null : describeTyping(typed));
+    }));
+  };
+
   return {
+    follow,
     settle,
 
     hold(): void {
@@ -135,7 +153,7 @@ function createHold(): { readonly hold: () => void; readonly settle: () => void 
       if (held === null) {
         isHeld = true;
         hold(useDocumentStore.getState());
-        requestAnimationFrame(() => setTimeout(settle));
+        follow();
       }
     },
   };
@@ -162,7 +180,7 @@ export function beginTyping(id: string, element: HTMLTextAreaElement, stay: ITyp
 
   const project = useProjectStore.getState().id;
   const blink = createBlink();
-  const panels = createHold();
+  const followers = createFollowers();
   const stops: Array<() => void> = [blink.stop];
   let isOver = false;
 
@@ -187,8 +205,9 @@ export function beginTyping(id: string, element: HTMLTextAreaElement, stay: ITyp
     current = null;
     stops.forEach(stop => stop());
     useTypingStore.getState().show(null);
+    useTypingStore.getState().tell(null);
     dropIdleStep();
-    panels.settle();
+    followers.settle();
     removeField(element);
   };
 
@@ -209,8 +228,12 @@ export function beginTyping(id: string, element: HTMLTextAreaElement, stay: ITyp
     element,
     id,
     stay: stay.key,
-    onType: panels.hold,
-    onRead: blink.start,
+    onType: followers.hold,
+
+    onRead(): void {
+      blink.start();
+      followers.follow();
+    },
 
     onEnd(heir: TNullable<EventTarget>): void {
       end();
