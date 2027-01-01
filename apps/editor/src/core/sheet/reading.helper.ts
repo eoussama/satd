@@ -636,7 +636,7 @@ function repaint(reading: ISheetReading, source: string, change: ISheetChange): 
 
   const next = { palettes: sheet.outline.palettes.map(palette => movePalette(palette, back)), variables: toVariables(sheet.outline.definitions) };
 
-  if (false) {
+  if (writeKinds(next) !== writeKinds(reading)) {
     return null;
   }
 
