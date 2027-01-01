@@ -181,6 +181,17 @@ A file's name says what it holds, as in a package:
 - A new screen or dialog has its place in `test/e2e/accessibility.spec.ts`, where axe reads it, and what the keyboard does in it in `keyboard.spec.ts`.
 - The components under `components/ui` are shadcn/ui's, copied in from its registry as `components.json` sets it up. They are left the way the registry writes them: file names in kebab-case, named exports, imports through the `@/` alias, and no `@description` blocks, which the linter does not ask of that folder. Only their looks are changed there, which props of Base UI they pass on, and when what opens has the focus. What the editor adds is built on them in the other folders.
 
+### The languages
+
+Everything the editor says is in `packages/language/src/texts/`, in one file for each language. To change a translation, change it there: no code has to be touched. Each file has the same keys in the same order, and `en.json` is the one the others are held to.
+
+- `{name}` is a gap the editor fills, and stays as it is. `{name:lower}` is filled in small letters. Where a number is told, a language has a text for each form it needs: `{count, plural, one {# color} other {# colors}}`, with the number in place of `#`. The names of the forms, such as `few` and `many`, are those of [Unicode](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html). A brace that is meant as one is written `\\{`.
+- Property names, Pawn code, color codes such as `~r~`, file names and the word TextDraw are the same in every language.
+- The texts that are lists of words with commas between them are what the command menu finds something by. They are no translation of the English ones: they are what a person who speaks the language would type.
+- `pnpm --filter @satd/language test` tells of a key that is missing, a gap that is lost and a form of a number that a language needs and has no text for.
+- In the code a text is said with `t("key", { name })`. A new one goes into every file. What a worker imports says nothing as it is loaded, since a worker has no language until it is given one.
+- What is laid out is laid out from where a line starts, with `ms-2` and `start-0` and not `ml-2` and `left-0`, since Arabic and Persian start at the right. The canvas, code and numbers run from the left everywhere. `core/utils/direction.ts` is for what a drag or an arrow key does.
+
 ## How to Contribute
 
 1. Fork the repository to your GitHub account.

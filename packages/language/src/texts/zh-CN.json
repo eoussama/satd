@@ -703,7 +703,7 @@
   "commands.createStartBlankEmpty": "创建，新建，空白，空",
   "commands.cut.cut": "剪切",
   "commands.deleteTheGuidesClearTheGuidesGuide": "删除参考线，清除参考线，参考线",
-  "commands.deselect.deselectAll": "取消全选",
+  "commands.deselect.deselectAll": "取消选择",
   "commands.distributeSpreadGapsEvenlySpacing": "均匀分布，间距，等距，分布",
   "commands.downUnderBelowZOrderLayer": "下移，下方，层级，图层，z order",
   "commands.downloadAsPawn": "下载为 Pawn",

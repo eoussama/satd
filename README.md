@@ -40,6 +40,7 @@ SATD, the San Andreas Textdraw Editor, is a browser editor for them. Lay a scree
 - **Text.** A screen can be [written as text](docs/dsl.md) beside the canvas, and each follows the other. A [guide](docs/ai.md), which the Export menu copies, has an AI chat write screens in it, and its answer is pasted back as it is.
 - **One search for everything.** Ctrl+K, or ⌘K on a Mac, finds whatever the editor does and sets by typing what it is called, and does it from there. Ctrl+F, or ⌘F, finds a layer by its name, by what it says, or by what it is.
 - **What would go wrong**, said while you work: a text the client refuses, a limit of the server, a name that does not compile.
+- **Seventeen languages**: English, French, Spanish, Brazilian Portuguese, Italian, German, Indonesian, Romanian, Russian, Polish, Bosnian, Serbian, Turkish, Chinese, Thai, Arabic and Persian. The editor starts in the one your browser asks for, another is a choice in the settings, and in Arabic and Persian it is laid out from the right. Pawn code and the text of a screen are the same in all of them. None was written by a native speaker, so [a better word is welcome](CONTRIBUTING.md#the-languages).
 - **Projects** kept in the browser and saved to files, several of them open at once on tabs of their own, which can be pinned, pictures of a screen, shortcuts of your own, a dark look and a light one. Once opened it works with no network, and it can be installed as an app where the browser offers to, as Chrome, Edge and Safari do.
 
 ![The text of the same shop beside the canvas, with the lines of the selected TextDraw marked](assets/text.png)
@@ -81,6 +82,7 @@ The editor is a [pnpm](https://pnpm.io) workspace. Each package tests itself and
 | [`@satd/history`](packages/history)   | Undo and redo: a timeline of states, each kept as it was                                                                                                                  |
 | [`@satd/snap`](packages/snap)         | What a rectangle catches on as it is moved or resized, how a handle resizes one, how several are aligned and spread, and how far one is from another, as pure geometry    |
 | [`@satd/keymap`](packages/keymap)     | Keyboard shortcuts the user can change: what one is, how a key press makes one, and which command it runs                                                                 |
+| [`@satd/language`](packages/language) | What the editor says, in every language it speaks: one file of texts for each, and what puts names and numbers into them                                                  |
 | [`@satd/editor`](apps/editor)         | The editor itself, where the packages come together                                                                                                                       |
 
 ## Documentation
