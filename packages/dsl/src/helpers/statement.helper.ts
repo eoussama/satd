@@ -15,6 +15,7 @@ import type {
 } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
+import { t } from "@satd/language";
 
 import { MAX_SHEET_DEPTH } from "../consts/index.ts";
 import { ESheetAtWord, ESheetProblemCode, ESheetStatementKind, ESheetTokenKind, ESheetValueKind } from "../enums/index.ts";
@@ -310,7 +311,7 @@ function readValue(reader: IReader, from: number, stop: number): readonly [value
     const kind = isSigned && plain === ESheetValueKind.VARIABLE ? ESheetValueKind.ARITHMETIC : plain;
 
     if (operand.kind === ESheetTokenKind.AT_WORD) {
-      report(reader, ESheetProblemCode.INVALID_VALUE, `${textOf(reader, operand)} is no value.`, operand);
+      report(reader, ESheetProblemCode.INVALID_VALUE, t("dsl.readerIsNoValue", { reader: textOf(reader, operand) }), operand);
     }
 
     return [{ kind, tokens: [first, ...reader.tokens.slice(from + 1, open + 1)], start: first.start, end: operand.end }, open + 1];
@@ -325,10 +326,10 @@ function readValue(reader: IReader, from: number, stop: number): readonly [value
     report(reader, ESheetProblemCode.UNKNOWN_FUNCTION, describeUnknownFunction(textOf(reader, operand)), operand, last.end);
   }
   else if (close === stop) {
-    report(reader, ESheetProblemCode.INVALID_EXPRESSION, "This parenthesis is not closed on its line.", at(reader, open));
+    report(reader, ESheetProblemCode.INVALID_EXPRESSION, t("dsl.thisParenthesisIsNotClosedOnIts"), at(reader, open));
   }
   else if (depth > MAX_SHEET_DEPTH) {
-    report(reader, ESheetProblemCode.TOO_DEEP, `Parentheses go ${MAX_SHEET_DEPTH} deep at most.`, at(reader, open), last.end);
+    report(reader, ESheetProblemCode.TOO_DEEP, t("dsl.parenthesesGoMaxsheetdepthDeepAtMost", { maxSheetDepth: MAX_SHEET_DEPTH }), at(reader, open), last.end);
   }
   else {
     kind = ESheetValueKind.ARITHMETIC;
@@ -393,21 +394,21 @@ function readValues(reader: IReader, anchor: ISheetToken): IValues {
 
     if (isMark(reader, token, ",")) {
       if (isNil(previous) || isDefined(comma)) {
-        report(reader, ESheetProblemCode.EXPECTED_VALUE, "A value is missing before this comma.", token);
+        report(reader, ESheetProblemCode.EXPECTED_VALUE, t("dsl.aValueIsMissingBeforeThisComma"), token);
       }
 
       comma = token;
       index++;
     }
     else if (isMark(reader, token, "+-*/") && !isSign) {
-      report(reader, ESheetProblemCode.ARITHMETIC_OUTSIDE_PARENTHESES, "Arithmetic is written in parentheses, as in (8 - 4). Outside them, a sign touches the number it belongs to and nothing before it.", token);
+      report(reader, ESheetProblemCode.ARITHMETIC_OUTSIDE_PARENTHESES, t("dsl.arithmeticIsWrittenInParenthesesAsIn"), token);
       broken = true;
       index++;
     }
     else if (isMark(reader, token, "):")) {
       const isColon = isMark(reader, token, ":");
 
-      report(reader, isColon ? ESheetProblemCode.EXPECTED_VALUE : ESheetProblemCode.INVALID_EXPRESSION, isColon ? "A colon stands where a value should." : "This parenthesis closes nothing.", token);
+      report(reader, isColon ? ESheetProblemCode.EXPECTED_VALUE : ESheetProblemCode.INVALID_EXPRESSION, isColon ? t("dsl.aColonStandsWhereAValueShould") : t("dsl.thisParenthesisClosesNothing"), token);
       broken = true;
       index++;
     }
@@ -415,7 +416,7 @@ function readValues(reader: IReader, anchor: ISheetToken): IValues {
       const [value, next] = readValue(reader, index, stop);
 
       if (touches) {
-        report(reader, ESheetProblemCode.MISSING_SEPARATOR, "Two values touch here. Values are parted by a blank or a comma.", token);
+        report(reader, ESheetProblemCode.MISSING_SEPARATOR, t("dsl.twoValuesTouchHereValuesAreParted"), token);
       }
 
       values.push(value);
@@ -425,11 +426,11 @@ function readValues(reader: IReader, anchor: ISheetToken): IValues {
   }
 
   if (isDefined(comma)) {
-    report(reader, ESheetProblemCode.EXPECTED_VALUE, "A value is missing after this comma.", comma);
+    report(reader, ESheetProblemCode.EXPECTED_VALUE, t("dsl.aValueIsMissingAfterThisComma"), comma);
   }
 
   if (values.length === 0 && !broken) {
-    report(reader, ESheetProblemCode.EXPECTED_VALUE, `A value is missing after ${textOf(reader, anchor)}.`, anchor);
+    report(reader, ESheetProblemCode.EXPECTED_VALUE, t("dsl.aValueIsMissingAfterReader", { reader: textOf(reader, anchor) }), anchor);
   }
 
   const next = at(reader, stop);
@@ -437,7 +438,7 @@ function readValues(reader: IReader, anchor: ISheetToken): IValues {
 
   if (next.kind === ESheetTokenKind.WORD && !next.breaks) {
     // The values stopped at a word on their own line, which only a property with its colon makes them do.
-    report(reader, ESheetProblemCode.MISSING_SEMICOLON, `A ; is missing before "${textOf(reader, next)}".`, next);
+    report(reader, ESheetProblemCode.MISSING_SEMICOLON, t("dsl.aIsMissingBeforeReader", { reader: textOf(reader, next) }), next);
   }
 
   reader.index = isSemicolon ? stop + 1 : stop;
@@ -536,10 +537,10 @@ function describeBlock(block: IOpenBlock): string {
   }
 
   if (block.kind === ESheetStatementKind.SETTINGS) {
-    return "The block of the settings";
+    return t("dsl.theBlockOfTheSettings");
   }
 
-  const kind = block.kind === ESheetStatementKind.PALETTE ? "The palette" : "The group";
+  const kind = block.kind === ESheetStatementKind.PALETTE ? t("dsl.statement.thePalette") : t("dsl.statement.theGroup");
 
   return isNil(block.name) ? kind : `${kind} "${block.name}"`;
 }
@@ -628,17 +629,17 @@ function closeUnclosed(reader: IReader, count: number, brace: number, isWitness:
   const blocks = reader.stack.slice(reader.stack.length - count).toReversed();
 
   for (const block of blocks) {
-    const witness = isWitness && block.kind === ESheetStatementKind.GROUP ? ", which starts no further right than it" : "";
+    const isSeen = isWitness && block.kind === ESheetStatementKind.GROUP;
     const line = at(reader, reader.index).line;
     const where = reader.index >= reader.tokens.length
-      ? "It runs to the end of the text."
-      : brace === -1 ? `It was taken to end before line ${line}.` : `It was taken to end before ${describeHead(reader, brace)}, on line ${line}${witness}.`;
+      ? t("dsl.itRunsToTheEndOfThe")
+      : brace === -1 ? t("dsl.itWasTakenToEndBeforeLine", { line }) : t(isSeen ? "dsl.itWasTakenToEndBeforeNextSeen" : "dsl.itWasTakenToEndBeforeNext", { next: describeHead(reader, brace), line });
 
     if (brace === -1 && block.kind === ESheetStatementKind.GROUP) {
       reader.unclosed.push(block);
     }
 
-    report(reader, ESheetProblemCode.UNCLOSED_BLOCK, `${describeBlock(block)} is not closed. ${where}`, block.open);
+    report(reader, ESheetProblemCode.UNCLOSED_BLOCK, t("dsl.blockIsNotClosedWhere", { block: describeBlock(block), where }), block.open);
     closeBlock(reader, end, false);
   }
 }
@@ -674,22 +675,22 @@ function openBlock(reader: IReader, brace: number): void {
     const name = second.kind === ESheetTokenKind.TEXT ? String(second.value) : textOf(reader, second);
 
     if (!isNamed) {
-      report(reader, ESheetProblemCode.INVALID_NAME, `A palette is named by one word or one text, as in ${ESheetAtWord.PALETTE} "Los Santos".`, head.at(1) ?? first, last.end);
+      report(reader, ESheetProblemCode.INVALID_NAME, t("dsl.aPaletteIsNamedByOneWord", { palette: ESheetAtWord.PALETTE }), head.at(1) ?? first, last.end);
     }
 
     if (reader.stack.length > 0) {
-      report(reader, ESheetProblemCode.MISPLACED_STATEMENT, `${ESheetAtWord.PALETTE} stands outside every block, and this is in one. Its block was skipped.`, first);
+      report(reader, ESheetProblemCode.MISPLACED_STATEMENT, t("dsl.paletteStandsOutsideEveryBlockAndThis", { palette: ESheetAtWord.PALETTE }), first);
     }
 
     reader.stack.push({ kind: ESheetStatementKind.PALETTE, first, name: isNamed ? name : null, head: range, open, members: [], definitions: [], isDeep: false, isOpenEnded: !isClosed(reader, brace) });
   }
   else if (first.kind === ESheetTokenKind.AT_WORD && textOf(reader, first) === ESheetAtWord.SETTINGS) {
     if (head.length > 1) {
-      report(reader, ESheetProblemCode.INVALID_NAME, `${ESheetAtWord.SETTINGS} has no name: a prefab has them once. What stands behind it is not read.`, second, last.end);
+      report(reader, ESheetProblemCode.INVALID_NAME, t("dsl.settingsHasNoNameAPrefabHas", { settings: ESheetAtWord.SETTINGS }), second, last.end);
     }
 
     if (reader.stack.length > 0) {
-      report(reader, ESheetProblemCode.MISPLACED_STATEMENT, `${ESheetAtWord.SETTINGS} stands outside every block, and this is in one. Its block was skipped.`, first);
+      report(reader, ESheetProblemCode.MISPLACED_STATEMENT, t("dsl.settingsStandsOutsideEveryBlockAndThis", { settings: ESheetAtWord.SETTINGS }), first);
     }
 
     reader.stack.push({ kind: ESheetStatementKind.SETTINGS, first, name: null, head: range, open, members: [], definitions: [], isDeep: false, isOpenEnded: !isClosed(reader, brace) });
@@ -700,18 +701,18 @@ function openBlock(reader: IReader, brace: number): void {
     const name = second.kind === ESheetTokenKind.TEXT ? String(second.value) : textOf(reader, second);
 
     if (textOf(reader, first) === ESheetAtWord.NAME) {
-      report(reader, ESheetProblemCode.UNKNOWN_AT_RULE, `${ESheetAtWord.NAME} names the document, and takes a text and no block. Its block was read as a group.`, first);
+      report(reader, ESheetProblemCode.UNKNOWN_AT_RULE, t("dsl.nameNamesTheDocumentAndTakesA", { name: ESheetAtWord.NAME }), first);
     }
     else if (textOf(reader, first) !== ESheetAtWord.GROUP) {
-      report(reader, ESheetProblemCode.UNKNOWN_AT_RULE, `${describeUnknownAtWord(textOf(reader, first))} Its block was read as a group.`, first);
+      report(reader, ESheetProblemCode.UNKNOWN_AT_RULE, t("dsl.readerItsBlockWasReadAsA", { reader: describeUnknownAtWord(textOf(reader, first)) }), first);
     }
 
     if (head.length > 1 && !isNamed) {
-      report(reader, ESheetProblemCode.INVALID_NAME, "A group is named by one word or one text, or by nothing.", second, last.end);
+      report(reader, ESheetProblemCode.INVALID_NAME, t("dsl.aGroupIsNamedByOneWord"), second, last.end);
     }
 
     if (isDeep) {
-      report(reader, ESheetProblemCode.TOO_DEEP, `Groups go ${MAX_SHEET_DEPTH} deep at most. This one gives its rules nothing.`, first);
+      report(reader, ESheetProblemCode.TOO_DEEP, t("dsl.groupsGoMaxsheetdepthDeepAtMostThis", { maxSheetDepth: MAX_SHEET_DEPTH }), first);
     }
 
     reader.stack.push({ kind: ESheetStatementKind.GROUP, first, name: isNamed ? name : null, head: range, open, members: [], definitions: [], isDeep, isOpenEnded: false });
@@ -722,10 +723,10 @@ function openBlock(reader: IReader, brace: number): void {
 
     if (!isNamed) {
       const advice = written === ":root"
-        ? "There is no :root here, since nothing is inherited. Named values are written outside every block, as $name: value;"
-        : "A rule is named by one word, or by one text for a name that is no word.";
+        ? t("dsl.thereIsNoRootHereSinceNothing")
+        : t("dsl.aRuleIsNamedByOneWord");
 
-      report(reader, ESheetProblemCode.INVALID_NAME, `${advice} The rule was made all the same, named "${name}".`, first, last.end);
+      report(reader, ESheetProblemCode.INVALID_NAME, `${advice} ${t("dsl.theRuleWasMadeAllTheSame", { name })}`, first, last.end);
     }
 
     reader.stack.push({ kind: ESheetStatementKind.RULE, first, name, head: range, open, members: [], definitions: [], isDeep: false, isOpenEnded: false });
@@ -762,7 +763,7 @@ function describeName(reader: IReader): TNullable<string> {
   const said = reader.source.slice(first.start, last.end);
   const name = first === last ? said : `"${said}"`;
 
-  return `This is only a name. For a TextDraw of that name write ${name} { }, with its properties between the braces.`;
+  return t("dsl.thisIsOnlyANameForA", { name });
 }
 
 /**
@@ -777,10 +778,10 @@ function readNamed(reader: IReader, block: IOpenBlock): void {
 
   if (!isDefinition(reader)) {
     const isVariable = token.kind === ESheetTokenKind.VARIABLE;
-    const others = block.kind === ESheetStatementKind.PALETTE ? "Nothing stands in a palette but its colors, each as $name: #RRGGBB; on a line." : `Nothing stands in ${ESheetAtWord.SETTINGS} but settings, each as $name: value; on a line.`;
-    const message = isVariable ? `A colon is missing after ${textOf(reader, token)}.` : others;
+    const others = block.kind === ESheetStatementKind.PALETTE ? t("dsl.nothingStandsInAPaletteButIts") : t("dsl.nothingStandsInSettingsButSettingsEach", { settings: ESheetAtWord.SETTINGS });
+    const message = isVariable ? t("dsl.aColonIsMissingAfterReader", { reader: textOf(reader, token) }) : others;
 
-    report(reader, isVariable ? ESheetProblemCode.EXPECTED_COLON : ESheetProblemCode.INVALID_STATEMENT, `${message} This line was skipped.`, token, skipLine(reader));
+    report(reader, isVariable ? ESheetProblemCode.EXPECTED_COLON : ESheetProblemCode.INVALID_STATEMENT, t("dsl.messageThisLineWasSkipped", { message }), token, skipLine(reader));
 
     return;
   }
@@ -836,33 +837,33 @@ function readLine(reader: IReader): void {
   }
   else if (isTitle || defines || isDeclaration) {
     const message = isDeclaration
-      ? "A declaration stands in a rule or in a group, and this is outside every block. Its line was skipped."
-      : `${written} stands outside every block, and this is in one. Its line was skipped.`;
+      ? t("dsl.aDeclarationStandsInARuleOr")
+      : t("dsl.writtenStandsOutsideEveryBlockAndThis", { written });
 
     report(reader, ESheetProblemCode.MISPLACED_STATEMENT, message, token, skipLine(reader));
   }
   else if (token.kind === ESheetTokenKind.AT_WORD && written === ESheetAtWord.GROUP) {
-    report(reader, ESheetProblemCode.EXPECTED_BLOCK, "A group opens with {, on the line of its @group or first on a line after it. Its line was skipped.", token, skipLine(reader));
+    report(reader, ESheetProblemCode.EXPECTED_BLOCK, t("dsl.aGroupOpensWithOnTheLine"), token, skipLine(reader));
   }
   else if (token.kind === ESheetTokenKind.AT_WORD && written === ESheetAtWord.PALETTE) {
-    report(reader, ESheetProblemCode.EXPECTED_BLOCK, `A palette opens with {, on the line of its ${ESheetAtWord.PALETTE} or first on a line after it. Its line was skipped.`, token, skipLine(reader));
+    report(reader, ESheetProblemCode.EXPECTED_BLOCK, t("dsl.aPaletteOpensWithOnTheLine", { palette: ESheetAtWord.PALETTE }), token, skipLine(reader));
   }
   else if (token.kind === ESheetTokenKind.AT_WORD && written === ESheetAtWord.SETTINGS) {
-    report(reader, ESheetProblemCode.EXPECTED_BLOCK, `The settings open with {, on the line of their ${ESheetAtWord.SETTINGS} or first on a line after it. Its line was skipped.`, token, skipLine(reader));
+    report(reader, ESheetProblemCode.EXPECTED_BLOCK, t("dsl.theSettingsOpenWithOnTheLine", { settings: ESheetAtWord.SETTINGS }), token, skipLine(reader));
   }
   else if (token.kind === ESheetTokenKind.AT_WORD) {
-    report(reader, ESheetProblemCode.UNKNOWN_AT_RULE, `${describeUnknownAtWord(written)} Its line was skipped.`, token, skipLine(reader));
+    report(reader, ESheetProblemCode.UNKNOWN_AT_RULE, t("dsl.writtenItsLineWasSkipped", { written: describeUnknownAtWord(written) }), token, skipLine(reader));
   }
   else if (token.kind === ESheetTokenKind.VARIABLE || (isDefined(block) && token.kind === ESheetTokenKind.WORD)) {
     const name = block?.kind === ESheetStatementKind.GROUP && findSheetProperty(written) === null ? describeName(reader) : null;
 
-    report(reader, ESheetProblemCode.EXPECTED_COLON, name ?? `A colon is missing after ${written}. Its line was skipped.`, token, skipLine(reader));
+    report(reader, ESheetProblemCode.EXPECTED_COLON, name ?? t("dsl.aColonIsMissingAfterWrittenIts", { written }), token, skipLine(reader));
   }
   else {
     const name = isNil(block) ? describeName(reader) : null;
-    const advice = reader.source.startsWith("--", token.start) ? " A named value is written $name: value; outside every block." : "";
+    const advice = reader.source.startsWith("--", token.start) ? ` ${t("dsl.aNamedValueIsWrittenNameValue")}` : "";
 
-    report(reader, ESheetProblemCode.INVALID_STATEMENT, name ?? `This line starts nothing a sheet has, and was skipped.${advice}`, token, skipLine(reader));
+    report(reader, ESheetProblemCode.INVALID_STATEMENT, name ?? t("dsl.thisLineStartsNothingASheetHas", { advice }), token, skipLine(reader));
   }
 }
 
@@ -897,7 +898,7 @@ function readOnce(source: string, tokens: ReadonlyArray<ISheetToken>, forced: Re
     const block = reader.stack.at(-1);
 
     if (isMark(reader, token, "}") && reader.stack.length === 0) {
-      report(reader, ESheetProblemCode.UNEXPECTED_CLOSE, "This } closes nothing. It was skipped.", token);
+      report(reader, ESheetProblemCode.UNEXPECTED_CLOSE, t("dsl.thisClosesNothingItWasSkipped"), token);
       reader.index++;
     }
     else if (isMark(reader, token, "}")) {

@@ -8,6 +8,7 @@ import type { IGameCache, IGameFolder, IGameProblem, ILoadedFontData, ILoadedFon
 import { isNil } from "@eoussama/core";
 import { identifyFonts, toAlphaMap } from "@satd/assets";
 import { isStockFontData, parseFontData } from "@satd/fonts";
+import { t } from "@satd/language";
 
 import { EMPTY_GAME_CACHE, FONT_DATA_PATH, FONT_SHEETS_PATH } from "../consts/index.ts";
 import { EGameProblemCode } from "../enums/index.ts";
@@ -25,7 +26,7 @@ import { loadGameFile } from "./file.helper.ts";
  * @returns The problem, which names the file and the line
  */
 function toFontDataProblem(code: TGameProblemCode, problem: IFontDataProblem): IGameProblem {
-  const place = isNil(problem.line) ? FONT_DATA_PATH : `${FONT_DATA_PATH}, line ${problem.line}`;
+  const place = isNil(problem.line) ? FONT_DATA_PATH : t("game.font.fontdatapathLineLine", { fontDataPath: FONT_DATA_PATH, line: problem.line });
 
   return { code, path: FONT_DATA_PATH, message: `${place}: ${problem.message}.` };
 }

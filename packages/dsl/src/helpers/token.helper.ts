@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TSheetProblemCode, TSheetTokenKind } from "../enums/index.ts";
 import type { ISheetProblem, ISheetRange, ISheetToken, ISheetTokens } from "../types/index.ts";
 
+import { t } from "@satd/language";
 import { ESheetProblemCode, ESheetTokenKind } from "../enums/index.ts";
 import { parseSheetColor } from "./color.helper.ts";
 import { findLineEnd } from "./line.helper.ts";
@@ -143,7 +144,7 @@ function readComment(source: string, start: number, lastClose: number): IPiece {
   const close = source.startsWith("/*", start) && start + 2 <= lastClose ? source.indexOf("*/", start + 2) : -1;
   const isOpen = source.startsWith("/*", start) && close === -1;
   const faults = isOpen
-    ? [{ code: ESheetProblemCode.UNTERMINATED_COMMENT, message: "This comment is not closed. It was taken to end with its line.", start, end: start + 2 }]
+    ? [{ code: ESheetProblemCode.UNTERMINATED_COMMENT, message: t("dsl.thisCommentIsNotClosedItWas"), start, end: start + 2 }]
     : [];
 
   return { kind: ESheetTokenKind.COMMENT, end: close === -1 ? findLineEnd(source, start) : close + 2, value: null, faults };
@@ -162,11 +163,11 @@ function readText(source: string, start: number): IPiece {
   const faults: Array<IFault> = invalid.map(range => ({
     ...range,
     code: ESheetProblemCode.INVALID_ESCAPE,
-    message: `A backslash starts an escape, and ${source.slice(range.start, range.end)} is none. It was kept as a backslash: write \\\\ for one.`,
+    message: t("dsl.aBackslashStartsAnEscapeAndStart", { start: source.slice(range.start, range.end) }),
   }));
 
   if (!closed) {
-    faults.push({ code: ESheetProblemCode.UNTERMINATED_TEXT, message: "This text has no closing quote on its line. It was read up to the end of the line.", start, end });
+    faults.push({ code: ESheetProblemCode.UNTERMINATED_TEXT, message: t("dsl.thisTextHasNoClosingQuoteOn"), start, end });
   }
 
   return { kind: ESheetTokenKind.TEXT, end, value, faults };
@@ -188,7 +189,7 @@ function readSingleQuoted(source: string, start: number): IPiece {
     kind: ESheetTokenKind.INVALID,
     end,
     value: null,
-    faults: [{ code: ESheetProblemCode.INVALID_TEXT, message: "A text is written between double quotes.", start, end }],
+    faults: [{ code: ESheetProblemCode.INVALID_TEXT, message: t("dsl.aTextIsWrittenBetweenDoubleQuotes"), start, end }],
   };
 }
 
@@ -205,11 +206,11 @@ function readColor(source: string, start: number): IPiece {
   const end = start + run.length;
   const color = parseSheetColor(run);
   const expected = run.startsWith("#")
-    ? "A color has 3, 4, 6 or 8 hexadecimal digits after the #."
-    : "A color after 0x has all eight digits, 0xRRGGBBAA, since Pawn reads a shorter one as another color. Write # for one of six.";
+    ? t("dsl.aColorHas346Or")
+    : t("dsl.aColorAfter0xHasAllEight");
 
   if (color === null) {
-    return { kind: ESheetTokenKind.INVALID, end, value: null, faults: [{ code: ESheetProblemCode.INVALID_COLOR, message: `"${run}" is not a color. ${expected}`, start, end }] };
+    return { kind: ESheetTokenKind.INVALID, end, value: null, faults: [{ code: ESheetProblemCode.INVALID_COLOR, message: t("dsl.runIsNotAColorExpected", { run, expected }), start, end }] };
   }
 
   return { kind: ESheetTokenKind.COLOR, end, value: color, faults: [] };
@@ -232,7 +233,7 @@ function readNumber(source: string, start: number): IPiece {
       kind: ESheetTokenKind.INVALID,
       end,
       value: null,
-      faults: [{ code: ESheetProblemCode.INVALID_NUMBER, message: `"${run}" is not a number. A number is digits, with a point among them if it has a fraction: it has no unit and no exponent.`, start, end }],
+      faults: [{ code: ESheetProblemCode.INVALID_NUMBER, message: t("dsl.runIsNotANumberANumber", { run }), start, end }],
     };
   }
 
@@ -251,7 +252,7 @@ function describeRun(run: string): string {
     return run;
   }
 
-  return `A character that does not show, U+${(run.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")},`;
+  return t("dsl.aCharacterThatDoesNotShow", { code: `U+${(run.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}` });
 }
 
 /**
@@ -273,7 +274,7 @@ function readUnexpected(source: string, start: number): IPiece {
     kind: null,
     end,
     value: null,
-    faults: [{ code: ESheetProblemCode.UNEXPECTED_CHARACTER, message: `${describeRun(source.slice(start, end))} starts nothing a sheet has. It was skipped.`, start, end }],
+    faults: [{ code: ESheetProblemCode.UNEXPECTED_CHARACTER, message: t("dsl.startStartsNothingASheetHasIt", { start: describeRun(source.slice(start, end)) }), start, end }],
   };
 }
 

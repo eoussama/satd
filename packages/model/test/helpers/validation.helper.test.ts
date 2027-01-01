@@ -431,7 +431,7 @@ describe("validateTextDraw", () => {
         code: EIssueCode.NEW_LINE_TOKEN_TOO_LONG,
         severity: ESeverity.WARNING,
         textdrawId: "hint",
-        message: "The game puts the name of a key in a new line token, which is longer than ~n~ for it. The game takes it to be three bytes long where it ends the line, and cuts the line in the wrong place.",
+        message: "The game puts the name of a key in a new line token, which is longer than ~n~ then. The game takes it to be three bytes long where it ends the line, and cuts the line in the wrong place.",
       });
     });
 
@@ -576,7 +576,7 @@ describe("validateTextDraw", () => {
         code: EIssueCode.BUTTON_TOKEN_TOO_LONG,
         severity: ESeverity.WARNING,
         textdrawId: "hint",
-        message: "The game puts the name of a key in a button token, which is longer than three bytes for it. Where a line wraps at it, the game steps back three bytes to take the button to the next line and lands inside the token: the tilde that closed it is left without its partner, which makes the game read past the end of the text.",
+        message: "The game puts the name of a key in a button token, which is longer than three bytes then. Where a line wraps at it, the game steps back three bytes to take the button to the next line and lands inside the token: the tilde that closed it is left without its partner, which makes the game read past the end of the text.",
       });
     });
 
@@ -618,7 +618,7 @@ describe("validateTextDraw", () => {
       const [issue, ...others] = validateTextDraw(make({ text: "~K~~u~k~~GO_LEFT~~k~~GO_RIGHT~~" }));
 
       expect(others).toEqual([]);
-      expect(issue?.message).toMatch(/^The game puts the name of a key in a button token, which is longer than three bytes for it\. /);
+      expect(issue?.message).toMatch(/^The game puts the name of a key in a button token, which is longer than three bytes then\. /);
     });
 
     it("should be told as written longer when it is so on both sides of the name of a key", () => {
@@ -856,24 +856,24 @@ describe("validateTextDraw", () => {
 
   describe("a number that is not finite", () => {
     it.each([
-      ["position", { position: { x: Number.NaN, y: 0 } }, "The x of the position is not a finite number."],
-      ["position", { position: { x: 0, y: Number.POSITIVE_INFINITY } }, "The y of the position is not a finite number."],
-      ["letter size", { letterSize: { x: Number.NEGATIVE_INFINITY, y: 1 } }, "The x of the letter size is not a finite number."],
-      ["letter size", { letterSize: { x: 1, y: Number.NaN } }, "The y of the letter size is not a finite number."],
-      ["text size", { textSize: { x: Number.NaN, y: 1 } }, "The x of the text size is not a finite number."],
-      ["text size", { textSize: { x: 1, y: Number.NaN } }, "The y of the text size is not a finite number."],
-      ["color", { color: Number.NaN }, "The color is not a finite number."],
-      ["box color", { boxColor: Number.POSITIVE_INFINITY }, "The box color is not a finite number."],
-      ["background color", { backgroundColor: Number.NaN }, "The background color is not a finite number."],
-      ["shadow", { shadow: Number.NaN }, "The shadow is not a finite number."],
-      ["outline", { outline: Number.NEGATIVE_INFINITY }, "The outline is not a finite number."],
-      ["preview", { preview: { rotation: { x: Number.NaN, y: 0, z: 0 } } }, "The x of the preview's rotation is not a finite number."],
-      ["preview", { preview: { rotation: { x: 0, y: Number.NaN, z: 0 } } }, "The y of the preview's rotation is not a finite number."],
-      ["preview", { preview: { rotation: { x: 0, y: 0, z: Number.NaN } } }, "The z of the preview's rotation is not a finite number."],
-      ["preview", { preview: { zoom: Number.POSITIVE_INFINITY } }, "The zoom of the preview is not a finite number."],
-      ["preview", { preview: { model: Number.NaN } }, "The model of the preview is not a finite number."],
-      ["preview", { preview: { vehicleColors: [Number.NaN, 1] } }, "The first vehicle color is not a finite number."],
-      ["preview", { preview: { vehicleColors: [1, Number.NaN] } }, "The second vehicle color is not a finite number."],
+      ["position", { position: { x: Number.NaN, y: 0 } }, "This is not a finite number: position x."],
+      ["position", { position: { x: 0, y: Number.POSITIVE_INFINITY } }, "This is not a finite number: position y."],
+      ["letter size", { letterSize: { x: Number.NEGATIVE_INFINITY, y: 1 } }, "This is not a finite number: letter size x."],
+      ["letter size", { letterSize: { x: 1, y: Number.NaN } }, "This is not a finite number: letter size y."],
+      ["text size", { textSize: { x: Number.NaN, y: 1 } }, "This is not a finite number: text size x."],
+      ["text size", { textSize: { x: 1, y: Number.NaN } }, "This is not a finite number: text size y."],
+      ["color", { color: Number.NaN }, "This is not a finite number: color."],
+      ["box color", { boxColor: Number.POSITIVE_INFINITY }, "This is not a finite number: box color."],
+      ["background color", { backgroundColor: Number.NaN }, "This is not a finite number: background color."],
+      ["shadow", { shadow: Number.NaN }, "This is not a finite number: shadow."],
+      ["outline", { outline: Number.NEGATIVE_INFINITY }, "This is not a finite number: outline."],
+      ["preview", { preview: { rotation: { x: Number.NaN, y: 0, z: 0 } } }, "This is not a finite number: rotation of the preview x."],
+      ["preview", { preview: { rotation: { x: 0, y: Number.NaN, z: 0 } } }, "This is not a finite number: rotation of the preview y."],
+      ["preview", { preview: { rotation: { x: 0, y: 0, z: Number.NaN } } }, "This is not a finite number: rotation of the preview z."],
+      ["preview", { preview: { zoom: Number.POSITIVE_INFINITY } }, "This is not a finite number: zoom of the preview."],
+      ["preview", { preview: { model: Number.NaN } }, "This is not a finite number: model of the preview."],
+      ["preview", { preview: { vehicleColors: [Number.NaN, 1] } }, "This is not a finite number: first vehicle color."],
+      ["preview", { preview: { vehicleColors: [1, Number.NaN] } }, "This is not a finite number: second vehicle color."],
     ] satisfies Array<[string, Partial<TTextDrawInit>, string]>)("should be refused in the %s: %j", (_, init, message) => {
       expect(validateTextDraw(make(init))).toEqual([{
         code: EIssueCode.NON_FINITE_NUMBER,
@@ -921,9 +921,9 @@ describe("validateTextDraw", () => {
       const issues = validateTextDraw(make({ color: -1, boxColor: -2, backgroundColor: -3 }));
 
       expect(issues.map(issue => issue.message)).toEqual([
-        "The color is -1, which is not a whole number from 0 to 0xFFFFFFFF.",
-        "The box color is -2, which is not a whole number from 0 to 0xFFFFFFFF.",
-        "The background color is -3, which is not a whole number from 0 to 0xFFFFFFFF.",
+        "This number does not fit: color, -1. It has to be a whole number from 0 to 0xFFFFFFFF.",
+        "This number does not fit: box color, -2. It has to be a whole number from 0 to 0xFFFFFFFF.",
+        "This number does not fit: background color, -3. It has to be a whole number from 0 to 0xFFFFFFFF.",
       ]);
     });
   });
@@ -948,8 +948,8 @@ describe("validateTextDraw", () => {
       const issues = validateTextDraw(make({ shadow: 128, outline: -129 }));
 
       expect(issues.map(issue => issue.message)).toEqual([
-        "The shadow is 128, and the game keeps a whole number from -128 to 127.",
-        "The outline is -129, and the game keeps a whole number from -128 to 127.",
+        "This number does not fit: shadow, 128. The game keeps a whole number from -128 to 127.",
+        "This number does not fit: outline, -129. The game keeps a whole number from -128 to 127.",
       ]);
     });
   });
@@ -974,9 +974,9 @@ describe("validateTextDraw", () => {
       const issues = validateTextDraw(make({ preview: { model: 32768, vehicleColors: [-32769, 40000] } }));
 
       expect(issues.map(issue => issue.message)).toEqual([
-        "The model of the preview is 32768, and the game keeps a whole number from -32768 to 32767.",
-        "The first vehicle color is -32769, and the game keeps a whole number from -32768 to 32767.",
-        "The second vehicle color is 40000, and the game keeps a whole number from -32768 to 32767.",
+        "This number does not fit: model of the preview, 32768. The game keeps a whole number from -32768 to 32767.",
+        "This number does not fit: first vehicle color, -32769. The game keeps a whole number from -32768 to 32767.",
+        "This number does not fit: second vehicle color, 40000. The game keeps a whole number from -32768 to 32767.",
       ]);
     });
   });

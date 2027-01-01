@@ -1,9 +1,11 @@
 import type { TNullable } from "@eoussama/core";
+import type { TTextKey } from "@satd/language";
+
 import type { IAnimationTrack } from "@satd/models";
 
 import type { IGameCache, IGameFolder, IGameProblem, ILoadedAnimation, ILoadedFile } from "../types/index.ts";
-
 import { isDefined, isNil } from "@eoussama/core";
+import { t } from "@satd/language";
 import { EArchiveEntryKind, findAnimation, findAnimationGroup, IDLE_ANIMATION_PLACE, listAnimations, parseAnimationGroups, readAnimation } from "@satd/models";
 import { toNameKey } from "@satd/preview";
 
@@ -26,7 +28,7 @@ const PED_ANIMATIONS = "PED";
  * @description
  * What an animation that is not there costs, in words to show a user
  */
-const WITHOUT_POSE = "A skin of the group is not in the pose it has in the game.";
+const WITHOUT_POSE: TTextKey = "game.aSkinOfTheGroupIsNot";
 
 /**
  * @description
@@ -43,13 +45,13 @@ function readTracks(file: Uint8Array, name: string, source: string, path: string
   const entry = isNil(entries) ? null : findAnimation(entries, name);
 
   if (listError === null && isNil(entry)) {
-    return { animation: null, problems: [{ code: EGameProblemCode.INVALID_ANIMATIONS, path, message: `${source} has no animation named ${name}. ${WITHOUT_POSE}` }] };
+    return { animation: null, problems: [{ code: EGameProblemCode.INVALID_ANIMATIONS, path, message: t("game.sourceHasNoAnimationNamedNameWithoutpose", { source, name, withoutPose: t(WITHOUT_POSE) }) }] };
   }
 
   const [error, animation] = isNil(entry) ? [listError, null] : readAnimation(file, entry);
 
   return isNil(animation)
-    ? { animation: null, problems: [{ code: EGameProblemCode.INVALID_ANIMATIONS, path, message: `${source} is not a file of animations the game reads. ${error?.message}. ${WITHOUT_POSE}` }] }
+    ? { animation: null, problems: [{ code: EGameProblemCode.INVALID_ANIMATIONS, path, message: t("game.sourceIsNotAFileOfAnimations", { source, message: error?.message ?? "", withoutPose: t(WITHOUT_POSE) }) }] }
     : { animation, problems: [] };
 }
 
@@ -80,7 +82,7 @@ export async function loadIdleAnimation(folder: TNullable<IGameFolder>, name: st
   if (isNil(group) || isNil(animationName)) {
     const problems = isNil(list.file)
       ? list.problems
-      : [...toLineProblems(ANIMATION_GROUPS_PATH, groups.problems), { code: EGameProblemCode.INVALID_ANIMATIONS, path: ANIMATION_GROUPS_PATH, message: `${ANIMATION_GROUPS_PATH} has no idle animation for the group ${name}. ${WITHOUT_POSE}` }];
+      : [...toLineProblems(ANIMATION_GROUPS_PATH, groups.problems), { code: EGameProblemCode.INVALID_ANIMATIONS, path: ANIMATION_GROUPS_PATH, message: t("game.animationgroupspathHasNoIdleAnimationForThe", { animationGroupsPath: ANIMATION_GROUPS_PATH, name, withoutPose: t(WITHOUT_POSE) }) }];
 
     return { animation: null, cache: list.cache, problems };
   }

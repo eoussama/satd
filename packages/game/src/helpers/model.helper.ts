@@ -6,6 +6,7 @@ import type { ICustomModel, IGameCache, IGameFolder, IGameModel, IGameProblem, I
 
 import { isDefined, isNil } from "@eoussama/core";
 import { VEHICLE_COLORS } from "@satd/catalog";
+import { t } from "@satd/language";
 import { toChannels } from "@satd/model";
 import { EArchiveEntryKind, EModelKind, findHandling, parseClump, parseHandlingFile, parseVehicleColors } from "@satd/models";
 import { findCustomSphere, listPreviewFiles, resolvePreview, toModelTextures, toNameKey, VEHICLE_DICTIONARY } from "@satd/preview";
@@ -110,7 +111,7 @@ async function readClump(folder: TNullable<IGameFolder>, definition: TModelDefin
   const { id, modelName } = definition;
 
   if (toNameKey(modelName) === toNameKey(NO_MODEL)) {
-    const message = `Model ${id} has no model file. The game puts the player together from body parts and clothes, which the editor does not.`;
+    const message = t("game.modelIdHasNoModelFileThe", { id });
 
     return { value: null, cache, problems: [{ code: EGameProblemCode.MISSING_FILE, path: null, message }] };
   }
@@ -127,7 +128,7 @@ async function readClump(folder: TNullable<IGameFolder>, definition: TModelDefin
 
   return error === null
     ? { value: clump, cache: loaded.cache, problems: [] }
-    : { value: null, cache: loaded.cache, problems: [{ code: EGameProblemCode.INVALID_MODEL, path: loaded.file.path, message: `${loaded.file.path} is not a model the game reads. ${error.message}.` }] };
+    : { value: null, cache: loaded.cache, problems: [{ code: EGameProblemCode.INVALID_MODEL, path: loaded.file.path, message: t("game.pathIsNotAModelTheGame", { path: loaded.file.path, message: error.message }) }] };
 }
 
 /**

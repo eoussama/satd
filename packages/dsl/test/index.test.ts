@@ -189,7 +189,6 @@ describe("the sheet language", () => {
       "letGoOfSettings",
       "listPaletteWords",
       "listSheetColors",
-      "listWords",
       "nameSheetPalettes",
       "orderSheetPalettes",
       "parseSheet",

@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { ISheetArithmetic, ISheetProblem, ISheetToken } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
+import { t } from "@satd/language";
 
 import { ESheetProblemCode, ESheetTokenKind } from "../enums/index.ts";
 import { createSheetProblem } from "./problem.helper.ts";
@@ -118,11 +119,11 @@ function readUnary(cursor: ICursor): TNullable<number> {
     value = readSum(cursor);
 
     if (value !== null && takeMark(cursor, ")") === "") {
-      return reject(cursor, "An operator or a closing parenthesis should stand here.");
+      return reject(cursor, t("dsl.anOperatorOrAClosingParenthesisShould"));
     }
   }
   else {
-    return reject(cursor, "A number, a variable that holds one or parentheses should stand here.");
+    return reject(cursor, t("dsl.aNumberAVariableThatHoldsOne"));
   }
 
   return value === null ? null : sign * value;
@@ -192,7 +193,7 @@ export function evaluateSheetArithmetic(source: string, tokens: ReadonlyArray<IS
   const value = readUnary(cursor);
 
   if (value !== null && cursor.index < tokens.length) {
-    return { value: reject(cursor, "An operator should stand between this and what is before it."), problems: cursor.problems };
+    return { value: reject(cursor, t("dsl.anOperatorShouldStandBetweenThisAnd")), problems: cursor.problems };
   }
 
   return { value, problems: cursor.problems };

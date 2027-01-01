@@ -18,6 +18,7 @@
     "@satd/assets": "workspace:*",
     "@satd/catalog": "workspace:*",
     "@satd/fonts": "workspace:*",
+    "@satd/language": "workspace:*",
     "@satd/layout": "workspace:*",
     "@satd/model": "workspace:*",
     "@satd/models": "workspace:*",

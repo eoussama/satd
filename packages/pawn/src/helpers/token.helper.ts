@@ -1,6 +1,7 @@
 import type { TPawnTokenKind } from "../enums/index.ts";
 import type { IPawnLocatedIssue, IPawnRange, IPawnToken, IPawnTokens } from "../types/index.ts";
 
+import { t } from "@satd/language";
 import { EPawnIssueCode, EPawnTokenKind } from "../enums/index.ts";
 import { createLocatedIssue } from "./issue.helper.ts";
 import { skipJoinedLine } from "./string.helper.ts";
@@ -190,7 +191,7 @@ function readQuoted(reading: IReading, kind: TPawnTokenKind, quote: number): voi
   addPiece(reading, kind, end);
 
   if (!isClosed) {
-    reading.issues.push(createLocatedIssue(EPawnIssueCode.UNTERMINATED_STRING, "A text between quotes is not closed on its line.", { start, end }));
+    reading.issues.push(createLocatedIssue(EPawnIssueCode.UNTERMINATED_STRING, t("pawn.aTextBetweenQuotesIsNotClosed"), { start, end }));
   }
 }
 
@@ -267,7 +268,7 @@ function skipBlockComment(reading: IReading): void {
   reading.isMessage &&= lines === 0;
 
   if (close === -1) {
-    reading.issues.push(createLocatedIssue(EPawnIssueCode.UNTERMINATED_COMMENT, "A comment that starts with /* is never closed, so nothing after it is read.", { start, end }));
+    reading.issues.push(createLocatedIssue(EPawnIssueCode.UNTERMINATED_COMMENT, t("pawn.aCommentThatStartsWithIsNever"), { start, end }));
   }
 }
 

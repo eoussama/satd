@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IGameCache, IGameFolder, ILoadedFile, ISourceFile } from "../types/index.ts";
 
 import { isNil, toError, tryCatch } from "@eoussama/core";
+import { t } from "@satd/language";
 
 import { EMPTY_GAME_CACHE } from "../consts/index.ts";
 import { EGameProblemCode } from "../enums/index.ts";
@@ -73,7 +74,7 @@ export async function loadGameFile(folder: TNullable<IGameFolder>, path: string,
   const file = folder?.files.get(place);
 
   if (isNil(file)) {
-    const message = isNil(folder) ? `${path} was not kept, and there is no game folder to read it from.` : `${path} is not in the game folder.`;
+    const message = isNil(folder) ? t("game.pathWasNotKeptAndThereIs", { path }) : t("game.pathIsNotInTheGameFolder", { path });
 
     return { file: null, cache, problems: [{ code: EGameProblemCode.MISSING_FILE, path, message }] };
   }
@@ -81,7 +82,7 @@ export async function loadGameFile(folder: TNullable<IGameFolder>, path: string,
   const [error, bytes] = await tryCatch<Error, Uint8Array>(() => file.read());
 
   if (error !== null) {
-    return { file: null, cache, problems: [{ code: EGameProblemCode.UNREADABLE_FILE, path, message: `${path} could not be read. ${toError(error).message}` }] };
+    return { file: null, cache, problems: [{ code: EGameProblemCode.UNREADABLE_FILE, path, message: t("game.pathCouldNotBeReadMessage", { path, message: toError(error).message }) }] };
   }
 
   const source = toSourceFile(place, bytes);

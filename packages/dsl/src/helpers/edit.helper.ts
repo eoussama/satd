@@ -5,6 +5,7 @@ import type { TSheetEditErrorCode, TSheetEffectKind, TSheetProperty } from "../e
 import type { ISheet, ISheetArranged, ISheetChange, ISheetEdited, ISheetEffect, ISheetOutline, ISheetRule, ISheetValue, TSheetEdit, TSheetNamer, TSheetPlanned, TSheetScalar } from "../types/index.ts";
 
 import { isDefined, isNil } from "@eoussama/core";
+import { t } from "@satd/language";
 import {
   createDocument,
   createTextDraw,
@@ -245,7 +246,7 @@ function applyGroupEdit(document: IDocument, edit: Extract<TSheetEdit, { readonl
   const unknown = named.find(id => document.groups.every(group => group.id !== id));
 
   if (isDefined(unknown)) {
-    return fail(ESheetEditErrorCode.UNKNOWN_GROUP, `The sheet has no group with the id "${unknown}".`);
+    return fail(ESheetEditErrorCode.UNKNOWN_GROUP, t("dsl.theSheetHasNoGroupWithThe", { unknown }));
   }
 
   if (edit.kind !== ESheetEditKind.GROUP) {
@@ -255,17 +256,17 @@ function applyGroupEdit(document: IDocument, edit: Extract<TSheetEdit, { readonl
   const missing = edit.textdraws.find(id => document.textdraws.every(textdraw => textdraw.id !== id));
 
   if (isDefined(missing)) {
-    return fail(ESheetEditErrorCode.UNKNOWN_TEXTDRAW, `The sheet has no TextDraw with the id "${missing}".`);
+    return fail(ESheetEditErrorCode.UNKNOWN_TEXTDRAW, t("dsl.theSheetHasNoTextdrawWithThe", { missing }));
   }
 
   if (document.groups.some(group => group.id === edit.group.id)) {
-    return fail(ESheetEditErrorCode.DUPLICATE_ID, `The sheet already has a group with the id "${edit.group.id}".`);
+    return fail(ESheetEditErrorCode.DUPLICATE_ID, t("dsl.theSheetAlreadyHasAGroupWith", { id: edit.group.id }));
   }
 
   const grouped = groupMembers(document, edit, edit.group);
 
   return grouped === document
-    ? fail(ESheetEditErrorCode.CANNOT_GROUP, `The group "${edit.group.id}" would hold nothing, or stand deeper in other groups than a group can.`)
+    ? fail(ESheetEditErrorCode.CANNOT_GROUP, t("dsl.theGroupIdWouldHoldNothingOr", { id: edit.group.id }))
     : [null, grouped];
 }
 
@@ -280,14 +281,14 @@ function findPaletteFault(palettes: ReadonlyArray<IPalette>): TNullable<readonly
   const isTwice = (values: ReadonlyArray<string>): boolean => new Set(values).size < values.length;
 
   if (isTwice(palettes.map(({ id }) => id)) || palettes.some(({ colors }) => isTwice(colors.map(({ id }) => id)))) {
-    return [ESheetEditErrorCode.DUPLICATE_ID, "Two palettes, or two colors of one, have the same id."];
+    return [ESheetEditErrorCode.DUPLICATE_ID, t("dsl.twoPalettesOrTwoColorsOfOne")];
   }
 
   const isHeld = palettes.length <= MAX_PALETTES && palettes.every(({ colors }) => colors.length <= MAX_PALETTE_COLORS
     && colors.every(({ color, name }) => isSheetColor(color) && isColorName(name))
     && !isTwice(colors.map(({ name }) => name.toLowerCase())));
 
-  return isHeld ? null : [ESheetEditErrorCode.INVALID_VALUE, "A sheet cannot hold these palettes: a color has a name none can have or that another has, or there are too many."];
+  return isHeld ? null : [ESheetEditErrorCode.INVALID_VALUE, t("dsl.aSheetCannotHoldThesePalettesA")];
 }
 
 /**
@@ -350,28 +351,28 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
     const added = putAt(document, textdraw, edit.index, textdraw.group ?? findGroupAt(document, edit.index));
 
     if (isDefined(current)) {
-      return fail(ESheetEditErrorCode.DUPLICATE_ID, `The sheet already has a TextDraw with the id "${id}".`);
+      return fail(ESheetEditErrorCode.DUPLICATE_ID, t("dsl.theSheetAlreadyHasATextdrawWith", { id }));
     }
 
     if (!isInOrder(edit.index, textdraws.length)) {
-      return fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, `A TextDraw cannot be added at place ${edit.index} of ${textdraws.length} TextDraws.`);
+      return fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, t("dsl.aTextdrawCannotBeAddedAtPlace", { index: edit.index, count: textdraws.length }));
     }
 
     if (textdraw.group !== null && document.groups.every(group => group.id !== textdraw.group)) {
-      return fail(ESheetEditErrorCode.UNKNOWN_GROUP, `The sheet has no group with the id "${textdraw.group}".`);
+      return fail(ESheetEditErrorCode.UNKNOWN_GROUP, t("dsl.theSheetHasNoGroupWithThe2", { group: textdraw.group }));
     }
 
     if (added === null) {
-      return fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, `Place ${edit.index} is not one of the group "${textdraw.group}".`);
+      return fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, t("dsl.placeIndexIsNotOneOfThe", { index: edit.index, group: textdraw.group ?? "" }));
     }
 
     return isHoldable(textdraw)
       ? [null, letGoOfSettings(settleColors(document, added))]
-      : fail(ESheetEditErrorCode.INVALID_VALUE, `The TextDraw "${id}" holds a value a sheet cannot hold.`);
+      : fail(ESheetEditErrorCode.INVALID_VALUE, t("dsl.theTextdrawIdHoldsAValueA", { id }));
   }
 
   if (isNil(current)) {
-    return fail(ESheetEditErrorCode.UNKNOWN_TEXTDRAW, `The sheet has no TextDraw with the id "${id}".`);
+    return fail(ESheetEditErrorCode.UNKNOWN_TEXTDRAW, t("dsl.theSheetHasNoTextdrawWithThe2", { id }));
   }
 
   switch (edit.kind) {
@@ -383,7 +384,7 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
       // A copy of a prefab is none anymore once the last part in it is none.
       return isHoldable(textdraw)
         ? [null, textdraw.part === current.part && !isOfPart(edit) ? next : settleGroups(next)]
-        : fail(ESheetEditErrorCode.INVALID_VALUE, `The fields to set for "${id}" hold a value a sheet cannot hold.`);
+        : fail(ESheetEditErrorCode.INVALID_VALUE, t("dsl.theFieldsToSetForIdHold", { id }));
     }
 
     case ESheetEditKind.REMOVE: {
@@ -396,20 +397,20 @@ function applyEdit(document: IDocument, edit: TSheetEdit, place: number): TResul
 
     default: {
       if (!isInOrder(edit.index, textdraws.length - 1)) {
-        return fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, `A TextDraw cannot be moved to place ${edit.index} of ${textdraws.length} TextDraws.`);
+        return fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, t("dsl.aTextdrawCannotBeMovedToPlace", { index: edit.index, count: textdraws.length }));
       }
 
       const { group } = edit;
       const rest = { ...document, textdraws: textdraws.toSpliced(index, 1) };
 
       if (isDefined(group) && document.groups.every(({ id: known }) => known !== group)) {
-        return fail(ESheetEditErrorCode.UNKNOWN_GROUP, `The sheet has no group with the id "${group}".`);
+        return fail(ESheetEditErrorCode.UNKNOWN_GROUP, t("dsl.theSheetHasNoGroupWithThe2", { group }));
       }
 
       // One that is put where it stands stays in its group, unless it is told otherwise.
       const moved = putAt(rest, current, edit.index, group === undefined ? edit.index === index ? current.group : findGroupAt(rest, edit.index) : group);
 
-      return moved === null ? fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, `Place ${edit.index} is not one of the group "${group}".`) : [null, moved];
+      return moved === null ? fail(ESheetEditErrorCode.INDEX_OUT_OF_RANGE, t("dsl.placeIndexIsNotOneOfThe", { index: edit.index, group: group ?? "" })) : [null, moved];
     }
   }
 }

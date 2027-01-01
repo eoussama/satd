@@ -3,6 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { TIssueCode, TSeverity } from "../enums/index.ts";
 import type { IIssue } from "../types/index.ts";
 
+import { t } from "@satd/language";
 import { MAX_NAME_LENGTH } from "../consts/index.ts";
 import { EIssueCode, ESeverity } from "../enums/index.ts";
 import { isVariableName } from "./name.helper.ts";
@@ -64,5 +65,5 @@ export function toIssue(textdrawId: TNullable<string>, code: TIssueCode, message
 export function validateVariableName(textdrawId: string, name: string): Array<IIssue> {
   return isVariableName(name)
     ? []
-    : [toIssue(textdrawId, EIssueCode.INVALID_NAME, `${JSON.stringify(name)} is not a name a Pawn variable can have. A name is made of the letters a to z in either case, digits, underscores and at signs. It starts with a letter or an underscore, is ${MAX_NAME_LENGTH} characters long at most, and is neither an underscore alone nor a name Pawn has a use for already, such as new or true.`)];
+    : [toIssue(textdrawId, EIssueCode.INVALID_NAME, t("model.nameIsNotANameAPawn", { name: JSON.stringify(name), limit: MAX_NAME_LENGTH }))];
 }

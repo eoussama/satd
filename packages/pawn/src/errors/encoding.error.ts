@@ -1,3 +1,7 @@
+import { t } from "@satd/language";
+
+
+
 /**
  * @description
  * Error returned when a text holds a character that Windows-1252 has no byte for
@@ -25,7 +29,7 @@ export class EncodingError extends Error {
    * @param index - Where that character is in the text
    */
   constructor(character: string, index: number) {
-    super(`The text cannot be saved as Windows-1252. It has no byte for "${character}", at ${index}.`);
+    super(t("pawn.theTextCannotBeSavedAsWindows", { character, index }));
 
     this.character = character;
     this.index = index;

@@ -5,6 +5,7 @@ import type { IGameCache, IGameFolder, IGameProblem, ILoadedDefinitions } from "
 
 import { isDefined, isNil } from "@eoussama/core";
 import { CLIENT_DEFINITIONS } from "@satd/catalog";
+import { t } from "@satd/language";
 import { EListedFileKind, parseDefinitionFile, parseFileList } from "@satd/models";
 import { toModelTable } from "@satd/preview";
 
@@ -32,7 +33,7 @@ export function toLineProblems(path: string, problems: ReadonlyArray<ILineProble
     return [];
   }
 
-  const message = `${path}, line ${first.line}: ${first.message}.${others.length === 0 ? "" : ` ${others.length} more of its lines cannot be read.`}`;
+  const message = [t("game.pathLineMessage", { path, line: first.line, message: first.message }), ...others.length === 0 ? [] : [t("game.countMoreOfItsLinesCannotBe", { count: others.length })]].join(" ");
 
   return [{ code: EGameProblemCode.INVALID_LINE, path, message }];
 }
@@ -52,10 +53,7 @@ function toMissingProblems(paths: ReadonlyArray<string>, folder: TNullable<IGame
     return [];
   }
 
-  const files = others.length === 0 ? `${first} was` : `${first} and ${others.length} more of the files that say what a model number is were`;
-  const reason = isNil(folder) ? "not kept, and there is no game folder to read from" : "not found in the game folder";
-
-  return [{ code: EGameProblemCode.MISSING_FILE, path: first, message: `${files} ${reason}. A model that is declared there cannot be shown.` }];
+  return [{ code: EGameProblemCode.MISSING_FILE, path: first, message: `${t(isNil(folder) ? "game.definitionFilesWereNotKept" : "game.definitionFilesWereNotFound", { file: first, more: others.length })} ${t("game.aModelThatIsDeclaredThere")}` }];
 }
 
 /**
@@ -135,7 +133,7 @@ export async function loadDefinitions(folder: TNullable<IGameFolder>, cache: IGa
       models.set(custom.model, definition);
     }
     else {
-      const message = `The client makes no custom model ${custom.model} of ${custom.base}. ${custom.model > 0 ? "A skin has to be based on a skin." : "An object has to be based on an object of the map."}`;
+      const message = t(custom.model > 0 ? "game.theClientMakesNoCustomSkin" : "game.theClientMakesNoCustomObject", { model: custom.model, base: custom.base });
 
       problems.push({ code: EGameProblemCode.INVALID_CUSTOM_MODEL, path: null, message });
     }

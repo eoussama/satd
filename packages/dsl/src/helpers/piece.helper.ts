@@ -5,6 +5,7 @@ import type { TSheetProperty } from "../enums/index.ts";
 import type { ISheetChange, ISheetDeclaration, ISheetOrigin, ISheetValue, TSheetScalar } from "../types/index.ts";
 
 import { isNil } from "@eoussama/core";
+import { listWords, t } from "@satd/language";
 import { createPieceValues, EPieceKind, EPieceValue, isPieceValue, isSameNamed, PIECE_SETTINGS, PIECE_VERSION, toFloat32, withNamedSetting } from "@satd/model";
 
 import { ESheetProperty, ESheetValueKind } from "../enums/index.ts";
@@ -72,22 +73,22 @@ function describeSetting(settings: ReadonlyArray<TPieceSettingInfo>): string {
 
   switch (first?.kind) {
     case EPieceValue.COLOR:
-      return "a color, written #RRGGBB or #RRGGBBAA";
+      return t("dsl.aColorWrittenRrggbbOrRrggbbaa");
 
     case EPieceValue.NUMBER: {
       const numbers = settings.flatMap(setting => setting.kind === EPieceValue.NUMBER ? [setting] : []);
 
-      return `${first.isWhole ? "a whole number" : "a number"} from ${Math.min(...numbers.map(({ least }) => least))} to ${Math.max(...numbers.map(({ most }) => most))}`;
+      return t(first.isWhole ? "dsl.aWholeNumberFromTo" : "dsl.aNumberFromTo", { least: Math.min(...numbers.map(({ least }) => least)), most: Math.max(...numbers.map(({ most }) => most)) });
     }
 
     case EPieceValue.CHOICE: {
       const choices = [...new Set(settings.flatMap(setting => setting.kind === EPieceValue.CHOICE ? setting.choices : []))].map(choice => typeof choice === "number" ? String(choice) : `"${choice}"`);
 
-      return choices.length === 1 ? choices.join("") : `${choices.slice(0, -1).join(", ")} or ${choices.at(-1) ?? ""}`;
+      return listWords(choices, "or");
     }
 
     default:
-      return "a text between double quotes";
+      return t("dsl.aTextBetweenDoubleQuotes");
   }
 }
 
@@ -105,7 +106,7 @@ export function explainSheetSetting(name: TSheetScalar): TNullable<string> {
 
   const nearest = findNearestName(String(name), [...new Set(SETTINGS.map(({ key }) => key))]);
 
-  return `Nothing ready-made has a setting called "${name}".${isNil(nearest) ? "" : ` Did you mean "${nearest}"?`}`;
+  return isNil(nearest) ? t("dsl.nothingReadyMadeHasASetting", { name: String(name) }) : t("dsl.nothingReadyMadeHasASettingNearest", { name: String(name), nearest });
 }
 
 /**
@@ -122,7 +123,7 @@ export function explainSheetSettingValue(name: string, value: TSheetScalar, kind
   // A color is a number too, and is told from one by how it is written.
   const isMeant = settings.some(setting => (setting.kind === EPieceValue.COLOR) === (kind === ESheetValueKind.COLOR) && isPieceValue(setting, value));
 
-  return isMeant || settings.length === 0 ? null : `"${name}" takes ${describeSetting(settings)}.`;
+  return isMeant || settings.length === 0 ? null : t("dsl.nameTakesSettings", { name, settings: describeSetting(settings) });
 }
 
 /**

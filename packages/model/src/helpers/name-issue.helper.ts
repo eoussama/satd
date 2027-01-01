@@ -1,5 +1,6 @@
 import type { IDocument, IIssue } from "../types/index.ts";
 
+import { t } from "@satd/language";
 import { EIssueCode } from "../enums/index.ts";
 import { toIssue, validateVariableName } from "./issue.helper.ts";
 
@@ -22,6 +23,6 @@ export function validateName(document: IDocument, textdrawId: string, name: stri
 
   return [
     ...validateVariableName(textdrawId, name),
-    ...(isTaken ? [toIssue(textdrawId, EIssueCode.DUPLICATE_NAME, `Another TextDraw is named ${name} too, so the two would be exported as one Pawn variable.`)] : []),
+    ...(isTaken ? [toIssue(textdrawId, EIssueCode.DUPLICATE_NAME, t("model.anotherTextdrawIsNamedNameToo", { name }))] : []),
   ];
 }

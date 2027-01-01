@@ -2,6 +2,7 @@ import type { TNullable } from "@eoussama/core";
 
 import type { IPawnDefine, IPawnIssue, IPawnNamed, IPawnToken, TPawnConstants } from "../types/index.ts";
 
+import { t } from "@satd/language";
 import { findFreeColorName, isColorName, toColorName } from "@satd/model";
 import { MAX_NAME_LENGTH, RESERVED_WORDS } from "../consts/index.ts";
 import { EPawnIssueCode, EPawnTokenKind, EPawnValue } from "../enums/index.ts";
@@ -181,7 +182,9 @@ export function nameDefines(defines: ReadonlyArray<IPawnDefine>, taken: Iterable
     names.set(key, free);
 
     if (free !== wished) {
-      issues.push(createPawnIssue(EPawnIssueCode.NAME_CHANGED, `${name}${heading.trim() === "" ? "" : ` of ${heading}`} is written as ${free}, since the code has the name ${wished} already.`));
+      issues.push(createPawnIssue(EPawnIssueCode.NAME_CHANGED, heading.trim() === ""
+        ? t("pawn.nameIsWrittenAsFree", { name, free, wished })
+        : t("pawn.nameOfHeadingIsWrittenAsFree", { name, heading, free, wished })));
     }
   }
 
