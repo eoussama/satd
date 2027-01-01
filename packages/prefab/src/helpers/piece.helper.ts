@@ -189,13 +189,17 @@ function nameTogether(settling: IPieceSettling): IPieceSettling {
 
 /**
  * @description
- * Tell how the letters of the text of something look, as far as they were changed by hand: the text is laid out by what they are
+ * Tell how the letters of the text of something look, as far as they were changed by hand: the text is laid out by what they are.
+ * A dot or a corner that somebody made a text of has no say in it.
  *
+ * @param piece - What its group says
  * @param parts - Its TextDraws
  * @returns What of it is by hand
  */
-function readLetters(parts: Iterable<ITextDraw>): Partial<TPieceLetters> {
-  const text = [...parts].find(({ font, own }) => isTextFont(font) && own !== undefined);
+function readLetters(piece: IPiece, parts: ReadonlyMap<string, ITextDraw>): Partial<TPieceLetters> {
+  const texts = [...parts].filter(([, { font, own }]) => isTextFont(font) && own !== undefined);
+  const settings = texts.length === 0 ? null : readPartSettings(piece);
+  const text = texts.find(([part]) => settings?.get(part)?.text !== undefined)?.[1];
 
   return {
     ...text?.own?.includes(EOwnField.FONT) === true ? { font: text.font } : null,
@@ -286,7 +290,7 @@ function layAnew(member: IGroupMember, piece: IPiece, parts: ReadonlyMap<string,
   const shape = fitPiece(piece);
   const [first] = parts.values();
   const stays = new Map([...parts].filter(([, { id }]) => isKept(id)));
-  const recipe = layPiece(shape, readLetters(parts.values()));
+  const recipe = layPiece(shape, readLetters(shape, parts));
   const wanted = recipe.map((textdraw): ITextDraw => {
     const locked = stays.get(textdraw.id);
 

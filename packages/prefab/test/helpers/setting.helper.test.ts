@@ -242,7 +242,8 @@ describe("the version of a prefab with settings", () => {
     expect(count(document => addSetting(document, [onTextDraw("price", "text")], "Price")[0])).toEqual([true, true]);
     expect(count(document => removeSetting(document, "stock"))).toEqual([true, true]);
     expect(count(document => takeSetting(document, [onPiece("bar", "color")], undefined))).toEqual([true, true]);
-    expect(count(document => changeSetting(document, "name", { given: { value: "Rifle" } }))).toEqual([true, false]);
+    expect(count(document => changeSetting(document, "accent", { given: { value: 7 } }))).toEqual([true, false]);
+    expect(count(document => changeSetting(document, "name", { given: { value: "Rifle" } }))).toEqual([true, true]);
   });
 
   it("should be the one it was as a setting is called otherwise or stands elsewhere, and as all of it is moved", () => {
