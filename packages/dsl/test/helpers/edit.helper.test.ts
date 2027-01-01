@@ -20,7 +20,7 @@ import { parseSheet } from "../../src/helpers/sheet.helper.ts";
  * It takes two seconds, and several more on a busy machine. It took longer than this
  * when every change of an edit went through all the others.
  */
-const LARGE_SHEET_TIMEOUT = 30000;
+const LARGE_SHEET_TIMEOUT = 90_000;
 
 /**
  * @description

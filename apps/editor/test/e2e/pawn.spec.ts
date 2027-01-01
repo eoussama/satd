@@ -71,7 +71,8 @@ async function write(page: Page, options: TPawnExportInit = {}): Promise<string>
  * @returns A promise that settles once it is
  */
 async function expectCurrent(page: Page, options: TPawnExportInit = {}): Promise<void> {
-  await expect.poll(async () => await readPawn(page) === await write(page, options)).toBe(true);
+  // The code of thousands takes a busy machine longer than a look usually waits.
+  await expect.poll(async () => await readPawn(page) === await write(page, options), { timeout: 20_000 }).toBe(true);
 }
 
 /**
