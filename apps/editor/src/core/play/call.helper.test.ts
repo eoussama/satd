@@ -60,9 +60,12 @@ describe("what a script is told of a click", () => {
     const called = readCalled(SCREEN, DEFAULT_EXPORT_SETTINGS);
 
     expect(readCalled({ ...SCREEN }, { ...DEFAULT_EXPORT_SETTINGS })).toBe(called);
-    expect(readCalled({ ...SCREEN, textdraws: [...SCREEN.textdraws] }, DEFAULT_EXPORT_SETTINGS)).not.toBe(called);
-    expect(readCalled({ ...SCREEN, palettes: [SHOP] }, DEFAULT_EXPORT_SETTINGS)).not.toBe(called);
-    expect(readCalled({ ...SCREEN, groups: [{ id: "shop", name: "Shop", group: null }] }, DEFAULT_EXPORT_SETTINGS)).not.toBe(called);
+
+    for (const other of [{ textdraws: [...SCREEN.textdraws] }, { palettes: [SHOP] }, { groups: [{ id: "shop", name: "Shop", group: null }] }]) {
+      const before = readCalled(SCREEN, DEFAULT_EXPORT_SETTINGS);
+
+      expect(readCalled({ ...SCREEN, ...other }, DEFAULT_EXPORT_SETTINGS)).not.toBe(before);
+    }
   });
 
   it.each(Object.values(EVariableShape))("should name everything as the code that is copied does, with a ring in it whose steps have an array of their own (%s)", (variables) => {
