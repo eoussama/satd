@@ -17,6 +17,7 @@ import { readPieces } from "../piece/read.helper.ts";
 import { listPieceFields } from "../piece/value.helper.ts";
 import { getTextDrawKind } from "../textdraw/kind.helper.ts";
 import { isDrawTool } from "../tool/kind.helper.ts";
+import { canTypeOn, typeOn } from "../typing/open.helper.ts";
 import { addDrawn } from "./create.helper.ts";
 
 
@@ -54,8 +55,9 @@ export function askPieceText(): boolean {
 
 /**
  * @description
- * Change what the selected TextDraw shows, in the properties, which are opened for it: put the caret in the field of a text,
- * open what picks the texture of a sprite or the model of a preview, or what picks the color of a box.
+ * Change what the selected TextDraw shows. A text is typed right on the canvas, where there is anything of it there to type into.
+ * Everything else is changed in the properties, which are opened for it: the caret is put in the field of any other text,
+ * and what picks the texture of a sprite or the model of a preview opens, or what picks the color of a box.
  * Where nothing is known of the user's game there are no textures to pick from, and the caret goes in the field that names one.
  * With a guide selected the caret goes in the field of where the guide is.
  * While a tool is taken up that draws, one of its kind is put in the middle of what is looked at first, and it is that one that is changed.
@@ -64,7 +66,7 @@ export function askPieceText(): boolean {
 export const editContentCommand: ICommand = {
   id: ECommand.EDIT_CONTENT,
   title: "Edit content",
-  words: "change the text, change the sprite, texture, model",
+  words: "change the text, type on the canvas, change the sprite, texture, model",
   group: ECommandGroup.EDIT,
   shortcuts: ["enter"],
   whileTyping: false,
@@ -85,6 +87,12 @@ export const editContentCommand: ICommand = {
     const ask = textdraw !== undefined ? ASKS[getTextDrawKind(textdraw)] : readSelectedGuide() !== null ? EAsk.GUIDE : null;
 
     if (ask === null) {
+      return;
+    }
+
+    if (ask === EAsk.TEXT && textdraw !== undefined && canTypeOn(textdraw)) {
+      typeOn(textdraw);
+
       return;
     }
 

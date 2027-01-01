@@ -168,6 +168,18 @@ describe("insertKeyNames", () => {
     expect(insert("~k~~PED_SPRINT~", { PED_SPRINT: "~k~~PED_DUCK~" })).toBe("~k~~PED_DUCK~");
   });
 
+  it("should tell whoever asks where each byte comes to lie, all of a key token where the name that takes its place starts", () => {
+    const places: Array<number> = [];
+
+    expect(String.fromCharCode(...insertKeyNames(bytesOf("a~k~~PED_SPRINT~bc"), NAMES, places))).toBe("aSPACEbc");
+    expect(places).toEqual([0, ...Array.from({ length: 15 }).fill(1), 6, 7]);
+
+    const unnamed: Array<number> = [];
+
+    expect(String.fromCharCode(...insertKeyNames(bytesOf("~k~~JUMP~"), NAMES, unnamed))).toBe("JUMP~");
+    expect(unnamed).toEqual([0, 0, 0, 0, 0, 1, 2, 3, 4]);
+  });
+
   it("should take out the key tokens the model checks, and leave one unnamed where the model tells of an unknown action", () => {
     const kept = makeTexts(4000).filter(text => insert(text, {}) !== text && String.fromCharCode(...checkText(bytesOf(text)).bytes) === text);
     const unnamed = kept.filter(text => checkText(bytesOf(text)).hasKeyToken && [...text.matchAll(KEY_TOKEN)].some(([, action]) => action === undefined));

@@ -1,16 +1,17 @@
 import type { TNullable } from "@eoussama/core";
-import type { ITextLayout, TLayout } from "@satd/layout";
+import type { TLayout } from "@satd/layout";
 import type { ITextDraw, TAlignment } from "@satd/model";
 import type { IRect } from "@satd/viewport";
 
 import type { TContourKind } from "../enums/contour-kind.enum.ts";
 import type { IContourShape, TContourLine } from "../types/contour.type.ts";
 import type { IContentFrame } from "../types/frame.type.ts";
+import type { IPieceOutline } from "../types/outline.type.ts";
 import type { IOutlinePainter } from "../types/painter.type.ts";
 import type { IStageTheme } from "../types/theme.type.ts";
 
 import { decodeText } from "@satd/fonts";
-import { ELayoutKind, EPrintKind, SMALL_ONLY_TOKEN, TOKEN_BUTTONS, TOKEN_COLORS } from "@satd/layout";
+import { ELayoutKind } from "@satd/layout";
 import { EAlignment, isPreviewFont, isTextFont } from "@satd/model";
 import { snapCamera, worldToDevicePixelRect } from "@satd/viewport";
 import { OUTLINE_MIN_NAME_ROOM, OUTLINE_MIN_TEXT, OUTLINE_TEXT_FILL, STAGE_LABEL_GAP, STAGE_LABEL_TEXT, STAGE_SHADE_ALPHA, STAGE_SHADE_WIDTH, STAGE_SMALL_TEXT } from "../consts/stage.const.ts";
@@ -25,48 +26,11 @@ import { DISC_REACH } from "../textdraw/joint.helper.ts";
 import { labelScreen } from "../view/screen.helper.ts";
 import { getScreenRect, getUnitSize } from "../view/units.helper.ts";
 import { CONTOUR_MOST, readShape, traceContours, traceLines } from "./contour.helper.ts";
+import { createLineMeasure, MEASURE_SIZE, placePieces, splitAtButtons } from "./outline-line.helper.ts";
 import { getLineWidth, toDevicePixels } from "./pixel.helper.ts";
 import { createTaken } from "./taken.helper.ts";
 
 
-
-/**
- * @description
- * What a stretch of a line of a text says
- */
-interface IPieceWords {
-
-  /**
-   * @description
-   * What it says, without its tokens, which take no room
-   */
-  readonly text: string;
-
-  /**
-   * @description
-   * How many of its letters, from the first on, have the color of the TextDraw. A token colors those after them.
-   */
-  readonly own: number;
-}
-
-/**
- * @description
- * A stretch of a line of a text with no button in it, as the outline view draws it
- */
-interface IPieceOutline extends IPieceWords {
-
-  /**
-   * @description
-   * The rectangle that holds its glyphs, in world units
-   */
-  readonly rect: IRect;
-
-  /**
-   * @description
-   * How wide what it says is in the interface font, as a multiple of the size it is set at
-   */
-  readonly width: number;
-}
 
 /**
  * @description
@@ -257,20 +221,6 @@ const ELLIPSIS = "…";
 
 /**
  * @description
- * The size letters are measured at, in pixels. It is large, so that what a display rounds of a letter's width
- * is a small part of it.
- */
-const MEASURE_SIZE = 100;
-
-/**
- * @description
- * How many widths of lines are kept: those of a document that is full, and of what is typed for a good while.
- * A line that is dragged is measured once, and not with every frame.
- */
-const LINES_KEPT = 5000;
-
-/**
- * @description
  * How opaque the quieter lines of a wireframe are: the diagonals of a picture, and the rectangle around a line of text
  */
 const QUIET_ALPHA = 0.5;
@@ -289,12 +239,6 @@ const TAKEN_CELL = 4;
 
 /**
  * @description
- * What stands between two tildes of a text: a token, which the game draws no glyph for
- */
-const TOKEN = /~[^~]*~/g;
-
-/**
- * @description
  * The side a canvas sets text on for each alignment of a TextDraw
  */
 const ALIGNS: Record<TAlignment, CanvasTextAlign> = {
@@ -302,49 +246,6 @@ const ALIGNS: Record<TAlignment, CanvasTextAlign> = {
   [EAlignment.CENTER]: "center",
   [EAlignment.RIGHT]: "right",
 };
-
-/**
- * @description
- * Part what a line says at the tokens the game draws a button for in the place of a glyph, and leave out the others.
- * A tilde that closes a token opens no other.
- *
- * @param text - What the line says, with its tokens
- * @param isOwn - Whether the line starts in the color of the TextDraw, and not in that of a token before it
- * @returns What stands before, between and after its buttons, all of it where it has none, and whether the line ends in the color of the TextDraw
- */
-function splitAtButtons(text: string, isOwn: boolean): readonly [parts: ReadonlyArray<IPieceWords>, isOwn: boolean] {
-  const parts: Array<IPieceWords> = [];
-  let said = "";
-  let own = 0;
-  let isOwnStill = isOwn;
-  let last = 0;
-
-  const add = (end: number): void => {
-    said += text.slice(last, end);
-    own = isOwnStill ? said.length : own;
-  };
-
-  for (const { 0: token, index } of text.matchAll(TOKEN)) {
-    const letter = token.charAt(1);
-    const key = letter.toLowerCase();
-
-    add(index);
-    last = index + token.length;
-
-    if (TOKEN_BUTTONS[key] !== undefined) {
-      parts.push({ text: said, own });
-      said = "";
-      own = 0;
-    }
-    else if (TOKEN_COLORS[key] !== undefined && (key !== SMALL_ONLY_TOKEN || key === letter)) {
-      isOwnStill = false;
-    }
-  }
-
-  add(text.length);
-
-  return [[...parts, { text: said, own }], isOwnStill];
-}
 
 /**
  * @description
@@ -396,7 +297,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
   const outlines = new WeakMap<ITextDraw, IOutline>();
   const textAdvances = new Map<string, number>();
   const nameAdvances = new Map<string, number>();
-  const lineWidths = new Map<string, number>();
+  const measureLine = createLineMeasure(theme.font);
   const textFont = `${MEASURE_SIZE}px ${theme.font}`;
   const nameFont = `500 ${MEASURE_SIZE}px ${theme.font}`;
 
@@ -445,65 +346,6 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
 
   /**
    * @description
-   * Measure how wide what a line says is in the interface font, as a multiple of the size it is set at.
-   * It is measured as a whole and not letter by letter: the font draws some letters closer together, and once it is stretched
-   * the line would end a few pixels short of where the game ends it.
-   *
-   * @param context - The context to measure on
-   * @param text - What the line says
-   * @returns The width, where 1 is the size of the font
-   */
-  const measureLine = (context: CanvasRenderingContext2D, text: string): number => {
-    const known = lineWidths.get(text);
-
-    if (known !== undefined) {
-      return known;
-    }
-
-    if (lineWidths.size >= LINES_KEPT) {
-      lineWidths.clear();
-    }
-
-    context.font = textFont;
-
-    const width = context.measureText(text).width / MEASURE_SIZE;
-
-    lineWidths.set(text, width);
-
-    return width;
-  };
-
-  /**
-   * @description
-   * Tell what a line says and where: in one stretch from its first glyph to its last, or in those its buttons part it in
-   *
-   * @param context - The context to measure on
-   * @param layout - The layout of the text
-   * @param index - Which line of the text
-   * @param parts - What the line says, parted at its buttons
-   * @param rect - The rectangle around what the game draws for the line, in world units
-   * @returns The stretches that say something, from the left
-   */
-  const readPieces = (context: CanvasRenderingContext2D, layout: ITextLayout, index: number, parts: ReadonlyArray<IPieceWords>, rect: IRect): Array<IPieceOutline> => {
-    const buttons = parts.length === 1 ? [] : layout.prints.find(print => print.line === index && print.kind === EPrintKind.LINE)?.buttons.map(button => toRect(button.rectangle)) ?? [];
-
-    // A line that has another number of buttons than its tokens say is one the game cut somewhere else.
-    const pieces = buttons.length === parts.length - 1 ? parts : [{ text: parts.map(part => part.text).join(""), own: parts.reduce((sum, part) => sum + part.own, 0) }];
-
-    return pieces.flatMap(({ text: piece, own }, place) => {
-      const [before, after] = [buttons[place - 1], buttons[place]];
-      const text = place === 0 ? place === pieces.length - 1 ? piece.trim() : piece.trimStart() : place === pieces.length - 1 ? piece.trimEnd() : piece;
-      const start = before === undefined || pieces.length === 1 ? rect.x : before.x + before.width;
-      const end = after === undefined || pieces.length === 1 ? rect.x + rect.width : after.x;
-
-      const skipped = place === 0 ? piece.length - piece.trimStart().length : 0;
-
-      return text.trim() === "" ? [] : [{ rect: { ...rect, x: start, width: end - start }, text, own: Math.min(Math.max(own - skipped, 0), text.length), width: measureLine(context, text) }];
-    });
-  };
-
-  /**
-   * @description
    * Tell the lines of a text the game draws something of: for each, the rectangle around what it draws for the line itself,
    * leaving its shadow and its outline out, and what the line says
    *
@@ -529,7 +371,7 @@ export function createOutlinePainter(theme: IStageTheme): IOutlinePainter {
       // Letters with no width show nothing beside the box they come with.
       if (rect !== null && (rect.width > 0 || layout.box === null)) {
         lines.push(rect);
-        pieces.push(...readPieces(context, layout, index, parts, rect));
+        pieces.push(...placePieces(layout, index, parts, rect, text => measureLine(context, text)).filter(piece => piece !== null));
       }
     }
 

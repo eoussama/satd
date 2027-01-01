@@ -6,7 +6,9 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
 import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
+import { useTypingStore } from "../../state/typing.state.ts";
 import { layGuides } from "../../test/guides.ts";
+import { TYPING_PART } from "../consts/part.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { EHalf } from "../enums/half.enum.ts";
@@ -44,14 +46,44 @@ describe("the edit content command", () => {
   });
 
   it("should ask for what makes the TextDraw what it is", () => {
-    const asked = ["text", "titled", "box", "sprite", "preview"].map((id) => {
+    const asked = ["box", "sprite", "preview"].map((id) => {
       useDocumentStore.getState().select([id]);
       editContentCommand.run();
 
       return usePropertiesStore.getState().asked;
     });
 
-    expect(asked).toEqual([EAsk.TEXT, EAsk.TEXT, EAsk.BOX_COLOR, EAsk.SPRITE, EAsk.MODEL]);
+    expect(asked).toEqual([EAsk.BOX_COLOR, EAsk.SPRITE, EAsk.MODEL]);
+  });
+
+  it("should have a text typed right on the canvas, and open no panel for it", async () => {
+    const canvas = document.body.appendChild(document.createElement("main"));
+
+    canvas.dataset.slot = "canvas";
+    canvas.tabIndex = 0;
+    await TYPING_PART.load();
+    toggleHalf(EHalf.PROPERTIES);
+
+    for (const id of ["text", "titled"]) {
+      useDocumentStore.getState().select([id]);
+      editContentCommand.run();
+
+      expect(useTypingStore.getState().typed?.id).toBe(id);
+    }
+
+    expect(usePropertiesStore.getState().asked).toBeNull();
+    expect(isHalfShown(EHalf.PROPERTIES)).toBe(false);
+    (document.activeElement as HTMLElement).blur();
+    canvas.remove();
+  });
+
+  it("should ask for the text in the properties where nothing of it is on the canvas to type into", () => {
+    useDocumentStore.getState().setHidden(["text"], true);
+    useDocumentStore.getState().select(["text"]);
+    editContentCommand.run();
+
+    expect(usePropertiesStore.getState().asked).toBe(EAsk.TEXT);
+    expect(useTypingStore.getState().typed).toBeNull();
   });
 
   it("should ask for the number of the guide that is selected", () => {
@@ -111,7 +143,7 @@ describe("the edit content command", () => {
 
   it("should open the properties for it", () => {
     toggleHalf(EHalf.PROPERTIES);
-    useDocumentStore.getState().select(["text"]);
+    useDocumentStore.getState().select(["sprite"]);
     editContentCommand.run();
 
     expect(isHalfShown(EHalf.PROPERTIES)).toBe(true);

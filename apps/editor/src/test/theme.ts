@@ -28,6 +28,7 @@ export const TEST_THEME: IStageTheme = {
   casing: "casing",
   readout: "readout",
   onSelect: "on-select",
+  wrong: "wrong",
   guide: "guide",
   onGuide: "on-guide",
   guideline: "guideline",

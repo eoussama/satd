@@ -256,6 +256,28 @@ The same text and sizes, right aligned at (600, 100), with `R` at 0. `X = 1800` 
 | `Hello~n~World`              | `World`      | 138.24                 | 1661.76  | 1800               |
 | `Hello`, a space, `~n~World` | `Hello`      | `136.8 - 21.6 = 115.2` | 1684.8   | 1800               |
 
+## Where a caret stands
+
+The game has no caret. Whoever types a text on the canvas needs one, and where it stands follows from the lines above and from the steps of the pen along them. Each place of the text, before a letter, between two and after the last one, is then on one line and in one spot of it.
+
+The pen starts at the left end of the line. A letter moves it by its advance, and a caret before the letter stands where the pen was.
+
+| What stands in the text                  | Where a caret stands                                                                                                        |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| A token                                  | In one spot, before it and after it: it has no width                                                                        |
+| A button token                           | Before the button, and after it, which is `17 * Sy` and the outline further on                                              |
+| A key token                              | Before the name of the key, and after it                                                                                    |
+| The space a line wrapped at              | Before the space at the end of that line, and after it at the start of the next one                                         |
+| The token of a piece that did not fit    | Before the token at the end of that line, and after it at the start of the next one, where the game puts a color token back |
+| `~n~`                                    | Before it at the end of the line it ends, and after it at the start of the next one                                         |
+| `~n~` at the end of the text, or no text | On a line the game begins and never draws: where the alignment puts a line with no width                                    |
+| A character the game has no byte for     | In one spot, before it and after it: it is never sent                                                                       |
+| What the game loses of a text            | At the end of the last line. See [Inline tokens](tokens.md)                                                                 |
+
+A token longer than three bytes at which a line ends is cut, and the next line starts within it: see [`~n~`](#what-n-does) and [A button moves to the next line](#a-button-moves-to-the-next-line).
+
+A text the client puts a message in place of has no such places, and neither has one it does not take. See [Validation and limits](limits.md).
+
 ## How this is known
 
 | Rule                                                          | Known from    | Where                                                                                                                                                                                                     |
@@ -275,6 +297,7 @@ The same text and sizes, right aligned at (600, 100), with `R` at 0. `X = 1800` 
 | The client never sets `R`                                     | source        | `samp-r3`; `samp-r5`; `samp-r4` section 14.2; `samp-2008`, where the call is commented out                                                                                                                |
 | Who writes `R`, and with what                                 | source        | `gta-m` `hud.cpp`, `Frontend.cpp`                                                                                                                                                                         |
 | What right aligned text does in a real session                | derived, game | From the two rows above. The box and the place of the line were seen: [pictures](pictures.md). A line that wraps was not. `omp-docs` and `leonardo541` say otherwise                                      |
+| Where a caret stands                                          | derived       | Follows from the lines and the steps of the pen. The game has no caret                                                                                                                                    |
 | The worked examples                                           | derived       | Computed from the rules and the stock width table                                                                                                                                                         |
 
 The keys in the last column are listed in [Sources](sources.md).
