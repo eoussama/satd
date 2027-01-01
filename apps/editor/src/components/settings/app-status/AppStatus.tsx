@@ -52,7 +52,7 @@ function AppStatus(): TNullable<JSX.Element> {
 
       {update && (
         <SettingRow label={t("settings.aNewVersionIsReady")} hint={t("settings.itTakesOverWhenYouReloadFrom")}>
-          <Button variant="outline" aria-label={t("settings.reloadIntoTheNewVersion")} onClick={() => void reloadIntoUpdate()}>{t("settings.appStatus.reload")}</Button>
+          <Button variant="outline" aria-label={t("common.reloadIntoTheNewVersion")} onClick={() => void reloadIntoUpdate()}>{t("common.reload")}</Button>
         </SettingRow>
       )}
 

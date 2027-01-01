@@ -30,7 +30,7 @@ function PrefabSettingRow(props: IPrefabSettingRowProps): JSX.Element {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const isNamedRef = useRef(false);
   const isSelectingRef = useRef(false);
-  const more = t("prefabs.prefabSettingRow.moreOfName", { name });
+  const more = t("common.moreOfName", { name });
 
   // The row has the keys again once its name was given, unless its field was left for something else.
   useLayoutEffect(() => {

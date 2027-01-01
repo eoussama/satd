@@ -38,7 +38,7 @@ function ThemeMenu(): JSX.Element {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         <SunMoon />
-        {t("layout.themeMenu.theme")}
+        {t("common.theme")}
       </DropdownMenuSubTrigger>
 
       <DropdownMenuSubContent>

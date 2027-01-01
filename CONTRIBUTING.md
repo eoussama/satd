@@ -189,7 +189,7 @@ Everything the editor says is in `packages/language/src/texts/`, in one file for
 - Property names, Pawn code, color codes such as `~r~`, file names and the word TextDraw are the same in every language.
 - The texts that are lists of words with commas between them are what the command menu finds something by. They are no translation of the English ones: they are what a person who speaks the language would type.
 - `pnpm --filter @satd/language test` tells of a key that is missing, a gap that is lost and a form of a number that a language needs and has no text for.
-- In the code a text is said with `t("key", { name })`. A new one goes into every file. What a worker imports says nothing as it is loaded, since a worker has no language until it is given one.
+- In the code a text is said with `t("key", { name })`. A new one goes into every file, unless there is one that reads the same in every language already: that has one key, under `common` where several parts of the editor say it. A word that only English has one of, such as Back for a button and for the back of a car, has a key for each meaning. What a worker imports says nothing as it is loaded, since a worker has no language until it is given one.
 - What is laid out is laid out from where a line starts, with `ms-2` and `start-0` and not `ml-2` and `left-0`, since Arabic and Persian start at the right. The canvas, code and numbers run from the left everywhere. `core/utils/direction.ts` is for what a drag or an arrow key does.
 
 ## How to Contribute

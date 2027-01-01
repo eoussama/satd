@@ -18,8 +18,8 @@ import { canCloseTab, closeTab } from "../tabs/closing.helper.ts";
  */
 export const closeProjectCommand: ICommand = {
   id: ECommand.CLOSE_PROJECT,
-  title: t("commands.closeProject.closeProject"),
-  toTitle: () => t(toProjectWord(useProjectStore.getState()) === "prefab" ? "project.closePrefab" : "project.closeProject"),
+  title: t("common.closeProject"),
+  toTitle: () => t(toProjectWord(useProjectStore.getState()) === "prefab" ? "project.closePrefab" : "common.closeProject"),
   words: t("commands.closeTabCloseFile"),
   group: ECommandGroup.FILE,
   shortcuts: ["alt+shift+w"],

@@ -44,7 +44,7 @@ async function keepEverything(): Promise<boolean> {
     if (hasOnlyHere(id)) {
       const what = useTabsStore.getState().tabs.length > 1 ? findWork(id)?.document.history.present.state.name ?? "" : t("app.worker.theProject");
 
-      notify(t("app.satdWasNotReloadedThisBrowserCould", { what }), { tone: EToastTone.ERROR, action: { label: t("app.saveToAFile"), run: () => void saveProjectFile(false, id) } });
+      notify(t("app.satdWasNotReloadedThisBrowserCould", { what }), { tone: EToastTone.ERROR, action: { label: t("common.saveToAFile"), run: () => void saveProjectFile(false, id) } });
 
       return false;
     }
@@ -107,7 +107,7 @@ export async function reloadIntoUpdate(): Promise<void> {
  * @description
  * What a toast about the new version offers: to reload the editor into it
  */
-const RELOAD_ACTION: IToastAction = { label: t("app.worker.reload"), run: () => void reloadIntoUpdate() };
+const RELOAD_ACTION: IToastAction = { label: t("common.reload"), run: () => void reloadIntoUpdate() };
 
 /**
  * @description

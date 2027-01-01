@@ -13,7 +13,7 @@ import { canGroupSelection, groupSelection } from "../group/change.helper.ts";
  */
 export const groupCommand: ICommand = {
   id: ECommand.GROUP,
-  title: t("commands.group.group"),
+  title: t("common.groupTogether"),
   words: t("commands.togetherHoldCombineFolderJoinTie"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+g"],

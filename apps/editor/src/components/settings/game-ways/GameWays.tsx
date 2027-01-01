@@ -70,19 +70,19 @@ function GameWays(props: IGameWaysProps): JSX.Element {
           label={t("settings.chooseTheFolder")}
           hint={t("settings.theBrowsersOwnFolderChooserItAsks")}
         >
-          <Button variant="outline" className="min-w-28" disabled={disabled} onClick={() => folderRef.current?.click()}>{t("settings.gameWays.chooseFolder")}</Button>
+          <Button variant="outline" className="min-w-28" disabled={disabled} onClick={() => folderRef.current?.click()}>{t("common.chooseFolder")}</Button>
         </SettingRow>
       )}
 
       <SettingRow
-        label={t("settings.gameWays.chooseFiles")}
+        label={t("common.chooseFiles")}
         hint={t("settings.forTheFilesAloneModelsFontsTxd")}
       >
-        <Button variant="outline" className="min-w-28" disabled={disabled} onClick={() => filesRef.current?.click()}>{t("settings.gameWays.chooseFiles")}</Button>
+        <Button variant="outline" className="min-w-28" disabled={disabled} onClick={() => filesRef.current?.click()}>{t("common.chooseFiles")}</Button>
       </SettingRow>
 
-      <input ref={folderRef} type="file" hidden aria-label={t("settings.gameWays.gameFolder")} webkitdirectory="" onChange={onChange} />
-      <input ref={filesRef} type="file" hidden aria-label={t("settings.gameWays.gameFiles")} multiple accept=".txd,.dat" onChange={onChange} />
+      <input ref={folderRef} type="file" hidden aria-label={t("common.gameFolder")} webkitdirectory="" onChange={onChange} />
+      <input ref={filesRef} type="file" hidden aria-label={t("common.gameFiles")} multiple accept=".txd,.dat" onChange={onChange} />
     </div>
   );
 }

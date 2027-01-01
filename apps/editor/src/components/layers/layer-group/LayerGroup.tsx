@@ -80,7 +80,7 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
       style={{ top, paddingInlineStart: getRowIndent(depth) }}
     >
       <span className="absolute" style={{ insetInlineStart: getRowIndent(depth) - LAYER_ARROW_ROOM }}>
-        <LayerAction action="fold" shown={false} hint={isOpen ? t("layers.layerGroup.close") : t("layers.layerGroup.open")} onClick={() => setRowOpen(row, !isOpen)}>
+        <LayerAction action="fold" shown={false} hint={isOpen ? t("common.close") : t("common.open")} onClick={() => setRowOpen(row, !isOpen)}>
           <ChevronRight className={cn("transition-transform motion-reduce:transition-none rtl:-scale-x-100", isOpen && "rotate-90 rtl:-rotate-90")} />
         </LayerAction>
       </span>
@@ -108,7 +108,7 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
         command={ECommand.TOGGLE_LOCKED}
         shown={locked !== "none"}
         partial={locked === "some"}
-        hint={locked === "all" ? t("layers.layerGroup.unlock") : locked === "some" ? t("layers.someAreLockedLockAll") : t("layers.layerGroup.lock")}
+        hint={locked === "all" ? t("common.unlock") : locked === "some" ? t("layers.someAreLockedLockAll") : t("common.lock")}
         onClick={() => useDocumentStore.getState().setLocked(textdraws, locked !== "all")}
       >
         {locked === "none" ? <LockOpen /> : <Lock />}
@@ -119,7 +119,7 @@ function LayerGroup(props: ILayerGroupProps): JSX.Element {
         command={ECommand.TOGGLE_HIDDEN}
         shown={hidden !== "none"}
         partial={hidden === "some"}
-        hint={hidden === "all" ? t("layers.layerGroup.show") : hidden === "some" ? t("layers.someAreHiddenHideAll") : t("layers.layerGroup.hide")}
+        hint={hidden === "all" ? t("common.show") : hidden === "some" ? t("layers.someAreHiddenHideAll") : t("common.hide")}
         onClick={() => useDocumentStore.getState().setHidden(textdraws, hidden !== "all")}
       >
         {hidden === "none" ? <Eye /> : <EyeOff />}

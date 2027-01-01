@@ -62,7 +62,7 @@ function ModelProperties(props: ITextDrawSectionProps): JSX.Element {
   const unused = ignored === null ? getSharedIgnoredReason(EProperty.VEHICLE_COLORS, textdraws) : null;
 
   return (
-    <PropertySection title={t("models.modelProperties.model")} ignored={ignored}>
+    <PropertySection title={t("common.model")} ignored={ignored}>
       {shown !== undefined && <ModelView textdraw={shown} />}
 
       <div className="flex items-center gap-1.5">
@@ -86,7 +86,7 @@ function ModelProperties(props: ITextDrawSectionProps): JSX.Element {
         </div>
       </PropertyRow>
 
-      <PropertyRow label={t("models.modelProperties.zoom")}>
+      <PropertyRow label={t("common.zoom")}>
         <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.zoom} />
       </PropertyRow>
 
@@ -101,7 +101,7 @@ function ModelProperties(props: ITextDrawSectionProps): JSX.Element {
       {hasColors && isUnpainted && <p data-slot="unpainted" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">{t("models.setBothColorsToPaintTheVehicle")}</p>}
 
       {shown !== undefined && (
-        <PropertyRow label={t("models.modelProperties.tint")}>
+        <PropertyRow label={t("common.tint")}>
           <ColorProperty textdraws={textdraws} field={KIND_COLOR_FIELDS.model} />
         </PropertyRow>
       )}

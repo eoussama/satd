@@ -35,7 +35,7 @@ function HudButton(): JSX.Element {
           )}
         >
           <Gauge className="hidden size-3.5 @max-[36rem]/bar:block" />
-          <span className="@max-[36rem]/bar:sr-only">{t("layout.hudButton.hud")}</span>
+          <span className="@max-[36rem]/bar:sr-only">{t("layout.hud")}</span>
           <ChevronDown className="size-3.5 text-muted-foreground @max-[36rem]/bar:hidden" />
         </TooltipTrigger>
 

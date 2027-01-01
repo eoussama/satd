@@ -67,8 +67,8 @@ const GUIDE_SELECTED = t("commandMenu.aGuideIsSelectedAndNoTextdraw");
  */
 const OUTLINE_REASONS: Readonly<Record<string, string>> = {
   [EOutlineReason.NO_GAME]: t("commandMenu.theGameViewNeedsYourGameFiles"),
-  [EOutlineReason.NO_WEBGL]: t("commandMenu.thisBrowserGivesNoWebgl2"),
-  [EOutlineReason.NOT_PAINTED]: t("commandMenu.theGraphicsCardPaintsNothingNow"),
+  [EOutlineReason.NO_WEBGL]: t("common.thisBrowserGivesNoWebgl2"),
+  [EOutlineReason.NOT_PAINTED]: t("common.theGraphicsCardPaintsNothingNow"),
 };
 
 /**
@@ -194,7 +194,7 @@ function explainLocked(): TNullable<string> {
  * Why each command cannot run, for those that need more than something to act on
  */
 const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
-  [ECommand.COLLECT_PALETTE]: () => t("commandMenu.noColorsOfItsOwnYet"),
+  [ECommand.COLLECT_PALETTE]: () => t("common.noColorsOfItsOwnYet"),
   [ECommand.TAKE_PALETTES]: () => useDocumentStore.getState().history.present.state.palettes.length === 0 ? t("commandMenu.theProjectUsesNoPalette") : t("commandMenu.itHasTheColorsOfThisBrowser"),
   [ECommand.UNDO]: () => t("commandMenu.thereIsNothingToUndo"),
   [ECommand.REDO]: () => t("commandMenu.thereIsNothingToRedo"),
@@ -233,7 +233,7 @@ const REASONS: Readonly<Partial<Record<TCommand, () => string>>> = {
   [ECommand.ZOOM_ACTUAL]: () => t("commandMenu.theZoomIsAt100"),
   [ECommand.ZOOM_FIT]: () => t("commandMenu.theWholeScreenIsInView"),
   [ECommand.SELECT_TOOL]: () => t("commandMenu.thePointerSelectsAlready"),
-  [ECommand.CLOSE_PROJECT]: () => isPinned() ? t("commandMenu.itIsPinnedUnpinItFirst") : t("commandMenu.onlyANewProjectIsOpenWith"),
+  [ECommand.CLOSE_PROJECT]: () => isPinned() ? t("common.itIsPinnedUnpinItFirst") : t("commandMenu.onlyANewProjectIsOpenWith"),
   [ECommand.CLOSE_OTHERS]: () => explainBeside(() => true, ONE_PROJECT),
   [ECommand.CLOSE_LEFT]: () => explainBeside((place, on) => place < on, t("commandMenu.itIsTheFirstTab")),
   [ECommand.CLOSE_RIGHT]: () => explainBeside((place, on) => place > on, t("commandMenu.itIsTheLastTab")),

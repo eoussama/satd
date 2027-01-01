@@ -31,7 +31,7 @@ function PaletteLine(props: IPaletteLineProps): JSX.Element {
     return (
       <div data-slot="palette-line" className="flex h-6 items-center gap-1.5 text-xs text-muted-foreground">
         <ColorDot color={color} className="rounded-sm" />
-        {color === null ? t("palettes.paletteLine.mixed") : t("palettes.notFromAPalette")}
+        {color === null ? t("common.mixed") : t("palettes.notFromAPalette")}
       </div>
     );
   }
@@ -39,7 +39,7 @@ function PaletteLine(props: IPaletteLineProps): JSX.Element {
   const name = writeAlone(followed.name, named);
   const isNaming = fresh?.palette === palette.id && fresh.color === followed.id;
   const change = t("palettes.changeNameWhereverItIsUsed", { name: followed.name });
-  const letGo = t("palettes.letGoOfNameAndKeepThe", { name: followed.name });
+  const letGo = t("common.letGoOfNameAndKeepTheColor", { name: followed.name });
 
   return (
     <div data-slot="palette-line" className="flex h-6 items-center gap-1.5 text-xs">

@@ -52,14 +52,14 @@ function SelectionStatus(): TNullable<JSX.Element> {
   return (
     <div className="ms-2 flex min-w-0 items-center gap-3 max-md:hidden">
       {group !== null && (
-        <span title={t("layout.selectionStatus.selection")} className="flex min-w-0 items-center gap-1.5 text-foreground">
+        <span title={t("common.selection")} className="flex min-w-0 items-center gap-1.5 text-foreground">
           <GroupIcon copy={group.copy} className="size-3.5 shrink-0" />
           <span dir="auto" className="max-w-32 truncate">{getGroupTitle(group)}</span>
         </span>
       )}
 
       {group === null && textdraws.length === 1 && (
-        <span title={t("layout.selectionStatus.selection")} className="flex min-w-0 items-center gap-1.5 text-foreground">
+        <span title={t("common.selection")} className="flex min-w-0 items-center gap-1.5 text-foreground">
           <KindIcon kind={getTextDrawKind(first)} className="size-3.5 shrink-0" />
           <span dir="auto" className="max-w-32 truncate">{first.name}</span>
         </span>

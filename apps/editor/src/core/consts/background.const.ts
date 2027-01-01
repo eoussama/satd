@@ -19,11 +19,11 @@ export const DEFAULT_BACKGROUND: IBackground = { kind: EBackground.BLACK, color:
  * What the game's screen can show behind the TextDraws, in the order it is offered
  */
 export const BACKGROUND_OPTIONS: ReadonlyArray<ISelectOption<TBackground>> = [
-  { value: EBackground.BLACK, label: t("background.black") },
-  { value: EBackground.WHITE, label: t("background.white") },
-  { value: EBackground.COLOR, label: t("background.color") },
-  { value: EBackground.CHECKERBOARD, label: t("background.checkerboard") },
-  { value: EBackground.PICTURE, label: t("background.picture") },
+  { value: EBackground.BLACK, label: t("common.black") },
+  { value: EBackground.WHITE, label: t("common.white") },
+  { value: EBackground.COLOR, label: t("common.color") },
+  { value: EBackground.CHECKERBOARD, label: t("common.checkerboard") },
+  { value: EBackground.PICTURE, label: t("common.picture") },
 ];
 
 /**

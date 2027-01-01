@@ -22,8 +22,8 @@ const CLICK_HEIGHT = { label: t("properties.meaning.clickHeight"), hint: t("prop
  * What the text size means for a sprite and for a model preview: a plain width and height
  */
 const PICTURE: ITextSizeMeaning = {
-  x: { label: t("properties.meaning.width"), hint: t("properties.howWideThePictureIsFromIts") },
-  y: { label: t("properties.meaning.height"), hint: t("properties.howTallThePictureIsFromIts") },
+  x: { label: t("properties.width"), hint: t("properties.howWideThePictureIsFromIts") },
+  y: { label: t("properties.height"), hint: t("properties.howTallThePictureIsFromIts") },
 };
 
 /**
@@ -32,12 +32,12 @@ const PICTURE: ITextSizeMeaning = {
  */
 const TEXT: Readonly<Record<ITextDraw["alignment"], ITextSizeMeaning>> = {
   [EAlignment.LEFT]: {
-    x: { label: t("properties.meaning.rightEdge"), hint: t("properties.whereLinesWrapAndTheBoxEnds") },
+    x: { label: t("common.rightEdge"), hint: t("properties.whereLinesWrapAndTheBoxEnds") },
     y: CLICK_HEIGHT,
   },
   [EAlignment.CENTER]: {
     x: CLICK_HEIGHT,
-    y: { label: t("properties.meaning.width"), hint: t("properties.howWideALineMayBeAnd") },
+    y: { label: t("properties.width"), hint: t("properties.howWideALineMayBeAnd") },
   },
   [EAlignment.RIGHT]: {
     x: { label: t("properties.meaning.clickEdge"), hint: t("properties.aClickLandsAsFarToThe") },

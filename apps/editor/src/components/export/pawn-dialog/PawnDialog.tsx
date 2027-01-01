@@ -25,11 +25,11 @@ function PawnDialog(): JSX.Element {
     <Dialog open={open} onOpenChange={next => !next && useDialogStore.getState().closeDialog()}>
       <DialogContent initialFocus={findFirstFocus} finalFocus={findLastFocus} className="flex h-[46rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[min(68rem,calc(100%-2rem))]">
         <div className="flex min-h-12 shrink-0 flex-col justify-center border-b py-1 pe-12 ps-4">
-          <DialogTitle>{t("export.exportToPawn")}</DialogTitle>
+          <DialogTitle>{t("common.exportToPawn")}</DialogTitle>
           <DialogDescription className="text-xs">{t("export.theCodeAScriptMakesTheseTextdraws")}</DialogDescription>
         </div>
 
-        <LoadedPart part={PAWN_EXPORT_PART} what={t("export.pawnDialog.theExport")} props={{}} />
+        <LoadedPart part={PAWN_EXPORT_PART} what={t("export.theExport")} props={{}} />
       </DialogContent>
     </Dialog>
   );

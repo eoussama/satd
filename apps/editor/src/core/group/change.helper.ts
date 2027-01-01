@@ -35,7 +35,7 @@ export function groupSelection(): void {
   const group = toNewGroup(history.present.state);
   const picked = toPicked(getSelectedUnits());
 
-  change(t("group.change.group"), document => groupMembers(document, picked, group), null, [], [group.id]);
+  change(t("common.groupTogether"), document => groupMembers(document, picked, group), null, [], [group.id]);
 }
 
 /**
@@ -47,7 +47,7 @@ export function ungroupSelection(): void {
   const { change, history, selectedGroups, selection } = useDocumentStore.getState();
   const inside = toPicked(listInside(history.present.state, selectedGroups));
 
-  change(t("group.change.ungroup"), document => ungroupMembers(unfollow(document, selectedGroups), selectedGroups), null, selection, inside.groups);
+  change(t("common.ungroup"), document => ungroupMembers(unfollow(document, selectedGroups), selectedGroups), null, selection, inside.groups);
 }
 
 /**
@@ -105,6 +105,6 @@ export function giveGroupName(id: string, name: string): void {
   const follow = (key: TNullable<string>): TNullable<string> => key === null ? null : keys.get(key) ?? key;
 
   carryOpen(new Map([[id, renamed]]));
-  change(t("group.change.rename"), () => document, null, selection, selectedGroups.map(group => group === id ? renamed : group));
+  change(t("common.rename"), () => document, null, selection, selectedGroups.map(group => group === id ? renamed : group));
   track(follow(anchor), follow(active));
 }

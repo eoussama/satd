@@ -54,37 +54,37 @@ function PawnOptions(props: IPawnOptionsProps): JSX.Element {
 
   return (
     <>
-      <OptionChoice label={t("export.pawnOptions.setters")} value={settings.setters} choices={SETTER_CHOICES} onChange={setters => onChange({ setters })} />
-      <OptionChoice label={t("export.pawnOptions.variables")} value={toUsedVariables(settings.variables, scripted)} choices={listVariableChoices(scripted)} onChange={variables => onChange({ variables })} />
+      <OptionChoice label={t("common.setters")} value={settings.setters} choices={SETTER_CHOICES} onChange={setters => onChange({ setters })} />
+      <OptionChoice label={t("common.variables")} value={toUsedVariables(settings.variables, scripted)} choices={listVariableChoices(scripted)} onChange={variables => onChange({ variables })} />
 
-      {isArray && <OptionName label={t("export.pawnOptions.globalArray")} hint={t("export.holdsGlobalTextdrawsByNumber")} value={settings.globalArray} onChange={globalArray => onChange({ globalArray })} />}
-      {isArray && <OptionName label={t("export.pawnOptions.playerArray")} hint={t("export.holdsPerPlayerOnesByPlayerAnd")} value={settings.playerArray} onChange={playerArray => onChange({ playerArray })} />}
+      {isArray && <OptionName label={t("common.globalArray")} hint={t("export.holdsGlobalTextdrawsByNumber")} value={settings.globalArray} onChange={globalArray => onChange({ globalArray })} />}
+      {isArray && <OptionName label={t("common.playerArray")} hint={t("export.holdsPerPlayerOnesByPlayerAnd")} value={settings.playerArray} onChange={playerArray => onChange({ playerArray })} />}
 
       <OptionSwitch
-        label={t("export.pawnOptions.functions")}
+        label={t("common.functions")}
         hint={t("export.wrapsTheCodeInFunctionsThatCreate")}
         checked={settings.functions}
         onChange={functions => onChange({ functions })}
       />
 
-      {settings.functions && <OptionName label={t("export.pawnOptions.functionName")} hint={t("export.hudGivesCreateglobalhudShowplayerhudAndSoOn")} value={settings.functionName} onChange={functionName => onChange({ functionName })} />}
+      {settings.functions && <OptionName label={t("common.functionName")} hint={t("export.hudGivesCreateglobalhudShowplayerhudAndSoOn")} value={settings.functionName} onChange={functionName => onChange({ functionName })} />}
 
-      <OptionChoice label={t("export.pawnOptions.numbers")} value={settings.floatStyle} choices={FLOAT_CHOICES} onChange={floatStyle => onChange({ floatStyle })} />
+      <OptionChoice label={t("common.numbers")} value={settings.floatStyle} choices={FLOAT_CHOICES} onChange={floatStyle => onChange({ floatStyle })} />
 
       {settings.floatStyle === EFloatStyle.FIXED && (
-        <OptionRow label={t("export.pawnOptions.decimals")} hint={t("export.howManyEachNumberHasOneThat")} hintId={decimalsId}>
-          <NumberSetting unit="#" title={t("export.pawnOptions.decimals")} value={settings.decimals} step={1} min={1} max={MAX_FIXED_DECIMALS} integer onChange={decimals => onChange({ decimals })} />
+        <OptionRow label={t("common.decimals")} hint={t("export.howManyEachNumberHasOneThat")} hintId={decimalsId}>
+          <NumberSetting unit="#" title={t("common.decimals")} value={settings.decimals} step={1} min={1} max={MAX_FIXED_DECIMALS} integer onChange={decimals => onChange({ decimals })} />
         </OptionRow>
       )}
 
-      <OptionChoice label={t("export.pawnOptions.colors")} value={settings.colorStyle} choices={COLOR_CHOICES} onChange={colorStyle => onChange({ colorStyle })} />
+      <OptionChoice label={t("common.colorsTitle")} value={settings.colorStyle} choices={COLOR_CHOICES} onChange={colorStyle => onChange({ colorStyle })} />
 
-      {painted && <OptionChoice label={t("export.pawnOptions.paletteColors")} value={settings.paletteColors} choices={PALETTE_COLOR_CHOICES} onChange={paletteColors => onChange({ paletteColors })} />}
+      {painted && <OptionChoice label={t("common.paletteColors")} value={settings.paletteColors} choices={PALETTE_COLOR_CHOICES} onChange={paletteColors => onChange({ paletteColors })} />}
 
       <OptionMore initially={RARE.some(option => settings[option] !== DEFAULT_PAWN_SETTINGS[option])}>
         {imported && (
           <OptionSwitch
-            label={t("export.pawnOptions.computedValues")}
+            label={t("common.computedValues")}
             hint={t("export.writesWhatImportedCodeComputedSuchAs")}
             checked={settings.keepsArguments}
             onChange={keepsArguments => onChange({ keepsArguments })}
@@ -93,7 +93,7 @@ function PawnOptions(props: IPawnOptionsProps): JSX.Element {
 
         {imported && (
           <OptionSwitch
-            label={t("export.pawnOptions.importedSetters")}
+            label={t("common.importedSetters")}
             hint={t("export.writesEverySetterImportedCodeHadIn")}
             checked={settings.keepsSetters}
             onChange={keepsSetters => onChange({ keepsSetters })}
@@ -101,7 +101,7 @@ function PawnOptions(props: IPawnOptionsProps): JSX.Element {
         )}
 
         <OptionSwitch
-          label={t("export.pawnOptions.declarations")}
+          label={t("common.declarations")}
           hint={t("export.declaresTheVariablesAboveTheCodeTurn")}
           checked={settings.declarations}
           onChange={declarations => onChange({ declarations })}
@@ -109,19 +109,19 @@ function PawnOptions(props: IPawnOptionsProps): JSX.Element {
 
         {grouped && (
           <OptionSwitch
-            label={t("export.pawnOptions.comments")}
+            label={t("common.comments")}
             hint={t("export.writesTheNameOfEachGroupOver")}
             checked={settings.comments}
             onChange={comments => onChange({ comments })}
           />
         )}
 
-        <OptionChoice label={t("export.pawnOptions.accentedLetters")} value={settings.accents} choices={ACCENT_CHOICES} onChange={accents => onChange({ accents })} />
+        <OptionChoice label={t("common.accentedLetters")} value={settings.accents} choices={ACCENT_CHOICES} onChange={accents => onChange({ accents })} />
 
         {isSamp
           ? (
               <OptionSwitch
-                label={t("export.pawnOptions.unknownDefaults")}
+                label={t("common.unknownDefaults")}
                 hint={t("export.alsoWritesWhatSaMpsOwnDefaults")}
                 checked={settings.unknownDefaults}
                 onChange={unknownDefaults => onChange({ unknownDefaults })}
@@ -129,16 +129,16 @@ function PawnOptions(props: IPawnOptionsProps): JSX.Element {
             )
           : (
               <OptionSwitch
-                label={t("export.pawnOptions.longNames")}
+                label={t("common.longNames")}
                 hint={t("export.writesSetpreviewvehiclecoloursAndNotTheShortName")}
                 checked={settings.longNames}
                 onChange={longNames => onChange({ longNames })}
               />
             )}
 
-        {settings.functions && <OptionChoice label={t("export.pawnOptions.indent")} value={settings.indent} choices={INDENT_CHOICES} onChange={indent => onChange({ indent })} />}
+        {settings.functions && <OptionChoice label={t("common.indent")} value={settings.indent} choices={INDENT_CHOICES} onChange={indent => onChange({ indent })} />}
 
-        <OptionChoice label={t("export.pawnOptions.lineEndings")} value={settings.lineEnding} choices={LINE_ENDING_CHOICES} onChange={lineEnding => onChange({ lineEnding })} />
+        <OptionChoice label={t("common.lineEndings")} value={settings.lineEnding} choices={LINE_ENDING_CHOICES} onChange={lineEnding => onChange({ lineEnding })} />
       </OptionMore>
     </>
   );

@@ -102,7 +102,7 @@ const TabItem = memo((props: ITabItemProps): JSX.Element => {
       </TooltipTrigger>
 
       <TooltipContent align="start" className="h-auto min-h-6 py-0.75 wrap-anywhere whitespace-normal">
-        {crossed && !pinned ? t("tabs.tabItem.close") : said}
+        {crossed && !pinned ? t("common.close") : said}
         {crossed && !pinned && on && <CommandKeys command={ECommand.CLOSE_PROJECT} />}
       </TooltipContent>
     </Tooltip>

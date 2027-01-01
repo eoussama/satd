@@ -25,7 +25,7 @@ function TabMenu(): JSX.Element {
   const isPinned = useCommand(ECommand.PIN_TAB).active === true;
 
   return (
-    <ContextMenuContent aria-label={t("tabs.tabMenu.openProjects")} className="min-w-56" finalFocus={() => !useTabsStore.getState().renaming}>
+    <ContextMenuContent aria-label={t("common.openProjects")} className="min-w-56" finalFocus={() => !useTabsStore.getState().renaming}>
       <CommandMenuItem command={ECommand.PIN_TAB} label={isPinned ? t("tabs.tabMenu.unpin") : t("tabs.tabMenu.pin")}>
         {isPinned ? <PinOff /> : <Pin />}
       </CommandMenuItem>
@@ -38,7 +38,7 @@ function TabMenu(): JSX.Element {
 
       <ContextMenuItem disabled={isAway} onClick={() => void duplicateProject()}>
         <Copy />
-        {t("tabs.tabMenu.duplicate")}
+        {t("common.duplicate")}
       </ContextMenuItem>
 
       <ContextMenuSeparator />
@@ -53,7 +53,7 @@ function TabMenu(): JSX.Element {
 
       <ContextMenuSeparator />
 
-      <CommandMenuItem command={ECommand.CLOSE_PROJECT} label={t("tabs.tabMenu.close")}>
+      <CommandMenuItem command={ECommand.CLOSE_PROJECT} label={t("common.close")}>
         <X />
       </CommandMenuItem>
 

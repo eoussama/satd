@@ -20,7 +20,7 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const previewCommand: ICommand = {
   id: ECommand.PREVIEW,
-  title: t("commands.preview.preview"),
+  title: t("common.preview"),
   words: t("commands.playTryOutTestAsInThe"),
   group: ECommandGroup.VIEW,
   shortcuts: ["mod+enter"],

@@ -143,7 +143,7 @@ async function takeFiled(known: IKnownProject, file: IOpenedFile, project: IProj
   const { history } = useDocumentStore.getState();
   const since = useProjectStore.getState().projects.find(listed => listed.id === id)?.updatedAt ?? null;
   const letGo = holdUntilGone(listProjectUses(known.project));
-  const toast = notify(t("project.nameIsNowAsName2HasIt", { name: project.document.name, name2: file.name }), { action: { label: t("project.opening.undo"), run: () => void bringProjectBack(record, tie, null, since).finally(letGo) }, onExpire: letGo });
+  const toast = notify(t("project.nameIsNowAsName2HasIt", { name: project.document.name, name2: file.name }), { action: { label: t("common.undo"), run: () => void bringProjectBack(record, tie, null, since).finally(letGo) }, onExpire: letGo });
   const stop = useDocumentStore.subscribe((state) => {
     // A document that changes because another project is gone to is none of this one.
     if (useProjectStore.getState().id === id && state.history !== history) {

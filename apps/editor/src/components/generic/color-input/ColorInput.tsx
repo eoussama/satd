@@ -186,7 +186,7 @@ function ColorInput(props: IColorInputProps): JSX.Element {
         autoComplete="off"
         data-settled={typed === null ? "" : undefined}
         value={typed ?? shown}
-        placeholder={mixed ? t("generic.colorInput.mixed") : undefined}
+        placeholder={mixed ? t("common.mixed") : undefined}
         data-first-focus={isFirst ? "" : undefined}
         className="h-6 px-2 text-xs text-ellipsis tabular-nums"
         onChange={(event: ChangeEvent<HTMLInputElement>) => edit(readTyped(event.target.value, shown, (event.nativeEvent as Partial<InputEvent>).inputType))}

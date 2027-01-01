@@ -24,7 +24,7 @@ const DIALOG = "[data-slot=dialog-content][data-open]:not([data-command-menu])";
  */
 export const findLayerCommand: ICommand = {
   id: ECommand.FIND_LAYER,
-  title: t("commands.findALayer"),
+  title: t("common.findALayer"),
   words: t("commands.searchTheLayersFilterTheLayersLook"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+f"],

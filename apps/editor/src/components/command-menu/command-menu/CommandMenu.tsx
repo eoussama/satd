@@ -61,7 +61,7 @@ function CommandMenu(): JSX.Element {
           aside === ESide.RIGHT && "right-2 left-auto",
         )}
       >
-        <DialogTitle className="sr-only">{t("commandMenu.commandMenu")}</DialogTitle>
+        <DialogTitle className="sr-only">{t("common.commandMenu")}</DialogTitle>
         <DialogDescription className="sr-only">{t("commandMenu.typeToFindAnythingTheEditorDoes")}</DialogDescription>
 
         <MenuPlace key={opening.count} start={typed} onAside={setAside} onType={setTyped} />

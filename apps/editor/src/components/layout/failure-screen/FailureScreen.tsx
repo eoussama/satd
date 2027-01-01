@@ -65,7 +65,7 @@ function FailureScreen(props: IFailureScreenProps): JSX.Element {
         <div className="flex flex-wrap justify-end gap-2">
           <a tabIndex={0} className={`${BUTTON_CLASS} border-input hover:bg-muted active:bg-accent`} href={REPOSITORY_URL} target="_blank" rel="noreferrer">{t("layout.reportItOnGithub")}</a>
           <button type="button" tabIndex={0} className={`${BUTTON_CLASS} border-input hover:bg-muted active:bg-accent`} onClick={() => void loadEmpty()}>{t("layout.openAnEmptyProject")}</button>
-          <button ref={againRef} type="button" tabIndex={0} className={`${BUTTON_CLASS} border-transparent bg-primary-fill text-primary-foreground [--frame-offset:2px] hover:bg-primary-fill/90 active:bg-primary-fill/82`} onClick={() => void loadAgain()}>{t("layout.failureScreen.reload")}</button>
+          <button ref={againRef} type="button" tabIndex={0} className={`${BUTTON_CLASS} border-transparent bg-primary-fill text-primary-foreground [--frame-offset:2px] hover:bg-primary-fill/90 active:bg-primary-fill/82`} onClick={() => void loadAgain()}>{t("common.reload")}</button>
         </div>
       </div>
     </main>

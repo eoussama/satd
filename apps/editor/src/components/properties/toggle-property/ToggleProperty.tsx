@@ -31,7 +31,7 @@ function ToggleProperty(props: ITogglePropertyProps): JSX.Element {
         onCheckedChange={checked => changeField(field, toSetEdit(field, checked))}
       />
 
-      {isMixed(value) && <span className="text-xs text-muted-foreground">{t("properties.toggleProperty.mixed")}</span>}
+      {isMixed(value) && <span className="text-xs text-muted-foreground">{t("common.mixed")}</span>}
     </>
   );
 }

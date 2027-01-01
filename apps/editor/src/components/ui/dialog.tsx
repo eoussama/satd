@@ -88,9 +88,9 @@ function DialogContent({
               )}
             >
               <XIcon />
-              <span className="sr-only">{t("ui.dialog.close")}</span>
+              <span className="sr-only">{t("common.close")}</span>
             </TooltipTrigger>
-            <TooltipContent>{t("ui.dialog.close")}</TooltipContent>
+            <TooltipContent>{t("common.close")}</TooltipContent>
           </Tooltip>
         )}
       </DialogPrimitive.Popup>

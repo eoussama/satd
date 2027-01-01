@@ -22,7 +22,7 @@ function ClickMark(): JSX.Element {
         <MousePointerClick className="size-3" />
       </TooltipTrigger>
 
-      <TooltipContent align="end">{t("layers.playersCanClickIt")}</TooltipContent>
+      <TooltipContent align="end">{t("common.playersCanClickIt")}</TooltipContent>
     </Tooltip>
   );
 }

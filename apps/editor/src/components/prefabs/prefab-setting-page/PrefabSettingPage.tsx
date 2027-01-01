@@ -51,7 +51,7 @@ function PrefabSettingPage(props: IPrefabSettingPageProps): JSX.Element {
       <h2 className="font-semibold text-pretty">{taken === null ? words.offer : words.taken}</h2>
 
       <div className="flex items-center gap-2">
-        <span aria-hidden="true" className="shrink-0 text-muted-foreground">{t("prefabs.prefabSettingPage.name")}</span>
+        <span aria-hidden="true" className="shrink-0 text-muted-foreground">{t("common.name")}</span>
 
         {taken === null
           ? (

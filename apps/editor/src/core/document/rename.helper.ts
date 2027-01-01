@@ -24,7 +24,7 @@ export function giveName(id: string, name: string): void {
   const follow = <T>(value: T): T | string => value === id ? renamed : value;
 
   carryTraces(new Map([[id, renamed]]));
-  change(t("document.rename.rename"), () => document, null, selection.map(follow));
+  change(t("common.rename"), () => document, null, selection.map(follow));
   carryCopies(selection, follow);
   track(follow(anchor), follow(active));
 }

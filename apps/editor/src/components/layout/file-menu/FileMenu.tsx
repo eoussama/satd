@@ -50,11 +50,11 @@ function FileMenu(): JSX.Element {
     <DropdownMenu>
       <Tooltip>
         <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" className="gap-1 px-2 text-foreground" />} />}>
-          {t("layout.fileMenu.file")}
+          {t("common.file")}
           <ChevronDown className="size-3.5 text-muted-foreground max-lg:hidden" />
         </TooltipTrigger>
 
-        <TooltipContent>{t("layout.fileMenu.fileMenu")}</TooltipContent>
+        <TooltipContent>{t("common.fileMenu")}</TooltipContent>
       </Tooltip>
 
       <DropdownMenuContent className="min-w-56" finalFocus={onFinalFocus}>
@@ -62,7 +62,7 @@ function FileMenu(): JSX.Element {
           <FilePlus />
         </CommandMenuItem>
 
-        <CommandMenuItem command={ECommand.OPEN_FILE} label={t("layout.fileMenu.openFile")}>
+        <CommandMenuItem command={ECommand.OPEN_FILE} label={t("common.openFile")}>
           <FolderOpen />
         </CommandMenuItem>
 

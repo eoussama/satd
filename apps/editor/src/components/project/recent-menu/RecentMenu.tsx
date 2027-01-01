@@ -45,7 +45,7 @@ function RecentMenu(): JSX.Element {
           </DropdownMenuItem>
         ))}
 
-        {others.length === 0 && <DropdownMenuItem disabled>{t("project.noOtherProject")}</DropdownMenuItem>}
+        {others.length === 0 && <DropdownMenuItem disabled>{t("common.noOtherProject")}</DropdownMenuItem>}
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   );

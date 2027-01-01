@@ -60,7 +60,7 @@ export function importTextDraws(reading: IReading, replaces: boolean): void {
     useExportStore.getState().setPawn({ variables: EVariableShape.SCRIPT });
   }
 
-  change(t("import.importFromPawn"), () => next, null, ids);
+  change(t("common.importFromPawn"), () => next, null, ids);
   useImportStore.getState().clear();
   useDialogStore.getState().closeDialog();
   notify(replaces ? t("import.replacedTheDocumentWithCount", { count: formatCount(ids.length) }) : t("import.importedCount", { count: formatCount(ids.length) }));

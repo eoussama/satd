@@ -242,7 +242,7 @@ async function takeBack(id: string, before: IProject, since: number): Promise<vo
         useProjectStore.getState().keep(summary, null);
       }
       else {
-        notify(t("prefab.nameCouldNotBeBroughtBackMessage", { name: before.document.name, message: error.message }), { tone: EToastTone.ERROR });
+        notify(t("common.nameCouldNotBeBroughtBackMessage", { name: before.document.name, message: error.message }), { tone: EToastTone.ERROR });
       }
 
       return error === null;
@@ -302,7 +302,7 @@ function createQuestion(known: IKnownPrefab, given: IKnownPrefab, from: string):
     message: t("prefab.thisBrowserHasThePrefabAlreadyAnd", { from, document: describeDifference(known.document, given.document, from) }),
     versions: [
       {
-        title: t("prefab.inThisBrowser"),
+        title: t("common.inThisBrowser"),
         name: known.document.name,
         count: known.document.textdraws.length,
         changedAt: known.version,
@@ -449,7 +449,7 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
     useToolStore.getState().pick({ prefab: first.id });
   }
 
-  const action = { label: t("prefab.import.show"), run: () => useToolStore.getState().openPicker(EToolKind.PREFAB) };
+  const action = { label: t("common.show"), run: () => useToolStore.getState().openPicker(EToolKind.PREFAB) };
 
   if (kept.length > 0) {
     notify(t("prefab.namesAreAmongYourPrefabs", { count: kept.length, names: joinNames(kept.map(({ document }) => document.name)) }), { action });
@@ -471,7 +471,7 @@ export async function importPrefabs(given: ReadonlyArray<IKnownPrefab>, from: st
     };
 
     // One that is open in a browser that keeps nothing is undone on its tab.
-    notify(t("prefab.namesAreNowAsFromHas", { count: changed.length, names: joinNames(changed.map(({ document }) => document.name)), from }), undone.length < changed.length ? { action, onExpire: letGo } : { action: { label: t("prefab.import.undo"), run: () => void undo().finally(letGo) }, onExpire: letGo });
+    notify(t("prefab.namesAreNowAsFromHas", { count: changed.length, names: joinNames(changed.map(({ document }) => document.name)), from }), undone.length < changed.length ? { action, onExpire: letGo } : { action: { label: t("common.undo"), run: () => void undo().finally(letGo) }, onExpire: letGo });
   }
 
   if (kept.length + changed.length === 0 && same.length > 0 && asked.length === 0) {

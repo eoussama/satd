@@ -371,7 +371,7 @@ async function layOver(scene: TNullable<string>, picture: () => Promise<TNullabl
  */
 export async function showScene(scene: IScene): Promise<void> {
   if (!await layOver(scene.name, async () => findPicture("", scene.name))) {
-    notify(t("background.thePictureOfTitleCouldNotBe", { title: scene.title }), { tone: EToastTone.ERROR, action: { label: t("background.picture.tryAgain"), run: () => void showScene(scene) } });
+    notify(t("background.thePictureOfTitleCouldNotBe", { title: scene.title }), { tone: EToastTone.ERROR, action: { label: t("common.tryAgain"), run: () => void showScene(scene) } });
   }
 }
 
@@ -423,7 +423,7 @@ export async function readPictureFile(file: File): Promise<TNullable<readonly [r
   if (record === null || picture === null) {
     notify(unread === null
       ? t("background.nameIsNoPictureThisBrowserCan", { name: file.name })
-      : t("background.nameCouldNotBeReadUnread", { name: file.name, unread: describeFileError(unread) }), { tone: EToastTone.ERROR });
+      : t("common.nameCouldNotBeReadUnread", { name: file.name, unread: describeFileError(unread) }), { tone: EToastTone.ERROR });
 
     return null;
   }
@@ -533,7 +533,7 @@ export async function dropPicture(file: File): Promise<boolean> {
     await putBackground(id, background);
   };
 
-  notify(t("background.nameLiesBehindTheTextdrawsNow", { name: file.name }), { action: { label: t("background.picture.undo"), run: () => void putBack() } });
+  notify(t("background.nameLiesBehindTheTextdrawsNow", { name: file.name }), { action: { label: t("common.undo"), run: () => void putBack() } });
 
   return true;
 }

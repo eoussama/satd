@@ -34,10 +34,10 @@ function ViewStatus(): JSX.Element {
   return (
     <Tooltip>
       <TooltipTrigger render={<Button variant="ghost" size="sm" className={cn("-mx-1.75 px-1.5 font-normal", isMissing && "text-warning hover:text-warning")} onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)} />}>
-        <span data-slot="view-status">{isReading ? t("layout.readingTheGamesFiles") : describeView(reason, game)}</span>
+        <span data-slot="view-status">{isReading ? t("common.readingTheGamesFiles") : describeView(reason, game)}</span>
       </TooltipTrigger>
 
-      <TooltipContent side="top" align="end">{t("layout.viewStatus.gameFiles")}</TooltipContent>
+      <TooltipContent side="top" align="end">{t("common.gameFiles")}</TooltipContent>
     </Tooltip>
   );
 }

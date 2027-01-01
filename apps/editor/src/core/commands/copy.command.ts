@@ -14,7 +14,7 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const copyCommand: ICommand = {
   id: ECommand.COPY,
-  title: t("commands.copy.copy"),
+  title: t("common.copy"),
   words: t("commands.copy.clipboard"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+c"],

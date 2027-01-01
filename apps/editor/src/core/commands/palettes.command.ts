@@ -13,7 +13,7 @@ import { showPalettes } from "../palette/show.helper.ts";
  */
 export const palettesCommand: ICommand = {
   id: ECommand.PALETTES,
-  title: t("commands.palettes.palettes"),
+  title: t("common.palettes"),
   words: t("commands.colorsSwatchesStylesVariablesNamedColorsTheme"),
   group: ECommandGroup.VIEW,
   shortcuts: [],

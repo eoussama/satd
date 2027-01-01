@@ -26,7 +26,7 @@ import { remember } from "./library.helper.ts";
  * @description
  * What everything about the guides stands under in the menu
  */
-const PLACE = t("commandMenu.guide.guides");
+const PLACE = t("common.guidesTitle");
 
 /**
  * @description
@@ -42,7 +42,7 @@ function toNewGuide(axis: TAxis, words: string, edges: readonly [start: string, 
   return {
     id: GUIDE_LEVELS[axis],
     group: EMenuGroup.VIEW,
-    title: t(axis === EAxis.X ? "commandMenu.newVerticalGuide" : "commandMenu.newHorizontalGuide"),
+    title: t(axis === EAxis.X ? "common.newVerticalGuide" : "common.newHorizontalGuide"),
     place: PLACE,
     words,
     twin: GUIDE_LEVELS[axis],
@@ -69,7 +69,7 @@ function toNewGuide(axis: TAxis, words: string, edges: readonly [start: string, 
  */
 export const GUIDE_CONTROLS: ReadonlyArray<IMenuNumbers> = [
   toNewGuide(EAxis.Y, t("commandMenu.addAGuideGuideLineLevelLine"), [t("commandMenu.guide.topEdge"), t("commandMenu.guide.bottomEdge")], CANVAS_HEIGHT),
-  toNewGuide(EAxis.X, t("commandMenu.addAGuideGuideLineUprightLine"), [t("commandMenu.guide.leftEdge"), t("commandMenu.guide.rightEdge")], CANVAS_WIDTH),
+  toNewGuide(EAxis.X, t("commandMenu.addAGuideGuideLineUprightLine"), [t("commandMenu.guide.leftEdge"), t("common.rightEdge")], CANVAS_WIDTH),
 ];
 
 /**

@@ -110,7 +110,7 @@ function ColorField(props: IColorFieldProps): JSX.Element {
         <PopoverContent aria-label={title} data-steps={isStep ? "" : undefined} initialFocus={findFirstFocus} finalFocus={findKeys} side={side} align="start" sideOffset={({ positioner, side: now }) => side === "inline-start" ? getBesideOffset(triggerRef.current, positioner.width, now) : 12}>
           <LoadedPart
             part={COLORS_PART}
-            what={t("generic.colorField.theColors")}
+            what={t("common.theColors")}
             props={{
               color: mixed ? PICKER_START : value,
               isMixed: mixed,

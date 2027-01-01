@@ -14,7 +14,7 @@ import { toggleColorTool } from "../sample/tool.helper.ts";
  */
 export const colorToolCommand: ICommand = {
   id: ECommand.COLOR_TOOL,
-  title: t("commands.colorTool.colorPicker"),
+  title: t("common.colorPicker"),
   words: t("commands.eyedropperDropperPipetteSampleTakeAColor"),
   group: ECommandGroup.TOOL,
   shortcuts: ["i"],

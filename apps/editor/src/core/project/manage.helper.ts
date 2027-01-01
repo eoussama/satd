@@ -126,7 +126,7 @@ export async function bringBeside(record: IProjectRecord, project: IProject, pic
   const [error, summary] = await writeProject(id, { ...project, document: renameDocument(project.document, name) }, Date.now());
 
   if (error !== null) {
-    notify(t("project.nameCouldNotBeBroughtBackMessage", { name: record.name, message: error.message }), { tone: EToastTone.ERROR });
+    notify(t("common.nameCouldNotBeBroughtBackMessage", { name: record.name, message: error.message }), { tone: EToastTone.ERROR });
 
     return;
   }
@@ -156,7 +156,7 @@ export async function bringProjectBack(record: IProjectRecord, tie: TNullable<IF
   const [problem, project] = parseProject(record.project);
 
   if (problem !== null) {
-    notify(t("project.nameCouldNotBeBroughtBackMessage", { name: record.name, message: problem.message }), { tone: EToastTone.ERROR });
+    notify(t("common.nameCouldNotBeBroughtBackMessage", { name: record.name, message: problem.message }), { tone: EToastTone.ERROR });
 
     return;
   }
@@ -275,7 +275,7 @@ export async function removeProject(id: string = useProjectStore.getState().id):
 
   if (error !== null) {
     changeKeeping(id, { file, kept: mark ?? readProjectMark(work) });
-    notify(t("project.nameCouldNotBeDeletedMessage", { name, message: error.message }), { tone: EToastTone.ERROR });
+    notify(t("common.nameCouldNotBeDeletedMessage", { name, message: error.message }), { tone: EToastTone.ERROR });
 
     return;
   }
@@ -298,6 +298,6 @@ export async function removeProject(id: string = useProjectStore.getState().id):
       }
     };
 
-    notify(t("project.deletedName", { name }), { action: { label: t("project.manage.undo"), run: () => void bringBack().finally(letGo) }, onExpire: letGo });
+    notify(t("project.deletedName", { name }), { action: { label: t("common.undo"), run: () => void bringBack().finally(letGo) }, onExpire: letGo });
   }
 }

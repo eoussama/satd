@@ -87,7 +87,7 @@ export function createVersionQuestion(file: IOpenedFile, filed: IProject, projec
     message: `${describeChange(file, project, tie)} ${describeDifference(project.document, filed.document)}`,
     versions: [
       {
-        title: t("project.inThisBrowser"),
+        title: t("common.inThisBrowser"),
         name: project.document.name,
         count: project.document.textdraws.length,
         changedAt,

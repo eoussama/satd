@@ -13,7 +13,7 @@ import { editOriginal, readOriginal } from "../prefab/copies.helper.ts";
  */
 export const editPrefabCommand: ICommand = {
   id: ECommand.EDIT_PREFAB,
-  title: t("commands.editTheOriginal"),
+  title: t("common.editTheOriginal"),
   words: t("commands.prefabComponentMainOpenGoToMaster"),
   group: ECommandGroup.EDIT,
   shortcuts: [],

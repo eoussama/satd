@@ -149,7 +149,7 @@ function PaletteSection(): JSX.Element {
   return (
     <section ref={sectionRef} aria-labelledby={headingId} data-slot="palette-section" className="flex flex-col border-b px-3 py-2.5 has-data-[slot=palette-row]:pb-1.5">
       <div className="flex h-5 items-center justify-between gap-1">
-        <h3 id={headingId} className="text-xs font-semibold">{t("palettes.paletteSection.palettes")}</h3>
+        <h3 id={headingId} className="text-xs font-semibold">{t("common.palettes")}</h3>
         <PaletteNew />
       </div>
 

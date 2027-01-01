@@ -74,7 +74,7 @@ function StorageSettings(): JSX.Element {
   const total = all.reduce((sum, { bytes }) => sum + bytes, 0);
 
   return (
-    <SettingGroup title={t("settings.whatThisBrowserKeeps")} revealed={isFull && (survey !== null || failure !== null)}>
+    <SettingGroup title={t("common.whatThisBrowserKeeps")} revealed={isFull && (survey !== null || failure !== null)}>
       {isFull && (
         <p data-slot="storage-full" className="py-1 text-pretty text-warning">
           {t("settings.theStorageIsFullLetGoHere")}
@@ -86,10 +86,10 @@ function StorageSettings(): JSX.Element {
       {survey !== null && (
         <>
           <dl data-slot="storage-usage" className="flex flex-col py-1">
-            {row(t("settings.storageSettings.projects"), listWords([t("common.projects", { count }), ...prefabs === 0 ? [] : [t("common.prefabs", { count: prefabs })]]), survey.projects)}
-            {row(t("settings.storageSettings.gameFiles"), t("settings.countFontsSpritesAndLists", { count: formatFiles(survey.game.count) }), survey.game)}
-            {row(t("settings.storageSettings.models"), t("settings.countOfTheModelsYourProjectsShow", { count: formatFiles(survey.models.count) }), survey.models)}
-            {row(t("settings.storageSettings.customModels"), formatFiles(survey.customs.count), survey.customs)}
+            {row(t("common.projectsTitle"), listWords([t("common.projects", { count }), ...prefabs === 0 ? [] : [t("common.prefabs", { count: prefabs })]]), survey.projects)}
+            {row(t("common.gameFiles"), t("settings.countFontsSpritesAndLists", { count: formatFiles(survey.game.count) }), survey.game)}
+            {row(t("common.models"), t("settings.countOfTheModelsYourProjectsShow", { count: formatFiles(survey.models.count) }), survey.models)}
+            {row(t("common.customModels"), formatFiles(survey.customs.count), survey.customs)}
             {row(t("settings.storageSettings.backgrounds"), t("common.pictures", { count: survey.pictures.count }), survey.pictures)}
 
             <div className="mt-1 grid grid-cols-[8rem_minmax(0,1fr)_auto] items-baseline gap-x-2 border-t pt-1.5 font-semibold">
@@ -101,13 +101,13 @@ function StorageSettings(): JSX.Element {
 
           {survey.unused.tally.count > 0 && (
             <SettingRow label={t("settings.whatNoProjectUses")} hint={t("settings.countBytesLeftFromProjectsAndModels", { count: formatFiles(survey.unused.tally.count), bytes: formatBytes(survey.unused.tally.bytes) })}>
-              <Button variant="outline" className="min-w-28" aria-label={t("settings.letGoOfWhatNoProjectUses")} disabled={isBusy} onClick={() => run(letUnusedGo)}>{t("settings.storageSettings.letGo")}</Button>
+              <Button variant="outline" className="min-w-28" aria-label={t("common.letGoOfWhatNoProjectUses")} disabled={isBusy} onClick={() => run(letUnusedGo)}>{t("settings.storageSettings.letGo")}</Button>
             </SettingRow>
           )}
 
           {survey.models.count > 0 && (
-            <SettingRow label={t("settings.storageSettings.theModels")} hint={t("settings.letsGoOfTheModelsYourProjects")}>
-              <Button variant="outline" className="min-w-28" aria-label={t("settings.letGoOfTheModels")} disabled={isBusy} onClick={() => run(letModelsGo)}>{t("settings.storageSettings.letGo")}</Button>
+            <SettingRow label={t("common.theModels")} hint={t("settings.letsGoOfTheModelsYourProjects")}>
+              <Button variant="outline" className="min-w-28" aria-label={t("common.letGoOfTheModels")} disabled={isBusy} onClick={() => run(letModelsGo)}>{t("settings.storageSettings.letGo")}</Button>
             </SettingRow>
           )}
         </>
@@ -121,10 +121,10 @@ function StorageSettings(): JSX.Element {
         <SettingRow
           label={t("settings.notKeptForGood")}
           hint={isRefused
-            ? t("settings.thisBrowserDidNotAgreeToKeep")
+            ? t("common.thisBrowserDidNotAgreeToKeepIt")
             : t("settings.thisBrowserMayClearAllOfIt")}
         >
-          <Button variant="outline" className="min-w-28" aria-label={t("settings.askTheBrowserToKeepItFor")} disabled={isBusy} onClick={() => run(async () => setIsRefused(!await askPersistence()))}>{t("settings.keepForGood")}</Button>
+          <Button variant="outline" className="min-w-28" aria-label={t("common.askTheBrowserToKeepItForGood")} disabled={isBusy} onClick={() => run(async () => setIsRefused(!await askPersistence()))}>{t("settings.keepForGood")}</Button>
         </SettingRow>
       )}
 

@@ -22,8 +22,8 @@ export const FONT_TITLES: Readonly<Record<TFont, string>> = {
   [EFont.SUBTITLES]: "Aharoni Bold",
   [EFont.MENU]: "Bank Gothic",
   [EFont.PRICEDOWN]: "Pricedown",
-  [EFont.SPRITE]: t("fields.sprite"),
-  [EFont.PREVIEW]: t("fields.modelPreview"),
+  [EFont.SPRITE]: t("common.sprite"),
+  [EFont.PREVIEW]: t("common.modelPreview"),
 };
 
 /**
@@ -34,7 +34,7 @@ export const COLOR_FIELDS = {
   color: {
     key: EColorField.COLOR,
     property: EProperty.COLOR,
-    title: t("fields.color"),
+    title: t("common.color"),
     action: t("fields.changeColor"),
     read: textdraw => textdraw.color,
     write: (textdraw, color) => ({ ...textdraw, color }),
@@ -42,15 +42,15 @@ export const COLOR_FIELDS = {
   boxColor: {
     key: EColorField.BOX_COLOR,
     property: EProperty.BOX_COLOR,
-    title: t("fields.boxColor"),
-    action: t("fields.changeBoxColor"),
+    title: t("common.boxColor"),
+    action: t("common.changeBoxColor"),
     read: textdraw => textdraw.boxColor,
     write: (textdraw, boxColor) => ({ ...textdraw, boxColor }),
   },
   backgroundColor: {
     key: EColorField.BACKGROUND_COLOR,
     property: EProperty.BACKGROUND_COLOR,
-    title: t("fields.backgroundColor"),
+    title: t("common.backgroundColor"),
     action: t("fields.changeBackgroundColor"),
     read: textdraw => textdraw.backgroundColor,
     write: (textdraw, backgroundColor) => ({ ...textdraw, backgroundColor }),
@@ -71,7 +71,7 @@ export const KIND_COLOR_FIELDS = {
   sprite: {
     ...COLOR_FIELDS.color,
     isOf: textdraw => isSpriteFont(textdraw.font),
-    title: t("fields.tint"),
+    title: t("common.tint"),
     action: t("fields.changeTint"),
   },
   model: {
@@ -149,7 +149,7 @@ export const TOGGLE_FIELDS = {
  */
 export const CLICK_FIELD: TToggleField = {
   ...TOGGLE_FIELDS.selectable,
-  title: t("fields.playersCanClickIt"),
+  title: t("common.playersCanClickIt"),
   action: t("fields.toggleClicking"),
 };
 
@@ -173,8 +173,8 @@ export const EVEN_WIDTHS_FIELD: TToggleField = {
 export const TEXT_FIELD: IField<string> = {
   property: EProperty.TEXT,
   isOf: textdraw => isTextFont(textdraw.font),
-  title: t("fields.text"),
-  action: t("fields.editText"),
+  title: t("common.text"),
+  action: t("common.editText"),
   read: textdraw => textdraw.text,
   write: (textdraw, text) => ({ ...textdraw, text }),
 };
@@ -187,7 +187,7 @@ export const TEXTURE_FIELD: IField<string> = {
   ...TEXT_FIELD,
   isOf: textdraw => isSpriteFont(textdraw.font),
   title: t("fields.pictureTexture"),
-  action: t("fields.changeSprite"),
+  action: t("common.changeSprite"),
 };
 
 /**
@@ -196,7 +196,7 @@ export const TEXTURE_FIELD: IField<string> = {
  */
 export const FONT_FIELD: IField<TFont> = {
   property: EProperty.FONT,
-  title: t("fields.font"),
+  title: t("common.font"),
   action: t("fields.changeFont"),
   read: textdraw => textdraw.font,
   write: (textdraw, font) => ({ ...textdraw, font }),
@@ -208,8 +208,8 @@ export const FONT_FIELD: IField<TFont> = {
  */
 export const ALIGNMENT_FIELD: IField<TAlignment> = {
   property: EProperty.ALIGNMENT,
-  title: t("fields.alignment"),
-  action: t("fields.align"),
+  title: t("common.alignment"),
+  action: t("common.align"),
   read: textdraw => textdraw.alignment,
   write: alignText,
 };

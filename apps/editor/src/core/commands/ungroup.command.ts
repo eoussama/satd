@@ -14,7 +14,7 @@ import { ungroupSelection } from "../group/change.helper.ts";
  */
 export const ungroupCommand: ICommand = {
   id: ECommand.UNGROUP,
-  title: t("commands.ungroup.ungroup"),
+  title: t("common.ungroup"),
   words: t("commands.takeApartSplitBreakDissolveRelease"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+shift+g"],

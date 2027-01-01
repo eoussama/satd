@@ -40,7 +40,7 @@ function ScopeProperty(props: ITextDrawsProps): JSX.Element {
   };
 
   return (
-    <ToggleGroup aria-label={t("properties.scopeProperty.scope")} className="h-auto w-full flex-wrap" value={typeof scope === "number" ? [String(scope)] : []} onValueChange={onChange}>
+    <ToggleGroup aria-label={t("common.scope")} className="h-auto w-full flex-wrap" value={typeof scope === "number" ? [String(scope)] : []} onValueChange={onChange}>
       {SCOPE_OPTIONS.map(({ value, label }) => <ToggleGroupItem key={value} value={String(value)} className="h-5 min-w-max">{label}</ToggleGroupItem>)}
     </ToggleGroup>
   );

@@ -55,14 +55,14 @@ function BackgroundSetting(): JSX.Element {
 
   return (
     <SettingRow
-      label={t("settings.backgroundSetting.background")}
+      label={t("common.background")}
       hint={[t("settings.whatLiesBehindTheTextdrawsOfA"), ...isOwn && picture === null ? [t("settings.blackShowsUntilYouPickAPicture")] : [], ...isOwn ? [t("settings.oneOfYourOwnStaysInThe")] : []].join(" ")}
     >
       <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 max-sm:w-36">
         {option === EBackground.COLOR && (
           <div className="flex w-32 max-sm:w-full">
             <ColorField
-              title={t("settings.backgroundColorOfNewProjects")}
+              title={t("common.backgroundColorOfNewProjects")}
               value={background.color}
               isSolid
               onSet={fill}
@@ -77,13 +77,13 @@ function BackgroundSetting(): JSX.Element {
 
         {isOwn && picture !== undefined && (
           <>
-            <span data-slot="new-picture" className="max-w-28 min-w-0 truncate text-xs" title={picture?.name}>{picture === null ? t("settings.backgroundSetting.none") : picture.name}</span>
-            <Button variant="outline" size="sm" className="shrink-0" onClick={() => void chooseNewPicture(set)}>{picture === null ? t("settings.backgroundSetting.choose") : t("settings.backgroundSetting.replace")}</Button>
+            <span data-slot="new-picture" className="max-w-28 min-w-0 truncate text-xs" title={picture?.name}>{picture === null ? t("common.none") : picture.name}</span>
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => void chooseNewPicture(set)}>{picture === null ? t("common.choose") : t("common.replace")}</Button>
           </>
         )}
 
         <div className="flex w-36">
-          <SelectProperty title={t("settings.backgroundSetting.background")} value={option} options={listBackgroundOptions()} onChange={next => set(withBackgroundOption(background, next))} />
+          <SelectProperty title={t("common.background")} value={option} options={listBackgroundOptions()} onChange={next => set(withBackgroundOption(background, next))} />
         </div>
       </div>
     </SettingRow>

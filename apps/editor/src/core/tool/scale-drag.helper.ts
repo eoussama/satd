@@ -64,7 +64,7 @@ export function createScaleDrag(start: IPoint, handle: THandle): TNullable<ITool
   // A ring stays one, whichever handle it is resized by.
   const isRing = areRings(state, handled.textdraws);
 
-  useDocumentStore.getState().beginGesture(t("tool.scaleDrag.resize"));
+  useDocumentStore.getState().beginGesture(t("common.resize"));
 
   return {
     cursor: () => HANDLE_CURSORS[handle],

@@ -92,7 +92,7 @@ function PieceSection(props: IPiecesProps): JSX.Element {
         ))}
       </fieldset>
 
-      {isLocked && <p className={NOTE_CLASS}>{t("pieces.itIsLockedUnlockItToChange")}</p>}
+      {isLocked && <p className={NOTE_CLASS}>{t("common.itIsLockedUnlockItToChangeWhat")}</p>}
       {clear !== null && <p className={NOTE_CLASS}>{clear}</p>}
       {solid !== undefined && <p data-slot="solid" className={NOTE_CLASS}>{solid}</p>}
 
@@ -112,9 +112,9 @@ function PieceSection(props: IPiecesProps): JSX.Element {
       {first !== undefined && others.length === 0 && <ByHand meant={{ group: first, part: null }} />}
 
       <div ref={restRef} tabIndex={-1} className="flex flex-wrap gap-1.5 rounded-md focus-frame">
-        {others.length > 0 && <CommandTextButton command={ECommand.GROUP} hint={t("pieces.holdThemTogetherAsOne")} />}
+        {others.length > 0 && <CommandTextButton command={ECommand.GROUP} hint={t("common.holdThemTogetherAsOne")} />}
         <CommandTextButton command={ECommand.UNGROUP} hint={t("pieces.takeItApartIntoPlainTextdrawsAnd")} />
-        <CommandTextButton command={ECommand.MAKE_PREFAB} hint={t("pieces.saveItToBePutAgainAnd")} />
+        <CommandTextButton command={ECommand.MAKE_PREFAB} hint={t("common.saveItToBePutAgainAndAgain")} />
       </div>
     </PropertySection>
   );

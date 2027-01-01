@@ -69,7 +69,7 @@ function PictureExport(): JSX.Element {
   const file = toFileName(name, PNG_FILE);
   const isReady = shot !== null && !painting;
   const sizes: ReadonlyArray<ISelectOption<number>> = [
-    { value: TARGET, label: `${formatScreen(target)}`, group: t("export.pictureExport.targetScreen") },
+    { value: TARGET, label: `${formatScreen(target)}`, group: t("common.targetScreen") },
     ...Array.from({ length: PICTURE_SCALE_MAX }, (_, index) => ({ value: index + 1, label: formatScreen(getShotScreen(index + 1, target)), group: t("export.multiplesOfTheCanvas") })),
   ];
 
@@ -78,20 +78,20 @@ function PictureExport(): JSX.Element {
       <div className="flex min-h-0 flex-1 max-sm:flex-none max-sm:flex-col">
         <div className="flex w-76 shrink-0 flex-col overflow-y-auto border-e px-4 py-2 max-sm:w-full max-sm:border-e-0 max-sm:border-b">
           <OptionRow
-            label={t("export.pictureExport.size")}
+            label={t("common.size")}
             hint={scale === null
               ? t("export.theTargetScreenOfTheProjectIn")
               : scale === 1 ? t("export.theCanvasAsItIs") : t("export.scaleTimesTheCanvas", { scale })}
             hintId={sizeId}
           >
             <div className="flex w-32">
-              <SelectProperty title={t("export.pictureExport.size")} value={scale ?? TARGET} options={sizes} onChange={picked => setPicture({ scale: picked === TARGET ? null : picked })} />
+              <SelectProperty title={t("common.size")} value={scale ?? TARGET} options={sizes} onChange={picked => setPicture({ scale: picked === TARGET ? null : picked })} />
             </div>
           </OptionRow>
 
-          {selection.length > 0 && <OptionChoice label={t("export.pictureExport.area")} value={area} choices={AREA_CHOICES} onChange={setArea} />}
+          {selection.length > 0 && <OptionChoice label={t("common.area")} value={area} choices={AREA_CHOICES} onChange={setArea} />}
 
-          <OptionSwitch label={t("export.pictureExport.background")} hint={background ? BACKDROP_HINTS[backdrop] : NO_BACKDROP_HINT} checked={background} onChange={next => setPicture({ background: next })} />
+          <OptionSwitch label={t("common.background")} hint={background ? BACKDROP_HINTS[backdrop] : NO_BACKDROP_HINT} checked={background} onChange={next => setPicture({ background: next })} />
 
           {hasHud && <OptionSwitch label="HUD" hint={hud ? HUD_HINT : NO_HUD_HINT} checked={hud} onChange={next => setPicture({ hud: next })} />}
         </div>
@@ -136,12 +136,12 @@ function PictureExport(): JSX.Element {
 
         <Button variant="outline" disabled={!isReady} focusableWhenDisabled onClick={() => shot !== null && downloadFile(PNG_FILE, file, shot.file)}>
           <Download className="size-3.5" />
-          {t("export.pictureExport.download")}
+          {t("export.download")}
         </Button>
 
         <Button data-first-focus disabled={!isReady} focusableWhenDisabled onClick={() => shot !== null && void copyFile(shot.file, t("export.copiedThePicture"))}>
           <Copy className="size-3.5" />
-          {t("export.pictureExport.copy")}
+          {t("common.copy")}
         </Button>
       </DialogFooter>
     </>

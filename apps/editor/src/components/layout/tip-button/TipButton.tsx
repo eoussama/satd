@@ -25,7 +25,7 @@ function TipButton(): JSX.Element {
         )}
       >
         <Coffee className="size-4 shrink-0" />
-        <span className="max-[90rem]:sr-only">{t("layout.leaveATip")}</span>
+        <span className="max-[90rem]:sr-only">{t("common.leaveATip")}</span>
       </TooltipTrigger>
 
       <TooltipContent>{t("layout.leaveATipToSupportSatd")}</TooltipContent>

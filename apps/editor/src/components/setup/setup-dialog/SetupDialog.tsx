@@ -54,7 +54,7 @@ function SetupDialog(): JSX.Element {
         overlayClassName="bg-veil/[50%]"
         className="flex h-145 max-sm:h-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[35rem]"
       >
-        <LoadedPart part={SETUP_PART} what={t("setup.setupDialog.theSetup")} props={{}} />
+        <LoadedPart part={SETUP_PART} what={t("setup.theSetup")} props={{}} />
       </DialogContent>
     </Dialog>
   );

@@ -25,11 +25,11 @@ function PaletteNew(): JSX.Element {
   return (
     <DropdownMenu onOpenChange={isOpen => isOpen && setHasColors(hasOwnColors())}>
       <Tooltip>
-        <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("palettes.paletteNew.newPalette")} className="-me-1" />} />}>
+        <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("common.newPalette")} className="-me-1" />} />}>
           <Plus />
         </TooltipTrigger>
 
-        <TooltipContent align="end">{t("palettes.paletteNew.newPalette")}</TooltipContent>
+        <TooltipContent align="end">{t("common.newPalette")}</TooltipContent>
       </Tooltip>
 
       {/* The field the new one is named in has the keys. */}
@@ -42,7 +42,7 @@ function PaletteNew(): JSX.Element {
         <DropdownMenuItem disabled={!hasColors} onClick={addFromColors}>
           <Palette />
           {t("palettes.fromThisProjectsColors")}
-          {!hasColors && <span className="ms-auto ps-3 text-xs">{t("palettes.noColorsOfItsOwnYet")}</span>}
+          {!hasColors && <span className="ms-auto ps-3 text-xs">{t("common.noColorsOfItsOwnYet")}</span>}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

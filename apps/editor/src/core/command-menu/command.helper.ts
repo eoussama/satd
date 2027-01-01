@@ -165,7 +165,7 @@ function readRow(command: ICommand): IShortcutRow {
 function toRecordingPage(command: ICommand, replaced: TNullable<IShortcut>): IMenuPage {
   return {
     id: `shortcut:${command.id}:press`,
-    title: t("commandMenu.pressAShortcut"),
+    title: t("common.pressAShortcut"),
     placeholder: t("commandMenu.pressAShortcutForTitle", { title: command.title }),
     list: () => ({ sections: [], note: t("commandMenu.pressTheKeysTogetherEscapeGoesBack") }),
     press: (event) => {
@@ -205,7 +205,7 @@ function listShortcutActions(command: ICommand, text: string): IMenuListing {
   const reserved = row.keys.find(key => key.reserved !== null);
   const rows: ReadonlyArray<IMenuItem> = [
     ...row.keys.map(key => ({ id: `${base}:change:${key.id}`, group, title: t("common.changeName", { name: key.label }), open: () => toRecordingPage(command, key.shortcut) })),
-    { id: `${base}:add`, group, title: t("commandMenu.addAShortcut"), open: () => toRecordingPage(command, null) },
+    { id: `${base}:add`, group, title: t("common.addAShortcut"), open: () => toRecordingPage(command, null) },
     ...row.keys.flatMap(key => key.conflict === null
       ? []
       : [{
@@ -223,7 +223,7 @@ function listShortcutActions(command: ICommand, text: string): IMenuListing {
       stays: true,
       run: () => changeShortcuts(overrides => unbindShortcut(COMMAND_DEFAULTS, overrides, command.id, key.shortcut)),
     })),
-    ...row.changed ? [{ id: `${base}:reset`, group, title: t("commandMenu.resetToTheDefault"), stays: true, run: () => changeShortcuts(overrides => resetCommand(overrides, command.id)) }] : [],
+    ...row.changed ? [{ id: `${base}:reset`, group, title: t("common.resetToTheDefault"), stays: true, run: () => changeShortcuts(overrides => resetCommand(overrides, command.id)) }] : [],
   ];
   const listing = filterSections([{ title: null, rows }], text);
 
@@ -234,7 +234,7 @@ function listShortcutActions(command: ICommand, text: string): IMenuListing {
   return {
     ...listing,
     note: conflict?.conflict != null
-      ? t("commandMenu.labelIsAlsoAShortcutOfRivals", { label: conflict.label, rivals: joinNames(conflict.conflict.rivals), runner: conflict.conflict.runner })
+      ? t("common.labelIsAlsoAShortcutOfRivalsIt", { label: conflict.label, rivals: joinNames(conflict.conflict.rivals), runner: conflict.conflict.runner })
       : t("commandMenu.labelMayNeverReachTheEditor", { label: reserved?.label ?? "", reason: reserved?.reserved ?? "" }),
   };
 }

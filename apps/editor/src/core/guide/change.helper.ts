@@ -97,7 +97,7 @@ export function addGuide(axis: TAxis, position: number): void {
  * @param mergeKey - What tells the moves that are one step, such as those of a key that is held. The move is a step of its own unless given.
  */
 export function changeGuide(id: string, position: number, mergeKey: TNullable<string> = null): void {
-  useDocumentStore.getState().change(t("guide.change.moveGuide"), document => withGuides(document, moveGuide(getGuides(document), id, position)), mergeKey, []);
+  useDocumentStore.getState().change(t("common.moveGuide"), document => withGuides(document, moveGuide(getGuides(document), id, position)), mergeKey, []);
   selectGuide(id);
 }
 
@@ -116,7 +116,7 @@ export function deleteGuide(id: string): void {
  * Delete every guide, as one step
  */
 export function clearGuides(): void {
-  useDocumentStore.getState().change(t("guide.removeAllGuides"), document => getGuides(document).length === 0 ? document : withGuides(document, []));
+  useDocumentStore.getState().change(t("common.removeAllGuides"), document => getGuides(document).length === 0 ? document : withGuides(document, []));
 }
 
 /**

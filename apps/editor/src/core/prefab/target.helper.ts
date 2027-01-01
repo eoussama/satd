@@ -130,7 +130,7 @@ export function toTargetFollowing(target: ISettingTarget): IColorFollowing {
  */
 export function toTargetGoal(target: ISettingTarget, back: IColorGoal["back"]): IColorGoal {
   return {
-    hint: t("prefab.clickToTakeAColorForName", { name: target.setting.name }),
+    hint: t("common.clickToTakeAColorForName", { name: target.setting.name }),
     give: taken => changeTarget(target, ({ named, value }) => ({ value: toGivenColor(taken, Number(value)), named: taken.named ?? named })),
     back,
   };

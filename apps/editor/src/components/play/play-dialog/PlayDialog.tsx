@@ -32,7 +32,7 @@ function PlayDialog(): JSX.Element {
         overlayClassName="hidden"
         className="top-0 left-0 flex h-full max-h-none w-full max-w-none translate-none flex-col gap-0 overflow-hidden rounded-none border-0 bg-surround p-0 text-foreground shadow-none in-data-command-menu-open:opacity-100 sm:max-w-none"
       >
-        <DialogTitle className="sr-only">{t("play.playDialog.preview")}</DialogTitle>
+        <DialogTitle className="sr-only">{t("common.preview")}</DialogTitle>
         <DialogDescription className="sr-only">{t("play.theGamesScreenAsAPlayerSees")}</DialogDescription>
 
         <LoadedPart part={PLAY_PART} what={t("play.playDialog.thePreview")} props={{}} />

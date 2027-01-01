@@ -23,11 +23,11 @@ export async function askForPart<T>(part: IPart<T>, what: string, retry?: () => 
   const [error, loaded] = await part.load();
 
   if (error !== null) {
-    const again = retry === undefined ? undefined : { label: t("app.ask.tryAgain"), run: retry };
+    const again = retry === undefined ? undefined : { label: t("common.tryAgain"), run: retry };
 
-    notify(t("app.whatCouldNotBeLoadedMessage", { what, message: error.message }), {
+    notify(t("common.whatCouldNotBeLoadedMessage", { what, message: error.message }), {
       tone: EToastTone.ERROR,
-      action: error.needsReload ? { label: t("app.ask.reload"), run: () => void reopenEditor() } : again,
+      action: error.needsReload ? { label: t("common.reload"), run: () => void reopenEditor() } : again,
     });
   }
 

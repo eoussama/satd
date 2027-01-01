@@ -14,7 +14,7 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const cutCommand: ICommand = {
   id: ECommand.CUT,
-  title: t("commands.cut.cut"),
+  title: t("common.cut"),
   words: t("commands.clipboardTakeOut"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+x"],

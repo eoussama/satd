@@ -89,7 +89,7 @@ function describeMembers(before: ReadonlyArray<ITextDraw>, after: ReadonlyArray<
   const [renamed] = removed;
 
   if (added.length === 1 && renamed !== undefined && removed.length === 1 && before.indexOf(renamed) === after.indexOf(added[0]!)) {
-    return t("announce.change.nameRenamedToName2", { name: renamed.name, name2: added[0]!.name });
+    return t("common.nameRenamedToName2", { name: renamed.name, name2: added[0]!.name });
   }
 
   const parts = [
@@ -384,7 +384,7 @@ export function describeChange(before: IMoment, after: IMoment, layout: IScreenL
   // A guide that is selected or let go of is told of in the place of the TextDraws, of which none is selected then.
   const isLetGo = before.guide !== null && after.guide === null && after.selection.length === 0 && guides === null;
   const isPicked = (isLetGo || ((after.selection !== before.selection || after.selectedGroups !== before.selectedGroups) && after.guide === null)) && members === null && groups === null && (done !== null || (!elsewhere.selection && !elsewhere.edits));
-  const picked = selected.length === 0 ? t("announce.change.nothingSelected") : describePicked(after, selected);
+  const picked = selected.length === 0 ? t("common.nothingSelected") : describePicked(after, selected);
 
   const changes = [
     travel,

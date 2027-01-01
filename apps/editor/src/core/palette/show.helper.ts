@@ -32,7 +32,7 @@ export function showPalettes(): void {
  * @description
  * What is said could not be loaded where what changes palettes could not be
  */
-const WHAT = t("palette.show.thePalettes");
+const WHAT = t("common.thePalettes");
 
 /**
  * @description

@@ -50,7 +50,7 @@ type TSettingInit = Pick<TMenuControl, "place" | "title" | "twin" | "words">;
  * @description
  * Where the settings of the canvas are, and those of the editor
  */
-const PLACES = { canvas: t("commandMenu.setting.settingsCanvas"), editor: t("commandMenu.setting.settingsEditor") } as const;
+const PLACES = { canvas: t("commandMenu.setting.settingsCanvas"), editor: t("commandMenu.settingsEditor") } as const;
 
 /**
  * @description
@@ -91,7 +91,7 @@ function toNumber(id: string, init: Pick<IMenuNumbers, "offers" | "trial"> & TSe
     group: EMenuGroup.SETTINGS,
     ...rest,
     kind: EMenuControl.NUMBERS,
-    parts: [{ label: t("commandMenu.aNumber"), limits }],
+    parts: [{ label: t("common.aNumber"), limits }],
     example: "8",
     read: () => [read()],
     write: ([value = read()]) => write(value),
@@ -179,16 +179,16 @@ function toPanelWidth(panel: TPanel): IMenuNumbers {
  * What sets the options of the view, which the settings of the canvas list. The view menu has the same ones, some under a shorter name.
  */
 export const VIEW_CONTROLS: Readonly<Record<keyof IViewOptions, TMenuControl>> = {
-  grid: toSwitch("view.grid", { title: t("commandMenu.showTheGrid"), place: PLACES.canvas, twin: "view.grid" }, () => useViewStore.getState().options.grid, isOn => setOption(EViewOption.GRID, isOn)),
-  gridSize: toNumber("view.gridSize", { title: t("commandMenu.setting.gridSize"), place: PLACES.canvas, words: t("commandMenu.cellsSpacingOfTheLines"), unit: "unit", offers: GRID_SIZES.map(size => ({ values: [size] })), trial: beginSettingsTrial }, { min: GRID_SIZE_MIN, max: GRID_SIZE_MAX, integer: true }, () => readMenuSettings().view.gridSize, size => useViewStore.getState().setGridSize(size)),
-  rulers: toSwitch("view.rulers", { title: t("commandMenu.showTheRulers"), place: PLACES.canvas, twin: "view.rulers" }, () => useViewStore.getState().options.rulers, isOn => setOption(EViewOption.RULERS, isOn)),
-  guides: toSwitch("view.guides", { title: t("commandMenu.showTheGuides"), place: PLACES.canvas, words: t("commandMenu.setting.guideLines"), twin: "view.guides" }, () => useViewStore.getState().options.guides, isOn => setOption(EViewOption.GUIDES, isOn)),
-  snapping: toSwitch("view.snapping", { title: t("commandMenu.setting.snap"), place: PLACES.canvas, words: t("commandMenu.setting.magnetStick"), twin: "view.snapping" }, () => useViewStore.getState().options.snapping, isOn => setOption(EViewOption.SNAPPING, isOn)),
+  grid: toSwitch("view.grid", { title: t("common.showTheGrid"), place: PLACES.canvas, twin: "view.grid" }, () => useViewStore.getState().options.grid, isOn => setOption(EViewOption.GRID, isOn)),
+  gridSize: toNumber("view.gridSize", { title: t("common.gridSize"), place: PLACES.canvas, words: t("commandMenu.cellsSpacingOfTheLines"), unit: "unit", offers: GRID_SIZES.map(size => ({ values: [size] })), trial: beginSettingsTrial }, { min: GRID_SIZE_MIN, max: GRID_SIZE_MAX, integer: true }, () => readMenuSettings().view.gridSize, size => useViewStore.getState().setGridSize(size)),
+  rulers: toSwitch("view.rulers", { title: t("common.showTheRulers"), place: PLACES.canvas, twin: "view.rulers" }, () => useViewStore.getState().options.rulers, isOn => setOption(EViewOption.RULERS, isOn)),
+  guides: toSwitch("view.guides", { title: t("common.showTheGuides"), place: PLACES.canvas, words: t("commandMenu.setting.guideLines"), twin: "view.guides" }, () => useViewStore.getState().options.guides, isOn => setOption(EViewOption.GUIDES, isOn)),
+  snapping: toSwitch("view.snapping", { title: t("common.snap"), place: PLACES.canvas, words: t("commandMenu.setting.magnetStick"), twin: "view.snapping" }, () => useViewStore.getState().options.snapping, isOn => setOption(EViewOption.SNAPPING, isOn)),
   outline: {
     id: "setting:view.outline",
     group: EMenuGroup.VIEW,
-    title: t("commandMenu.setting.view"),
-    place: t("commandMenu.setting.viewMenu"),
+    title: t("common.view"),
+    place: t("common.viewMenu"),
     words: t("commandMenu.gameViewOutlineViewWireframeMode"),
     kind: EMenuControl.CHOICE,
     problem: () => {
@@ -196,7 +196,7 @@ export const VIEW_CONTROLS: Readonly<Record<keyof IViewOptions, TMenuControl>> =
 
       return command === null || command.isAvailable() ? null : explainCommand(command);
     },
-    options: () => [[EViewMode.GAME, t("commandMenu.setting.game")], [EViewMode.OUTLINE, t("commandMenu.setting.outline")]].map(([id = "", label = ""]) => ({
+    options: () => [[EViewMode.GAME, t("common.game")], [EViewMode.OUTLINE, t("common.inOutline")]].map(([id = "", label = ""]) => ({
       id,
       label,
       set: () => {
@@ -214,19 +214,19 @@ export const VIEW_CONTROLS: Readonly<Record<keyof IViewOptions, TMenuControl>> =
  * What sets how the canvas behaves. Whoever adds a setting is told by the type checker that it is to be set from the command menu too.
  */
 export const CANVAS_CONTROLS: Readonly<Record<keyof ICanvasSettings, ReadonlyArray<TMenuControl>>> = {
-  snapThreshold: [toNumber("canvas.snapThreshold", { title: t("commandMenu.setting.snappingDistance"), place: PLACES.canvas, words: t("commandMenu.howNearThreshold"), unit: "px" }, { min: SNAP_THRESHOLD_MIN, max: SNAP_THRESHOLD_MAX, integer: true }, () => readMenuSettings().canvas.snapThreshold, snapThreshold => setCanvas({ snapThreshold }))],
+  snapThreshold: [toNumber("canvas.snapThreshold", { title: t("common.snappingDistance"), place: PLACES.canvas, words: t("commandMenu.howNearThreshold"), unit: "px" }, { min: SNAP_THRESHOLD_MIN, max: SNAP_THRESHOLD_MAX, integer: true }, () => readMenuSettings().canvas.snapThreshold, snapThreshold => setCanvas({ snapThreshold }))],
   snapTargets: SNAP_TARGET_TITLES.map(([target, { label }]) => {
     const read = (): ICanvasSettings["snapTargets"] => readMenuSettings().canvas.snapTargets;
 
     return toSwitch(`canvas.snapTargets.${target}`, { title: label, place: PLACES.canvas }, () => read()[target], isOn => setCanvas({ snapTargets: { ...read(), [target]: isOn } }));
   }),
-  nudge: [toNumber("canvas.nudge", { title: t("commandMenu.setting.nudge"), place: PLACES.canvas, words: t("commandMenu.arrowKeysStep"), unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.nudge, nudge => setCanvas({ nudge }))],
-  bigNudge: [toNumber("canvas.bigNudge", { title: t("commandMenu.setting.bigNudge"), place: PLACES.canvas, words: t("commandMenu.arrowKeysWithShiftStep"), unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.bigNudge, bigNudge => setCanvas({ bigNudge }))],
-  round: [toSwitch("canvas.round", { title: t("commandMenu.setting.roundPositions"), place: PLACES.canvas, words: t("commandMenu.wholeNumbersIntegersPixelPerfect") }, () => readMenuSettings().canvas.round, round => setCanvas({ round }))],
-  roundStep: [toNumber("canvas.roundStep", { title: t("commandMenu.setting.roundingStep"), place: PLACES.canvas, words: t("commandMenu.setting.wholeNumbers"), unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.roundStep, roundStep => setCanvas({ roundStep }))],
-  alignTo: [toChoice("canvas.alignTo", { title: t("commandMenu.setting.alignTo"), place: PLACES.canvas }, ALIGN_TARGET_OPTIONS, () => readMenuSettings().canvas.alignTo, alignTo => setCanvas({ alignTo }))],
-  rulerUnit: [toChoice("canvas.rulerUnit", { title: t("commandMenu.setting.rulerUnits"), place: PLACES.canvas, words: t("commandMenu.setting.measurePixels"), trial: beginSettingsTrial }, RULER_UNIT_OPTIONS, () => readMenuSettings().canvas.rulerUnit, rulerUnit => setCanvas({ rulerUnit }))],
-  wheel: [toChoice("canvas.wheel", { title: t("commandMenu.setting.mouseWheel"), place: PLACES.canvas, words: t("commandMenu.theWheelScrollPanZoom") }, WHEEL_ACTION_OPTIONS, () => readMenuSettings().canvas.wheel, wheel => setCanvas({ wheel }))],
+  nudge: [toNumber("canvas.nudge", { title: t("common.nudge"), place: PLACES.canvas, words: t("commandMenu.arrowKeysStep"), unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.nudge, nudge => setCanvas({ nudge }))],
+  bigNudge: [toNumber("canvas.bigNudge", { title: t("common.bigNudge"), place: PLACES.canvas, words: t("commandMenu.arrowKeysWithShiftStep"), unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.bigNudge, bigNudge => setCanvas({ bigNudge }))],
+  round: [toSwitch("canvas.round", { title: t("common.roundPositions"), place: PLACES.canvas, words: t("commandMenu.wholeNumbersIntegersPixelPerfect") }, () => readMenuSettings().canvas.round, round => setCanvas({ round }))],
+  roundStep: [toNumber("canvas.roundStep", { title: t("common.roundingStep"), place: PLACES.canvas, words: t("commandMenu.setting.wholeNumbers"), unit: "unit" }, STEP_LIMITS, () => readMenuSettings().canvas.roundStep, roundStep => setCanvas({ roundStep }))],
+  alignTo: [toChoice("canvas.alignTo", { title: t("common.alignTo"), place: PLACES.canvas }, ALIGN_TARGET_OPTIONS, () => readMenuSettings().canvas.alignTo, alignTo => setCanvas({ alignTo }))],
+  rulerUnit: [toChoice("canvas.rulerUnit", { title: t("common.rulerUnits"), place: PLACES.canvas, words: t("commandMenu.setting.measurePixels"), trial: beginSettingsTrial }, RULER_UNIT_OPTIONS, () => readMenuSettings().canvas.rulerUnit, rulerUnit => setCanvas({ rulerUnit }))],
+  wheel: [toChoice("canvas.wheel", { title: t("common.mouseWheel"), place: PLACES.canvas, words: t("commandMenu.theWheelScrollPanZoom") }, WHEEL_ACTION_OPTIONS, () => readMenuSettings().canvas.wheel, wheel => setCanvas({ wheel }))],
 };
 
 /**
@@ -236,11 +236,11 @@ export const CANVAS_CONTROLS: Readonly<Record<keyof ICanvasSettings, ReadonlyArr
  */
 export const EDITOR_CONTROLS: Readonly<Record<keyof IEditorSettings, ReadonlyArray<TMenuControl>>> = {
   language: [toChoice("editor.language", { title: t("language.language"), place: PLACES.editor, words: t("language.languageWords") }, LANGUAGE_OPTIONS, getLanguage, language => void changeLanguage(language))],
-  theme: [toChoice("editor.theme", { title: t("commandMenu.setting.theme"), place: PLACES.editor, words: t("commandMenu.darkModeLightModeNightAppearanceLook"), trial: beginSettingsTrial }, THEME_OPTIONS, () => readMenuSettings().editor.theme, theme => setEditor({ theme }))],
+  theme: [toChoice("editor.theme", { title: t("common.theme"), place: PLACES.editor, words: t("commandMenu.darkModeLightModeNightAppearanceLook"), trial: beginSettingsTrial }, THEME_OPTIONS, () => readMenuSettings().editor.theme, theme => setEditor({ theme }))],
   screen: [{
     id: "setting:editor.screen",
     group: EMenuGroup.SETTINGS,
-    title: t("commandMenu.setting.targetScreen"),
+    title: t("common.targetScreen"),
     place: t("commandMenu.editorNewProjects", { editor: PLACES.editor }),
     words: t("commandMenu.defaultResolutionStartingResolution"),
     kind: EMenuControl.NUMBERS,
@@ -255,14 +255,14 @@ export const EDITOR_CONTROLS: Readonly<Record<keyof IEditorSettings, ReadonlyArr
     write: ([width = 0, height = 0]) => setEditor({ screen: { width, height } }),
     format: ([width = 0, height = 0]) => formatScreen({ width, height }),
   }],
-  server: [toChoice("editor.server", { title: t("commandMenu.setting.server"), place: t("commandMenu.editorNewProjects", { editor: PLACES.editor }), words: t("commandMenu.defaultServerOpenMpSampTarget") }, TARGET_CHOICES, () => readMenuSettings().editor.server, server => setEditor({ server }))],
+  server: [toChoice("editor.server", { title: t("common.server"), place: t("commandMenu.editorNewProjects", { editor: PLACES.editor }), words: t("commandMenu.defaultServerOpenMpSampTarget") }, TARGET_CHOICES, () => readMenuSettings().editor.server, server => setEditor({ server }))],
   background: [
     // Whoever types a color or a background means that of the project at hand first, which has a row of the same name for each.
-    { ...toChoice("editor.background", { title: t("commandMenu.setting.background"), place: t("commandMenu.editorNewProjects", { editor: PLACES.editor }), words: t("commandMenu.defaultBackgroundPictureBehindSceneSanAndreas") }, listBackgroundOptions(), () => readBackgroundOption(readMenuSettings().editor.background), option => setEditor({ background: withBackgroundOption(readMenuSettings().editor.background, option) })), weight: -60 },
+    { ...toChoice("editor.background", { title: t("common.background"), place: t("commandMenu.editorNewProjects", { editor: PLACES.editor }), words: t("commandMenu.defaultBackgroundPictureBehindSceneSanAndreas") }, listBackgroundOptions(), () => readBackgroundOption(readMenuSettings().editor.background), option => setEditor({ background: withBackgroundOption(readMenuSettings().editor.background, option) })), weight: -60 },
     {
       id: "setting:editor.background-color",
       group: EMenuGroup.SETTINGS,
-      title: t("commandMenu.backgroundColorOfNewProjects"),
+      title: t("common.backgroundColorOfNewProjects"),
       place: t("commandMenu.editorNewProjects", { editor: PLACES.editor }),
       words: t("commandMenu.defaultColorColorBehindTheTextdraws"),
       weight: -80,
@@ -271,9 +271,9 @@ export const EDITOR_CONTROLS: Readonly<Record<keyof IEditorSettings, ReadonlyArr
       write: color => setEditor({ background: { kind: EBackground.COLOR, color: withAlpha(color, 255) } }),
     },
   ],
-  scope: [toChoice("editor.scope", { title: t("commandMenu.setting.scope"), place: t("commandMenu.editorNewTextdraws", { editor: PLACES.editor }), words: t("commandMenu.defaultScopeGlobalPlayer") }, SCOPE_OPTIONS, () => readMenuSettings().editor.scope, scope => setEditor({ scope }))],
-  showIgnored: [toSwitch("editor.showIgnored", { title: t("commandMenu.showWhatTheGameIgnores"), place: PLACES.editor, words: t("commandMenu.hiddenPropertiesUnused") }, () => readMenuSettings().editor.showIgnored, showIgnored => setEditor({ showIgnored }))],
-  sheetTab: [toChoice("editor.sheetTab", { title: t("commandMenu.setting.textPanel"), place: t("commandMenu.setting.viewMenu"), words: t("commandMenu.setting.tab") }, [{ value: ESheetTab.TEXT, label: t("commandMenu.setting.text") }, { value: ESheetTab.PAWN, label: "Pawn" }], () => readMenuSettings().editor.sheetTab, (tab) => {
+  scope: [toChoice("editor.scope", { title: t("common.scope"), place: t("commandMenu.editorNewTextdraws", { editor: PLACES.editor }), words: t("commandMenu.defaultScopeGlobalPlayer") }, SCOPE_OPTIONS, () => readMenuSettings().editor.scope, scope => setEditor({ scope }))],
+  showIgnored: [toSwitch("editor.showIgnored", { title: t("common.showWhatTheGameIgnores"), place: PLACES.editor, words: t("commandMenu.hiddenPropertiesUnused") }, () => readMenuSettings().editor.showIgnored, showIgnored => setEditor({ showIgnored }))],
+  sheetTab: [toChoice("editor.sheetTab", { title: t("commandMenu.setting.textPanel"), place: t("common.viewMenu"), words: t("commandMenu.setting.tab") }, [{ value: ESheetTab.TEXT, label: t("common.text") }, { value: ESheetTab.PAWN, label: "Pawn" }], () => readMenuSettings().editor.sheetTab, (tab) => {
     showSheet(tab);
     askSheetKeys();
   })],
@@ -290,10 +290,10 @@ export const EDITOR_CONTROLS: Readonly<Record<keyof IEditorSettings, ReadonlyArr
  * that it is to be set from the command menu too. The view menu has the parts as well.
  */
 export const HUD_CONTROLS: Readonly<Record<keyof IHudSettings, ReadonlyArray<TMenuControl>>> = {
-  parts: HUD_OFFERS.map(({ part, title, words }) => toSwitch(`hud.parts.${part}`, { title, place: t("commandMenu.whatTheGameShows"), words: `hud, ${words}`, twin: `hud.${part}` }, () => readMenuSettings().hud.parts[part], isOn => showHudPart(part, isOn))),
-  client: [toChoice("hud.client", { title: t("commandMenu.setting.hudClient"), place: t("commandMenu.whatTheGameShows"), words: t("commandMenu.clientVersionRadarMapHudscalefixStretched"), trial: beginSettingsTrial }, HUD_CLIENT_OPTIONS, () => readMenuSettings().hud.client, client => useSettingsStore.getState().setHud({ client }))],
-  chatLines: [toNumber("hud.chatLines", { title: t("commandMenu.setting.chatLines"), place: t("commandMenu.whatTheGameShows"), words: t("commandMenu.pagesizePageSizeNumberOfLines"), unit: "line", trial: beginSettingsTrial }, { min: CHAT_PAGE_MIN, max: CHAT_PAGE_MAX, integer: true }, () => readMenuSettings().hud.chatLines, chatLines => useSettingsStore.getState().setHud({ chatLines }))],
-  typing: [toSwitch("hud.typing", { title: t("commandMenu.setting.typingLine"), place: t("commandMenu.whatTheGameShows"), words: t("commandMenu.chatInputLineOneTypesIn") }, () => readMenuSettings().hud.typing, typing => useSettingsStore.getState().setHud({ typing }))],
+  parts: HUD_OFFERS.map(({ part, title, words }) => toSwitch(`hud.parts.${part}`, { title, place: t("common.whatTheGameShows"), words: `hud, ${words}`, twin: `hud.${part}` }, () => readMenuSettings().hud.parts[part], isOn => showHudPart(part, isOn))),
+  client: [toChoice("hud.client", { title: t("commandMenu.setting.hudClient"), place: t("common.whatTheGameShows"), words: t("commandMenu.clientVersionRadarMapHudscalefixStretched"), trial: beginSettingsTrial }, HUD_CLIENT_OPTIONS, () => readMenuSettings().hud.client, client => useSettingsStore.getState().setHud({ client }))],
+  chatLines: [toNumber("hud.chatLines", { title: t("common.chatLines"), place: t("common.whatTheGameShows"), words: t("commandMenu.pagesizePageSizeNumberOfLines"), unit: "line", trial: beginSettingsTrial }, { min: CHAT_PAGE_MIN, max: CHAT_PAGE_MAX, integer: true }, () => readMenuSettings().hud.chatLines, chatLines => useSettingsStore.getState().setHud({ chatLines }))],
+  typing: [toSwitch("hud.typing", { title: t("common.typingLine"), place: t("common.whatTheGameShows"), words: t("commandMenu.chatInputLineOneTypesIn") }, () => readMenuSettings().hud.typing, typing => useSettingsStore.getState().setHud({ typing }))],
 };
 
 /**

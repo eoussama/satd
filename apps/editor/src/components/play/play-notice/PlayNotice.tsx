@@ -50,7 +50,7 @@ function PlayNotice(): JSX.Element | null {
       </span>
 
       {reason === EOutlineReason.NO_GAME && (
-        <Button variant="outline" size="sm" className="text-foreground" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>{t("play.playNotice.gameFiles")}</Button>
+        <Button variant="outline" size="sm" className="text-foreground" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>{t("common.gameFiles")}</Button>
       )}
     </p>
   );

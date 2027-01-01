@@ -79,12 +79,12 @@ export function nameSetting(document: IDocument, places: ReadonlyArray<ISettingP
   const font = document.textdraws.find(({ id }) => place?.kind === EMemberKind.TEXTDRAW && id === place.id)?.font;
   const isPicture = font !== undefined && (isSpriteFont(font) || isPreviewFont(font));
   const names: Readonly<Record<string, string>> = {
-    [ESettingField.TEXT]: t("prefab.setting.text"),
-    [ESettingField.COLOR]: isPicture ? t("prefab.setting.color") : t("prefab.setting.textColor"),
-    [ESettingField.BOX_COLOR]: t("prefab.setting.boxColor"),
-    [ESettingField.BACKGROUND_COLOR]: isPicture ? t("prefab.setting.background") : t("prefab.setting.outlineColor"),
+    [ESettingField.TEXT]: t("common.text"),
+    [ESettingField.COLOR]: isPicture ? t("common.color") : t("common.textColor"),
+    [ESettingField.BOX_COLOR]: t("common.boxColor"),
+    [ESettingField.BACKGROUND_COLOR]: isPicture ? t("common.background") : t("prefab.setting.outlineColor"),
   };
-  const name = (kind === undefined ? names[place?.field ?? ""] : PIECE_FIELDS[kind].find(({ setting }) => setting.key === place?.field)?.title) ?? t("prefab.setting.color");
+  const name = (kind === undefined ? names[place?.field ?? ""] : PIECE_FIELDS[kind].find(({ setting }) => setting.key === place?.field)?.title) ?? t("common.color");
 
   return findFreeSettingName(document, name);
 }
@@ -186,7 +186,7 @@ export function takeSettingOn(places: ReadonlyArray<ISettingPlace>, setting: ISe
  * @param setting - The setting
  */
 export function letGoOn(places: ReadonlyArray<ISettingPlace>, setting: ISetting): void {
-  useDocumentStore.getState().change(t("prefab.letGoOfName", { name: setting.name }), document => takeSetting(document, places, undefined));
+  useDocumentStore.getState().change(t("common.letGoOfName", { name: setting.name }), document => takeSetting(document, places, undefined));
 }
 
 /**

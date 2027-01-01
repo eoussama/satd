@@ -13,7 +13,7 @@ import { clearGuides, readGuideList } from "../guide/change.helper.ts";
  */
 export const removeGuidesCommand: ICommand = {
   id: ECommand.REMOVE_GUIDES,
-  title: t("commands.removeAllGuides"),
+  title: t("common.removeAllGuides"),
   words: t("commands.deleteTheGuidesClearTheGuidesGuide"),
   group: ECommandGroup.VIEW,
   shortcuts: [],

@@ -257,7 +257,7 @@ export function sharePalette(id: string): boolean {
  * @description
  * What the step is called that brings the project to the palettes of the browser
  */
-const TAKE_LABEL = t("palette.useThisBrowsersColors");
+const TAKE_LABEL = t("common.useThisBrowsersColors");
 
 /**
  * @description

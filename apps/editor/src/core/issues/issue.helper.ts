@@ -77,7 +77,7 @@ export function isSameIssues(first: ReadonlyArray<IEditorIssue>, second: Readonl
  * @returns The count, such as "No issues", "1 issue" or "12 issues"
  */
 export function formatIssueCount(count: number): string {
-  return count === 0 ? t("issues.issue.noIssues") : t("common.issues", { count });
+  return count === 0 ? t("issues.noIssues") : t("common.issues", { count });
 }
 
 /**

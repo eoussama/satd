@@ -33,7 +33,7 @@ function IssueCount(): JSX.Element {
         {formatIssueCount(count)}
       </TooltipTrigger>
 
-      <TooltipContent side="top">{t("issues.showTheIssues")}</TooltipContent>
+      <TooltipContent side="top">{t("common.showTheIssues")}</TooltipContent>
     </Tooltip>
   );
 }

@@ -128,7 +128,7 @@ export async function saveProjectFile(anew: boolean = false, id: string = usePro
   const [error, saved] = await saveFile(kind, name, text, handle);
 
   if (error !== null) {
-    notify(t("project.nameCouldNotBeSavedError", { name, error: describeFileError(error) }), { tone: EToastTone.ERROR });
+    notify(t("common.nameCouldNotBeSavedError", { name, error: describeFileError(error) }), { tone: EToastTone.ERROR });
 
     return false;
   }
@@ -142,7 +142,7 @@ export async function saveProjectFile(anew: boolean = false, id: string = usePro
   // The project may have been left for another while the file was written, and is told of all the same.
   changeKeeping(id, { file: { ...tie, mark, left: null } });
   await keepTie(id, tie);
-  notify(t("project.file.savedToName", { name: saved.name }));
+  notify(t("common.savedToName", { name: saved.name }));
   noteUse();
 
   return true;

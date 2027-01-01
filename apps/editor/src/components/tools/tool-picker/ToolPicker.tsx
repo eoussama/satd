@@ -159,11 +159,11 @@ function ToolPicker(): JSX.Element {
           <h2 className="flex-1 truncate font-semibold">{PICKER_TITLES[kind]}</h2>
 
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("tools.toolPicker.close")} onClick={() => useToolStore.getState().openPicker(null)} />}>
+            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label={t("common.close")} onClick={() => useToolStore.getState().openPicker(null)} />}>
               <X className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent>{t("tools.toolPicker.close")}</TooltipContent>
+            <TooltipContent>{t("common.close")}</TooltipContent>
           </Tooltip>
         </div>
 
@@ -173,7 +173,7 @@ function ToolPicker(): JSX.Element {
               <LoadedPart
                 key={turn}
                 part={SPRITES_PART}
-                what={t("tools.toolPicker.theSprites")}
+                what={t("common.theSprites")}
                 standIn={isFailed => <SearchDraft {...SPRITE_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
                 leavesRoom
                 props={{
@@ -191,7 +191,7 @@ function ToolPicker(): JSX.Element {
               <LoadedPart
                 key={turn}
                 part={MODELS_PART}
-                what={t("tools.toolPicker.theModels")}
+                what={t("common.theModels")}
                 standIn={isFailed => <SearchDraft {...MODEL_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
                 leavesRoom
                 props={{

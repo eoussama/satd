@@ -142,7 +142,7 @@ export async function changePrefab(id: string, label: string, make: (document: I
 export async function renamePrefab(id: string, name: string): Promise<boolean> {
   const trimmed = name.trim();
 
-  return trimmed !== "" && trimmed !== readPrefabs().get(id)?.document.name && changePrefab(id, t("prefab.manage.rename"), document => renameDocument(document, trimmed));
+  return trimmed !== "" && trimmed !== readPrefabs().get(id)?.document.name && changePrefab(id, t("common.rename"), document => renameDocument(document, trimmed));
 }
 
 /**
@@ -157,7 +157,7 @@ async function bringBack(kept: IProjectRecord): Promise<void> {
   const [error, summary] = now === null ? await writeProjectRecord(kept) : [null, null];
 
   if (error !== null) {
-    notify(t("prefab.nameCouldNotBeBroughtBackMessage", { name: kept.name, message: error.message }), { tone: EToastTone.ERROR });
+    notify(t("common.nameCouldNotBeBroughtBackMessage", { name: kept.name, message: error.message }), { tone: EToastTone.ERROR });
   }
   else if (summary !== null) {
     useProjectStore.getState().keep(summary, null);
@@ -188,7 +188,7 @@ async function takeOut(id: string): Promise<boolean> {
   const error = await deleteInTurn(id);
 
   if (error !== null) {
-    notify(t("prefab.nameCouldNotBeDeletedMessage", { name: raw.name, message: error.message }), { tone: EToastTone.ERROR });
+    notify(t("common.nameCouldNotBeDeletedMessage", { name: raw.name, message: error.message }), { tone: EToastTone.ERROR });
 
     return false;
   }
@@ -205,7 +205,7 @@ async function takeOut(id: string): Promise<boolean> {
 
   const letGo = holdUntilGone(listProjectUses(kept.project));
 
-  notify(t("prefab.deletedNameItsCopiesArePlainGroups", { name: raw.name }), { action: { label: t("prefab.manage.undo"), run: () => void bringBack(raw).finally(letGo) }, onExpire: letGo });
+  notify(t("prefab.deletedNameItsCopiesArePlainGroups", { name: raw.name }), { action: { label: t("common.undo"), run: () => void bringBack(raw).finally(letGo) }, onExpire: letGo });
 
   return true;
 }

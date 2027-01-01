@@ -42,7 +42,7 @@ function SelectionHead(props: ITextDrawsProps): JSX.Element {
       {group !== null && (
         <>
           <GroupIcon copy={group.copy} className="size-3.5 shrink-0" />
-          <span className="sr-only">{isCopy ? t("properties.selectionHead.prefab") : t("properties.selectionHead.group")}</span>
+          <span className="sr-only">{isCopy ? t("common.prefab") : t("common.group")}</span>
           <NameProperty unit={toGroupUnit(group.id)} name={group.name} />
         </>
       )}

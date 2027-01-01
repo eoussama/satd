@@ -31,12 +31,12 @@ function HudProperties(): JSX.Element {
   const id = useId();
   const isShown = isAnyHudShown(hud);
   // The list of layers has a button of the same words while it is searched, so this one says what it is of to whoever only hears it.
-  const all = isShown ? t("properties.hudProperties.hideAll") : t("properties.hudProperties.showAll");
+  const all = isShown ? t("common.hideAll") : t("common.showAll");
 
   return (
     <section aria-labelledby={id} className="flex flex-col gap-1.5 border-b px-3 py-2.5">
       <div className="flex h-5 items-center justify-between gap-1">
-        <h3 id={id} className="text-xs font-semibold">{t("properties.whatTheGameShows")}</h3>
+        <h3 id={id} className="text-xs font-semibold">{t("common.whatTheGameShows")}</h3>
         <Button variant="ghost" size="sm" className="-me-2.25 h-6 px-2 text-xs" aria-label={t(isShown ? "properties.hideAllOfTheHud" : "properties.showAllOfTheHud")} onClick={() => showAllHud(!isShown)}>{all}</Button>
       </div>
 
@@ -51,8 +51,8 @@ function HudProperties(): JSX.Element {
 
       {isShown && (
         <>
-          <PropertyRow label={t("properties.hudProperties.client")}>
-            <SelectProperty title={t("properties.hudProperties.client")} value={hud.client} options={HUD_CLIENT_OPTIONS} onChange={client => setHud({ client })} />
+          <PropertyRow label={t("common.client")}>
+            <SelectProperty title={t("common.client")} value={hud.client} options={HUD_CLIENT_OPTIONS} onChange={client => setHud({ client })} />
           </PropertyRow>
 
           <p data-slot="hud-client" className="text-[0.6875rem] leading-4 text-pretty text-muted-foreground">{HUD_CLIENT_HINTS[hud.client]}</p>
@@ -61,10 +61,10 @@ function HudProperties(): JSX.Element {
 
       {hud.parts.chat && (
         <>
-          <PropertyRow label={t("properties.hudProperties.chatLines")}>
+          <PropertyRow label={t("common.chatLines")}>
             <NumberField
               label="L"
-              title={t("properties.hudProperties.chatLines")}
+              title={t("common.chatLines")}
               hint={t("properties.howManyLinesTheChatHasAs")}
               value={hud.chatLines}
               step={1}
@@ -85,8 +85,8 @@ function HudProperties(): JSX.Element {
             />
           </PropertyRow>
 
-          <PropertyRow label={t("properties.hudProperties.typingLine")}>
-            <Switch aria-label={t("properties.hudProperties.typingLine")} checked={hud.typing} onCheckedChange={typing => setHud({ typing })} />
+          <PropertyRow label={t("common.typingLine")}>
+            <Switch aria-label={t("common.typingLine")} checked={hud.typing} onCheckedChange={typing => setHud({ typing })} />
           </PropertyRow>
         </>
       )}

@@ -43,7 +43,7 @@ function SelectProperty<T extends number | string>(props: ISelectPropertyProps<T
       }}
     >
       <SelectTrigger aria-label={title}>
-        <SelectValue placeholder={t("properties.selectProperty.mixed")} />
+        <SelectValue placeholder={t("common.mixed")} />
       </SelectTrigger>
 
       <SelectContent>

@@ -13,7 +13,7 @@ import { makeMeantUnique, readCopies } from "../prefab/copies.helper.ts";
  */
 export const makeUniqueCommand: ICommand = {
   id: ECommand.MAKE_UNIQUE,
-  title: t("commands.makeUnique.makeUnique"),
+  title: t("common.makeUnique"),
   words: t("commands.prefabDetachUnlinkBreakOwnPlainGroup"),
   group: ECommandGroup.EDIT,
   shortcuts: ["mod+alt+b"],

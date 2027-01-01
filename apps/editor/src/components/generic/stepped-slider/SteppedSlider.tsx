@@ -34,7 +34,7 @@ function SteppedSlider(props: ISteppedSliderProps): JSX.Element {
   const [dragging, setDragging] = useState(false);
   const last = stops.length - 1;
   const stop = isMixed(value) ? null : value;
-  const name = stop === null ? t("generic.steppedSlider.mixed") : stops[stop] ?? "";
+  const name = stop === null ? t("common.mixed") : stops[stop] ?? "";
   const share = `${(stop ?? 0) / last * 100}%`;
 
   /**

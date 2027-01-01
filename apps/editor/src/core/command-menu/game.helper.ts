@@ -35,7 +35,7 @@ const GAME = { group: EMenuGroup.GAME, place: t("commandMenu.settingsGameFiles")
  * @description
  * What everything about the custom models of the project has in the menu
  */
-const CUSTOMS = { group: EMenuGroup.GAME, place: t("commandMenu.game.customModels") } as const;
+const CUSTOMS = { group: EMenuGroup.GAME, place: t("common.customModels") } as const;
 
 /**
  * @description
@@ -78,7 +78,7 @@ function askInSettings(reading: TGameReading): void {
 async function keepForGood(): Promise<void> {
   notify(await askPersistence()
     ? t("commandMenu.thisBrowserKeepsYourProjectsAndEverything")
-    : t("commandMenu.thisBrowserDidNotAgreeToKeep"));
+    : t("common.thisBrowserDidNotAgreeToKeepIt"));
 }
 
 /**
@@ -140,10 +140,10 @@ export function listStorageItems(): ReadonlyArray<IMenuItem> {
   const kept = persistence === EPersistence.KEPT ? t("commandMenu.thisBrowserKeepsItAlready") : t("commandMenu.thisBrowserDoesNotSayHowLong");
 
   return [
-    { ...GAME, id: "storage:show", title: t("commandMenu.whatThisBrowserKeeps"), words: t("commandMenu.storageDiskSpaceSize"), run: () => useDialogStore.getState().openSettings(ESettingsSection.GAME) },
-    { ...GAME, id: "storage:unused", title: t("commandMenu.letGoOfWhatNoProjectUses"), words: t("commandMenu.storageCleanFreeUpSpaceUnused"), run: () => void letUnusedGo() },
-    { ...GAME, id: "storage:models", title: t("commandMenu.letGoOfTheModels"), words: t("commandMenu.storageCleanFreeUpSpace"), run: () => void letModelsGo() },
-    { ...GAME, id: "storage:persist", title: t("commandMenu.askTheBrowserToKeepItFor"), words: t("commandMenu.storagePersistentPermanent"), problem: persistence === EPersistence.LOOSE ? null : kept, run: () => void keepForGood() },
+    { ...GAME, id: "storage:show", title: t("common.whatThisBrowserKeeps"), words: t("commandMenu.storageDiskSpaceSize"), run: () => useDialogStore.getState().openSettings(ESettingsSection.GAME) },
+    { ...GAME, id: "storage:unused", title: t("common.letGoOfWhatNoProjectUses"), words: t("commandMenu.storageCleanFreeUpSpaceUnused"), run: () => void letUnusedGo() },
+    { ...GAME, id: "storage:models", title: t("common.letGoOfTheModels"), words: t("commandMenu.storageCleanFreeUpSpace"), run: () => void letModelsGo() },
+    { ...GAME, id: "storage:persist", title: t("common.askTheBrowserToKeepItForGood"), words: t("commandMenu.storagePersistentPermanent"), problem: persistence === EPersistence.LOOSE ? null : kept, run: () => void keepForGood() },
   ];
 }
 
@@ -160,8 +160,8 @@ export function listCustomItems(): ReadonlyArray<IMenuItem> {
     {
       ...CUSTOMS,
       id: "customs:open",
-      title: t("commandMenu.manageCustomModels"),
-      place: t("commandMenu.game.document"),
+      title: t("common.manageCustomModels"),
+      place: t("common.document"),
       words: t("commandMenu.addACustomModelDffTxdAddcharmodel"),
       value: t("commandMenu.countCustom", { count: customs.length }),
       run: () => useDialogStore.getState().openCustoms(),
@@ -171,7 +171,7 @@ export function listCustomItems(): ReadonlyArray<IMenuItem> {
       const mark = { kind: EMenuMark.MODEL, model: custom.model };
 
       return [
-        { ...CUSTOMS, id: `customs:give:${custom.model}`, title: t("commandMenu.giveNameOtherFiles", { name }), words: String(custom.model), mark, rare: true, run: () => useDialogStore.getState().openCustoms(custom.model) },
+        { ...CUSTOMS, id: `customs:give:${custom.model}`, title: t("common.giveNameOtherFiles", { name }), words: String(custom.model), mark, rare: true, run: () => useDialogStore.getState().openCustoms(custom.model) },
         { ...CUSTOMS, id: `customs:remove:${custom.model}`, title: t("common.removeName", { name }), words: String(custom.model), mark, rare: true, run: () => removeCustom(custom) },
       ];
     }),

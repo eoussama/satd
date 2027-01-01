@@ -18,7 +18,7 @@ function HudMenu(): JSX.Element {
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         <Gauge />
-        {t("layout.hudMenu.hud")}
+        {t("layout.hud")}
       </DropdownMenuSubTrigger>
 
       <DropdownMenuSubContent className="min-w-48">

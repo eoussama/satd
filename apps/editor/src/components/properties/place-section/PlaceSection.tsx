@@ -37,14 +37,14 @@ function PlaceSection(props: ITextDrawSectionProps): JSX.Element {
   const y = <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.sizeY} label={isPicture ? "H" : undefined} title={nameTextSize(size.y.label, "Y")} hint={size.y.hint} />;
 
   return (
-    <PropertySection title={t("properties.placeSection.place")}>
-      <PropertyRow label={t("properties.placeSection.position")}>
+    <PropertySection title={t("properties.place")}>
+      <PropertyRow label={t("common.position")}>
         {hasFrame ? <FrameProperty part="x" /> : <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.positionX} />}
         {hasFrame ? <FrameProperty part="y" /> : <NumberProperty textdraws={textdraws} field={NUMBER_FIELDS.positionY} />}
       </PropertyRow>
 
       {hasFrame && (
-        <PropertyRow label={t("properties.placeSection.size")}>
+        <PropertyRow label={t("common.size")}>
           <FrameProperty part="width" />
           <FrameProperty part="height" />
         </PropertyRow>
@@ -54,7 +54,7 @@ function PlaceSection(props: ITextDrawSectionProps): JSX.Element {
 
       {!isWhole && (isPicture || isUnlike
         ? (
-            <PropertyRow label={!isPicture ? t("properties.placeSection.textSize") : hasFrame ? t("properties.sizeOfEach") : t("properties.placeSection.size")}>
+            <PropertyRow label={!isPicture ? t("common.textSize") : hasFrame ? t("properties.sizeOfEach") : t("common.size")}>
               {x}
               {y}
             </PropertyRow>

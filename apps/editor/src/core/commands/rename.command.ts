@@ -20,7 +20,7 @@ import { showHalf } from "../panel/half.helper.ts";
  */
 export const renameCommand: ICommand = {
   id: ECommand.RENAME,
-  title: t("commands.rename.rename"),
+  title: t("common.rename"),
   words: t("commands.rename.nameVariable"),
   group: ECommandGroup.EDIT,
   shortcuts: ["f2"],

@@ -89,7 +89,7 @@ function ShortcutSearch(props: IShortcutSearchProps): JSX.Element {
       <Input
         ref={inputRef}
         aria-label={pressing ? t("settings.searchByShortcut") : t("settings.shortcutSearch.searchCommands")}
-        placeholder={pressing ? t("settings.pressAShortcut") : t("settings.shortcutSearch.searchCommands")}
+        placeholder={pressing ? t("common.pressAShortcut") : t("settings.shortcutSearch.searchCommands")}
         spellCheck={false}
         autoComplete="off"
         readOnly={pressing}
@@ -108,7 +108,7 @@ function ShortcutSearch(props: IShortcutSearchProps): JSX.Element {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={t("settings.clearTheSearch")}
+                  aria-label={t("common.clearTheSearch")}
                   onClick={() => {
                     onChange({ text: "", shortcut: null });
                     inputRef.current?.focus();
@@ -119,7 +119,7 @@ function ShortcutSearch(props: IShortcutSearchProps): JSX.Element {
               <X className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent>{t("settings.clearTheSearch")}</TooltipContent>
+            <TooltipContent>{t("common.clearTheSearch")}</TooltipContent>
           </Tooltip>
         )}
 

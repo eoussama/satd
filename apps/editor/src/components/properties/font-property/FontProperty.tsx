@@ -22,9 +22,9 @@ import SelectProperty from "../select-property/SelectProperty.tsx";
  */
 function FontProperty(props: ITextDrawsProps): JSX.Element {
   return (
-    <PropertyRow label={t("properties.fontProperty.font")}>
+    <PropertyRow label={t("common.font")}>
       <SelectProperty
-        title={t("properties.fontProperty.font")}
+        title={t("common.font")}
         value={getShared(props.textdraws, FONT_FIELD.read)}
         options={FONT_OPTIONS}
         onChange={font => changeSelection(FONT_FIELD.action, toSetEdit(FONT_FIELD, font))}

@@ -28,11 +28,11 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
  * @returns The rendered button and its dialog
  */
 function ModelPicker(props: IModelPickerProps): JSX.Element {
-  const { value, title = t("models.pickAModel"), shelves, asks = null, onPick } = props;
+  const { value, title = t("common.pickAModel"), shelves, asks = null, onPick } = props;
   const { open, turn, setOpen, triggerRef, findFocus } = useAskedOpen(asks);
   const [ahead, setAhead] = useTypedAhead(turn);
   const known = useModelName(isMixed(value) ? 0 : value);
-  const name = isMixed(value) ? t("models.modelPicker.mixed") : known ?? t("models.modelPicker.noName");
+  const name = isMixed(value) ? t("common.mixed") : known ?? t("models.modelPicker.noName");
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -51,7 +51,7 @@ function ModelPicker(props: IModelPickerProps): JSX.Element {
         <LoadedPart
           key={turn}
           part={MODELS_PART}
-          what={t("models.modelPicker.theModels")}
+          what={t("common.theModels")}
           standIn={isFailed => <SearchDraft {...MODEL_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
           leavesRoom
           props={{

@@ -40,7 +40,7 @@ function PrefabSettings(): JSX.Element {
   return (
     <section ref={sectionRef} tabIndex={-1} aria-labelledby={headingId} data-slot="prefab-settings" className="flex flex-col gap-1.5 border-b px-3 py-2.5 focus-frame [--frame-offset:-2px]">
       <div className="flex h-5 items-center">
-        <h3 id={headingId} className="text-xs font-semibold">{t("prefabs.settingsOfThisPrefab")}</h3>
+        <h3 id={headingId} className="text-xs font-semibold">{t("common.settingsOfThisPrefab")}</h3>
       </div>
 
       {targets.map((target, index) => (

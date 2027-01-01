@@ -358,7 +358,7 @@ function ModelView(props: IModelViewProps): JSX.Element {
               {!isKnown && (
                 <>
                   <span>{t("models.itShowsOnceTheEditorHasYour")}</span>
-                  <Button size="sm" variant="outline" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>{t("models.modelView.gameFiles")}</Button>
+                  <Button size="sm" variant="outline" onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>{t("common.gameFiles")}</Button>
                 </>
               )}
 

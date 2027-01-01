@@ -20,7 +20,7 @@ function MenuKeys(props: IMenuKeysProps): JSX.Element {
   const keys: ReadonlyArray<readonly [key: string, meaning: string]> = [
     ...count > 1 ? [["↑↓", t("commandMenu.menuKeys.move")] as const] : [],
     ...enter === null ? [] : [["Enter", enter] as const],
-    ["Esc", isNested ? t("commandMenu.menuKeys.back") : t("commandMenu.menuKeys.close")],
+    ["Esc", isNested ? t("common.back") : t("common.close")],
   ];
 
   return (

@@ -87,7 +87,7 @@ export function createResizeDrag(start: IPoint, handle: THandle): TNullable<IToo
   const sides = HANDLE_SIDES[handle];
   const read = createSnapping(new Set([id]));
 
-  useDocumentStore.getState().beginGesture(t("tool.resizeDrag.resize"));
+  useDocumentStore.getState().beginGesture(t("common.resize"));
 
   return {
     cursor: () => HANDLE_CURSORS[handle],

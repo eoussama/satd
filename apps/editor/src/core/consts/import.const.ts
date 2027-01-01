@@ -42,4 +42,4 @@ export const FOUND_ROW_HEIGHT = 28;
  * @description
  * What the field is called that code is pasted or typed in to be imported, and what it says while it holds none
  */
-export const IMPORT_FIELD = { label: t("import.pawnCode"), placeholder: t("import.pasteTheCodeOfAScriptHere") };
+export const IMPORT_FIELD = { label: t("common.pawnCode"), placeholder: t("import.pasteTheCodeOfAScriptHere") };

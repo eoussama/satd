@@ -34,7 +34,7 @@ function CustomDialog(): JSX.Element {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent finalFocus={findLastFocus} className="flex flex-col gap-0 dialog-parts p-0 sm:max-w-[36rem]">
         <div className="flex shrink-0 flex-col gap-1 border-b px-4 py-3 pe-12">
-          <DialogTitle>{t("models.customDialog.customModels")}</DialogTitle>
+          <DialogTitle>{t("common.customModels")}</DialogTitle>
           <DialogDescription className="text-xs text-pretty">
             {t("models.theModelsYourServerHandsItsPlayers")}
           </DialogDescription>

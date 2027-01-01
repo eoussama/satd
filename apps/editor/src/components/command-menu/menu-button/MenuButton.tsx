@@ -39,7 +39,7 @@ function MenuButton(): JSX.Element {
         <Search className="size-3.5 max-sm:size-4" />
 
         <span className="max-sm:sr-only">
-          {t("commandMenu.menuButton.search")}
+          {t("commandMenu.search")}
           <span className="max-md:sr-only">
             {" "}
             {t("commandMenu.orDoAnything")}

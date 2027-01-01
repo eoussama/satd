@@ -44,16 +44,16 @@ function SpritePicker(props: ISpritePickerProps): JSX.Element | null {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Tooltip>
-        <TooltipTrigger render={<DialogTrigger ref={triggerRef} render={<Button variant="outline" size="icon-sm" aria-label={t("sprites.pickASprite")} className="bg-stage text-muted-foreground hover:border-muted-foreground" />} />}>
+        <TooltipTrigger render={<DialogTrigger ref={triggerRef} render={<Button variant="outline" size="icon-sm" aria-label={t("common.pickASprite")} className="bg-stage text-muted-foreground hover:border-muted-foreground" />} />}>
           <Images className="size-3.5" />
         </TooltipTrigger>
 
-        <TooltipContent align="end">{t("sprites.pickASprite")}</TooltipContent>
+        <TooltipContent align="end">{t("common.pickASprite")}</TooltipContent>
       </Tooltip>
 
       <DialogContent initialFocus={findFirstFocus} finalFocus={findFocus} className="flex h-[34rem] flex-col gap-0 dialog-parts p-0 sm:max-w-[min(46rem,calc(100%-2rem))]">
         <div className="flex h-12 shrink-0 flex-col justify-center border-b px-4">
-          <DialogTitle>{t("sprites.pickASprite")}</DialogTitle>
+          <DialogTitle>{t("common.pickASprite")}</DialogTitle>
           <DialogDescription className="sr-only">{t("sprites.theSpriteLibrariesOfYourGameAnd")}</DialogDescription>
         </div>
 
@@ -61,7 +61,7 @@ function SpritePicker(props: ISpritePickerProps): JSX.Element | null {
         <LoadedPart
           key={turn}
           part={SPRITES_PART}
-          what={t("sprites.spritePicker.theSprites")}
+          what={t("common.theSprites")}
           standIn={isFailed => <SearchDraft {...SPRITE_SEARCH} ahead={ahead} isFailed={isFailed} onChange={setAhead} />}
           leavesRoom
           props={{

@@ -41,7 +41,7 @@ function ByHand(props: IByHandProps): TNullable<JSX.Element> {
           <PrefabChange
             key={difference.key}
             difference={difference}
-            problem={isHeldByLock(document, meant.group.id, difference.change) ? t("pieces.itIsLocked") : null}
+            problem={isHeldByLock(document, meant.group.id, difference.change) ? t("common.itIsLocked") : null}
             hint={t("pieces.putItBackAsTheSettingsHave")}
             onPutBack={() => {
               // The button goes with what it put back, and the focus would go with it.

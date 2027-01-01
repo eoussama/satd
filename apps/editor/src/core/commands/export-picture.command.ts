@@ -16,7 +16,7 @@ import { EDialog } from "../enums/dialog.enum.ts";
  */
 export const exportPictureCommand: ICommand = {
   id: ECommand.EXPORT_PICTURE,
-  title: t("commands.exportAsAPicture"),
+  title: t("common.exportAsAPicture"),
   words: t("commands.imagePngScreenshotRender"),
   group: ECommandGroup.FILE,
   shortcuts: ["mod+shift+e"],

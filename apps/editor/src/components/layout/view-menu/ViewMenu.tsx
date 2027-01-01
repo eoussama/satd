@@ -67,11 +67,11 @@ function ViewMenu(): JSX.Element {
     <DropdownMenu>
       <Tooltip>
         <TooltipTrigger render={<DropdownMenuTrigger render={<Button variant="ghost" className="gap-1 px-2 text-foreground" />} />}>
-          {t("layout.viewMenu.view")}
+          {t("common.view")}
           <ChevronDown className="size-3.5 text-muted-foreground max-lg:hidden" />
         </TooltipTrigger>
 
-        <TooltipContent>{t("layout.viewMenu.viewMenu")}</TooltipContent>
+        <TooltipContent>{t("common.viewMenu")}</TooltipContent>
       </Tooltip>
 
       <DropdownMenuContent className="min-w-52" finalFocus={() => !useDialogStore.getState().menu}>
@@ -82,10 +82,10 @@ function ViewMenu(): JSX.Element {
         <DropdownMenuSeparator />
 
         <DropdownMenuRadioGroup value={mode} onValueChange={next => next !== mode && outline.run()}>
-          <DropdownMenuRadioItem value={EViewMode.GAME} disabled={!outline.available}>{t("layout.viewMenu.game")}</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value={EViewMode.GAME} disabled={!outline.available}>{t("common.game")}</DropdownMenuRadioItem>
 
           <DropdownMenuRadioItem value={EViewMode.OUTLINE}>
-            {t("layout.viewMenu.outline")}
+            {t("common.inOutline")}
             {outline.shortcut !== null && <DropdownMenuShortcut>{outline.shortcut}</DropdownMenuShortcut>}
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
@@ -93,19 +93,19 @@ function ViewMenu(): JSX.Element {
         {reason === EOutlineReason.NO_GAME && (
           <DropdownMenuItem onClick={() => useDialogStore.getState().openSettings(ESettingsSection.GAME)}>
             <span className="size-4" />
-            {t("layout.viewMenu.gameFiles")}
+            {t("common.gameFiles")}
           </DropdownMenuItem>
         )}
 
         {reason === EOutlineReason.NO_WEBGL && (
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="ps-8">{t("layout.thisBrowserGivesNoWebgl2")}</DropdownMenuLabel>
+            <DropdownMenuLabel className="ps-8">{t("common.thisBrowserGivesNoWebgl2")}</DropdownMenuLabel>
           </DropdownMenuGroup>
         )}
 
         {reason === EOutlineReason.NOT_PAINTED && (
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="ps-8">{t("layout.theGraphicsCardPaintsNothingNow")}</DropdownMenuLabel>
+            <DropdownMenuLabel className="ps-8">{t("common.theGraphicsCardPaintsNothingNow")}</DropdownMenuLabel>
           </DropdownMenuGroup>
         )}
 
@@ -119,7 +119,7 @@ function ViewMenu(): JSX.Element {
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Grid3x3 />
-            {t("layout.viewMenu.gridSize")}
+            {t("common.gridSize")}
           </DropdownMenuSubTrigger>
 
           <DropdownMenuSubContent>
@@ -149,11 +149,11 @@ function ViewMenu(): JSX.Element {
 
         <DropdownMenuSeparator />
 
-        <CommandMenuCheckboxItem command={ECommand.TOGGLE_SIDE} label={t("layout.viewMenu.sidePanel")} />
-        <CommandMenuCheckboxItem command={ECommand.TOGGLE_PROPERTIES} label={t("layout.viewMenu.properties")} />
-        <CommandMenuCheckboxItem command={ECommand.TOGGLE_LAYERS} label={t("layout.viewMenu.layers")} />
-        <CommandMenuCheckboxItem command={ECommand.TOGGLE_SHEET} label={t("layout.viewMenu.text")} />
-        <CommandMenuCheckboxItem command={ECommand.TOGGLE_PAWN} label={t("layout.viewMenu.pawnCode")} />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_SIDE} label={t("common.sidePanel")} />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_PROPERTIES} label={t("common.properties")} />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_LAYERS} label={t("common.layers")} />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_SHEET} label={t("common.text")} />
+        <CommandMenuCheckboxItem command={ECommand.TOGGLE_PAWN} label={t("common.pawnCode")} />
 
         <DropdownMenuSeparator />
 

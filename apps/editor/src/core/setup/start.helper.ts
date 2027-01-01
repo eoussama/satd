@@ -14,7 +14,7 @@ import { EDialog } from "../enums/dialog.enum.ts";
  * @returns A promise that settles once the setup is open, or it was said that it could not be loaded
  */
 export async function startSetup(): Promise<void> {
-  if (await askForPart(SETUP_PART, t("setup.start.theSetup"), () => void startSetup()) !== null) {
+  if (await askForPart(SETUP_PART, t("setup.theSetup"), () => void startSetup()) !== null) {
     const { goTour, openDialog } = useDialogStore.getState();
 
     goTour(null);
@@ -29,7 +29,7 @@ export async function startSetup(): Promise<void> {
  * @returns A promise that settles once the first card shows, or it was said that it could not be loaded
  */
 export async function startTour(): Promise<void> {
-  if (await askForPart(TOUR_PART, t("setup.start.theTour"), () => void startTour()) !== null) {
+  if (await askForPart(TOUR_PART, t("setup.theTour"), () => void startTour()) !== null) {
     const { closeSettings, goTour } = useDialogStore.getState();
 
     closeSettings();

@@ -22,7 +22,7 @@ import { getSettingNumber } from "./target.helper.ts";
  * @description
  * Why nothing can be set on a copy all of which is locked
  */
-export const LOCKED_REASON = t("prefab.itIsLocked");
+export const LOCKED_REASON = t("common.itIsLocked");
 
 /**
  * @description

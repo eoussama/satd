@@ -30,19 +30,19 @@ const UNTINTED = 0xFFFFFFFF;
  */
 export const KINDS: Readonly<Record<TTextDrawKind, IKindInfo>> = {
   [ETextDrawKind.TEXT]: {
-    title: t("kind.text"),
+    title: t("common.text"),
     init: { text: "TextDraw" },
   },
   [ETextDrawKind.BOX]: {
-    title: t("kind.box"),
+    title: t("common.box"),
     init: { text: "_", useBox: true, letterSize: { x: 0, y: 5 }, textSize: { x: 120, y: 45 } },
   },
   [ETextDrawKind.SPRITE]: {
-    title: t("kind.sprite"),
+    title: t("common.sprite"),
     init: { font: EFont.SPRITE, text: "hud:radardisc", textSize: { x: 64, y: 64 }, color: UNTINTED },
   },
   [ETextDrawKind.PREVIEW]: {
-    title: t("kind.modelPreview"),
+    title: t("common.modelPreview"),
     init: { font: EFont.PREVIEW, textSize: { x: 64, y: 64 }, color: UNTINTED, preview: { model: 411, rotation: VIEWS[EModelView.QUARTER], vehicleColors: [3, 1] } },
   },
 };

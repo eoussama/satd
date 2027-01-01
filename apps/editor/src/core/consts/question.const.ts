@@ -23,7 +23,7 @@ export const RESET_SHORTCUTS_QUESTION: IQuestion = {
 export const RESET_SETTINGS_QUESTION: IQuestion = {
   title: t("question.resetAllSettings"),
   message: t("question.everySettingGoesBackToItsDefault"),
-  confirm: t("question.resetSettings"),
+  confirm: t("common.resetSettings"),
   destructive: true,
   alternative: null,
 };

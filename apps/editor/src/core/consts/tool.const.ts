@@ -15,11 +15,11 @@ import { EToolKind } from "../enums/tool-kind.enum.ts";
  * The tools that draw or put something on the canvas, in the order the toolbox has them: what each does that with, the command that takes it up, and what it is called there
  */
 export const DRAW_TOOLS: ReadonlyArray<{ readonly kind: TToolKind; readonly command: TCommand; readonly title: string }> = [
-  { kind: EToolKind.TEXT, command: ECommand.NEW_TEXTDRAW, title: t("tool.text") },
-  { kind: EToolKind.BOX, command: ECommand.NEW_BOX, title: t("tool.box") },
-  { kind: EToolKind.SPRITE, command: ECommand.NEW_SPRITE, title: t("tool.sprite") },
-  { kind: EToolKind.PREVIEW, command: ECommand.NEW_PREVIEW, title: t("tool.model") },
-  { kind: EToolKind.PREFAB, command: ECommand.NEW_PREFAB, title: t("tool.prefab") },
+  { kind: EToolKind.TEXT, command: ECommand.NEW_TEXTDRAW, title: t("common.text") },
+  { kind: EToolKind.BOX, command: ECommand.NEW_BOX, title: t("common.box") },
+  { kind: EToolKind.SPRITE, command: ECommand.NEW_SPRITE, title: t("common.sprite") },
+  { kind: EToolKind.PREVIEW, command: ECommand.NEW_PREVIEW, title: t("common.model") },
+  { kind: EToolKind.PREFAB, command: ECommand.NEW_PREFAB, title: t("common.prefab") },
 ];
 
 /**
@@ -27,8 +27,8 @@ export const DRAW_TOOLS: ReadonlyArray<{ readonly kind: TToolKind; readonly comm
  * The tools that draw nothing, in the order the toolbox has them, after what selects and the hand: the command that takes each up, and what it is called there
  */
 export const STAGE_TOOLS: ReadonlyArray<{ readonly tool: TStageTool; readonly command: TCommand; readonly title: string }> = [
-  { tool: EStageTool.ZOOM, command: ECommand.ZOOM_TOOL, title: t("tool.zoom") },
-  { tool: EStageTool.COLOR, command: ECommand.COLOR_TOOL, title: t("tool.colorPicker") },
+  { tool: EStageTool.ZOOM, command: ECommand.ZOOM_TOOL, title: t("common.zoom") },
+  { tool: EStageTool.COLOR, command: ECommand.COLOR_TOOL, title: t("common.colorPicker") },
 ];
 
 /**
@@ -45,9 +45,9 @@ export const STAGE_TOOL_ENDS: Readonly<Record<TStageTool, string>> = {
  * The kinds whose tool has a picker beside the toolbox, each with what the picker is called
  */
 export const PICKER_TITLES: Readonly<Record<TPickedKind, string>> = {
-  [EToolKind.SPRITE]: t("tool.pickASprite"),
-  [EToolKind.PREVIEW]: t("tool.pickAModel"),
-  [EToolKind.PREFAB]: t("tool.prefabs"),
+  [EToolKind.SPRITE]: t("common.pickASprite"),
+  [EToolKind.PREVIEW]: t("common.pickAModel"),
+  [EToolKind.PREFAB]: t("common.prefabsTitle"),
 };
 
 /**

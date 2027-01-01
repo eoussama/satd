@@ -48,10 +48,10 @@ function LayersPanel(): JSX.Element {
       header={(
         <Tabs value={tab} onValueChange={(value: TLayersTab) => showLayersTab(value)}>
           <TabsList aria-label={t("layout.layersAndIssues")}>
-            <TabsTrigger id={`${id}-layers`} aria-controls={isCollapsed ? undefined : `${id}-layers-panel`} value={ELayersTab.LAYERS} onClick={() => showLayersTab(ELayersTab.LAYERS)}>{t("layout.layersPanel.layers")}</TabsTrigger>
+            <TabsTrigger id={`${id}-layers`} aria-controls={isCollapsed ? undefined : `${id}-layers-panel`} value={ELayersTab.LAYERS} onClick={() => showLayersTab(ELayersTab.LAYERS)}>{t("common.layers")}</TabsTrigger>
 
             <TabsTrigger id={`${id}-issues`} aria-controls={isCollapsed ? undefined : `${id}-issues-panel`} value={ELayersTab.ISSUES} onClick={() => showLayersTab(ELayersTab.ISSUES)}>
-              {t("layout.layersPanel.issues")}
+              {t("common.issuesTitle")}
               {count > 0 && <span className="rounded-sm bg-accent px-1 text-[0.6875rem] leading-4 tabular-nums">{count}</span>}
             </TabsTrigger>
           </TabsList>

@@ -89,7 +89,7 @@ function show(): void {
   window.addEventListener("storage", onStorage);
   useDialogStore.subscribe(onDialogs);
   shown = notify(t("support.satdIsFreeIfItSavesYou"), {
-    action: { label: t("support.leaveATip"), run: leaveTip },
+    action: { label: t("common.leaveATip"), run: leaveTip },
     other: { label: t("support.dontRemindMe"), run: () => void changeTip(kept => ({ ...kept, isOff: true })) },
     duration: TIP_DURATION,
     givesWay: true,

@@ -82,7 +82,7 @@ function toAction(failure: TStorageFailure, isAtStake: boolean, id: string): ITo
     return { label: t("project.failure.makeRoom"), run: () => useDialogStore.getState().openSettings(ESettingsSection.GAME) };
   }
 
-  return isAtStake ? { label: t("project.saveToAFile"), run: () => void saveProjectFile(false, id) } : undefined;
+  return isAtStake ? { label: t("common.saveToAFile"), run: () => void saveProjectFile(false, id) } : undefined;
 }
 
 /**

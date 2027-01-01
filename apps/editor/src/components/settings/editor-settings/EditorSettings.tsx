@@ -88,7 +88,7 @@ function EditorSettings(): JSX.Element {
           </div>
         </SettingRow>
 
-        <SettingRow label={t("settings.editorSettings.theme")} hint={t("settings.autoFollowsYourSystemAsItTurns")}>
+        <SettingRow label={t("common.theme")} hint={t("settings.autoFollowsYourSystemAsItTurns")}>
           <ToggleGroup value={[editor.theme]} onValueChange={([pressed]) => pickTheme(pressed)}>
             {THEME_OPTIONS.map(({ value, label }) => <ToggleGroupItem key={value} value={value} className="min-w-14">{label}</ToggleGroupItem>)}
           </ToggleGroup>
@@ -96,7 +96,7 @@ function EditorSettings(): JSX.Element {
       </SettingGroup>
 
       <SettingGroup title={t("settings.editorSettings.newProjects")}>
-        <SettingRow label={t("settings.editorSettings.targetScreen")} hint={t("settings.theResolutionANewProjectIsLaid", { screenShape: getScreenShape(editor.screen) })}>
+        <SettingRow label={t("common.targetScreen")} hint={t("settings.theResolutionANewProjectIsLaid", { screenShape: getScreenShape(editor.screen) })}>
           {SIDES.map(([side, unit, title]) => (
             <NumberSetting
               key={side}
@@ -112,7 +112,7 @@ function EditorSettings(): JSX.Element {
           ))}
         </SettingRow>
 
-        <SettingRow label={t("settings.editorSettings.server")} hint={t("settings.whatTheCodeOfANewProject")}>
+        <SettingRow label={t("common.server")} hint={t("settings.whatTheCodeOfANewProject")}>
           <ToggleGroup value={[editor.server]} onValueChange={([pressed]) => pickServer(pressed)}>
             {TARGET_CHOICES.map(({ value, label }) => <ToggleGroupItem key={value} value={value} className="min-w-16">{label}</ToggleGroupItem>)}
           </ToggleGroup>
@@ -122,17 +122,17 @@ function EditorSettings(): JSX.Element {
       </SettingGroup>
 
       <SettingGroup title={t("settings.editorSettings.newTextdraws")}>
-        <SettingRow label={t("settings.editorSettings.scope")} hint={t("settings.whetherANewTextdrawIsMadeOnce")}>
+        <SettingRow label={t("common.scope")} hint={t("settings.whetherANewTextdrawIsMadeOnce")}>
           <div className="flex min-w-32">
-            <SelectProperty title={t("settings.editorSettings.scope")} value={editor.scope} options={SCOPE_OPTIONS} onChange={scope => setEditor({ scope })} />
+            <SelectProperty title={t("common.scope")} value={editor.scope} options={SCOPE_OPTIONS} onChange={scope => setEditor({ scope })} />
           </div>
         </SettingRow>
       </SettingGroup>
 
-      <SettingGroup title={t("settings.editorSettings.properties")}>
-        <SettingRow label={t("settings.showWhatTheGameIgnores")} hint={t("settings.grayedOutWithWhyWhenThisIs")}>
+      <SettingGroup title={t("common.properties")}>
+        <SettingRow label={t("common.showWhatTheGameIgnores")} hint={t("settings.grayedOutWithWhyWhenThisIs")}>
           <Switch
-            aria-label={t("settings.showWhatTheGameIgnores")}
+            aria-label={t("common.showWhatTheGameIgnores")}
             checked={editor.showIgnored}
             onCheckedChange={showIgnored => setEditor({ showIgnored })}
           />

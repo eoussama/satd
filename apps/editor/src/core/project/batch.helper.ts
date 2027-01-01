@@ -66,7 +66,7 @@ async function readOrSay(handed: IHandedFile): Promise<TNullable<IOpenedFile>> {
   const [unread, file] = await readHandedFile(handed);
 
   if (unread !== null) {
-    notify(t("project.nameCouldNotBeReadUnread", { name: handed.file.name, unread: describeFileError(unread) }), { tone: EToastTone.ERROR });
+    notify(t("common.nameCouldNotBeReadUnread", { name: handed.file.name, unread: describeFileError(unread) }), { tone: EToastTone.ERROR });
   }
 
   return file;

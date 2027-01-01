@@ -18,13 +18,13 @@ export const SETUP_ORDER: ReadonlyArray<TSetupPage> = [ESetupPage.EDITOR, ESetup
  */
 export const SETUP_PAGES: Readonly<Record<TSetupPage, ISetupPage>> = {
   [ESetupPage.EDITOR]: {
-    name: t("setup.editor"),
+    name: t("common.editor"),
     title: t("setup.setUpSatd"),
     hint: t("setup.itIsFilledInAlreadyAndYou"),
     said: t("setup.setUpSatdStep1Of3"),
   },
   [ESetupPage.GAME]: {
-    name: t("setup.game"),
+    name: t("common.game"),
     title: t("setup.yourGamesScreen"),
     hint: t("setup.whatYouWriteForAndWhatYou"),
     said: t("setup.yourGamesScreenStep2Of3"),

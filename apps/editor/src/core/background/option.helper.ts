@@ -26,7 +26,7 @@ export function listBackgroundOptions(): ReadonlyArray<ISelectOption<string>> {
   return [
     ...BACKGROUND_OPTIONS.filter(({ value }) => value !== EBackground.PICTURE),
     ...SCENES.map(({ name, title }) => ({ value: `${SCENE_PREFIX}${name}`, label: title })),
-    { value: EBackground.PICTURE, label: t("background.yourOwnPicture") },
+    { value: EBackground.PICTURE, label: t("common.yourOwnPicture") },
   ];
 }
 

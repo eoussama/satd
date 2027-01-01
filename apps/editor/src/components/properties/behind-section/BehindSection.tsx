@@ -20,7 +20,7 @@ import PropertySection from "../property-section/PropertySection.tsx";
 function BehindSection(props: ITextDrawsProps): JSX.Element {
   return (
     <PropertySection title={t("properties.behindTheModel")}>
-      <PropertyRow label={t("properties.behindSection.color")}>
+      <PropertyRow label={t("common.color")}>
         <ColorProperty textdraws={props.textdraws} field={KIND_COLOR_FIELDS.behind} />
       </PropertyRow>
     </PropertySection>

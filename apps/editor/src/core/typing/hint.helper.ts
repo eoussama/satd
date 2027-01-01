@@ -139,7 +139,7 @@ function describeMistake(typed: ITyped): TNullable<ITypingHint> {
   }
 
   if (open !== null || codes.some(({ isStray }) => isStray)) {
-    return { first: t("typing.aBeginsACodeAndNeedsAnother"), more: t("typing.theGameShowsAnErrorInPlace") };
+    return { first: t("common.aBeginsACodeAndNeedsAnotherTo"), more: t("typing.theGameShowsAnErrorInPlace") };
   }
 
   if (length > MAX_TEXT_LENGTH) {

@@ -23,5 +23,5 @@ export const SCOPE_OPTIONS: ReadonlyArray<ISelectOption<TScope>> = [EScope.GLOBA
 export const FONT_OPTIONS: ReadonlyArray<ISelectOption<TFont>> = Object.values(EFont).map(font => ({
   value: font,
   label: `${font} · ${FONT_TITLES[font]}`,
-  group: isTextFont(font) ? t("options.text") : t("options.picture"),
+  group: isTextFont(font) ? t("common.text") : t("common.picture"),
 }));

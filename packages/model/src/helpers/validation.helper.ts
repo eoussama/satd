@@ -414,12 +414,12 @@ function isOutside(value: number, least: number, most: number): boolean {
 function validateNumbers(textdraw: ITextDraw): Array<IIssue> {
   const { backgroundColor, boxColor, color, id, letterSize, outline, position, preview, shadow, textSize } = textdraw;
   const fractions: Array<TNumber> = [
-    [t("model.xOfThePosition"), position.x],
-    [t("model.yOfThePosition"), position.y],
-    [t("model.xOfTheLetterSize"), letterSize.x],
-    [t("model.yOfTheLetterSize"), letterSize.y],
-    [t("model.xOfTheTextSize"), textSize.x],
-    [t("model.yOfTheTextSize"), textSize.y],
+    [t("common.positionXInText"), position.x],
+    [t("common.positionYInText"), position.y],
+    [t("common.letterSizeX"), letterSize.x],
+    [t("common.letterSizeY"), letterSize.y],
+    [t("common.textSizeX"), textSize.x],
+    [t("common.textSizeY"), textSize.y],
     [t("model.xOfThePreviewsRotation"), preview.rotation.x],
     [t("model.yOfThePreviewsRotation"), preview.rotation.y],
     [t("model.zOfThePreviewsRotation"), preview.rotation.z],
@@ -427,8 +427,8 @@ function validateNumbers(textdraw: ITextDraw): Array<IIssue> {
   ];
   const colors: Array<TNumber> = [
     [t("model.color"), color],
-    [t("model.validation.boxColor"), boxColor],
-    [t("model.validation.backgroundColor"), backgroundColor],
+    [t("common.boxColorInText"), boxColor],
+    [t("common.backgroundColorInText"), backgroundColor],
   ];
   const bytes: Array<TNumber> = [
     [t("model.shadow"), shadow],

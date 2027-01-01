@@ -64,11 +64,11 @@ function BackgroundPictures(): JSX.Element {
       ))}
 
       <Tooltip>
-        <TooltipTrigger render={<button type="button" tabIndex={0} aria-label={t("properties.yourOwnPicture")} aria-pressed={shown === null && isPicture} className={cn(TILE, "border-dashed border-input aria-pressed:border-solid")} onClick={() => void (hasOwn ? showOwnPicture() : choosePicture())} />}>
+        <TooltipTrigger render={<button type="button" tabIndex={0} aria-label={t("common.yourOwnPicture")} aria-pressed={shown === null && isPicture} className={cn(TILE, "border-dashed border-input aria-pressed:border-solid")} onClick={() => void (hasOwn ? showOwnPicture() : choosePicture())} />}>
           <ImagePlus className="size-4" />
         </TooltipTrigger>
 
-        <TooltipContent>{t("properties.yourOwnPicture")}</TooltipContent>
+        <TooltipContent>{t("common.yourOwnPicture")}</TooltipContent>
       </Tooltip>
     </div>
   );

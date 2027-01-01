@@ -49,7 +49,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const isNamedRef = useRef(false);
   const stop = [gone, shown].find(known => colors.some(color => color.id === known)) ?? colors[0]?.id;
-  const [add, more] = [t("palettes.addAColorToName", { name }), t("palettes.paletteRow.moreOfName", { name })];
+  const [add, more] = [t("palettes.addAColorToName", { name }), t("common.moreOfName", { name })];
   const isFull = colors.length >= MAX_PALETTE_COLORS;
 
   /**
@@ -159,12 +159,12 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
             <DropdownMenuContent align="end" className="min-w-40" finalFocus={() => document.getElementById(toPaletteId(id)) !== null && usePaletteListStore.getState().renaming === null}>
               <DropdownMenuItem onClick={() => rename({ id, mergeKey: null })}>
                 <PencilLine />
-                {t("palettes.paletteRow.rename")}
+                {t("common.rename")}
               </DropdownMenuItem>
 
               <DropdownMenuItem onClick={() => void copyPalette(palette)}>
                 <ClipboardCopy />
-                {t("palettes.copyAsText")}
+                {t("common.copyAsText")}
               </DropdownMenuItem>
 
               {standing === EPaletteStanding.OTHER && (
@@ -178,7 +178,7 @@ function PaletteRow(props: IPaletteRowProps): JSX.Element {
 
               <DropdownMenuItem variant="destructive" onClick={() => onDelete(palette)}>
                 <Trash2 />
-                {t("palettes.paletteRow.delete")}
+                {t("common.delete")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -21,4 +21,4 @@ export const ISSUE_ROW_HEIGHT = 88;
  * @description
  * What an issue with the document as a whole is listed under, where an issue with a TextDraw has its name
  */
-export const DOCUMENT_ISSUE_TITLE = t("issue.document");
+export const DOCUMENT_ISSUE_TITLE = t("common.document");

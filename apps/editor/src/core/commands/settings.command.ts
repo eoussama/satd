@@ -14,8 +14,8 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const settingsCommand: ICommand = {
   id: ECommand.SETTINGS,
-  title: t("commands.settings.settings"),
-  words: t("commands.preferencesOptionsConfiguration"),
+  title: t("common.settings"),
+  words: t("common.preferencesOptionsConfiguration"),
   group: ECommandGroup.FILE,
   shortcuts: ["mod+,"],
   whileTyping: true,

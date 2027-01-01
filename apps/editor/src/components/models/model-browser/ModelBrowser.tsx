@@ -177,7 +177,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={t("models.clearTheSearch")}
+                  aria-label={t("common.clearTheSearch")}
                   className="absolute end-2.5"
                   onClick={() => {
                     search("");
@@ -189,7 +189,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
               <X className="size-3.5" />
             </TooltipTrigger>
 
-            <TooltipContent>{t("models.clearTheSearch")}</TooltipContent>
+            <TooltipContent>{t("common.clearTheSearch")}</TooltipContent>
           </Tooltip>
         )}
       </div>
@@ -232,7 +232,7 @@ function ModelBrowser(props: IModelBrowserProps): JSX.Element {
             <div className="shrink-0 border-t p-2">
               <Button variant="outline" size="sm" className="w-full" onClick={onCustoms}>
                 <Boxes className="size-3.5" />
-                {t("models.modelBrowser.customModels")}
+                {t("common.customModels")}
               </Button>
             </div>
           )}

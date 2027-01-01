@@ -17,7 +17,7 @@ import { ECommand } from "../enums/command.enum.ts";
  */
 export const commandMenuCommand: ICommand = {
   id: ECommand.COMMAND_MENU,
-  title: t("commands.commandMenu.commandMenu"),
+  title: t("common.commandMenu"),
   words: t("commands.commandPaletteSearchFind"),
   group: ECommandGroup.FILE,
   shortcuts: ["mod+k"],

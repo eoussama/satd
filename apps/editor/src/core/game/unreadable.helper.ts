@@ -32,7 +32,7 @@ function announce(problems: ReadonlyArray<IGameProblem>): void {
   if (first !== undefined) {
     shown = notify(`${problems.length === 1 ? first.message : t("game.someFilesOfTheGameCouldNot")} ${t("game.readYourGameFolderAgainToHave", { count: problems.length })}`, {
       tone: EToastTone.ERROR,
-      action: { label: t("game.unreadable.gameFiles"), run: () => useDialogStore.getState().openSettings(ESettingsSection.GAME) },
+      action: { label: t("common.gameFiles"), run: () => useDialogStore.getState().openSettings(ESettingsSection.GAME) },
     });
   }
 }
