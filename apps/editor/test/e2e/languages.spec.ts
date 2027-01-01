@@ -102,7 +102,7 @@ test("should run from the right in Arabic, but for the canvas and the code", asy
   await expect(page.locator("[data-slot=script-field]")).toHaveCSS("direction", "ltr");
 
   // The page is no wider than the window.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  expect(await page.locator("html").evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0);
 
   // The edge of the panel follows the pointer to the right, and the arrow that points there.
   const edge = page.locator("[data-panel=side]").locator("[role=separator][aria-orientation=vertical]");

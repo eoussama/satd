@@ -3,6 +3,7 @@ import process from "node:process";
 import { defineConfig, devices } from "@playwright/test";
 
 import { VISITED } from "./test/e2e/helpers/visit.helper.ts";
+import "@satd/language/english";
 
 
 
@@ -18,6 +19,8 @@ import { VISITED } from "./test/e2e/helpers/visit.helper.ts";
  * The build registers a service worker, as the published one does, and the tests block it: each test starts from a browser
  * that kept nothing but that the editor was there before, and none waits for a worker to keep the editor. The one spec that tests the worker allows it,
  * and serves a copy of the build of its own (test/e2e/pwa.spec.ts).
+ *
+ * The tests read lists of the editor's own, whose names are said in a language. They have it in English, as the browser they run in asks for.
  */
 
 const PORT = Number(process.env.E2E_PORT) || 4173;
