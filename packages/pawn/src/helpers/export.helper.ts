@@ -568,23 +568,60 @@ function writeLines(textdraw: ITextDraw, naming: TNaming, options: IPawnExportOp
 
 /**
  * @description
- * Name the functions the code is wrapped in, three for each scope.
- * What they are named after is made a valid symbol and cut so that every name fits in 31 characters,
- * and a name one of the TextDraw functions has is numbered.
+ * List the names in what is written as the script has it that the TextDraws were read from
  *
  * @param options - How the code is written
+ * @param homes - What the script keeps the TextDraws in, which is written only under its own names. All that is known of it unless given.
+ * @returns The names, in no order that says anything
+ */
+function listGivenNames(options: IPawnExportOptions, homes: IPawnExportOptions["homes"] = options.homes): Array<string> {
+  const kept = Object.values(homes).flatMap(({ declaration, handle }) => [handle, declaration ?? ""]);
+  const given = Object.values(options.verbatim).flatMap(texts => Object.values(texts));
+
+  return [...kept, ...given].flatMap(listNames);
+}
+
+/**
+ * @description
+ * Name the functions the code is wrapped in, three for each scope.
+ * What they are named after is made a valid symbol and cut so that every name fits in 31 characters,
+ * and a name one of the TextDraw functions has is numbered, as is one the script has for something else.
+ *
+ * @param options - How the code is written
+ * @param given - The names in what is written as the script has it. None are unless given.
  * @returns For each scope, the names of the functions that create, show and hide
  */
-function toFunctionNames(options: IPawnExportOptions): Record<TScope, TFunctionNames> {
+function toFunctionNames(options: IPawnExportOptions, given: ReadonlyArray<string> = []): Record<TScope, TFunctionNames> {
   const [longest] = FUNCTION_PREFIXES[EScope.GLOBAL];
   const base = toPawnName(options.functionName).slice(0, MAX_NAME_LENGTH - longest.length);
-  const free = (prefix: string): string => toFreePawnName(`${prefix}${base}`, new Set(Object.keys(PAWN_NATIVES)));
+  const taken = new Set([...Object.keys(PAWN_NATIVES), ...given]);
+  const free = (prefix: string): string => toFreePawnName(`${prefix}${base}`, taken);
   const name = ([create, show, hide]: TFunctionNames): TFunctionNames => [free(create), free(show), free(hide)];
 
   return {
     [EScope.GLOBAL]: name(FUNCTION_PREFIXES[EScope.GLOBAL]),
     [EScope.PLAYER]: name(FUNCTION_PREFIXES[EScope.PLAYER]),
   };
+}
+
+/**
+ * @description
+ * Tell of the functions that do not have the name they are to have, since the script has it for something else. That is never a function that was written here before,
+ * whose place the code takes: none of them keeps a TextDraw or gives an argument a value.
+ *
+ * @param textdraws - The TextDraws that are written
+ * @param options - How they are written
+ * @param functions - The names of the functions
+ * @returns What is to be told, of the functions of a scope that has a TextDraw alone
+ */
+function tellFunctions(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptions, functions: Readonly<Record<TScope, TFunctionNames>>): Array<IPawnIssue> {
+  const wished = toFunctionNames(options);
+
+  return Object.values(EScope).filter(scope => textdraws.some(textdraw => textdraw.scope === scope)).flatMap(scope => functions[scope].flatMap((name, index) => {
+    const own = wished[scope][index];
+
+    return name === own ? [] : [createPawnIssue(EPawnIssueCode.NAME_CHANGED, `The function ${own} is written as ${name}, since the code has that name already.`)];
+  }));
 }
 
 /**
@@ -640,9 +677,7 @@ function toColors(textdraws: ReadonlyArray<ITextDraw>, options: IPawnExportOptio
   }
 
   const design = toPawnNames(toDesign(textdraws, options).map(({ name }) => name), reserved);
-  const script = Object.values(options.homes).flatMap(({ declaration, handle }) => [handle, declaration ?? ""]);
-  const given = Object.values(options.verbatim).flatMap(texts => Object.values(texts));
-  const { issues: changed, names } = nameDefines(defines, [...reserved, ...options.taken, ...variables, ...design], [...script, ...given].flatMap(listNames));
+  const { issues: changed, names } = nameDefines(defines, [...reserved, ...options.taken, ...variables, ...design], listGivenNames(options));
 
   issues.push(...changed, ...defines.filter(({ value }) => toCell(value) >>> 0 !== value).map(({ name, value }) =>
     createPawnIssue(EPawnIssueCode.INVALID_NUMBER, `The value of ${name} is ${value}, which is not a color. It is written as ${formatColor(value, options)}.`)));
@@ -1073,10 +1108,10 @@ function toOptions(init: TPawnExportInit): IPawnExportOptions {
  */
 export function exportPawn(textdraws: ReadonlyArray<ITextDraw>, init: TPawnExportInit = {}): IPawnExport {
   const options = toOptions(init);
-  const issues: Array<IPawnIssue> = [];
-  const functions = toFunctionNames(options);
-  const reserved = [PLAYER_PARAMETER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : [])];
   const isScript = options.variables === EVariableShape.SCRIPT && [...options.design, ...textdraws].some(({ id }) => Object.hasOwn(options.homes, id));
+  const functions = toFunctionNames(options, options.functions ? listGivenNames(options, isScript ? options.homes : {}) : []);
+  const issues: Array<IPawnIssue> = options.functions ? tellFunctions(textdraws, options, functions) : [];
+  const reserved = [PLAYER_PARAMETER, "MAX_PLAYERS", ...Object.keys(PAWN_NATIVES), ...Object.keys(PAWN_CONSTANTS), ...(options.functions ? Object.values(functions).flat() : [])];
   const { blocks, colors, declarations, given, hasGlobalPlayer, player, variables } = isScript ? toScriptBlocks(textdraws, options, reserved, issues) : toBlocks(textdraws, options, reserved, issues);
   const known = new Set([...reserved.filter(name => name !== PLAYER_PARAMETER || !options.functions), ...variables, ...colors.names.values(), player]);
   const spaces = variables.flatMap(variable => variable.match(/^.*::/) ?? []);

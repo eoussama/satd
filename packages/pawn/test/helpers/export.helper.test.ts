@@ -711,6 +711,72 @@ describe("exportPawn", () => {
         expect(rewrite("td[playerid] = CreatePlayerTextDraw(playerid, 1.0, GetY(playerid), \"A\");", functions).written.names).toEqual(["GetY"]);
       });
 
+      describe("where the script has the name of a function for something else", () => {
+        /**
+         * @description
+         * List the names of the functions some code has, and what is told of a name that was changed
+         *
+         * @param written - What was written
+         * @returns The functions, and what is told
+         */
+        const tell = (written: ReturnType<typeof exportPawn>): readonly [names: Array<string>, told: Array<string>] => [
+          Array.from(written.code.matchAll(/^stock (\w+)\(/gm), ([, name = ""]) => name),
+          written.issues.filter(({ code }) => code === EPawnIssueCode.NAME_CHANGED).map(({ message }) => message),
+        ];
+
+        it("should give the function a number, tell of it, and leave the variable of the script as it is", () => {
+          const { written } = rewrite("new Text:CreateGlobalHud;\nCreateGlobalHud = TextDrawCreate(1.0, 2.0, \"A\");", functions);
+
+          expect(tell(written)).toEqual([["CreateGlobalHud_2", "ShowGlobalHud", "HideGlobalHud"], ["The function CreateGlobalHud is written as CreateGlobalHud_2, since the code has that name already."]]);
+          expect(written.code).toContain("new Text:CreateGlobalHud;\n\nstock CreateGlobalHud_2()\n{\n\tCreateGlobalHud = TextDrawCreate(1.0, 2.0, \"A\");\n}");
+          expect(written.names).toEqual([]);
+        });
+
+        it("should take the first number that is free, in 31 characters, for an array, an index and an argument alike", () => {
+          const source = [
+            "new PlayerText:ShowPlayerHud[MAX_PLAYERS][2], PlayerText:ShowPlayerHud_2[MAX_PLAYERS];",
+            "ShowPlayerHud[playerid][0] = CreatePlayerTextDraw(playerid, HidePlayerHud + 1.0, 2.0, \"A\");",
+            "ShowPlayerHud_2[playerid] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"B\");",
+            "Hud[playerid][CreatePlayerHud] = CreatePlayerTextDraw(playerid, 1.0, 2.0, \"C\");",
+          ].join("\n");
+          const long = "CreateGlobalmy_very_long_speedo";
+
+          expect(tell(rewrite(source, functions).written)[0]).toEqual(["CreatePlayerHud_2", "ShowPlayerHud_3", "HidePlayerHud_2"]);
+          expect(tell(rewrite(`new Text:${long};\n${long} = TextDrawCreate(1.0, 2.0, "A");`, { functions: true, functionName: "my very long speedometer name" }).written)[0]?.[0]).toBe("CreateGlobalmy_very_long_spee_2");
+        });
+
+        it("should tell of no function that is not written, nor of any without functions", () => {
+          const source = "new Text:CreatePlayerHud;\nCreatePlayerHud = TextDrawCreate(1.0, 2.0, \"A\");";
+
+          expect(tell(rewrite(source, functions).written)).toEqual([["CreateGlobalHud", "ShowGlobalHud", "HideGlobalHud"], []]);
+          expect(tell(rewrite(source.replaceAll("CreatePlayerHud", "CreateGlobalHud")).written)).toEqual([[], []]);
+        });
+
+        it("should give the functions of a script that was written here the names they have there, since they take their place", () => {
+          const design = [make("logo"), make("CreateGlobalHud"), make("clock", { scope: EScope.PLAYER }), make("HidePlayerHud", { scope: EScope.PLAYER })];
+          const scripts = [
+            ...[EVariableShape.NAMED, EVariableShape.ARRAY].map(variables => exportPawn(design, { ...functions, variables }).code),
+            rewrite("new Text:CreateGlobalHud;\nCreateGlobalHud = TextDrawCreate(ShowGlobalHud + 1.0, 2.0, \"A\");", functions).written.code,
+          ];
+
+          for (const script of scripts) {
+            const { written } = rewrite(script, functions);
+
+            expect(written.code).toBe(script);
+          }
+
+          expect(scripts.slice(0, 2).map(script => tell(rewrite(script, functions).written)[1])).toEqual([[], []]);
+        });
+
+        it("should have a TextDraw that was added give way to the function, as before", () => {
+          const { options, textdraws } = rewrite("new Text:td;\ntd = TextDrawCreate(1.0, 2.0, \"A\");", functions);
+          const written = exportPawn([...textdraws, make("CreateGlobalHud")], options);
+
+          expect(tell(written)).toEqual([["CreateGlobalHud", "ShowGlobalHud", "HideGlobalHud"], []]);
+          expect(written.code).toContain("new Text:CreateGlobalHud_2;");
+        });
+      });
+
       it("should show and hide what a variable holds once, where the script creates two TextDraws in it", () => {
         const { code } = rewrite("new Text:td;\ntd = TextDrawCreate(1.0, 2.0, \"A\");\ntd = TextDrawCreate(1.0, 2.0, \"B\");", functions).written;
 
@@ -901,6 +967,18 @@ describe("exportPawn", () => {
       expect(names).toHaveLength(6);
       expect(names.every(isPawnName)).toBe(true);
       expect(names[0]).toBe("CreateGlobalmy_very_long_speedo");
+    });
+
+    it("should not name a function as what an argument that is written as it was goes by, whatever the variables are", () => {
+      const verbatim = { a: { [EPawnArgument.X]: "CreateGlobalHud + 1.0" } };
+
+      for (const variables of [EVariableShape.NAMED, EVariableShape.ARRAY]) {
+        const { code, issues, names } = exportPawn([make("a")], { functions: true, functionName: "Hud", variables, verbatim });
+
+        expect(code).toContain("stock CreateGlobalHud_2()\n");
+        expect(names).toEqual(["CreateGlobalHud"]);
+        expect(issues.map(({ code: about, message, textdrawId }) => [about, textdrawId, message])).toEqual([[EPawnIssueCode.NAME_CHANGED, null, "The function CreateGlobalHud is written as CreateGlobalHud_2, since the code has that name already."]]);
+      }
     });
 
     it("should not name a function as one of the TextDraw functions is named", () => {

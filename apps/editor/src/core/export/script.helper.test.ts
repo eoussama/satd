@@ -239,6 +239,20 @@ describe("a script", () => {
     });
   });
 
+  it("should name a function otherwise than what the script has, and give it that name again in the script that comes of it", () => {
+    const write = (source: string): ReturnType<typeof writeScript> => {
+      const found = readScript(source).textdraws;
+
+      return writeScript(found.map(({ textdraw }) => textdraw), { ...settings({ variables: EVariableShape.SCRIPT, functions: true }), read: Object.fromEntries(found.map(({ read, textdraw }) => [textdraw.id, read])) });
+    };
+
+    const { code, issues } = write("new Text:CreateGlobalTextDraws;\nCreateGlobalTextDraws = TextDrawCreate(1.0, 2.0, \"A\");");
+
+    expect(code.match(/^(?:new|stock) .*/gm)).toEqual(["new Text:CreateGlobalTextDraws;", "stock CreateGlobalTextDraws_2()", "stock ShowGlobalTextDraws(playerid)", "stock HideGlobalTextDraws(playerid)"]);
+    expect(issues.map(({ message, severity }) => [severity, message])).toEqual([[ESeverity.WARNING, "The function CreateGlobalTextDraws is written as CreateGlobalTextDraws_2, since the code has that name already."]]);
+    expect(write(code).code).toBe(code);
+  });
+
   it("should be empty with no TextDraw", () => {
     const { code, issues, places } = writeScript([], settings({ functions: true }));
 
