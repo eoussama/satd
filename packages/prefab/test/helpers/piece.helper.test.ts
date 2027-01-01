@@ -267,6 +267,13 @@ describe("what all the parts of a setting are given together", () => {
     expect(find(changed, "gradient_1").color).toBe(0x000000FF);
     expect(find(changed, "gradient_6").color).not.toBe(find(linked, "gradient_6").color);
 
+    // A lock keeps none of it from that, as it keeps nothing else from following, while another color than before is for what is free.
+    const locked = ["gradient_1", "gradient_6"];
+    const repainted = act(linked, document => settleColors(document, { ...document, palettes: changed.palettes }), locked);
+
+    expect(repainted).toEqual(changed);
+    expect(act(linked, document => settleColors(document, set({ from: 0x000000FF })(document)), locked).textdraws.filter(({ own }) => own !== undefined).map(({ id }) => id)).toEqual(["gradient_1", "gradient_6"]);
+
     const panel = { ...make(EPieceKind.PANEL), palettes: [palette] };
     const given = act(panel, document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, color: 0x6FB7E9FF, named: { color: link } })) }));
 
