@@ -34,6 +34,7 @@ export function readStageTheme(): IStageTheme {
     casing: token("--casing"),
     readout: token("--primary-fill"),
     onSelect: token("--primary-foreground"),
+    wrong: token("--wrong"),
     guide: token("--guide"),
     onGuide: token("--guide-foreground"),
     guideline: token("--guideline"),
