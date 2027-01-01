@@ -4,4 +4,5 @@ export * from "./flush-cause.enum.ts";
 export * from "./layout-kind.enum.ts";
 export * from "./print-kind.enum.ts";
 export * from "./sprite-source.enum.ts";
+export * from "./text-color.enum.ts";
 export * from "./token-kind.enum.ts";
