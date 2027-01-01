@@ -1,7 +1,8 @@
 import type { TNullable } from "@eoussama/core";
 
 import { useDocumentStore } from "../../state/document.state.ts";
-import { countDay, countUse, toDay } from "./due.helper.ts";
+import { REMINDER_PART } from "../consts/part.const.ts";
+import { countDay, countUse, isReminderDue, toDay } from "./due.helper.ts";
 import { changeTip } from "./storage.helper.ts";
 
 
@@ -9,10 +10,16 @@ import { changeTip } from "./storage.helper.ts";
 /**
  * @description
  * Count that something was taken out of the editor: Pawn code that was copied or downloaded, or a project that was saved as a file.
- * It is counted in this browser alone, for the reminder that a tip can be left.
+ * It is counted in this browser alone. Once the editor was of use often enough, somebody is reminded after it that a tip can be left,
+ * and that is the only time they are. Nothing is said where the reminder cannot be loaded.
  */
 export function noteUse(): void {
-  changeTip(record => countUse(record, Date.now()));
+  const now = Date.now();
+  const record = changeTip(kept => countUse(kept, now));
+
+  if (record !== null && isReminderDue(record, now)) {
+    void REMINDER_PART.load().then(([, reminder]) => reminder?.remind());
+  }
 }
 
 /**
