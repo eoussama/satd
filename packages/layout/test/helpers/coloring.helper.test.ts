@@ -160,7 +160,7 @@ describe("colorText", () => {
   });
 
   it("should not give the part the color of the TextDraw where no token writes it and one stands before the part", () => {
-    expect(run("~r~one [two] three", null, 0, { color: GOLD })).toEqual({ text: "~r~one two three", start: 7, end: 10, rest: null, problem: EColoringProblem.NO_WAY_BACK, length: 16 });
+    expect(run("~r~one [two] three", null, 0, { color: GOLD })).toEqual({ text: "~r~one two three", start: 7, end: 10, rest: null, hasStrays: false, problem: EColoringProblem.NO_WAY_BACK, length: 16 });
   });
 
   it("should give what comes after the color that looks most like its own where no token writes that, all of it, and say so", () => {
@@ -178,8 +178,22 @@ describe("colorText", () => {
     expect(run("one [two] ~u~", ETextColor.RED, 0, { color: GOLD }).rest).toBeNull();
   });
 
+  it("should say when a letter of the rest has another color for the line it is on, where the game has not its own", () => {
+    // The line wraps behind "by". A light red of its own has no token that gives it to the word that starts the next one.
+    const init = { color: 0xFF252BFF, position: { x: 60, y: 150 }, letterSize: { x: 0.6, y: 2.4 }, textSize: { x: 260, y: 0 } };
+
+    expect(run("You are [wanted] by the police", ETextColor.GREEN, 0, init)).toMatchObject({ text: "You are ~g~wanted ~r~~h~by the ~r~~h~police", rest: null, hasStrays: true });
+    expect(run("You are wanted by the [police]", ETextColor.GREEN, 0, init)).toMatchObject({ rest: null, hasStrays: false });
+    expect(run("You are [wanted] by the police", ETextColor.GREEN, 0, { ...init, color: WHITE }).hasStrays).toBe(false);
+  });
+
   it("should put no color twice where the rest turned to the one that follows it", () => {
     expect(color("[one] two ~y~three", ETextColor.RED, 0, { color: GOLD })).toBe("~r~[one] ~y~two three");
+  });
+
+  it("should leave out the one of two tokens that says what the rest turned to already", () => {
+    expect(color("[one] two ~y~~h~three", ETextColor.RED, 0, { color: GOLD })).toBe("~r~[one] ~y~two ~h~three");
+    expect(color("[one] two ~r~~h~three", ETextColor.RED, 0, { color: GOLD })).toBe("~r~[one] ~y~two ~r~~h~three");
   });
 
   it("should have a lighter token after the part go on giving the color it gave", () => {
@@ -349,7 +363,7 @@ describe("colorText, held against what the game draws", () => {
       position: { x: alignment === EAlignment.LEFT ? 20 : alignment === EAlignment.CENTER ? 320 : 620, y: 100 },
       letterSize: { x: 0.2, y: 0.8 },
       textSize: isWide ? { x: 1280, y: 1280 } : { x: 20 + random() * 120, y: random() * 120 },
-      color: pick(random, [WHITE, WHITE, GOLD, 0xFFFFFFFF, 0xFF5500C0, 0x000000FF, 0x80808040]),
+      color: pick(random, [WHITE, WHITE, GOLD, 0xFFFFFFFF, 0xFF252BFF, 0xFF5500C0, 0x000000FF, 0x80808040]),
       outline: pick(random, [0, 0, 1, 2]),
       shadow: pick(random, [0, 1, 2]),
       proportional: random() < 0.8,
@@ -367,11 +381,12 @@ describe("colorText, held against what the game draws", () => {
     return random() < 0.2 ? null : pick(random, listShades(pick(random, Object.values(ETextColor))));
   }
 
-  it("should give the letters of the part the color, leave every other the color it had, and change nothing else of the text", () => {
+  it("should give the letters of the part the color, leave every other the color it had or say that it does not, and change nothing else of the text", () => {
     const random = createRandom(11);
     const wrong: Array<string> = [];
     let done = 0;
     let turned = 0;
+    let strayed = 0;
 
     for (let round = 0; round < 2400; round++) {
       const textdraw = makeRandom(random, round % 2 === 0);
@@ -440,6 +455,16 @@ describe("colorText, held against what the game draws", () => {
         return isNearest || (isLighter && isBeyond(index, goal));
       });
 
+      const hasStrays = glyphs.some(([, drawn], index) => {
+        const { had = 0, isInside = false } = letters[index] ?? {};
+
+        return !isInside && !isSameShade(drawn, had) && (findShade(had) !== null || !isSameShade(drawn, toShadeColor(findNearestShade(had))));
+      });
+
+      if (hasStrays !== colored.hasStrays) {
+        wrong.push(`${text} [${part.join()}] ${JSON.stringify(shade)}: ${colored.text} ${hasStrays ? "does not say that the rest strays" : "says that the rest strays"}`);
+      }
+
       const isSolid = glyphs.every(([, drawn]) => (drawn & 0xFF) === (textdraw.color & 0xFF));
 
       if (!isRight || !isSolid) {
@@ -448,11 +473,13 @@ describe("colorText, held against what the game draws", () => {
 
       done++;
       turned += isTurned ? 1 : 0;
+      strayed += hasStrays ? 1 : 0;
     }
 
     expect(wrong).toEqual([]);
     expect(done).toBeGreaterThan(1200);
     expect(turned).toBeGreaterThan(90);
+    expect(strayed).toBeGreaterThan(5);
   });
 
   it("should give the same text when it is done twice", () => {
