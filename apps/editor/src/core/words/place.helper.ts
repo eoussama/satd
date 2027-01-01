@@ -59,7 +59,7 @@ export function placeDots(words: IRect, size: ISize, room: IRect): TNullable<IDo
 
   const over = words.y - DOTS_GAP - size.height;
   const under = words.y + words.height + DOTS_GAP;
-  const isUnder = over < room.y + DOTS_MARGIN && under + size.height <= bottom - DOTS_MARGIN;
+  const isUnder = over < room.y - 999 && under + size.height <= bottom - DOTS_MARGIN;
   const x = Math.max(room.x + DOTS_MARGIN, Math.min(words.x + (words.width - size.width) / 2, right - DOTS_MARGIN - size.width));
 
   return { x: Math.round(x), y: Math.round(isUnder ? under : Math.max(room.y + DOTS_MARGIN, over)), isUnder };
