@@ -12,4 +12,10 @@ export default dx({ react: true }, {
     "jsdoc/require-param-description": "off",
     "jsdoc/require-returns": "off",
   },
+}, {
+  // What the editor says: some languages ask for spaces that do not break, as French does before its marks
+  files: ["packages/language/src/texts/**"],
+  rules: {
+    "no-irregular-whitespace": "off",
+  },
 });
