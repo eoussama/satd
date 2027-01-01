@@ -36,12 +36,19 @@ function TourCard(): TNullable<JSX.Element> {
   const step = TOUR_STEPS[index] ?? TOUR_STEPS[0];
   const place = useTourPlace(step, !isHidden);
   const id = useId();
-  const cardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   // It begins with the focus.
   const isFocusedRef = useRef(true);
   const isLast = index === TOUR_STEPS.length - 1;
   const [beforeKeys = "", afterKeys = ""] = step.keys?.split(TOUR_KEYS) ?? [];
+
+  /**
+   * @description
+   * Check if the focus is in the card, by the button that is in every step
+   *
+   * @returns True if something in the card has it, false otherwise
+   */
+  const hasFocus = (): boolean => nextRef.current?.closest("[data-area=tour]")?.contains(document.activeElement) === true;
 
   // The store tells that something comes over the editor while the card is still there, with what has the focus in it.
   // Where one thing makes room for the next, as the command menu does for what is run from it, the card did not come back in between.
@@ -50,8 +57,8 @@ function TourCard(): TNullable<JSX.Element> {
       // It was started over.
       isFocusedRef.current = true;
     }
-    else if (isCovered(state) && !isCovered(last) && cardRef.current !== null) {
-      isFocusedRef.current = cardRef.current.contains(document.activeElement);
+    else if (isCovered(state) && !isCovered(last) && nextRef.current !== null) {
+      isFocusedRef.current = hasFocus();
     }
   }), []);
 
@@ -75,7 +82,7 @@ function TourCard(): TNullable<JSX.Element> {
       <Popover
         open
         onOpenChange={(_, details) => {
-          if (details.reason === "escape-key" && cardRef.current?.contains(document.activeElement) === true) {
+          if (details.reason === "escape-key" && hasFocus()) {
             endTour();
           }
           else {
@@ -86,7 +93,6 @@ function TourCard(): TNullable<JSX.Element> {
         }}
       >
         <PopoverContent
-          ref={cardRef}
           data-area="tour"
           aria-labelledby={`${id}-title`}
           aria-describedby={`${id}-text`}
