@@ -271,6 +271,13 @@ test.describe("the editor without a mouse", () => {
     await expect(settings).toBeVisible();
     await closeSettings(page);
     await expect(tool(page, "Select")).toHaveAttribute("aria-pressed", "true");
+
+    // The text is opened under a dialog as well, and the keys stay in that.
+    await press(page, "Control+e");
+    await expect(page.getByRole("dialog", { name: "Export to Pawn" })).toBeVisible();
+    await press(page, "Control+j");
+    await expect(page.locator(".cm-content[aria-label='Text of the document']")).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Export to Pawn" }).locator(":focus")).toHaveCount(1);
   });
 
   test("goes through the tabs of the open projects, to one, closes it and renames it, with the arrow keys, Enter, Delete and F2", async ({ page }) => {

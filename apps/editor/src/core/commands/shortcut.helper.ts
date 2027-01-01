@@ -322,6 +322,7 @@ export function isOwnShortcut(press: IToldPress, keymap: TKeymap, platform: TPla
  * - While the editor asks a question no command runs at all: the question is answered first.
  * - While another window has the project that is on, only a command runs that does nothing to it.
  * - While a dialog lies over the editor only a command runs from beside it, as from a toast, whose shortcuts run while typing: what lies under it is not at hand.
+ *   What one of those opens under the dialog, from wherever it is pressed, is not given the keys: they are the dialog's.
  *
  * @param event - The key press, as the browser tells of it
  * @param keymap - The keymap in force
@@ -369,7 +370,10 @@ export function runKeyPress(event: KeyboardEvent, keymap: TKeymap, platform: TPl
   }
 
   command.run();
-  command.takeKeys?.();
+
+  if (!covered) {
+    command.takeKeys?.();
+  }
 
   return command;
 }
