@@ -85,6 +85,27 @@ export function removeField(field: HTMLTextAreaElement): void {
 
 /**
  * @description
+ * Keep the key that asked for a field from typing in it for as long as it is still down: what it repeats would take the place of all that is selected
+ *
+ * @param field - The field
+ */
+function passHeldKey(field: HTMLTextAreaElement): void {
+  const passing = new AbortController();
+
+  field.addEventListener("keydown", (event) => {
+    if (event.repeat) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    else {
+      passing.abort();
+    }
+  }, { signal: passing.signal });
+  field.addEventListener("keyup", () => passing.abort(), { signal: passing.signal });
+}
+
+/**
+ * @description
  * Make the field of a text on the canvas, which has the focus and all of the text selected, as the area in the properties has it:
  * most texts are a copy of another that is to say something else
  *
@@ -107,6 +128,7 @@ function openField(textdraw: ITextDraw): HTMLTextAreaElement {
     field.setAttribute(name, value);
   }
 
+  passHeldKey(field);
   findCanvas()?.append(field);
   field.focus({ preventScroll: true });
   field.select();
