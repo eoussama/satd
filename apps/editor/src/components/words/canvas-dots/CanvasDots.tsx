@@ -44,7 +44,7 @@ function CanvasDots(): TNullable<JSX.Element> {
       ref={holdRow}
       data-slot="canvas-dots"
       data-away=""
-      className="absolute top-0 left-0 z-15 flex w-max flex-col rounded-xl border border-edge bg-popover p-0.75 text-popover-foreground shadow-md data-away:pointer-events-none data-away:opacity-0"
+      className="absolute top-0 left-0 z-15 flex w-max flex-col rounded-xl border border-edge bg-popover p-0.75 text-popover-foreground data-away:pointer-events-none data-away:opacity-0"
       onPointerEnter={readSide}
       onFocus={readSide}
       onBlur={(event: FocusEvent<HTMLDivElement>) => blurRow(event.relatedTarget)}

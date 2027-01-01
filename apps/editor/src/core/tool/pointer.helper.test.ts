@@ -641,17 +641,17 @@ describe("the pointer on the canvas", () => {
 
     it("should have a text that takes a setting typed into with a double click right on it, as what the copy is given, and stay selected as one", () => {
       stage.click(...NAME, { detail: 1 });
-      expect(getSelectedUnits()).toEqual([toGroupUnit("card")]);
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Card")]);
 
       stage.click(...NAME, { detail: 2 });
       expect(typedOn()).toBe("title");
-      expect(getSelectedUnits()).toEqual([toGroupUnit("card")]);
+      expect(getSelectedUnits()).toEqual([toGroupUnit("Card")]);
 
       const field = document.activeElement as HTMLTextAreaElement;
 
       field.value = "Rifle";
       field.dispatchEvent(new InputEvent("input", { inputType: "insertText", bubbles: true }));
-      expect(readGiven("card", "name")).toBe("Rifle");
+      expect(readGiven("Card", "name")).toBe("Rifle");
       expect(undoLabel(useDocumentStore.getState().history)).toBe("Change Name");
     });
 
