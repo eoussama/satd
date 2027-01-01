@@ -1,6 +1,7 @@
 import { useDialogStore } from "../../state/dialog.state.ts";
 import { SETUP_PART, TOUR_PART } from "../consts/part.const.ts";
-import { SETUP_STORAGE_KEY, STORAGE_PREFIX } from "../consts/storage.const.ts";
+import { STORAGE_PREFIX } from "../consts/storage-prefix.const.ts";
+import { SETUP_STORAGE_KEY } from "../consts/storage.const.ts";
 import { isCovered } from "../dialog/dialog.helper.ts";
 import { EDialog } from "../enums/dialog.enum.ts";
 import { EStorageArea } from "../enums/storage-area.enum.ts";

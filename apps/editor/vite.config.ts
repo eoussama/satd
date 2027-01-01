@@ -6,6 +6,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 import { notices } from "./config/notices.ts";
+import { preload } from "./config/preload.ts";
 import { serviceWorker } from "./config/service-worker.ts";
 
 
@@ -13,7 +14,7 @@ import { serviceWorker } from "./config/service-worker.ts";
 const manifest = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), notices(), serviceWorker()],
+  plugins: [react(), tailwindcss(), notices(), preload(), serviceWorker()],
   resolve: {
     // What the vendored shadcn/ui components import each other and the cn helper through.
     alias: {

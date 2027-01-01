@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 import { codeField, openText, readCode, TEXT_FIELD } from "./helpers/code.helper.ts";
 import { addTextDraw, readTextDraws } from "./helpers/document.helper.ts";
 import { openEditor, openSettings, toast, waitUntilSaved } from "./helpers/project.helper.ts";
+import { NEVER_VISITED } from "./helpers/visit.helper.ts";
 
 
 
@@ -629,7 +630,44 @@ test.describe("the parts of the editor that show only once they are opened", () 
   });
 });
 
+/**
+ * @description
+ * Open the editor while the script it starts with is still on its way, and tell what it needed besides before it showed and did not ask for until then.
+ * Each such file is waited for after the script, where the page could have asked for both at once.
+ *
+ * @param page - The page to open it on
+ * @param shown - What is there once the editor shows
+ * @param part - A file of what shows, without what tells its version
+ * @returns A promise that settles with the files
+ */
+async function listAskedLate(page: Page, shown: string, part: string): Promise<ReadonlyArray<string>> {
+  const arrive = await holdFile(page, "index");
+  const asked: Array<string> = [];
+  const toName = (url: string): string => url.split("/").at(-1) ?? "";
+
+  page.on("request", request => void asked.push(toName(request.url())));
+  await page.addInitScript(`new MutationObserver((_, observer) => {
+    if (document.querySelector("${shown}") !== null) {
+      observer.disconnect();
+      window.needed = performance.getEntriesByType("resource").map(({ name }) => name).filter(name => name.endsWith(".js"));
+    }
+  }).observe(document, { childList: true, subtree: true })`);
+  await page.goto("/", { waitUntil: "commit" });
+  await expect.poll(() => asked.some(name => name.startsWith(`${part}-`))).toBe(true);
+
+  const ahead = [...asked];
+
+  arrive();
+  await expect.poll(async () => page.evaluate<number>("window.needed?.length ?? 0")).toBeGreaterThan(0);
+
+  return (await page.evaluate<ReadonlyArray<string>>("window.needed")).map(toName).filter(name => !ahead.includes(name));
+}
+
 test.describe("the page before the editor shows", () => {
+  test("asks for what the editor waits for along with the editor, and for none of it only once that runs", async ({ page }) => {
+    expect(await listAskedLate(page, "header", "SelectionProperties")).toEqual([]);
+  });
+
   test("shows its mark once that takes a while, and lets the editor take its place", async ({ page }) => {
     const arrive = await holdFile(page, "index");
 
@@ -641,5 +679,13 @@ test.describe("the page before the editor shows", () => {
     arrive();
     await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
     await expect(mark).toHaveCount(0);
+  });
+});
+
+test.describe("the page before the editor shows for the very first time", () => {
+  test.use({ storageState: NEVER_VISITED });
+
+  test("asks for what the setup is made of along with the editor", async ({ page }) => {
+    expect(await listAskedLate(page, "header", "SetupView")).toEqual([]);
   });
 });
