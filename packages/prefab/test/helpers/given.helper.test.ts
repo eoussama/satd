@@ -1,4 +1,4 @@
-import type { IDocument, IPalette } from "@satd/model";
+import type { ICopy, IDocument, IPalette } from "@satd/model";
 
 import type { IPrefab } from "../../src/index.ts";
 
@@ -319,6 +319,25 @@ describe("a copy that is to follow nothing anymore", () => {
     const wider = settle(unique, { ...unique, groups: unique.groups.map(group => group.id === "bar2" ? { ...group, piece: { ...group.piece!, values: { ...group.piece!.values, full: 100 } } } : group) });
 
     expect(find(wider, "bar_fill2").textSize.x).toBeGreaterThan(find(unique, "bar_fill2").textSize.x);
+  });
+
+  it("should have what is ready-made in a copy that is in its prefab be that as well, with what each of the two copies had, and come to an end where two are in each other", () => {
+    const inner = act(put(createDocument({ name: "Shelf" }), CARD), document => give(give(document, "Card", "accent", 7), "Card", "corner", 6));
+    const bare = createPrefab({ ...inner, groups: [{ id: "shelf", name: "Shelf", group: null }, ...inner.groups.map(group => group.group === null ? { ...group, group: "shelf" } : group)] }, "shelf", { id: "shelf", name: "Shelf", now: 5 });
+    const shelf = { ...bare, document: act(bare.document, document => addSetting(document, [onTextDraw("button_label", "text")], "Label")[0]) };
+    const toPrefab = ({ prefab }: Pick<ICopy, "prefab">): IPrefab => prefab === "shelf" ? shelf : CARD;
+    const screen = put(createDocument({ name: "x" }), shelf);
+    const given = settle(screen, give(screen, "Shelf", "label", "Sell"), shelf);
+    const unique = settle(given, makeUnique(given, ["Shelf"], { toPrefab, following: followIn(given) }));
+
+    expect(unique.groups.flatMap(({ id, piece }) => piece === undefined ? [] : [id])).toEqual(["bar", "button"]);
+    expect(pieceOf(unique, "button")).toMatchObject({ values: { text: "Sell", color: 7, corner: 6 }, without: [], isArranged: false });
+    expect(unique.textdraws.every(({ own }) => own === undefined)).toBe(true);
+    expect(unique.textdraws.map(({ own: _own, part: _part, ...rest }) => rest)).toEqual(given.textdraws.map(({ own: _own, part: _part, ...rest }) => rest));
+
+    const endless = { ...shelf, document: { ...shelf.document, groups: shelf.document.groups.map(group => group.copy === undefined ? group : { ...group, copy: { ...group.copy, prefab: "shelf" } }) } };
+
+    expect(makeUnique(given, ["Shelf"], { toPrefab: () => endless, following: followIn(given) }).groups.some(({ copy, piece }) => copy !== undefined || piece !== undefined)).toBe(false);
   });
 
   it("should be a plain group where nobody knows its prefab, and where something would look other with that", () => {

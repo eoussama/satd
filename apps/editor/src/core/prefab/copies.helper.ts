@@ -283,6 +283,20 @@ export function unfollow(document: IDocument, groups: ReadonlyArray<string>): ID
 
 /**
  * @description
+ * Check if a copy of a prefab has anything ready-made in it, be it in a copy of another one that is in the prefab
+ *
+ * @param copy - What its group says, or nothing for a group that is no copy
+ * @param around - The ids of the prefabs around it, none unless given. One that is in itself, as two windows can bring about, is not gone into again.
+ * @returns True if it has, false otherwise, as where this browser does not have the prefab
+ */
+function holdsMade(copy: ICopy | undefined, around: ReadonlySet<string> = new Set()): boolean {
+  const prefab = findPrefab(copy);
+
+  return prefab !== null && !around.has(prefab.id) && prefab.document.groups.some(group => group.piece !== undefined || holdsMade(group.copy, new Set([...around, prefab.id])));
+}
+
+/**
+ * @description
  * Have what is ready-made in the copies of prefabs say that it is, for whoever writes what a document has: a copy does not, since it follows the prefab,
  * and a script that moves a bar has to know how wide that is when it is full all the same. Nothing else of the document is another.
  *
@@ -290,7 +304,7 @@ export function unfollow(document: IDocument, groups: ReadonlyArray<string>): ID
  * @returns The document, which is the very one it was where no copy has anything ready-made in it
  */
 export function revealPieces(document: IDocument): IDocument {
-  const copies = document.groups.filter(({ copy }) => findPrefab(copy)?.document.groups.some(({ piece }) => piece !== undefined) === true);
+  const copies = document.groups.filter(({ copy }) => holdsMade(copy));
 
   return copies.length === 0 ? document : unfollow(document, copies.map(({ id }) => id));
 }
