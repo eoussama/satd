@@ -103,22 +103,20 @@ describe("the painter of what is typed", () => {
     expect(fills(paint(typed("AB", 0, 2, { isActive: false })), "select").map(call => call.state.globalAlpha)).toEqual([0.2]);
   });
 
-  it("should draw a frame around words that were given a color just now and nothing over them, for the color to be seen as it is", () => {
+  it("should draw one frame around words that were given a color just now, whatever lines they are on, and nothing over them, for the color to be seen as it is", () => {
     const calls = paint(typed("AB\nC", 1, 6, { isColored: true }));
-    const edges = fills(calls, "select");
+    const clips = calls.flatMap((call, index) => call.method === "clip" ? [[call.args, calls.slice(index - 2, index).map(({ args, method }) => [method, args])]] : []);
 
-    expect(edges.every(call => (call.state.globalAlpha ?? 1) === 1)).toBe(true);
-    expect(edges.map(call => call.args)).toEqual([
-      [341, 159, 59, 1],
-      [341, 232, 59, 1],
-      [341, 159, 1, 74],
-      [399, 159, 1, 74],
-      [299, 231, 26, 1],
-      [299, 304, 26, 1],
-      [299, 231, 1, 74],
-      [324, 231, 1, 74],
+    // What is filled after this is only seen around the words of both lines, and not between the two.
+    expect(clips).toEqual([
+      [["evenodd"], [["rect", [0, 0, 1000, 700]], ["rect", [342, 160, 57, 72]]]],
+      [["evenodd"], [["rect", [0, 0, 1000, 700]], ["rect", [300, 232, 24, 72]]]],
     ]);
-    expect(fills(calls, "casing")).toHaveLength(8);
+    expect(calls.findLastIndex(call => call.method === "clip")).toBeLessThan(calls.findIndex(call => call.method === "fillRect"));
+    expect(fills(calls, "casing").map(call => call.args)).toEqual([[340, 158, 61, 76], [298, 230, 28, 76]]);
+    expect(fills(calls, "select").map(call => call.args)).toEqual([[341, 159, 59, 74], [299, 231, 26, 74]]);
+    expect(fills(calls, "select").every(call => (call.state.globalAlpha ?? 1) === 1)).toBe(true);
+    expect(calls.filter(call => call.method === "restore")).toHaveLength(1);
   });
 
   it("should draw a mark where each code stands, and none for a new line", () => {
