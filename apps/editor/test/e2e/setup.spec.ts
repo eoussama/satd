@@ -365,6 +365,7 @@ test.describe("the setup", () => {
       expect(await isAsking(page)).toBe(false);
 
       await page.keyboard.press("Escape");
+      await expect(page.getByRole("application", { name: "Canvas" })).toBeFocused();
       await page.reload();
       await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
       await expect(page.getByRole("dialog")).toHaveCount(0);

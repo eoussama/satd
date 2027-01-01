@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { findLastFocus } from "../../../core/command-menu/field.helper.ts";
+import { awaitFocus, findLastFocus } from "../../../core/command-menu/field.helper.ts";
 import { SETUP_PART } from "../../../core/consts/part.const.ts";
 import { isCovered } from "../../../core/dialog/dialog.helper.ts";
 import { findFirstFocus } from "../../../core/dialog/focus.helper.ts";
@@ -14,15 +14,22 @@ import { Dialog, DialogContent } from "../../ui/dialog.tsx";
 
 /**
  * @description
- * Find what has the focus once the dialog closes: what takes its place, as another dialog and the tour do by themselves, or else the canvas
+ * Find what has the focus once the dialog closes: what takes its place, as another dialog and the tour do by themselves, or else the canvas.
+ * What opened in its place has only this dialog to give the focus back to, which is gone by then: the canvas has it after that as well.
  *
  * @returns The canvas, or false to leave the focus to what takes it
  */
 function findNext(): HTMLElement | false | null {
   const state = useDialogStore.getState();
-
+  const canvas = findCanvas();
   // What had it before is asked for all the same, or the dialog after this one would take it for its own.
-  return findLastFocus() === false || isCovered(state) || state.tour !== null ? false : findCanvas();
+  const isTaken = findLastFocus() === false;
+
+  if (isCovered(state) && canvas !== null) {
+    awaitFocus(canvas);
+  }
+
+  return isTaken || isCovered(state) || state.tour !== null ? false : canvas;
 }
 
 /**
