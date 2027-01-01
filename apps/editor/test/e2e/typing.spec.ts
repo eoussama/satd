@@ -400,6 +400,8 @@ test.describe("typing right on the canvas", () => {
 
     const field = (await canvasText(page).boundingBox())!;
 
+    // The field is scrolled to its own caret, beside which an input method opens its window.
+    expect(await canvasText(page).evaluate(element => element.scrollLeft)).toBeGreaterThan(50);
     expect(field.y).toBeGreaterThan(stage.y);
     expect(field.y + field.height).toBeLessThan(stage.y + stage.height);
 

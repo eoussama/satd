@@ -225,6 +225,41 @@ describe("a stay in a text on the canvas", () => {
     vi.restoreAllMocks();
   });
 
+  it("should have it stand still while the window has not the keyboard, and go on once it has", () => {
+    vi.useFakeTimers();
+
+    const field = begin();
+    const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+
+    field.dispatchEvent(new FocusEvent("blur"));
+    vi.advanceTimersByTime(CARET_BLINK);
+    expect(useTypingStore.getState().typed).toMatchObject({ isActive: false, isLit: true });
+
+    hasFocus.mockRestore();
+    field.dispatchEvent(new FocusEvent("focus"));
+    vi.advanceTimersByTime(CARET_BLINK);
+    expect(useTypingStore.getState().typed).toMatchObject({ isActive: true, isLit: false });
+  });
+
+  it("should bring the caret in as the keyboard of a tablet comes up over it, and not for a bar that is lower than one", () => {
+    const seen = Object.assign(new EventTarget(), { offsetTop: 0, height: window.innerHeight });
+
+    vi.stubGlobal("visualViewport", seen);
+    begin();
+    useViewStore.getState().panBy({ x: 0, y: 500 });
+
+    const { camera } = useViewStore.getState();
+
+    seen.height = window.innerHeight - 60;
+    seen.dispatchEvent(new Event("resize"));
+    expect(useViewStore.getState().camera).toBe(camera);
+
+    seen.height = 300;
+    seen.dispatchEvent(new Event("resize"));
+    expect(useViewStore.getState().camera.y).toBeGreaterThan(camera.y);
+    vi.unstubAllGlobals();
+  });
+
   it("should take in what something else makes of the text", () => {
     const field = begin();
 
