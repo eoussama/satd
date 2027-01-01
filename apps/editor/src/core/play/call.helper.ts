@@ -3,9 +3,10 @@ import type { ITextDraw } from "@satd/model";
 
 import type { TWrittenDocument } from "../export/live.helper.ts";
 import type { IExportSettings } from "../types/export.type.ts";
+import type { IKnownPrefab } from "../types/prefab.type.ts";
 
 import { EScope } from "@satd/model";
-import { writeDocument } from "../export/live.helper.ts";
+import { readCodePrefabs, writeDocument } from "../export/live.helper.ts";
 
 
 
@@ -46,11 +47,12 @@ export interface ICalled {
  * @description
  * What was read last, with what the code it is of was written from, or null before the first reading
  */
-let last: TNullable<ICalled & { readonly document: TWrittenDocument; readonly settings: IExportSettings }> = null;
+let last: TNullable<ICalled & { readonly document: TWrittenDocument; readonly prefabs: ReadonlyArray<IKnownPrefab>; readonly settings: IExportSettings }> = null;
 
 /**
  * @description
- * Read what the exported code calls the TextDraws and the colors. The code is written once for as long as neither the TextDraws, nor the groups, nor the palettes, nor its options change.
+ * Read what the exported code calls the TextDraws and the colors. The code is written once for as long as neither the TextDraws, nor the groups, nor the palettes,
+ * nor the prefabs its copies are of, nor its options change.
  *
  * @param document - The document, all of which is written
  * @param settings - How the project is exported
@@ -58,8 +60,9 @@ let last: TNullable<ICalled & { readonly document: TWrittenDocument; readonly se
  */
 export function readCalled(document: TWrittenDocument, settings: IExportSettings): ICalled {
   const { groups, palettes, textdraws } = document;
+  const prefabs = readCodePrefabs(groups);
 
-  if (last === null || last.document.textdraws !== textdraws || last.document.groups !== groups || last.document.palettes !== palettes || last.settings.pawn !== settings.pawn || last.settings.read !== settings.read) {
+  if (last === null || last.document.textdraws !== textdraws || last.document.groups !== groups || last.document.palettes !== palettes || last.prefabs !== prefabs || last.settings.pawn !== settings.pawn || last.settings.read !== settings.read) {
     const { code, defined, places } = writeDocument(document, settings);
     const lines = code.split(/\r?\n/);
     const handles = Array.from(places, ([id, { start }]) => {
@@ -68,7 +71,7 @@ export function readCalled(document: TWrittenDocument, settings: IExportSettings
       return [id, line.slice(0, Math.max(line.search(CREATED), 0)).trim()] as const;
     });
 
-    last = { document: { groups, palettes, textdraws }, settings, handles: new Map(handles), defined };
+    last = { document: { groups, palettes, textdraws }, prefabs, settings, handles: new Map(handles), defined };
   }
 
   return last;

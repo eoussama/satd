@@ -4,6 +4,7 @@ import type { IPawnIssue } from "@satd/pawn";
 
 import type { ICodeMark, ILineRange } from "./code.type.ts";
 import type { IExportSettings } from "./export.type.ts";
+import type { IKnownPrefab } from "./prefab.type.ts";
 
 
 
@@ -92,6 +93,12 @@ export interface IScriptSource {
    * The palettes of the document, by whose names the colors can be written
    */
   readonly palettes: ReadonlyArray<IPalette>;
+
+  /**
+   * @description
+   * The prefabs of this browser, which tell what in a copy is ready-made, or none where the document has no copy of one
+   */
+  readonly prefabs: ReadonlyArray<IKnownPrefab>;
 
   /**
    * @description

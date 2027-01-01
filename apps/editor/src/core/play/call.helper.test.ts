@@ -4,12 +4,16 @@ import type { IExportSettings } from "../types/export.type.ts";
 
 import { createDocument, createTextDraw, EPieceKind, EPieceSetting, EScope } from "@satd/model";
 import { ELineEnding, EPawnTarget, EVariableShape } from "@satd/pawn";
+import { createPrefab } from "@satd/prefab";
 import { describe, expect, it } from "vitest";
 
 import { useDocumentStore } from "../../state/document.state.ts";
 import { useExportStore } from "../../state/export.state.ts";
+import { usePrefabStore } from "../../state/prefab.state.ts";
+import { nest } from "../../test/groups.ts";
 import { SHOP } from "../../test/palettes.ts";
 import { putPiece } from "../../test/pieces.ts";
+import { editCopies, knowPrefabs, makePrefab } from "../../test/prefabs.ts";
 import { DEFAULT_EXPORT_SETTINGS } from "../consts/export.const.ts";
 import { readScript } from "../export/live.helper.ts";
 import { readCalled, writeClickCall } from "./call.helper.ts";
@@ -66,6 +70,21 @@ describe("what a script is told of a click", () => {
 
       expect(readCalled({ ...SCREEN, ...other }, DEFAULT_EXPORT_SETTINGS)).not.toBe(before);
     }
+  });
+
+  it("should have other names once the prefab of a copy is known, whose ring has an array of its own in the code then, and once that is gone", () => {
+    const ring = putPiece(nest(), EPieceKind.RADIAL, { [EPieceSetting.DOTS]: 8 });
+    const grouped = { ...ring, groups: [{ id: "dial", name: "Dial", group: null }, ...ring.groups.map(group => ({ ...group, group: "dial" }))] };
+    const dial = { ...makePrefab(), ...createPrefab(grouped, "dial", { id: "dial", name: "Dial", now: 1000 }) };
+    const document = editCopies(nest(), dial, 0);
+    const readStep = (): string | undefined => readCalled(document, DEFAULT_EXPORT_SETTINGS).handles.get("radial_step_3");
+
+    usePrefabStore.setState({ prefabs: [] });
+    expect(readStep()).toBe("radial_step_3");
+    knowPrefabs(dial);
+    expect(readStep()).toBe("radial_step[2]");
+    usePrefabStore.getState().forget("dial");
+    expect(readStep()).toBe("radial_step_3");
   });
 
   it.each(Object.values(EVariableShape))("should name everything as the code that is copied does, with a ring in it whose steps have an array of their own (%s)", (variables) => {
