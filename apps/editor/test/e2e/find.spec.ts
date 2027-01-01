@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "@playwright/test";
 
-import { layer, property, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { canvasText, layer, readSelection, readSteps, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { command } from "./helpers/menu.helper.ts";
 import { closeSettings, openSettings, pickFromMenu, waitUntilSaved } from "./helpers/project.helper.ts";
 import { clickCanvas } from "./helpers/tool.helper.ts";
@@ -87,7 +87,7 @@ test.describe("finding a layer", () => {
     expect(await readSelection(page)).toEqual(["card_price"]);
 
     await page.keyboard.press("Enter");
-    await expect(property(page, "Text")).toBeFocused();
+    await expect(canvasText(page)).toBeFocused();
     await page.keyboard.type("Sold");
     expect((await readTextDraws(page)).find(textdraw => textdraw.name === "card_price")?.text).toBe("Sold");
 

@@ -602,7 +602,7 @@ test.describe("the halves of the side panel", () => {
   });
 
   test("open for whatever goes to something in them, and stay open", async ({ page }) => {
-    await setTextDraws(page, [{ name: "Title", text: "Score" }]);
+    await setTextDraws(page, [{ name: "Title", text: "Score", letterSize: { x: 0, y: 1 } }]);
     await layer(page, "Title").click();
     await page.getByRole("application", { name: "Canvas" }).focus();
 
@@ -618,7 +618,7 @@ test.describe("the halves of the side panel", () => {
     await page.keyboard.press("Escape");
     await expect(layer(page, "Title")).toBeVisible();
 
-    // Its text is typed in the properties.
+    // Its text is typed in the properties, where none of it shows on the canvas.
     await toggle(page, "properties").click();
     await page.getByRole("application", { name: "Canvas" }).focus();
     await page.keyboard.press("Enter");

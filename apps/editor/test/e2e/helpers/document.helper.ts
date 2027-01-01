@@ -53,6 +53,17 @@ export async function takeTool(page: Page, kind: TKindName): Promise<void> {
 
 /**
  * @description
+ * Find the field behind the text that is typed right on the canvas, which nobody sees
+ *
+ * @param page - The page the editor is on
+ * @returns The field, which is there for as long as one types
+ */
+export function canvasText(page: Page): Locator {
+  return page.getByRole("application", { name: "Canvas" }).getByRole("textbox", { name: /^Text of / });
+}
+
+/**
+ * @description
  * Put a TextDraw of the kind whose tool is taken up in the middle of what the camera shows with the Enter key,
  * and leave the field or the picker of what it shows that this goes on to
  *
@@ -63,7 +74,7 @@ export async function putInMiddle(page: Page): Promise<void> {
   const opened = page.getByRole("dialog");
 
   await page.keyboard.press("Enter");
-  await expect(opened.or(property(page, "Text").or(property(page, "Picture, texture")).and(page.locator(":focus")))).toBeVisible();
+  await expect(opened.or(canvasText(page).or(property(page, "Text")).or(property(page, "Picture, texture")).and(page.locator(":focus")))).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(opened).toHaveCount(0);
 }

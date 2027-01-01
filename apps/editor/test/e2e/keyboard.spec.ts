@@ -8,7 +8,7 @@ import { SCENES } from "../../src/core/consts/scene.const.ts";
 
 import { readEdges, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openText, readText } from "./helpers/code.helper.ts";
-import { addTextDraw, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasText, layer, property, putInMiddle, readSelection, readTextDraws, setTextDraws } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeGameFolder } from "./helpers/game.helper.ts";
 import { menuField } from "./helpers/menu.helper.ts";
 import { keepShop } from "./helpers/palette.helper.ts";
@@ -67,7 +67,7 @@ test.describe("the editor without a mouse", () => {
 
     // A text, typed in right away, and back to the canvas.
     await press(page, "t", "Enter");
-    await expect(property(page, "Text")).toBeFocused();
+    await expect(canvasText(page)).toBeFocused();
     await page.keyboard.type("Speed");
     await press(page, "Escape");
     await expect(canvas).toBeFocused();
@@ -577,7 +577,7 @@ test.describe("the editor without a mouse", () => {
     await page.getByRole("application", { name: "Canvas" }).focus();
     await page.keyboard.press("t");
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("textbox", { name: "Text", exact: true })).toBeFocused();
+    await expect(canvasText(page)).toBeFocused();
     await page.keyboard.type("Buy");
     await page.keyboard.press("Escape");
     await page.keyboard.press("ControlOrMeta+Alt+k");

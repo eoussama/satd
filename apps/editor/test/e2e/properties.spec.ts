@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { EAlignment, EFont } from "@satd/model";
 
-import { addTextDraw, layer, property, readSteps, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasText, layer, property, readSteps, readTextDraws, scrubHandle, setTextDraws } from "./helpers/document.helper.ts";
 import { readShown } from "./helpers/game.helper.ts";
 import { menuRow } from "./helpers/menu.helper.ts";
 import { closeSettings, onTab, openSettings } from "./helpers/project.helper.ts";
@@ -218,7 +218,7 @@ test.describe("the properties", () => {
     await clickable.click();
     await page.keyboard.press("Enter");
 
-    await expect(property(page, "Text")).toBeFocused();
+    await expect(canvasText(page)).toBeFocused();
     await expect(clickable).not.toBeChecked();
 
     await clickable.click();
