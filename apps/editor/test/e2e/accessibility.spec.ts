@@ -313,7 +313,7 @@ test.describe("every screen, for everybody", () => {
       stops.push(await page.evaluate("document.activeElement.getAttribute('aria-label')"));
     }
 
-    expect(stops).toEqual(["Put back Name", "Pick the accent", "Accent", "Stock"]);
+    expect(stops).toEqual(["Put back Name", "Pick a color for Accent", "Accent", "Stock"]);
   });
 
   test("holds for what comes ready-made: its picker, what is set on a ring and on a bar, and a part that was changed by hand", async ({ page }) => {
