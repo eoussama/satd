@@ -264,7 +264,7 @@ test.describe("the file of a project", () => {
 
     await addTextDraw(page);
     await drag(page, "dragenter", ["dropped.satd.json", text]);
-    await expect(page.locator("[data-slot=drop-overlay]")).toContainText("Drop project files, a script, a picture or your game folder");
+    await expect(page.locator("[data-slot=drop-overlay]")).toContainText("Drop project files, prefabs, a script, a picture or your game folder");
 
     await drag(page, "dragleave", ["dropped.satd.json", text]);
     await expect(page.locator("[data-slot=drop-overlay]")).toHaveCount(0);
