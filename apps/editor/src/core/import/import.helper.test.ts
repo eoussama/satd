@@ -218,6 +218,27 @@ describe("importing from Pawn", () => {
       expect(issues.map(({ message }) => message)).toEqual(["The code takes Fade from its script, and compiles there."]);
     });
 
+    it("should go out whole where they are longer than the name of a color can be", () => {
+      const names = ["COLOR_BACKGROUND_OF_THE_MAIN_PANEL", "COLOR_BACKGROUND_OF_THE_MAIN_PAGES", "TD_COLOR_THE_LARGE_PALETTE_OF_LOS_SANTOS_GOLD"];
+
+      importTextDraws(readScript(names.map((name, index) => `#define ${name} ${index}\nt${index} = TextDrawCreate(1.0, 2.0, "a");\nTextDrawColor(t${index}, ${name});\n`).join("")), false);
+      useExportStore.getState().setPawn({ paletteColors: EPaletteColors.NAMES });
+
+      const write = (): ReadonlyArray<string | undefined> => {
+        const { palettes, textdraws } = present();
+        const { code, issues } = writeScript(textdraws, useExportStore.getState().settings, textdraws, [], palettes);
+
+        return [...Array.from(code.matchAll(/#define (\w+)/g), ([, name]) => name), ...issues.filter(({ severity }) => severity !== null).map(({ message }) => message)];
+      };
+
+      expect(present().palettes[0]?.colors.map(({ name }) => name.length)).toEqual([31, 31, 31]);
+      expect(write()).toEqual(names);
+
+      // Once it is called otherwise it has that name, as any color has.
+      useDocumentStore.getState().change("Change", document => ({ ...document, palettes: document.palettes.map(palette => ({ ...palette, colors: palette.colors.map((color, index) => index === 0 ? { ...color, name: "panel" } : color) })) }));
+      expect(write()).toEqual(["TD_COLOR_PANEL", ...names.slice(1)]);
+    });
+
     it("should be left behind where their values are asked for, and be asked about anew with the next code", () => {
       useImportStore.getState().setAsPalette(false);
       importTextDraws(readScript(script), false);

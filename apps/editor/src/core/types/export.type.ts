@@ -78,8 +78,8 @@ export interface IReadTextDraw {
 
   /**
    * @description
-   * The colors of palettes that came in with the code and that those arguments go by as well, each by the name the code defines it by.
-   * It is left out where they name none.
+   * The colors of palettes that came in with the code and that those arguments go by as well, each by the name the code defines it by,
+   * and the ones whose name there is longer than that of a color can be. It is left out where there are none.
    */
   readonly colors?: Readonly<Record<string, INamedColor>>;
 }

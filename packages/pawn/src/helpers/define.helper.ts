@@ -3,7 +3,7 @@ import type { TNullable } from "@eoussama/core";
 import type { IPawnDefine, IPawnIssue, IPawnNamed, IPawnToken, TPawnConstants } from "../types/index.ts";
 
 import { findFreeColorName, isColorName, toColorName } from "@satd/model";
-import { RESERVED_WORDS } from "../consts/index.ts";
+import { MAX_NAME_LENGTH, RESERVED_WORDS } from "../consts/index.ts";
 import { EPawnIssueCode, EPawnTokenKind, EPawnValue } from "../enums/index.ts";
 import { evaluateExpression } from "./expression.helper.ts";
 import { createPawnIssue } from "./issue.helper.ts";
@@ -117,17 +117,30 @@ export function toDefineName(name: string, heading?: string): string {
 
 /**
  * @description
- * Tell what the #define line of a color is to be called by the color alone. One that was called gold after the COLOR_GOLD of its script goes back there as that:
- * names were read so once, and projects have them.
+ * Check if a color has the name it got from the one a script defines it by, where that does not tell it alone: as much of it as the name of a color holds,
+ * with a number where another has the same, or gold for COLOR_GOLD, as names were read once and projects have them
+ *
+ * @param name - What the color is called
+ * @param origin - The name in the script
+ * @returns True if it does, false for any other name, as one it was given since
+ */
+function isNamedAfter(name: string, origin: string): boolean {
+  return isDefineName(name)
+    ? name.length === MAX_NAME_LENGTH && origin.length > MAX_NAME_LENGTH && origin.startsWith(name.replace(/_\d+$/, ""))
+    : toDefineName(name) === `${FRONT}${origin}`;
+}
+
+/**
+ * @description
+ * Tell what the #define line of a color is to be called by the color alone, which is what its script calls it for as long as it has the name it got from there
  *
  * @param define - The color
  * @returns The name
  */
 function toOwnName(define: IPawnDefine): string {
   const { name, origin } = define;
-  const own = toDefineName(name);
 
-  return origin !== undefined && !isDefineName(name) && own === `${FRONT}${origin}` ? origin : own;
+  return origin !== undefined && isNamedAfter(name, origin) ? origin : toDefineName(name);
 }
 
 /**

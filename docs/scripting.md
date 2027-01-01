@@ -586,7 +586,7 @@ So the exporter writes these names:
 
 Only the colors the code uses have a line, and the two that are [said over a ring](#what-is-ready-made). An alpha of its own is put in where the color is passed, so that the script can still change the color in one place. The setter of such a color is written also where the color is the default of the engine, since it would not follow the line otherwise.
 
-Read back, a color that is given by a name is told with that name, and so is one that is given with an alpha put into it, `(TD_COLOR_INK & 0xFFFFFF00) | 0xE0`, in whichever order and with whatever spaces. The name is a `#define`, a `const` or a member of an enum of the code that is read. One the code does not define is computed, as any other is, and so is one it gives two meanings. `TD_COLOR_GOLD` becomes gold, since that goes out as `TD_COLOR_GOLD` again, and every other name stays as it is, `COLOR_GOLD` too.
+Read back, a color that is given by a name is told with that name, and so is one that is given with an alpha put into it, `(TD_COLOR_INK & 0xFFFFFF00) | 0xE0`, in whichever order and with whatever spaces. The name is a `#define`, a `const` or a member of an enum of the code that is read. One the code does not define is computed, as any other is, and so is one it gives two meanings. `TD_COLOR_GOLD` becomes gold, since that goes out as `TD_COLOR_GOLD` again, and every other name stays as it is, `COLOR_GOLD` too. One of more than 31 characters is cut in the palette, and goes out whole.
 
 ### Switches, fonts and alignments
 

@@ -53,7 +53,7 @@ export function importTextDraws(reading: IReading, replaces: boolean): void {
 
   forgetTraces(ids);
   // It is remembered first: the project is looked at, to be kept, as soon as the document changes.
-  useExportStore.getState().remember(Object.fromEntries(reading.textdraws.map((found, index) => [ids[index] ?? "", withReadColors(found.read, links)])));
+  useExportStore.getState().remember(Object.fromEntries(reading.textdraws.map((found, index) => [ids[index] ?? "", withReadColors(found, links)])));
 
   if (next.textdraws.length === ids.length) {
     useExportStore.getState().setPawn({ variables: EVariableShape.SCRIPT });

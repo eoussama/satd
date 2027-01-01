@@ -119,6 +119,15 @@ describe("nameDefines", () => {
     expect(read({ ...gold!, name: "TD_COLOR_GOLD" })).toEqual(["TD_COLOR_GOLD"]);
   });
 
+  it("should have a color whose name was cut go back into its script under the whole of it, until it is called otherwise", () => {
+    const origins = ["COLOR_OF_THE_VERY_LARGE_PANEL_BEHIND_ALL", "COLOR_OF_THE_VERY_LARGE_PANEL_BEHIND_IT"];
+    const colors = toColorNames(origins).map((color, index) => ({ ...make(`Script.${color}`)[0]!, key: String(index), origin: origins[index]! }));
+
+    expect(name(colors)).toEqual(origins);
+    expect(name(colors.map(color => ({ ...color, name: "COLOR_OF_THE_VERY_LARGE_PANEL" })))).toEqual(["COLOR_OF_THE_VERY_LARGE_PANEL", "COLOR_OF_THE_VERY_LARGE_PANEL_2"]);
+    expect(name(colors.map(color => ({ ...color, name: "COLOR_OF_ALL_THAT_IS_IN_A_PANEL" })))).toEqual(["COLOR_OF_ALL_THAT_IS_IN_A_PANEL", "COLOR_OF_ALL_THAT_IS_IN_A_PANEL_2"]);
+  });
+
   it("should number those that come to the same with what they belong to as well", () => {
     expect(name(make("Shop.gold", "Shop.color_gold"))).toEqual(["TD_COLOR_GOLD", "TD_COLOR_GOLD_2"]);
     expect(name(make("Shop!.gold", "Shop?.gold"))).toEqual(["TD_COLOR_SHOP_GOLD", "TD_COLOR_SHOP_GOLD_2"]);

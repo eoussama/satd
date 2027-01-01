@@ -51,7 +51,7 @@ describe("the colors a script has a name for", () => {
   it("should be remembered of a TextDraw whose arguments go by them where they are computed, and of no other", () => {
     const { textdraws } = readScript("#define COLOR_GOLD 0xF2C14EFF\n#define COLOR_INK 1\na = TextDrawCreate(1.0, 2.0, \"a\");\nTextDrawColor(a, Fade(COLOR_GOLD, STEPS));\nTextDrawBoxColor(a, COLOR_INK);\nb = TextDrawCreate(X, 2.0, \"b\");");
     const link = { palette: "shop", color: "gold" };
-    const [first, second] = textdraws.map(({ read }) => withReadColors(read, new Map([["COLOR_GOLD", link], ["COLOR_INK", { palette: "shop", color: "ink" }]])));
+    const [first, second] = textdraws.map(found => withReadColors(found, new Map([["COLOR_GOLD", link], ["COLOR_INK", { palette: "shop", color: "ink" }]])));
 
     expect(first).toEqual({ ...textdraws[0]?.read, colors: { COLOR_GOLD: link } });
     expect(second).toBe(textdraws[1]?.read);
