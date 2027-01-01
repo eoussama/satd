@@ -11,6 +11,7 @@ export * from "./picked.type.ts";
 export * from "./piece.type.ts";
 export * from "./place.type.ts";
 export * from "./preview.type.ts";
+export * from "./setting.type.ts";
 export * from "./sprite-text.type.ts";
 export * from "./textdraw.type.ts";
 export * from "./vector.type.ts";

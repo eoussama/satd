@@ -4,6 +4,7 @@ import type { TAlignment, TFont, TOwnField, TScope } from "../enums/index.ts";
 import type { TColor } from "./color.type.ts";
 import type { TNamedColors } from "./palette.type.ts";
 import type { IPreview } from "./preview.type.ts";
+import type { TSettingLinks } from "./setting.type.ts";
 import type { IVector2 } from "./vector.type.ts";
 
 
@@ -159,6 +160,13 @@ export interface ITextDraw {
    * or exports it has nothing to know of this. It is left out where all of them are free.
    */
   readonly named?: TNamedColors;
+
+  /**
+   * @description
+   * In a prefab, which of its settings its text and its colors take. The value itself is always there, as that of a color of a palette is.
+   * It is left out where none takes one, and everywhere but in a prefab.
+   */
+  readonly settings?: TSettingLinks;
 }
 
 /**

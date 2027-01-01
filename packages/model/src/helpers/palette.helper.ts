@@ -1,7 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { TColorField } from "../enums/index.ts";
-import type { IColored, IDocument, IGroup, INamedChange, INamedColor, INamedPlace, IPalette, IPaletteColor, ITextDraw, TColor, TNamedColors } from "../types/index.ts";
+import type { IColored, ICopy, IDocument, IGroup, INamedChange, INamedColor, INamedPlace, IPalette, IPaletteColor, IPiece, ISetting, ITextDraw, TColor, TNamedColors } from "../types/index.ts";
 
 import { MAX_NAME_LENGTH, MAX_PALETTE_COLORS, MAX_PALETTES } from "../consts/index.ts";
 import { EColorField } from "../enums/index.ts";
@@ -281,10 +281,46 @@ function toPieceKey(id: string): string {
 
 /**
  * @description
+ * Name a copy of a prefab among what has colors, by what it was given for the settings of that
+ *
+ * @param id - The id of its group
+ * @returns What tells it from everything else in the document that has colors
+ */
+function toCopyKey(id: string): string {
+  return `\0copy ${id}`;
+}
+
+/**
+ * @description
+ * Name a setting of a prefab among what has colors
+ *
+ * @param id - The id of the setting
+ * @returns What tells it from everything else in the document that has colors
+ */
+function toSettingKey(id: string): string {
+  return `\0setting ${id}`;
+}
+
+/**
+ * @description
+ * Take what is other about colors that are kept among values
+ *
+ * @param holder - What has the values, and says what they follow
+ * @param changed - What is other
+ * @returns The same with that
+ */
+function takeColors<T extends Pick<ICopy, "named" | "values"> | Pick<IPiece, "named" | "values">>(holder: T, changed: INamedChange): T {
+  const { named: _named, ...free } = holder;
+
+  return { ...free, values: { ...holder.values, ...changed.colors }, ...changed.named === null ? null : { named: changed.named } } as T;
+}
+
+/**
+ * @description
  * Go through what in a document has colors that follow one of a palette, and change them. This is the one place that says what in a document has such colors:
  * whatever else comes to have some, beside its number and in the same way, is gone through here, and is right everywhere with that.
- * They are the TextDraws, and the settings of what is ready-made. What tells a TextDraw from the rest is its id, as it is, since thousands are looked up
- * with every move of a drag.
+ * They are the TextDraws, what is set on what is ready-made, the settings of a prefab and what a copy was given for them.
+ * What tells a TextDraw from the rest is its id, as it is, since thousands are looked up with every move of a drag.
  *
  * @param document - The document
  * @param change - Tells of something, with what tells it from the rest of the document, what is to be other about its colors, or null for nothing
@@ -292,7 +328,7 @@ function toPieceKey(id: string): string {
  * @returns The document, which is the very one it was where nothing changes
  */
 function changeColored(document: IDocument, change: (colored: IColored, key: string) => TNullable<INamedChange>, isAny: boolean = false): IDocument {
-  let [isChanged, isShaped] = [false, false];
+  let [isChanged, isShaped, isSet] = [false, false, false];
 
   const textdraws = document.textdraws.map((textdraw): ITextDraw => {
     if (textdraw.named === undefined && !isAny) {
@@ -317,13 +353,14 @@ function changeColored(document: IDocument, change: (colored: IColored, key: str
   });
 
   const groups = document.groups.map((group): IGroup => {
-    const { piece } = group;
+    const { copy, id, piece } = group;
+    const held = piece ?? copy;
 
-    if (piece === undefined || (piece.named === undefined && !isAny)) {
+    if (held === undefined || (held.named === undefined && !isAny)) {
       return group;
     }
 
-    const changed = change({ colors: piece.values, named: piece.named }, toPieceKey(group.id));
+    const changed = change({ colors: held.values ?? {}, named: held.named }, piece === undefined ? toCopyKey(id) : toPieceKey(id));
 
     if (changed === null) {
       return group;
@@ -331,12 +368,25 @@ function changeColored(document: IDocument, change: (colored: IColored, key: str
 
     isShaped = true;
 
-    const { named: _named, ...free } = piece;
-
-    return { ...group, piece: { ...free, values: { ...piece.values, ...changed.colors }, ...changed.named === null ? null : { named: changed.named } } };
+    return piece === undefined ? { ...group, copy: takeColors(held as ICopy, changed) } : { ...group, piece: takeColors(piece, changed) };
   });
 
-  return isChanged || isShaped ? { ...document, textdraws: isChanged ? textdraws : document.textdraws, groups: isShaped ? groups : document.groups } : document;
+  const settings = document.settings?.map((setting): ISetting => {
+    const { named, ...free } = setting;
+    const changed = named === undefined && !isAny ? null : change({ colors: setting, named: named === undefined ? undefined : { value: named } }, toSettingKey(setting.id));
+
+    if (changed === null) {
+      return setting;
+    }
+
+    isSet = true;
+
+    return { ...free, ...changed.colors, ...changed.named?.value === undefined ? null : { named: changed.named.value } };
+  });
+
+  return isChanged || isShaped || isSet
+    ? { ...document, textdraws: isChanged ? textdraws : document.textdraws, groups: isShaped ? groups : document.groups, ...isSet && settings !== undefined ? { settings } : null }
+    : document;
 }
 
 /**
