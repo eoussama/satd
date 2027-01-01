@@ -1,5 +1,6 @@
 export * from "./box.type.ts";
 export * from "./checked-text.type.ts";
+export * from "./colored-text.type.ts";
 export * from "./command.type.ts";
 export * from "./display-list.type.ts";
 export * from "./display-summary.type.ts";
