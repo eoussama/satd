@@ -5,6 +5,7 @@ import { useDocumentStore } from "../../state/document.state.ts";
 import { useGuideStore } from "../../state/guide.state.ts";
 import { useToolStore } from "../../state/tool.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
+import { isField } from "../commands/shortcut.helper.ts";
 import { getSelectionBounds } from "../document/selection.helper.ts";
 import { toThings } from "../group/reach.helper.ts";
 import { getSelectedUnits, readUnitText, selectUnits, toUnitText } from "../group/unit.helper.ts";
@@ -43,12 +44,17 @@ function getKeyPlace(bounds: DOMRect): IPoint {
  * A TextDraw or a group that is not selected is selected alone first, and one that is keeps the others with it.
  * On nothing nothing is selected, and the menu is about the place. A guide is passed through: the menu is about what lies under it.
  * A menu asked for from the keyboard is about what is selected, and opens beside it.
+ * In a text that is typed there it is no menu of the canvas: the browser opens that of a field.
  *
  * @param container - The stage
  * @param event - The right click, or whatever else asked for the menu
  */
 export function openCanvasMenu(container: HTMLElement, event: MouseEvent): void {
   const bounds = container.getBoundingClientRect();
+
+  if (isField(event.target)) {
+    return;
+  }
 
   if (placeMenu(event, getKeyPlace(bounds)) || !isFromPointer(event)) {
     return;

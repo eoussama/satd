@@ -55,6 +55,7 @@ const SHARED = [
   "primary-foreground",
   "select",
   "casing",
+  "wrong",
   "guide",
   "guide-foreground",
   "guideline",
@@ -275,6 +276,7 @@ describe("the tokens of the style sheet", () => {
       expectSeen(look, (measure) => {
         measure("primary-foreground on primary-fill", on("primary-foreground"), on("primary-fill"), WORDS);
         measure("guide-foreground on guide", on("guide-foreground"), on("guide"), WORDS);
+        measure("primary-foreground on wrong", on("primary-foreground"), on("wrong"), WORDS);
       });
     });
 
