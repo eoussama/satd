@@ -74,6 +74,20 @@ describe("copying a text", () => {
     expect(toasts.map(toast => toast.description)).toEqual(["Copied the guide"]);
   });
 
+  it("should tell whoever asked for it that the clipboard has it, and not before, also where it took the button of the message", async () => {
+    const clipboard = giveClipboard();
+    const onCopied = vi.fn();
+
+    clipboard.allows = false;
+    await copyMade(() => ({ text: "the code", said: "Copied the code", onCopied }));
+
+    expect(onCopied).not.toHaveBeenCalled();
+
+    clipboard.allows = true;
+    toasts[0]?.actionProps?.onClick();
+    await vi.waitFor(() => expect(onCopied).toHaveBeenCalledOnce());
+  });
+
   it("should say nothing when there is none to be made, which the user was told of", async () => {
     giveClipboard();
     await copyMade(() => null);

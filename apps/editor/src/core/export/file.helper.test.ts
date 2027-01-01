@@ -9,6 +9,7 @@ import { useExportStore } from "../../state/export.state.ts";
 import { useProjectStore } from "../../state/project.state.ts";
 import { useScriptStore } from "../../state/script.state.ts";
 import { giveClipboard } from "../../test/clipboard.ts";
+import { TIP_STORAGE_KEY } from "../consts/storage.const.ts";
 import { EReach } from "../enums/reach.enum.ts";
 import * as toasts from "../toast/toast.helper.ts";
 import { copyScript, downloadScript, hasScript } from "./file.helper.ts";
@@ -103,5 +104,25 @@ describe("the code as it leaves the editor", () => {
 
     expect(names).toEqual(["Speedometer.pwn"]);
     expect(String.fromCharCode(...bytes)).toBe(exportPawn(TEXTDRAWS, { accents: "raw" }).code);
+  });
+
+  it("should be counted as a use of the editor each time it is taken along, and not where the browser refused it", async () => {
+    const readUses = (): unknown => JSON.parse(localStorage.getItem(TIP_STORAGE_KEY) ?? "{\"uses\":0}").uses;
+
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:satd");
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue();
+    clipboard.allows = false;
+    await copyScript();
+
+    expect(readUses()).toBe(0);
+
+    clipboard.allows = true;
+    await copyScript();
+
+    expect(readUses()).toBe(1);
+
+    await downloadScript();
+
+    expect(readUses()).toBe(2);
   });
 });

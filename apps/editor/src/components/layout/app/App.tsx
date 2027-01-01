@@ -15,6 +15,7 @@ import { usePrefabs } from "../../../hooks/prefabs.hook.ts";
 import { usePreviews } from "../../../hooks/previews.hook.ts";
 import { useProject } from "../../../hooks/project.hook.ts";
 import { useShortcuts } from "../../../hooks/shortcuts.hook.ts";
+import { useSupport } from "../../../hooks/support.hook.ts";
 import { useText } from "../../../hooks/text.hook.ts";
 import { useToasts } from "../../../hooks/toasts.hook.ts";
 import { useTyping } from "../../../hooks/typing.hook.ts";
@@ -56,7 +57,7 @@ import TopBar from "../top-bar/TopBar.tsx";
  * Beside other windows of the editor it edits a project by itself, or leaves it to them: nothing but the tabs of the other projects is at hand then,
  * under what says that another window has it.
  * It is also where the panels are kept from leaving the stage no room, and where the editor is run as an app,
- * which the browser keeps to open with no network.
+ * which the browser keeps to open with no network, and where the days it is used on are counted.
  * Over the frame stand what the editor shows over itself: the preview of the screen as a player sees it, the settings dialog, the custom models of the project,
  * the dialogs work goes out and comes in through, the one that asks on the first use how the editor is to start, the cards of the tour, the command menu,
  * the question it asks before doing something, the toasts that say what just happened, what says a file can be dropped while one is dragged,
@@ -79,6 +80,7 @@ function App(): JSX.Element {
   usePrefabs();
   usePalettes();
   useApp();
+  useSupport();
   useToasts();
   useAnnouncements();
   useKeptFocus();
