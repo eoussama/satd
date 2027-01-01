@@ -275,15 +275,7 @@ test.describe("the words that are selected on the canvas", () => {
     await page.keyboard.down("Control");
     await page.mouse.wheel(0, -100);
     await page.keyboard.up("Control");
-
-    // A wheel that is turned over the row moves the canvas as well.
     await expect.poll(async () => (await readCamera(page)).zoom).toBeGreaterThan(zoom);
-
-    const over = (await read()).row;
-
-    await page.mouse.move(over[2]!, (over[0]! + over[1]!) / 2);
-    await page.mouse.wheel(0, 20);
-    await expect.poll(async () => over[0]! - (await read()).row[0]!).toBeGreaterThan(5);
 
     // At the top of the stage it goes under them.
     const stage = (await page.getByRole("application", { name: "Canvas" }).boundingBox())!;
@@ -295,6 +287,13 @@ test.describe("the words that are selected on the canvas", () => {
 
     expect(last.row[0]!).toBeGreaterThan(last.words[1]!);
     expect(await page.evaluate("window.__rendered__")).toEqual([]);
+
+    // A wheel that is turned over the row moves the canvas as well. The dot under the pointer gets a tooltip by that, which marks it.
+    const over = (await read()).row;
+
+    await page.mouse.move(over[2]!, (over[0]! + over[1]!) / 2);
+    await page.mouse.wheel(0, 20);
+    await expect.poll(async () => over[0]! - (await read()).row[0]!).toBeGreaterThan(5);
     await expect(canvasText(page)).toBeFocused();
 
     // Out of view it is out of sight.
@@ -556,7 +555,7 @@ test.describe("the command that colors the selected words", () => {
     await expect(property(page, "Text")).toBeFocused();
   });
 
-  test("says that no words are selected while none are, and after the menu was closed", async ({ page }) => {
+  test("says that no words are selected while none are, and after the menu was closed, and knows of those that were selected since", async ({ page }) => {
     await openMenu(page);
     await menuField(page).fill("color the selected words");
     await expect(menuRow(page, /^Color the selected words/)).toContainText("No words of a text are selected");
@@ -564,6 +563,8 @@ test.describe("the command that colors the selected words", () => {
 
     await enter(page);
     await expect(canvasDots(page)).toBeVisible();
+    await command(page, "color the selected words", /^Color the selected words/);
+    await expect(dot(page, "own")).toBeFocused();
     await openMenu(page);
     await page.keyboard.press("Escape");
     await openMenu(page);
