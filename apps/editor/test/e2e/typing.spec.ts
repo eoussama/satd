@@ -479,6 +479,51 @@ test.describe("typing right on the canvas", () => {
   });
 });
 
+test.describe("what the status bar says while one types on the canvas", () => {
+  test("is what there is to do, what the code at the caret does, and what is wrong, in the place of what is selected", async ({ page }) => {
+    const words = page.locator("[data-slot=typing-status]");
+
+    await openEditor(page);
+    await setText(page, SHOP);
+    await enter(page);
+    await expect(words).toHaveText("Type the text.Enter for a new line, Esc when you are done.");
+    await expect(page.getByTitle("Selection", { exact: true })).toHaveCount(0);
+
+    await press(page, "ArrowLeft", "ArrowRight");
+    await expect(words).toContainText("~r~ makes what comes after it red.");
+    await expect(words).toContainText("Backspace selects it, and takes it out when pressed again.");
+    await press(page, "Backspace");
+    await expect(words).toContainText("~r~ makes what comes after it red.");
+
+    await press(page, "ControlOrMeta+a");
+    await page.keyboard.type("~y");
+    await expect(words).toContainText("~y is a code once another ~ ends it.");
+    await page.keyboard.type("~");
+    await expect(words).toContainText("~y~ makes what comes after it yellow.");
+    await page.keyboard.type("~k~~PED_JUMPING~");
+    await expect(words).toContainText("~k~~PED_JUMPING~ shows the key the player has for it.");
+    await page.keyboard.type("50% ~off ");
+    await expect(words).toContainText("A ~ begins a code and needs another to end it.");
+
+    await press(page, "Escape");
+    await expect(words).toHaveCount(0);
+    await expect(page.getByTitle("Selection", { exact: true })).toBeVisible();
+  });
+
+  test("keeps what comes first in a narrow window", async ({ page }) => {
+    await page.setViewportSize({ width: 720, height: 450 });
+    await openEditor(page);
+    await setText(page, "~k~~PED_JUMPING~");
+    await enter(page);
+    await press(page, "ArrowRight");
+
+    const first = page.getByTitle("~k~~PED_JUMPING~ shows the key the player has for it.");
+
+    await expect(first).toBeVisible();
+    expect(await first.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
+});
+
 test.describe("the ways into a text on the canvas", () => {
   test.beforeEach(async ({ page }) => {
     await openEditor(page);

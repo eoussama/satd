@@ -8,7 +8,7 @@ import { buildGameFiles } from "../../src/test/game.ts";
 import { buildModelFiles } from "../../src/test/models.ts";
 import { expectAccessible, readStop, walk } from "./helpers/access.helper.ts";
 import { codeField, openPawn, openText } from "./helpers/code.helper.ts";
-import { addTextDraw, layer, property, setTextDraws, tool } from "./helpers/document.helper.ts";
+import { addTextDraw, canvasText, layer, property, setTextDraws, tool } from "./helpers/document.helper.ts";
 import { playGame, removeFolder, writeFolder } from "./helpers/game.helper.ts";
 import { groupRow, setNest } from "./helpers/group.helper.ts";
 import { pullGuide } from "./helpers/guide.helper.ts";
@@ -391,6 +391,35 @@ test.describe("every screen, for everybody", () => {
       await expect(page.locator("[data-slot=color-lens]")).toBeVisible();
       await expectAccessible(page, `the magnifier, ${look}`);
       await page.keyboard.press("Escape");
+    }
+  });
+
+  test("holds for a text that is typed on the canvas, with what the status bar says of a code and of a mistake, in both looks", async ({ page }) => {
+    await setTextDraws(page, [createTextDraw({ id: "Title", name: "Title", text: "Hello ~r~world", position: { x: 100, y: 100 } })]);
+
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await layer(page, "Title").click();
+      await page.getByRole("application", { name: "Canvas" }).focus();
+      await page.keyboard.press("Enter");
+
+      const words = page.locator("[data-slot=typing-status]");
+
+      await expect(canvasText(page)).toBeFocused();
+      await expect(canvasText(page)).toHaveAccessibleDescription("Enter for a new line, Escape when you are done");
+      await expect(words).toContainText("Type the text.");
+      await expectAccessible(page, `a text that is typed, ${colorScheme}`);
+
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.type("~g~");
+      await expect(words).toContainText("~g~ makes what comes after it green.");
+      await expectAccessible(page, `a code, ${colorScheme}`);
+
+      await page.keyboard.type("50% ~off ");
+      await expect(words).toContainText("A ~ begins a code and needs another to end it.");
+      await expectAccessible(page, `a mistake, ${colorScheme}`);
+      await page.keyboard.press("Escape");
+      await expect(words).toHaveCount(0);
     }
   });
 
