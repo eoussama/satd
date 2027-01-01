@@ -155,6 +155,14 @@ describe("what was changed by hand on something ready-made", () => {
     expect(listOff(moved)).toEqual([]);
   });
 
+  it("should leave the text as it is where another part of it was made a text", () => {
+    const before = make(EPieceKind.RADIAL, { dots: 8 });
+    const after = act(before, document => edit(document, "radial_step_3", { font: EFont.PRICEDOWN, letterSize: { x: 1, y: 4 } }));
+
+    expect(find(after, "radial_step_3")).toMatchObject({ font: EFont.PRICEDOWN, own: ["letterSize", "font"] });
+    expect(find(after, "radial_label")).toBe(find(before, "radial_label"));
+  });
+
   it("should never be which players it is made for", () => {
     const after = act(make(EPieceKind.PANEL, { corner: 0 }), document => ({ ...document, textdraws: document.textdraws.map(textdraw => ({ ...textdraw, scope: 1 })) }));
 
