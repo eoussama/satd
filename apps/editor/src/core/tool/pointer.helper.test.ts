@@ -311,10 +311,12 @@ describe("the pointer on the canvas", () => {
       field.addEventListener("blur", () => seen.push(selected()));
       field.focus();
       stage.click(150, 150);
-      field.remove();
 
       expect(seen).toEqual([["b"]]);
       expect(selected()).toEqual(["a"]);
+      // The field hears that the canvas has the keys from then on, and not that nothing has them.
+      expect(document.activeElement).toBe(stage.container);
+      field.remove();
     });
   });
 

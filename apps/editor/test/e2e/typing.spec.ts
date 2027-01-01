@@ -680,6 +680,29 @@ test.describe("the ways into a text on the canvas", () => {
     expect(await readFirst(page)).toBe("Hi~n~yes");
   });
 
+  test("keep the keys though the text of the document, which was asked for before, arrives meanwhile", async ({ page }) => {
+    let arrive: () => void = () => {};
+    const held = new Promise<void>(resolve => void (arrive = resolve));
+
+    await page.route(/\/assets\/(?:sync\.helper|SheetField)-[^/]+\.js$/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/");
+    await expect(page.getByRole("img", { name: "Game screen" })).toBeVisible();
+    await setText(page, "Item");
+    await press(page, "ControlOrMeta+j");
+    await expect(page.locator("[data-slot=sheet-place]")).toBeFocused();
+    await goIn(page);
+    await page.keyboard.type("Sw");
+
+    arrive();
+    await expect(page.locator(".cm-content")).toContainText("Sw");
+    await expect(canvasText(page)).toBeFocused();
+    await page.keyboard.type("ord");
+    expect(await readFirst(page)).toBe("Sword");
+  });
+
   test("lead to the properties where that cannot be loaded, with what was typed by then", async ({ page }) => {
     await page.route("**/assets/typing-painter.helper-*.js", async route => route.abort());
     await page.goto("/");
