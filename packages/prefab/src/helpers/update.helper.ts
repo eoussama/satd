@@ -136,10 +136,11 @@ export function placePrefab(prefab: IPrefab, copy: Pick<ICopy, "named" | "place"
   const stretched = stretchPieces(stretchCopies({ ...document, textdraws: placeParts({ ...prefab, document }, there, scale) }, ids, stretch), ids, stretch);
   const laid = layHeld(document, stretched, {
     toFollowing: now => toFollowingWithin(following, now),
-    toPrefab: (inner) => {
+    toPrefab: (inner, id) => {
       const known = toPrefab?.(inner.prefab);
 
-      return known?.version === inner.version ? known : null;
+      // One in another version can have the same in it all the same, as where nothing but settings was added to it since. A copy that is like it is not brought to it for that.
+      return known === undefined || (inner.version !== known.version && createUnlikeList(known, following)(prefab.document).has(id)) ? null : known;
     },
   });
   const [holders, plain] = [readHolders(laid.groups), new Map(textdraws.map(textdraw => [textdraw.id, textdraw]))];
