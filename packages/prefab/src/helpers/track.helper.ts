@@ -36,9 +36,10 @@ import { findCommonMove } from "./version.helper.ts";
  *
  * @param copy - What the copy says of itself
  * @param part - What the copy says something in it is
+ * @param id - The id of the group of the copy
  * @returns True if it has, or nobody knows, false otherwise
  */
-export type TIsPart = (copy: ICopy, part: string) => boolean;
+export type TIsPart = (copy: ICopy, part: string, id: string) => boolean;
 
 /**
  * @description
@@ -233,7 +234,7 @@ export function trackCopies(before: IDocument, after: IDocument, tracking: ITrac
       }
     }
 
-    const missing = isMoved ? (gone.get(from) ?? []).filter(part => !parts.has(part) && !copy.without.includes(part) && isPart(copy, part)) : [];
+    const missing = isMoved ? (gone.get(from) ?? []).filter(part => !parts.has(part) && !copy.without.includes(part) && isPart(copy, part, id)) : [];
     const without = copy.without.some(part => parts.has(part)) || missing.length > 0 ? [...copy.without.filter(part => !parts.has(part)), ...missing] : copy.without;
     const isArranged = copy.isArranged || (!old.isArranged && isRearranged(pairs));
 
