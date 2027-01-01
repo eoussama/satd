@@ -83,7 +83,6 @@ test.describe("what comes ready-made with the colors of palettes", () => {
     await picker(page).getByRole("button", { name: /^Change gold wherever/ }).click();
     await expect(page.getByText("Used once here")).toBeVisible();
     await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
     await expect(picker(page)).toBeHidden();
 
     await property(page, "Text color").fill("$ink 50%");
