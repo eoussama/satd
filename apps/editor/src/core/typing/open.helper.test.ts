@@ -8,6 +8,7 @@ import { usePropertiesStore } from "../../state/properties.state.ts";
 import { useTypingStore } from "../../state/typing.state.ts";
 import { recordToasts } from "../../test/toasts.ts";
 import { TYPING_PART } from "../consts/part.const.ts";
+import { TYPING_HELP_ID } from "../consts/typing.const.ts";
 import { addTextDraw } from "../document/document.helper.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { EPartFailure } from "../enums/part-failure.enum.ts";
@@ -88,6 +89,7 @@ describe("a text that is gone into on the canvas", () => {
       expect(document.activeElement).toBe(field);
       expect([field.value, field.selectionStart, field.selectionEnd]).toEqual(["~r~Item\nshop", 0, 12]);
       expect(field.getAttribute("aria-label")).toBe("Text of title");
+      expect(field.getAttribute("aria-describedby")).toBe(TYPING_HELP_ID);
       // An undo is that of the document until something is typed.
       expect(field.hasAttribute("data-settled")).toBe(true);
       field.dispatchEvent(new InputEvent("input"));

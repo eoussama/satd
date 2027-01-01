@@ -10,6 +10,7 @@ import { useCursorStore } from "../../../state/cursor.state.ts";
 import { useDocumentStore } from "../../../state/document.state.ts";
 import { useProjectStore } from "../../../state/project.state.ts";
 import { useToolStore } from "../../../state/tool.state.ts";
+import { useTypingStore } from "../../../state/typing.state.ts";
 import StatusBar from "./StatusBar.tsx";
 
 
@@ -43,6 +44,20 @@ describe("the status bar", () => {
     act(() => useDocumentStore.getState().select([]));
 
     expect(screen.getByRole("status").textContent).toBe("1 TextDraw");
+  });
+
+  it("should say what there is to know while a text is typed on the canvas, in the place of what is selected", () => {
+    render(<StatusBar />);
+
+    act(() => addNewTextDraw(ETextDrawKind.TEXT));
+    act(() => useTypingStore.getState().tell({ first: "Type the text.", more: "Enter for a new line, Esc when you are done." }));
+
+    expect(screen.queryByTitle("Selection")).toBeNull();
+    expect(screen.getByText("Type the text.")).toBeDefined();
+
+    act(() => useTypingStore.getState().tell(null));
+
+    expect(screen.getByTitle("Selection")).toBeDefined();
   });
 
   it("should say what a tool draws that is taken up, in the place of what is selected", () => {

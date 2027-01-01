@@ -9,6 +9,7 @@ import { usePropertiesStore } from "../../state/properties.state.ts";
 import { askForPart } from "../app/ask.helper.ts";
 import { TEXT_FIELD } from "../consts/fields.const.ts";
 import { TYPING_PART } from "../consts/part.const.ts";
+import { TYPING_HELP_ID } from "../consts/typing.const.ts";
 import { EAsk } from "../enums/ask.enum.ts";
 import { EHalf } from "../enums/half.enum.ts";
 import { readScreenLayout } from "../layout/screen.helper.ts";
@@ -104,7 +105,7 @@ function openField(textdraw: ITextDraw): HTMLTextAreaElement {
   field.wrap = "off";
   field.dir = "ltr";
 
-  for (const [name, value] of Object.entries({ "aria-label": `Text of ${textdraw.name}`, "autocomplete": "off", "autocorrect": "off", "autocapitalize": "off" })) {
+  for (const [name, value] of Object.entries({ "aria-label": `Text of ${textdraw.name}`, "aria-describedby": TYPING_HELP_ID, "autocomplete": "off", "autocorrect": "off", "autocapitalize": "off" })) {
     field.setAttribute(name, value);
   }
 
