@@ -1,7 +1,7 @@
 import { createTextDraw } from "@satd/model";
 import { describe, expect, it } from "vitest";
 
-import { countSentBytes, toSentText, toSentTextDraw } from "./sent.helper.ts";
+import { countSentBytes, findSentEnd, toSentText, toSentTextDraw } from "./sent.helper.ts";
 
 
 
@@ -26,6 +26,10 @@ describe("what is written of a text", () => {
     expect(toSentText("Hello \u{1F600} \u2192")).toBe("Hello\u{1F600}\u2192");
     expect(toSentText("\u2192")).toBe("_\u2192");
     expect(toSentText(" \u00A0 ")).toBe("_\u00A0");
+  });
+
+  it("should end after the last character that is sent", () => {
+    expect(["Hello", "Hello  ", "Hello \u2192 ", "A\u{1F600}", "  ", ""].map(findSentEnd)).toEqual([5, 5, 5, 1, 0, 0]);
   });
 
   it("should be what was typed wherever the game loses no line", () => {
