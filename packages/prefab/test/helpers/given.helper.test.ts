@@ -294,6 +294,19 @@ describe("a copy that is to follow nothing anymore", () => {
     expect(unique.textdraws.every(({ own }) => own === undefined)).toBe(true);
   });
 
+  it("should keep the letters of a ring whose words were typed over in the copy, which a ring that says its own has others of", () => {
+    const drawn = putPiece(createDocument({ name: "Dial" }), "radial", [100, 100, 60, 60], { dots: 8 });
+    const dial: IPrefab = { id: "dial", version: 1, shaped: 1, origin: { x: 100, y: 100 }, document: drawn };
+    const screen = put(createDocument({ name: "x" }), dial);
+    const typed = settle(screen, edit(screen, "radial_label", { text: "HP" }), dial);
+    const unique = unfollow(typed, "Dial", dial);
+    const fuller = settle(unique, { ...unique, groups: unique.groups.map(group => group.piece === undefined ? group : { ...group, piece: { ...group.piece, values: { ...group.piece.values, full: 80 } } }) });
+
+    expect(pieceOf(unique, "radial").values).toMatchObject({ "text-kind": "own", "text": "HP" });
+    expect(find(unique, "radial_label")).toMatchObject({ font: find(typed, "radial_label").font, letterSize: find(typed, "radial_label").letterSize });
+    expect(find(fuller, "radial_label")).toEqual(find(unique, "radial_label"));
+  });
+
   it("should be that wherever the copy stands on the pixels of the screen, with nothing that is drawn another", () => {
     for (const offset of [{ x: 12.5, y: 7.3 }, { x: 97, y: -8 }, { x: 1, y: 1 }]) {
       const moved = act(SHOP, document => ({ ...document, textdraws: document.textdraws.map(textdraw => textdraw.name.endsWith("2") ? moveTextDraw(textdraw, offset) : textdraw) }));

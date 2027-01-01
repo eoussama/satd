@@ -100,6 +100,12 @@ const SMALLEST = 1 / 16;
 
 /**
  * @description
+ * The fields that say how the letters of a text look
+ */
+const LETTERS: ReadonlyArray<TOwnField> = [EOwnField.FONT, EOwnField.LETTER_SIZE];
+
+/**
+ * @description
  * The corner of the canvas, and no way at all
  */
 const ORIGIN: IVector2 = { x: 0, y: 0 };
@@ -564,7 +570,16 @@ export function notePieces(before: IDocument, after: IDocument): IDocument {
     return after;
   }
 
-  const noted = new Map([...changes.values()].flatMap(({ parts }) => [...parts.values()].map(textdraw => [textdraw.id, textdraw] as const)));
+  const noted = new Map([...changes.values()].flatMap(({ parts, piece }) => {
+    const laid = new Map(layPiece(fitPiece(piece), readLetters(piece, parts)).map(textdraw => [textdraw.id, textdraw]));
+
+    // A ring that said how full it was has other letters for a text of its own, so those it has are by hand once such a one was typed over in it.
+    return [...parts].map(([part, textdraw]) => {
+      const own = laid.get(part);
+
+      return [textdraw.id, own === undefined ? textdraw : withOwn(textdraw, LETTERS.filter(field => !isSameField(textdraw, own, field)))] as const;
+    });
+  }));
 
   return {
     ...after,
