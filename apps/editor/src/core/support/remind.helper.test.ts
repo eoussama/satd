@@ -192,6 +192,30 @@ describe("the reminder that a tip can be left", () => {
     expect(dismiss).toHaveBeenCalledOnce();
   });
 
+  it("should go as somebody opens something that takes all of the editor, and count as shown", () => {
+    const dismiss = vi.spyOn(toastHelper, "dismissToast");
+    const { closePreview, goTour, openPreview } = useDialogStore.getState();
+
+    for (const open of [openPreview, () => goTour(0)]) {
+      dismiss.mockClear();
+      keep(USED);
+      remind();
+      vi.advanceTimersByTime(TIP_REST);
+
+      expect(dismiss).not.toHaveBeenCalled();
+
+      open();
+
+      expect(dismiss).toHaveBeenCalledExactlyOnceWith(recording.toasts.at(-1)?.id);
+      expect(read()).toMatchObject({ shownAt: Date.now(), tippedAt: null, isOff: false });
+
+      closePreview();
+      goTour(null);
+    }
+
+    expect(recording.toasts).toHaveLength(2);
+  });
+
   it("should never come again for somebody who says so", () => {
     remind();
     vi.advanceTimersByTime(TIP_REST);
