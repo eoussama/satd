@@ -898,3 +898,44 @@ test.describe("the caret on the canvas", () => {
     await expect.poll(async () => count(color)).toBeGreaterThan(bare + 200);
   });
 });
+
+test.describe("a letter on the canvas, among 2,304 TextDraws", () => {
+  test("is on the screen before anything around the canvas follows it", async ({ page }) => {
+    await openEditor(page);
+    await setTextDraws(page, Array.from({ length: 2304 }, (_, index) => ({ name: `td${index}`, text: `T${index}`, scope: index < 2048 ? 0 as const : 1 as const, position: { x: index % 48 * 13, y: Math.floor(index / 48) * 9 }, letterSize: { x: 0.2, y: 0.8 } })));
+    await page.evaluate("window.__SATD__.document.getState().select(['td1200'])");
+    await page.getByRole("application", { name: "Canvas" }).focus();
+    await press(page, "Enter");
+    await expect.poll(async () => readCaret(page)).toEqual([0, 5]);
+    await expect(page.locator("[data-slot=typing-status]")).toBeVisible();
+
+    // What is another on the page is listed from a letter to the frame it is drawn in. The field itself goes along with the caret,
+    // and a field with a number that follows a drag writes what it says already, which is no change.
+    await page.evaluate(`(() => {
+      const field = document.querySelector("[data-slot=canvas-text]");
+      const list = records => records
+        .filter(({ attributeName, oldValue, target, type }) => target !== field && (type !== "attributes" || target.getAttribute(attributeName) !== oldValue))
+        .map(({ target, type }) => type + " of " + (target.outerHTML ?? target.textContent).slice(0, 120));
+      const observer = new MutationObserver(records => changed.push(...list(records)));
+      let changed = [];
+
+      window.__frames__ = [];
+      observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
+      field.addEventListener("input", () => {
+        changed = [];
+        requestAnimationFrame(() => window.__frames__.push([...changed, ...list(observer.takeRecords())]));
+      }, { capture: true });
+    })()`);
+
+    let text = "";
+
+    for (const letter of "Sword") {
+      text += letter;
+      await page.keyboard.type(letter);
+      await expect(property(page, "Text")).toHaveValue(text);
+      await expect(layer(page, "td1200")).toContainText(text);
+    }
+
+    expect(await page.evaluate("window.__frames__")).toEqual([[], [], [], [], []]);
+  });
+});
