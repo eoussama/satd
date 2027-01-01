@@ -16,7 +16,7 @@ import { subscribeToSettledDocument } from "../../state/stores.helper.ts";
 import { useTabsStore } from "../../state/tabs.state.ts";
 import { useViewStore } from "../../state/view.state.ts";
 import { readUnkeptMark, settlePicture } from "../background/picture.helper.ts";
-import { releaseField } from "../command-menu/field.helper.ts";
+import { releaseField, takeTyped } from "../command-menu/field.helper.ts";
 import { PALETTES_PART } from "../consts/part.const.ts";
 import { AUTOSAVE_DELAY, TEXT_WAIT } from "../consts/project.const.ts";
 import { PENDING_STORAGE_PREFIX } from "../consts/storage.const.ts";
@@ -581,11 +581,12 @@ export function watchProject(delay: number = AUTOSAVE_DELAY): () => void {
 
   /**
    * @description
-   * Put the project aside and keep it at once when the page is hidden. So does a page that is closed, a moment before it is left:
-   * Firefox can stop it in the middle of what it does after that.
+   * Put the project aside and keep it at once when the page is hidden, with what was still being typed, in a field that can be typed on in after that.
+   * A page that is closed is hidden a moment before it is left, and Firefox can stop it in the middle of what it does then.
    */
   const onHide = (): void => {
     if (document.visibilityState === "hidden") {
+      takeTyped();
       PALETTES_PART.get()?.settlePaletteDrag();
       putAside();
       keepTabs();
